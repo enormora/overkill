@@ -4,6 +4,7 @@ import { nodeConfig, nodeConfigFileConfig, nodeEntryPointFileConfig } from '@eno
 import { testSupportConfig } from '@enormora/eslint-config-test-base';
 import { typescriptConfig } from '@enormora/eslint-config-typescript';
 import { publishedAuthorNames } from './source/eslint-plugin/published-author-names.ts';
+import { typeQueryUses } from './source/eslint-plugin/type-query-uses.ts';
 
 const frameworkScopeNames = [
     'TestScope',
@@ -49,6 +50,11 @@ export default [
     {
         ...testSupportConfig,
         files: [ '**/*.test.ts', 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ]
+    },
+    {
+        files: [ 'source/**/*.type-test.ts' ],
+        plugins: { overkill: { rules: { 'type-query-uses': typeQueryUses } } },
+        rules: { 'overkill/type-query-uses': 'error' }
     },
     {
         files: [ 'source/**/*.test.ts', 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ],

@@ -1,7 +1,7 @@
 import { suite, test } from '../test/test.entry-point.ts';
 import type { IsEqual } from 'type-fest';
 import { types } from '../type-test/type-test.entry-point.ts';
-import * as standard from '../test/bench.entry-point.ts';
+import type * as standard from '../test/bench.entry-point.ts';
 import { defineResource } from '../resources/resources.entry-point.ts';
 import * as bench from './bench.entry-point.ts';
 
