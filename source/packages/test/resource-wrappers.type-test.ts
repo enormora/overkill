@@ -1,5 +1,4 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
 import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     Table,
@@ -24,6 +23,8 @@ import {
     type TemporaryDirectoryHandle
 } from './resources.entry-point.ts';
 import {
+    suite,
+    test,
     createTestFacade,
     table as rootTable,
     type ParameterizedTestScope,

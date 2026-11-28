@@ -1,4 +1,4 @@
-import { test } from '@overkill-dev/test';
+import { test } from '../test/test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import { defineResource, type RuntimeAttachments } from './resources.entry-point.ts';
 

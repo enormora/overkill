@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
+import { suite, test } from '../test/test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import { defineTestFamily } from '../engine/engine.entry-point.ts';
 import { orchestrator, type ConfiguredRunCommand } from './run.entry-point.ts';

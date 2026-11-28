@@ -1,5 +1,5 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
+import { suite, test } from '../test/test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import type { FamilyRunFacts, ImplementationCatalog } from '../engine/engine.entry-point.ts';
 import type { IsAssignable } from '../../test-support/type-relations.ts';

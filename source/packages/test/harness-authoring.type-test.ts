@@ -1,8 +1,9 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
 import { types } from '../type-test/type-test.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
+    suite,
+    test,
     type DefinedHarness,
     type ExactHarnessOverrides,
     defineHarness,

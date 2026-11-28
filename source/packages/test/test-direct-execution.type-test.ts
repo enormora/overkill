@@ -1,5 +1,4 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test as typeTest } from '@overkill-dev/test';
 import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     DefinedOutputRenderer,
@@ -14,6 +13,8 @@ import type {
     TestScopeAssertContext
 } from '../engine/engine.entry-point.ts';
 import {
+    suite,
+    test as typeTest,
     type AuthoringAnnotations,
     type AuthoringControls,
     type createTestFacade,

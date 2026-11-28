@@ -1,4 +1,4 @@
-import { suite, test } from '@overkill-dev/test';
+import { suite, test } from './test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import {
     defineSimulatedHttpServer,

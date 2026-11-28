@@ -1,5 +1,5 @@
 import type { TSESLint } from '@typescript-eslint/utils';
-import { test } from '@overkill-dev/test';
+import { test } from '../test/test.entry-point.ts';
 import type { IsEqual } from 'type-fest';
 import { types } from '../type-test/type-test.entry-point.ts';
 import type { Suite } from '../engine/engine.entry-point.ts';

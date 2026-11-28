@@ -1,4 +1,4 @@
-import { test } from '@overkill-dev/test';
+import { test } from '../test/test.entry-point.ts';
 import type { TestScope } from '../engine/engine.entry-point.ts';
 import { types } from './type-test.entry-point.ts';
 

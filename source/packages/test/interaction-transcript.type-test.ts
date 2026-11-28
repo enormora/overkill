@@ -1,8 +1,9 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
 import { types } from '../type-test/type-test.entry-point.ts';
 import type { TestScopeAssertContext } from '../engine/engine.entry-point.ts';
 import {
+    suite,
+    test,
     createTranscript,
     recordAsyncSink,
     recordSink,

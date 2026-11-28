@@ -1,5 +1,5 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
+import { suite, test } from '../test/test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import * as standard from '../test/bench.entry-point.ts';
 import * as bench from './bench.entry-point.ts';

@@ -1,5 +1,5 @@
 import { P } from 'ts-pattern';
-import { suite, test } from '@overkill-dev/test';
+import { suite, test } from '../test/test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import { isAssignableTo } from '../../test-support/type-relations.ts';
 import { matches, rule, testDouble, type ArgumentMatcher } from './doubles.entry-point.ts';
