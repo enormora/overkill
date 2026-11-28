@@ -1,10 +1,10 @@
 import type { Except, IsEqual, ReadonlyKeysOf, Simplify } from 'type-fest';
-import { sameType } from '@overkill-dev/type-test';
 import { suite, test } from '@overkill-dev/test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     TestScope
 } from '../engine/engine.entry-point.ts';
-import { isEqualTo, type IsAssignable } from '../../test-support/type-relations.ts';
+import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
     composeRuntimeContext,
     composeRuntimes,
@@ -81,19 +81,17 @@ declare const testScope: TestScope;
 
 export const testNode = suite('Resource and runtime authoring exports', [
     test('exposes resource descriptor types through the standard distribution', function (scope) {
-        scope.assert(sameType<IsEqual<ResourceHandle<typeof database>, Database>, true>());
-        scope.assert(
-            sameType<IsEqual<ResourceHandle<typeof temporaryDirectory>, TemporaryDirectoryHandle>, true>()
-        );
-        scope.assert(sameType<IsEqual<ResourceContext<typeof runtime.resources>, DatabaseContext>, true>());
-        scope.assert(sameType<
+        scope.assert(types.equal<IsEqual<ResourceHandle<typeof database>, Database>, true>());
+        scope.assert(types.equal<IsEqual<ResourceHandle<typeof temporaryDirectory>, TemporaryDirectoryHandle>, true>());
+        scope.assert(types.equal<IsEqual<ResourceContext<typeof runtime.resources>, DatabaseContext>, true>());
+        scope.assert(types.equal<
             IsEqual<ResourceScopeContext<{ readonly dir: typeof temporaryDirectory; }>, {
                 readonly dir: TemporaryDirectoryHandle;
             }>,
             true
         >());
-        scope.assert(sameType.withActual<'scratch'>(), temporaryDirectory.name);
-        scope.assert(sameType<
+        scope.assert(types.equal<typeof temporaryDirectory.name, 'scratch'>());
+        scope.assert(types.equal<
             IsEqual<TemporaryDirectoryHandle, {
                 readonly path: string;
                 readonly transcript: TranscriptView<never>;
@@ -103,13 +101,13 @@ export const testNode = suite('Resource and runtime authoring exports', [
         return scope.assert.collect();
     }),
     test('exposes runtime descriptor types through the standard distribution', function (scope) {
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsEqual<RuntimeContext<typeof runtime>, {
                 readonly database: Database;
             }>,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsEqual<RuntimeScopeContext<typeof runtime>, {
                 readonly api: {
                     readonly database: Database;
@@ -117,48 +115,47 @@ export const testNode = suite('Resource and runtime authoring exports', [
             }>,
             true
         >());
-        scope.assert(sameType.withActual<'api'>(), runtime.name);
+        scope.assert(types.equal<typeof runtime.name, 'api'>());
         return scope.assert.collect();
     }),
     test('exposes projected resource descriptor types through the standard distribution', function (scope) {
-        scope.assert(sameType<IsEqual<ResourceHandle<typeof projectedDatabase>, ProjectedDatabase>, true>());
-        scope.assert(sameType.withActual<'projected-database'>(), projectedDatabase.name);
+        scope.assert(types.equal<IsEqual<ResourceHandle<typeof projectedDatabase>, ProjectedDatabase>, true>());
+        scope.assert(types.equal<typeof projectedDatabase.name, 'projected-database'>());
         return scope.assert.collect();
     }),
     test('exposes resource lifecycle types through the standard distribution', function (scope) {
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<Promise<RuntimeSession<typeof runtime>>>()(
-                startRuntime({ runtime, signal: typeTestController.signal })
-            )
+        const inferredResult = isEqualTo<Promise<RuntimeSession<typeof runtime>>>()(
+            startRuntime({ runtime, signal: typeTestController.signal })
         );
-        scope.assert(sameType<IsAssignable<ResourceLifecycleError, Error>, true>());
+        scope.assert(types.equal<[typeof inferredResult, IsAssignable<ResourceLifecycleError, Error>], [true, true]>());
         const composedContext = composeRuntimeContext(testScope, runtime, {
             database: { url: 'postgres://localhost' }
         });
         scope.assert(
-            sameType<IsEqual<Simplify<Except<typeof composedContext, 'runtimes'>>, Simplify<TestScope>>, true>()
+            types.equal<IsEqual<Simplify<Except<typeof composedContext, 'runtimes'>>, Simplify<TestScope>>, true>()
         );
-        scope.assert(sameType<
-            IsEqual<Simplify<typeof composedContext.runtimes>, ExpectedComposedRuntimeScope['runtimes']>,
-            true
-        >());
-        scope.assert(sameType<
-            IsEqual<ReadonlyKeysOf<typeof composedContext>, ReadonlyKeysOf<ExpectedComposedRuntimeScope>>,
-            true
-        >());
-        scope.assert(sameType.withActual<true>(), isEqualTo<DatabaseContext>()(composedContext.runtimes.api));
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<DatabaseContext>()(
-                composeRuntimeContext(testScope, composedRuntime, {
-                    api: { database: { url: 'postgres://localhost' } },
-                    secondary: { database: { url: 'postgres://localhost' } }
-                })
-                    .runtimes
-                    .secondary
-            )
+            types.equal<
+                IsEqual<Simplify<typeof composedContext.runtimes>, ExpectedComposedRuntimeScope['runtimes']>,
+                true
+            >()
         );
+        scope.assert(
+            types.equal<
+                IsEqual<ReadonlyKeysOf<typeof composedContext>, ReadonlyKeysOf<ExpectedComposedRuntimeScope>>,
+                true
+            >()
+        );
+        scope.assert(types.equal<IsEqual<typeof composedContext.runtimes.api, DatabaseContext>, true>());
+        const inferredResult3 = isEqualTo<DatabaseContext>()(
+            composeRuntimeContext(testScope, composedRuntime, {
+                api: { database: { url: 'postgres://localhost' } },
+                secondary: { database: { url: 'postgres://localhost' } }
+            })
+                .runtimes
+                .secondary
+        );
+        scope.assert(types.equal<typeof inferredResult3, true>());
         return scope.assert.collect();
     })
 ]);

@@ -1,7 +1,7 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
-import { isEqualTo, type IsAssignable } from '../../test-support/type-relations.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
+import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
     CaseRunnerError,
     type isCaseRunnerError,
@@ -89,15 +89,13 @@ type SuiteStartReporterEvent = Extract<ReporterEvent, { readonly kind: 'suite-st
 export const testNode = suite('engine outcomes and data', [
     suite('TestOutcome', [
         test('exports resource descriptor attachment predicates', function (scope) {
-            scope.assert(
-                sameType<
-                    IsEqual<
-                        typeof hasAttachedResourceDescriptors,
-                        (attachments: TestBodyResourceAttachments) => boolean
-                    >,
-                    true
-                >()
-            );
+            scope.assert(types.equal<
+                IsEqual<
+                    typeof hasAttachedResourceDescriptors,
+                    (attachments: TestBodyResourceAttachments) => boolean
+                >,
+                true
+            >());
             return scope.assert.collect();
         }),
         test('exports case runner error markers', function (scope) {
@@ -106,23 +104,24 @@ export const testNode = suite('engine outcomes and data', [
                 subtype: 'fixture'
             });
 
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<CaseRunnerErrorOptions, {
                     readonly cause: unknown;
                     readonly subtype: RunnerError['subtype'];
                 }>,
                 true
             >());
-            scope.assert(sameType.withActual<true>(), isEqualTo<CaseRunnerError>()(error));
-            scope.assert(sameType.withActual<true>(), isEqualTo<RunnerError>()(error.runnerError(caseId, workId)));
+            scope.assert(types.equal<IsEqual<typeof error, CaseRunnerError>, true>());
+            const inferredResult2 = isEqualTo<RunnerError>()(error.runnerError(caseId, workId));
+            scope.assert(types.equal<typeof inferredResult2, true>());
             scope.assert(
-                sameType<IsEqual<typeof isCaseRunnerError, (value: unknown) => value is CaseRunnerError>, true>()
+                types.equal<IsEqual<typeof isCaseRunnerError, (value: unknown) => value is CaseRunnerError>, true>()
             );
             return scope.assert.collect();
         }),
         test('accepts public outcome shapes', function (scope) {
-            scope.assert(sameType<IsAssignable<{ readonly kind: 'pass'; }, TestOutcome>, true>());
-            scope.assert(sameType<
+            scope.assert(types.equal<IsAssignable<{ readonly kind: 'pass'; }, TestOutcome>, true>());
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly failures: readonly [
                         {
@@ -135,9 +134,9 @@ export const testNode = suite('engine outcomes and data', [
                 true
             >());
             scope.assert(
-                sameType<IsAssignable<{ readonly kind: 'skip'; readonly reason: 'filtered'; }, TestOutcome>, true>()
+                types.equal<IsAssignable<{ readonly kind: 'skip'; readonly reason: 'filtered'; }, TestOutcome>, true>()
             );
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly kind: 'inconclusive';
                     readonly reason: 'adapter lost result';
@@ -147,21 +146,21 @@ export const testNode = suite('engine outcomes and data', [
             return scope.assert.collect();
         }),
         test('rejects mixed public outcome shapes', function (scope) {
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly checks: readonly [];
                     readonly kind: 'pass';
                 }, TestOutcome>,
                 false
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly kind: 'pass';
                     readonly reason: null;
                 }, TestOutcome>,
                 false
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly checks: readonly [FailedCheckFixture];
                     readonly kind: 'skip';
@@ -169,7 +168,7 @@ export const testNode = suite('engine outcomes and data', [
                 }, TestOutcome>,
                 false
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly checks: readonly [FailedCheckFixture];
                     readonly kind: 'inconclusive';
@@ -177,8 +176,8 @@ export const testNode = suite('engine outcomes and data', [
                 }, TestOutcome>,
                 false
             >());
-            scope.assert(sameType<IsAssignable<{ readonly kind: 'fail'; }, TestOutcome>, false>());
-            scope.assert(sameType<
+            scope.assert(types.equal<IsAssignable<{ readonly kind: 'fail'; }, TestOutcome>, false>());
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly checks: readonly [FailedCheckFixture];
                     readonly kind: 'fail';
@@ -186,33 +185,33 @@ export const testNode = suite('engine outcomes and data', [
                 }, TestOutcome>,
                 false
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly failures: readonly [];
                     readonly kind: 'fail';
                 }, TestOutcome>,
                 false
             >());
-            scope.assert(sameType<IsAssignable<{ readonly kind: 'skip'; }, TestOutcome>, false>());
-            scope.assert(sameType<IsAssignable<{ readonly kind: 'inconclusive'; }, TestOutcome>, false>());
+            scope.assert(types.equal<IsAssignable<{ readonly kind: 'skip'; }, TestOutcome>, false>());
+            scope.assert(types.equal<IsAssignable<{ readonly kind: 'inconclusive'; }, TestOutcome>, false>());
             return scope.assert.collect();
         }),
         test('exposes structured failed check diagnostics', function (scope) {
-            scope.assert(sameType<keyof FailedCheck, keyof FailedCheckKeyByName>());
-            scope.assert(sameType<IsEqual<keyof FailedLeafCheck, FailedLeafCheckKey>, true>());
-            scope.assert(sameType<IsEqual<keyof FailedCompositeCheck, FailedCompositeCheckKey>, true>());
-            scope.assert(sameType<IsEqual<keyof FailedForeignCheck, FailedForeignCheckKey>, true>());
-            scope.assert(sameType<IsEqual<FailedCheck['actual'], SerializedValue>, true>());
-            scope.assert(sameType<IsEqual<FailedCheck['expected'], SerializedValue>, true>());
-            scope.assert(sameType<IsEqual<FailedCheck['diff'], Diff | null>, true>());
-            scope.assert(sameType<IsEqual<FailedCheck['path'], readonly DiffPathSegment[]>, true>());
+            scope.assert(types.equal<keyof FailedCheck, keyof FailedCheckKeyByName>());
+            scope.assert(types.equal<IsEqual<keyof FailedLeafCheck, FailedLeafCheckKey>, true>());
+            scope.assert(types.equal<IsEqual<keyof FailedCompositeCheck, FailedCompositeCheckKey>, true>());
+            scope.assert(types.equal<IsEqual<keyof FailedForeignCheck, FailedForeignCheckKey>, true>());
+            scope.assert(types.equal<IsEqual<FailedCheck['actual'], SerializedValue>, true>());
+            scope.assert(types.equal<IsEqual<FailedCheck['expected'], SerializedValue>, true>());
+            scope.assert(types.equal<IsEqual<FailedCheck['diff'], Diff | null>, true>());
+            scope.assert(types.equal<IsEqual<FailedCheck['path'], readonly DiffPathSegment[]>, true>());
             return scope.assert.collect();
         }),
         test('exports serialized value and diff contracts', function (scope) {
             scope.assert(
-                sameType<IsAssignable<{ readonly kind: 'number'; readonly value: '-0'; }, SerializedValue>, true>()
+                types.equal<IsAssignable<{ readonly kind: 'number'; readonly value: '-0'; }, SerializedValue>, true>()
             );
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly kind: 'string';
                     readonly truncation: SerializationTruncation | null;
@@ -220,21 +219,21 @@ export const testNode = suite('engine outcomes and data', [
                 }, SerializedValue>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly key: { readonly kind: 'string'; readonly value: 'name'; };
                     readonly kind: 'property';
                 }, DiffPathSegment>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly key: { readonly kind: 'number'; readonly value: 1; };
                     readonly kind: 'map-value';
                 }, DiffPathSegment>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly actual: 'actual';
                     readonly expected: 'expected';
@@ -243,7 +242,7 @@ export const testNode = suite('engine outcomes and data', [
                 }, Diff>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly kind: 'binary';
                     readonly actualHash: 'hash';
@@ -257,14 +256,14 @@ export const testNode = suite('engine outcomes and data', [
             return scope.assert.collect();
         }),
         test('accepts public test failure shapes', function (scope) {
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly checks: readonly [FailedCheckFixture];
                     readonly kind: 'assertion';
                 }, TestFailure>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly error: {
                         readonly message: 'boom';
@@ -276,7 +275,7 @@ export const testNode = suite('engine outcomes and data', [
                 }, TestFailure>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly actual: 1;
                     readonly code: 'plan-mismatch';
@@ -286,7 +285,7 @@ export const testNode = suite('engine outcomes and data', [
                 }, TestFailure>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly error: {
                         readonly message: 'cleanup failed';
@@ -303,14 +302,14 @@ export const testNode = suite('engine outcomes and data', [
     ]),
     suite('Test Data', [
         test('exposes authored and resolved test data shapes', function (scope) {
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly ownership: readonly ['@team'];
                     readonly tags: readonly ['fast'];
                 }, TestAnnotationsInput>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly capture: 'buffered';
                     readonly duplicateExecution: 'idempotent';
@@ -318,14 +317,14 @@ export const testNode = suite('engine outcomes and data', [
                 }, TestControlsInput>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<TestAnnotations, {
                     readonly ownership: readonly string[];
                     readonly tags: readonly string[];
                 }>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<TestControls, {
                     readonly capture: 'buffered' | 'live' | null;
                     readonly duplicateExecution: 'forbidden' | 'idempotent' | null;
@@ -333,16 +332,16 @@ export const testNode = suite('engine outcomes and data', [
                 }>,
                 true
             >());
-            scope.assert(sameType<TestFamilyId, string>());
+            scope.assert(types.equal<TestFamilyId, string>());
             return scope.assert.collect();
         })
     ]),
     suite('CaseId', [
         test('accepts structured public identity shapes', function (scope) {
-            scope.assert(sameType<IsAssignable<CaseIdFixture, CaseId>, true>());
-            scope.assert(sameType<IsEqual<PerTestResult['id'], CaseId>, true>());
-            scope.assert(sameType<IsEqual<TestStartReporterEvent['case'], CaseId>, true>());
-            scope.assert(sameType<
+            scope.assert(types.equal<IsAssignable<CaseIdFixture, CaseId>, true>());
+            scope.assert(types.equal<IsEqual<PerTestResult['id'], CaseId>, true>());
+            scope.assert(types.equal<IsEqual<TestStartReporterEvent['case'], CaseId>, true>());
+            scope.assert(types.equal<
                 IsEqual<
                     SuiteStartReporterEvent['suitePath'],
                     readonly {
@@ -352,18 +351,18 @@ export const testNode = suite('engine outcomes and data', [
                 >,
                 true
             >());
-            scope.assert(sameType<IsEqual<RunnerError['attributedTo'], CaseId | null>, true>());
+            scope.assert(types.equal<IsEqual<RunnerError['attributedTo'], CaseId | null>, true>());
             return scope.assert.collect();
         }),
         test('requires explicit nullable identity fields', function (scope) {
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly suite: readonly ['suite'];
                     readonly title: 'case';
                 }, CaseId>,
                 false
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly file: null;
                     readonly suite: readonly ['suite'];

@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
-import { rejectsCall, sameType } from '@overkill-dev/type-test';
-import { isEqualTo } from '../../test-support/type-relations.ts';
+import type { IsEqual } from 'type-fest';
+import { types } from '../type-test/type-test.entry-point.ts';
 import {
     defineResource,
     defineLocalServiceResource,
@@ -39,18 +39,20 @@ export const testNode = suite('Resource workload inputs and runtime bindings', [
             dependencies: { dependency },
             workload: parsePackages,
             acquire({ workload, dependencies }) {
-                scope.assert(sameType.withActual<true>(), isEqualTo<PackageParameters>()(workload.parameters));
-                scope.assert(sameType.withActual<string>(), dependencies.dependency);
+                scope.assert(types.equal<IsEqual<typeof workload.parameters, PackageParameters>, true>());
+                scope.assert(types.equal<typeof dependencies.dependency, string>());
                 return workload.parameters.packages;
             },
             dispose(handle, { workload }) {
-                scope.assert(sameType.withActual<number>(), handle);
-                scope.assert(sameType.withActual<true>(), isEqualTo<PackageParameters>()(workload.parameters));
+                scope.assert(types.equal<typeof handle, number>());
+                scope.assert(types.equal<IsEqual<typeof workload.parameters, PackageParameters>, true>());
             }
         });
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<(parameters: WorkloadParameters) => PackageParameters>()(resource.workload)
+            types.equal<
+                IsEqual<typeof resource.workload, (parameters: WorkloadParameters) => PackageParameters>,
+                true
+            >()
         );
         return scope.assert.collect();
     }),
@@ -63,17 +65,17 @@ export const testNode = suite('Resource workload inputs and runtime bindings', [
             workload: parsePackages,
             address: { kind: 'loopback', port: 0 },
             start({ workload }) {
-                scope.assert(sameType.withActual<true>(), isEqualTo<PackageParameters>()(workload.parameters));
+                scope.assert(types.equal<IsEqual<typeof workload.parameters, PackageParameters>, true>());
                 return workload.parameters.packages;
             },
             ready(handle, { workload }) {
-                scope.assert(sameType.withActual<number>(), handle);
-                scope.assert(sameType.withActual<true>(), isEqualTo<PackageParameters>()(workload.parameters));
+                scope.assert(types.equal<typeof handle, number>());
+                scope.assert(types.equal<IsEqual<typeof workload.parameters, PackageParameters>, true>());
                 return { url: 'http://localhost', packages: handle };
             },
             dispose(handle, { workload }) {
-                scope.assert(sameType.withActual<number>(), handle);
-                scope.assert(sameType.withActual<true>(), isEqualTo<PackageParameters>()(workload.parameters));
+                scope.assert(types.equal<typeof handle, number>());
+                scope.assert(types.equal<IsEqual<typeof workload.parameters, PackageParameters>, true>());
             }
         });
         return scope.assert.collect();
@@ -85,7 +87,7 @@ export const testNode = suite('Resource workload inputs and runtime bindings', [
             requirements: [],
             dispose: null,
             acquire({ workload }) {
-                scope.assert(sameType.withActual<null>(), workload);
+                scope.assert(types.equal<typeof workload, null>());
                 return 'registry';
             }
         });
@@ -99,14 +101,14 @@ export const testNode = suite('Resource workload inputs and runtime bindings', [
             workload: parsePackages,
             scenarios: { registry: { default: 'ready', timing: 'acquire', values: [ 'ready', 'failure' ] } },
             acquire({ workload, scenarios }) {
-                scope.assert(sameType.withActual<true>(), isEqualTo<PackageParameters>()(workload.parameters));
-                scope.assert(sameType.withActual<'failure' | 'ready'>(), scenarios.registry);
+                scope.assert(types.equal<IsEqual<typeof workload.parameters, PackageParameters>, true>());
+                scope.assert(types.equal<typeof scenarios.registry, 'failure' | 'ready'>());
                 return workload.parameters.packages;
             },
             dispose(handle, { workload, scenarios }) {
-                scope.assert(sameType.withActual<number>(), handle);
-                scope.assert(sameType.withActual<true>(), isEqualTo<PackageParameters>()(workload.parameters));
-                scope.assert(sameType.withActual<'failure' | 'ready'>(), scenarios.registry);
+                scope.assert(types.equal<typeof handle, number>());
+                scope.assert(types.equal<IsEqual<typeof workload.parameters, PackageParameters>, true>());
+                scope.assert(types.equal<typeof scenarios.registry, 'failure' | 'ready'>());
             },
             serializeHandle(handle) {
                 return { packages: handle };
@@ -115,17 +117,20 @@ export const testNode = suite('Resource workload inputs and runtime bindings', [
                 return String(payload.packages);
             }
         });
-        scope.assert(sameType<ResourceHandle<typeof fixture>, string>());
+        scope.assert(types.equal<ResourceHandle<typeof fixture>, string>());
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<
-                ((payload: ResourceProjectionPayload, context: ResourceProjectionContext) => string) | undefined
-            >()(fixture.deserializeHandle)
+            types.equal<
+                IsEqual<
+                    typeof fixture.deserializeHandle,
+                    ((payload: ResourceProjectionPayload, context: ResourceProjectionContext) => string) | undefined
+                >,
+                true
+            >()
         );
         return scope.assert.collect();
     }),
     test('rejects asynchronous workload parsers', function (scope) {
-        scope.assert(rejectsCall('no-matching-overload'), function () {
+        scope.assert(types.rejectsCall('no-matching-overload'), function () {
             return defineResource({
                 name: 'fixture',
                 scope: 'per-case',

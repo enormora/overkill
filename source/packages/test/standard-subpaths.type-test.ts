@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { acceptsCall, sameType } from '@overkill-dev/type-test';
 import { suite, test } from '@overkill-dev/test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     DefinedOutputRenderer,
     DefinedReporter,
@@ -68,30 +68,28 @@ declare const defineConfigUnderTest: typeof defineConfig;
 
 export const testNode = suite('Public authoring subpath contracts', [
     test('exposes config authoring types', function (scope) {
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return defineConfigUnderTest({ profiles: { unit: { testFamily: 'microtest' } } });
         });
         scope.assert(
-            sameType<[ProjectIntegrationProfileConfig] extends [ProjectProfileConfig] ? true : false, true>()
+            types.equal<[ProjectIntegrationProfileConfig] extends [ProjectProfileConfig] ? true : false, true>()
         );
         scope.assert(
-            sameType<[ProjectMicrotestProfileConfig] extends [ProjectProfileConfig] ? true : false, true>()
+            types.equal<[ProjectMicrotestProfileConfig] extends [ProjectProfileConfig] ? true : false, true>()
         );
         scope.assert(
-            sameType<[ProjectBenchmarkProfileConfig] extends [ProjectProfileConfig] ? true : false, true>()
+            types.equal<[ProjectBenchmarkProfileConfig] extends [ProjectProfileConfig] ? true : false, true>()
         );
-        scope.assert(
-            sameType<
-                IsEqual<
-                    Extract<ProjectProfileConfig, { readonly testFamily: 'property'; }>,
-                    ProjectPropertyProfileConfig
-                >,
-                true
-            >()
-        );
-        scope.assert(sameType<IsAssignable<ProjectProfileFilePatterns, ProjectProfileFiles>, true>());
-        scope.assert(sameType<IsAssignable<ProjectProfileFileSets, ProjectProfileFiles>, true>());
-        scope.assert(sameType<
+        scope.assert(types.equal<
+            IsEqual<
+                Extract<ProjectProfileConfig, { readonly testFamily: 'property'; }>,
+                ProjectPropertyProfileConfig
+            >,
+            true
+        >());
+        scope.assert(types.equal<IsAssignable<ProjectProfileFilePatterns, ProjectProfileFiles>, true>());
+        scope.assert(types.equal<IsAssignable<ProjectProfileFileSets, ProjectProfileFiles>, true>());
+        scope.assert(types.equal<
             IsEqual<
                 keyof ProjectProcessBudgets,
                 [
@@ -106,48 +104,44 @@ export const testNode = suite('Public authoring subpath contracts', [
         return scope.assert.collect();
     }),
     test('exposes reporter factories through the standard distribution', function (scope) {
-        scope.assert(sameType<IsEqual<typeof createLineReporter, LineReporterFactory>, true>());
-        scope.assert(sameType<IsEqual<typeof createLineProgressReporter, LineProgressReporterFactory>, true>());
-        scope.assert(sameType<IsEqual<typeof createLineTreeReporter, LineTreeReporterFactory>, true>());
+        scope.assert(types.equal<IsEqual<typeof createLineReporter, LineReporterFactory>, true>());
+        scope.assert(types.equal<IsEqual<typeof createLineProgressReporter, LineProgressReporterFactory>, true>());
+        scope.assert(types.equal<IsEqual<typeof createLineTreeReporter, LineTreeReporterFactory>, true>());
+        scope.assert(types.equal<
+            IsEqual<
+                typeof createBriefFinalResultReporter,
+                () => DefinedReporter<FinalResultReporter<BriefReporterSinks>>
+            >,
+            true
+        >());
         scope.assert(
-            sameType<
-                IsEqual<
-                    typeof createBriefFinalResultReporter,
-                    () => DefinedReporter<FinalResultReporter<BriefReporterSinks>>
-                >,
-                true
-            >()
-        );
-        scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<typeof createBriefReporter, () => DefinedReporter<RealTimeReporter<BriefReporterSinks>>>,
                 true
             >()
         );
-        scope.assert(sameType<IsEqual<typeof createDotReporter, () => DefinedReporter<RealTimeReporter>>, true>());
+        scope.assert(types.equal<IsEqual<typeof createDotReporter, () => DefinedReporter<RealTimeReporter>>, true>());
         scope.assert(
-            sameType<IsEqual<typeof createGithubActionsOutputRenderer, () => DefinedOutputRenderer>, true>()
+            types.equal<IsEqual<typeof createGithubActionsOutputRenderer, () => DefinedOutputRenderer>, true>()
         );
         return scope.assert.collect();
     }),
     test('exposes assertion extension types from the assert package', function (scope) {
-        scope.assert(sameType<CompositeBooleanDefinition['name'], string>());
+        scope.assert(types.equal<CompositeBooleanDefinition['name'], string>());
         scope.assert(
-            sameType<IsEqual<NarrowingStringDefinition['narrows'], (actual: unknown) => actual is string>, true>()
+            types.equal<IsEqual<NarrowingStringDefinition['narrows'], (actual: unknown) => actual is string>, true>()
         );
-        scope.assert(
-            sameType<
-                IsEqual<
-                    CompositeCheckBuilder<'assert'>['true'],
-                    (actual: unknown) => ReturnType<CompositeCheckBuilder<'assert'>['true']>
-                >,
-                true
-            >()
-        );
+        scope.assert(types.equal<
+            IsEqual<
+                CompositeCheckBuilder<'assert'>['true'],
+                (actual: unknown) => ReturnType<CompositeCheckBuilder<'assert'>['true']>
+            >,
+            true
+        >());
         return scope.assert.collect();
     }),
     test('reexports the leaf performance baseline contract', function (scope) {
-        scope.assert(sameType<IsEqual<StandardBaselineAdapter, PerformanceBaselineAdapter>, true>());
+        scope.assert(types.equal<IsEqual<StandardBaselineAdapter, PerformanceBaselineAdapter>, true>());
         return scope.assert.collect();
     })
 ]);

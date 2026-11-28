@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     AnyResourceDefinition,
     ResourceContext,
@@ -44,70 +44,66 @@ declare const resourceWrapperErrorFromUnknownUnderTest: typeof resourceWrapperEr
 
 export const testNode = suite('Runner resource lifecycle events', [
     test('exposes lifecycle state coordination', function (scope) {
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             activeManagedLifecycleUnderTest();
         });
         return scope.assert.collect();
     }),
     test('exposes wrapper session composition contracts', function (scope) {
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsEqual<LifecycleMessages, {
                 readonly acquisitionFailure: string;
                 readonly disposalFailure: string;
             }>,
             true
         >());
+        scope.assert(types.equal<
+            IsAssignable<
+                { readonly kind: 'resources'; readonly resources: RuntimeResourceMap; },
+                ResourceWrapperStep
+            >,
+            true
+        >());
         scope.assert(
-            sameType<
-                IsAssignable<
-                    { readonly kind: 'resources'; readonly resources: RuntimeResourceMap; },
-                    ResourceWrapperStep
-                >,
-                true
-            >()
-        );
-        scope.assert(
-            sameType<
+            types.equal<
                 IsAssignable<{ readonly kind: 'runtime'; readonly runtime: RuntimeGraph; }, ResourceWrapperStep>,
                 true
             >()
         );
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return directResourceEntriesUnderTest([ { kind: 'resources', resources } ]);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return stepRuntimeGraphsUnderTest([ { kind: 'runtime', runtime } ]);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return combinedResourceEntriesUnderTest([
                 { kind: 'resources', resources },
                 { kind: 'runtime', runtime }
             ]);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return resourceMapFromEntriesUnderTest([ { key: 'resource', resource } ]);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return composedResourceSessionUnderTest(resources, [ runtime ], resourceSession);
         });
         return scope.assert.collect();
     }),
     test('exposes scoped context projection', function (scope) {
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<ResourceContext<RuntimeResourceMap>>()(resourceContextForStep(resources, resourceHandles))
+        const inferredResult = isEqualTo<ResourceContext<RuntimeResourceMap>>()(
+            resourceContextForStep(resources, resourceHandles)
         );
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<RuntimeGraphContext<RuntimeGraph>>()(runtimeContextForStep(runtime, session))
-        );
+        scope.assert(types.equal<typeof inferredResult, true>());
+        const inferredResult2 = isEqualTo<RuntimeGraphContext<RuntimeGraph>>()(runtimeContextForStep(runtime, session));
+        scope.assert(types.equal<typeof inferredResult2, true>());
         return scope.assert.collect();
     }),
     test('exposes lifecycle error wrapping', function (scope) {
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return resourceWrapperLifecycleErrorUnderTest('Failed.', resource);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return resourceWrapperErrorFromUnknownUnderTest('Failed.', resource);
         });
         return scope.assert.collect();

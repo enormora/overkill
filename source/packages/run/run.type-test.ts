@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, rejectsCall, sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     DefinedOutputRenderer,
     DefinedReporter,
@@ -132,16 +132,16 @@ declare const runIfMainUnderTest: typeof runIfMain;
 export const testNode = suite('Run requests, execution facts, and worker placement', [
     suite('Run invocation and execution facts', [
         test('exposes the typed run command surface', function (scope) {
-            scope.assert(sameType<keyof RunCommand, 'config' | 'cwd' | 'engine' | 'request'>());
-            scope.assert(sameType<IsEqual<RunCommand['config'], NormalizedConfig>, true>());
-            scope.assert(sameType<RunCommand['cwd'], string>());
-            scope.assert(sameType<IsEqual<RunCommand['engine'], RunEngineSelection>, true>());
-            scope.assert(sameType<IsEqual<RunCommand['request'], RunRequest>, true>());
+            scope.assert(types.equal<keyof RunCommand, 'config' | 'cwd' | 'engine' | 'request'>());
+            scope.assert(types.equal<IsEqual<RunCommand['config'], NormalizedConfig>, true>());
+            scope.assert(types.equal<RunCommand['cwd'], string>());
+            scope.assert(types.equal<IsEqual<RunCommand['engine'], RunEngineSelection>, true>());
+            scope.assert(types.equal<IsEqual<RunCommand['request'], RunRequest>, true>());
             return scope.assert.collect();
         }),
         test('exposes the direct-file execution companion', function (scope) {
-            scope.assert(sameType<IsEqual<typeof runIfMain, RunIfMain>, true>());
-            scope.assert(sameType<
+            scope.assert(types.equal<IsEqual<typeof runIfMain, RunIfMain>, true>());
+            scope.assert(types.equal<
                 IsEqual<RunIfMainOptions, {
                     readonly outputRenderer?: DefinedOutputRenderer;
                     readonly reporters?: readonly DefinedReporter[];
@@ -149,7 +149,7 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
                 }>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<RunIfMainRootOptions, {
                     readonly annotations?: TestAnnotationsInput;
                     readonly controls?: TestControlsInput;
@@ -157,10 +157,10 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
                 }>,
                 true
             >());
-            scope.assert(acceptsCall, async function () {
+            scope.assert(types.acceptsCall, async function () {
                 return runIfMainUnderTest(import.meta, mainTest);
             });
-            scope.assert(acceptsCall, async function () {
+            scope.assert(types.acceptsCall, async function () {
                 return runIfMainUnderTest(import.meta, mainTest, {
                     outputRenderer,
                     reporters: [ reporter ],
@@ -172,19 +172,19 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
                 });
             });
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 async function () {
                     return runIfMainUnderTest(import.meta, mainTest, { runFacts: {} });
                 }
             );
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 async function () {
                     return runIfMainUnderTest(import.meta, mainTest, { profile: 'microtest' });
                 }
             );
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 async function () {
                     return runIfMainUnderTest(import.meta, mainTest, { cwd: 'project' });
                 }
@@ -193,19 +193,17 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
         }),
         suite('keeps request fields explicit for the implemented runner slice', [
             test('types run request selection', function (scope) {
-                scope.assert(sameType<IsEqual<keyof RunRequest, ExpectedRunRequestKey>, true>());
-                scope.assert(sameType<RunRequest['capabilityRestrictions']['mode'], 'disabled' | 'enabled'>());
-                scope.assert(sameType<RunRequest['execution']['mode'], 'profile-default' | 'serial'>());
-                scope.assert(sameType<RunRequest['measureProcessUsage'], boolean | null>());
-                scope.assert(sameType<RunRequest['profile'], string>());
+                scope.assert(types.equal<IsEqual<keyof RunRequest, ExpectedRunRequestKey>, true>());
+                scope.assert(types.equal<RunRequest['capabilityRestrictions']['mode'], 'disabled' | 'enabled'>());
+                scope.assert(types.equal<RunRequest['execution']['mode'], 'profile-default' | 'serial'>());
+                scope.assert(types.equal<RunRequest['measureProcessUsage'], boolean | null>());
+                scope.assert(types.equal<RunRequest['profile'], string>());
                 return scope.assert.collect();
             }),
             test('types run request execution and recording', function (scope) {
-                scope.assert(
-                    sameType<IsEqual<RunRequest['processBudgetOverrides'], ProcessBudgets | null>, true>()
-                );
-                scope.assert(sameType<IsEqual<RunRequest['timingCollection'], TimingCollectionOverride>, true>());
-                scope.assert(sameType<
+                scope.assert(types.equal<IsEqual<RunRequest['processBudgetOverrides'], ProcessBudgets | null>, true>());
+                scope.assert(types.equal<IsEqual<RunRequest['timingCollection'], TimingCollectionOverride>, true>());
+                scope.assert(types.equal<
                     IsEqual<Pick<RunRequest, 'capture' | 'coverage' | 'order'>, {
                         readonly capture: 'buffered' | 'live';
                         readonly coverage: boolean;
@@ -213,73 +211,65 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
                     }>,
                     true
                 >());
-                scope.assert(sameType<RunOrder, 'lexical' | 'plan' | 'seeded'>());
-                scope.assert(sameType<IsEqual<RunRequest['selection'], RunSelection>, true>());
+                scope.assert(types.equal<RunOrder, 'lexical' | 'plan' | 'seeded'>());
+                scope.assert(types.equal<IsEqual<RunRequest['selection'], RunSelection>, true>());
                 return scope.assert.collect();
             })
         ]),
         test('exposes serializable run execution facts', function (scope) {
-            scope.assert(sameType<RunExecutionFacts['engine']['kind'], 'default' | 'instance' | 'module'>());
-            scope.assert(sameType<RunExecutionFacts['capture'], 'buffered' | 'live'>());
-            scope.assert(sameType<RunExecutionFacts['coverage'], boolean>());
-            scope.assert(sameType<IsEqual<RunExecutionFacts['maxConcurrency'], MaxConcurrency>, true>());
-            scope.assert(sameType<IsEqual<RunExecutionFacts['processModel'], ProcessModel>, true>());
-            scope.assert(sameType<IsEqual<RunExecutionFacts['placementPlan'], PlacementPlan | null>, true>());
-            scope.assert(sameType<RunExecutionFacts['profile'], string>());
-            scope.assert(sameType<IsEqual<RunExecutionFacts['processUsagePolicy'], ProcessUsagePolicy>, true>());
-            scope.assert(sameType<IsEqual<RunExecutionFacts['timingCollection'], TimingCollectionMode>, true>());
+            scope.assert(types.equal<RunExecutionFacts['engine']['kind'], 'default' | 'instance' | 'module'>());
+            scope.assert(types.equal<RunExecutionFacts['capture'], 'buffered' | 'live'>());
+            scope.assert(types.equal<RunExecutionFacts['coverage'], boolean>());
+            scope.assert(types.equal<IsEqual<RunExecutionFacts['maxConcurrency'], MaxConcurrency>, true>());
+            scope.assert(types.equal<IsEqual<RunExecutionFacts['processModel'], ProcessModel>, true>());
+            scope.assert(types.equal<IsEqual<RunExecutionFacts['placementPlan'], PlacementPlan | null>, true>());
+            scope.assert(types.equal<RunExecutionFacts['profile'], string>());
+            scope.assert(types.equal<IsEqual<RunExecutionFacts['processUsagePolicy'], ProcessUsagePolicy>, true>());
+            scope.assert(types.equal<IsEqual<RunExecutionFacts['timingCollection'], TimingCollectionMode>, true>());
             return scope.assert.collect();
         }),
         test('exposes case file set facts', function (scope) {
-            scope.assert(sameType<RunFacts['cases'][number]['fileSet'], string | null>());
+            scope.assert(types.equal<RunFacts['cases'][number]['fileSet'], string | null>());
             return scope.assert.collect();
         }),
         test('only exposes profile-default and serial execution requests', function (scope) {
+            scope.assert(types.equal<IsAssignable<{ readonly mode: 'concurrent'; }, RunRequest['execution']>, false>());
             scope.assert(
-                sameType<IsAssignable<{ readonly mode: 'concurrent'; }, RunRequest['execution']>, false>()
-            );
-            scope.assert(
-                sameType<IsAssignable<{ readonly mode: 'supervised-process'; }, RunRequest['execution']>, false>()
+                types.equal<IsAssignable<{ readonly mode: 'supervised-process'; }, RunRequest['execution']>, false>()
             );
             return scope.assert.collect();
         }),
         suite('exposes run scheduling and family facts', [
             test('types scheduling and family identity', function (scope) {
-                scope.assert(sameType<IsEqual<RunExecutionFacts['scheduling'], Scheduling>, true>());
-                scope.assert(sameType<IsEqual<RunExecutionFacts['testFamily'], RunTestFamily>, true>());
-                scope.assert(
-                    sameType<
-                        IsEqual<
-                            Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['workerLifecycle'],
-                            WorkerLifecycle
-                        >,
-                        true
-                    >()
-                );
-                scope.assert(
-                    sameType<
-                        IsEqual<
-                            Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['workDistribution'],
-                            WorkDistribution
-                        >,
-                        true
-                    >()
-                );
-                scope.assert(
-                    sameType<
-                        IsEqual<
-                            Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['hostProcess'],
-                            RunHostProcessFacts
-                        >,
-                        true
-                    >()
-                );
+                scope.assert(types.equal<IsEqual<RunExecutionFacts['scheduling'], Scheduling>, true>());
+                scope.assert(types.equal<IsEqual<RunExecutionFacts['testFamily'], RunTestFamily>, true>());
+                scope.assert(types.equal<
+                    IsEqual<
+                        Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['workerLifecycle'],
+                        WorkerLifecycle
+                    >,
+                    true
+                >());
+                scope.assert(types.equal<
+                    IsEqual<
+                        Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['workDistribution'],
+                        WorkDistribution
+                    >,
+                    true
+                >());
+                scope.assert(types.equal<
+                    IsEqual<
+                        Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['hostProcess'],
+                        RunHostProcessFacts
+                    >,
+                    true
+                >());
                 return scope.assert.collect();
             }),
             test('types work distribution and identity', function (scope) {
-                scope.assert(sameType<IsEqual<HostProcess, ExpectedRunHostProcess>, true>());
-                scope.assert(sameType<IsEqual<RunHostProcessFacts, ExpectedRunHostProcessFacts>, true>());
-                scope.assert(sameType<
+                scope.assert(types.equal<IsEqual<HostProcess, ExpectedRunHostProcess>, true>());
+                scope.assert(types.equal<IsEqual<RunHostProcessFacts, ExpectedRunHostProcessFacts>, true>());
+                scope.assert(types.equal<
                     RunHostProcessReason,
                     keyof {
                         readonly 'benchmark-isolation': true;
@@ -290,8 +280,8 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
                         readonly profiling: true;
                     }
                 >());
-                scope.assert(sameType<IsEqual<WorkDistribution, ExpectedRunWorkDistribution>, true>());
-                scope.assert(sameType<
+                scope.assert(types.equal<IsEqual<WorkDistribution, ExpectedRunWorkDistribution>, true>());
+                scope.assert(types.equal<
                     IsEqual<WorkGroup, {
                         readonly fileSets: readonly [string, ...readonly string[]];
                         readonly granularity: WorkGroupGranularity;
@@ -306,94 +296,86 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
             })
         ]),
         test('exposes worker-pool placement facts', function (scope) {
-            scope.assert(
-                sameType<
-                    IsEqual<
-                        Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['placementPlan'],
-                        PlacementPlan | null
-                    >,
-                    true
-                >()
-            );
-            scope.assert(
-                sameType<
-                    IsEqual<
-                        Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['dispatchPolicy'],
-                        WorkerPoolDispatchPolicy
-                    >,
-                    true
-                >()
-            );
+            scope.assert(types.equal<
+                IsEqual<
+                    Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['placementPlan'],
+                    PlacementPlan | null
+                >,
+                true
+            >());
+            scope.assert(types.equal<
+                IsEqual<
+                    Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['dispatchPolicy'],
+                    WorkerPoolDispatchPolicy
+                >,
+                true
+            >());
             return scope.assert.collect();
         }),
         suite('exposes work-unit planning types', [
             test('types work-unit identity', function (scope) {
-                scope.assert(sameType<IsEqual<RuntimeId['scenarios'], Readonly<Record<string, string>>>, true>());
-                scope.assert(sameType<IsEqual<WorkId['runtimes'], readonly RuntimeId[]>, true>());
-                scope.assert(sameType<IsEqual<WorkId['workload'], WorkloadId | null>, true>());
-                scope.assert(sameType<IsEqual<WorkUnit['work'], readonly [WorkId, ...readonly WorkId[]]>, true>());
-                scope.assert(sameType<IsEqual<WorkUnit['id']['mode'], WorkUnitMode>, true>());
+                scope.assert(types.equal<IsEqual<RuntimeId['scenarios'], Readonly<Record<string, string>>>, true>());
+                scope.assert(types.equal<IsEqual<WorkId['runtimes'], readonly RuntimeId[]>, true>());
+                scope.assert(types.equal<IsEqual<WorkId['workload'], WorkloadId | null>, true>());
+                scope.assert(types.equal<IsEqual<WorkUnit['work'], readonly [WorkId, ...readonly WorkId[]]>, true>());
+                scope.assert(types.equal<IsEqual<WorkUnit['id']['mode'], WorkUnitMode>, true>());
                 return scope.assert.collect();
             }),
             test('types worker placement and dispatch', function (scope) {
-                scope.assert(sameType<IsEqual<WorkUnit['order'], RunOrder>, true>());
-                scope.assert(sameType<IsEqual<WorkUnit['scheduling'], Scheduling>, true>());
-                scope.assert(sameType<IsEqual<WorkUnit['workerLifecycle'], WorkerLifecycle>, true>());
+                scope.assert(types.equal<IsEqual<WorkUnit['order'], RunOrder>, true>());
+                scope.assert(types.equal<IsEqual<WorkUnit['scheduling'], Scheduling>, true>());
+                scope.assert(types.equal<IsEqual<WorkUnit['workerLifecycle'], WorkerLifecycle>, true>());
                 scope.assert(
-                    sameType<
+                    types.equal<
                         PlacementPlan['lanes'][number]['executor']['kind'],
                         'browser' | 'local-process' | 'local-worker' | 'remote'
                     >()
                 );
                 scope.assert(
-                    sameType<IsEqual<PlacementPlan['assignments'][number]['unit'], WorkUnit['id']>, true>()
+                    types.equal<IsEqual<PlacementPlan['assignments'][number]['unit'], WorkUnit['id']>, true>()
                 );
-                scope.assert(sameType<IsEqual<PlacementPlan['resourceOwnership'], ResourceOwnershipPlan>, true>());
+                scope.assert(types.equal<IsEqual<PlacementPlan['resourceOwnership'], ResourceOwnershipPlan>, true>());
                 return scope.assert.collect();
             })
         ]),
         test('exposes placement trace entry kinds', function (scope) {
-            scope.assert(
-                sameType<
-                    IsEqual<
-                        Readonly<Record<PlacementTrace['entries'][number]['kind'], true>>,
-                        ExpectedPlacementTraceKinds
-                    >,
-                    true
-                >()
-            );
-            scope.assert(sameType<
+            scope.assert(types.equal<
+                IsEqual<
+                    Readonly<Record<PlacementTrace['entries'][number]['kind'], true>>,
+                    ExpectedPlacementTraceKinds
+                >,
+                true
+            >());
+            scope.assert(types.equal<
                 IsEqual<DynamicWorkUnitId, {
                     readonly child: string;
                     readonly parent: WorkUnitId;
                 }>,
                 true
             >());
-            scope.assert(sameType<IsEqual<TraceWorkUnitId, DynamicWorkUnitId | WorkUnitId>, true>());
+            scope.assert(types.equal<IsEqual<TraceWorkUnitId, DynamicWorkUnitId | WorkUnitId>, true>());
             return scope.assert.collect();
         })
     ]),
     test('exposes timing collection request types', function (scope) {
-        scope.assert(sameType<TimingCollectionOverride, 'precise' | 'profile-default'>());
-        scope.assert(sameType<TimingCollectionMode, 'precise' | 'summary'>());
+        scope.assert(types.equal<TimingCollectionOverride, 'precise' | 'profile-default'>());
+        scope.assert(types.equal<TimingCollectionMode, 'precise' | 'summary'>());
         return scope.assert.collect();
     }),
     suite('Worker-pool placement and leases', [
         test('exposes worker-count requests', function (scope) {
-            scope.assert(sameType<RunRequest['workers'], number | null>());
+            scope.assert(types.equal<RunRequest['workers'], number | null>());
             return scope.assert.collect();
         }),
         test('exposes resolved worker-count facts', function (scope) {
-            scope.assert(
-                sameType<
-                    IsEqual<
-                        Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['workerCount'],
-                        RunWorkerCountFacts
-                    >,
-                    true
-                >()
-            );
-            scope.assert(sameType<
+            scope.assert(types.equal<
+                IsEqual<
+                    Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['workerCount'],
+                    RunWorkerCountFacts
+                >,
+                true
+            >());
+            scope.assert(types.equal<
                 IsEqual<RunWorkerCountFacts, {
                     readonly hostMaximum: number;
                     readonly profileMaximum: number | null;
@@ -405,7 +387,7 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
             return scope.assert.collect();
         }),
         test('exposes worker-pool profile maximums', function (scope) {
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 [{
                     readonly execution: {
                         readonly maxWorkers: number;
@@ -419,17 +401,17 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
             return scope.assert.collect();
         }),
         test('exposes per-executor concurrency limits', function (scope) {
-            scope.assert(sameType<MaxConcurrency, number | 'unlimited'>());
-            scope.assert(sameType<IsEqual<MicrotestExecution['maxConcurrency'], MaxConcurrency>, true>());
-            scope.assert(sameType<IsEqual<IntegrationExecution['maxConcurrency'], MaxConcurrency>, true>());
-            scope.assert(sameType<
+            scope.assert(types.equal<MaxConcurrency, number | 'unlimited'>());
+            scope.assert(types.equal<IsEqual<MicrotestExecution['maxConcurrency'], MaxConcurrency>, true>());
+            scope.assert(types.equal<IsEqual<IntegrationExecution['maxConcurrency'], MaxConcurrency>, true>());
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly maxConcurrency: 'unlimited';
                     readonly processModel: 'in-process';
                 }, ProjectMicrotestExecution>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly maxConcurrency: 'unlimited';
                     readonly processModel: 'worker-pool';
@@ -439,19 +421,20 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
             return scope.assert.collect();
         }),
         test('exposes worker-pool assignment policy facts', function (scope) {
+            scope.assert(types.equal<
+                IsEqual<
+                    Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['assignmentPolicy'],
+                    WorkerPoolAssignmentPolicy
+                >,
+                true
+            >());
             scope.assert(
-                sameType<
-                    IsEqual<
-                        Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['assignmentPolicy'],
-                        WorkerPoolAssignmentPolicy
-                    >,
-                    true
+                types.equal<
+                    WorkerPoolAssignmentPolicy,
+                    'case-count-balanced' | 'duration-history-balanced' | 'stable'
                 >()
             );
-            scope.assert(
-                sameType<WorkerPoolAssignmentPolicy, 'case-count-balanced' | 'duration-history-balanced' | 'stable'>()
-            );
-            scope.assert(sameType<WorkerPoolDispatchPolicy, 'dynamic-lease' | 'static-assignment'>());
+            scope.assert(types.equal<WorkerPoolDispatchPolicy, 'dynamic-lease' | 'static-assignment'>());
             return scope.assert.collect();
         })
     ])

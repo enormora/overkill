@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { rejectsCall, sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
 import {
     composeRuntimeContext,
@@ -89,15 +89,17 @@ export const testNode = suite('resource runtime composition', [
             database: databaseHandle
         });
 
-        scope.assert(sameType<IsEqual<typeof context.runtimes.api, ExpectedRuntimeContext>, true>());
-        scope.assert(sameType.withActual<boolean>(), context.test);
-        scope.assert(sameType<IsEqual<typeof nestedContext.runtimes.api, ExpectedRuntimeContext>, true>());
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<{ readonly database: Database; }>()(nestedContext.runtimes['secondary-api'])
+            types.equal<
+                [IsEqual<typeof context.runtimes.api, ExpectedRuntimeContext>, typeof context.test],
+                [true, boolean]
+            >()
         );
+        scope.assert(types.equal<IsEqual<typeof nestedContext.runtimes.api, ExpectedRuntimeContext>, true>());
+        const inferredResult = isEqualTo<{ readonly database: Database; }>()(nestedContext.runtimes['secondary-api']);
+        scope.assert(types.equal<typeof inferredResult, true>());
         scope.assert(
-            rejectsCall('argument-type'),
+            types.rejectsCall('argument-type'),
             function () {
                 return composeRuntimeContextUnderTest({ test: true }, runtime, {
                     database: databaseHandle
@@ -105,7 +107,7 @@ export const testNode = suite('resource runtime composition', [
             }
         );
         scope.assert(
-            rejectsCall('argument-type'),
+            types.rejectsCall('argument-type'),
             function () {
                 return composeRuntimeContextUnderTest({ test: true }, runtime, {
                     database: databaseHandle,
@@ -113,7 +115,7 @@ export const testNode = suite('resource runtime composition', [
                 });
             }
         );
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return composeRuntimeContextUnderTest(context, runtime, {
                 database: databaseHandle,
                 server: serverHandle
@@ -132,13 +134,11 @@ export const testNode = suite('resource runtime composition', [
             }
         });
 
-        scope.assert(sameType.withActual<'composed-runtimes'>(), composedRuntime.kind);
-        scope.assert(sameType<IsEqual<typeof context.runtimes.api, ExpectedRuntimeContext>, true>());
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<{ readonly database: Database; }>()(context.runtimes['secondary-api'])
-        );
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.equal<typeof composedRuntime.kind, 'composed-runtimes'>());
+        scope.assert(types.equal<IsEqual<typeof context.runtimes.api, ExpectedRuntimeContext>, true>());
+        const inferredResult2 = isEqualTo<{ readonly database: Database; }>()(context.runtimes['secondary-api']);
+        scope.assert(types.equal<typeof inferredResult2, true>());
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return composeRuntimeContextUnderTest(
                 {
                     runtimes: {
@@ -161,7 +161,7 @@ export const testNode = suite('resource runtime composition', [
             );
         });
         scope.assert(
-            rejectsCall('argument-type'),
+            types.rejectsCall('argument-type'),
             function () {
                 return composeRuntimeContextUnderTest({ test: true }, composedRuntime, {
                     api: { database: databaseHandle }

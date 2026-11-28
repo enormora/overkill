@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { rejectsCall, sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { RunReport, RunResult } from '../engine/engine.entry-point.ts';
 import type {
     orchestrator,
@@ -25,9 +25,9 @@ declare const callUnderTest: CollectedRun['run'];
 
 export const testNode = suite('public runner lifecycle', [
     test('exposes typed transport parsers and seed generation', function (scope) {
-        scope.assert(sameType<IsEqual<typeof parseRunResult, (value: unknown) => RunResult>, true>());
-        scope.assert(sameType<IsEqual<typeof parseRunnerResult, (value: unknown) => RunnerResult>, true>());
-        scope.assert(sameType<
+        scope.assert(types.equal<IsEqual<typeof parseRunResult, (value: unknown) => RunResult>, true>());
+        scope.assert(types.equal<IsEqual<typeof parseRunnerResult, (value: unknown) => RunnerResult>, true>());
+        scope.assert(types.equal<
             IsEqual<
                 RunnerResult,
                 RunResult & {
@@ -37,42 +37,38 @@ export const testNode = suite('public runner lifecycle', [
             >,
             true
         >());
-        scope.assert(sameType<IsEqual<typeof parseRunSelection, (value: unknown) => RunSelection>, true>());
+        scope.assert(types.equal<IsEqual<typeof parseRunSelection, (value: unknown) => RunSelection>, true>());
         scope.assert(
-            sameType<IsEqual<typeof parseRunnerError, (value: unknown) => RunResult['runnerErrors'][number]>, true>()
+            types.equal<IsEqual<typeof parseRunnerError, (value: unknown) => RunResult['runnerErrors'][number]>, true>()
         );
-        scope.assert(sameType<IsEqual<typeof createRandomRunSeed, () => bigint>, true>());
+        scope.assert(types.equal<IsEqual<typeof createRandomRunSeed, () => bigint>, true>());
         return scope.assert.collect();
     }),
     test('exposes initialization and collected execution', function (scope) {
+        scope.assert(types.equal<
+            IsEqual<
+                typeof orchestrator.initialize,
+                (command: ConfiguredRunCommand | FrozenRunCommand | RunCommandInput) => Promise<InitializedRun>
+            >,
+            true
+        >());
+        scope.assert(types.equal<IsEqual<InitializedRun['collect'], () => Promise<CollectedRun>>, true>());
+        scope.assert(types.equal<IsEqual<CollectedRunInvocation, { readonly selection: RunSelection; }>, true>());
         scope.assert(
-            sameType<
-                IsEqual<
-                    typeof orchestrator.initialize,
-                    (command: ConfiguredRunCommand | FrozenRunCommand | RunCommandInput) => Promise<InitializedRun>
-                >,
-                true
-            >()
-        );
-        scope.assert(sameType<IsEqual<InitializedRun['collect'], () => Promise<CollectedRun>>, true>());
-        scope.assert(sameType<IsEqual<CollectedRunInvocation, { readonly selection: RunSelection; }>, true>());
-        scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<CollectedRun['run'], (invocation: CollectedRunInvocation) => Promise<RunnerResult>>,
                 true
             >()
         );
+        scope.assert(types.equal<
+            IsEqual<
+                CollectedRun['runWithReporterDelivery'],
+                (invocation: CollectedRunInvocation) => Promise<RunReporterDeliveryResult>
+            >,
+            true
+        >());
         scope.assert(
-            sameType<
-                IsEqual<
-                    CollectedRun['runWithReporterDelivery'],
-                    (invocation: CollectedRunInvocation) => Promise<RunReporterDeliveryResult>
-                >,
-                true
-            >()
-        );
-        scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<RunCollectionError['runnerErrors'], () => readonly RunResult['runnerErrors'][number][]>,
                 true
             >()
@@ -81,13 +77,13 @@ export const testNode = suite('public runner lifecycle', [
     }),
     test('rejects invocation policy overrides', function (scope) {
         scope.assert(
-            rejectsCall('argument-type'),
+            types.rejectsCall('argument-type'),
             async function () {
                 return callUnderTest({ selection: { kind: 'all' }, runtimePolicy: null });
             }
         );
         scope.assert(
-            rejectsCall('argument-type'),
+            types.rejectsCall('argument-type'),
             async function () {
                 return callUnderTest({ selection: { kind: 'all' }, coverage: true });
             }

@@ -1,7 +1,7 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
-import { isAssignableTo, type IsAssignable } from '../../test-support/type-relations.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
+import { type IsAssignable, isAssignableTo } from '../../test-support/type-relations.ts';
 import {
     defineOutputRenderer,
     defineReporter,
@@ -90,69 +90,70 @@ type LateManagedStdoutRealTimeReporter = RealTimeReporter<
 export const testNode = suite('Reporter lifecycle, context, and output sinks', [
     suite('uses explicit run facts and nullable finish callbacks', [
         test('types run lifecycle callbacks', function (scope) {
-            scope.assert(sameType<IsEqual<keyof ExecuteOptions, ExpectedExecuteOptionKey>, true>());
+            scope.assert(types.equal<IsEqual<keyof ExecuteOptions, ExpectedExecuteOptionKey>, true>());
             scope.assert(
-                sameType<IsEqual<ExecuteOptions['outputRenderer'], DefinedOutputRenderer | undefined>, true>()
+                types.equal<IsEqual<ExecuteOptions['outputRenderer'], DefinedOutputRenderer | undefined>, true>()
             );
             scope.assert(
-                sameType<IsEqual<ExecuteOptions['finalizeResult'], ExecuteResultFinalizer | undefined>, true>()
+                types.equal<IsEqual<ExecuteOptions['finalizeResult'], ExecuteResultFinalizer | undefined>, true>()
             );
-            scope.assert(sameType<IsEqual<ExecuteExecution, ExpectedExecuteExecution>, true>());
-            scope.assert(sameType<IsEqual<RunFacts, Readonly<Record<string, unknown>>>, true>());
+            scope.assert(types.equal<IsEqual<ExecuteExecution, ExpectedExecuteExecution>, true>());
+            scope.assert(types.equal<IsEqual<RunFacts, Readonly<Record<string, unknown>>>, true>());
             return scope.assert.collect();
         }),
         test('types nullable completion and execution facts', function (scope) {
             scope.assert(
-                sameType<IsEqual<RealTimeReporter['dispose'], (() => Promise<void> | void) | null>, true>()
+                types.equal<IsEqual<RealTimeReporter['dispose'], (() => Promise<void> | void) | null>, true>()
             );
             scope.assert(
-                sameType<IsEqual<RealTimeReporter['onEvent'], (event: ReporterEvent) => Promise<void> | void>, true>()
+                types.equal<
+                    IsEqual<RealTimeReporter['onEvent'], (event: ReporterEvent) => Promise<void> | void>,
+                    true
+                >()
             );
             scope.assert(
-                sameType<
+                types.equal<
                     IsEqual<RealTimeReporter['onFinish'], ((report: RunReport) => Promise<void> | void) | null>,
                     true
                 >()
             );
             scope.assert(
-                sameType<IsEqual<FinalResultReporter['dispose'], (() => Promise<void> | void) | null>, true>()
+                types.equal<IsEqual<FinalResultReporter['dispose'], (() => Promise<void> | void) | null>, true>()
             );
-            scope.assert(sameType<FinalResultReporter['kind'], 'final-result'>());
+            scope.assert(types.equal<FinalResultReporter['kind'], 'final-result'>());
             return scope.assert.collect();
         })
     ]),
     test('allows returned output only for managed output sink reporters', function (scope) {
         scope.assert(
-            sameType<
+            types.equal<
                 [(event: ReporterEvent) => ReporterOutput] extends [RawStdoutRealTimeReporter['onEvent']] ? true
                     : false,
                 false
             >()
         );
         scope.assert(
-            sameType<
+            types.equal<
                 [(report: RunReport) => ReporterOutput] extends [RawStdoutRealTimeReporter['onFinish']] ? true : false,
                 false
             >()
         );
         scope.assert(
-            sameType<
+            types.equal<
                 [(event: ReporterEvent) => ReporterOutput] extends [ManagedStdoutRealTimeReporter['onEvent']] ? true
                     : false,
                 true
             >()
         );
+        scope.assert(types.equal<
+            IsAssignable<
+                (report: RunReport) => Promise<ReporterOutput>,
+                FileAndManagedStderrFinalResultReporter['onResult']
+            >,
+            true
+        >());
         scope.assert(
-            sameType<
-                IsAssignable<
-                    (report: RunReport) => Promise<ReporterOutput>,
-                    FileAndManagedStderrFinalResultReporter['onResult']
-                >,
-                true
-            >()
-        );
-        scope.assert(
-            sameType<
+            types.equal<
                 [(event: ReporterEvent) => ReporterOutput] extends [LateManagedStdoutRealTimeReporter['onEvent']] ? true
                     : false,
                 true
@@ -162,19 +163,19 @@ export const testNode = suite('Reporter lifecycle, context, and output sinks', [
     }),
     test('accepts reporter contexts without diagnostic limits', function (scope) {
         scope.assert(
-            sameType<IsEqual<ReportingContext['failureArtifacts'], FailureArtifactPolicy | undefined>, true>()
+            types.equal<IsEqual<ReportingContext['failureArtifacts'], FailureArtifactPolicy | undefined>, true>()
         );
         return scope.assert.collect();
     }),
     test('exposes sink declarations for every supported sink kind', function (scope) {
-        scope.assert(sameType<IsEqual<SinkDeclaration['kind'], ExpectedSinkKind>, true>());
+        scope.assert(types.equal<IsEqual<SinkDeclaration['kind'], ExpectedSinkKind>, true>());
         return scope.assert.collect();
     }),
     test('exposes managed output contracts', function (scope) {
-        scope.assert(sameType<OutputLineIntent['kind'], 'stderr-line' | 'stdout-line'>());
-        scope.assert(sameType<OutputLineIntent['role'], 'primary' | 'supplemental'>());
-        scope.assert(sameType<IsEqual<OutputRenderer['render'], (intent: OutputLineIntent) => string>, true>());
-        scope.assert(sameType<IsEqual<ReporterOutput, readonly OutputLineIntent[]>, true>());
+        scope.assert(types.equal<OutputLineIntent['kind'], 'stderr-line' | 'stdout-line'>());
+        scope.assert(types.equal<OutputLineIntent['role'], 'primary' | 'supplemental'>());
+        scope.assert(types.equal<IsEqual<OutputRenderer['render'], (intent: OutputLineIntent) => string>, true>());
+        scope.assert(types.equal<IsEqual<ReporterOutput, readonly OutputLineIntent[]>, true>());
         return scope.assert.collect();
     }),
     test('exposes extension branding helpers without replacing structural contracts', function (scope) {
@@ -202,21 +203,30 @@ export const testNode = suite('Reporter lifecycle, context, and output sinks', [
             };
         });
 
-        scope.assert(sameType<[typeof reporter] extends [DefinedReporter] ? true : false, true>());
-        scope.assert(sameType.withActual<true>(), isAssignableTo<FinalResultReporter>()(reporter(context)));
-        scope.assert(sameType<IsEqual<typeof isReporter, (value: unknown) => value is DefinedReporter>, true>());
-        scope.assert(sameType.withActual<true>(), isAssignableTo<DefinedOutputRenderer>()(outputRenderer));
-        scope.assert(sameType.withActual<true>(), isAssignableTo<OutputRenderer>()(outputRenderer(context)));
+        scope.assert(types.equal<[typeof reporter] extends [DefinedReporter] ? true : false, true>());
+        const inferredResult = isAssignableTo<FinalResultReporter>()(reporter(context));
         scope.assert(
-            sameType<IsEqual<typeof isOutputRenderer, (value: unknown) => value is DefinedOutputRenderer>, true>()
+            types.equal<
+                [
+                    typeof inferredResult,
+                    IsEqual<typeof isReporter, (value: unknown) => value is DefinedReporter>,
+                    IsAssignable<typeof outputRenderer, DefinedOutputRenderer>
+                ],
+                [true, true, true]
+            >()
+        );
+        const inferredResult3 = isAssignableTo<OutputRenderer>()(outputRenderer(context));
+        scope.assert(types.equal<typeof inferredResult3, true>());
+        scope.assert(
+            types.equal<IsEqual<typeof isOutputRenderer, (value: unknown) => value is DefinedOutputRenderer>, true>()
         );
         return scope.assert.collect();
     }),
     test('exposes non-empty planned case arrays', function (scope) {
-        scope.assert(sameType<IsEqual<TestPlan['cases'], NonEmptyReadonlyArray<TestPlanCase>>, true>());
-        scope.assert(sameType<IsEqual<TestPlan['discoveredCases'], NonEmptyReadonlyArray<TestPlanCase>>, true>());
-        scope.assert(sameType<IsEqual<TestPlanCase['execution'], TestPlanCaseExecution>, true>());
-        scope.assert(sameType<
+        scope.assert(types.equal<IsEqual<TestPlan['cases'], NonEmptyReadonlyArray<TestPlanCase>>, true>());
+        scope.assert(types.equal<IsEqual<TestPlan['discoveredCases'], NonEmptyReadonlyArray<TestPlanCase>>, true>());
+        scope.assert(types.equal<IsEqual<TestPlanCase['execution'], TestPlanCaseExecution>, true>());
+        scope.assert(types.equal<
             [{
                 readonly body: () => never;
                 readonly bodyMode: 'builder';
@@ -224,7 +234,7 @@ export const testNode = suite('Reporter lifecycle, context, and output sinks', [
             }] extends [TestPlanCaseExecution] ? true : false,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             [{
                 readonly body: () => undefined;
                 readonly bodyMode: 'throwing';
@@ -232,7 +242,7 @@ export const testNode = suite('Reporter lifecycle, context, and output sinks', [
             }] extends [TestPlanCaseExecution] ? true : false,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             [{
                 readonly kind: 'skip';
                 readonly reason: 'unsupported platform';

@@ -1,8 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
+import type { IsEqual } from 'type-fest';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { PropertyBody } from '../property/property.entry-point.ts';
 import type { ModelTransition } from '../model/model.entry-point.ts';
-import { isEqualTo, type IsAssignable } from '../../test-support/type-relations.ts';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import {
     checkLinearizability,
     linearizability,
@@ -13,7 +14,7 @@ import {
 
 export const testNode = suite('Checking concurrent operation histories', [
     test('infers observation types and accepts deterministic model transitions', function (scope) {
-        scope.assert(sameType<IsAssignable<ModelTransition<number>, LinearizabilityTransition<number>>, true>());
+        scope.assert(types.equal<IsAssignable<ModelTransition<number>, LinearizabilityTransition<number>>, true>());
         const controller = new AbortController();
         const result = checkLinearizability({
             history: [ { kind: 'invoke', id: 'one', operation: 1 }, {
@@ -26,10 +27,10 @@ export const testNode = suite('Checking concurrent operation histories', [
                     return 0;
                 },
                 transition(state, observation) {
-                    scope.assert(sameType.withActual<number>(), state);
-                    scope.assert(sameType.withActual<number>(), observation.operation);
+                    scope.assert(types.equal<typeof state, number>());
+                    scope.assert(types.equal<typeof observation.operation, number>());
                     if (observation.outcome.kind === 'returned') {
-                        scope.assert(sameType.withActual<string>(), observation.outcome.value);
+                        scope.assert(types.equal<typeof observation.outcome.value, string>());
                     }
                     return { kind: 'alternatives', states: [ state, state + 1 ] };
                 }
@@ -37,7 +38,7 @@ export const testNode = suite('Checking concurrent operation histories', [
             maxWork: 100,
             signal: controller.signal
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<Promise<LinearizabilityResult>>()(result));
+        scope.assert(types.equal<IsEqual<typeof result, Promise<LinearizabilityResult>>, true>());
         return scope.assert.collect();
     }),
     test('infers concurrent operation and output types', function (scope) {
@@ -46,8 +47,8 @@ export const testNode = suite('Checking concurrent operation histories', [
                 return { value: 0 };
             },
             run(operation: number, system, signal) {
-                scope.assert(sameType.withActual<number>(), system.value);
-                scope.assert(sameType.withActual<true>(), isEqualTo<AbortSignal>()(signal));
+                scope.assert(types.equal<typeof system.value, number>());
+                scope.assert(types.equal<IsEqual<typeof signal, AbortSignal>, true>());
                 return String(operation);
             },
             model: {
@@ -55,16 +56,16 @@ export const testNode = suite('Checking concurrent operation histories', [
                     return 0;
                 },
                 transition(state, observation) {
-                    scope.assert(sameType.withActual<number>(), observation.operation);
+                    scope.assert(types.equal<typeof observation.operation, number>());
                     if (observation.outcome.kind === 'returned') {
-                        scope.assert(sameType.withActual<string>(), observation.outcome.value);
+                        scope.assert(types.equal<typeof observation.outcome.value, string>());
                     }
                     return { kind: 'enabled', state };
                 }
             },
             maxWork: 100
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<PropertyBody<LinearizabilityProgram<number>>>()(body));
+        scope.assert(types.equal<IsEqual<typeof body, PropertyBody<LinearizabilityProgram<number>>>, true>());
         return scope.assert.collect();
     })
 ]);

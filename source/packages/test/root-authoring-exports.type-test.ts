@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { acceptsCall, sameType } from '@overkill-dev/type-test';
 import { suite as typeSuite, test as typeTest } from '@overkill-dev/test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     TestFamilyId as EngineTestFamily
 } from '../engine/engine.entry-point.ts';
@@ -223,7 +223,7 @@ declare const createTestFacadeUnderTest: typeof createTestFacade;
 
 export const testNode = typeSuite('Root test authoring exports', [
     typeTest('exposes root authoring names', function (scope) {
-        scope.assert(sameType<
+        scope.assert(types.equal<
             RootRuntimeExport,
             keyof {
                 readonly createTestFacade: true;
@@ -250,30 +250,30 @@ export const testNode = typeSuite('Root test authoring exports', [
                 readonly transcriptUsage: true;
             }
         >());
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return createTestFacadeUnderTest();
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return createTestFacadeUnderTest({});
         });
-        scope.assert(sameType<IsEqual<typeof runIfMain, RunIfMain>, true>());
-        scope.assert(sameType<IsEqual<TestFamilyId, EngineTestFamily>, true>());
+        scope.assert(types.equal<IsEqual<typeof runIfMain, RunIfMain>, true>());
+        scope.assert(types.equal<IsEqual<TestFamilyId, EngineTestFamily>, true>());
         return scope.assert.collect();
     }),
     typeTest('re-exports doubles values from the root facade', function (scope) {
-        scope.assert(sameType<IsEqual<typeof doubleUsage, typeof leafDoubleUsage>, true>());
-        scope.assert(sameType<IsEqual<typeof rule, typeof leafRule>, true>());
-        scope.assert(sameType<IsEqual<typeof testAsyncDisposable, typeof leafTestAsyncDisposable>, true>());
-        scope.assert(sameType<IsEqual<typeof testAsyncIterable, typeof leafTestAsyncIterable>, true>());
-        scope.assert(sameType<IsEqual<typeof testAsyncIterator, typeof leafTestAsyncIterator>, true>());
-        scope.assert(sameType<IsEqual<typeof testDisposable, typeof leafTestDisposable>, true>());
-        scope.assert(sameType<IsEqual<typeof testDouble, typeof leafTestDouble>, true>());
-        scope.assert(sameType<IsEqual<typeof testIterable, typeof leafTestIterable>, true>());
-        scope.assert(sameType<IsEqual<typeof testIterator, typeof leafTestIterator>, true>());
+        scope.assert(types.equal<IsEqual<typeof doubleUsage, typeof leafDoubleUsage>, true>());
+        scope.assert(types.equal<IsEqual<typeof rule, typeof leafRule>, true>());
+        scope.assert(types.equal<IsEqual<typeof testAsyncDisposable, typeof leafTestAsyncDisposable>, true>());
+        scope.assert(types.equal<IsEqual<typeof testAsyncIterable, typeof leafTestAsyncIterable>, true>());
+        scope.assert(types.equal<IsEqual<typeof testAsyncIterator, typeof leafTestAsyncIterator>, true>());
+        scope.assert(types.equal<IsEqual<typeof testDisposable, typeof leafTestDisposable>, true>());
+        scope.assert(types.equal<IsEqual<typeof testDouble, typeof leafTestDouble>, true>());
+        scope.assert(types.equal<IsEqual<typeof testIterable, typeof leafTestIterable>, true>());
+        scope.assert(types.equal<IsEqual<typeof testIterator, typeof leafTestIterator>, true>());
         return scope.assert.collect();
     }),
     typeTest('re-exports doubles types from the root facade', function (scope) {
-        scope.assert(sameType<IsEqual<RootDoublesTypes, LeafDoublesTypes>, true>());
+        scope.assert(types.equal<IsEqual<RootDoublesTypes, LeafDoublesTypes>, true>());
         return scope.assert.collect();
     })
 ]);

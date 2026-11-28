@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { rejectsCall, sameType } from '@overkill-dev/type-test';
 import { suite, test } from '@overkill-dev/test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
     type DefinedHarness,
@@ -92,53 +92,53 @@ export const testNode = suite('Harness composition and sparse overrides', [
     suite('defines object-form harnesses with exact sparse overrides', [
         test('types the harness and its creation forms', function (scope) {
             const objectHarness = defineHarness(partFactories, createSubject);
-            scope.assert(
-                sameType<
-                    IsAssignable<
-                        typeof objectHarness,
-                        DefinedHarness<HarnessOverrides<TypeHarnessParts>, TypeHarnessCreated>
-                    >,
-                    true
-                >()
-            );
-            scope.assert(sameType.withActual<true>(), isEqualTo<TypeHarnessCreated>()(objectHarness.create()));
-            scope.assert(sameType.withActual<true>(), isEqualTo<TypeHarnessCreated>()(objectHarness.create({})));
-            scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<TypeHarnessCreated>()(objectHarness.create({
+            scope.assert(types.equal<
+                IsAssignable<
+                    typeof objectHarness,
+                    DefinedHarness<HarnessOverrides<TypeHarnessParts>, TypeHarnessCreated>
+                >,
+                true
+            >());
+            const comparisons = {
+                create: isEqualTo<TypeHarnessCreated>()(objectHarness.create()),
+                create2: isEqualTo<TypeHarnessCreated>()(objectHarness.create({})),
+                create3: isEqualTo<TypeHarnessCreated>()(objectHarness.create({
                     loadValue(id) {
                         return id;
                     }
                 }))
-            );
+            } as const;
+            scope.assert(types.equal<typeof comparisons, {
+                readonly create: true;
+                readonly create2: true;
+                readonly create3: true;
+            }>());
             const badVariableOverride = {
                 loadValue(id: string) {
                     return id;
                 },
                 missing: true
             };
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 return objectHarness.create({ missing: true });
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 return objectHarness.create(badVariableOverride);
             });
             return scope.assert.collect();
         }),
         test('rejects unknown overrides', function (scope) {
-            scope.assert(sameType<IsAssignable<typeof partFactories, HarnessPartFactories>, true>());
-            scope.assert(sameType<IsEqual<HarnessPartFactory<string>, () => string>, true>());
-            scope.assert(sameType<IsEqual<HarnessParts<typeof partFactories>, TypeHarnessParts>, true>());
-            scope.assert(sameType<IsEqual<HarnessOverrides<TypeHarnessParts>, TypeObjectHarnessOverrides>, true>());
-            scope.assert(
-                sameType<
-                    IsAssignable<
-                        { readonly missing: true; },
-                        ExactHarnessOverrides<{ readonly missing: true; }, TypeObjectHarnessOverrides>
-                    >,
-                    false
-                >()
-            );
+            scope.assert(types.equal<IsAssignable<typeof partFactories, HarnessPartFactories>, true>());
+            scope.assert(types.equal<IsEqual<HarnessPartFactory<string>, () => string>, true>());
+            scope.assert(types.equal<IsEqual<HarnessParts<typeof partFactories>, TypeHarnessParts>, true>());
+            scope.assert(types.equal<IsEqual<HarnessOverrides<TypeHarnessParts>, TypeObjectHarnessOverrides>, true>());
+            scope.assert(types.equal<
+                IsAssignable<
+                    { readonly missing: true; },
+                    ExactHarnessOverrides<{ readonly missing: true; }, TypeObjectHarnessOverrides>
+                >,
+                false
+            >());
             return scope.assert.collect();
         })
     ]),
@@ -147,19 +147,23 @@ export const testNode = suite('Harness composition and sparse overrides', [
         const asyncHarness = defineHarness(createAsyncLabel);
         const badVariableOverride = { label: 'bad', missing: true };
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<TypeLabelHarness>()(syncHarness.create()));
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<TypeLabelHarness>()(syncHarness.create({ label: 'custom' }))
-        );
-        scope.assert(rejectsCall('argument-type'), function () {
+        const comparisons2 = {
+            create: isEqualTo<TypeLabelHarness>()(syncHarness.create()),
+            custom: isEqualTo<TypeLabelHarness>()(syncHarness.create({ label: 'custom' })),
+            async: isEqualTo<Promise<TypeLabelHarness>>()(asyncHarness.create())
+        } as const;
+        scope.assert(types.equal<typeof comparisons2, {
+            readonly create: true;
+            readonly custom: true;
+            readonly async: true;
+        }>());
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return syncHarness.create({ missing: true });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return syncHarness.create(badVariableOverride);
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<Promise<TypeLabelHarness>>()(asyncHarness.create()));
-        scope.assert(rejectsCall('argument-count'), function () {
+        scope.assert(types.rejectsCall('argument-count'), function () {
             return defineHarness(createInvalidHarness);
         });
         return scope.assert.collect();

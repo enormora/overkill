@@ -1,6 +1,6 @@
 import type { Rule } from 'eslint';
 import { suite, test } from '@overkill-dev/test';
-import { rejectsCall, sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { Suite } from '../engine/engine.entry-point.ts';
 import { isEqualTo, isAssignableTo } from '../../test-support/type-relations.ts';
 import { defineRuleTests, type ConfigSelection } from './eslint-test.entry-point.ts';
@@ -20,21 +20,20 @@ export const testNode = suite('Typed ESLint rule verification', [
             valid: [ 'value', { code: 'value', configs: [ 'ts' ] } ],
             invalid: []
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<Suite>()(definition.examples()));
-        scope.assert(sameType.withActual<true>(), isEqualTo<Suite>()(definition.properties()));
+        const inferredResult = isEqualTo<Suite>()(definition.examples());
+        scope.assert(types.equal<typeof inferredResult, true>());
+        const inferredResult2 = isEqualTo<Suite>()(definition.properties());
+        scope.assert(types.equal<typeof inferredResult2, true>());
         return scope.assert.collect();
     }),
     test('restricts configuration selections to declared names', function (scope) {
-        scope.assert(
-            sameType.withActual<true>(),
-            isAssignableTo<ConfigSelection<'js' | 'ts'>>()([ 'js' ] as const)
-        );
-        scope.assert(
-            sameType.withActual<false>(),
-            isAssignableTo<ConfigSelection<'js' | 'ts'>>()([ 'missing' ] as const)
-        );
-        scope.assert(sameType.withActual<false>(), isAssignableTo<ConfigSelection<'js' | 'ts'>>()([] as const));
-        scope.assert(rejectsCall('argument-type'), function () {
+        const inferredResult3 = isAssignableTo<ConfigSelection<'js' | 'ts'>>()([ 'js' ] as const);
+        scope.assert(types.equal<typeof inferredResult3, true>());
+        const inferredResult4 = isAssignableTo<ConfigSelection<'js' | 'ts'>>()([ 'missing' ] as const);
+        scope.assert(types.equal<typeof inferredResult4, false>());
+        const inferredResult5 = isAssignableTo<ConfigSelection<'js' | 'ts'>>()([] as const);
+        scope.assert(types.equal<typeof inferredResult5, false>());
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return defineRuleTests<'js'>({
                 name: 'rule',
                 rule,

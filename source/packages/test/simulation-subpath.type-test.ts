@@ -1,5 +1,5 @@
-import { acceptsCall, sameType } from '@overkill-dev/type-test';
 import { suite, test } from '@overkill-dev/test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import {
     defineSimulatedHttpServer,
     defineSimulation,
@@ -28,10 +28,10 @@ const httpSimulation = defineSimulatedHttpServer({
 
 export const testNode = suite('Simulation authoring exports', [
     test('exposes simulation definitions through the standard distribution', function (scope) {
-        scope.assert(sameType<ScenarioKeyOf<typeof apiSimulation>, 'default' | 'outage'>());
-        scope.assert(sameType<ScenarioKeyOf<typeof httpSimulation>, 'default' | 'outage'>());
-        scope.assert(sameType.withActual<'api'>(), apiSimulation.name);
-        scope.assert(acceptsCall, async function () {
+        scope.assert(types.equal<ScenarioKeyOf<typeof apiSimulation>, 'default' | 'outage'>());
+        scope.assert(types.equal<ScenarioKeyOf<typeof httpSimulation>, 'default' | 'outage'>());
+        scope.assert(types.equal<typeof apiSimulation.name, 'api'>());
+        scope.assert(types.acceptsCall, async function () {
             return httpSimulation.handle(new Request('https://example.test'), {
                 descriptor: httpSimulation.scenarios.outage,
                 key: 'outage'

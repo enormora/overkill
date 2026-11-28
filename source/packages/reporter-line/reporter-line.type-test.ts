@@ -1,5 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { DefinedReporter, FinalResultReporter, RealTimeReporter } from '../engine/engine.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
 import {
@@ -10,37 +10,25 @@ import {
 
 export const testNode = suite('Line reporter modes and output contracts', [
     test('returns the public real-time reporter contract', function (scope) {
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<DefinedReporter<RealTimeReporter>>()(createLineReporter())
-        );
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<DefinedReporter<RealTimeReporter>>()(createLineReporter({ verbose: true }))
-        );
+        const inferredResult = isEqualTo<DefinedReporter<RealTimeReporter>>()(createLineReporter());
+        scope.assert(types.equal<typeof inferredResult, true>());
+        const inferredResult2 = isEqualTo<DefinedReporter<RealTimeReporter>>()(createLineReporter({ verbose: true }));
+        scope.assert(types.equal<typeof inferredResult2, true>());
         return scope.assert.collect();
     }),
     test('exposes progress and tree presentation variants', function (scope) {
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<DefinedReporter<RealTimeReporter>>()(createLineProgressReporter())
+        const inferredResult3 = isEqualTo<DefinedReporter<RealTimeReporter>>()(createLineProgressReporter());
+        scope.assert(types.equal<typeof inferredResult3, true>());
+        const inferredResult4 = isEqualTo<DefinedReporter<RealTimeReporter>>()(
+            createLineProgressReporter({ showPassing: false, verbose: true })
         );
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<DefinedReporter<RealTimeReporter>>()(
-                createLineProgressReporter({ showPassing: false, verbose: true })
-            )
+        scope.assert(types.equal<typeof inferredResult4, true>());
+        const inferredResult5 = isEqualTo<DefinedReporter<FinalResultReporter>>()(createLineTreeReporter());
+        scope.assert(types.equal<typeof inferredResult5, true>());
+        const inferredResult6 = isEqualTo<DefinedReporter<FinalResultReporter>>()(
+            createLineTreeReporter({ showPassing: false, verbose: true })
         );
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<DefinedReporter<FinalResultReporter>>()(createLineTreeReporter())
-        );
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<DefinedReporter<FinalResultReporter>>()(
-                createLineTreeReporter({ showPassing: false, verbose: true })
-            )
-        );
+        scope.assert(types.equal<typeof inferredResult6, true>());
         return scope.assert.collect();
     })
 ]);

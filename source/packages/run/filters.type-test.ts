@@ -1,8 +1,8 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { assignableFrom, rejectsCall, sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { CaseId } from '../engine/engine.entry-point.ts';
-import { isAssignableTo, type IsAssignable } from '../../test-support/type-relations.ts';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import * as filters from './filters.entry-point.ts';
 import type { RunFilter, RunSelection, RunStringFilterField } from './filters.entry-point.ts';
 
@@ -32,9 +32,9 @@ declare const equalsUnderTest: typeof filters.equals;
 
 export const testNode = suite('Typed test selection filters', [
     test('exposes the typed filter helper surface without test-family matching', function (scope) {
-        scope.assert(sameType<IsEqual<keyof typeof filters, FilterPackageValueExport>, true>());
+        scope.assert(types.equal<IsEqual<keyof typeof filters, FilterPackageValueExport>, true>());
         scope.assert(
-            sameType<RunStringFilterField, 'file' | 'owner' | 'params' | 'suite' | 'tag' | 'title' | 'workload'>()
+            types.equal<RunStringFilterField, 'file' | 'owner' | 'params' | 'suite' | 'tag' | 'title' | 'workload'>()
         );
         return scope.assert.collect();
     }),
@@ -59,8 +59,8 @@ export const testNode = suite('Typed test selection filters', [
             filters.runtimeScenario('api', 'api', 'payments-500')
         ]);
 
-        scope.assert(sameType.withActual<true>(), isAssignableTo<RunFilter>()(filter));
-        scope.assert(sameType<
+        scope.assert(types.equal<IsAssignable<typeof filter, RunFilter>, true>());
+        scope.assert(types.equal<
             IsAssignable<{
                 readonly filter: RunFilter;
                 readonly kind: 'filter';
@@ -71,78 +71,80 @@ export const testNode = suite('Typed test selection filters', [
     }),
     test('exposes composite helper signatures', function (scope) {
         scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<typeof filters.all, (filters: readonly [RunFilter, ...(readonly RunFilter[])]) => RunFilter>,
                 true
             >()
         );
         scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<typeof filters.any, (filters: readonly [RunFilter, ...(readonly RunFilter[])]) => RunFilter>,
                 true
             >()
         );
-        scope.assert(sameType<IsEqual<typeof filters.not, (filter: RunFilter) => RunFilter>, true>());
-        scope.assert(sameType<IsEqual<typeof filters.caseId, (id: CaseId) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.not, (filter: RunFilter) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.caseId, (id: CaseId) => RunFilter>, true>());
         scope.assert(
-            sameType<IsEqual<typeof filters.parseRunFilterExpression, (expression: string) => RunFilter>, true>()
+            types.equal<IsEqual<typeof filters.parseRunFilterExpression, (expression: string) => RunFilter>, true>()
         );
-        scope.assert(sameType<IsEqual<typeof filters.runtime, (name: string) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.runtime, (name: string) => RunFilter>, true>());
         scope.assert(
-            sameType<IsEqual<typeof filters.runtimeVariant, (name: string, variantId: string) => RunFilter>, true>()
+            types.equal<IsEqual<typeof filters.runtimeVariant, (name: string, variantId: string) => RunFilter>, true>()
         );
-        scope.assert(
-            sameType<
-                IsEqual<
-                    typeof filters.runtimeDimension,
-                    (name: string, dimensionName: string, value: string) => RunFilter
-                >,
-                true
-            >()
-        );
-        scope.assert(
-            sameType<
-                IsEqual<
-                    typeof filters.runtimeScenario,
-                    (runtime: string, scenario: string, value: string) => RunFilter
-                >,
-                true
-            >()
-        );
+        scope.assert(types.equal<
+            IsEqual<
+                typeof filters.runtimeDimension,
+                (name: string, dimensionName: string, value: string) => RunFilter
+            >,
+            true
+        >());
+        scope.assert(types.equal<
+            IsEqual<
+                typeof filters.runtimeScenario,
+                (runtime: string, scenario: string, value: string) => RunFilter
+            >,
+            true
+        >());
         return scope.assert.collect();
     }),
     test('exposes generic string helper signatures', function (scope) {
         scope.assert(
-            sameType<IsEqual<typeof filters.equals, (field: RunStringFilterField, value: string) => RunFilter>, true>()
+            types.equal<
+                IsEqual<typeof filters.equals, (field: RunStringFilterField, value: string) => RunFilter>,
+                true
+            >()
         );
         scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<typeof filters.contains, (field: RunStringFilterField, value: string) => RunFilter>,
                 true
             >()
         );
         scope.assert(
-            sameType<IsEqual<typeof filters.glob, (field: RunStringFilterField, pattern: string) => RunFilter>, true>()
+            types.equal<
+                IsEqual<typeof filters.glob, (field: RunStringFilterField, pattern: string) => RunFilter>,
+                true
+            >()
         );
         return scope.assert.collect();
     }),
     test('exposes field helper signatures', function (scope) {
-        scope.assert(sameType<IsEqual<typeof filters.file, (pattern: string) => RunFilter>, true>());
-        scope.assert(sameType<IsEqual<typeof filters.owner, (value: string) => RunFilter>, true>());
-        scope.assert(sameType<IsEqual<typeof filters.params, (value: string) => RunFilter>, true>());
-        scope.assert(sameType<IsEqual<typeof filters.suite, (value: string) => RunFilter>, true>());
-        scope.assert(sameType<IsEqual<typeof filters.tag, (value: string) => RunFilter>, true>());
-        scope.assert(sameType<IsEqual<typeof filters.title, (value: string) => RunFilter>, true>());
-        scope.assert(sameType<IsEqual<typeof filters.workload, (value: string) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.file, (pattern: string) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.owner, (value: string) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.params, (value: string) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.suite, (value: string) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.tag, (value: string) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.title, (value: string) => RunFilter>, true>());
+        scope.assert(types.equal<IsEqual<typeof filters.workload, (value: string) => RunFilter>, true>());
         return scope.assert.collect();
     }),
     test('keeps invalid fields and stability markers out of helper calls', function (scope) {
-        scope.assert(sameType<IsAssignable<'kind', RunStringFilterField>, false>());
-        scope.assert(sameType<IsAssignable<'runtime', RunStringFilterField>, false>());
-        scope.assert(sameType<IsAssignable<'stability', RunStringFilterField>, false>());
-        scope.assert(assignableFrom.not<keyof typeof filters, 'kind'>());
-        scope.assert(assignableFrom.not<keyof typeof filters, 'stability'>());
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.equal<IsAssignable<'kind', RunStringFilterField>, false>());
+        scope.assert(types.equal<IsAssignable<'runtime', RunStringFilterField>, false>());
+        scope.assert(types.equal<IsAssignable<'stability', RunStringFilterField>, false>());
+        scope.assert(types.lacksKey<typeof filters, 'kind'>());
+        scope.assert(types.lacksKey<typeof filters, 'stability'>());
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return equalsUnderTest('kind', 'microtest');
         });
         return scope.assert.collect();

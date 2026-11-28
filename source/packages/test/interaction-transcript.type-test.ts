@@ -1,8 +1,7 @@
 import type { IsEqual } from 'type-fest';
-import { acceptsCall, rejectsCall, sameType } from '@overkill-dev/type-test';
 import { suite, test } from '@overkill-dev/test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { TestScopeAssertContext } from '../engine/engine.entry-point.ts';
-import { isEqualTo } from '../../test-support/type-relations.ts';
 import {
     createTranscript,
     recordAsyncSink,
@@ -31,7 +30,7 @@ declare const rootAssert: TestScopeAssertContext;
 
 export const testNode = suite('Typed interaction transcripts', [
     test('exposes transcript authoring types from the root facade', function (scope) {
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsEqual<RootTranscriptTypes, {
                 readonly asyncDisposableTranscript: AsyncDisposableTranscript<StateEntry>;
                 readonly disposableTranscript: DisposableTranscript<StateEntry>;
@@ -63,15 +62,12 @@ export const testNode = suite('Typed interaction transcripts', [
 
         transcript.record('state', { count: 1 });
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<Transcript<StateEntry>>()(transcript));
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.equal<IsEqual<typeof transcript, Transcript<StateEntry>>, true>());
+        scope.assert(types.acceptsCall, function () {
             sink({ count: 1 });
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<DisposableTranscript<StateEntry>>()(subscription));
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<AsyncDisposableTranscript<StateEntry>>()(asyncSubscription)
-        );
+        scope.assert(types.equal<IsEqual<typeof subscription, DisposableTranscript<StateEntry>>, true>());
+        scope.assert(types.equal<IsEqual<typeof asyncSubscription, AsyncDisposableTranscript<StateEntry>>, true>());
         return scope.assert.collect();
     }),
     test('asserts typed interaction transcript usage', function (scope) {
@@ -79,17 +75,17 @@ export const testNode = suite('Typed interaction transcripts', [
 
         transcript.record('state', { count: 1 });
 
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             transcript.record('other', { count: 1 });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             transcript.record('state', { value: 1 });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             rootAssert(transcriptUsage.empty, transcript);
         });
         scope.assert(
-            acceptsCall,
+            types.acceptsCall,
             function () {
                 rootAssert(transcriptUsage.exactly, transcript, [ [ 'state', { count: 1 } ] ]);
             }

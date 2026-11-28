@@ -1,8 +1,8 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, rejectsCall, sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import { defineSimulatedHttpServer } from '../simulation/simulation.entry-point.ts';
-import { isEqualTo, type IsAssignable } from '../../test-support/type-relations.ts';
+import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
     type assertPerCaseResourceGraph,
     createLocalHttpServiceResource,
@@ -281,74 +281,69 @@ export const testNode = suite('Resource descriptors, scenarios, and attachments'
     suite('Resource descriptors and runtime context inference', [
         suite('infers resource handles and runtime context from descriptors', [
             test('infers handles from descriptors', function (scope) {
-                scope.assert(sameType<IsEqual<ResourceHandle<typeof database>, Database>, true>());
-                scope.assert(sameType<IsEqual<ResourceHandle<typeof server>, Server>, true>());
+                scope.assert(types.equal<IsEqual<ResourceHandle<typeof database>, Database>, true>());
+                scope.assert(types.equal<IsEqual<ResourceHandle<typeof server>, Server>, true>());
                 scope.assert(
-                    sameType<
+                    types.equal<
                         IsEqual<ResourceContext<typeof server.dependencies>, ExpectedDatabaseResourceContext>,
                         true
                     >()
                 );
+                scope.assert(types.equal<IsEqual<typeof server.dependencies.database, typeof database>, true>());
                 scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<typeof database>()(server.dependencies.database)
-                );
-                scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<Readonly<Record<PropertyKey, never>>>()(database.dependencies)
+                    types.equal<IsEqual<typeof database.dependencies, Readonly<Record<PropertyKey, never>>>, true>()
                 );
                 return scope.assert.collect();
             }),
             test('infers runtime and resource contexts', function (scope) {
-                scope.assert(sameType<IsEqual<RuntimeContext<typeof runtime>, ExpectedRuntimeContext>, true>());
-                scope.assert(sameType<IsEqual<RuntimeContext<typeof runtime>['database'], Database>, true>());
-                scope.assert(sameType<IsEqual<RuntimeContext<typeof runtime>['server'], Server>, true>());
+                scope.assert(types.equal<IsEqual<RuntimeContext<typeof runtime>, ExpectedRuntimeContext>, true>());
+                scope.assert(types.equal<IsEqual<RuntimeContext<typeof runtime>['database'], Database>, true>());
+                scope.assert(types.equal<IsEqual<RuntimeContext<typeof runtime>['server'], Server>, true>());
                 scope.assert(
-                    sameType<IsEqual<RuntimeScopeContext<typeof runtime>, ExpectedRuntimeScopeContext>, true>()
+                    types.equal<IsEqual<RuntimeScopeContext<typeof runtime>, ExpectedRuntimeScopeContext>, true>()
                 );
-                scope.assert(sameType.withActual<'api'>(), runtime.name);
+                scope.assert(types.equal<typeof runtime.name, 'api'>());
                 return scope.assert.collect();
             })
         ]),
         test('infers projected resource handles', function (scope) {
-            scope.assert(sameType<IsEqual<ResourceHandle<typeof projectedDatabase>, ProjectedDatabase>, true>());
-            scope.assert(sameType.withActual<'projected-database'>(), projectedDatabase.name);
+            scope.assert(types.equal<IsEqual<ResourceHandle<typeof projectedDatabase>, ProjectedDatabase>, true>());
+            scope.assert(types.equal<typeof projectedDatabase.name, 'projected-database'>());
             return scope.assert.collect();
         }),
         test('infers aliased and hidden dependency runtime contexts', function (scope) {
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<RuntimeContext<typeof aliasedRuntime>, {
                     readonly server: Server;
                     readonly store: Database;
                 }>,
                 true
             >());
-            scope.assert(sameType.withActual<'aliased-api'>(), aliasedRuntime.name);
-            scope.assert(sameType<
+            scope.assert(types.equal<typeof aliasedRuntime.name, 'aliased-api'>());
+            scope.assert(types.equal<
                 IsEqual<RuntimeContext<typeof hiddenDependencyRuntime>, {
                     readonly server: Server;
                 }>,
                 true
             >());
-            scope.assert(sameType.withActual<'hidden-dependency-api'>(), hiddenDependencyRuntime.name);
+            scope.assert(types.equal<typeof hiddenDependencyRuntime.name, 'hidden-dependency-api'>());
             return scope.assert.collect();
         }),
         test('exposes runtime lifecycle session types', function (scope) {
             const runtimeSession = startRuntime({ runtime, signal: typeTestController.signal });
             const resourceSession = startResources({ resources: { database }, signal: typeTestController.signal });
 
+            scope.assert(types.equal<IsEqual<typeof runtimeSession, Promise<RuntimeSession<typeof runtime>>>, true>());
             scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<Promise<RuntimeSession<typeof runtime>>>()(runtimeSession)
+                types.equal<
+                    IsEqual<typeof resourceSession, Promise<ResourceSession<{ readonly database: typeof database; }>>>,
+                    true
+                >()
             );
-            scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<Promise<ResourceSession<{ readonly database: typeof database; }>>>()(resourceSession)
-            );
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertPerCaseResourceGraphUnderTest({ database });
             });
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<ResourceLifecycleFailure, {
                     readonly cause: unknown;
                     readonly phase: 'acquire' | 'dispose' | 'graph';
@@ -356,15 +351,15 @@ export const testNode = suite('Resource descriptors, scenarios, and attachments'
                 }>,
                 true
             >());
-            scope.assert(sameType<IsAssignable<ResourceLifecycleError, Error>, true>());
+            scope.assert(types.equal<IsAssignable<ResourceLifecycleError, Error>, true>());
             return scope.assert.collect();
         }),
         test('infers built-in temporary directory resources', function (scope) {
             scope.assert(
-                sameType<IsEqual<ResourceHandle<typeof temporaryDirectory>, TemporaryDirectoryHandle>, true>()
+                types.equal<IsEqual<ResourceHandle<typeof temporaryDirectory>, TemporaryDirectoryHandle>, true>()
             );
-            scope.assert(sameType.withActual<'scratch'>(), temporaryDirectory.name);
-            scope.assert(sameType<
+            scope.assert(types.equal<typeof temporaryDirectory.name, 'scratch'>());
+            scope.assert(types.equal<
                 IsEqual<TemporaryDirectoryHandle, {
                     readonly path: string;
                     readonly transcript: TranscriptView<never>;
@@ -375,50 +370,48 @@ export const testNode = suite('Resource descriptors, scenarios, and attachments'
         }),
         test('infers local-service and simulated HTTP resource handles', function (scope) {
             scope.assert(
-                sameType<
+                types.equal<
                     IsEqual<ResourceHandle<typeof localService>, { readonly url: `http://${string}:${number}`; }>,
                     true
                 >()
             );
             scope.assert(
-                sameType<
+                types.equal<
                     IsEqual<ResourceHandle<typeof localHttpService>, LocalHttpResourceHandle<LocalHttpServiceHandle>>,
                     true
                 >()
             );
             scope.assert(
-                sameType<IsEqual<ResourceHandle<typeof localProcessService>, { readonly output: string; }>, true>()
+                types.equal<IsEqual<ResourceHandle<typeof localProcessService>, { readonly output: string; }>, true>()
             );
-            scope.assert(sameType.withActual<'local-service'>(), localService.name);
-            scope.assert(sameType.withActual<'http-service'>(), localHttpService.name);
-            scope.assert(sameType.withActual<'process-service'>(), localProcessService.name);
-            scope.assert(
-                sameType<
-                    IsEqual<
-                        ResourceHandle<typeof simulatedApiResource>,
-                        SimulatedHttpServerResourceHandle<typeof simulatedApi>
-                    >,
-                    true
-                >()
-            );
-            scope.assert(
-                sameType<
-                    IsEqual<
-                        ResourceHandle<typeof simulatedApiResource>['scenarioUrl'],
-                        (scenario: 'default' | 'outage', path: string) => string
-                    >,
-                    true
-                >()
-            );
-            scope.assert(sameType.withActual<'simulated-api'>(), simulatedApiResource.name);
+            scope.assert(types.equal<typeof localService.name, 'local-service'>());
+            scope.assert(types.equal<typeof localHttpService.name, 'http-service'>());
+            scope.assert(types.equal<typeof localProcessService.name, 'process-service'>());
+            scope.assert(types.equal<
+                IsEqual<
+                    ResourceHandle<typeof simulatedApiResource>,
+                    SimulatedHttpServerResourceHandle<typeof simulatedApi>
+                >,
+                true
+            >());
+            scope.assert(types.equal<
+                IsEqual<
+                    ResourceHandle<typeof simulatedApiResource>['scenarioUrl'],
+                    (scenario: 'default' | 'outage', path: string) => string
+                >,
+                true
+            >());
+            scope.assert(types.equal<typeof simulatedApiResource.name, 'simulated-api'>());
             return scope.assert.collect();
         }),
         test('exposes required descriptor field contracts', function (scope) {
             scope.assert(
-                sameType<ResourceScope, 'per-case' | 'per-file' | 'per-run' | 'per-suite' | 'shared-per-worker'>()
+                types.equal<
+                    [ResourceScope, IsEqual<RuntimeDimensions, Readonly<Record<string, string>>>],
+                    ['per-case' | 'per-file' | 'per-run' | 'per-suite' | 'shared-per-worker', true]
+                >()
             );
-            scope.assert(sameType<IsEqual<RuntimeDimensions, Readonly<Record<string, string>>>, true>());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<RuntimeId<'api', { readonly node: '26'; }>, {
                     readonly name: 'api';
                     readonly dimensions: { readonly node: '26'; };
@@ -427,19 +420,18 @@ export const testNode = suite('Resource descriptors, scenarios, and attachments'
                 }>,
                 true
             >());
-            scope.assert(sameType.withActual<'node'>(), runtimeMatrix.name);
-            scope.assert(sameType.withActual<'node-26'>(), runtimeMatrix.variants['node-26'].id);
+            scope.assert(types.equal<typeof runtimeMatrix.name, 'node'>());
+            const inferredResult5 = runtimeMatrix.variants['node-26'].id;
+            scope.assert(types.equal<typeof inferredResult5, 'node-26'>());
+            const inferredResult6 = isEqualTo<typeof runtime>()(runtimeMatrix.variants['node-26'].runtime);
+            scope.assert(types.equal<typeof inferredResult6, true>());
             scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<typeof runtime>()(runtimeMatrix.variants['node-26'].runtime)
-            );
-            scope.assert(
-                sameType<
+                types.equal<
                     IsAssignable<ExpectedLocalResourceDefinitionInput, ResourceDefinitionInput<'database', Database>>,
                     true
                 >()
             );
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<
                     ExpectedProjectedResourceDefinitionInput,
                     ResourceDefinitionInput<
@@ -457,32 +449,30 @@ export const testNode = suite('Resource descriptors, scenarios, and attachments'
     ]),
     suite('runtime scenarios', [
         test('types partial bindings from resource slots', function (scope) {
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 return scenarioRuntime.scenario({});
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 return scenarioRuntime.scenario({ database: 'empty' });
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 return scenarioRuntime.scenario({ database: 'missing' });
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 return scenarioRuntime.scenario({ unknown: 'empty' });
             });
-            scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<readonly ['default' | 'outage', ...('default' | 'outage')[]]>()(
-                    simulatedApiResource.scenarios['simulated-api'].values
-                )
+            const inferredResult7 = isEqualTo<readonly ['default' | 'outage', ...('default' | 'outage')[]]>()(
+                simulatedApiResource.scenarios['simulated-api'].values
             );
+            scope.assert(types.equal<typeof inferredResult7, true>());
             return scope.assert.collect();
         })
     ]),
     suite('resource attachment contexts', [
         test('provides attachments across resource lifecycle contexts', function (scope) {
-            scope.assert(sameType<IsEqual<ResourceCreationContext['attachments'], RuntimeAttachments>, true>());
-            scope.assert(sameType<IsEqual<ResourceDisposalContext['attachments'], RuntimeAttachments>, true>());
-            scope.assert(sameType<IsEqual<ResourceProjectionContext['attachments'], RuntimeAttachments>, true>());
+            scope.assert(types.equal<IsEqual<ResourceCreationContext['attachments'], RuntimeAttachments>, true>());
+            scope.assert(types.equal<IsEqual<ResourceDisposalContext['attachments'], RuntimeAttachments>, true>());
+            scope.assert(types.equal<IsEqual<ResourceProjectionContext['attachments'], RuntimeAttachments>, true>());
             return scope.assert.collect();
         })
     ])

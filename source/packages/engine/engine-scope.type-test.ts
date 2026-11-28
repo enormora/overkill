@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, assignableFrom, rejectsCall, sameType } from '@overkill-dev/type-test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type {
     AssertAssertionFacade,
@@ -87,55 +87,56 @@ declare const callUnderTest: InFlightTask<string>['rejects'];
 
 export const testNode = suite('Injected test scope capabilities', [
     test('exposes case seeds and splittable randomness', function (scope) {
-        scope.assert(sameType<TestScope['seed'], bigint>());
-        scope.assert(sameType<IsEqual<TestScope['random'], TestRandom>, true>());
-        scope.assert(sameType<IsEqual<TestRandom['split'], () => readonly [TestRandom, TestRandom]>, true>());
+        scope.assert(types.equal<TestScope['seed'], bigint>());
+        scope.assert(types.equal<IsEqual<TestScope['random'], TestRandom>, true>());
+        scope.assert(types.equal<IsEqual<TestRandom['split'], () => readonly [TestRandom, TestRandom]>, true>());
         return scope.assert.collect();
     }),
     test('exposes the concept assert catalog without ok', function (scope) {
-        scope.assert(sameType<IsEqual<keyof AssertAssertionFacade, ExpectedAssertFacadeKeys>, true>());
-        scope.assert(assignableFrom.not<keyof AssertAssertionFacade, 'collect'>());
+        scope.assert(types.equal<IsEqual<keyof AssertAssertionFacade, ExpectedAssertFacadeKeys>, true>());
+        scope.assert(types.lacksKey<AssertAssertionFacade, 'collect'>());
         return scope.assert.collect();
     }),
     test('keeps builder collection on the test scope assert context only', function (scope) {
-        scope.assert(sameType<IsEqual<keyof TestScopeAssertContext, ExpectedTestScopeAssertContextKeys>, true>());
+        scope.assert(types.equal<IsEqual<keyof TestScopeAssertContext, ExpectedTestScopeAssertContextKeys>, true>());
         return scope.assert.collect();
     }),
     test('exposes the narrow require catalog without equality or collect', function (scope) {
-        scope.assert(sameType<IsEqual<keyof RequireAssertionFacade, ExpectedRequireFacadeKeys>, true>());
+        scope.assert(types.equal<IsEqual<keyof RequireAssertionFacade, ExpectedRequireFacadeKeys>, true>());
         return scope.assert.collect();
     }),
     test('uses explicit message options and facades on test scope', function (scope) {
-        scope.assert(sameType<IsEqual<AssertionOptions, { readonly message: string; }>, true>());
-        scope.assert(sameType<IsEqual<keyof TestScope, ExpectedTestScopeKeys>, true>());
-        scope.assert(sameType<IsEqual<TestScope['assert'], TestScopeAssertContext>, true>());
+        scope.assert(types.equal<IsEqual<AssertionOptions, { readonly message: string; }>, true>());
+        scope.assert(types.equal<IsEqual<keyof TestScope, ExpectedTestScopeKeys>, true>());
+        scope.assert(types.equal<IsEqual<TestScope['assert'], TestScopeAssertContext>, true>());
         scope.assert(
-            sameType<IsEqual<TestScope['cleanup'], (callback: () => Promise<void> | void) => void>, true>()
+            types.equal<IsEqual<TestScope['cleanup'], (callback: () => Promise<void> | void) => void>, true>()
         );
-        scope.assert(sameType<IsEqual<TestScope['drainMicrotasks'], () => Promise<void>>, true>());
-        scope.assert(sameType<IsEqual<TestScope['settleAsyncWork'], () => Promise<void>>, true>());
-        scope.assert(
-            sameType<
-                IsEqual<
-                    TestScope['startInFlight'],
-                    <Value>(operation: () => PromiseLike<Value>) => InFlightTask<Value>
-                >,
-                true
-            >()
-        );
-        scope.assert(sameType<IsEqual<TestScope['yieldToNextTurn'], () => Promise<void>>, true>());
-        scope.assert(sameType<IsEqual<TestScope['require'], RequireAssertionFacade>, true>());
+        scope.assert(types.equal<IsEqual<TestScope['drainMicrotasks'], () => Promise<void>>, true>());
+        scope.assert(types.equal<IsEqual<TestScope['settleAsyncWork'], () => Promise<void>>, true>());
+        scope.assert(types.equal<
+            IsEqual<
+                TestScope['startInFlight'],
+                <Value>(operation: () => PromiseLike<Value>) => InFlightTask<Value>
+            >,
+            true
+        >());
+        scope.assert(types.equal<IsEqual<TestScope['yieldToNextTurn'], () => Promise<void>>, true>());
+        scope.assert(types.equal<IsEqual<TestScope['require'], RequireAssertionFacade>, true>());
         return scope.assert.collect();
     }),
     test('types the in-flight task handle', function (scope) {
-        scope.assert(sameType<IsEqual<InFlightTask<string>['wait'], () => Promise<string>>, true>());
+        scope.assert(types.equal<IsEqual<InFlightTask<string>['wait'], () => Promise<string>>, true>());
         scope.assert(
-            sameType<IsAssignable<InFlightTask<string>['rejects'], (matcher: ThrownMatcher) => Promise<void>>, true>()
+            types.equal<
+                IsAssignable<InFlightTask<string>['rejects'], (matcher: ThrownMatcher) => Promise<void>>,
+                true
+            >()
         );
-        scope.assert(acceptsCall, async function () {
+        scope.assert(types.acceptsCall, async function () {
             return callUnderTest({ type: Error, code: 'ECONNREFUSED' });
         });
-        scope.assert(rejectsCall('argument-type'), async function () {
+        scope.assert(types.rejectsCall('argument-type'), async function () {
             return callUnderTest({ type: Error });
         });
         return scope.assert.collect();
