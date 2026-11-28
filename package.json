@@ -68,7 +68,7 @@
         "@overkill-dev/type-test": "0.0.15",
         "@packtory/cli": "0.0.127",
         "@packtory/github-release-gate": "0.0.88",
-        "@rspack/core": "2.3.3",
+        "@rspack/core": "2.3.4",
         "@stryker-mutator/core": "10.1.1",
         "@stryker-mutator/instrumenter": "10.1.1",
         "@types/convert-source-map": "2.0.3",
