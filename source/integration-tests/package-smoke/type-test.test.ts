@@ -244,7 +244,7 @@ const consumerFacade = packageConsumer('packaged native type tests', function co
 const { table, test } = consumerFacade;
 
 export const testNode = suite('packaged native type tests', [
-    test('checks a regular type table through the installed package', async function (scope) {
+    test('checks keys and tuple shapes through a packaged type table', async function (scope) {
         const directory = await scope.resources.consumer.isolatedConsumer('cli');
         await writeRunnerProject(directory, 'supervised-process');
         const result = await runCallContract(
@@ -253,17 +253,24 @@ export const testNode = suite('packaged native type tests', [
 declare const event: unique symbol;
 type Api = { readonly [event]?: string; [index: number]: string };
 export const testNode = checks.table({
-    title: 'packed key projections',
+    title: 'packed type comparisons',
     cases: [
         { title: 'includes the event and index', assertions: [
             checks.hasKey<Api, typeof event>(), checks.hasKey<Api, 0>()
         ] },
-        { title: 'hides load', assertions: [checks.lacksKey<Api, 'load'>()] }
+        { title: 'hides load', assertions: [checks.lacksKey<Api, 'load'>()] },
+        { title: 'compares labeled tuple elements in order', assertions: [
+            checks.equal<readonly [id: string, code?: number], readonly [string, number?]>(),
+            checks.notEqual<readonly [string], [string]>(),
+            checks.notEqual<[string?], [string | undefined]>(),
+            checks.notEqual<[boolean, ...string[]], [boolean, string?]>(),
+            checks.notEqual<[string, number], [number, string]>()
+        ] }
     ]
 });`
         );
         scope.assert.equal(result.code, 0, { message: result.stdout + result.stderr });
-        scope.assert.includes(result.stdout, '2 pass');
+        scope.assert.includes(result.stdout, '3 pass');
         return scope.assert.collect();
     }),
     test('checks engine roots without the high-level distribution', async function (scope) {

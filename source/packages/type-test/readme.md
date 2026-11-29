@@ -138,10 +138,11 @@ For example, adding a `secret` field fails `hides secrets` and shows the request
 key and available keys. Use a regular callback for call probes and inference setup.
 
 Equality preserves literals, optional and readonly members, and nominal
-declaration identity. Assignability uses the project's compiler options.
-Equality is inconclusive when recursive expansion exceeds 256 comparison levels.
-Operand inspection is limited to 2,048 distinct compiler types. Negation preserves
-inconclusive outcomes.
+declaration identity. Tuple equality compares elements in order, including
+readonly, optional, and rest modifiers. Assignability follows the project's
+compiler options. Equality is inconclusive when recursive expansion exceeds 256
+comparison levels. Operand inspection is limited to 2,048 distinct compiler
+types. Negation preserves inconclusive outcomes.
 
 ### Check calls
 
