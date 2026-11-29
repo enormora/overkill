@@ -1,6 +1,6 @@
 import type { IsEqual, Simplify } from 'type-fest';
-import { suite, test } from '../test/test.entry-point.ts';
-import { types } from '../type-test/type-test.entry-point.ts';
+import { suite, test } from '@overkill-dev/test';
+import { types } from '@overkill-dev/type-test';
 import {
     createTestPlanFromTestFiles,
     type Engine,

@@ -1,9 +1,11 @@
-import { test } from '../test/test.entry-point.ts';
+import { test } from '@overkill-dev/test';
+import { types } from '@overkill-dev/type-test';
 import type { TestScope } from '../engine/engine.entry-point.ts';
-import { types } from './type-test.entry-point.ts';
+
+import type { types as sourceTypes } from './type-test.entry-point.ts';
 
 declare const testScope: TestScope;
-declare const typesUnderTest: typeof types;
+declare const typesUnderTest: typeof sourceTypes;
 
 export const testNode = test('comparison references are assert-only and take no runtime operands', function (scope) {
     scope.assert(types.acceptsCall, function () {

@@ -1,5 +1,5 @@
 import type { IsEqual } from 'type-fest';
-import { types } from '../type-test/type-test.entry-point.ts';
+import { types } from '@overkill-dev/type-test';
 import type { BaselineEntry } from '../baselines/baselines.entry-point.ts';
 import type {
     orchestrator,

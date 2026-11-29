@@ -1,10 +1,10 @@
 import type { Except, IsEqual, ReadonlyKeysOf, Simplify } from 'type-fest';
-import { types } from '../type-test/type-test.entry-point.ts';
+import { suite, test } from '@overkill-dev/test';
+import { types } from '@overkill-dev/type-test';
 import type {
     TestScope
 } from '../engine/engine.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
-import { suite, test } from './test.entry-point.ts';
 import {
     composeRuntimeContext,
     composeRuntimes,

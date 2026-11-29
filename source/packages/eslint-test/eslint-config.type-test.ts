@@ -1,5 +1,5 @@
-import { test } from '../test/test.entry-point.ts';
-import { types } from '../type-test/type-test.entry-point.ts';
+import { test } from '@overkill-dev/test';
+import { types } from '@overkill-dev/type-test';
 import type { Suite } from '../engine/engine.entry-point.ts';
 import { gen } from '../property/property.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
