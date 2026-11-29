@@ -512,6 +512,29 @@ async function structuredEvidence(context: Comparison, actual: Type, expected: T
         : await objectStructure(context, actual, expected);
 }
 
+async function tuples(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence | null> {
+    if (!actual.isTupleType() || !expected.isTupleType()) {
+        return null;
+    }
+    const [ left, right ] = await Promise.all([ actual.getTarget(), expected.getTarget() ]);
+    if (
+        left.readonly !== right.readonly || left.elementFlags.length !== right.elementFlags.length ||
+        left.elementFlags.some(function differentFlag(flag, index) {
+            return flag !== right.elementFlags[index];
+        })
+    ) {
+        return established(false);
+    }
+    const { checker } = context.analysis;
+    const [ leftElements, rightElements ] = await Promise.all([
+        checker.getTypeArguments(actual),
+        checker.getTypeArguments(expected)
+    ]);
+    return await orderedEvidence(leftElements, rightElements, function compareElement(element, target) {
+        return context.compare(context, element, target);
+    });
+}
+
 async function structure(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence | null> {
     return structured(actual) && structured(expected) ? await structuredEvidence(context, actual, expected) : null;
 }
@@ -525,6 +548,7 @@ const rules: readonly ComparisonRule[] = [
     literal,
     uniqueSymbol,
     unions,
+    tuples,
     structure
 ];
 
