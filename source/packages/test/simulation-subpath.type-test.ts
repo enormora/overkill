@@ -1,5 +1,5 @@
-import { suite, test } from './test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
+import { suite, test } from './test.entry-point.ts';
 import {
     defineSimulatedHttpServer,
     defineSimulation,
