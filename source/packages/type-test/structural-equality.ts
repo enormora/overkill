@@ -4,7 +4,7 @@ import { sameNominalMember, sameNominalSymbols } from './nominal-evidence.ts';
 import { sourceDeclarations } from './source-analysis.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 
-import { established, type RelationEvidence } from './relation-evidence.ts';
+import { established, matchingEvidence, type RelationEvidence } from './relation-evidence.ts';
 
 const maximumComparisonDepth = 256;
 
@@ -27,8 +27,6 @@ type ComparisonRule = (
     actual: Type,
     expected: Type
 ) => ComparisonResult | Promise<ComparisonResult>;
-
-type ComparisonMatrix = readonly (readonly RelationEvidence[])[];
 
 function hasCompilerFlag(value: number, flag: number): boolean {
     // eslint-disable-next-line no-bitwise -- Compiler APIs encode public type and symbol metadata as bit flags.
@@ -61,55 +59,6 @@ function binders(
         correspondence.set(binding.id, target.id);
     }
     return { ...context, binders: correspondence };
-}
-
-function availableColumn(
-    result: RelationEvidence | undefined,
-    possible: boolean,
-    seen: ReadonlySet<number>,
-    column: number
-): boolean {
-    if (result === undefined || seen.has(column)) {
-        return false;
-    }
-    return result.kind === 'inconclusive' ? possible : result.holds;
-}
-
-function completeMatching(matrix: ComparisonMatrix, possible: boolean): boolean {
-    const assignments = new Map<number, number>();
-    function augment(row: number): boolean {
-        const seen = new Set<number>();
-        const search = {
-            visit(candidateRow: number): boolean {
-                return matrix.some(function (_entry, index) {
-                    return search.assign(candidateRow, index);
-                });
-            },
-            assign(candidateRow: number, column: number): boolean {
-                if (!availableColumn(matrix[candidateRow]?.[column], possible, seen, column)) {
-                    return false;
-                }
-                seen.add(column);
-                const previous = assignments.get(column);
-                if (previous !== undefined && !search.visit(previous)) {
-                    return false;
-                }
-                assignments.set(column, candidateRow);
-                return true;
-            }
-        };
-        return search.visit(row);
-    }
-    return matrix.every(function row(_entry, index) {
-        return augment(index);
-    });
-}
-
-function matchingEvidence(matrix: ComparisonMatrix): RelationEvidence {
-    if (completeMatching(matrix, false)) {
-        return established(true);
-    }
-    return completeMatching(matrix, true) ? unsupported : established(false);
 }
 
 function structured(type: Type): boolean {
@@ -258,7 +207,7 @@ async function union(
             return await context.compare(context, type, target);
         }));
     }));
-    return matchingEvidence(matrix);
+    return matchingEvidence(matrix, unsupported);
 }
 
 async function member(
@@ -320,7 +269,7 @@ async function indexes(context: Comparison, actual: Type, expected: Type): Promi
             return await indexSignature(context, info, target);
         }));
     }));
-    return matchingEvidence(matrix);
+    return matchingEvidence(matrix, unsupported);
 }
 
 async function binder(context: Comparison, actual: TypeParameter, expected: TypeParameter): Promise<RelationEvidence> {
@@ -512,6 +461,29 @@ async function structuredEvidence(context: Comparison, actual: Type, expected: T
         : await objectStructure(context, actual, expected);
 }
 
+async function tuples(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence | null> {
+    if (!actual.isTupleType() || !expected.isTupleType()) {
+        return null;
+    }
+    const [ left, right ] = await Promise.all([ actual.getTarget(), expected.getTarget() ]);
+    if (
+        left.readonly !== right.readonly || left.elementFlags.length !== right.elementFlags.length ||
+        left.elementFlags.some(function differentFlag(flag, index) {
+            return flag !== right.elementFlags[index];
+        })
+    ) {
+        return established(false);
+    }
+    const { checker } = context.analysis;
+    const [ leftElements, rightElements ] = await Promise.all([
+        checker.getTypeArguments(actual),
+        checker.getTypeArguments(expected)
+    ]);
+    return await orderedEvidence(leftElements, rightElements, async function compareElement(element, target) {
+        return await context.compare(context, element, target);
+    });
+}
+
 async function structure(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence | null> {
     return structured(actual) && structured(expected) ? await structuredEvidence(context, actual, expected) : null;
 }
@@ -525,6 +497,7 @@ const rules: readonly ComparisonRule[] = [
     literal,
     uniqueSymbol,
     unions,
+    tuples,
     structure
 ];
 

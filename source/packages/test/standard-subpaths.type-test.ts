@@ -1,5 +1,4 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from './test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     DefinedOutputRenderer,
@@ -9,6 +8,7 @@ import type {
 } from '../engine/engine.entry-point.ts';
 import type { PerformanceBaselineAdapter } from '../baselines/baselines.entry-point.ts';
 import type { IsAssignable } from '../../test-support/type-relations.ts';
+import { suite, test } from './test.entry-point.ts';
 import type {
     CompositeAssertionDefinition,
     CompositeCheckBuilder,
