@@ -1,5 +1,5 @@
-import { suite, test } from '../test/test.entry-point.ts';
 import type { IsEqual } from 'type-fest';
+import { suite, test } from '../test/test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import type { AssertAssertionFacade } from '../engine/engine.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';

@@ -1,5 +1,4 @@
 import type { IsEqual } from 'type-fest';
-import { test } from './test.entry-point.ts';
 import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     AssertAssertionFacade,
@@ -9,6 +8,7 @@ import type {
     TestRandom
 } from '../engine/engine.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
+import { test } from './test.entry-point.ts';
 import {
     throwingTest,
     type ThrowingTestAuthor,
