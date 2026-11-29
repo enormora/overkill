@@ -1,8 +1,7 @@
 import { availableParallelism } from 'node:os';
-import { defineConfig } from '@overkill-dev/test/config';
+import { defineConfig, type ProjectFamilyProfileConfig } from '@overkill-dev/test/config';
 import { createBenchmarkHtmlReporter, createLineReporter } from '@overkill-dev/test/reporters';
-import type { ProjectFamilyProfileConfig } from './source/packages/test/config.entry-point.ts';
-import { family as typeTestFamily } from './source/packages/type-test/profile.entry-point.ts';
+import { family as typeTestFamily } from '@overkill-dev/type-test';
 
 const concurrency = availableParallelism();
 

@@ -1,6 +1,5 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '../test/test.entry-point.ts';
-import { types } from '../type-test/type-test.entry-point.ts';
+import { types } from '@overkill-dev/type-test';
 import type {
     orchestrator,
     BenchmarkOrchestrator,
@@ -17,69 +16,78 @@ import type {
     RunnerResult
 } from './run.entry-point.ts';
 
-export const testNode = suite('public runner invocation', [
-    test('preserves timing-only methods and adds supervised cancellation', function (scope) {
-        scope.assert(types.equal<IsEqual<typeof orchestrator, RunOrchestrator>, true>());
-        scope.assert(
-            types.equal<
-                IsEqual<typeof orchestrator.freezePolicy, (input: FreezePolicyInput) => Promise<FrozenMicrotestPolicy>>,
-                true
-            >()
-        );
-        scope.assert(types.equal<
-            IsEqual<
-                typeof orchestrator.resolve,
-                (
-                    command: ConfiguredRunCommand | FrozenRunCommand | RunCommandInput,
-                    options?: RunInvocationTimingOptions
-                ) => Promise<ResolvedRun>
-            >,
-            true
-        >());
-        scope.assert(types.equal<
-            IsEqual<
-                typeof orchestrator.run,
-                (
-                    command: ConfiguredRunCommand | FrozenRunCommand | RunCommandInput,
-                    options?: RunInvocationOptions | RunInvocationTimingOptions
-                ) => Promise<RunnerResult>
-            >,
-            true
-        >());
-        scope.assert(
-            types.equal<
-                IsEqual<RunInvocationOptions, RunInvocationTimingOptions & { readonly signal: AbortSignal | null; }>,
-                true
-            >()
-        );
-        return scope.assert.collect();
-    }),
-    test('preserves benchmark invocation contracts', function (scope) {
-        scope.assert(types.equal<IsEqual<typeof orchestrator.bench, BenchmarkOrchestrator>, true>());
-        scope.assert(types.equal<
-            IsEqual<
-                typeof orchestrator.bench.list,
-                (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<ResolvedRun>
-            >,
-            true
-        >());
-        scope.assert(types.equal<
-            IsEqual<
-                typeof orchestrator.bench.run,
-                (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<RunnerResult>
-            >,
-            true
-        >());
-        scope.assert(types.equal<
-            IsEqual<
-                typeof orchestrator.bench.runWithReporterDelivery,
-                (
-                    command: RunCommandInput,
-                    options: RunInvocationTimingOptions
-                ) => Promise<RunReporterDeliveryResult>
-            >,
-            true
-        >());
-        return scope.assert.collect();
-    })
-]);
+export const testNode = types.table({
+    title: 'public runner invocation',
+    cases: [
+        {
+            title: 'preserves timing-only methods and adds supervised cancellation',
+            assertions: [
+                types.equal<IsEqual<typeof orchestrator, RunOrchestrator>, true>(),
+                types.equal<
+                    IsEqual<
+                        typeof orchestrator.freezePolicy,
+                        (input: FreezePolicyInput) => Promise<FrozenMicrotestPolicy>
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        typeof orchestrator.resolve,
+                        (
+                            command: ConfiguredRunCommand | FrozenRunCommand | RunCommandInput,
+                            options?: RunInvocationTimingOptions
+                        ) => Promise<ResolvedRun>
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        typeof orchestrator.run,
+                        (
+                            command: ConfiguredRunCommand | FrozenRunCommand | RunCommandInput,
+                            options?: RunInvocationOptions | RunInvocationTimingOptions
+                        ) => Promise<RunnerResult>
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        RunInvocationOptions,
+                        RunInvocationTimingOptions & { readonly signal: AbortSignal | null; }
+                    >,
+                    true
+                >()
+            ]
+        },
+        {
+            title: 'preserves benchmark invocation contracts',
+            assertions: [
+                types.equal<IsEqual<typeof orchestrator.bench, BenchmarkOrchestrator>, true>(),
+                types.equal<
+                    IsEqual<
+                        typeof orchestrator.bench.list,
+                        (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<ResolvedRun>
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        typeof orchestrator.bench.run,
+                        (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<RunnerResult>
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        typeof orchestrator.bench.runWithReporterDelivery,
+                        (
+                            command: RunCommandInput,
+                            options: RunInvocationTimingOptions
+                        ) => Promise<RunReporterDeliveryResult>
+                    >,
+                    true
+                >()
+            ]
+        }
+    ]
+});

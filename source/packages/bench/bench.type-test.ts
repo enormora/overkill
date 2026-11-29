@@ -1,13 +1,12 @@
 import type { IsEqual } from 'type-fest';
-import { types } from '../type-test/type-test.entry-point.ts';
-import * as ordinary from '../test/test.entry-point.ts';
+import { suite, test } from '@overkill-dev/test';
+import { types } from '@overkill-dev/type-test';
+import type * as ordinary from '../test/test.entry-point.ts';
 import * as standard from '../test/bench.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
 import * as bench from './bench.entry-point.ts';
 
 const parameterValue = 3;
-const { suite, test } = ordinary;
-
 declare const referencedBody: ordinary.BodyReference;
 
 type TestCallSignatures = {

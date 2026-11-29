@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '../test/test.entry-point.ts';
-import { types } from '../type-test/type-test.entry-point.ts';
+import { suite, test } from '@overkill-dev/test';
+import { types } from '@overkill-dev/type-test';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
     CaseRunnerError,
@@ -336,41 +336,48 @@ export const testNode = suite('engine outcomes and data', [
             return scope.assert.collect();
         })
     ]),
-    suite('CaseId', [
-        test('accepts structured public identity shapes', function (scope) {
-            scope.assert(types.equal<IsAssignable<CaseIdFixture, CaseId>, true>());
-            scope.assert(types.equal<IsEqual<PerTestResult['id'], CaseId>, true>());
-            scope.assert(types.equal<IsEqual<TestStartReporterEvent['case'], CaseId>, true>());
-            scope.assert(types.equal<
-                IsEqual<
-                    SuiteStartReporterEvent['suitePath'],
-                    readonly {
-                        readonly definitionLocations: NonEmptyReadonlyArray<ResolvableSourceLocation>;
-                        readonly title: string;
-                    }[]
-                >,
-                true
-            >());
-            scope.assert(types.equal<IsEqual<RunnerError['attributedTo'], CaseId | null>, true>());
-            return scope.assert.collect();
-        }),
-        test('requires explicit nullable identity fields', function (scope) {
-            scope.assert(types.equal<
-                IsAssignable<{
-                    readonly suite: readonly ['suite'];
-                    readonly title: 'case';
-                }, CaseId>,
-                false
-            >());
-            scope.assert(types.equal<
-                IsAssignable<{
-                    readonly file: null;
-                    readonly suite: readonly ['suite'];
-                    readonly title: 'case';
-                }, CaseId>,
-                false
-            >());
-            return scope.assert.collect();
-        })
-    ])
+    types.table({
+        title: 'CaseId',
+        cases: [
+            {
+                title: 'accepts structured public identity shapes',
+                assertions: [
+                    types.equal<IsAssignable<CaseIdFixture, CaseId>, true>(),
+                    types.equal<IsEqual<PerTestResult['id'], CaseId>, true>(),
+                    types.equal<IsEqual<TestStartReporterEvent['case'], CaseId>, true>(),
+                    types.equal<
+                        IsEqual<
+                            SuiteStartReporterEvent['suitePath'],
+                            readonly {
+                                readonly definitionLocations: NonEmptyReadonlyArray<ResolvableSourceLocation>;
+                                readonly title: string;
+                            }[]
+                        >,
+                        true
+                    >(),
+                    types.equal<IsEqual<RunnerError['attributedTo'], CaseId | null>, true>()
+                ]
+            },
+            {
+                title: 'requires explicit nullable identity fields',
+                assertions: [
+                    types.equal<
+                        IsAssignable<{
+                            readonly suite: readonly ['suite'];
+                            readonly title: 'case';
+                        }, CaseId>,
+                        false
+                    >(),
+                    types.equal<
+                        IsAssignable<{
+                            readonly file: null;
+                            readonly suite: readonly ['suite'];
+                            readonly title: 'case';
+                        }, CaseId>,
+                        false
+                    >()
+                ]
+            }
+        ]
+    })
 ]);

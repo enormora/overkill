@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '../test/test.entry-point.ts';
-import { types } from '../type-test/type-test.entry-point.ts';
+import { suite, test } from '@overkill-dev/test';
+import { types } from '@overkill-dev/type-test';
 import { type IsAssignable, isAssignableTo } from '../../test-support/type-relations.ts';
 import {
     defineOutputRenderer,
@@ -88,42 +88,37 @@ type LateManagedStdoutRealTimeReporter = RealTimeReporter<
 >;
 
 export const testNode = suite('Reporter lifecycle, context, and output sinks', [
-    suite('uses explicit run facts and nullable finish callbacks', [
-        test('types run lifecycle callbacks', function (scope) {
-            scope.assert(types.equal<IsEqual<keyof ExecuteOptions, ExpectedExecuteOptionKey>, true>());
-            scope.assert(
-                types.equal<IsEqual<ExecuteOptions['outputRenderer'], DefinedOutputRenderer | undefined>, true>()
-            );
-            scope.assert(
-                types.equal<IsEqual<ExecuteOptions['finalizeResult'], ExecuteResultFinalizer | undefined>, true>()
-            );
-            scope.assert(types.equal<IsEqual<ExecuteExecution, ExpectedExecuteExecution>, true>());
-            scope.assert(types.equal<IsEqual<RunFacts, Readonly<Record<string, unknown>>>, true>());
-            return scope.assert.collect();
-        }),
-        test('types nullable completion and execution facts', function (scope) {
-            scope.assert(
-                types.equal<IsEqual<RealTimeReporter['dispose'], (() => Promise<void> | void) | null>, true>()
-            );
-            scope.assert(
-                types.equal<
-                    IsEqual<RealTimeReporter['onEvent'], (event: ReporterEvent) => Promise<void> | void>,
-                    true
-                >()
-            );
-            scope.assert(
-                types.equal<
-                    IsEqual<RealTimeReporter['onFinish'], ((report: RunReport) => Promise<void> | void) | null>,
-                    true
-                >()
-            );
-            scope.assert(
-                types.equal<IsEqual<FinalResultReporter['dispose'], (() => Promise<void> | void) | null>, true>()
-            );
-            scope.assert(types.equal<FinalResultReporter['kind'], 'final-result'>());
-            return scope.assert.collect();
-        })
-    ]),
+    types.table({
+        title: 'uses explicit run facts and nullable finish callbacks',
+        cases: [
+            {
+                title: 'types run lifecycle callbacks',
+                assertions: [
+                    types.equal<IsEqual<keyof ExecuteOptions, ExpectedExecuteOptionKey>, true>(),
+                    types.equal<IsEqual<ExecuteOptions['outputRenderer'], DefinedOutputRenderer | undefined>, true>(),
+                    types.equal<IsEqual<ExecuteOptions['finalizeResult'], ExecuteResultFinalizer | undefined>, true>(),
+                    types.equal<IsEqual<ExecuteExecution, ExpectedExecuteExecution>, true>(),
+                    types.equal<IsEqual<RunFacts, Readonly<Record<string, unknown>>>, true>()
+                ]
+            },
+            {
+                title: 'types nullable completion and execution facts',
+                assertions: [
+                    types.equal<IsEqual<RealTimeReporter['dispose'], (() => Promise<void> | void) | null>, true>(),
+                    types.equal<
+                        IsEqual<RealTimeReporter['onEvent'], (event: ReporterEvent) => Promise<void> | void>,
+                        true
+                    >(),
+                    types.equal<
+                        IsEqual<RealTimeReporter['onFinish'], ((report: RunReport) => Promise<void> | void) | null>,
+                        true
+                    >(),
+                    types.equal<IsEqual<FinalResultReporter['dispose'], (() => Promise<void> | void) | null>, true>(),
+                    types.equal<FinalResultReporter['kind'], 'final-result'>()
+                ]
+            }
+        ]
+    }),
     test('allows returned output only for managed output sink reporters', function (scope) {
         scope.assert(
             types.equal<

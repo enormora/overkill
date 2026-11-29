@@ -1,5 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { types } from '../type-test/type-test.entry-point.ts';
+import { suite as typeSuite, test as typeTest } from '@overkill-dev/test';
+import { types } from '@overkill-dev/type-test';
 import type {
     Suite,
     Table,
@@ -12,8 +13,6 @@ import type {
 } from '../engine/engine.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
-    suite as typeSuite,
-    test as typeTest,
     type AuthoringAnnotations,
     type AuthoringControls,
     createTestFacade,
