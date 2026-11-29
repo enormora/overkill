@@ -52,7 +52,10 @@ test-microtests-with-coverage: benchmark-html-browser
     overkill run --profile microtests --coverage
 
 test-types:
-    overkill run --profile types
+    for shard in 1 2 3 4 5 6 7 8; do just test-type-shard "$shard/8" || exit; done
+
+test-type-shard shard:
+    overkill run --profile types --shard {{quote(shard)}}
 
 test-package-smoke: _build-packages
     NODE_OPTIONS="${NODE_OPTIONS:-} {{packtory-node-options}}" node source/integration-tests/package-smoke/support/pack-packages.ts
