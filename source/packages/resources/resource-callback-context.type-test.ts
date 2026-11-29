@@ -1,6 +1,6 @@
-import { suite, test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
-import { isEqualTo } from '../../test-support/type-relations.ts';
+import { suite, test } from '../test/test.entry-point.ts';
+import type { IsEqual } from 'type-fest';
+import { types } from '../type-test/type-test.entry-point.ts';
 import {
     defineResource
 } from './resources.entry-point.ts';
@@ -40,17 +40,22 @@ export const testNode = suite('resource callbacks', [
             requirements: [ { kind: 'single-worker' } ],
             dependencies: { database },
             async acquire(context): Promise<Server> {
-                scope.assert(sameType.withActual<true>(), isEqualTo<Database>()(context.dependencies.database));
+                scope.assert(types.equal<IsEqual<typeof context.dependencies.database, Database>, true>());
                 scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<(sql: string) => Promise<readonly string[]>>()(context.dependencies.database.query)
+                    types.equal<
+                        IsEqual<
+                            typeof context.dependencies.database.query,
+                            (sql: string) => Promise<readonly string[]>
+                        >,
+                        true
+                    >()
                 );
                 const queryResult = await context.dependencies.database.query('url');
 
                 return { url: String(queryResult[0]) };
             },
             dispose(_server, context) {
-                scope.assert(sameType.withActual<true>(), isEqualTo<Database>()(context.dependencies.database));
+                scope.assert(types.equal<IsEqual<typeof context.dependencies.database, Database>, true>());
             }
         });
         return scope.assert.collect();
@@ -68,12 +73,12 @@ export const testNode = suite('resource callbacks', [
                 }
             },
             acquire(context) {
-                scope.assert(sameType.withActual<'empty' | 'populated'>(), context.scenarios.database);
+                scope.assert(types.equal<typeof context.scenarios.database, 'empty' | 'populated'>());
 
                 return context.scenarios.database;
             },
             dispose(_handle, context) {
-                scope.assert(sameType.withActual<'empty' | 'populated'>(), context.scenarios.database);
+                scope.assert(types.equal<typeof context.scenarios.database, 'empty' | 'populated'>());
             }
         });
         return scope.assert.collect();

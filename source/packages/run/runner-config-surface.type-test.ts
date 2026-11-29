@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { ProjectDefinedFamilyProfile } from '../../config/schema.ts';
 import type {
     AttachmentLimits,
@@ -77,41 +77,34 @@ declare const defineConfigUnderTest: typeof defineConfig;
 
 export const testNode = suite('Runner profile and execution policy configuration', [
     test('exposes collection, soft, and hard timeout facts', function (scope) {
-        scope.assert(sameType<RunExecutionFacts['timeoutPolicy']['collectionMilliseconds'], number>());
-        scope.assert(sameType<RunExecutionFacts['timeoutPolicy']['hardMilliseconds'], number>());
-        scope.assert(sameType<RunExecutionFacts['timeoutPolicy']['softMilliseconds'], number>());
+        scope.assert(types.equal<RunExecutionFacts['timeoutPolicy']['collectionMilliseconds'], number>());
+        scope.assert(types.equal<RunExecutionFacts['timeoutPolicy']['hardMilliseconds'], number>());
+        scope.assert(types.equal<RunExecutionFacts['timeoutPolicy']['softMilliseconds'], number>());
         return scope.assert.collect();
     }),
     test('exposes config and resolution errors', function (scope) {
         scope.assert(
-            sameType<
+            types.equal<
                 keyof NormalizedConfig,
                 'history' | 'loader' | 'outputRenderer' | 'profiles' | 'reporters' | 'runtimeStateDir'
             >()
         );
-        scope.assert(sameType<IsEqual<NormalizedConfig['outputRenderer'], DefinedOutputRenderer>, true>());
-        scope.assert(sameType<IsEqual<NormalizedConfig['profiles'][string], ProfileConfig>, true>());
+        scope.assert(types.equal<IsEqual<NormalizedConfig['outputRenderer'], DefinedOutputRenderer>, true>());
+        scope.assert(types.equal<IsEqual<NormalizedConfig['profiles'][string], ProfileConfig>, true>());
         scope.assert(
-            sameType<
-                IsEqual<ProfileConfig, BenchmarkProfileConfig | DefinedFamilyProfile | OrdinaryProfile>,
-                true
-            >()
+            types.equal<IsEqual<ProfileConfig, BenchmarkProfileConfig | DefinedFamilyProfile | OrdinaryProfile>, true>()
         );
-        scope.assert(sameType<IsEqual<NormalizedConfig['profiles']['backend-http'], ProfileConfig>, true>());
+        scope.assert(types.equal<IsEqual<NormalizedConfig['profiles']['backend-http'], ProfileConfig>, true>());
+        scope.assert(types.equal<IsEqual<NormalizedConfig['reporters'], readonly DefinedReporter[] | null>, true>());
+        scope.assert(types.equal<IsEqual<TestProfileConfig['timings'], TimingProfilePolicy>, true>());
+        scope.assert(types.equal<IsEqual<TimingProfilePolicy, { readonly collection: TimingCollectionMode; }>, true>());
         scope.assert(
-            sameType<IsEqual<NormalizedConfig['reporters'], readonly DefinedReporter[] | null>, true>()
-        );
-        scope.assert(sameType<IsEqual<TestProfileConfig['timings'], TimingProfilePolicy>, true>());
-        scope.assert(
-            sameType<IsEqual<TimingProfilePolicy, { readonly collection: TimingCollectionMode; }>, true>()
-        );
-        scope.assert(
-            sameType<IsEqual<ProjectTimingProfilePolicy, { readonly collection: TimingCollectionMode; }>, true>()
+            types.equal<IsEqual<ProjectTimingProfilePolicy, { readonly collection: TimingCollectionMode; }>, true>()
         );
         return scope.assert.collect();
     }),
     test('exposes run process budget and resolution error types', function (scope) {
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsEqual<
                 keyof ProcessBudgets,
                 [
@@ -123,88 +116,87 @@ export const testNode = suite('Runner profile and execution policy configuration
             >,
             true
         >());
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<RunResolutionError>()(new RunResolutionError('Unsupported.', undefined, 'unsupported-request'))
+        const inferredResult = isEqualTo<RunResolutionError>()(
+            new RunResolutionError('Unsupported.', undefined, 'unsupported-request')
         );
-        scope.assert(
-            sameType<
-                IsEqual<
-                    ReturnType<RunExecutionPlanError['conflicts']>,
-                    readonly [RunExecutionPlanConflict, ...readonly RunExecutionPlanConflict[]]
-                >,
-                true
-            >()
-        );
+        scope.assert(types.equal<typeof inferredResult, true>());
+        scope.assert(types.equal<
+            IsEqual<
+                ReturnType<RunExecutionPlanError['conflicts']>,
+                readonly [RunExecutionPlanConflict, ...readonly RunExecutionPlanConflict[]]
+            >,
+            true
+        >());
         return scope.assert.collect();
     }),
     test('exposes profile file discovery types', function (scope) {
-        scope.assert(sameType<IsEqual<MicrotestProfileConfig['files'], ProfileFiles | null>, true>());
-        scope.assert(sameType<IsEqual<IntegrationProfileConfig['files'], ProfileFiles>, true>());
-        scope.assert(sameType<IsAssignable<RuntimeProfileFilePatterns, ProfileFiles>, true>());
-        scope.assert(sameType<IsAssignable<RuntimeProfileFileSets, ProfileFiles>, true>());
-        scope.assert(sameType<IsAssignable<MixedRuntimeProfileFiles, ProfileFiles>, false>());
+        scope.assert(types.equal<IsEqual<MicrotestProfileConfig['files'], ProfileFiles | null>, true>());
+        scope.assert(types.equal<IsEqual<IntegrationProfileConfig['files'], ProfileFiles>, true>());
+        scope.assert(types.equal<IsAssignable<RuntimeProfileFilePatterns, ProfileFiles>, true>());
+        scope.assert(types.equal<IsAssignable<RuntimeProfileFileSets, ProfileFiles>, true>());
+        scope.assert(types.equal<IsAssignable<MixedRuntimeProfileFiles, ProfileFiles>, false>());
         scope.assert(
-            sameType<IsEqual<ProjectMicrotestProfileConfig['files'], ProjectProfileFiles | undefined>, true>()
+            types.equal<IsEqual<ProjectMicrotestProfileConfig['files'], ProjectProfileFiles | undefined>, true>()
         );
-        scope.assert(sameType<IsEqual<ProjectIntegrationProfileConfig['files'], ProjectProfileFiles>, true>());
-        scope.assert(sameType<IsAssignable<ProjectProfileFilePatterns, ProjectProfileFiles>, true>());
-        scope.assert(sameType<IsAssignable<ProjectProfileFileSets, ProjectProfileFiles>, true>());
+        scope.assert(types.equal<IsEqual<ProjectIntegrationProfileConfig['files'], ProjectProfileFiles>, true>());
+        scope.assert(types.equal<IsAssignable<ProjectProfileFilePatterns, ProjectProfileFiles>, true>());
+        scope.assert(types.equal<IsAssignable<ProjectProfileFileSets, ProjectProfileFiles>, true>());
         return scope.assert.collect();
     }),
     test('exposes property profile config types', function (scope) {
-        scope.assert(
-            sameType<
-                IsEqual<
-                    Exclude<ProjectProfileConfig, ProjectPropertyProfileConfig>,
-                    OrdinaryProjectProfile | ProjectBenchmarkProfileConfig | ProjectDefinedFamilyProfile
-                >,
-                true
-            >()
-        );
-        scope.assert(
-            sameType<
-                IsEqual<
-                    Extract<ProjectProfileConfig, { readonly testFamily: 'property'; }>,
-                    ProjectPropertyProfileConfig
-                >,
-                true
-            >()
-        );
+        scope.assert(types.equal<
+            IsEqual<
+                Exclude<ProjectProfileConfig, ProjectPropertyProfileConfig>,
+                OrdinaryProjectProfile | ProjectBenchmarkProfileConfig | ProjectDefinedFamilyProfile
+            >,
+            true
+        >());
+        scope.assert(types.equal<
+            IsEqual<
+                Extract<ProjectProfileConfig, { readonly testFamily: 'property'; }>,
+                ProjectPropertyProfileConfig
+            >,
+            true
+        >());
         return scope.assert.collect();
     }),
     test('exposes config loading helpers from the main package surface', function (scope) {
         scope.assert(
-            acceptsCall,
+            types.acceptsCall,
             function () {
                 return defineConfigUnderTest({ profiles: { unit: { testFamily: 'microtest' } } });
             }
         );
         scope.assert(
-            sameType<IsEqual<typeof loadConfig, (request: ConfigLoadRequest) => Promise<LoadedConfig>>, true>()
+            types.equal<
+                [
+                    IsEqual<typeof loadConfig, (request: ConfigLoadRequest) => Promise<LoadedConfig>>,
+                    IsEqual<Config['outputRenderer'], DefinedOutputRenderer | undefined>
+                ],
+                [true, true]
+            >()
         );
-        scope.assert(sameType<IsEqual<Config['outputRenderer'], DefinedOutputRenderer | undefined>, true>());
         scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<Config['reporters'], readonly [DefinedReporter, ...DefinedReporter[]] | undefined>,
                 true
             >()
         );
-        scope.assert(sameType<
+        scope.assert(types.equal<
             [{
                 readonly execution: ProjectMicrotestProfileConfig['execution'];
                 readonly testFamily: 'microtest';
             }] extends [ProjectProfileConfig] ? true : false,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             [{
                 readonly files: ProjectProfileFiles;
                 readonly testFamily: 'integration';
             }] extends [ProjectProfileConfig] ? true : false,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             [{
                 readonly property: null;
                 readonly baselines: OrdinaryBaselinePolicy;
@@ -233,7 +225,7 @@ export const testNode = suite('Runner profile and execution policy configuration
             }] extends [IntegrationProfileConfig] ? true : false,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             [{
                 readonly execution: {
                     readonly hostProcess: { readonly kind: 'child'; readonly nodeArguments: readonly string[]; };
@@ -244,7 +236,8 @@ export const testNode = suite('Runner profile and execution policy configuration
             }] extends [ProjectIntegrationProfileConfig] ? true : false,
             false
         >());
-        scope.assert(sameType.withActual<true>(), isEqualTo<ConfigError>()(new ConfigError('Invalid config.')));
+        const inferredResult2 = isEqualTo<ConfigError>()(new ConfigError('Invalid config.'));
+        scope.assert(types.equal<typeof inferredResult2, true>());
         return scope.assert.collect();
     })
 ]);

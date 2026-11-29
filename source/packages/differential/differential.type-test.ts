@@ -1,8 +1,7 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { rejectsCall, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { PropertyBody, PropertySampleScope } from '../property/property.entry-point.ts';
-import { isEqualTo } from '../../test-support/type-relations.ts';
 import { differential } from './differential.entry-point.ts';
 
 export const testNode = suite('Differential oracles and observation inference', [
@@ -21,22 +20,23 @@ export const testNode = suite('Differential oracles and observation inference', 
                 }
             ],
             check(observations, sample) {
-                scope.assert(sameType<IsEqual<typeof sample, PropertySampleScope<number>>, true>());
-                scope.assert(sameType.withActual<number>(), observations[0].input);
+                scope.assert(types.equal<IsEqual<typeof sample, PropertySampleScope<number>>, true>());
+                const inferredResult = observations[0].input;
+                scope.assert(types.equal<typeof inferredResult, number>());
                 const { outcome } = observations[0];
                 if (outcome.kind === 'returned') {
-                    scope.assert(sameType.withActual<string>(), outcome.value);
+                    scope.assert(types.equal<typeof outcome.value, string>());
                 } else {
-                    scope.assert(sameType.withActual<unknown>(), outcome.error);
+                    scope.assert(types.equal<typeof outcome.error, unknown>());
                 }
                 return sample.assert.collect();
             }
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<PropertyBody<number>>()(body));
+        scope.assert(types.equal<IsEqual<typeof body, PropertyBody<number>>, true>());
         return scope.assert.collect();
     }),
     test('rejects a single implementation', function (scope) {
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return differential<number, number>({
                 implementations: [ {
                     name: 'only',

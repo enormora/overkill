@@ -1,9 +1,8 @@
 import { z } from 'zod/v4';
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, rejectsCall, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import { defineTestFamily } from '../engine/engine.entry-point.ts';
-import { isEqualTo } from '../../test-support/type-relations.ts';
 import { orchestrator, type ConfiguredRunCommand } from './run.entry-point.ts';
 import { defineConfig, type FamilySettingsOf } from './config.entry-point.ts';
 
@@ -48,32 +47,29 @@ export const testNode = suite('Test family registration and profile settings', [
                     unit: { testFamily: 'microtest' }
                 }
             });
+            scope.assert(types.equal<IsEqual<typeof config.profiles.numbers.testFamily, typeof numeric>, true>());
+            scope.assert(types.equal<IsEqual<typeof config.profiles.text.testFamily, typeof textual>, true>());
             scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<typeof numeric>()(config.profiles.numbers.testFamily)
-            );
-            scope.assert(sameType.withActual<true>(), isEqualTo<typeof textual>()(config.profiles.text.testFamily));
-            scope.assert(
-                sameType<IsEqual<FamilySettingsOf<typeof numeric>, z.output<typeof numericSettings>>, true>()
+                types.equal<IsEqual<FamilySettingsOf<typeof numeric>, z.output<typeof numericSettings>>, true>()
             );
             return scope.assert.collect();
         }),
         test('rejects swapped settings and optional family strings', function (scope) {
-            scope.assert(rejectsCall('no-matching-overload'), function () {
+            scope.assert(types.rejectsCall('no-matching-overload'), function () {
                 return defineConfigUnderTest({
                     profiles: {
                         numbers: { testFamily: numeric, settings: { project: './tsconfig.json' }, files }
                     }
                 });
             });
-            scope.assert(rejectsCall('no-matching-overload'), function () {
+            scope.assert(types.rejectsCall('no-matching-overload'), function () {
                 return defineConfigUnderTest({
                     profiles: {
                         text: { testFamily: textual, settings: {}, files }
                     }
                 });
             });
-            scope.assert(rejectsCall('no-matching-overload'), function () {
+            scope.assert(types.rejectsCall('no-matching-overload'), function () {
                 return defineConfigUnderTest({
                     profiles: {
                         text: { testFamily: 'type-test', settings: {}, files }
@@ -84,13 +80,13 @@ export const testNode = suite('Test family registration and profile settings', [
         })
     ]),
     test('explicit configuration sources are accepted by ordinary operations', function (scope) {
-        scope.assert(acceptsCall, async function () {
+        scope.assert(types.acceptsCall, async function () {
             return orchestrator.run(configuredCommand);
         });
-        scope.assert(acceptsCall, async function () {
+        scope.assert(types.acceptsCall, async function () {
             return orchestrator.resolve(configuredCommand);
         });
-        scope.assert(acceptsCall, async function () {
+        scope.assert(types.acceptsCall, async function () {
             return orchestrator.initialize(configuredCommand);
         });
         return scope.assert.collect();

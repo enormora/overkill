@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, assignableFrom, rejectsCall, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     AssertionResult,
     BodyImplementation,
@@ -10,7 +10,7 @@ import type {
     TestScope
 } from '../engine/engine.entry-point.ts';
 import * as standard from '../test/property.entry-point.ts';
-import { isEqualTo, type IsAssignable } from '../../test-support/type-relations.ts';
+import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import * as leaf from './property.entry-point.ts';
 
 declare const namedGenerator: leaf.Generator<{ readonly name: string; }>;
@@ -21,14 +21,10 @@ declare const propertyBody: BodyImplementation<leaf.PropertyCaseScope, ReturnTyp
 export const testNode = suite('Property authoring, previews, and relations', [
     suite('property authoring types', [
         test('accepts property body unions', function (scope) {
-            scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<BodyReference | TestBody>()(leaf.withProperties(propertyBody))
-            );
-            scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<BodyReference | TestBody>()(standard.withProperties(propertyBody))
-            );
+            const inferredResult = isEqualTo<BodyReference | TestBody>()(leaf.withProperties(propertyBody));
+            scope.assert(types.equal<typeof inferredResult, true>());
+            const inferredResult2 = isEqualTo<BodyReference | TestBody>()(standard.withProperties(propertyBody));
+            scope.assert(types.equal<typeof inferredResult2, true>());
             return scope.assert.collect();
         }),
         test('integration properties retain input inference', function (scope) {
@@ -37,13 +33,13 @@ export const testNode = suite('Property authoring, previews, and relations', [
                 title: 'project inputs',
                 generator: numberGenerator,
                 test(value, sample) {
-                    scope.assert(sameType.withActual<number>(), value);
-                    scope.assert(sameType<IsEqual<typeof sample, leaf.PropertySampleScope<number>>, true>());
+                    scope.assert(types.equal<typeof value, number>());
+                    scope.assert(types.equal<IsEqual<typeof sample, leaf.PropertySampleScope<number>>, true>());
                     sample.assert.equal(value, 1);
                     return sample.assert.collect();
                 }
             });
-            scope.assert(sameType.withActual<true>(), isEqualTo<TestCase>()(node));
+            scope.assert(types.equal<IsEqual<typeof node, TestCase>, true>());
             return scope.assert.collect();
         }),
         test('infers custom codec values on both entry points', function (scope) {
@@ -56,8 +52,8 @@ export const testNode = suite('Property authoring, previews, and relations', [
                 },
                 decode: Number
             });
-            scope.assert(sameType.withActual<true>(), isEqualTo<leaf.PropertyInputCodec<number>>()(codec));
-            scope.assert(sameType<IsEqual<typeof standard.defineCodec, typeof leaf.defineCodec>, true>());
+            scope.assert(types.equal<IsEqual<typeof codec, leaf.PropertyInputCodec<number>>, true>());
+            scope.assert(types.equal<IsEqual<typeof standard.defineCodec, typeof leaf.defineCodec>, true>());
             return scope.assert.collect();
         }),
         test('infers property inputs and injected sample scope', function (scope) {
@@ -67,14 +63,15 @@ export const testNode = suite('Property authoring, previews, and relations', [
                 coverage: [ { label: 'empty', minimumPercent: 20 } ],
                 generator,
                 test(value, sample) {
-                    scope.assert(sameType.withActual<true>(), isEqualTo<{ readonly name: string; }>()(value));
+                    scope.assert(types.equal<IsEqual<typeof value, { readonly name: string; }>, true>());
                     scope.assert(
-                        sameType<IsEqual<typeof sample, leaf.PropertySampleScope<{ readonly name: string; }>>, true>()
+                        types.equal<
+                            IsEqual<typeof sample, leaf.PropertySampleScope<{ readonly name: string; }>>,
+                            true
+                        >()
                     );
-                    scope.assert(
-                        sameType.withActual<true>(),
-                        isEqualTo<{ readonly name: string; }>()(sample.reconstructInput())
-                    );
+                    const inferredResult6 = isEqualTo<{ readonly name: string; }>()(sample.reconstructInput());
+                    scope.assert(types.equal<typeof inferredResult6, true>());
                     sample.failureKey('name');
                     sample.target('length', value.name.length);
                     sample.cover('empty', value.name === '');
@@ -82,10 +79,10 @@ export const testNode = suite('Property authoring, previews, and relations', [
                     return sample.assert.collect();
                 }
             });
-            scope.assert(sameType.withActual<true>(), isEqualTo<TestCase>()(node));
-            scope.assert(sameType<IsEqual<typeof standard.property, typeof leaf.property>, true>());
-            scope.assert(sameType<IsEqual<standard.Generator<string>, leaf.Generator<string>>, true>());
-            scope.assert(sameType<IsEqual<standard.PropertyBody<string>, leaf.PropertyBody<string>>, true>());
+            scope.assert(types.equal<IsEqual<typeof node, TestCase>, true>());
+            scope.assert(types.equal<IsEqual<typeof standard.property, typeof leaf.property>, true>());
+            scope.assert(types.equal<IsEqual<standard.Generator<string>, leaf.Generator<string>>, true>());
+            scope.assert(types.equal<IsEqual<standard.PropertyBody<string>, leaf.PropertyBody<string>>, true>());
             return scope.assert.collect();
         }),
         test('infers factory examples for first-class and nested properties', function (scope) {
@@ -96,13 +93,13 @@ export const testNode = suite('Property authoring, previews, and relations', [
                     return { name: 'Ada' };
                 } ],
                 test(value, sample) {
-                    scope.assert(sameType.withActual<true>(), isEqualTo<{ readonly name: string; }>()(value));
+                    scope.assert(types.equal<IsEqual<typeof value, { readonly name: string; }>, true>());
                     sample.assert.equal(value.name, 'Ada');
                     return sample.assert.collect();
                 }
             });
-            scope.assert(sameType.withActual<true>(), isEqualTo<TestCase>()(node));
-            scope.assert(sameType<IsEqual<standard.PropertyExample<number>, leaf.PropertyExample<number>>, true>());
+            scope.assert(types.equal<IsEqual<typeof node, TestCase>, true>());
+            scope.assert(types.equal<IsEqual<standard.PropertyExample<number>, leaf.PropertyExample<number>>, true>());
             standard.withProperties(async function (callbackScope) {
                 const authoredValue = callbackScope.forall({
                     generator: numberGenerator,
@@ -110,18 +107,18 @@ export const testNode = suite('Property authoring, previews, and relations', [
                         return 0;
                     } ],
                     test(value, sample) {
-                        scope.assert(sameType.withActual<number>(), value);
+                        scope.assert(types.equal<typeof value, number>());
                         sample.assert.equal(value, 0);
                         return sample.assert.collect();
                     }
                 });
-                scope.assert(sameType.withActual<true>(), isEqualTo<Promise<AssertionResult>>()(authoredValue));
+                scope.assert(types.equal<IsEqual<typeof authoredValue, Promise<AssertionResult>>, true>());
                 return callbackScope.assert.collect();
             });
             function wrongExample(): boolean {
                 return true;
             }
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 return leaf.property({
                     title: 'wrong example',
                     generator: numberGenerator,
@@ -137,24 +134,24 @@ export const testNode = suite('Property authoring, previews, and relations', [
         test('nested authoring adds forall without changing the base scope', function (scope) {
             const generator = numberGenerator;
             const body = standard.withProperties(async function (callbackScope) {
-                scope.assert(sameType<IsEqual<typeof callbackScope, leaf.PropertyCaseScope>, true>());
+                scope.assert(types.equal<IsEqual<typeof callbackScope, leaf.PropertyCaseScope>, true>());
                 const authoredValue2 = callbackScope.forall(generator, function (value, sample) {
-                    scope.assert(sameType.withActual<number>(), value);
+                    scope.assert(types.equal<typeof value, number>());
                     sample.assert.equal(value, 1);
                     return sample.assert.collect();
                 });
-                scope.assert(sameType.withActual<true>(), isEqualTo<Promise<AssertionResult>>()(authoredValue2));
+                scope.assert(types.equal<IsEqual<typeof authoredValue2, Promise<AssertionResult>>, true>());
                 return callbackScope.assert.collect();
             });
-            scope.assert(sameType.withActual<true>(), isEqualTo<TestBody>()(body));
-            scope.assert(assignableFrom.not<keyof TestScope, 'forall'>());
-            scope.assert(assignableFrom.not<keyof TestScope, 'target'>());
-            scope.assert(assignableFrom.not<keyof TestScope, 'cover'>());
-            scope.assert(sameType<[() => void] extends [leaf.PropertyBody<number>] ? true : false, false>());
+            scope.assert(types.equal<IsEqual<typeof body, TestBody>, true>());
+            scope.assert(types.lacksKey<TestScope, 'forall'>());
+            scope.assert(types.lacksKey<TestScope, 'target'>());
+            scope.assert(types.lacksKey<TestScope, 'cover'>());
+            scope.assert(types.equal<[() => void] extends [leaf.PropertyBody<number>] ? true : false, false>());
             return scope.assert.collect();
         }),
         test('accepts collected overrides without changing forall or the base scope', function (scope) {
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 return leaf.property({
                     title: 'configured',
                     generator: numberGenerator,
@@ -165,7 +162,7 @@ export const testNode = suite('Property authoring, previews, and relations', [
                     settings: { newTrials: 200, maxShrinkWork: 0 }
                 });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 return leaf.withProperties(
                     function (callbackScope: leaf.PropertyCaseScope) {
                         return callbackScope.assert.collect();
@@ -173,26 +170,27 @@ export const testNode = suite('Property authoring, previews, and relations', [
                     { maxWork: 20_000 }
                 );
             });
-            scope.assert(assignableFrom.not<keyof leaf.PropertySettings, 'timeouts'>());
-            scope.assert(assignableFrom.not<keyof leaf.PropertySettings, 'coverage'>());
+            scope.assert(types.lacksKey<leaf.PropertySettings, 'timeouts'>());
+            scope.assert(types.lacksKey<leaf.PropertySettings, 'coverage'>());
             return scope.assert.collect();
         }),
         test('fluent generator composition preserves input types and branding', function (scope) {
             const generator = numberGenerator;
-            scope.assert(sameType.withActual<true>(), isEqualTo<leaf.Generator<string>>()(generator.map(String)));
-            scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<leaf.Generator<boolean>>()(generator.flatMap(function () {
+            const comparisons = {
+                map: isEqualTo<leaf.Generator<string>>()(generator.map(String)),
+                flatMap: isEqualTo<leaf.Generator<boolean>>()(generator.flatMap(function () {
                     return booleanGenerator;
-                }))
-            );
-            scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<leaf.Generator<number>>()(generator.filter(function (value) {
+                })),
+                filter: isEqualTo<leaf.Generator<number>>()(generator.filter(function (value) {
                     return value > 0;
                 }))
-            );
-            scope.assert(acceptsCall, function () {
+            } as const;
+            scope.assert(types.equal<typeof comparisons, {
+                readonly map: true;
+                readonly flatMap: true;
+                readonly filter: true;
+            }>());
+            scope.assert(types.acceptsCall, function () {
                 return generator.withCodec({
                     name: 'number',
                     version: 1,
@@ -203,29 +201,25 @@ export const testNode = suite('Property authoring, previews, and relations', [
                     decode: Number
                 });
             });
-            scope.assert(
-                sameType<
-                    IsAssignable<
-                        Pick<leaf.Generator<number>, 'filter' | 'flatMap' | 'map' | 'withCodec'>,
-                        leaf.Generator<number>
-                    >,
-                    false
-                >()
-            );
-            scope.assert(sameType<IsAssignable<() => number, leaf.Generator<number>>, false>());
+            scope.assert(types.equal<
+                IsAssignable<
+                    Pick<leaf.Generator<number>, 'filter' | 'flatMap' | 'map' | 'withCodec'>,
+                    leaf.Generator<number>
+                >,
+                false
+            >());
+            scope.assert(types.equal<IsAssignable<() => number, leaf.Generator<number>>, false>());
             return scope.assert.collect();
         })
     ]),
     suite('preview and relation types', [
         test('shares exports and infers relation inputs and asynchronous outputs', function (scope) {
-            scope.assert(sameType<IsEqual<typeof standard.relation, typeof leaf.relation>, true>());
-            scope.assert(sameType<IsEqual<typeof standard.sampleGenerator, typeof leaf.sampleGenerator>, true>());
-            scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<readonly number[]>()(
-                    leaf.sampleGenerator(numberGenerator, { seed: 42n, count: 2, size: 3, depth: 0 })
-                )
+            scope.assert(types.equal<IsEqual<typeof standard.relation, typeof leaf.relation>, true>());
+            scope.assert(types.equal<IsEqual<typeof standard.sampleGenerator, typeof leaf.sampleGenerator>, true>());
+            const inferredResult16 = isEqualTo<readonly number[]>()(
+                leaf.sampleGenerator(numberGenerator, { seed: 42n, count: 2, size: 3, depth: 0 })
             );
+            scope.assert(types.equal<typeof inferredResult16, true>());
             leaf.property({
                 title: 'typed relation',
                 generator: numberGenerator,
@@ -238,8 +232,8 @@ export const testNode = suite('Property authoring, previews, and relations', [
                         return String(value);
                     },
                     check({ original }, sample) {
-                        scope.assert(sameType.withActual<number>(), original.input);
-                        scope.assert(sameType.withActual<string>(), original.output);
+                        scope.assert(types.equal<typeof original.input, number>());
+                        scope.assert(types.equal<typeof original.output, string>());
                         sample.assert.equal(original.output, '1');
                         return sample.assert.collect();
                     }

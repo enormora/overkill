@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { acceptsCall, assignableFrom, sameType } from '@overkill-dev/type-test';
-import { test } from '@overkill-dev/test';
+import { test } from './test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     AssertAssertionFacade,
     RequireAssertionFacade,
@@ -18,9 +18,9 @@ import {
 } from './compatibility.entry-point.ts';
 
 export const testNode = test('exposes throwing test authoring through the compatibility subpath', function (scope) {
-    scope.assert(sameType<IsEqual<typeof throwingTest, ThrowingTestAuthor>, true>());
-    scope.assert(sameType<IsEqual<ThrowingTestBody, (scope: ThrowingTestScope) => Promise<void> | void>, true>());
-    scope.assert(sameType<
+    scope.assert(types.equal<IsEqual<typeof throwingTest, ThrowingTestAuthor>, true>());
+    scope.assert(types.equal<IsEqual<ThrowingTestBody, (scope: ThrowingTestScope) => Promise<void> | void>, true>());
+    scope.assert(types.equal<
         IsEqual<ThrowingTestScope, {
             readonly debug: TestDebugScope;
             readonly seed: bigint;
@@ -31,32 +31,32 @@ export const testNode = test('exposes throwing test authoring through the compat
         }>,
         true
     >());
-    scope.assert(assignableFrom.not<keyof ThrowingTestScope, 'plan'>());
-    scope.assert(assignableFrom.not<keyof ThrowingTestScope['assert'], 'collect'>());
-    scope.assert(
-        sameType.withActual<true>(),
-        isEqualTo<TestCase>()(throwingTest('passes', function body() {
+    scope.assert(types.lacksKey<ThrowingTestScope, 'plan'>());
+    scope.assert(types.lacksKey<ThrowingTestScope['assert'], 'collect'>());
+    const comparisons = {
+        throwingTest: isEqualTo<TestCase>()(throwingTest('passes', function body() {
             return undefined;
-        }))
-    );
-    scope.assert(
-        sameType.withActual<true>(),
-        isEqualTo<TestCase>()(throwingTest({
+        })),
+        throwingTest2: isEqualTo<TestCase>()(throwingTest({
             body() {
                 return undefined;
             },
             controls: { timeoutMilliseconds: 50 },
             title: 'passes'
         }))
-    );
-    scope.assert(sameType<
+    } as const;
+    scope.assert(types.equal<typeof comparisons, {
+        readonly throwingTest: true;
+        readonly throwingTest2: true;
+    }>());
+    scope.assert(types.equal<
         [{
             readonly body: ThrowingTestBody;
             readonly title: string;
         }] extends [ThrowingTestDefinition] ? true : false,
         true
     >());
-    scope.assert(acceptsCall, function () {
+    scope.assert(types.acceptsCall, function () {
         return throwingTest({
             body() {
                 return undefined;

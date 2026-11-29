@@ -1,6 +1,5 @@
-import { test } from '@overkill-dev/test';
-import { acceptsCall, sameType } from '@overkill-dev/type-test';
-import { hasKey } from '../../test-support/type-relations.ts';
+import { test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import { defineResource, type RuntimeAttachments } from './resources.entry-point.ts';
 
 declare const attachments: RuntimeAttachments;
@@ -18,20 +17,20 @@ export const testNode = test('separates acquisition and handle exposure bindings
             }
         },
         acquire(context): string {
-            scope.assert(sameType.withActual<false>(), hasKey<'database'>()(context.scenarios));
+            scope.assert(types.lacksKey<typeof context.scenarios, 'database'>());
 
             return 'database';
         },
         dispose(_handle, context) {
-            scope.assert(sameType.withActual<false>(), hasKey<'database'>()(context.scenarios));
+            scope.assert(types.lacksKey<typeof context.scenarios, 'database'>());
         },
         exposeHandle(handle, context) {
-            scope.assert(sameType.withActual<'primary' | 'replica'>(), context.scenarios.database);
+            scope.assert(types.equal<typeof context.scenarios.database, 'primary' | 'replica'>());
 
             return `${handle}:${context.scenarios.database}`;
         }
     });
-    scope.assert(acceptsCall, function () {
+    scope.assert(types.acceptsCall, function () {
         return routedScenarioDatabase.exposeHandle('database', {
             attachments,
             scenarios: { database: 'replica' }

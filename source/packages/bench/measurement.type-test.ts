@@ -1,9 +1,9 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { assignableFrom, rejectsCall, sameType } from '@overkill-dev/type-test';
-import * as standard from '../test/bench.entry-point.ts';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
+import type * as standard from '../test/bench.entry-point.ts';
 import { defineResource, withResource } from '../test/resources.entry-point.ts';
-import { isAssignableTo, isEqualTo } from '../../test-support/type-relations.ts';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import * as bench from './bench.entry-point.ts';
 
 const entries = 3;
@@ -19,11 +19,8 @@ export const testNode = suite('benchmark measurement authoring', [
             workloads: [ bench.workload('one', {}) ],
             measurement: bench.processMeasurement({ instrumentation: 'off' }),
             async measure({ sample }) {
-                scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<bench.BenchmarkSample<bench.ProcessSample>>()(sample)
-                );
-                scope.assert(assignableFrom.not<keyof typeof sample, 'measure'>());
+                scope.assert(types.equal<IsEqual<typeof sample, bench.BenchmarkSample<bench.ProcessSample>>, true>());
+                scope.assert(types.lacksKey<typeof sample, 'measure'>());
                 const measured = await sample.process({
                     command: [ 'node', 'cli.js' ],
                     cwd: '.',
@@ -31,17 +28,14 @@ export const testNode = suite('benchmark measurement authoring', [
                     io: { kind: 'pipes' },
                     completion: { kind: 'exit', readiness: null, steps: [], expectedExitCodes: [ 0 ] }
                 });
-                scope.assert(sameType.withActual<true>(), isEqualTo<bench.MeasuredProcess>()(measured));
+                scope.assert(types.equal<IsEqual<typeof measured, bench.MeasuredProcess>, true>());
                 return { durationMicroseconds: measured.metrics.durationMicroseconds };
             },
             diagnosticMetrics: [],
             budgets: { one: { durationMicroseconds: { maximum: 100 } } }
         });
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<typeof bench.processMeasurement>()(standard.processMeasurement)
-        );
-        scope.assert(assignableFrom.not<keyof bench.MeasurementSample, 'process'>());
+        scope.assert(types.equal<IsEqual<typeof standard.processMeasurement, typeof bench.processMeasurement>, true>());
+        scope.assert(types.lacksKey<bench.MeasurementSample, 'process'>());
         return scope.assert.collect();
     }),
     test('infers workload parameters and synchronous region values', function (scope) {
@@ -50,31 +44,32 @@ export const testNode = suite('benchmark measurement authoring', [
             workloads: [ bench.workload('small', { entries }) ],
             measurement: bench.wallClockMeasurement(),
             measure(context) {
+                scope.assert(types.equal<IsEqual<typeof context.workload.parameters.entries, typeof entries>, true>());
                 scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<typeof entries>()(context.workload.parameters.entries)
+                    types.equal<
+                        IsEqual<typeof context.sample.cleanup, (callback: () => Promise<void> | void) => void>,
+                        true
+                    >()
                 );
                 scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<(callback: () => Promise<void> | void) => void>()(context.sample.cleanup)
-                );
-                scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<bench.BenchmarkLifecyclePolicy>()(standard.defaultBenchmarkLifecyclePolicy)
+                    types.equal<
+                        IsEqual<typeof standard.defaultBenchmarkLifecyclePolicy, bench.BenchmarkLifecyclePolicy>,
+                        true
+                    >()
                 );
                 const measured = context.sample.measure(function () {
                     return 'result';
                 });
-                scope.assert(sameType.withActual<true>(), isEqualTo<bench.Measured<string>>()(measured));
-                scope.assert(assignableFrom.not<keyof typeof context, 'assert'>());
-                scope.assert(assignableFrom.not<keyof typeof context, 'plan'>());
+                scope.assert(types.equal<IsEqual<typeof measured, bench.Measured<string>>, true>());
+                scope.assert(types.lacksKey<typeof context, 'assert'>());
+                scope.assert(types.lacksKey<typeof context, 'plan'>());
                 return { durationMicroseconds: measured.metrics.durationMicroseconds };
             },
             diagnosticMetrics: [],
             budgets: { small: { durationMicroseconds: { maximum: 100 } } }
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<bench.TestCase>()(node));
-        scope.assert(sameType<IsEqual<typeof standard.benchmark, typeof bench.benchmark>, true>());
+        scope.assert(types.equal<IsEqual<typeof node, bench.TestCase>, true>());
+        scope.assert(types.equal<IsEqual<typeof standard.benchmark, typeof bench.benchmark>, true>());
         return scope.assert.collect();
     }),
     test('distinguishes async operations and strategies from synchronous regions', function (scope) {
@@ -86,7 +81,7 @@ export const testNode = suite('benchmark measurement authoring', [
                 const measured = sample.measure(async function () {
                     return asyncValue;
                 });
-                scope.assert(sameType.withActual<true>(), isEqualTo<Promise<bench.Measured<number>>>()(measured));
+                scope.assert(types.equal<IsEqual<typeof measured, Promise<bench.Measured<number>>>, true>());
                 const result = await measured;
                 return { operationsPerSecond: result.metrics.operationsPerSecond };
             },
@@ -101,7 +96,7 @@ export const testNode = suite('benchmark measurement authoring', [
                 const measured = sample.measure(operationCount, function () {
                     return true;
                 });
-                scope.assert(sameType.withActual<true>(), isEqualTo<Promise<bench.Measured<boolean>>>()(measured));
+                scope.assert(types.equal<IsEqual<typeof measured, Promise<bench.Measured<boolean>>>, true>());
                 const result = await measured;
                 return { value: Number(result.value) };
             },
@@ -127,20 +122,21 @@ export const testNode = suite('benchmark measurement authoring', [
             bench.BenchmarkMeasureContext<{ readonly size: number; }>,
             { readonly size: number; }
         >(resource, function (context) {
-            scope.assert(sameType.withActual<number>(), context.resources.fixture.size);
+            scope.assert(types.equal<typeof context.resources.fixture.size, number>());
             const measured = context.sample.measure(function () {
                 return context.resources.fixture.size;
             });
             return { size: measured.value };
         });
-        scope.assert(
-            sameType.withActual<true>(),
-            isAssignableTo<
+        scope.assert(types.equal<
+            IsAssignable<
+                typeof measure,
                 (
                     context: bench.BenchmarkMeasureContext<{ readonly size: number; }>
                 ) => Promise<{ readonly size: number; }>
-            >()(measure)
-        );
+            >,
+            true
+        >());
         bench.benchmark('contextual resource', {
             kind: 'memory',
             workloads: [ bench.workload('one', { size: operationCount }) ],
@@ -151,10 +147,9 @@ export const testNode = suite('benchmark measurement authoring', [
                 bench.BenchmarkMetrics
             >(resource, function (context) {
                 scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<typeof operationCount>()(context.workload.parameters.size)
+                    types.equal<IsEqual<typeof context.workload.parameters.size, typeof operationCount>, true>()
                 );
-                scope.assert(assignableFrom.not<keyof typeof context, 'assert'>());
+                scope.assert(types.lacksKey<typeof context, 'assert'>());
                 const measured = context.sample.measure(function () {
                     return context.resources.fixture.size;
                 });
@@ -163,10 +158,10 @@ export const testNode = suite('benchmark measurement authoring', [
             diagnosticMetrics: [],
             budgets: { one: { size: { maximum: operationCount } } }
         });
-        scope.assert(rejectsCall('no-matching-overload'), function () {
+        scope.assert(types.rejectsCall('no-matching-overload'), function () {
             return callUnderTest('invalid');
         });
-        scope.assert(rejectsCall('no-matching-overload'), function () {
+        scope.assert(types.rejectsCall('no-matching-overload'), function () {
             return callUnderTest(operationCount);
         });
         return scope.assert.collect();

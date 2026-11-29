@@ -1,13 +1,12 @@
 import type { IsEqual } from 'type-fest';
-import { acceptsCall, rejectsCall, sameType } from '@overkill-dev/type-test';
-import { suite, test } from '@overkill-dev/test';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     Table,
     TestBody,
     TestCase,
     TestScope
 } from '../engine/engine.entry-point.ts';
-import { isAssignableTo, isEqualTo, type IsAssignable } from '../../test-support/type-relations.ts';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import {
     createTemporaryDirectoryResource,
     defineResource,
@@ -24,6 +23,8 @@ import {
     type TemporaryDirectoryHandle
 } from './resources.entry-point.ts';
 import {
+    suite,
+    test,
     createTestFacade,
     table as rootTable,
     type ParameterizedTestScope,
@@ -60,17 +61,17 @@ declare const withRuntimeUnderTest: typeof withRuntime;
 export const testNode = suite('Resource and runtime attachment wrappers', [
     test('exposes runtime test context wrappers through the resources subpath', function (scope) {
         const runtimeBody = withRuntime(runtime, function runWithDatabase(callbackScope) {
-            scope.assert(sameType<IsEqual<typeof callbackScope, RuntimeTestScope<typeof runtime>>, true>());
-            scope.assert(sameType.withActual<true>(), isEqualTo<Database>()(callbackScope.runtimes.api.database));
-            scope.assert(sameType.withActual<true>(), isEqualTo<RuntimeAttachments>()(callbackScope.attachments));
+            scope.assert(types.equal<IsEqual<typeof callbackScope, RuntimeTestScope<typeof runtime>>, true>());
+            scope.assert(types.equal<IsEqual<typeof callbackScope.runtimes.api.database, Database>, true>());
+            scope.assert(types.equal<IsEqual<typeof callbackScope.attachments, RuntimeAttachments>, true>());
 
             return callbackScope.assert.collect();
         });
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<RuntimeWrappedTestBody<typeof runtime>>()(runtimeBody));
-        scope.assert(sameType<[typeof runtimeBody] extends [TestBody] ? true : false, true>());
-        scope.assert(sameType<IsAssignable<typeof runtime, RuntimeGraph>, true>());
-        scope.assert(rejectsCall('argument-count'), function () {
+        scope.assert(types.equal<IsEqual<typeof runtimeBody, RuntimeWrappedTestBody<typeof runtime>>, true>());
+        scope.assert(types.equal<[typeof runtimeBody] extends [TestBody] ? true : false, true>());
+        scope.assert(types.equal<IsAssignable<typeof runtime, RuntimeGraph>, true>());
+        scope.assert(types.rejectsCall('argument-count'), function () {
             return withRuntimeUnderTest(runtime, {
                 database: { url: 'postgres://localhost' }
             }, function runInvalidRuntimeScope(callbackScope: TestScope) {
@@ -83,69 +84,73 @@ export const testNode = suite('Resource and runtime attachment wrappers', [
         const tableRuntimeBody = withRuntime<typeof runtime, ParameterizedTestScope<TableRow>>(
             runtime,
             function runTableWithDatabase(callbackScope) {
-                scope.assert(
-                    sameType<
-                        IsEqual<
-                            typeof callbackScope,
-                            RuntimeTestScope<typeof runtime, ParameterizedTestScope<TableRow>>
-                        >,
-                        true
-                    >()
-                );
-                scope.assert(sameType.withActual<number>(), callbackScope.parameters.value);
-                scope.assert(sameType.withActual<string>(), callbackScope.runtimes.api.database.url);
+                scope.assert(types.equal<
+                    IsEqual<
+                        typeof callbackScope,
+                        RuntimeTestScope<typeof runtime, ParameterizedTestScope<TableRow>>
+                    >,
+                    true
+                >());
+                scope.assert(types.equal<typeof callbackScope.parameters.value, number>());
+                scope.assert(types.equal<typeof callbackScope.runtimes.api.database.url, string>());
 
                 return callbackScope.assert.collect();
             }
         );
 
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<RuntimeWrappedTestBody<typeof runtime, ParameterizedTestScope<TableRow>>>()(tableRuntimeBody)
+            types.equal<
+                IsEqual<
+                    typeof tableRuntimeBody,
+                    RuntimeWrappedTestBody<typeof runtime, ParameterizedTestScope<TableRow>>
+                >,
+                true
+            >()
         );
-        scope.assert(
-            sameType<[typeof tableRuntimeBody] extends [TableTestBody<TableRow>] ? true : false, true>()
-        );
+        scope.assert(types.equal<[typeof tableRuntimeBody] extends [TableTestBody<TableRow>] ? true : false, true>());
         return scope.assert.collect();
     }),
     test('types direct resource wrappers through the resources subpath', function (scope) {
         const resourceBody = withResource(temporaryDirectory, function runWithScratch(callbackScope) {
             scope.assert(
-                sameType<
+                types.equal<
                     IsEqual<typeof callbackScope, ResourceTestScope<Record<'scratch', typeof temporaryDirectory>>>,
                     true
                 >()
             );
             scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<TemporaryDirectoryHandle>()(callbackScope.resources.scratch)
+                types.equal<IsEqual<typeof callbackScope.resources.scratch, TemporaryDirectoryHandle>, true>()
             );
 
             return callbackScope.assert.collect();
         });
         const resourcesBody = withResources({ dir: temporaryDirectory }, function runWithResources(callbackScope) {
             scope.assert(
-                sameType<
+                types.equal<
                     IsEqual<typeof callbackScope, ResourceTestScope<{ readonly dir: typeof temporaryDirectory; }>>,
                     true
                 >()
             );
-            scope.assert(sameType.withActual<string>(), callbackScope.resources.dir.path);
-            scope.assert(sameType.withActual<true>(), isEqualTo<RuntimeAttachments>()(callbackScope.attachments));
+            scope.assert(types.equal<typeof callbackScope.resources.dir.path, string>());
+            scope.assert(types.equal<IsEqual<typeof callbackScope.attachments, RuntimeAttachments>, true>());
 
             return callbackScope.assert.collect();
         });
 
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<ResourceWrappedTestBody<Record<'scratch', typeof temporaryDirectory>>>()(resourceBody)
+            types.equal<
+                IsEqual<typeof resourceBody, ResourceWrappedTestBody<Record<'scratch', typeof temporaryDirectory>>>,
+                true
+            >()
         );
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<ResourceWrappedTestBody<{ readonly dir: typeof temporaryDirectory; }>>()(resourcesBody)
+            types.equal<
+                IsEqual<typeof resourcesBody, ResourceWrappedTestBody<{ readonly dir: typeof temporaryDirectory; }>>,
+                true
+            >()
         );
-        scope.assert(sameType<[typeof resourceBody] extends [TestBody] ? true : false, true>());
-        scope.assert(sameType<[typeof resourcesBody] extends [TestBody] ? true : false, true>());
+        scope.assert(types.equal<[typeof resourceBody] extends [TestBody] ? true : false, true>());
+        scope.assert(types.equal<[typeof resourcesBody] extends [TestBody] ? true : false, true>());
         return scope.assert.collect();
     }),
     test('types nested resource wrappers through explicit scope generics', function (scope) {
@@ -155,24 +160,17 @@ export const testNode = suite('Resource and runtime attachment wrappers', [
                 runtime,
                 function runWithScratchAndRuntime(callbackScope) {
                     scope.assert(
-                        sameType.withActual<true>(),
-                        isEqualTo<TemporaryDirectoryHandle>()(callbackScope.resources.scratch)
+                        types.equal<IsEqual<typeof callbackScope.resources.scratch, TemporaryDirectoryHandle>, true>()
                     );
-                    scope.assert(
-                        sameType.withActual<true>(),
-                        isEqualTo<Database>()(callbackScope.runtimes.api.database)
-                    );
-                    scope.assert(
-                        sameType.withActual<true>(),
-                        isEqualTo<RuntimeAttachments>()(callbackScope.attachments)
-                    );
+                    scope.assert(types.equal<IsEqual<typeof callbackScope.runtimes.api.database, Database>, true>());
+                    scope.assert(types.equal<IsEqual<typeof callbackScope.attachments, RuntimeAttachments>, true>());
 
                     return callbackScope.assert.collect();
                 }
             )
         );
 
-        scope.assert(sameType.withActual<true>(), isAssignableTo<TestBody>()(nestedBody));
+        scope.assert(types.equal<IsAssignable<typeof nestedBody, TestBody>, true>());
         return scope.assert.collect();
     }),
     test('accepts descriptor wrappers from neutral test authoring types', function (scope) {
@@ -184,19 +182,19 @@ export const testNode = suite('Resource and runtime attachment wrappers', [
         });
         const facade = createTestFacade();
 
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return rootTest('uses database', runtimeBody);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return rootTest('uses scratch', resourceBody);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return rootTest({ body: runtimeBody, title: 'uses database' });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return facade.test('uses database', runtimeBody);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return facade.test('uses scratch', resourceBody);
         });
         return scope.assert.collect();
@@ -216,28 +214,28 @@ export const testNode = suite('Resource and runtime attachment wrappers', [
         );
         const facade = createTestFacade();
 
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return rootTable({
                 cases: [ { value: 1 }, { value: 2 } ],
                 test: tableRuntimeBody,
                 title: 'rows'
             });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return rootTable({
                 cases: [ { value: 1 }, { value: 2 } ],
                 test: tableResourceBody,
                 title: 'rows'
             });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return facade.table({
                 cases: [ { value: 1 }, { value: 2 } ],
                 test: tableRuntimeBody,
                 title: 'rows'
             });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return facade.table({
                 cases: [ { value: 1 }, { value: 2 } ],
                 test: tableResourceBody,
@@ -258,10 +256,10 @@ export const testNode = suite('Resource and runtime attachment wrappers', [
         );
         const facade = createTestFacade();
 
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return facade.test('uses database', runtimeBody);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return facade.table({
                 cases: [ { value: 1 }, { value: 2 } ],
                 test: tableRuntimeBody,
@@ -275,11 +273,10 @@ export const testNode = suite('Resource and runtime attachment wrappers', [
             runtime,
             resources: { scratch: temporaryDirectory },
             mapScope(callbackScope) {
-                scope.assert(sameType.withActual<true>(), isEqualTo<Database>()(callbackScope.runtimes.api.database));
-                scope.assert(sameType.withActual<true>(), isEqualTo<RuntimeAttachments>()(callbackScope.attachments));
+                scope.assert(types.equal<IsEqual<typeof callbackScope.runtimes.api.database, Database>, true>());
+                scope.assert(types.equal<IsEqual<typeof callbackScope.attachments, RuntimeAttachments>, true>());
                 scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<TemporaryDirectoryHandle>()(callbackScope.resources.scratch)
+                    types.equal<IsEqual<typeof callbackScope.resources.scratch, TemporaryDirectoryHandle>, true>()
                 );
 
                 return {
@@ -290,30 +287,29 @@ export const testNode = suite('Resource and runtime attachment wrappers', [
         });
 
         const authoredCase = facade.test('uses facade runtime', function runWithFacade(callbackScope) {
-            scope.assert(sameType.withActual<string>(), callbackScope.databaseUrl);
-            scope.assert(sameType.withActual<string>(), callbackScope.scratchPath);
+            scope.assert(types.equal<typeof callbackScope.databaseUrl, string>());
+            scope.assert(types.equal<typeof callbackScope.scratchPath, string>());
             scope.assert(
-                sameType.withActual<true>(),
-                isEqualTo<TemporaryDirectoryHandle>()(callbackScope.resources.scratch)
+                types.equal<IsEqual<typeof callbackScope.resources.scratch, TemporaryDirectoryHandle>, true>()
             );
-            scope.assert(sameType.withActual<true>(), isEqualTo<Database>()(callbackScope.runtimes.api.database));
-            scope.assert(sameType.withActual<true>(), isEqualTo<RuntimeAttachments>()(callbackScope.attachments));
+            scope.assert(types.equal<IsEqual<typeof callbackScope.runtimes.api.database, Database>, true>());
+            scope.assert(types.equal<IsEqual<typeof callbackScope.attachments, RuntimeAttachments>, true>());
 
             return callbackScope.assert.collect();
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestCase>()(authoredCase));
+        scope.assert(types.equal<IsEqual<typeof authoredCase, TestCase>, true>());
         const authoredTable = facade.table({
             cases: [ { value: 1 }, { value: 2 } ],
             test(callbackScope) {
-                scope.assert(sameType.withActual<number>(), callbackScope.parameters.value);
-                scope.assert(sameType.withActual<string>(), callbackScope.databaseUrl);
-                scope.assert(sameType.withActual<string>(), callbackScope.resources.scratch.path);
+                scope.assert(types.equal<typeof callbackScope.parameters.value, number>());
+                scope.assert(types.equal<typeof callbackScope.databaseUrl, string>());
+                scope.assert(types.equal<typeof callbackScope.resources.scratch.path, string>());
 
                 return callbackScope.assert.collect();
             },
             title: 'rows'
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<Table>()(authoredTable));
+        scope.assert(types.equal<IsEqual<typeof authoredTable, Table>, true>());
         return scope.assert.collect();
     })
 ]);

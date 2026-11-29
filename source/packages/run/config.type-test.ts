@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, assignableFrom, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { DefinedTestFamily, DefinedReporter } from '../engine/engine.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
@@ -29,7 +29,7 @@ declare const defineConfigUnderTest: typeof defineConfig;
 
 export const testNode = suite('Public configuration authoring', [
     test('exposes property exploration settings without coverage or worker pools', function (scope) {
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsAssignable<{
                 readonly testFamily: 'property';
                 readonly files: { readonly include: readonly ['test/laws.ts']; };
@@ -38,16 +38,16 @@ export const testNode = suite('Public configuration authoring', [
             }, ProjectPropertyProfileConfig>,
             true
         >());
-        scope.assert(assignableFrom.not<keyof ProjectPropertyProfileConfig, 'coverage'>());
-        scope.assert(assignableFrom.not<keyof ProjectPropertyProfileConfig, 'retries'>());
-        scope.assert(assignableFrom.not<keyof ProjectPropertyProfileConfig, 'attachments'>());
+        scope.assert(types.lacksKey<ProjectPropertyProfileConfig, 'coverage'>());
+        scope.assert(types.lacksKey<ProjectPropertyProfileConfig, 'retries'>());
+        scope.assert(types.lacksKey<ProjectPropertyProfileConfig, 'attachments'>());
         return scope.assert.collect();
     }),
     test('exposes benchmark policy without adding it to ordinary execution profiles', function (scope) {
-        scope.assert(sameType<IsEqual<typeof normalizeConfig, (config: Config) => NormalizedConfig>, true>());
-        scope.assert(sameType<IsEqual<ProfileConfig['testFamily'], ExpectedTestFamily | 'benchmark'>, true>());
-        scope.assert(sameType<IsEqual<TestProfileConfig['testFamily'], ExpectedTestFamily>, true>());
-        scope.assert(sameType<
+        scope.assert(types.equal<IsEqual<typeof normalizeConfig, (config: Config) => NormalizedConfig>, true>());
+        scope.assert(types.equal<IsEqual<ProfileConfig['testFamily'], ExpectedTestFamily | 'benchmark'>, true>());
+        scope.assert(types.equal<IsEqual<TestProfileConfig['testFamily'], ExpectedTestFamily>, true>());
+        scope.assert(types.equal<
             keyof ProjectBenchmarkProfileConfig,
             keyof {
                 readonly attachments: true;
@@ -65,14 +65,14 @@ export const testNode = suite('Public configuration authoring', [
                 readonly timeouts: true;
             }
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsAssignable<{
                 readonly testFamily: 'benchmark';
                 readonly files: { readonly include: readonly ['source/startup.bench.ts']; };
             }, ProjectBenchmarkProfileConfig>,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsAssignable<{
                 readonly testFamily: 'benchmark';
             }, ProjectBenchmarkProfileConfig>,
@@ -81,7 +81,7 @@ export const testNode = suite('Public configuration authoring', [
         return scope.assert.collect();
     }),
     test('retries are integration-only and retain an explicit artifact policy', function (scope) {
-        scope.assert(sameType<
+        scope.assert(types.equal<
             [{
                 readonly testFamily: 'integration';
                 readonly files: { readonly include: readonly ['source/**/*.integration.test.ts']; };
@@ -89,7 +89,7 @@ export const testNode = suite('Public configuration authoring', [
             }] extends [ProjectIntegrationProfileConfig] ? true : false,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsAssignable<{
                 readonly testFamily: 'microtest';
                 readonly retries: { readonly maxAttempts: number; };
@@ -99,26 +99,29 @@ export const testNode = suite('Public configuration authoring', [
         return scope.assert.collect();
     }),
     test('exposes configuration loading and authoring types', function (scope) {
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return defineConfigUnderTest({ profiles: { unit: { testFamily: 'microtest' } } });
         });
         scope.assert(
-            sameType<IsEqual<typeof loadConfig, (request: ConfigLoadRequest) => Promise<LoadedConfig>>, true>()
+            types.equal<IsEqual<typeof loadConfig, (request: ConfigLoadRequest) => Promise<LoadedConfig>>, true>()
         );
         scope.assert(
-            sameType<IsEqual<Config['reporters'], readonly [DefinedReporter, ...DefinedReporter[]] | undefined>, true>()
+            types.equal<
+                IsEqual<Config['reporters'], readonly [DefinedReporter, ...DefinedReporter[]] | undefined>,
+                true
+            >()
         );
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsEqual<ProjectTimingProfilePolicy, {
                 readonly collection: 'precise' | 'summary';
             }>,
             true
         >());
-        scope.assert(sameType<ProjectCoverageOutput, 'html' | 'json' | 'lcov' | 'text' | 'v8'>());
+        scope.assert(types.equal<ProjectCoverageOutput, 'html' | 'json' | 'lcov' | 'text' | 'v8'>());
         scope.assert(
-            sameType<IsEqual<ProjectMicrotestProfileConfig['coverage'], ProjectCoveragePolicy | undefined>, true>()
+            types.equal<IsEqual<ProjectMicrotestProfileConfig['coverage'], ProjectCoveragePolicy | undefined>, true>()
         );
-        scope.assert(sameType<
+        scope.assert(types.equal<
             [{
                 readonly coverage: { readonly outputs: readonly ['text']; };
                 readonly files: { readonly include: readonly ['source/**/*.test.ts']; };
@@ -126,7 +129,8 @@ export const testNode = suite('Public configuration authoring', [
             }] extends [ProjectIntegrationProfileConfig] ? true : false,
             false
         >());
-        scope.assert(sameType.withActual<true>(), isEqualTo<ConfigError>()(new ConfigError('Invalid config.')));
+        const inferredResult = isEqualTo<ConfigError>()(new ConfigError('Invalid config.'));
+        scope.assert(types.equal<typeof inferredResult, true>());
         return scope.assert.collect();
     })
 ]);

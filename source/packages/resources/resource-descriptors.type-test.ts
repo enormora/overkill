@@ -1,5 +1,5 @@
-import { test } from '@overkill-dev/test';
-import { rejectsCall } from '@overkill-dev/type-test';
+import { test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import {
     defineResource,
     type defineRuntime
@@ -40,7 +40,7 @@ declare const defineResourceUnderTest: typeof defineResource;
 declare const defineRuntimeUnderTest: typeof defineRuntime;
 
 export const testNode = test('keeps invalid shapes out of typed descriptors', function (scope) {
-    scope.assert(rejectsCall('no-matching-overload'), function () {
+    scope.assert(types.rejectsCall('no-matching-overload'), function () {
         return defineResourceUnderTest({
             name: 'database',
             scope: 'case',
@@ -49,7 +49,7 @@ export const testNode = test('keeps invalid shapes out of typed descriptors', fu
             dispose: null
         });
     });
-    scope.assert(rejectsCall('no-matching-overload'), function () {
+    scope.assert(types.rejectsCall('no-matching-overload'), function () {
         return defineResourceUnderTest({
             name: 'database',
             scope: 'per-case',
@@ -58,7 +58,7 @@ export const testNode = test('keeps invalid shapes out of typed descriptors', fu
             dispose: null
         });
     });
-    scope.assert(rejectsCall('argument-type'), function () {
+    scope.assert(types.rejectsCall('argument-type'), function () {
         return defineRuntimeUnderTest({
             name: 'api',
             dimensions: { node: 26 },
@@ -66,7 +66,7 @@ export const testNode = test('keeps invalid shapes out of typed descriptors', fu
             requirements: []
         });
     });
-    scope.assert(rejectsCall('no-matching-overload'), function () {
+    scope.assert(types.rejectsCall('no-matching-overload'), function () {
         return defineResourceUnderTest({
             name: 'projected-database',
             scope: 'per-run',
@@ -75,7 +75,7 @@ export const testNode = test('keeps invalid shapes out of typed descriptors', fu
             dispose: null
         });
     });
-    scope.assert(rejectsCall('no-matching-overload'), function () {
+    scope.assert(types.rejectsCall('no-matching-overload'), function () {
         return defineResourceUnderTest({
             name: 'server',
             scope: 'per-case',

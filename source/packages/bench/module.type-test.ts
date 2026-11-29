@@ -1,8 +1,7 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { assignableFrom, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import * as standard from '../test/bench.entry-point.ts';
-import { isEqualTo } from '../../test-support/type-relations.ts';
 import * as bench from './bench.entry-point.ts';
 
 const calibration = bench.cpuCalibration();
@@ -27,12 +26,9 @@ export const testNode = suite('Public benchmark authoring exports', [
             workloads: [ standard.workload('one', {}) ],
             measurement,
             async measure({ sample }) {
-                scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<bench.BenchmarkSample<bench.ModuleSample>>()(sample)
-                );
-                scope.assert(assignableFrom.not<keyof typeof sample, 'measure'>());
-                scope.assert(assignableFrom.not<keyof typeof sample, 'process'>());
+                scope.assert(types.equal<IsEqual<typeof sample, bench.BenchmarkSample<bench.ModuleSample>>, true>());
+                scope.assert(types.lacksKey<typeof sample, 'measure'>());
+                scope.assert(types.lacksKey<typeof sample, 'process'>());
                 const imported = await sample.importModule({
                     url: new URL('./entry.js', import.meta.url),
                     cwd: '.',
@@ -54,42 +50,35 @@ export const testNode = suite('Public benchmark authoring exports', [
                 bench.timelineMeasurement(bench.moduleMeasurement(), { maximumEvents: 4096 })
             ),
             async measure({ sample }) {
-                scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<bench.BenchmarkSample<bench.ModuleSample>>()(sample)
-                );
-                scope.assert(assignableFrom.not<keyof typeof sample, 'measure'>());
-                scope.assert(assignableFrom.not<keyof typeof sample, 'process'>());
+                scope.assert(types.equal<IsEqual<typeof sample, bench.BenchmarkSample<bench.ModuleSample>>, true>());
+                scope.assert(types.lacksKey<typeof sample, 'measure'>());
+                scope.assert(types.lacksKey<typeof sample, 'process'>());
                 const synchronous = sample.timeline.span('synchronous', function () {
                     return 'value';
                 });
-                scope.assert(sameType.withActual<string>(), synchronous);
+                scope.assert(types.equal<typeof synchronous, string>());
                 const pending = sample.timeline.span('async', async function () {
                     return await Promise.resolve(1);
                 });
-                scope.assert(sameType.withActual<true>(), isEqualTo<Promise<number>>()(pending));
+                scope.assert(types.equal<IsEqual<typeof pending, Promise<number>>, true>());
                 const imported = await sample.importModule({
                     url: new URL('./entry.js', import.meta.url),
                     cwd: '.',
                     env: null,
                     nodeArguments: []
                 });
-                scope.assert(sameType.withActual<true>(), isEqualTo<bench.MeasuredModuleImport>()(imported));
+                scope.assert(types.equal<IsEqual<typeof imported, bench.MeasuredModuleImport>, true>());
                 return { durationMicroseconds: imported.metrics.durationMicroseconds };
             },
             diagnosticMetrics: [],
             budgets: { one: { durationMicroseconds: { maximum: 1000 } } }
         });
+        scope.assert(types.equal<IsEqual<typeof standard.moduleMeasurement, typeof bench.moduleMeasurement>, true>());
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<typeof bench.moduleMeasurement>()(standard.moduleMeasurement)
+            types.equal<IsEqual<typeof standard.timelineMeasurement, typeof bench.timelineMeasurement>, true>()
         );
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<typeof bench.timelineMeasurement>()(standard.timelineMeasurement)
-        );
-        scope.assert(
-            sameType<IsEqual<typeof standard.readBenchmarkTimeline, typeof bench.readBenchmarkTimeline>, true>()
+            types.equal<IsEqual<typeof standard.readBenchmarkTimeline, typeof bench.readBenchmarkTimeline>, true>()
         );
         return scope.assert.collect();
     })

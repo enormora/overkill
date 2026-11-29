@@ -1,6 +1,5 @@
-import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, rejectsCall, sameType } from '@overkill-dev/type-test';
-import { hasKey } from '../../test-support/type-relations.ts';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import {
     rule,
     testDouble
@@ -30,27 +29,27 @@ export const testNode = suite('Double callbacks and invocation inference', [
         const callbackIndex = 1 as const;
         const receiver: CallbackReceiver = { scope: 'test' };
 
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return testDouble<ReadUser>({
                 fallback: rule.callsCallback(1, [ null, user ], undefined)
             });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return testDouble<ReadUser>({
                 fallback: rule.callsCallbackAsync(callbackIndex, [ null, user ], undefined)
             });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return testDouble<MaybeReadUser>({
                 fallback: rule.callsCallback(1, [ null, user ], undefined)
             });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return testDouble<ReadScopedUser>({
                 fallback: rule.callsCallback(1, [ null, user ], 'read', receiver)
             });
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return testDouble<(callback: (value: string) => void) => void>({
                 fallback: rule.callsCallback(0, [ 'value' ], undefined)
             });
@@ -58,27 +57,27 @@ export const testNode = suite('Double callbacks and invocation inference', [
         return scope.assert.collect();
     }),
     test('rejects callback behavior that does not match double signatures', function (scope) {
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ReadUser>({
                 fallback: rule.callsCallback(0, [ null, user ], undefined)
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ReadUser>({
                 fallback: rule.callsCallback(1, [ 'error', user ], undefined)
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ReadUser>({
                 fallback: rule.callsCallback(1, [ null, user ], 'unexpected')
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ReadScopedUser>({
                 fallback: rule.callsCallback(1, [ null, user ], 'read')
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ReadScopedUser>({
                 fallback: rule.callsCallback(1, [ null, user ], 'read', { missing: true })
             });
@@ -86,7 +85,7 @@ export const testNode = suite('Double callbacks and invocation inference', [
         return scope.assert.collect();
     }),
     test('type-checks callback rule terminators and sequences', function (scope) {
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return testDouble<ReadUser>({
                 rules: [
                     rule.when('1').callsCallback(1, [ null, user ], undefined),
@@ -98,12 +97,12 @@ export const testNode = suite('Double callbacks and invocation inference', [
                 ])
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ReadUser>({
                 rules: [ rule.when('1').callsCallback(0, [ null, user ], undefined) ]
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ReadUser>({
                 fallback: rule.sequence([
                     rule.callsCallback(1, [ null, user ], undefined),
@@ -112,8 +111,8 @@ export const testNode = suite('Double callbacks and invocation inference', [
             });
         });
         const constructorRule = rule.whenConstructedWith('https://api.example.test');
-        scope.assert(sameType.withActual<false>(), hasKey<'callsCallback'>()(constructorRule));
-        scope.assert(sameType.withActual<false>(), hasKey<'callsCallbackAsync'>()(constructorRule));
+        scope.assert(types.lacksKey<typeof constructorRule, 'callsCallback'>());
+        scope.assert(types.lacksKey<typeof constructorRule, 'callsCallbackAsync'>());
         return scope.assert.collect();
     })
 ]);

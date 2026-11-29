@@ -1,5 +1,5 @@
-import { test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
+import { test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type { Suite } from '../engine/engine.entry-point.ts';
 import { gen } from '../property/property.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
@@ -26,8 +26,11 @@ export const testNode = test('retains named config selection and independent sui
             }
         } ]
     });
-    scope.assert(sameType.withActual<true>(), isEqualTo<Suite>()(definition.checks()));
-    scope.assert(sameType.withActual<true>(), isEqualTo<Suite>()(definition.fixtures()));
-    scope.assert(sameType.withActual<true>(), isEqualTo<Suite>()(definition.properties()));
+    const inferredResult = isEqualTo<Suite>()(definition.checks());
+    scope.assert(types.equal<typeof inferredResult, true>());
+    const inferredResult2 = isEqualTo<Suite>()(definition.fixtures());
+    scope.assert(types.equal<typeof inferredResult2, true>());
+    const inferredResult3 = isEqualTo<Suite>()(definition.properties());
+    scope.assert(types.equal<typeof inferredResult3, true>());
     return scope.assert.collect();
 });

@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, assignableFrom, rejectsCall, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import {
     defineCompositeAssertion,
     defineNarrowingCompositeAssertion,
@@ -8,7 +8,7 @@ import {
     type AssertReferenceReturn,
     type CompositeCheckBuilder
 } from '../assert/assert.entry-point.ts';
-import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type {
     AssertAssertionFacade,
     AssertAssertionNode,
@@ -73,16 +73,16 @@ declare const createThrowingTestCaseUnderTest: typeof createThrowingTestCase;
 export const testNode = suite('Assertion operands and engine contracts', [
     suite('Assertion protocol', [
         test('exports source-discriminated assertion nodes', function (scope) {
-            scope.assert(sameType<AssertionSource, 'assert' | 'require'>());
-            scope.assert(sameType<IsEqual<AssertionNode, AssertAssertionNode | RequireAssertionNode>, true>());
+            scope.assert(types.equal<AssertionSource, 'assert' | 'require'>());
+            scope.assert(types.equal<IsEqual<AssertionNode, AssertAssertionNode | RequireAssertionNode>, true>());
             scope.assert(
-                sameType<
+                types.equal<
                     IsEqual<AssertionResult, AssertAssertionNode | NonEmptyReadonlyArray<AssertAssertionNode>>,
                     true
                 >()
             );
-            scope.assert(sameType<IsAssignable<readonly [], AssertionResult>, false>());
-            scope.assert(sameType<
+            scope.assert(types.equal<IsAssignable<readonly [], AssertionResult>, false>());
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly actual: 'value';
                     readonly check: 'string';
@@ -94,7 +94,7 @@ export const testNode = suite('Assertion operands and engine contracts', [
             return scope.assert.collect();
         }),
         test('exports source location helpers for raw assertion nodes', function (scope) {
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<
                     SourceLocation,
                     {
@@ -111,13 +111,13 @@ export const testNode = suite('Assertion operands and engine contracts', [
                 >,
                 true
             >());
-            scope.assert(sameType<IsEqual<SourceLocationProvider, () => SourceLocation>, true>());
+            scope.assert(types.equal<IsEqual<SourceLocationProvider, () => SourceLocation>, true>());
             scope.assert(
-                sameType<IsEqual<ResolvableSourceLocation, SourceLocation | SourceLocationProvider>, true>()
+                types.equal<IsEqual<ResolvableSourceLocation, SourceLocation | SourceLocationProvider>, true>()
             );
-            scope.assert(sameType<IsEqual<typeof captureSourceLocation, () => SourceLocationProvider>, true>());
-            scope.assert(sameType<IsAssignable<typeof unknownSourceLocation, SourceLocation>, true>());
-            scope.assert(sameType<
+            scope.assert(types.equal<IsEqual<typeof captureSourceLocation, () => SourceLocationProvider>, true>());
+            scope.assert(types.equal<IsAssignable<typeof unknownSourceLocation, SourceLocation>, true>());
+            scope.assert(types.equal<
                 IsAssignable<AssertAssertionNode, {
                     readonly sourceLocations: NonEmptyReadonlyArray<ResolvableSourceLocation>;
                 }>,
@@ -126,7 +126,7 @@ export const testNode = suite('Assertion operands and engine contracts', [
             return scope.assert.collect();
         }),
         test('exposes first-class throwing test body types', function (scope) {
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsEqual<ThrowingTestScope, {
                     readonly debug: TestDebugScope;
                     readonly seed: bigint;
@@ -137,12 +137,12 @@ export const testNode = suite('Assertion operands and engine contracts', [
                 }>,
                 true
             >());
-            scope.assert(assignableFrom.not<keyof ThrowingTestScope, 'plan'>());
-            scope.assert(assignableFrom.not<keyof ThrowingTestScope['assert'], 'collect'>());
+            scope.assert(types.lacksKey<ThrowingTestScope, 'plan'>());
+            scope.assert(types.lacksKey<ThrowingTestScope['assert'], 'collect'>());
             scope.assert(
-                sameType<IsEqual<ThrowingTestBody, (scope: ThrowingTestScope) => Promise<void> | void>, true>()
+                types.equal<IsEqual<ThrowingTestBody, (scope: ThrowingTestScope) => Promise<void> | void>, true>()
             );
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 return createThrowingTestCaseUnderTest({
                     annotations: {},
                     body: throwingBody,
@@ -154,23 +154,23 @@ export const testNode = suite('Assertion operands and engine contracts', [
             return scope.assert.collect();
         }),
         test('defines explicit thrown matcher shapes', function (scope) {
-            scope.assert(sameType<IsAssignable<{ readonly exact: 'raw'; }, ExactThrownMatcher>, true>());
-            scope.assert(sameType<
+            scope.assert(types.equal<IsAssignable<{ readonly exact: 'raw'; }, ExactThrownMatcher>, true>());
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly message: 'expected';
                     readonly type: typeof Error;
                 }, ErrorMatcher>,
                 true
             >());
-            scope.assert(sameType<
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly cause: { readonly exact: 'raw'; };
                     readonly message: RegExp;
                 }, ThrownMatcher>,
                 true
             >());
-            scope.assert(sameType<IsAssignable<{ readonly unused?: never; }, ErrorMatcher>, false>());
-            scope.assert(sameType<
+            scope.assert(types.equal<IsAssignable<{ readonly unused?: never; }, ErrorMatcher>, false>());
+            scope.assert(types.equal<
                 IsAssignable<{
                     readonly exact: 'raw';
                     readonly message: 'expected';
@@ -180,27 +180,27 @@ export const testNode = suite('Assertion operands and engine contracts', [
             return scope.assert.collect();
         }),
         test('accepts explicit throws and rejects assertions', function (scope) {
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.throws(function throwValue() {
                     throw new Error('expected');
                 }, { message: 'expected' });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.throws(function returnRawValue() {
                     return 'raw';
                 }, { exact: 'raw' });
             });
-            scope.assert(acceptsCall, async function () {
+            scope.assert(types.acceptsCall, async function () {
                 return assertFacade.rejects(async function rejectValue() {
                     await Promise.reject(new Error('expected'));
                 }, { type: Error, message: 'expected' });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 return compositeCheckBuilder.throws(function throwValue() {
                     throw new Error('expected');
                 }, { message: /expected/u });
             });
-            scope.assert(acceptsCall, async function () {
+            scope.assert(types.acceptsCall, async function () {
                 return compositeCheckBuilder.rejects(async function rejectValue() {
                     await Promise.reject(new Error('expected'));
                 }, { exact: new Error('expected') });
@@ -223,29 +223,29 @@ export const testNode = suite('Assertion operands and engine contracts', [
                 throw new RateLimitError();
             }
 
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.throws(throwRateLimit, { type: RateLimitError });
             });
-            scope.assert(acceptsCall, async function () {
+            scope.assert(types.acceptsCall, async function () {
                 return assertFacade.rejects(rejectRateLimit, { type: TypeError });
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 assertFacade.throws(throwRateLimit, { type: Error });
             });
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 async function () {
                     return assertFacade.rejects(rejectRateLimit, { type: Error });
                 }
             );
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 function () {
                     return compositeCheckBuilder.throws(throwRateLimit, { type: Error });
                 }
             );
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 async function () {
                     return compositeCheckBuilder.rejects(rejectRateLimit, { cause: { type: Error } });
                 }
@@ -257,7 +257,7 @@ export const testNode = suite('Assertion operands and engine contracts', [
                 await Promise.reject(new Error('expected'));
             }
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 function () {
                     assertFacade.throws(rejectValue, { type: Error, message: 'expected' });
                 }
@@ -266,7 +266,7 @@ export const testNode = suite('Assertion operands and engine contracts', [
                 return undefined;
             }
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 async function () {
                     return assertFacade.rejects(returnValue, { type: Error, message: 'expected' });
                 }
@@ -274,11 +274,11 @@ export const testNode = suite('Assertion operands and engine contracts', [
             function throwValue(): void {
                 throw new Error('expected');
             }
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 assertFacade.throws(throwValue, {});
             });
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 function () {
                     assertFacade.throws(throwValue, { exact: 'raw', message: 'expected' });
                 }
@@ -288,123 +288,123 @@ export const testNode = suite('Assertion operands and engine contracts', [
         test('infers callable custom assertion references', function (scope) {
             const value: unknown = null;
 
-            scope.assert(sameType.withActual<true>(), isEqualTo<typeof syncAssertion>()(syncAssertion));
+            scope.assert(types.equal<IsEqual<typeof syncAssertion, typeof syncAssertion>, true>());
             scope.assert(
-                sameType<IsEqual<AssertReferenceArguments<typeof syncAssertion>, readonly [value: boolean]>, true>()
+                types.equal<IsEqual<AssertReferenceArguments<typeof syncAssertion>, readonly [value: boolean]>, true>()
             );
             scope.assert(
-                sameType<IsEqual<AssertReferenceReturn<typeof syncAssertion>, SyncAssertionReturn>, true>()
+                types.equal<IsEqual<AssertReferenceReturn<typeof syncAssertion>, SyncAssertionReturn>, true>()
             );
-            scope.assert(sameType<IsEqual<AssertReferenceReturn<typeof asyncAssertion>, Promise<void>>, true>());
+            scope.assert(types.equal<IsEqual<AssertReferenceReturn<typeof asyncAssertion>, Promise<void>>, true>());
             scope.assert(
-                sameType<IsEqual<AssertReferenceReturn<typeof narrowingAssertion>, SyncAssertionReturn>, true>()
+                types.equal<IsEqual<AssertReferenceReturn<typeof narrowingAssertion>, SyncAssertionReturn>, true>()
             );
-            scope.assert(sameType.withActual<true>(), isEqualTo<typeof asyncAssertion>()(asyncAssertion));
+            scope.assert(types.equal<IsEqual<typeof asyncAssertion, typeof asyncAssertion>, true>());
             requireFacade(narrowingAssertion, value);
-            scope.assert(sameType.withActual<string>(), value);
+            scope.assert(types.equal<typeof value, string>());
             return scope.assert.collect();
         })
     ]),
     suite('Deep assertion operands', [
         test('defines deep comparable operands', function (scope) {
-            scope.assert(sameType<DeepComparable, unknown>());
-            scope.assert(sameType<DeepComparable<number>, never>());
-            scope.assert(sameType<DeepComparable<string | { readonly id: string; }>, never>());
-            scope.assert(sameType<DeepComparable<ReturnType<typeof JSON.parse>>, never>());
+            scope.assert(types.equal<DeepComparable, unknown>());
+            scope.assert(types.equal<DeepComparable<number>, never>());
+            scope.assert(types.equal<DeepComparable<string | { readonly id: string; }>, never>());
+            scope.assert(types.equal<DeepComparable<ReturnType<typeof JSON.parse>>, never>());
             return scope.assert.collect();
         }),
         test('accepts exact deep assertion operands', function (scope) {
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.deepEqual({ id: 1 }, { id: 1 });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.deepEqual([ 1 ], [ 1 ]);
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.deepEqual(functionValue, functionValue);
             });
             scope.assert(
-                acceptsCall,
+                types.acceptsCall,
                 function () {
                     assertFacade.deepEqual(new Map<string, number>(), new Map<string, number>());
                 }
             );
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.deepEqual(new Set<number>(), new Set<number>());
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.deepEqual(unknownValue, { id: 1 });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.notDeepEqual({ id: 1 }, { id: 2 });
             });
             return scope.assert.collect();
         }),
         test('accepts partial deep assertion operands', function (scope) {
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.partialDeepEqual({ id: 1, name: 'Ada' }, { id: 1 });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.arrayContainsPartial(objectValues, { id: 1 });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.arrayContainsPartial(unknownValues, { id: 1 });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.membersPartialDeepEqual(objectValues, [ { id: 1 } ]);
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 assertFacade.membersPartialDeepEqual(unknownValues, unknownValues);
             });
             return scope.assert.collect();
         }),
         test('accepts composite builder deep assertion operands', function (scope) {
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 return compositeCheckBuilder.deepEqual({ id: 1 }, { id: 1 });
             });
-            scope.assert(acceptsCall, function () {
+            scope.assert(types.acceptsCall, function () {
                 return compositeCheckBuilder.partialDeepEqual({ id: 1 }, { id: 1 });
             });
             return scope.assert.collect();
         }),
         test('rejects exact primitive deep assertion operands', function (scope) {
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 assertFacade.deepEqual(1, 1);
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 assertFacade.notDeepEqual('a', 'b');
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 assertFacade.deepEqual(mixedDeepValue, { id: 'a' });
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 return compositeCheckBuilder.deepEqual(1, 1);
             });
             return scope.assert.collect();
         }),
         test('rejects partial primitive deep assertion operands', function (scope) {
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 assertFacade.partialDeepEqual(true, false);
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 assertFacade.arrayContainsPartial([ 1 ], { id: 1 });
             });
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 assertFacade.arrayContainsPartial(objectValues, 1);
             });
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 function () {
                     assertFacade.membersPartialDeepEqual([ 1 ], [ { id: 1 } ]);
                 }
             );
             scope.assert(
-                rejectsCall('argument-type'),
+                types.rejectsCall('argument-type'),
                 function () {
                     assertFacade.membersPartialDeepEqual(objectValues, [ 1 ]);
                 }
             );
-            scope.assert(rejectsCall('argument-type'), function () {
+            scope.assert(types.rejectsCall('argument-type'), function () {
                 return compositeCheckBuilder.partialDeepEqual(true, false);
             });
             return scope.assert.collect();

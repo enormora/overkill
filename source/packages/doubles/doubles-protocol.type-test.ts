@@ -1,6 +1,7 @@
-import { suite, test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
-import { isEqualTo, isAssignableTo } from '../../test-support/type-relations.ts';
+import { suite, test } from '../test/test.entry-point.ts';
+import type { IsEqual } from 'type-fest';
+import { types } from '../type-test/type-test.entry-point.ts';
+import { type IsAssignable, isAssignableTo, isEqualTo } from '../../test-support/type-relations.ts';
 import {
     testAsyncDisposable,
     testAsyncIterable,
@@ -22,63 +23,64 @@ export const testNode = suite('Protocol doubles and member inference', [
         const iterator = testIterator.yields([ 'created' ], 1);
         const iterable = testIterable.yields([ 'created' ], 1);
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestIterator<string, number>>()(iterator));
-        scope.assert(
-            sameType.withActual<true>(),
-            isAssignableTo<
+        scope.assert(types.equal<IsEqual<typeof iterator, TestIterator<string, number>>, true>());
+        scope.assert(types.equal<
+            IsAssignable<
+                typeof iterator.next,
                 TestDouble<
                     (...arguments_: readonly unknown[]) => IteratorResult<
                         string,
                         number
                     >
                 >
-            >()(iterator.next)
+            >,
+            true
+        >());
+        const inferredResult3 = isEqualTo<IteratorObject<string, number>>()(iterator[Symbol.iterator]());
+        scope.assert(types.equal<typeof inferredResult3, true>());
+        scope.assert(types.equal<IsEqual<typeof iterable, TestIterable<string, number>>, true>());
+        const inferredResult5 = isAssignableTo<TestDouble<() => TestIterator<string, number>>>()(
+            iterable[Symbol.iterator]
         );
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<IteratorObject<string, number>>()(iterator[Symbol.iterator]())
-        );
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestIterable<string, number>>()(iterable));
-        scope.assert(
-            sameType.withActual<true>(),
-            isAssignableTo<TestDouble<() => TestIterator<string, number>>>()(iterable[Symbol.iterator])
-        );
+        scope.assert(types.equal<typeof inferredResult5, true>());
         return scope.assert.collect();
     }),
     test('exports async iterator and iterable doubles', function (scope) {
         const iterator = testAsyncIterator.yields([ 'created' ], 1);
         const iterable = testAsyncIterable.yields([ 'created' ], 1);
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestAsyncIterator<string, number>>()(iterator));
+        scope.assert(types.equal<IsEqual<typeof iterator, TestAsyncIterator<string, number>>, true>());
         scope.assert(
-            sameType.withActual<true>(),
-            isAssignableTo<
-                TestDouble<(...arguments_: readonly unknown[]) => Promise<IteratorResult<string, number>>>
-            >()(iterator.next)
+            types.equal<
+                IsAssignable<
+                    typeof iterator.next,
+                    TestDouble<(...arguments_: readonly unknown[]) => Promise<IteratorResult<string, number>>>
+                >,
+                true
+            >()
         );
-        scope.assert(
-            sameType.withActual<true>(),
-            isAssignableTo<AsyncIterator<string, number, unknown>>()(iterator[Symbol.asyncIterator]())
+        const inferredResult8 = isAssignableTo<AsyncIterator<string, number, unknown>>()(
+            iterator[Symbol.asyncIterator]()
         );
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestAsyncIterable<string, number>>()(iterable));
-        scope.assert(
-            sameType.withActual<true>(),
-            isAssignableTo<TestDouble<() => TestAsyncIterator<string, number>>>()(iterable[Symbol.asyncIterator])
+        scope.assert(types.equal<typeof inferredResult8, true>());
+        scope.assert(types.equal<IsEqual<typeof iterable, TestAsyncIterable<string, number>>, true>());
+        const inferredResult10 = isAssignableTo<TestDouble<() => TestAsyncIterator<string, number>>>()(
+            iterable[Symbol.asyncIterator]
         );
+        scope.assert(types.equal<typeof inferredResult10, true>());
         return scope.assert.collect();
     }),
     test('exports disposable doubles', function (scope) {
         const disposable = testDisposable();
         const asyncDisposable = testAsyncDisposable();
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestDisposable>()(disposable));
-        scope.assert(sameType.withActual<true>(), isAssignableTo<Disposable>()(disposable));
-        scope.assert(sameType.withActual<true>(), isAssignableTo<TestDouble<() => void>>()(disposable.dispose));
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestAsyncDisposable>()(asyncDisposable));
-        scope.assert(sameType.withActual<true>(), isAssignableTo<AsyncDisposable>()(asyncDisposable));
+        scope.assert(types.equal<IsEqual<typeof disposable, TestDisposable>, true>());
+        scope.assert(types.equal<IsAssignable<typeof disposable, Disposable>, true>());
+        scope.assert(types.equal<IsAssignable<typeof disposable.dispose, TestDouble<() => void>>, true>());
+        scope.assert(types.equal<IsEqual<typeof asyncDisposable, TestAsyncDisposable>, true>());
+        scope.assert(types.equal<IsAssignable<typeof asyncDisposable, AsyncDisposable>, true>());
         scope.assert(
-            sameType.withActual<true>(),
-            isAssignableTo<TestDouble<() => Promise<void>>>()(asyncDisposable.asyncDispose)
+            types.equal<IsAssignable<typeof asyncDisposable.asyncDispose, TestDouble<() => Promise<void>>>, true>()
         );
         return scope.assert.collect();
     })

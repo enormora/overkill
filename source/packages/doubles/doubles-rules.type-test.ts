@@ -1,6 +1,7 @@
-import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, rejectsCall, sameType } from '@overkill-dev/type-test';
-import { hasKey, isEqualTo } from '../../test-support/type-relations.ts';
+import { suite, test } from '../test/test.entry-point.ts';
+import type { IsEqual } from 'type-fest';
+import { types } from '../type-test/type-test.entry-point.ts';
+import { isEqualTo } from '../../test-support/type-relations.ts';
 import {
     rule,
     testDouble,
@@ -43,12 +44,12 @@ export const testNode = suite('rule-based doubles', [
             fallback: rule.returns(user)
         });
 
-        scope.assert(sameType.withActual<false>(), hasKey<'returns'>()(typed));
-        scope.assert(sameType.withActual<false>(), hasKey<'resolves'>()(typed));
-        scope.assert(sameType.withActual<false>(), hasKey<'rejects'>()(typed));
-        scope.assert(sameType.withActual<false>(), hasKey<'throws'>()(typed));
-        scope.assert(sameType.withActual<false>(), hasKey<'constructs'>()(typed));
-        scope.assert(sameType.withActual<false>(), hasKey<'returns'>()(configured));
+        scope.assert(types.lacksKey<typeof typed, 'returns'>());
+        scope.assert(types.lacksKey<typeof typed, 'resolves'>());
+        scope.assert(types.lacksKey<typeof typed, 'rejects'>());
+        scope.assert(types.lacksKey<typeof typed, 'throws'>());
+        scope.assert(types.lacksKey<typeof typed, 'constructs'>());
+        scope.assert(types.lacksKey<typeof configured, 'returns'>());
         return scope.assert.collect();
     }),
     test('exports configured rule-based doubles', function (scope) {
@@ -60,12 +61,13 @@ export const testNode = suite('rule-based doubles', [
             fallback: rule.throws(new Error('unexpected user'))
         });
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestDouble<LoadUser>>()(loadUser));
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.equal<IsEqual<typeof loadUser, TestDouble<LoadUser>>, true>());
+        scope.assert(types.acceptsCall, function () {
             return loadUser('1', false);
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<User>()(loadUser('1', false)));
-        scope.assert(rejectsCall('argument-type'), function () {
+        const inferredResult8 = isEqualTo<User>()(loadUser('1', false));
+        scope.assert(types.equal<typeof inferredResult8, true>());
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<LoadUser>({
                 fallback: rule.returns(user),
                 unknown: true
@@ -81,13 +83,13 @@ export const testNode = suite('rule-based doubles', [
             ]
         });
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestDouble<SearchUser>>()(searchUser));
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.equal<IsEqual<typeof searchUser, TestDouble<SearchUser>>, true>());
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<SearchUser>({
                 rules: [ rule.when({ missing: true }).returns(user) ]
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<SearchUser>({
                 rules: [ rule.when({ id: '1' }, false, 'extra').returns(user) ]
             });
@@ -95,44 +97,44 @@ export const testNode = suite('rule-based doubles', [
         return scope.assert.collect();
     }),
     test('requires non-empty when forms', function (scope) {
-        scope.assert(rejectsCall('argument-count'), function () {
+        scope.assert(types.rejectsCall('argument-count'), function () {
             return rule.when();
         });
-        scope.assert(rejectsCall('argument-count'), function () {
+        scope.assert(types.rejectsCall('argument-count'), function () {
             return rule.whenConstructedWith();
         });
         return scope.assert.collect();
     }),
     test('requires sequence arrays with at least two entries', function (scope) {
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return rule.sequence([ 'a', 'b' ]);
         });
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return rule.sequence([
                 rule.resolves('a'),
                 rule.resolves('b')
             ]);
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return rule.sequence([ 'a' ]);
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return rule.sequence([]);
         });
         return scope.assert.collect();
     }),
     test('distinguishes returns and resolves for async rules', function (scope) {
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return testDouble<SaveUser>({
                 rules: [ rule.when(user).resolves(user) ]
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<SaveUser>({
                 rules: [ rule.when(user).returns(user) ]
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<LoadUser>({
                 rules: [ rule.when('1', false).resolves(user) ]
             });
@@ -140,7 +142,7 @@ export const testNode = suite('rule-based doubles', [
         return scope.assert.collect();
     }),
     test('type-checks constructor arguments and instances', function (scope) {
-        scope.assert(acceptsCall, function () {
+        scope.assert(types.acceptsCall, function () {
             return testDouble<ClientConstructor>({
                 rules: [
                     rule.whenConstructedWith('https://api.example.test').constructs(client),
@@ -149,12 +151,12 @@ export const testNode = suite('rule-based doubles', [
                 fallback: rule.constructs(client)
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ClientConstructor>({
                 rules: [ rule.whenConstructedWith(1).constructs(client) ]
             });
         });
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<ClientConstructor>({
                 rules: [ rule.whenConstructedWith('https://api.example.test').constructs({ id: 'client' }) ]
             });
@@ -170,18 +172,15 @@ export const testNode = suite('rule-based doubles', [
         });
         const answered = testDouble<SearchUser>({
             answer(invocation) {
-                scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<DoubleInvocation<Parameters<SearchUser>>>()(invocation)
-                );
+                scope.assert(types.equal<IsEqual<typeof invocation, DoubleInvocation<Parameters<SearchUser>>>, true>());
 
                 return user;
             }
         });
 
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestDouble<ClientFactory>>()(Client));
-        scope.assert(sameType.withActual<true>(), isEqualTo<TestDouble<SearchUser>>()(answered));
-        scope.assert(rejectsCall('argument-type'), function () {
+        scope.assert(types.equal<IsEqual<typeof Client, TestDouble<ClientFactory>>, true>());
+        scope.assert(types.equal<IsEqual<typeof answered, TestDouble<SearchUser>>, true>());
+        scope.assert(types.rejectsCall('argument-type'), function () {
             return testDouble<LoadUser>({
                 answer() {
                     return user;

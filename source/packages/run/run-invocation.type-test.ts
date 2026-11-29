@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import type {
     orchestrator,
     BenchmarkOrchestrator,
@@ -19,14 +19,14 @@ import type {
 
 export const testNode = suite('public runner invocation', [
     test('preserves timing-only methods and adds supervised cancellation', function (scope) {
-        scope.assert(sameType<IsEqual<typeof orchestrator, RunOrchestrator>, true>());
+        scope.assert(types.equal<IsEqual<typeof orchestrator, RunOrchestrator>, true>());
         scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<typeof orchestrator.freezePolicy, (input: FreezePolicyInput) => Promise<FrozenMicrotestPolicy>>,
                 true
             >()
         );
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsEqual<
                 typeof orchestrator.resolve,
                 (
@@ -36,7 +36,7 @@ export const testNode = suite('public runner invocation', [
             >,
             true
         >());
-        scope.assert(sameType<
+        scope.assert(types.equal<
             IsEqual<
                 typeof orchestrator.run,
                 (
@@ -47,7 +47,7 @@ export const testNode = suite('public runner invocation', [
             true
         >());
         scope.assert(
-            sameType<
+            types.equal<
                 IsEqual<RunInvocationOptions, RunInvocationTimingOptions & { readonly signal: AbortSignal | null; }>,
                 true
             >()
@@ -55,37 +55,31 @@ export const testNode = suite('public runner invocation', [
         return scope.assert.collect();
     }),
     test('preserves benchmark invocation contracts', function (scope) {
-        scope.assert(sameType<IsEqual<typeof orchestrator.bench, BenchmarkOrchestrator>, true>());
-        scope.assert(
-            sameType<
-                IsEqual<
-                    typeof orchestrator.bench.list,
-                    (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<ResolvedRun>
-                >,
-                true
-            >()
-        );
-        scope.assert(
-            sameType<
-                IsEqual<
-                    typeof orchestrator.bench.run,
-                    (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<RunnerResult>
-                >,
-                true
-            >()
-        );
-        scope.assert(
-            sameType<
-                IsEqual<
-                    typeof orchestrator.bench.runWithReporterDelivery,
-                    (
-                        command: RunCommandInput,
-                        options: RunInvocationTimingOptions
-                    ) => Promise<RunReporterDeliveryResult>
-                >,
-                true
-            >()
-        );
+        scope.assert(types.equal<IsEqual<typeof orchestrator.bench, BenchmarkOrchestrator>, true>());
+        scope.assert(types.equal<
+            IsEqual<
+                typeof orchestrator.bench.list,
+                (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<ResolvedRun>
+            >,
+            true
+        >());
+        scope.assert(types.equal<
+            IsEqual<
+                typeof orchestrator.bench.run,
+                (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<RunnerResult>
+            >,
+            true
+        >());
+        scope.assert(types.equal<
+            IsEqual<
+                typeof orchestrator.bench.runWithReporterDelivery,
+                (
+                    command: RunCommandInput,
+                    options: RunInvocationTimingOptions
+                ) => Promise<RunReporterDeliveryResult>
+            >,
+            true
+        >());
         return scope.assert.collect();
     })
 ]);

@@ -1,5 +1,5 @@
-import { suite, test } from '@overkill-dev/test';
-import { sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import { gen, type PropertyInvocation, type PropertySampleScope } from '../property/property.entry-point.ts';
 import type { TestCase } from '../engine/engine.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
@@ -30,21 +30,15 @@ export const testNode = suite('model authoring', [
                 Object.assign(system, { count: system.count + operation });
             },
             check(state: number, system: Counter, sample: PropertySampleScope<readonly number[]>) {
-                scope.assert(
-                    sameType.withActual<true>(),
-                    isEqualTo<readonly number[]>()(sample.reconstructInput())
-                );
+                const inferredResult = isEqualTo<readonly number[]>()(sample.reconstructInput());
+                scope.assert(types.equal<typeof inferredResult, true>());
                 sample.assert.equal(system.count, state);
             }
         };
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<PropertyInvocation<readonly number[]>>()(modelScenario(definition))
-        );
-        scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<TestCase>()(model({ ...definition, title: 'counter', settings: {} }))
-        );
+        const inferredResult2 = isEqualTo<PropertyInvocation<readonly number[]>>()(modelScenario(definition));
+        scope.assert(types.equal<typeof inferredResult2, true>());
+        const inferredResult3 = isEqualTo<TestCase>()(model({ ...definition, title: 'counter', settings: {} }));
+        scope.assert(types.equal<typeof inferredResult3, true>());
         return scope.assert.collect();
     })
 ]);

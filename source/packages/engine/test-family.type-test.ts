@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test } from '@overkill-dev/test';
-import { acceptsCall, assignableFrom, rejectsCall, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import { types } from '../type-test/type-test.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
 import {
     defineTestFamily,
@@ -39,15 +39,17 @@ export const testNode = suite('Family definitions and execution contracts', [
                 throw new Error('Not loaded');
             }
         });
-        scope.assert(sameType<IsEqual<typeof family, TestFamily<ProjectSettings>>, true>());
-        scope.assert(sameType.withActual<true>(), isEqualTo<ProjectSettings>()(family.parseSettings(null)));
+        scope.assert(types.equal<IsEqual<typeof family, TestFamily<ProjectSettings>>, true>());
+        const inferredResult = isEqualTo<ProjectSettings>()(family.parseSettings(null));
+        scope.assert(types.equal<typeof inferredResult, true>());
         return scope.assert.collect();
     }),
     test('metadata views retain branding without erasing callable settings', function (scope) {
-        scope.assert(assignableFrom.not<keyof DefinedTestFamily, 'load' | 'parseSettings'>());
-        scope.assert(sameType<[TestFamilyDefinition<null>] extends [DefinedTestFamily] ? true : false, false>());
+        scope.assert(types.lacksKey<DefinedTestFamily, 'load'>());
+        scope.assert(types.lacksKey<DefinedTestFamily, 'parseSettings'>());
+        scope.assert(types.equal<[TestFamilyDefinition<null>] extends [DefinedTestFamily] ? true : false, false>());
         scope.assert(
-            sameType<
+            types.equal<
                 [TestFamily<ProjectSettings>] extends [TestFamily<{ readonly iterations: number; }>] ? true : false,
                 false
             >()
@@ -56,14 +58,14 @@ export const testNode = suite('Family definitions and execution contracts', [
     }),
     test('direct family execution requires branded values and exact settings', function (scope) {
         scope.assert(
-            sameType<
+            types.equal<
                 [{ readonly testPlan: TestPlan; readonly facts: FamilyRunFacts; }] extends [CollectedFamilyRun] ? true
                     : false,
                 false
             >()
         );
         scope.assert(
-            sameType<
+            types.equal<
                 [Pick<PreparedFamilyRun, keyof AsyncDisposable | 'collect' | 'testPlan'>] extends [PreparedFamilyRun]
                     ? true
                     : false,
@@ -85,7 +87,7 @@ export const testNode = suite('Family definitions and execution contracts', [
                 throw new Error('Not loaded');
             }
         });
-        scope.assert(acceptsCall, async function () {
+        scope.assert(types.acceptsCall, async function () {
             return projectSettingsUnderTest({
                 testPlan: plan,
                 projectRoot: '/project',
@@ -94,7 +96,7 @@ export const testNode = suite('Family definitions and execution contracts', [
                 settings: { project: 'tsconfig.json' }
             });
         });
-        scope.assert(rejectsCall('argument-type'), async function () {
+        scope.assert(types.rejectsCall('argument-type'), async function () {
             return projectSettingsUnderTest({
                 testPlan: plan,
                 projectRoot: '/project',
@@ -106,17 +108,17 @@ export const testNode = suite('Family definitions and execution contracts', [
         return scope.assert.collect();
     }),
     test('collected execution requires a signal', function (scope) {
-        scope.assert(acceptsCall, async function () {
+        scope.assert(types.acceptsCall, async function () {
             return execute(collectedRun, executeOptions);
         });
-        scope.assert(rejectsCall('argument-type'), async function () {
+        scope.assert(types.rejectsCall('argument-type'), async function () {
             return execute(collectedRun);
         });
         return scope.assert.collect();
     }),
     test('prepared facts are available without collection evidence', function (scope) {
-        scope.assert(sameType<IsEqual<PreparedFamilyRun['facts'], FamilyPreparationFacts>, true>());
-        scope.assert(assignableFrom.not<keyof FamilyPreparationFacts, 'collection'>());
+        scope.assert(types.equal<IsEqual<PreparedFamilyRun['facts'], FamilyPreparationFacts>, true>());
+        scope.assert(types.lacksKey<FamilyPreparationFacts, 'collection'>());
         return scope.assert.collect();
     })
 ]);

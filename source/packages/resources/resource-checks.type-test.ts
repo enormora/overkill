@@ -1,5 +1,6 @@
-import { suite, test } from '@overkill-dev/test';
-import { assignableFrom, sameType } from '@overkill-dev/type-test';
+import { suite, test } from '../test/test.entry-point.ts';
+import type { IsEqual } from 'type-fest';
+import { types } from '../type-test/type-test.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
 import {
     defineResource,
@@ -27,10 +28,10 @@ const owner = defineResource({
 export const testNode = suite('Resource check scopes and verdicts', [
     test('resource checks retain descriptor inference and receive the owner handle', function (scope) {
         const observed = withResourceChecks(owner, function (context) {
-            scope.assert(sameType.withActual<string>(), context.handle.secret);
-            scope.assert(assignableFrom.not<keyof typeof context.handle, 'url'>());
+            scope.assert(types.equal<typeof context.handle.secret, string>());
+            scope.assert(types.lacksKey<typeof context.handle, 'url'>());
             context.cleanup.defer(function (signal) {
-                scope.assert(sameType.withActual<true>(), isEqualTo<AbortSignal>()(signal));
+                scope.assert(types.equal<IsEqual<typeof signal, AbortSignal>, true>());
             });
             return {
                 prepare() {
@@ -41,17 +42,15 @@ export const testNode = suite('Resource check scopes and verdicts', [
                 }
             };
         });
-        scope.assert(sameType.withActual<true>(), isEqualTo<typeof owner>()(observed));
+        scope.assert(types.equal<IsEqual<typeof observed, typeof owner>, true>());
         return scope.assert.collect();
     }),
     test('standalone errors retain owner and interval evidence', function (scope) {
         const error = new ResourceCheckError('Resource checks failed.', { resourceChecks: [], errors: [] });
+        const inferredResult3 = isEqualTo<readonly ResourceCheckSnapshot[]>()(error.resourceChecks());
+        scope.assert(types.equal<typeof inferredResult3, true>());
         scope.assert(
-            sameType.withActual<true>(),
-            isEqualTo<readonly ResourceCheckSnapshot[]>()(error.resourceChecks())
-        );
-        scope.assert(
-            sameType<
+            types.equal<
                 ResourceCheckSnapshot['owner']['scope'],
                 'per-case' | 'per-file' | 'per-run' | 'per-suite' | 'shared-per-worker'
             >()
