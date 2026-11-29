@@ -177,26 +177,31 @@ export const testNode = suite('Run verdicts, summaries, and artifacts', [
         })
     ]),
     suite('RunResult', [
-        suite('includes process usage as nullable measured data', [
-            test('types measured process usage', function (scope) {
-                scope.assert(types.equal<IsEqual<keyof RunResult, ExpectedRunResultKey>, true>());
-                scope.assert(types.equal<RunResult['status'], 'failed' | 'passed'>());
-                scope.assert(types.equal<IsEqual<RunResult['planStatus'], RunPlanStatus>, true>());
-                scope.assert(types.equal<IsEqual<RunResult['processUsage'], RunProcessUsage | null>, true>());
-                scope.assert(
-                    types.equal<IsEqual<RunResult['resourceChecks'], readonly ResourceCheckSnapshot[]>, true>()
-                );
-                return scope.assert.collect();
-            }),
-            test('types process usage on execution outcomes', function (scope) {
-                scope.assert(types.equal<IsEqual<RunResult['timings'], RunTimings>, true>());
-                scope.assert(types.equal<IsEqual<RunTimings['precise'], RunPreciseTimingReport | null>, true>());
-                scope.assert(types.equal<IsEqual<keyof RunPreciseTimingReport, ExpectedPreciseTimingKey>, true>());
-                scope.assert(types.equal<IsEqual<RunProcessUsage['start'], ProcessUsageSnapshot>, true>());
-                scope.assert(types.equal<IsEqual<RunProcessUsageTracker['finish'], () => RunProcessUsage>, true>());
-                return scope.assert.collect();
-            })
-        ]),
+        types.table({
+            title: 'includes process usage as nullable measured data',
+            cases: [
+                {
+                    title: 'types measured process usage',
+                    assertions: [
+                        types.equal<IsEqual<keyof RunResult, ExpectedRunResultKey>, true>(),
+                        types.equal<RunResult['status'], 'failed' | 'passed'>(),
+                        types.equal<IsEqual<RunResult['planStatus'], RunPlanStatus>, true>(),
+                        types.equal<IsEqual<RunResult['processUsage'], RunProcessUsage | null>, true>(),
+                        types.equal<IsEqual<RunResult['resourceChecks'], readonly ResourceCheckSnapshot[]>, true>()
+                    ]
+                },
+                {
+                    title: 'types process usage on execution outcomes',
+                    assertions: [
+                        types.equal<IsEqual<RunResult['timings'], RunTimings>, true>(),
+                        types.equal<IsEqual<RunTimings['precise'], RunPreciseTimingReport | null>, true>(),
+                        types.equal<IsEqual<keyof RunPreciseTimingReport, ExpectedPreciseTimingKey>, true>(),
+                        types.equal<IsEqual<RunProcessUsage['start'], ProcessUsageSnapshot>, true>(),
+                        types.equal<IsEqual<RunProcessUsageTracker['finish'], () => RunProcessUsage>, true>()
+                    ]
+                }
+            ]
+        }),
         test('artifacts carry runtime and workload identity', function (scope) {
             scope.assert(types.equal<IsEqual<RunArtifactId['runtimes'], readonly RuntimeId[]>, true>());
             scope.assert(types.equal<IsEqual<RunArtifactId['workload'], WorkloadId | null>, true>());
@@ -221,31 +226,41 @@ export const testNode = suite('Run verdicts, summaries, and artifacts', [
             return scope.assert.collect();
         })
     ]),
-    suite('RunnerError', [
-        test('subtype is the documented union', function (scope) {
-            scope.assert(types.equal<IsEqual<RunnerError['subtype'], ExpectedRunnerErrorSubtype>, true>());
-            return scope.assert.collect();
-        }),
-        test('permission denial runner error cause is public', function (scope) {
-            scope.assert(types.equal<PermissionDeniedRunnerError['subtype'], 'permission'>());
-            scope.assert(
-                types.equal<IsEqual<PermissionDeniedRunnerError['cause'], PermissionDeniedRunnerErrorCause>, true>()
-            );
-            scope.assert(types.equal<
-                IsEqual<
-                    typeof isPermissionDeniedRunnerError,
-                    (error: RunnerError) => error is PermissionDeniedRunnerError
-                >,
-                true
-            >());
-            return scope.assert.collect();
-        }),
-        test('coverage runner error cause is public', function (scope) {
-            scope.assert(types.equal<CoverageRunnerError['subtype'], 'coverage'>());
-            scope.assert(types.equal<IsEqual<CoverageRunnerError['cause'], CoverageRunnerErrorCause>, true>());
-            return scope.assert.collect();
-        })
-    ]),
+    types.table({
+        title: 'RunnerError',
+        cases: [
+            {
+                title: 'subtype is the documented union',
+                assertions: [
+                    types.equal<IsEqual<RunnerError['subtype'], ExpectedRunnerErrorSubtype>, true>()
+                ]
+            },
+            {
+                title: 'permission denial runner error cause is public',
+                assertions: [
+                    types.equal<PermissionDeniedRunnerError['subtype'], 'permission'>(),
+                    types.equal<
+                        IsEqual<PermissionDeniedRunnerError['cause'], PermissionDeniedRunnerErrorCause>,
+                        true
+                    >(),
+                    types.equal<
+                        IsEqual<
+                            typeof isPermissionDeniedRunnerError,
+                            (error: RunnerError) => error is PermissionDeniedRunnerError
+                        >,
+                        true
+                    >()
+                ]
+            },
+            {
+                title: 'coverage runner error cause is public',
+                assertions: [
+                    types.equal<CoverageRunnerError['subtype'], 'coverage'>(),
+                    types.equal<IsEqual<CoverageRunnerError['cause'], CoverageRunnerErrorCause>, true>()
+                ]
+            }
+        ]
+    }),
     suite('runtime attachment contracts', [
         test('extends artifacts without extending the base test scope', function (scope) {
             scope.assert(types.equal<[RuntimeAttachmentArtifact] extends [RunArtifact] ? true : false, true>());

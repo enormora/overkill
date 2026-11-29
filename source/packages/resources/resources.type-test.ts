@@ -279,33 +279,34 @@ declare const assertPerCaseResourceGraphUnderTest: typeof assertPerCaseResourceG
 
 export const testNode = suite('Resource descriptors, scenarios, and attachments', [
     suite('Resource descriptors and runtime context inference', [
-        suite('infers resource handles and runtime context from descriptors', [
-            test('infers handles from descriptors', function (scope) {
-                scope.assert(types.equal<IsEqual<ResourceHandle<typeof database>, Database>, true>());
-                scope.assert(types.equal<IsEqual<ResourceHandle<typeof server>, Server>, true>());
-                scope.assert(
-                    types.equal<
-                        IsEqual<ResourceContext<typeof server.dependencies>, ExpectedDatabaseResourceContext>,
-                        true
-                    >()
-                );
-                scope.assert(types.equal<IsEqual<typeof server.dependencies.database, typeof database>, true>());
-                scope.assert(
-                    types.equal<IsEqual<typeof database.dependencies, Readonly<Record<PropertyKey, never>>>, true>()
-                );
-                return scope.assert.collect();
-            }),
-            test('infers runtime and resource contexts', function (scope) {
-                scope.assert(types.equal<IsEqual<RuntimeContext<typeof runtime>, ExpectedRuntimeContext>, true>());
-                scope.assert(types.equal<IsEqual<RuntimeContext<typeof runtime>['database'], Database>, true>());
-                scope.assert(types.equal<IsEqual<RuntimeContext<typeof runtime>['server'], Server>, true>());
-                scope.assert(
-                    types.equal<IsEqual<RuntimeScopeContext<typeof runtime>, ExpectedRuntimeScopeContext>, true>()
-                );
-                scope.assert(types.equal<typeof runtime.name, 'api'>());
-                return scope.assert.collect();
-            })
-        ]),
+        types.table({
+            title: 'infers resource handles and runtime context from descriptors',
+            cases: [
+                {
+                    title: 'infers handles from descriptors',
+                    assertions: [
+                        types.equal<IsEqual<ResourceHandle<typeof database>, Database>, true>(),
+                        types.equal<IsEqual<ResourceHandle<typeof server>, Server>, true>(),
+                        types.equal<
+                            IsEqual<ResourceContext<typeof server.dependencies>, ExpectedDatabaseResourceContext>,
+                            true
+                        >(),
+                        types.equal<IsEqual<typeof server.dependencies.database, typeof database>, true>(),
+                        types.equal<IsEqual<typeof database.dependencies, Readonly<Record<PropertyKey, never>>>, true>()
+                    ]
+                },
+                {
+                    title: 'infers runtime and resource contexts',
+                    assertions: [
+                        types.equal<IsEqual<RuntimeContext<typeof runtime>, ExpectedRuntimeContext>, true>(),
+                        types.equal<IsEqual<RuntimeContext<typeof runtime>['database'], Database>, true>(),
+                        types.equal<IsEqual<RuntimeContext<typeof runtime>['server'], Server>, true>(),
+                        types.equal<IsEqual<RuntimeScopeContext<typeof runtime>, ExpectedRuntimeScopeContext>, true>(),
+                        types.equal<typeof runtime.name, 'api'>()
+                    ]
+                }
+            ]
+        }),
         test('infers projected resource handles', function (scope) {
             scope.assert(types.equal<IsEqual<ResourceHandle<typeof projectedDatabase>, ProjectedDatabase>, true>());
             scope.assert(types.equal<typeof projectedDatabase.name, 'projected-database'>());
