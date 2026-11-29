@@ -30,7 +30,7 @@
         "ansi-escapes": "7.3.0",
         "cmd-ts": "0.15.0",
         "convert-source-map": "2.0.0",
-        "devalue": "6.0.3",
+        "devalue": "6.0.4",
         "diff": "9.0.0",
         "echarts": "6.1.0",
         "eslint": "10.7.0",
