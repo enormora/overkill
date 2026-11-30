@@ -1,3 +1,12 @@
+import lockfile from './package-lock.json' with { type: 'json' };
+
+for (const name of [ '@overkill-dev/test', '@overkill-dev/type-test' ]) {
+    const dependency = lockfile.packages[`node_modules/${name}`];
+    if (!dependency?.integrity || !dependency.resolved?.startsWith(`https://registry.npmjs.org/${name}/-/`)) {
+        throw new Error(`Install ${name} from the npm registry and commit the updated lockfile.`);
+    }
+}
+
 const configFiles = [
     '^dependency-cruiser\\.config\\.js$',
     '^eslint\\.config\\.js$',
@@ -67,6 +76,12 @@ const ignoreFromOrphans = [ ...configFiles, ...entryPointFiles, ...testFiles, ..
 /** @type {import('dependency-cruiser').IConfiguration} */
 export default {
     forbidden: [
+        {
+            name: 'test-configuration-uses-published-overkill',
+            severity: 'error',
+            from: { path: '^overkill\\.config\\.ts$' },
+            to: { path: '^source/' }
+        },
         {
             name: 'production-does-not-import-test-support',
             severity: 'error',
