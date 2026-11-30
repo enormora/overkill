@@ -19,6 +19,7 @@ operands hold the same value. Copies preserve identity, and control-flow joins
 retain only agreements across all paths. An origin can establish which API is
 called without proving two application property reads have the same value.
 
-ESLint parser fixtures and the packed consumer test exercise this tooling under
-the integration profiles. The compiler and ESLint probe the host environment
-while loading, so the microtest coverage gate excludes the plugin sources.
+Rule unit tests use the published `@overkill-dev/eslint-test` adapter. The
+runtime profile runs them because ESLint probes the host environment while
+loading. Integration tests exercise authoring layers and the packed consumer.
+The microtest coverage gate excludes the plugin sources.

@@ -62,7 +62,7 @@ const runtimeConfig = defineConfig({
             timeouts: { ...integrationPolicy.timeouts, collectionMilliseconds: 120_000 },
             files: {
                 include: [ 'source/**/*.test.ts' ],
-                exclude: [ 'source/integration-tests/**' ]
+                exclude: [ 'source/integration-tests/**', 'source/eslint-plugin/**/*.test.ts' ]
             },
             coverage: {
                 sources: {
@@ -85,7 +85,7 @@ const runtimeConfig = defineConfig({
         runtime: {
             ...integrationPolicy,
             files: {
-                include: [ 'source/integration-tests/runtime/**/*.test.ts' ],
+                include: [ 'source/integration-tests/runtime/**/*.test.ts', 'source/eslint-plugin/**/*.test.ts' ],
                 exclude: [ 'source/integration-tests/runtime/fixtures/**' ]
             }
         },
