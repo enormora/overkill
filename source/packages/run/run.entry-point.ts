@@ -282,6 +282,9 @@ export type {
     RunRecordProfilePolicy
 } from '../../config/types.ts';
 
+export { inspectRun } from '../../run/run-inspection.ts';
+export type { InspectRunRequest, RunInspection, RunInspectionArtifact } from '../../run/run-inspection-types.ts';
+
 export { createHistory } from '../../run/history.ts';
 export type {
     History,

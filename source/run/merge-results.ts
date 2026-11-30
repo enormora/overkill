@@ -22,7 +22,15 @@ async function aggregateMergeResults(command: MergeResultsCommand): Promise<Merg
     });
     const [ first, ...remaining ] = sources;
     const { record } = first;
-    return {
+    const merged: MergedRunRecord & {
+        readonly artifactSources: readonly { readonly projectRoot: string; readonly count: number; }[];
+    } = {
+        artifactSources: sources.map(function artifactSource(source) {
+            return {
+                projectRoot: source.record.facts.environment.projectRoot,
+                count: source.record.result.artifacts.length
+            };
+        }),
         id: ulid(),
         kind: 'merged',
         detail: 'detailed',
@@ -62,6 +70,7 @@ async function aggregateMergeResults(command: MergeResultsCommand): Promise<Merg
             status: errors.length > 0 ? 'failed' : result.status
         }
     };
+    return merged;
 }
 
 export async function executeMergeResults(command: MergeResultsCommand): Promise<MergedRecordOutcome> {

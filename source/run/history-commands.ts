@@ -1,14 +1,19 @@
+import path from 'node:path';
 import { realpath } from 'node:fs/promises';
 import type { ConfigLoader } from '../config/config-loader.ts';
 import {
+    commandLineExitCodes,
     createCommandLineErrorResultFromUnknown,
     type HistoryCommands,
     type HistoryCommandRequest,
+    type HistoryShowRequest,
     type CommandLineRunnerResult
 } from './command-line-command.ts';
 import { createHistory } from './history.ts';
 import type { History } from './history-types.ts';
 import { confirmHistoryClear } from './history-confirmation.ts';
+
+type MaintenanceVerb = Exclude<keyof HistoryCommands, 'show'>;
 
 type HistoryOutput = Pick<CommandLineRunnerResult, 'fallbackDiagnostics' | 'stdoutLines'>;
 type HistoryOperation = (
@@ -16,7 +21,7 @@ type HistoryOperation = (
     request: HistoryCommandRequest,
     runtime: HistoryCommandRuntime
 ) => Promise<HistoryOutput>;
-const operations: Readonly<Record<keyof HistoryCommands, HistoryOperation>> = {
+const operations: Readonly<Record<MaintenanceVerb, HistoryOperation>> = {
     async list(history) {
         const summaries = await history.list();
         return {
@@ -73,7 +78,7 @@ const operations: Readonly<Record<keyof HistoryCommands, HistoryOperation>> = {
 };
 async function executeHistoryCommand(
     loadConfig: ConfigLoader,
-    verb: keyof HistoryCommands,
+    verb: MaintenanceVerb,
     request: HistoryCommandRequest,
     runtime: HistoryCommandRuntime
 ): Promise<CommandLineRunnerResult> {
@@ -88,8 +93,37 @@ export type HistoryCommandRuntime = {
     readonly create: typeof createHistory;
     readonly confirm: typeof confirmHistoryClear;
 };
+async function showHistoryRun(
+    loadConfig: ConfigLoader,
+    request: HistoryShowRequest,
+    runtime: HistoryCommandRuntime
+): Promise<CommandLineRunnerResult> {
+    const config = await loadConfig(request);
+    const projectRoot = await runtime.canonical(request.cwd);
+    const { inspectRun } = await import('./run-inspection.ts');
+    const inspection = await inspectRun({
+        runtimeStateDir: path.resolve(projectRoot, config.runtimeStateDir),
+        runId: request.runId
+    });
+    if (inspection.kind === 'unavailable') {
+        return {
+            exitCode: commandLineExitCodes.runnerError,
+            fallbackDiagnostics: [ `Run ${request.runId} is unavailable.` ],
+            stdoutLines: [],
+            runResult: null
+        };
+    }
+    const { renderRunInspection } = await import('./run-inspection-rendering.ts');
+    return {
+        exitCode: commandLineExitCodes.pass,
+        fallbackDiagnostics: [],
+        stdoutLines: renderRunInspection(inspection),
+        runResult: null
+    };
+}
+
 export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: HistoryCommandRuntime): HistoryCommands {
-    function command(verb: keyof HistoryCommands): HistoryCommands['list'] {
+    function command(verb: MaintenanceVerb): HistoryCommands['list'] {
         return async function runHistoryCommand(request) {
             try {
                 return await executeHistoryCommand(loadConfig, verb, request, runtime);
@@ -98,7 +132,19 @@ export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: Histo
             }
         };
     }
-    return { list: command('list'), prune: command('prune'), compact: command('compact'), clear: command('clear') };
+    return {
+        list: command('list'),
+        prune: command('prune'),
+        compact: command('compact'),
+        clear: command('clear'),
+        async show(request) {
+            try {
+                return await showHistoryRun(loadConfig, request, runtime);
+            } catch (error: unknown) {
+                return createCommandLineErrorResultFromUnknown(error);
+            }
+        }
+    };
 }
 
 export function createHistoryCommands(loadConfig: ConfigLoader): HistoryCommands {

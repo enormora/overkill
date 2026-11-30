@@ -1,4 +1,4 @@
-import { command, flag, restPositionals, runSafely, string, subcommands } from 'cmd-ts';
+import { command, flag, positional, restPositionals, runSafely, string, subcommands } from 'cmd-ts';
 import type { CommandLineRunner, CommandLineRunnerResult } from '../run/command-line.entry-point.ts';
 import { debugRequestArguments, parseDebugRequest } from '../../run/run-debug.ts';
 import { createWitnessReplayCommand } from './witness-replay-command.ts';
@@ -185,6 +185,14 @@ export async function dispatchOverkillCommand(
     const historyCommand = subcommands({
         name: 'history',
         cmds: {
+            show: command({
+                name: 'show',
+                args: { configPath: configPathArgument, runId: positional({ type: string, displayName: 'run-id' }) },
+                async handler(args) {
+                    const runner = await loadRunner();
+                    return await runner.history.show({ cwd, configPath: args.configPath, runId: args.runId });
+                }
+            }),
             list: command({
                 name: 'list',
                 args: { configPath: configPathArgument },

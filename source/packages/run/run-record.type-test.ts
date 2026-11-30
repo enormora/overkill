@@ -15,6 +15,9 @@ import type {
     MergedRunRecord,
     RunRecordRequest,
     RunRecordResult,
+    InspectRunRequest,
+    RunInspection,
+    inspectRun,
     ResolvedRuntime
 } from './run.entry-point.ts';
 
@@ -41,6 +44,19 @@ type VersionedFacts = CompactRunRecord['facts'] | MergedRunRecord['facts'] | Run
 export const testNode = types.table({
     title: 'Run recording and replay metadata',
     cases: [
+        {
+            title: 'exposes a typed inspection view for retained run IDs',
+            assertions: [
+                types.equal<IsEqual<typeof inspectRun, (request: InspectRunRequest) => Promise<RunInspection>>, true>(),
+                types.equal<
+                    IsEqual<
+                        NonNullable<Extract<RunInspection, { readonly kind: 'detailed'; }>['result']>['perTest'],
+                        RunRecordResult['perTest']
+                    >,
+                    true
+                >()
+            ]
+        },
         {
             title: 'preserves implementation and family facts in version 1 records',
             assertions: [
