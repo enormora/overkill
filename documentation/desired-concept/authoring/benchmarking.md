@@ -435,6 +435,34 @@ Source:
 - <https://github.com/tinylibs/tinybench>
 - <https://raw.githubusercontent.com/nodejs/node/main/doc/api/bench.md>
 
+## Workload Profiling
+
+`bench run --cpu-profile` requests sampled CPU stacks. `bench run --heap-profile`
+requests sampled JavaScript allocation stacks. These are run-level options
+that apply to every eligible selected workload. The usual selection options
+can narrow the run. Whole suites are valid.
+
+Eligibility depends on the execution target and available capture support.
+Use Node's native V8 profilers in the execution worker or benchmark-owned
+Node child running the workload. Start and stop capture for each workload on
+a reused worker. Concurrent execution targets can produce independent
+profiles under the existing scheduling policy. Browser workloads and other
+executables require target-specific profilers. Workloads without a supported
+target still run and report why capture was unavailable.
+
+Collect profiles in a diagnostic pass using the same workload and lifecycle.
+Use bounded capture windows after warmup and bound artifact sizes. Associate
+each native `.cpuprofile` or `.heapprofile` with its workload, target, and
+capture window. Preserve source locations and report incomplete captures.
+External viewers such as `0x` can render CPU flame graphs from the native
+profiles.
+
+Profiles are diagnostic artifacts. Samples from the profiling pass do not
+enter budget evaluation or performance baselines. Scalar CPU time, heap
+growth, and peak RSS can drive budgets when their scope supports attribution.
+Heap profiles identify allocation sites. RSS includes process-wide usage
+when workers share a process.
+
 ## Budget Layer
 
 Overkill should separate measurement from budgets.
