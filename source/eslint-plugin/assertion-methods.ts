@@ -7,7 +7,7 @@ type Call = Readonly<Tree.CallExpression>;
 type SourceCode = Readonly<TSESLint.SourceCode>;
 type AssertionMethod = { readonly surface: 'assert' | 'builder' | 'require'; readonly name: string; };
 
-function propertyName(property: Readonly<Tree.Property>): string | null {
+function readPropertyName(property: Readonly<Tree.Property>): string | null {
     const { key } = property;
     if (key.type === NodeType.Identifier && !property.computed) {
         return key.name;
@@ -15,30 +15,30 @@ function propertyName(property: Readonly<Tree.Property>): string | null {
     return key.type === NodeType.Literal && typeof key.value === 'string' ? key.value : null;
 }
 
-function builderField(
+function isBuilderField(
     field: Readonly<Tree.Property | Tree.SpreadElement> | undefined
 ): field is Readonly<Tree.Property> {
-    return field?.type === NodeType.Property && field.kind === 'init' && propertyName(field) === 'assert';
+    return field?.type === NodeType.Property && field.kind === 'init' && readPropertyName(field) === 'assert';
 }
 
-function localFunction(origin: BindingOrigin | null): FunctionNode | null {
+function resolveLocalFunction(origin: BindingOrigin | null): FunctionNode | null {
     return origin?.root.kind === 'function' && origin.path.length === 0 ? origin.root.node : null;
 }
 
-function builderBody(call: Call, analysis: BindingAnalysis): FunctionNode | null {
+function resolveBuilderBody(call: Call, analysis: BindingAnalysis): FunctionNode | null {
     const [ definition ] = call.arguments;
     if (definition?.type !== NodeType.ObjectExpression) {
         return null;
     }
     const field = definition.properties.findLast(function (property) {
-        return property.type === NodeType.SpreadElement || [ null, 'assert' ].includes(propertyName(property));
+        return property.type === NodeType.SpreadElement || [ null, 'assert' ].includes(readPropertyName(property));
     });
-    return builderField(field) ? localFunction(analysis.originOf(field.value)) : null;
+    return isBuilderField(field) ? resolveLocalFunction(analysis.originOf(field.value)) : null;
 }
 
 const scopeMethodPathLength = 2;
 
-function scopeSurface(origin: BindingOrigin, owned: boolean): 'assert' | 'require' | null {
+function resolveScopeSurface(origin: BindingOrigin, owned: boolean): 'assert' | 'require' | null {
     const [ surface ] = origin.path;
     if (!owned || origin.builderOnly || origin.path.length !== scopeMethodPathLength) {
         return null;
@@ -51,7 +51,7 @@ function isBuilderMethod(origin: BindingOrigin, builders: ReadonlySet<FunctionNo
     return root.kind === 'parameter' && root.index === 0 && path.length === 1 && builders.has(root.owner);
 }
 
-export function assertionMethod(
+export function resolveAssertionMethod(
     source: SourceCode,
     analysis: BindingAnalysis,
     calls: readonly Call[]
@@ -59,11 +59,11 @@ export function assertionMethod(
     const scopes = scopeParameters(source, analysis, calls);
     const builders = new Set(
         compositeAssertionFactories(source, analysis, calls).map(function (call) {
-            return builderBody(call, analysis);
+            return resolveBuilderBody(call, analysis);
         })
     );
 
-    return function method(origin) {
+    return function resolveMethod(origin) {
         const { root } = origin;
         const name = origin.path.at(-1);
         if (root.kind !== 'parameter' || origin.preboundOperands || name === undefined) {
@@ -75,7 +75,7 @@ export function assertionMethod(
         const owned = scopes.some(function (scope) {
             return scope.body === root.owner && scope.index === root.index;
         });
-        const surface = scopeSurface(origin, owned);
+        const surface = resolveScopeSurface(origin, owned);
         return surface === null ? null : { surface, name };
     };
 }

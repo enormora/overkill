@@ -1,6 +1,6 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import type { CompositeCheckBuilder } from '../assert/assertion-extension.ts';
-import { assertionMethod } from './assertion-methods.ts';
+import { resolveAssertionMethod } from './assertion-methods.ts';
 import { bindingAnalysis } from './binding-analysis.ts';
 
 type Call = Readonly<Tree.CallExpression>;
@@ -19,7 +19,7 @@ export const noSelfComparison: TSESLint.RuleModule<'selfComparison'> = {
     create(context) {
         const calls: Call[] = [];
         return bindingAnalysis(context.sourceCode, function report(analysis) {
-            const method = assertionMethod(context.sourceCode, analysis, calls);
+            const method = resolveAssertionMethod(context.sourceCode, analysis, calls);
             calls.filter(analysis.sameStableOperands).forEach(function reportCall(call) {
                 const expected = call.arguments[1];
                 const origin = analysis.originOf(call.callee);

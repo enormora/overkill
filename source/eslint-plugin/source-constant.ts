@@ -5,7 +5,10 @@ type Node = Readonly<Tree.Node>;
 
 const constantGlobals: ReadonlySet<string> = new Set([ 'undefined', 'NaN', 'Infinity' ]);
 
-function constantInitializer(variable: TSESLint.Scope.Variable, identifier: Readonly<Tree.Identifier>): Node | null {
+function findConstantInitializer(
+    variable: TSESLint.Scope.Variable,
+    identifier: Readonly<Tree.Identifier>
+): Node | null {
     const [ definition ] = variable.defs;
     if (definition?.type !== TSESLint.Scope.DefinitionType.Variable) {
         return null;
@@ -15,29 +18,29 @@ function constantInitializer(variable: TSESLint.Scope.Variable, identifier: Read
     return parent.kind === 'const' && node.id.type === NodeType.Identifier && declaredEarlier ? node.init : null;
 }
 
-function prototypeKey(key: Readonly<Tree.Property['key']>): boolean {
+function isPrototypeKey(key: Readonly<Tree.Property['key']>): boolean {
     return key.type === NodeType.Identifier && key.name === '__proto__' ||
         key.type === NodeType.Literal && key.value === '__proto__';
 }
 
-function plainDataProperty(
+function isPlainDataProperty(
     property: Readonly<Tree.Property | Tree.SpreadElement>
 ): property is Readonly<Tree.Property> {
     if (property.type !== NodeType.Property || property.kind !== 'init' || property.computed || property.method) {
         return false;
     }
-    return !prototypeKey(property.key);
+    return !isPrototypeKey(property.key);
 }
 
-export function sourceConstant(source: Readonly<TSESLint.SourceCode>): (node: Node) => boolean {
+export function createConstantClassifier(source: Readonly<TSESLint.SourceCode>): (node: Node) => boolean {
     const scalarSyntax = new WeakMap<Node, boolean>();
 
-    function globalScope(): TSESLint.Scope.Scope {
+    function getGlobalScope(): TSESLint.Scope.Scope {
         return source.getScope(source.ast);
     }
 
-    function scalarIdentifier(node: Readonly<Tree.Identifier>, isScalar: (node: Node) => boolean): boolean {
-        const variable = ASTUtils.findVariable(globalScope(), node);
+    function isScalarIdentifier(node: Readonly<Tree.Identifier>, isScalar: (node: Node) => boolean): boolean {
+        const variable = ASTUtils.findVariable(getGlobalScope(), node);
         if (variable === null) {
             return false;
         }
@@ -46,7 +49,7 @@ export function sourceConstant(source: Readonly<TSESLint.SourceCode>): (node: No
                 return !reference.isWrite();
             });
         }
-        const init = variable.defs.length === 1 ? constantInitializer(variable, node) : null;
+        const init = variable.defs.length === 1 ? findConstantInitializer(variable, node) : null;
         return init !== null && isScalar(init);
     }
 
@@ -60,7 +63,7 @@ export function sourceConstant(source: Readonly<TSESLint.SourceCode>): (node: No
                 return !Object.hasOwn(literal, 'regex');
             })
             .with({ type: NodeType.Identifier }, function (identifier) {
-                return scalarIdentifier(identifier, isScalarSyntax);
+                return isScalarIdentifier(identifier, isScalarSyntax);
             })
             .with({ type: NodeType.UnaryExpression }, function ({ operator, argument }) {
                 return operator !== 'delete' && isScalarSyntax(argument);
@@ -106,7 +109,7 @@ export function sourceConstant(source: Readonly<TSESLint.SourceCode>): (node: No
             })
             .with({ type: NodeType.ObjectExpression }, function ({ properties }) {
                 return properties.every(function (property) {
-                    return plainDataProperty(property) && isConstant(property.value);
+                    return isPlainDataProperty(property) && isConstant(property.value);
                 });
             })
             .with(
@@ -120,7 +123,7 @@ export function sourceConstant(source: Readonly<TSESLint.SourceCode>): (node: No
                 }
             )
             .otherwise(function (expression) {
-                return isScalarSyntax(expression) && ASTUtils.getStaticValue(expression, globalScope()) !== null;
+                return isScalarSyntax(expression) && ASTUtils.getStaticValue(expression, getGlobalScope()) !== null;
             });
     };
 }

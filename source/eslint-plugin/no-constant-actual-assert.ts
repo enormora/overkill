@@ -1,9 +1,9 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import type { CompositeCheckBuilder } from '../assert/assertion-extension.ts';
 import type { RequireAssertionFacade } from '../engine/require-assertion-facade.ts';
-import { assertionMethod } from './assertion-methods.ts';
+import { resolveAssertionMethod } from './assertion-methods.ts';
 import { bindingAnalysis } from './binding-analysis.ts';
-import { sourceConstant } from './source-constant.ts';
+import { createConstantClassifier } from './source-constant.ts';
 
 const assertPairs: readonly (keyof CompositeCheckBuilder)[] = [
     'equal',
@@ -35,20 +35,20 @@ const operandPairs = {
     builder: new Set<string>(assertPairs)
 };
 
-function directOperand(node: Readonly<Tree.CallExpressionArgument> | undefined): node is Readonly<Tree.Expression> {
+function isDirectOperand(node: Readonly<Tree.CallExpressionArgument> | undefined): node is Readonly<Tree.Expression> {
     return node !== undefined && node.type !== NodeType.SpreadElement;
 }
 
 type OperandPair = readonly [Readonly<Tree.Expression>, Readonly<Tree.Expression>];
 
-function directOperands(call: Readonly<Tree.CallExpression>): OperandPair | null {
+function readDirectOperands(call: Readonly<Tree.CallExpression>): OperandPair | null {
     const [ actual, expected ] = call.arguments;
-    return directOperand(actual) && directOperand(expected) ? [ actual, expected ] : null;
+    return isDirectOperand(actual) && isDirectOperand(expected) ? [ actual, expected ] : null;
 }
 
-function likelyReversed(
+function areOperandsLikelyReversed(
     [ actual, expected ]: OperandPair,
-    isConstant: ReturnType<typeof sourceConstant>
+    isConstant: ReturnType<typeof createConstantClassifier>
 ): boolean {
     return isConstant(actual) && !isConstant(expected);
 }
@@ -64,13 +64,13 @@ export const noConstantActualAssert: TSESLint.RuleModule<'constantActual'> = {
     },
     create(context) {
         const calls: Readonly<Tree.CallExpression>[] = [];
-        const isConstant = sourceConstant(context.sourceCode);
+        const isConstant = createConstantClassifier(context.sourceCode);
 
         return bindingAnalysis(context.sourceCode, function report(analysis) {
-            const method = assertionMethod(context.sourceCode, analysis, calls);
+            const method = resolveAssertionMethod(context.sourceCode, analysis, calls);
             calls.forEach(function reportCall(call) {
                 const origin = analysis.originOf(call.callee);
-                const operands = directOperands(call);
+                const operands = readDirectOperands(call);
                 if (origin === null || operands === null) {
                     return;
                 }
@@ -78,7 +78,7 @@ export const noConstantActualAssert: TSESLint.RuleModule<'constantActual'> = {
                 const check = method(origin);
                 if (
                     check !== null && operandPairs[check.surface].has(check.name) &&
-                    likelyReversed(operands, isConstant)
+                    areOperandsLikelyReversed(operands, isConstant)
                 ) {
                     const [ actual ] = operands;
                     context.report({ node: actual, messageId: 'constantActual', data: { check: check.name } });

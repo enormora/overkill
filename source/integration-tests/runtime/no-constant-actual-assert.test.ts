@@ -15,7 +15,7 @@ function verify(lines: readonly string[], filename: string): TSESLint.Linter.Lin
     }, filename);
 }
 
-function reportedOperands(lines: readonly string[], filename: string): readonly (readonly unknown[])[] {
+function readReportedOperands(lines: readonly string[], filename: string): readonly (readonly unknown[])[] {
     return verify(lines, filename).map(function (message) {
         const { line, column, endColumn, ruleId: rule, messageId, fix, suggestions } = message;
         const end = endColumn === undefined ? lines[line - 1]?.length ?? 0 : endColumn - 1;
@@ -24,7 +24,7 @@ function reportedOperands(lines: readonly string[], filename: string): readonly 
     });
 }
 
-function diagnostic(line: number, operand: string): readonly unknown[] {
+function buildExpectedDiagnostic(line: number, operand: string): readonly unknown[] {
     return [ ruleId, 'constantActual', line, operand, undefined, undefined ];
 }
 
@@ -60,9 +60,9 @@ export const testNode = suite('no-constant-actual-assert', [
             '});'
         ];
         scope.assert.deepEqual(
-            reportedOperands(lines, 'fixture.js'),
+            readReportedOperands(lines, 'fixture.js'),
             calls.map(function ([ , actual ], index) {
-                return diagnostic(index + 3, actual);
+                return buildExpectedDiagnostic(index + 3, actual);
             })
         );
         return scope.assert.collect();
@@ -105,17 +105,17 @@ export const testNode = suite('no-constant-actual-assert', [
             '    assert.match("OK", /OK/);',
             '});'
         ];
-        scope.assert.deepEqual(reportedOperands(lines, 'fixture.ts'), [
-            diagnostic(9, 'duration'),
-            diagnostic(10, '(80 as number) + 1'),
-            diagnostic(11, template),
-            diagnostic(12, 'undefined'),
-            diagnostic(13, 'NaN'),
-            diagnostic(14, 'Infinity'),
-            diagnostic(15, '(1 < 2 && true) ? 3 : 4'),
-            diagnostic(17, '{ duration }'),
-            diagnostic(18, '{ status: 200 }'),
-            diagnostic(19, '200')
+        scope.assert.deepEqual(readReportedOperands(lines, 'fixture.ts'), [
+            buildExpectedDiagnostic(9, 'duration'),
+            buildExpectedDiagnostic(10, '(80 as number) + 1'),
+            buildExpectedDiagnostic(11, template),
+            buildExpectedDiagnostic(12, 'undefined'),
+            buildExpectedDiagnostic(13, 'NaN'),
+            buildExpectedDiagnostic(14, 'Infinity'),
+            buildExpectedDiagnostic(15, '(1 < 2 && true) ? 3 : 4'),
+            buildExpectedDiagnostic(17, '{ duration }'),
+            buildExpectedDiagnostic(18, '{ status: 200 }'),
+            buildExpectedDiagnostic(19, '200')
         ]);
         return scope.assert.collect();
     }),
@@ -156,16 +156,16 @@ export const testNode = suite('no-constant-actual-assert', [
             '    require.equal(213, data);',
             '});'
         ];
-        scope.assert.deepEqual(reportedOperands(lines, 'fixture.ts'), [
-            diagnostic(6, '200'),
-            diagnostic(10, '201'),
-            diagnostic(12, '202'),
-            diagnostic(14, '{}'),
-            diagnostic(18, '{}'),
-            diagnostic(19, 'null'),
-            diagnostic(21, '203'),
-            diagnostic(23, '207'),
-            diagnostic(27, '206')
+        scope.assert.deepEqual(readReportedOperands(lines, 'fixture.ts'), [
+            buildExpectedDiagnostic(6, '200'),
+            buildExpectedDiagnostic(10, '201'),
+            buildExpectedDiagnostic(12, '202'),
+            buildExpectedDiagnostic(14, '{}'),
+            buildExpectedDiagnostic(18, '{}'),
+            buildExpectedDiagnostic(19, 'null'),
+            buildExpectedDiagnostic(21, '203'),
+            buildExpectedDiagnostic(23, '207'),
+            buildExpectedDiagnostic(27, '206')
         ]);
         return scope.assert.collect();
     })
