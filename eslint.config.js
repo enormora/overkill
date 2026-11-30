@@ -4,6 +4,7 @@ import { nodeConfig, nodeConfigFileConfig, nodeEntryPointFileConfig } from '@eno
 import { testSupportConfig } from '@enormora/eslint-config-test-base';
 import { typescriptConfig } from '@enormora/eslint-config-typescript';
 import { publishedAuthorNames } from './source/eslint-plugin/published-author-names.ts';
+import { publishedTestRoot } from './source/eslint-plugin/published-test-root.ts';
 import { typeQueryUses } from './source/eslint-plugin/type-query-uses.ts';
 
 const frameworkScopeNames = [
@@ -19,7 +20,11 @@ const frameworkScopeNames = [
 
 export default [
     {
-        ignores: [ 'source/integration-tests/runtime/fixtures/**/*.test.ts', 'target/**/*' ]
+        ignores: [
+            'source/integration-tests/runtime/fixtures/**/*.test.ts',
+            '!source/integration-tests/runtime/fixtures/mutation-evidence/mutation-cost.bench.test.ts',
+            'target/**/*'
+        ]
     },
     ...baseConfig,
     {
@@ -52,14 +57,37 @@ export default [
         files: [ '**/*.test.ts', 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ]
     },
     {
+        plugins: {
+            overkill: {
+                rules: {
+                    'published-author-names': publishedAuthorNames,
+                    'published-test-root': publishedTestRoot,
+                    'type-query-uses': typeQueryUses
+                }
+            }
+        }
+    },
+    {
+        files: [ 'source/**/*.test.ts', 'source/**/*.type-test.ts' ],
+        rules: { 'overkill/published-test-root': 'error' }
+    },
+    {
         files: [ 'source/**/*.type-test.ts' ],
-        plugins: { overkill: { rules: { 'type-query-uses': typeQueryUses } } },
-        rules: { 'overkill/type-query-uses': 'error' }
+        rules: {
+            'overkill/type-query-uses': 'error',
+            '@typescript-eslint/no-restricted-imports': [ 'error', {
+                patterns: [ {
+                    regex: '^\\..*/type-test\\.entry-point\\.[jt]s$',
+                    importNames: [ 'types' ],
+                    allowTypeImports: true,
+                    message: 'Import the type assertion author from @overkill-dev/type-test.'
+                } ]
+            } ]
+        }
     },
     {
         files: [ 'source/**/*.test.ts', 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ],
         ignores: [ '**/*.type-test.ts' ],
-        plugins: { overkill: { rules: { 'published-author-names': publishedAuthorNames } } },
         rules: {
             'overkill/published-author-names': 'error',
             'no-restricted-syntax': [ 'error', {
