@@ -131,15 +131,17 @@ export const testNode = suite('retained run preview', [
         })
             .join('\n');
         const key = workIdentityKey(historyWork);
-        for (const evidence of [
-            `fail ${key} attempt 0`,
-            'Retained mismatch',
-            `stdout [${key} attempt 0] (capture truncated) failed\noutput\\x1b[0m`,
-            'stdout [run] run capture',
-            '1 passing or skipped output entries omitted from preview.',
-            'runner error [run] run problem',
-            `runner error [${key} attempt 0] work problem`
-        ]) {
+        for (
+            const evidence of [
+                `fail ${key} attempt 0`,
+                'Retained mismatch',
+                `stdout [${key} attempt 0] (capture truncated) failed\noutput\\x1b[0m`,
+                'stdout [run] run capture',
+                '1 passing or skipped output entries omitted from preview.',
+                'runner error [run] run problem',
+                `runner error [${key} attempt 0] work problem`
+            ]
+        ) {
             scope.assert.includes(output, evidence);
         }
         scope.assert.false(output.includes('hidden passing output'));
