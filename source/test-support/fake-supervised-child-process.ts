@@ -186,6 +186,7 @@ export function createFakeSupervisedChildProcess(input: FakeSupervisedChildProce
             return undefined;
         },
         exitCode: null,
+        launchEnvironmentKeys: null,
         kill() {
             killed = true;
             state.emitExit();

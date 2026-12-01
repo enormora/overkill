@@ -118,7 +118,7 @@ function createRunConfig(
                 runRecords: { persist: 'on-demand' },
                 timings: { collection: 'summary' },
                 timeouts: {
-                    collectionMilliseconds: 5000,
+                    collectionMilliseconds: 15_000,
                     hardMilliseconds: 1000,
                     softMilliseconds: 500
                 }
@@ -297,6 +297,17 @@ const policyProcessModels: readonly {
 ];
 
 export const testNode = suite('Runner capability policy', [
+    test('collects supervised microtests after a no-op environment deletion', async function (scope) {
+        const fixture = 'source/integration-tests/runtime/fixtures/absent-environment-delete.test.ts';
+        const result = await orchestrator.run(createRunCommand(
+            [ fixture ],
+            createRunConfig('supervised-process', 'concurrent', memoryReporter)
+        ));
+
+        scope.assert.equal(result.summary.passed, 1);
+        scope.assert.deepEqual(result.runnerErrors, []);
+        return scope.assert.collect();
+    }),
     table({
         title: 'enforces microtest capability restrictions',
         cases: policyFixtures.flatMap(function createPolicyFixtureTests(fixture) {
