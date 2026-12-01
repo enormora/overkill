@@ -46,6 +46,7 @@ export function createChildTransportFixture(restricted: boolean): ChildTransport
         get exitCode() {
             return lifecycle.exitCode.read();
         },
+        launchEnvironmentKeys: null,
         signalCode: null,
         pid: 1,
         kill(signal) {

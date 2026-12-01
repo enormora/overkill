@@ -45,6 +45,7 @@ export type SupervisedChildProcess = {
     readonly closeTransport: () => void;
     readonly ownsProcessGroup?: true;
     readonly exitCode: number | null;
+    readonly launchEnvironmentKeys: readonly string[] | null;
     readonly kill: (signal: 'SIGKILL') => unknown;
     readonly on: (...registration: SupervisedChildListenerRegistration) => unknown;
     readonly pid: number | undefined;
@@ -178,6 +179,7 @@ type TraceEnvMutation = {
 };
 
 export type SupervisedChildOutputRuntime = {
+    readonly isCollecting: () => boolean;
     readonly capabilityRestrictions: {
         readonly mode: 'disabled' | 'enabled';
     };
@@ -410,29 +412,49 @@ const ignoredTraceEnvMutationVariables = new Set([
     'NODE_UNIQUE_ID'
 ]);
 
-function traceEnvMutationVariable(line: string): string | null {
+function readTraceEnvMutationVariable(line: string): string | null {
     const match = /^\[--trace-env\] (?:delete|set) "(?<variable>[^"]+)"/u.exec(line);
 
     return match?.groups?.variable ?? null;
 }
 
-function traceEnvMutation(line: string): TraceEnvMutation | null {
-    const variable = traceEnvMutationVariable(line);
+function normalizeEnvironmentKey(key: string): string {
+    return process.platform === 'win32' ? key.toUpperCase() : key;
+}
+
+function createEnvironmentMutationFilter(runtime: SupervisedChildOutputRuntime) {
+    const launchKeys = runtime.capabilityRestrictions.mode === 'enabled' ? runtime.child.launchEnvironmentKeys : null;
+    const possiblyPresent = launchKeys === null ? null : new Set(launchKeys.map(normalizeEnvironmentKey));
+    return function shouldReport(variable: string, isAssignment: boolean): boolean {
+        const key = normalizeEnvironmentKey(variable);
+        if (isAssignment) {
+            possiblyPresent?.add(key);
+            return true;
+        }
+
+        // A key absent at launch and never written in this child has no value to delete.
+        return possiblyPresent?.has(key) !== false || !runtime.isCollecting();
+    };
+}
+
+function readTraceEnvMutation(
+    line: string,
+    shouldReport: ReturnType<typeof createEnvironmentMutationFilter>
+): TraceEnvMutation | null {
+    const variable = readTraceEnvMutationVariable(line);
 
     if (variable === null || ignoredTraceEnvMutationVariables.has(variable)) {
         return null;
     }
 
-    if (line.startsWith('[--trace-env] set ')) {
-        return {
-            capability: 'process-env',
-            message: `Runtime policy violation: process.env value was set: ${variable}.`
-        };
+    const isAssignment = line.startsWith('[--trace-env] set ');
+    if (!shouldReport(variable, isAssignment)) {
+        return null;
     }
-
+    const action = isAssignment ? 'set' : 'deleted';
     return {
         capability: 'process-env',
-        message: `Runtime policy violation: process.env value was deleted: ${variable}.`
+        message: `Runtime policy violation: process.env value was ${action}: ${variable}.`
     };
 }
 
@@ -463,9 +485,10 @@ function ignoredStderrLine(line: string, readingTraceEnvStack: boolean): boolean
 function recordStderrLine(
     line: string,
     readingTraceEnvStack: boolean,
-    runtime: SupervisedChildOutputRuntime
+    runtime: SupervisedChildOutputRuntime,
+    shouldReport: ReturnType<typeof createEnvironmentMutationFilter>
 ): boolean {
-    const mutation = traceEnvMutation(line);
+    const mutation = readTraceEnvMutation(line, shouldReport);
 
     if (mutation !== null) {
         recordTraceEnvMutation(mutation, runtime);
@@ -487,6 +510,7 @@ function recordStderrLine(
 function observeChildStderr(runtime: SupervisedChildOutputRuntime): void {
     let pending = '';
     let readingTraceEnvStack = false;
+    const shouldReport = createEnvironmentMutationFilter(runtime);
 
     runtime.child.stderr?.on('data', function recordStderrOutput(chunk: Uint8Array) {
         if (chunk.length === 0) {
@@ -504,7 +528,7 @@ function observeChildStderr(runtime: SupervisedChildOutputRuntime): void {
         pending = lines.splice(-1).join('');
 
         for (const line of lines) {
-            readingTraceEnvStack = recordStderrLine(line, readingTraceEnvStack, runtime);
+            readingTraceEnvStack = recordStderrLine(line, readingTraceEnvStack, runtime, shouldReport);
         }
     });
 }

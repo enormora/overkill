@@ -60,6 +60,9 @@ async function observeCollection(
     signal: Readonly<AbortSignal> | null
 ): Promise<void> {
     observeSupervisedChildOutput({
+        isCollecting() {
+            return true;
+        },
         capabilityRestrictions: runtime.command.capabilityRestrictions,
         capture: runtime.command.capture,
         child: runtime.child,

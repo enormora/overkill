@@ -22,6 +22,7 @@ function createChildProcess(): SupervisedChildProcess {
             return undefined;
         },
         exitCode: null,
+        launchEnvironmentKeys: null,
         kill() {
             return true;
         },

@@ -76,6 +76,7 @@ function forkSupervisedChildProcess(
         get exitCode() {
             return child.exitCode;
         },
+        launchEnvironmentKeys: Object.keys(options.env),
         kill(signal) {
             if (ownsGroup) {
                 return terminateOwnedGroup();

@@ -54,13 +54,15 @@ function createOutputRecord(): OutputRecord {
 
 function createChildProcess(
     stdout: SupervisedChildProcess['stdout'],
-    stderr: SupervisedChildProcess['stderr']
+    stderr: SupervisedChildProcess['stderr'],
+    launchEnvironmentKeys: SupervisedChildProcess['launchEnvironmentKeys']
 ): SupervisedChildProcess {
     return {
         closeTransport() {
             return undefined;
         },
         exitCode: null,
+        launchEnvironmentKeys,
         kill() {
             return true;
         },
@@ -78,7 +80,7 @@ function createChildProcess(
 }
 
 function createStarterFixture(): StarterFixture {
-    const child = createChildProcess(null, null);
+    const child = createChildProcess(null, null, null);
     const forkCalls: ForkCall[] = [];
     const realpaths = new Map([
         [ '/project/sub', '/real/project/sub' ],
@@ -114,16 +116,26 @@ function createStarterFixture(): StarterFixture {
     };
 }
 
+type RestrictedOutputObservation = {
+    readonly stdout: OutputRecord;
+    readonly stderr: OutputRecord;
+    readonly state: SupervisedRunState;
+    readonly terminalFailure: StoredRunValue<boolean>;
+};
+
 function observeRestrictedOutput(
-    stdout: OutputRecord,
-    stderr: OutputRecord,
-    state: SupervisedRunState,
-    terminalFailure: StoredRunValue<boolean>
-): void {
+    launchEnvironmentKeys: SupervisedChildProcess['launchEnvironmentKeys'],
+    isCollecting: () => boolean
+): RestrictedOutputObservation {
+    const stdout = createOutputRecord();
+    const stderr = createOutputRecord();
+    const state = createSupervisedRunState('first-failure-and-final');
+    const terminalFailure = createStoredRunValue(false);
     observeSupervisedChildOutput({
         capabilityRestrictions: { mode: 'enabled' },
         capture: 'buffered',
-        child: createChildProcess(stdout.output, stderr.output),
+        child: createChildProcess(stdout.output, stderr.output, launchEnvironmentKeys),
+        isCollecting,
         dependencies: {
             liveOutput: {
                 stderr: {
@@ -142,6 +154,7 @@ function observeRestrictedOutput(
         state,
         terminalFailure
     });
+    return { stdout, stderr, state, terminalFailure };
 }
 
 function emitRestrictedOutput(stdout: OutputRecord, stderr: OutputRecord): void {
@@ -326,11 +339,9 @@ export const testNode = suite('Supervised child processes', [
         }
     ),
     test('keeps environment trace frames separate from interleaved warnings', function (scope) {
-        const stdout = createOutputRecord();
-        const stderr = createOutputRecord();
-        const state = createSupervisedRunState('first-failure-and-final');
-        const terminalFailure = createStoredRunValue(false);
-        observeRestrictedOutput(stdout, stderr, state, terminalFailure);
+        const { stderr, state, terminalFailure } = observeRestrictedOutput(null, function () {
+            return true;
+        });
         for (
             const chunk of [
                 '[--trace-env] get "EXAMPLE"\n',
@@ -354,12 +365,9 @@ export const testNode = suite('Supervised child processes', [
     test(
         'observeSupervisedChildOutput() reports restricted raw and environment output',
         function (scope) {
-            const stdout = createOutputRecord();
-            const stderr = createOutputRecord();
-            const state = createSupervisedRunState('first-failure-and-final');
-            const terminalFailure = createStoredRunValue(false);
-
-            observeRestrictedOutput(stdout, stderr, state, terminalFailure);
+            const { stdout, stderr, state, terminalFailure } = observeRestrictedOutput(null, function () {
+                return true;
+            });
             emitRestrictedOutput(stdout, stderr);
 
             scope.assert.equal(terminalFailure.read(), true);
@@ -377,5 +385,53 @@ export const testNode = suite('Supervised child processes', [
 
             return scope.assert.collect();
         }
-    )
+    ),
+    test('accepts proven no-op deletions only before execution', function (scope) {
+        let collecting = true;
+        const { stderr, state, terminalFailure } = observeRestrictedOutput([], function () {
+            return collecting;
+        });
+
+        stderr.emit('[--trace-env] delete "NEVER_SET"\n----- JavaScript stack trace -----\n1: frame\n');
+        scope.assert.false(terminalFailure.read());
+        scope.assert.deepEqual(state.runnerErrors(), []);
+
+        collecting = false;
+        stderr.emit('[--trace-env] delete "NEVER_SET"\n');
+        scope.assert.true(terminalFailure.read());
+        scope.assert.deepEqual(
+            state.runnerErrors().map(function (error) {
+                return error.message;
+            }),
+            [ 'Runtime policy violation: process.env value was deleted: NEVER_SET.' ]
+        );
+        return scope.assert.collect();
+    }),
+    test('reports deletion of launched or previously assigned keys during collection', function (scope) {
+        const { stderr, state, terminalFailure } = observeRestrictedOutput([ 'LAUNCHED' ], function () {
+            return true;
+        });
+
+        stderr.emit([
+            '[--trace-env] delete "LAUNCHED"',
+            '[--trace-env] set "WRITTEN"',
+            '[--trace-env] delete "UNRELATED"',
+            '[--trace-env] delete "WRITTEN"',
+            ''
+        ]
+            .join('\n'));
+
+        scope.assert.true(terminalFailure.read());
+        scope.assert.deepEqual(
+            state.runnerErrors().map(function (error) {
+                return error.message;
+            }),
+            [
+                'Runtime policy violation: process.env value was deleted: LAUNCHED.',
+                'Runtime policy violation: process.env value was set: WRITTEN.',
+                'Runtime policy violation: process.env value was deleted: WRITTEN.'
+            ]
+        );
+        return scope.assert.collect();
+    })
 ]);

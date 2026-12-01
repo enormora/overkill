@@ -288,7 +288,9 @@ microtests and controlled in higher-layer profiles.
 Default policy:
 
 - tests may read `process.env`
-- microtests must not assign to or delete from `process.env`
+- microtests must not assign to or delete from `process.env` during execution
+- supervised collection permits deleting only keys that were absent at child
+  launch and have never been assigned in that child
 - integration-style tests that need environment changes should use an
   environment resource or per-worker process configuration
 - environment resources must restore previous values when their scope ends

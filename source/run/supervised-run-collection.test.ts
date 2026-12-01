@@ -78,6 +78,7 @@ function createTimeoutChild(readTimeoutCallback: () => TimeoutCallback): Supervi
             return undefined;
         },
         exitCode: null,
+        launchEnvironmentKeys: null,
         kill() {
             for (const listener of exitListeners) {
                 listener();
@@ -109,6 +110,7 @@ async function createEventChild(): Promise<SupervisedChildProcess> {
             return undefined;
         },
         exitCode: null,
+        launchEnvironmentKeys: null,
         kill() {
             for (const listener of exitListeners) {
                 listener();

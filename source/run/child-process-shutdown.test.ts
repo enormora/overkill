@@ -20,6 +20,7 @@ function childFixture(): ChildFixture {
             closedTransports += 1;
         },
         exitCode: null,
+        launchEnvironmentKeys: null,
         signalCode: null,
         pid: 1,
         kill(signal) {
