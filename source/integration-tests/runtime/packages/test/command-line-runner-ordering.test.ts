@@ -73,6 +73,7 @@ function commandLineRunner(requestRecorder: RequestRecorder): CommandLineRunner 
         mergeResults: unexpectedCommand,
         corpus: { inspect: unexpectedCommand, promote: unexpectedCommand, migrate: unexpectedCommand },
         history: {
+            case: unexpectedCommand,
             show: unexpectedCommand,
             list: unexpectedCommand,
             prune: unexpectedCommand,

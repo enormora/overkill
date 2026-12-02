@@ -19,8 +19,11 @@ const hooks = registerHooks({ load(url, context, nextLoad) {
     loaded.push(url);
     return nextLoad(url, context);
 } });
-const { orchestrator, normalizeConfig, RunCollectionError, inspectRun } = await import('@overkill-dev/run');
+const {
+    orchestrator, normalizeConfig, RunCollectionError, inspectRun, inspectCaseHistory
+} = await import('@overkill-dev/run');
 assert.equal(loaded.some(url => url.endsWith('/run-inspection.js')), false);
+assert.equal(loaded.some(url => url.endsWith('/case-history-inspection.js')), false);
 hooks.deregister();
 const cwd = await realpath(await mkdtemp(join(process.cwd(), 'collected-smoke-')));
 try {
@@ -74,6 +77,15 @@ try {
     assert.deepEqual(second.result.maintenanceDiagnostics, []);
     const recordFiles = (await readdir(recordsPath)).filter(file => file.endsWith('.json'));
     assert.equal(recordFiles.length, 2);
+    const history = await inspectCaseHistory({runtimeStateDir: join(cwd, '.overkill'), caseId: first.perTest[0].id});
+    assert.equal(history.kind, 'recorded');
+    assert.equal(history.counters.passed, 2);
+    const availability = history.observations.map(observation => observation.detailAvailability);
+    assert.deepEqual(availability, ['available', 'available']);
+    const { commandLineRunner } = await import('@overkill-dev/run/command-line');
+    const shown = await commandLineRunner.history.case({cwd, configPath: null, file: 'test.mjs', title: 'passes'});
+    assert.equal(shown.exitCode, 0, shown.fallbackDiagnostics.join(', '));
+    assert.ok(shown.stdoutLines.includes('Passed 2, failed 0, skipped 0, inconclusive 0'));
     for (const file of recordFiles) {
         const record = JSON.parse(await readFile(join(recordsPath, file), 'utf8'));
         assert.equal(record.status, 'completed');

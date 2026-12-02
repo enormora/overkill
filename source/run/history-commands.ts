@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { realpath } from 'node:fs/promises';
-import type { ConfigLoader } from '../config/config-loader.ts';
+import type { ConfigLoader, ConfigLoadRequest } from '../config/config-loader.ts';
 import {
     commandLineExitCodes,
     createCommandLineErrorResultFromUnknown,
@@ -13,7 +13,7 @@ import { createHistory } from './history.ts';
 import type { History } from './history-types.ts';
 import { confirmHistoryClear } from './history-confirmation.ts';
 
-type MaintenanceVerb = Exclude<keyof HistoryCommands, 'show'>;
+type MaintenanceVerb = Exclude<keyof HistoryCommands, 'case' | 'show'>;
 
 type HistoryOutput = Pick<CommandLineRunnerResult, 'fallbackDiagnostics' | 'stdoutLines'>;
 type HistoryOperation = (
@@ -93,16 +93,25 @@ export type HistoryCommandRuntime = {
     readonly create: typeof createHistory;
     readonly confirm: typeof confirmHistoryClear;
 };
+async function resolveHistoryDirectory(
+    loadConfig: ConfigLoader,
+    request: ConfigLoadRequest,
+    runtime: HistoryCommandRuntime
+): Promise<string> {
+    const config = await loadConfig(request);
+    const projectRoot = await runtime.canonical(request.cwd);
+    return path.resolve(projectRoot, config.runtimeStateDir);
+}
+
 async function showHistoryRun(
     loadConfig: ConfigLoader,
     request: HistoryShowRequest,
     runtime: HistoryCommandRuntime
 ): Promise<CommandLineRunnerResult> {
-    const config = await loadConfig(request);
-    const projectRoot = await runtime.canonical(request.cwd);
+    const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
     const { inspectRun } = await import('./run-inspection.ts');
     const inspection = await inspectRun({
-        runtimeStateDir: path.resolve(projectRoot, config.runtimeStateDir),
+        runtimeStateDir: directory,
         runId: request.runId
     });
     if (inspection.kind === 'unavailable') {
@@ -137,6 +146,15 @@ export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: Histo
         prune: command('prune'),
         compact: command('compact'),
         clear: command('clear'),
+        async case(request) {
+            try {
+                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { showHistoryCases } = await import('./history-case-command.ts');
+                return await showHistoryCases(directory, request);
+            } catch (error: unknown) {
+                return createCommandLineErrorResultFromUnknown(error);
+            }
+        },
         async show(request) {
             try {
                 return await showHistoryRun(loadConfig, request, runtime);
