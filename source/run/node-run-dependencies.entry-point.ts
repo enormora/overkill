@@ -2,11 +2,11 @@ import { glob, realpath, stat } from 'node:fs/promises';
 import { createRunDiscovery } from './run-discovery.ts';
 import { createRunEngineModuleLoader } from './run-engine-selection.ts';
 import { createRunTestModuleLoader } from './run-test-modules.ts';
-
-export { resolveTypeScriptBootstrapRead } from './typescript-bootstrap-read.ts';
+import { resolveTypeScriptBootstrapRead } from './typescript-bootstrap-read.ts';
 
 export const runFileSystem = {
-    realpath
+    realpath,
+    resolveTypeScriptBootstrapRead
 };
 
 export const runDiscovery = createRunDiscovery({

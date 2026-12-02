@@ -19,16 +19,16 @@ function swapAsciiCase(path: string): string {
     });
 }
 
-async function readProbeStatus(probe: string): Promise<BigIntStats | 'missing' | null> {
+async function readPathStatus(path: string): Promise<BigIntStats | 'missing' | null> {
     try {
-        return await stat(probe, { bigint: true });
+        return await stat(path, { bigint: true });
     } catch (error: unknown) {
         return error instanceof Error && Reflect.get(error, 'code') === 'ENOENT' ? 'missing' : null;
     }
 }
 
 async function canGrantProbe(entry: string, probe: string): Promise<boolean> {
-    const candidate = await readProbeStatus(probe);
+    const candidate = await readPathStatus(probe);
     if (candidate === 'missing') {
         return true;
     }
@@ -36,10 +36,9 @@ async function canGrantProbe(entry: string, probe: string): Promise<boolean> {
         return false;
     }
 
-    const compiler = await stat(entry, { bigint: true }).catch(function () {
-        return null;
-    });
-    return compiler !== null && candidate.dev === compiler.dev && candidate.ino === compiler.ino;
+    const compiler = await readPathStatus(entry);
+    return compiler !== null && compiler !== 'missing' && candidate.dev === compiler.dev
+        && candidate.ino === compiler.ino;
 }
 
 export async function resolveTypeScriptBootstrapRead(
