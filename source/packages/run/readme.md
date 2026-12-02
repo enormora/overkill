@@ -802,6 +802,16 @@ quietly defer maintenance. Use `parseRunnerResult` for the extended result;
 whose detailed records have been pruned. `overkill history compact` rebuilds
 history from retained records and reports potential recovery losses.
 
+Use `overkill history show <run-id>` to preview a recorded run’s failures,
+diffs, captured output, and artifact availability. The command succeeds when
+evidence can be read, even if the run failed. A retained summary can still be
+shown after its details expire.
+
+From code, call `await inspectRun({ runtimeStateDir, runId })` with the store
+directory. The typed result distinguishes detailed records, compact records,
+summary-only evidence, and unknown IDs. Inspection checks artifact availability
+without reading external payloads, and leaves history untouched.
+
 Use `overkill history prune --dry-run` to preview retention, then
 `overkill history prune` to apply it. Global `history.detailedRunLimit`,
 `successfulArtifactRunLimit`, and `failingArtifactRetentionDays` default to

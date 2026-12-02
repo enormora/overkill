@@ -52,6 +52,7 @@ function createRunner(requestRecorder: RequestRecorder): CommandLineRunner {
         mergeResults: unexpectedCommand,
         corpus: { inspect: unexpectedCommand, promote: unexpectedCommand, migrate: unexpectedCommand },
         history: {
+            show: unexpectedCommand,
             list: unexpectedCommand,
             prune: unexpectedCommand,
             compact: unexpectedCommand,

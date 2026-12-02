@@ -13,7 +13,15 @@ const lifecycleScript = `
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { orchestrator, normalizeConfig, RunCollectionError } from '@overkill-dev/run';
+import { registerHooks } from 'node:module';
+const loaded = [];
+const hooks = registerHooks({ load(url, context, nextLoad) {
+    loaded.push(url);
+    return nextLoad(url, context);
+} });
+const { orchestrator, normalizeConfig, RunCollectionError, inspectRun } = await import('@overkill-dev/run');
+assert.equal(loaded.some(url => url.endsWith('/run-inspection.js')), false);
+hooks.deregister();
 const cwd = await realpath(await mkdtemp(join(process.cwd(), 'collected-smoke-')));
 try {
     const engine = import.meta.resolve('@overkill-dev/engine');
@@ -71,6 +79,9 @@ try {
         assert.equal(record.status, 'completed');
         assert.equal(record.result.status, 'passed');
         assert.deepEqual(record.facts.execution.runRecords, {persist: true, reasons: ['profile']});
+        const inspection = await inspectRun({runtimeStateDir: join(cwd, '.overkill'), runId: record.id});
+        assert.equal(inspection.kind, 'detailed');
+        assert.equal(inspection.result.summary.passed, 1);
     }
     assert.equal(globalThis.importCount, 1);
     assert.equal(globalThis.scopes.length, 2);

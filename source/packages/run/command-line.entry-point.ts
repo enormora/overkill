@@ -167,6 +167,7 @@ export const commandLineRunner: CommandLineRunner = {
 export type {
     HistoryCommands,
     HistoryCommandRequest,
+    HistoryShowRequest,
     CommandLineBaselineCommands,
     CommandLineBenchmarkCommands,
     CommandLineBenchmarkBaselineCommands,

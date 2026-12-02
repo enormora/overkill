@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createRunIfMain } from '../../run/run-if-main.ts';
 import { createDirectProfileResolver } from '../../run/run-if-main-profile.ts';
 import { runDirectEntrypoint } from '../../run/run-orchestrator.entry-point.ts';
+import type { InspectRunRequest, RunInspection } from '../../run/run-inspection-types.ts';
 import { loadConfig } from './config.entry-point.ts';
 
 export { parseRunnerResult } from '../../run/runner-result.ts';
@@ -281,6 +282,13 @@ export type {
     RunRecordPersistenceReason,
     RunRecordProfilePolicy
 } from '../../config/types.ts';
+
+export async function inspectRun(request: InspectRunRequest): Promise<RunInspection> {
+    const inspection = await import('../../run/run-inspection.ts');
+    return await inspection.inspectRun(request);
+}
+
+export type { InspectRunRequest, RunInspection, RunInspectionArtifact } from '../../run/run-inspection-types.ts';
 
 export { createHistory } from '../../run/history.ts';
 export type {

@@ -1,0 +1,141 @@
+import { realpath, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { isPathInside } from './path-containment.ts';
+import type { DetailedInspectionRecord } from './merge-results-schema.ts';
+import type { RunRecordArtifact } from './run-record-outcomes.ts';
+import type { RunInspectionArtifact } from './run-inspection-types.ts';
+
+type ArtifactTarget = { readonly path: string; readonly kind: 'directory' | 'file'; };
+type StoreLocation = { readonly directory: string; readonly canonical: string; };
+
+function referenceExternalFile(file: string | null): readonly ArtifactTarget[] {
+    return file === null ? [] : [ { path: file, kind: 'file' } ];
+}
+
+function listArtifactTargets(artifact: RunRecordArtifact): readonly ArtifactTarget[] {
+    const { payload } = artifact;
+    if (payload.kind === 'runtime-attachment') {
+        return referenceExternalFile(payload.content.kind === 'file' ? payload.content.path : null);
+    }
+    if (payload.kind === 'coverage') {
+        return [
+            { path: payload.directory, kind: 'directory' },
+            { path: payload.rawDataDirectory, kind: 'directory' },
+            ...payload.reports.map(function reportFile(report): ArtifactTarget {
+                return { path: report.path, kind: 'file' };
+            })
+        ];
+    }
+    if (payload.kind === 'worker-crash') {
+        return referenceExternalFile(payload.coreDumpPath);
+    }
+    if (payload.kind === 'hedged-conflict') {
+        return [ ...payload.authoritative.attachments, ...payload.conflicting.attachments ]
+            .flatMap(listArtifactTargets);
+    }
+    return [];
+}
+
+async function matchesArtifactKind(file: string, kind: ArtifactTarget['kind']): Promise<boolean> {
+    const metadata = await stat(file);
+    return kind === 'directory' ? metadata.isDirectory() : metadata.isFile();
+}
+
+async function isAvailableTarget(
+    store: StoreLocation,
+    candidate: string,
+    kind: ArtifactTarget['kind']
+): Promise<boolean> {
+    const canonical = await realpath(candidate);
+    return isPathInside(store.canonical, canonical) && await matchesArtifactKind(canonical, kind);
+}
+
+async function canInspectTarget(
+    store: StoreLocation,
+    candidate: string,
+    kind: ArtifactTarget['kind']
+): Promise<boolean> {
+    try {
+        return await isAvailableTarget(store, candidate, kind);
+    } catch {
+        return false;
+    }
+}
+
+async function classifyFileAvailability(
+    store: StoreLocation,
+    projectRoot: string | null,
+    target: ArtifactTarget
+): Promise<'available' | 'unavailable'> {
+    if (projectRoot === null || !path.isAbsolute(projectRoot)) {
+        return 'unavailable';
+    }
+    const candidate = path.resolve(projectRoot, target.path);
+    if (!isPathInside(store.directory, candidate) && !isPathInside(store.canonical, candidate)) {
+        return 'unavailable';
+    }
+    const exists = await canInspectTarget(store, candidate, target.kind);
+    return exists ? 'available' : 'unavailable';
+}
+
+function classifyArtifactAvailability(
+    artifact: RunRecordArtifact,
+    files: RunInspectionArtifact['files']
+): RunInspectionArtifact['availability'] {
+    const { payload } = artifact;
+    if (payload.kind === 'runtime-attachment' && payload.content.kind === 'omitted') {
+        return 'not-recorded';
+    }
+    const unavailable = files.some(function missing(file) {
+        return file.availability === 'unavailable';
+    });
+    return unavailable ? 'unavailable' : 'available';
+}
+
+async function inspectArtifact(
+    store: StoreLocation,
+    projectRoot: string | null,
+    artifact: RunRecordArtifact
+): Promise<RunInspectionArtifact> {
+    const files: RunInspectionArtifact['files'][number][] = [];
+    for (const target of listArtifactTargets(artifact)) {
+        files.push({ path: target.path, availability: await classifyFileAvailability(store, projectRoot, target) });
+    }
+    return { artifact, availability: classifyArtifactAvailability(artifact, files), files };
+}
+
+function readArtifactRoots(record: DetailedInspectionRecord): readonly string[] {
+    if (record.kind !== 'merged' || record.artifactSources === null) {
+        return [];
+    }
+    return record.artifactSources.flatMap(function sourceRoots(source) {
+        return Array.from({ length: source.count }, function projectRoot() {
+            return source.projectRoot;
+        });
+    });
+}
+
+function readRecordedProjectRoot(record: DetailedInspectionRecord): string | null {
+    if (record.kind === 'merged' && record.lineage.length > 1) {
+        return null;
+    }
+    return record.facts?.environment.projectRoot ?? null;
+}
+
+export async function inspectRunArtifacts(
+    directory: string,
+    record: DetailedInspectionRecord,
+    artifacts: readonly RunRecordArtifact[]
+): Promise<readonly RunInspectionArtifact[]> {
+    if (artifacts.length === 0) {
+        return [];
+    }
+    const canonical = await realpath(directory);
+    const roots = readArtifactRoots(record);
+    const fallback = readRecordedProjectRoot(record);
+    const inspected: RunInspectionArtifact[] = [];
+    for (const [ index, artifact ] of artifacts.entries()) {
+        inspected.push(await inspectArtifact({ directory, canonical }, roots.at(index) ?? fallback, artifact));
+    }
+    return inspected;
+}

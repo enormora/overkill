@@ -46,7 +46,8 @@ async function compactDetailedRecords(input: RetentionWrite): Promise<void> {
             throw new Error('Record disappeared during retention.');
         }
         checkHistoryMaintenanceBudget();
-        await input.store.write(file, JSON.stringify(compactRunRecord(JSON.parse(source))));
+        const compact = compactRunRecord(JSON.parse(source));
+        await input.store.write(file, JSON.stringify({ ...compact, detailAvailability: 'pruned' }));
     }
 }
 async function applyRetention(input: RetentionWrite): Promise<void> {

@@ -37,6 +37,7 @@ export function commandParser(failure: Error | null): CommandParserFixture {
         replayWitness: command('witness'),
         mergeResults: command('merge'),
         history: {
+            show: command('history.show'),
             list: command('history.list'),
             prune: command('history.prune'),
             compact: command('history.compact'),

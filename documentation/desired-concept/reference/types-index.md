@@ -1826,6 +1826,12 @@ type RunRecordCoverage = {
     readonly rawDataDirectory: string;
 };
 
+type InspectRunRequest = import('@overkill-dev/run').InspectRunRequest;
+type RunInspection = import('@overkill-dev/run').RunInspection;
+type RunInspectionArtifact = import('@overkill-dev/run').RunInspectionArtifact;
+
+declare function inspectRun(request: InspectRunRequest): Promise<RunInspection>;
+
 type RunRecordResult = import('@overkill-dev/run').RunRecordResult;
 type SerializedRunDiagnostics = import('@overkill-dev/run').SerializedRunDiagnostics;
 
@@ -1837,6 +1843,7 @@ declare function parseSerializedRunDiagnostics(value: unknown): SerializedRunDia
 type FileStore = import('@overkill-dev/run').FileStore;
 declare function createNodeFileStore(): FileStore;
 
+// The following envelopes describe the planned shared store. Inspection reads the current v1 format.
 type SingleRunRecord = {
     readonly origin: RunOrigin;
     readonly id: string; // ULID

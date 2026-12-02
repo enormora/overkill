@@ -67,6 +67,10 @@ function routeBenchmarkCommand<Request>(
 
 function createHistoryRoutes(loadConfig: ConfigLoader, runtime: CommandLineNamespaceRuntime): HistoryCommands {
     return {
+        async show(request) {
+            const commands = await runtime.history(loadConfig);
+            return await commands.show(request);
+        },
         async list(request) {
             const commands = await runtime.history(loadConfig);
             return await commands.list(request);
