@@ -27,6 +27,11 @@ async function readPathStatus(path: string): Promise<BigIntStats | 'missing' | n
     }
 }
 
+function areSameFile(candidate: BigIntStats, compiler: BigIntStats | 'missing' | null): boolean {
+    return compiler !== null && compiler !== 'missing' && candidate.dev === compiler.dev &&
+        candidate.ino === compiler.ino;
+}
+
 async function canGrantProbe(entry: string, probe: string): Promise<boolean> {
     const candidate = await readPathStatus(probe);
     if (candidate === 'missing') {
@@ -36,9 +41,7 @@ async function canGrantProbe(entry: string, probe: string): Promise<boolean> {
         return false;
     }
 
-    const compiler = await readPathStatus(entry);
-    return compiler !== null && compiler !== 'missing' && candidate.dev === compiler.dev
-        && candidate.ino === compiler.ino;
+    return areSameFile(candidate, await readPathStatus(entry));
 }
 
 export async function resolveTypeScriptBootstrapRead(
