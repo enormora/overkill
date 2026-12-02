@@ -79,6 +79,10 @@ try {
     assert.equal(history.kind, 'recorded');
     assert.equal(history.counters.passed, 2);
     assert.deepEqual(history.observations.map(observation => observation.detailAvailability), ['available', 'available']);
+    const { commandLineRunner } = await import('@overkill-dev/run/command-line');
+    const shown = await commandLineRunner.history.case({cwd, configPath: null, file: 'test.mjs', title: 'passes'});
+    assert.equal(shown.exitCode, 0, shown.fallbackDiagnostics.join('\n'));
+    assert.ok(shown.stdoutLines.includes('Passed 2, failed 0, skipped 0, inconclusive 0'));
     for (const file of recordFiles) {
         const record = JSON.parse(await readFile(join(recordsPath, file), 'utf8'));
         assert.equal(record.status, 'completed');
