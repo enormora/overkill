@@ -10,7 +10,7 @@ export type InspectRunRequest = {
     readonly runId: string;
 };
 
-type MissingEvidence = 'not-recorded' | 'pruned' | 'unavailable';
+export type MissingEvidence = 'not-recorded' | 'pruned' | 'unavailable';
 type ArtifactAvailability = MissingEvidence | 'available';
 
 export type RunInspectionArtifact = {
