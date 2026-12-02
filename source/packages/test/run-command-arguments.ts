@@ -72,14 +72,14 @@ function parseNonEmptySelectorText(label: string, value: string): string {
     return value;
 }
 
-const fileSelectionType: Type<string, string | null> = {
+export const fileSelectionType: Type<string, string> = {
     displayName: 'path',
     async from(value) {
         return parseNonEmptySelectorText('File selector', value);
     }
 };
 
-const titleSelectionType: Type<string, string | null> = {
+export const titleSelectionType: Type<string, string> = {
     displayName: 'text',
     async from(value) {
         return parseNonEmptySelectorText('Title selector', value);
@@ -149,7 +149,7 @@ export function createListTestsRequest<Profile extends string | null>(
 export const sharedCommandArguments = {
     lastFailed: flag({ long: 'last-failed' }),
     configPath: configPathArgument,
-    file: option({
+    file: option<Type<string, string | null>>({
         long: 'file',
         type: fileSelectionType,
         defaultValue() {
@@ -184,7 +184,7 @@ export const sharedCommandArguments = {
             return { index: 1, total: 1 };
         }
     }),
-    title: option({
+    title: option<Type<string, string | null>>({
         long: 'title',
         type: titleSelectionType,
         defaultValue() {

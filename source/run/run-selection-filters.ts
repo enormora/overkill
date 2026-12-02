@@ -502,38 +502,44 @@ function candidateFieldValues(candidate: RunFilterCandidate, field: RunStringFil
     return candidateFieldReaders[field](candidate);
 }
 
-function matchesStringFilter(
-    candidate: RunFilterCandidate,
-    field: RunStringFilterField,
-    match: (value: string) => boolean
-): boolean {
-    return candidateFieldValues(candidate, field)
-        .map(normalizedValue)
-        .some(match);
+export type CaseFileAndTitle = { readonly file: string; readonly title: string; };
+
+function containsText(value: string, normalizedFragment: string): boolean {
+    return normalizedValue(value).includes(normalizedFragment);
+}
+
+function equalsText(value: string, normalizedExpected: string): boolean {
+    return normalizedValue(value) === normalizedExpected;
+}
+
+export function matchesCaseFileAndTitle(identity: CaseId, selectors: CaseFileAndTitle): boolean {
+    return identity.file !== null &&
+        equalsText(identity.file, normalizedValue(selectors.file)) &&
+        containsText(identity.title, normalizedValue(selectors.title));
 }
 
 function matchesTextFilter(filter: RunFilter, candidate: RunFilterCandidate): boolean {
     if (filter.kind === 'contains') {
         const expected = normalizedValue(filter.value);
 
-        return matchesStringFilter(candidate, filter.field, function valueContains(value) {
-            return value.includes(expected);
+        return candidateFieldValues(candidate, filter.field).some(function valueContains(value) {
+            return containsText(value, expected);
         });
     }
 
     if (filter.kind === 'equals') {
         const expected = normalizedValue(filter.value);
 
-        return matchesStringFilter(candidate, filter.field, function valueEquals(value) {
-            return value === expected;
+        return candidateFieldValues(candidate, filter.field).some(function valueEquals(value) {
+            return equalsText(value, expected);
         });
     }
 
     if (filter.kind === 'glob') {
         const pattern = normalizedValue(filter.pattern);
 
-        return matchesStringFilter(candidate, filter.field, function valueMatchesGlob(value) {
-            return path.matchesGlob(value, pattern);
+        return candidateFieldValues(candidate, filter.field).some(function valueMatchesGlob(value) {
+            return path.matchesGlob(normalizedValue(value), pattern);
         });
     }
 

@@ -364,7 +364,8 @@ external artifact. A retained summary without its detailed record is still usefu
 but cannot supply the pruned diagnostics.
 
 `inspectCaseHistory` accepts a structured `CaseId` and returns retained compact
-observations in time order, aggregate counters, and detailed-record availability.
+observations newest first, aggregate counters, and detailed-record availability
+on each observation.
 Its explicit scope selects the current checkout or all checkouts in the project.
 History list and case inspection default to the current checkout; project-scoped
 inspection includes origin for every observation. Explicit run-id inspection and

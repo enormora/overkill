@@ -1832,6 +1832,12 @@ type RunInspectionArtifact = import('@overkill-dev/run').RunInspectionArtifact;
 
 declare function inspectRun(request: InspectRunRequest): Promise<RunInspection>;
 
+type InspectCaseHistoryRequest = import('@overkill-dev/run').InspectCaseHistoryRequest;
+type CaseHistoryInspection = import('@overkill-dev/run').CaseHistoryInspection;
+type CaseHistoryObservation = import('@overkill-dev/run').CaseHistoryObservation;
+
+declare function inspectCaseHistory(request: InspectCaseHistoryRequest): Promise<CaseHistoryInspection>;
+
 type RunRecordResult = import('@overkill-dev/run').RunRecordResult;
 type SerializedRunDiagnostics = import('@overkill-dev/run').SerializedRunDiagnostics;
 

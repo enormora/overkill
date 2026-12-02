@@ -812,6 +812,20 @@ directory. The typed result distinguishes detailed records, compact records,
 summary-only evidence, and unknown IDs. Inspection checks artifact availability
 without reading external payloads, and leaves history untouched.
 
+Use `overkill history case --file example.test.ts --title 'handles retry'` to
+find every matching stored case. File matching uses the recorded path and title
+matching uses a substring. Both ignore case. The command can inspect cases whose
+source files have been removed.
+
+From code, call `await inspectCaseHistory({ runtimeStateDir, caseId })` with an
+exact `CaseId`. A recorded result includes counters and retained observations
+newest first. Counters can include runs outside the retained observation window.
+Each observation reports detailed-record availability as `available`,
+`not-recorded`, `pruned`, or `unavailable`. An unknown case in a readable index
+returns `kind: 'unavailable'`. The CLI exits with status 2 for no matches, a
+missing index, or unreadable retained data. Missing detailed records still allow
+inspection of the compact observations.
+
 Use `overkill history prune --dry-run` to preview retention, then
 `overkill history prune` to apply it. Global `history.detailedRunLimit`,
 `successfulArtifactRunLimit`, and `failingArtifactRetentionDays` default to

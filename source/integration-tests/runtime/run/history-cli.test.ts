@@ -1,12 +1,17 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm, mkdir, readFile, readdir, writeFile, realpath } from 'node:fs/promises';
-import os from 'node:os';
+import { rm, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { suite, test } from '@overkill-dev/test';
 
 import type { RunRecordArtifact } from '../../../run/run-record-outcomes.ts';
-import { inspectRun } from '../../../packages/run/run.entry-point.ts';
+import { inspectCaseHistory, inspectRun } from '../../../packages/run/run.entry-point.ts';
+import {
+    inHistoryProject,
+    matchingCaseIds,
+    prepareCaseHistory,
+    recordedCase
+} from '../../../test-support/history-cli-fixture.ts';
 import { mergeRecordFixture } from '../../../test-support/merge-record-fixture.ts';
 import { completedHistoryRecord } from '../../../test-support/history-record-fixture.ts';
 
@@ -25,15 +30,7 @@ async function execute(command: string, args: readonly string[], options: Comman
     });
 }
 const binary = fileURLToPath(new URL('../../../packages/test/overkill.entry-point.ts', import.meta.url));
-async function inProject(operation: (cwd: string) => Promise<void>): Promise<void> {
-    const temporary = await mkdtemp(path.join(os.tmpdir(), 'overkill-history-command-'));
-    const cwd = await realpath(temporary);
-    try {
-        await operation(cwd);
-    } finally {
-        await rm(cwd, { recursive: true, force: true });
-    }
-}
+const caseHistoryArgs = [ binary, 'history', 'case', '--file', 'EXAMPLE.TS', '--title', 'BROKEN' ] as const;
 async function prepareRuns(cwd: string): Promise<string> {
     const now = new Date();
     const record = { ...completedHistoryRecord('completed'), startedAt: now.toISOString() };
@@ -150,9 +147,26 @@ async function writeFailingTest(cwd: string): Promise<string> {
     return testFile;
 }
 
+async function snapshotCaseHistory(
+    fixture: Awaited<ReturnType<typeof prepareCaseHistory>>
+): Promise<readonly unknown[]> {
+    const [ index, record, entries ] = await Promise.all([
+        readFile(fixture.indexPath, 'utf8'),
+        readFile(fixture.mergedPath, 'utf8'),
+        readdir(fixture.runtimeStateDir, { recursive: true })
+    ]);
+    return [
+        index,
+        record,
+        entries.toSorted(function comparePaths(left, right) {
+            return left.localeCompare(right);
+        })
+    ];
+}
+
 export const testNode = suite('history CLI', [
     test('show reports a real recorded failure without replaying it', async function (scope) {
-        await inProject(async function showFailure(cwd) {
+        await inHistoryProject(async function showFailure(cwd) {
             const testFile = await writeFailingTest(cwd);
 
             const run = await execute(
@@ -163,16 +177,120 @@ export const testNode = suite('history CLI', [
             scope.assert.equal(run.code, 1);
             const runId = await readRecordedRunId(cwd);
             await rm(testFile);
-            const shown = await execute(process.execPath, [ binary, 'history', 'show', runId ], { cwd });
-            scope.assert.equal(shown.code, 0);
-            scope.assert.includes(shown.stdout, 'attempt 0');
-            scope.assert.includes(shown.stdout, 'nested');
-            scope.assert.includes(shown.stdout, 'failed=1');
+            const [ shown, caseHistory ] = await Promise.all([
+                execute(process.execPath, [ binary, 'history', 'show', runId ], { cwd }),
+                execute(process.execPath, caseHistoryArgs, { cwd })
+            ]);
+            scope.assert.deepEqual([ shown.code, caseHistory.code ], [ 0, 0 ]);
+            scope.assert.deepEqual(
+                [
+                    shown.stdout.includes('attempt 0'),
+                    shown.stdout.includes('nested'),
+                    shown.stdout.includes('failed=1')
+                ],
+                [ true, true, true ]
+            );
+            scope.assert.includes(caseHistory.stdout, 'Passed 0, failed 1, skipped 0, inconclusive 0');
+            scope.assert.includes(caseHistory.stdout, '\tfailed\tavailable');
+        });
+        return scope.assert.collect();
+    }),
+    test('typed case history picks the full identity and reports per-run detail availability', async function (scope) {
+        await inHistoryProject(async function inspectExactCase(cwd) {
+            const { runtimeStateDir } = await prepareCaseHistory(cwd);
+            const { identity, counters, observations } = recordedCase;
+            const [ legacy, merged, ordinary ] = observations;
+            const typed = await inspectCaseHistory({ runtimeStateDir, caseId: identity });
+            scope.assert.deepEqual(typed, {
+                kind: 'recorded',
+                caseId: identity,
+                counters,
+                observations: [
+                    { ...merged, detailAvailability: 'available' },
+                    { ...ordinary, detailAvailability: 'not-recorded' },
+                    { ...legacy, detailAvailability: 'unavailable' }
+                ]
+            });
+            const unknown = { ...identity, suite: [ 'missing' ] };
+            scope.assert.deepEqual(await inspectCaseHistory({ runtimeStateDir, caseId: unknown }), {
+                kind: 'unavailable',
+                caseId: unknown
+            });
+        });
+        return scope.assert.collect();
+    }),
+    test(
+        'case prints all matching stored identities without importing source or writing state',
+        async function (scope) {
+            await inHistoryProject(async function inspectMatchingCases(cwd) {
+                const fixture = await prepareCaseHistory(cwd);
+                const before = await snapshotCaseHistory(fixture);
+                const output = await execute(process.execPath, caseHistoryArgs, { cwd });
+                scope.assert.deepEqual(
+                    [ output.code, output.stdout.includes('Passed 12, failed 1, skipped 0, inconclusive 0') ],
+                    [ 0, true ]
+                );
+                const lines = output.stdout.trimEnd().split('\n');
+                const identities = lines
+                    .filter(function isCaseLine(line) {
+                        return line.startsWith('Case ');
+                    })
+                    .map(function parseIdentity(line): unknown {
+                        return JSON.parse(line.slice('Case '.length));
+                    });
+                scope.assert.deepEqual(identities, matchingCaseIds);
+                const observations = lines.filter(function isObservationLine(line) {
+                    return /^(?:merged|ordinary|legacy)\t/u.test(line);
+                });
+                scope.assert.deepEqual(observations, [
+                    'merged\t2026-11-02T00:00:00.000Z\tfailed\tavailable',
+                    'merged\t2026-11-02T00:00:00.000Z\tfailed\tavailable',
+                    'ordinary\t2026-11-02T00:00:00.000Z\tpassed\tnot-recorded',
+                    'legacy\t2026-11-01T00:00:00.000Z\tpassed\tunavailable',
+                    'merged\t2026-11-02T00:00:00.000Z\tfailed\tavailable'
+                ]);
+                scope.assert.deepEqual(await snapshotCaseHistory(fixture), before);
+            });
+            return scope.assert.collect();
+        }
+    ),
+    test('case rejects missing selectors, unknown identities, and missing history', async function (scope) {
+        await inHistoryProject(async function rejectCases(cwd) {
+            const missingSelector = await execute(process.execPath, caseHistoryArgs.slice(0, -2), { cwd });
+            const blankSelector = await execute(process.execPath, [ ...caseHistoryArgs.slice(0, -1), ' ' ], { cwd });
+            scope.assert.deepEqual([ missingSelector.code, blankSelector.code ], [ 3, 3 ]);
+            const missingIndex = await execute(process.execPath, caseHistoryArgs, { cwd });
+            scope.assert.equal(missingIndex.code, 2);
+            scope.assert.includes(missingIndex.stderr, 'overkill history compact');
+
+            await prepareCaseHistory(cwd);
+            const unmatched = await execute(process.execPath, [ ...caseHistoryArgs.slice(0, -1), 'missing' ], { cwd });
+            scope.assert.equal(unmatched.code, 2);
+            scope.assert.includes(unmatched.stderr, 'No retained case history matches');
+        });
+        return scope.assert.collect();
+    }),
+    test('case reports corrupt and unsupported evidence without repairing it', async function (scope) {
+        await inHistoryProject(async function unreadableRecords(cwd) {
+            const { indexPath, mergedPath } = await prepareCaseHistory(cwd);
+            const unreadableState = [
+                [ mergedPath, '{"version":99}', 'Cannot inspect run merged: Unsupported run record schema version 99' ],
+                [ mergedPath, 'invalid', 'Cannot inspect run merged' ],
+                [ indexPath, '{"version":99}', 'Unsupported history schema version 99' ],
+                [ indexPath, 'corrupt index', 'overkill history compact' ]
+            ] as const;
+            for (const [ file, content, message ] of unreadableState) {
+                await writeFile(file, content);
+                const result = await execute(process.execPath, caseHistoryArgs, { cwd });
+                scope.assert.deepEqual([ result.code, result.stdout ], [ 2, '' ]);
+                scope.assert.includes(result.stderr, message);
+                scope.assert.equal(await readFile(file, 'utf8'), content);
+            }
         });
         return scope.assert.collect();
     }),
     test('show reads retained evidence without updating records or the index', async function (scope) {
-        await inProject(async function showRun(cwd) {
+        await inHistoryProject(async function showRun(cwd) {
             const { runtimeStateDir, file, index, source } = await prepareInspection(cwd);
             const inspection = await inspectRun({ runtimeStateDir, runId: 'retained' });
             if (inspection.kind !== 'detailed') {
@@ -200,7 +318,7 @@ export const testNode = suite('history CLI', [
         return scope.assert.collect();
     }),
     test('show rejects missing IDs and unsupported records', async function (scope) {
-        await inProject(async function rejectRequests(cwd) {
+        await inHistoryProject(async function rejectRequests(cwd) {
             const absentId = await execute(process.execPath, [ binary, 'history', 'show' ], { cwd });
             scope.assert.equal(absentId.code, 3);
             const { file } = await prepareInspection(cwd);
@@ -212,7 +330,7 @@ export const testNode = suite('history CLI', [
         return scope.assert.collect();
     }),
     test('replay dispatch rejects nonterminals and forwards explicit ids', async function (scope) {
-        await inProject(async function replayCommands(cwd) {
+        await inHistoryProject(async function replayCommands(cwd) {
             const missing = await execute(process.execPath, [ binary, 'replay' ], { cwd });
             scope.assert.equal(missing.code, 3);
             scope.assert.includes(missing.stderr, 'overkill history list');
@@ -229,7 +347,7 @@ export const testNode = suite('history CLI', [
         return scope.assert.collect();
     }),
     test('list renders persisted outcomes and prune reports applied removals', async function (scope) {
-        await inProject(async function recordedCommands(cwd) {
+        await inHistoryProject(async function recordedCommands(cwd) {
             const startedAt = await prepareRuns(cwd);
             const compact = await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
             scope.assert.equal(compact.code, 0);
@@ -246,30 +364,48 @@ export const testNode = suite('history CLI', [
         return scope.assert.collect();
     }),
     test('show reads pruned details and retained summaries', async function (scope) {
-        await inProject(async function showAfterPrune(cwd) {
+        await inHistoryProject(async function showAfterPrune(cwd) {
             await prepareRuns(cwd);
             await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
             await execute(process.execPath, [ binary, 'history', 'prune' ], { cwd });
-            const shown = await execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd });
-            scope.assert.deepEqual([ shown.code, shown.stdout.includes('Detailed evidence: pruned.') ], [ 0, true ]);
+            const caseArgs = [ binary, 'history', 'case', '--file', 'test.ts', '--title', 'example' ];
+            const [ shown, pruned ] = await Promise.all([
+                execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
+                execute(process.execPath, caseArgs, { cwd })
+            ]);
+            scope.assert.deepEqual(
+                [
+                    shown.code,
+                    shown.stdout.includes('Detailed evidence: pruned.'),
+                    pruned.code,
+                    pruned.stdout.includes('\tpassed\tpruned')
+                ],
+                [ 0, true, 0, true ]
+            );
             await rm(path.join(cwd, '.overkill/runs/completed.json'));
-            const summary = await execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd });
-            scope.assert.deepEqual([ summary.code, summary.stdout.includes('Historical run completed passed') ], [
-                0,
-                true
+            const [ summary, unavailable, unknown ] = await Promise.all([
+                execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
+                execute(process.execPath, caseArgs, { cwd }),
+                execute(process.execPath, [ binary, 'history', 'show', 'unknown' ], { cwd })
             ]);
-            const unknown = await execute(process.execPath, [ binary, 'history', 'show', 'unknown' ], { cwd });
-            scope.assert.deepEqual([ unknown.code, unknown.stderr.includes('Run unknown is unavailable.') ], [
-                2,
-                true
-            ]);
+            scope.assert.deepEqual(
+                [
+                    summary.code,
+                    summary.stdout.includes('Historical run completed passed'),
+                    unavailable.code,
+                    unavailable.stdout.includes('\tpassed\tunavailable'),
+                    unknown.code,
+                    unknown.stderr.includes('Run unknown is unavailable.')
+                ],
+                [ 0, true, 0, true, 2, true ]
+            );
         });
         return scope.assert.collect();
     }),
     test(
         'binary dispatches compact, list, dry-run and confirmed clear without test profiles',
         async function (scope) {
-            await inProject(async function runCommands(cwd) {
+            await inHistoryProject(async function runCommands(cwd) {
                 const compact = await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
                 scope.assert.includes(compact.stdout, 'Compacted 0 retained runs.');
                 const list = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
@@ -283,7 +419,7 @@ export const testNode = suite('history CLI', [
         }
     ),
     test('noninteractive clear and unsupported flags fail as argument errors', async function (scope) {
-        await inProject(async function rejectCommands(cwd) {
+        await inHistoryProject(async function rejectCommands(cwd) {
             const clear = await execute(process.execPath, [ binary, 'history', 'clear' ], { cwd });
             scope.assert.equal(clear.code, 3);
             const invalid = await execute(process.execPath, [ binary, 'history', 'list', '--yes' ], { cwd });
