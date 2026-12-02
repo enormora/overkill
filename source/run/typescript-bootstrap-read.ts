@@ -27,7 +27,10 @@ async function readPathStatus(path: string): Promise<BigIntStats | 'missing' | n
     }
 }
 
-function areSameFile(candidate: BigIntStats, compiler: BigIntStats | 'missing' | null): boolean {
+function areSameFile(
+    candidate: Readonly<BigIntStats>,
+    compiler: Readonly<BigIntStats> | 'missing' | null
+): boolean {
     return compiler !== null && compiler !== 'missing' && candidate.dev === compiler.dev &&
         candidate.ino === compiler.ino;
 }
