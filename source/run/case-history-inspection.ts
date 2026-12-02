@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { createNodeFileStore, type FileStore } from '../file-store.ts';
 import { caseIdentityKey, type CaseId } from '../engine/identity.ts';
 import type {
     CaseHistoryInspection,
@@ -10,7 +9,11 @@ import type {
 import type { CompactHistory } from './compact-history-schema.ts';
 import { readRequiredCompactHistory } from './history-storage.ts';
 import { RunCollectionError } from './run-errors.ts';
-import { readRetainedRunRecord } from './run-inspection-record.ts';
+import {
+    createNodeRetainedRecordStore,
+    readRetainedRunRecord,
+    type RetainedRecordStore
+} from './run-inspection-record.ts';
 import { matchesCaseFileAndTitle, type CaseFileAndTitle } from './run-selection-filters.ts';
 
 type StoredCaseHistory = CompactHistory['cases'][number];
@@ -19,7 +22,7 @@ type DetailAvailability = CaseHistoryObservation['detailAvailability'];
 type ReadDetailAvailability = (runId: string) => Promise<DetailAvailability>;
 
 async function readCaseRunRecord(
-    store: Pick<FileStore, 'read'>,
+    store: RetainedRecordStore,
     directory: string,
     runId: string
 ): ReturnType<typeof readRetainedRunRecord> {
@@ -31,7 +34,7 @@ async function readCaseRunRecord(
     }
 }
 
-function createDetailAvailabilityReader(store: Pick<FileStore, 'read'>, directory: string): ReadDetailAvailability {
+function createDetailAvailabilityReader(store: RetainedRecordStore, directory: string): ReadDetailAvailability {
     const availabilityByRun = new Map<string, DetailAvailability>();
     return async function readDetailAvailability(runId) {
         const cached = availabilityByRun.get(runId);
@@ -65,11 +68,11 @@ async function inspectCaseEntry(
 }
 
 async function inspectMatchingCases(
+    store: RetainedRecordStore,
     runtimeStateDir: string,
     matchesCase: (caseId: CaseId) => boolean
 ): Promise<readonly RecordedCaseHistory[]> {
     const directory = path.resolve(runtimeStateDir);
-    const store = createNodeFileStore();
     const index = await readRequiredCompactHistory(store, directory);
     const matches = index
         .cases
@@ -88,19 +91,34 @@ async function inspectMatchingCases(
     return histories;
 }
 
-export async function inspectCaseHistory(request: InspectCaseHistoryRequest): Promise<CaseHistoryInspection> {
+export async function readCaseHistory(
+    store: RetainedRecordStore,
+    request: InspectCaseHistoryRequest
+): Promise<CaseHistoryInspection> {
     const key = caseIdentityKey(request.caseId);
-    const [ history ] = await inspectMatchingCases(request.runtimeStateDir, function matchesExactCase(caseId) {
+    const [ history ] = await inspectMatchingCases(store, request.runtimeStateDir, function matchesExactCase(caseId) {
         return caseIdentityKey(caseId) === key;
     });
     return history ?? { kind: 'unavailable', caseId: request.caseId };
+}
+
+export async function readCasesByFileAndTitle(
+    store: RetainedRecordStore,
+    runtimeStateDir: string,
+    selectors: CaseFileAndTitle
+): Promise<readonly RecordedCaseHistory[]> {
+    return await inspectMatchingCases(store, runtimeStateDir, function matchesSelectors(caseId) {
+        return matchesCaseFileAndTitle(caseId, selectors);
+    });
+}
+
+export async function inspectCaseHistory(request: InspectCaseHistoryRequest): Promise<CaseHistoryInspection> {
+    return await readCaseHistory(createNodeRetainedRecordStore(), request);
 }
 
 export async function inspectCasesByFileAndTitle(
     runtimeStateDir: string,
     selectors: CaseFileAndTitle
 ): Promise<readonly RecordedCaseHistory[]> {
-    return await inspectMatchingCases(runtimeStateDir, function matchesSelectors(caseId) {
-        return matchesCaseFileAndTitle(caseId, selectors);
-    });
+    return await readCasesByFileAndTitle(createNodeRetainedRecordStore(), runtimeStateDir, selectors);
 }

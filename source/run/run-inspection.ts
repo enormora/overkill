@@ -1,10 +1,10 @@
 import path from 'node:path';
-import { createNodeFileStore, type FileStore } from '../file-store.ts';
+import type { FileStore } from '../file-store.ts';
 import { readCompactHistory } from './history-storage.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import { inspectRunArtifacts } from './run-inspection-artifacts.ts';
-import { isRetainedRunId, readRetainedRunRecord } from './run-inspection-record.ts';
+import { createNodeRetainedRecordStore, isRetainedRunId, readRetainedRunRecord } from './run-inspection-record.ts';
 import type { InspectRunRequest, RecordedInspection, RunInspection } from './run-inspection-types.ts';
 
 function describeRecordedRun(
@@ -48,7 +48,7 @@ async function inspectRunSummary(
 }
 
 async function readInspection(runId: string, directory: string): Promise<RunInspection> {
-    const store = createNodeFileStore();
+    const store = createNodeRetainedRecordStore();
     const evidence = await readRetainedRunRecord(store, directory, runId);
     if (evidence === null) {
         return await inspectRunSummary(store, directory, runId);

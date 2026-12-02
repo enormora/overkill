@@ -1,6 +1,6 @@
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
-import type { FileStore } from '../file-store.ts';
+import { createNodeFileStore, type FileStore } from '../file-store.ts';
 import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 import {
     detailedInspectionRecordSchema,
@@ -18,13 +18,22 @@ type CompactEvidence = {
 type DetailedEvidence = { readonly kind: 'detailed'; readonly record: DetailedInspectionRecord; };
 type RetainedRunRecord = CompactEvidence | DetailedEvidence;
 
+type RecordFileStatus = { readonly isFile: () => boolean; };
+export type RetainedRecordStore = Pick<FileStore, 'read'> & {
+    readonly status: (file: string) => Promise<RecordFileStatus>;
+};
+
+export function createNodeRetainedRecordStore(): RetainedRecordStore {
+    return { read: createNodeFileStore().read, status: lstat };
+}
+
 export function isRetainedRunId(runId: string): boolean {
     return /^[A-Za-z0-9_-]+$/u.test(runId);
 }
 
-async function readRecordMetadata(file: string): Promise<Awaited<ReturnType<typeof lstat>> | null> {
+async function readRecordMetadata(store: RetainedRecordStore, file: string): Promise<RecordFileStatus | null> {
     try {
-        return await lstat(file);
+        return await store.status(file);
     } catch (error: unknown) {
         if (error instanceof Error && Reflect.get(error, 'code') === 'ENOENT') {
             return null;
@@ -44,8 +53,8 @@ function decodeRetainedRunRecord(raw: string): RetainedRunRecord {
         : { kind: 'detailed', record: detailedInspectionRecordSchema.parse(value) };
 }
 
-async function readRecord(file: string, store: Pick<FileStore, 'read'>): Promise<string | null> {
-    const metadata = await readRecordMetadata(file);
+async function readRecord(file: string, store: RetainedRecordStore): Promise<string | null> {
+    const metadata = await readRecordMetadata(store, file);
     if (metadata === null) {
         return null;
     }
@@ -56,7 +65,7 @@ async function readRecord(file: string, store: Pick<FileStore, 'read'>): Promise
 }
 
 export async function readRetainedRunRecord(
-    store: Pick<FileStore, 'read'>,
+    store: RetainedRecordStore,
     directory: string,
     runId: string
 ): Promise<RetainedRunRecord | null> {
