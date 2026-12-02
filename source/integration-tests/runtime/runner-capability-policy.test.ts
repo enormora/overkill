@@ -19,6 +19,9 @@ import type { NormalizedConfig, MicrotestProcessModel, Scheduling } from '../../
 
 import { isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
 
+const fixtureCollectionMilliseconds = 15_000;
+const typeScriptCollectionMilliseconds = 60_000;
+
 const consolePolicyFixturePath = 'source/integration-tests/runtime/fixtures/console-policy.test.ts';
 const envPolicyFixturePath = 'source/integration-tests/runtime/fixtures/env-policy.test.ts';
 const fsWritePolicyFixturePath = 'source/integration-tests/runtime/fixtures/fs-write-policy.test.ts';
@@ -84,7 +87,8 @@ function createIntegrationRunRequest(): RunRequest {
 function createRunConfig(
     processModel: MicrotestProcessModel,
     scheduling: Scheduling,
-    reporter: DefinedReporter
+    reporter: DefinedReporter,
+    collectionMilliseconds: number
 ): NormalizedConfig {
     return {
         history: normalizeHistoryPolicy({}),
@@ -118,7 +122,7 @@ function createRunConfig(
                 runRecords: { persist: 'on-demand' },
                 timings: { collection: 'summary' },
                 timeouts: {
-                    collectionMilliseconds: 15_000,
+                    collectionMilliseconds,
                     hardMilliseconds: 1000,
                     softMilliseconds: 500
                 }
@@ -297,11 +301,22 @@ const policyProcessModels: readonly {
 ];
 
 export const testNode = suite('Runner capability policy', [
+    test('collects supervised microtests that import TypeScript', async function (scope) {
+        const fixture = 'source/integration-tests/runtime/fixtures/typescript-bootstrap.test.ts';
+        const result = await orchestrator.run(createRunCommand(
+            [ fixture ],
+            createRunConfig('supervised-process', 'concurrent', memoryReporter, typeScriptCollectionMilliseconds)
+        ));
+
+        scope.assert.equal(result.summary.passed, 1);
+        scope.assert.deepEqual(result.runnerErrors, []);
+        return scope.assert.collect();
+    }),
     test('collects supervised microtests after a no-op environment deletion', async function (scope) {
         const fixture = 'source/integration-tests/runtime/fixtures/absent-environment-delete.test.ts';
         const result = await orchestrator.run(createRunCommand(
             [ fixture ],
-            createRunConfig('supervised-process', 'concurrent', memoryReporter)
+            createRunConfig('supervised-process', 'concurrent', memoryReporter, fixtureCollectionMilliseconds)
         ));
 
         scope.assert.equal(result.summary.passed, 1);
@@ -321,7 +336,7 @@ export const testNode = suite('Runner capability policy', [
         async test({ assert: assertContext, parameters: { fixture, model } }) {
             const result = await orchestrator.run(createRunCommand(
                 [ fixture.path ],
-                createRunConfig(model.processModel, model.scheduling, memoryReporter)
+                createRunConfig(model.processModel, model.scheduling, memoryReporter, fixtureCollectionMilliseconds)
             ));
             const [ testResult ] = result.perTest;
             const capabilities = runnerErrorCapabilities(result);

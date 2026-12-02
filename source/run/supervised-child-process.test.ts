@@ -79,7 +79,7 @@ function createChildProcess(
     };
 }
 
-function createStarterFixture(): StarterFixture {
+function createStarterFixture(typeScriptProbe: string | null): StarterFixture {
     const child = createChildProcess(null, null, null);
     const forkCalls: ForkCall[] = [];
     const realpaths = new Map([
@@ -102,6 +102,9 @@ function createStarterFixture(): StarterFixture {
                 forkCalls.push({ childArguments, modulePath, options });
 
                 return child;
+            },
+            async resolveTypeScriptBootstrapRead() {
+                return typeScriptProbe;
             },
             async realpath(path) {
                 const realpath = realpaths.get(path);
@@ -179,7 +182,7 @@ function emitRestrictedOutput(stdout: OutputRecord, stderr: OutputRecord): void 
 
 export const testNode = suite('Supervised child processes', [
     test('sanitizes the microtest child environment', async function (scope: TestScope) {
-        const fixture = createStarterFixture();
+        const fixture = createStarterFixture(null);
         const child = await fixture.startSupervisedChild({
             capabilityRestrictions: { mode: 'disabled' },
             coverage: null,
@@ -217,7 +220,7 @@ export const testNode = suite('Supervised child processes', [
         return scope.assert.collect();
     }),
     test('preserves the integration child environment', async function (scope: TestScope) {
-        const fixture = createStarterFixture();
+        const fixture = createStarterFixture(null);
 
         await fixture.startSupervisedChild({
             capabilityRestrictions: { mode: 'disabled' },
@@ -249,9 +252,9 @@ export const testNode = suite('Supervised child processes', [
         return scope.assert.collect();
     }),
     test(
-        'allows canonical read roots when restrictions are enabled',
+        'allows canonical read roots and the exact bootstrap probe',
         async function (scope: TestScope) {
-            const fixture = createStarterFixture();
+            const fixture = createStarterFixture('/PROJECT/NODE_MODULES/TYPESCRIPT/LIB/TYPESCRIPT.JS');
 
             await fixture.startSupervisedChild({
                 capabilityRestrictions: { mode: 'enabled' },
@@ -276,7 +279,8 @@ export const testNode = suite('Supervised child processes', [
                 '--allow-fs-read=/real/shared/node_modules',
                 '--allow-fs-read=/real/project/node_modules',
                 '--allow-fs-read=/package/root/node_modules',
-                '--allow-fs-read=/real/package/root/node_modules'
+                '--allow-fs-read=/real/package/root/node_modules',
+                '--allow-fs-read=/PROJECT/NODE_MODULES/TYPESCRIPT/LIB/TYPESCRIPT.JS'
             ]);
 
             return scope.assert.collect();
@@ -285,7 +289,7 @@ export const testNode = suite('Supervised child processes', [
     test(
         'grants native coverage access when restrictions are enabled',
         async function (scope: TestScope) {
-            const fixture = createStarterFixture();
+            const fixture = createStarterFixture(null);
 
             await fixture.startSupervisedChild({
                 capabilityRestrictions: { mode: 'enabled' },

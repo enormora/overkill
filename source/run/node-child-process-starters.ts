@@ -7,6 +7,7 @@ import {
     childProcessEntryPointUrl
 } from './child-process.entry-point.ts';
 import {
+    resolveTypeScriptBootstrapRead,
     runFileSystem
 } from './node-run-dependencies.entry-point.ts';
 import {
@@ -114,7 +115,8 @@ export const startSupervisedChild = createSupervisedChildProcessStarter({
     childPackageRoot,
     childProcessEntryPoint,
     fork: forkSupervisedChildProcess,
-    realpath: runFileSystem.realpath
+    realpath: runFileSystem.realpath,
+    resolveTypeScriptBootstrapRead
 });
 
 export const startWorkerPoolHost = createWorkerPoolHostProcessStarter({

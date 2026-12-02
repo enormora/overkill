@@ -167,6 +167,10 @@ export type SupervisedChildProcessStarterDependencies = {
         options: SupervisedChildForkOptions
     ) => SupervisedChildProcess;
     readonly realpath: (path: string) => Promise<string>;
+    readonly resolveTypeScriptBootstrapRead: (
+        cwd: string,
+        permissionRoots: readonly string[]
+    ) => Promise<string | null>;
 };
 
 export type SupervisedChildProcessStarter = (
@@ -307,6 +311,8 @@ async function supervisedChildExecArgv(
     }
 
     const permissionRoots = await readPermissionRoots(options, dependencies);
+    const typeScriptProbe = await dependencies.resolveTypeScriptBootstrapRead(options.cwd, permissionRoots);
+    const readPaths = typeScriptProbe === null ? permissionRoots : [ ...permissionRoots, typeScriptProbe ];
 
     return [
         '--permission',
@@ -319,7 +325,7 @@ async function supervisedChildExecArgv(
                 '--disable-warning=PERM0004',
                 `--allow-fs-write=${options.coverage.writablePath}`
             ],
-        ...permissionRoots.map(function allowRead(root) {
+        ...readPaths.map(function allowRead(root) {
             return `--allow-fs-read=${root}`;
         })
     ];
