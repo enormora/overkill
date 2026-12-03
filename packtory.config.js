@@ -221,6 +221,8 @@ export const configuration = {
                 benchmarkGarbageCollection: { javaScript: 'run/benchmark-garbage-collection.js' },
                 benchmarkExecutionEnvironment: { javaScript: 'run/benchmark-execution-environment.js' },
                 benchmarkPlacement: { javaScript: 'run/benchmark-placement.js' },
+                benchmarkProfilePass: { javaScript: 'run/benchmark-profile-pass.js' },
+                benchmarkProfileReport: { javaScript: 'run/benchmark-profile-report.js' },
                 hostCalibration: moduleRoot('packages/run/benchmark-calibration.entry-point'),
                 commandLine: moduleRoot('packages/run/command-line.entry-point'),
                 config: moduleRoot('packages/run/config.entry-point'),
@@ -286,6 +288,8 @@ export const configuration = {
                     'benchmarkGarbageCollection',
                     'benchmarkExecutionEnvironment',
                     'benchmarkPlacement',
+                    'benchmarkProfilePass',
+                    'benchmarkProfileReport',
                     'coverageSession',
                     'executionSessionEnvironment',
                     'historyCommands',
@@ -325,13 +329,22 @@ export const configuration = {
                 main: moduleRoot('packages/bench/bench.entry-point'),
                 processHelper: { javaScript: 'packages/bench/process-helper.entry-point.js' },
                 processNodeProbe: { javaScript: 'packages/bench/process-node-probe.entry-point.js' },
+                benchmarkProfiling: { javaScript: 'bench/benchmark-profiling.js' },
+                childProfileCapture: { javaScript: 'bench/child-profile-capture.js' },
                 moduleImport: { javaScript: 'packages/bench/module-import.entry-point.js' },
                 resourceWrapperSession: { javaScript: 'packages/test/resource-wrapper-session.js' },
                 calibration: moduleRoot('packages/bench/calibration.entry-point')
             },
             packageInterface: {
                 modules: packageModules({ '.': 'main', './calibration': 'calibration' }),
-                privateRoots: [ 'processHelper', 'processNodeProbe', 'moduleImport', 'resourceWrapperSession' ]
+                privateRoots: [
+                    'processHelper',
+                    'processNodeProbe',
+                    'benchmarkProfiling',
+                    'childProfileCapture',
+                    'moduleImport',
+                    'resourceWrapperSession'
+                ]
             },
             bundlePeerDependencies: [
                 '@overkill-dev/engine',

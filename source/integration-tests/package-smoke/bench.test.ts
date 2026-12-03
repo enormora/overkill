@@ -154,10 +154,12 @@ export const testNode = suite('Installed benchmark API', [
             await scope.assert(assertUncapturedCommands, binary, consumerFolder);
             await scope.assert(captureFixedCalibration, binary, consumerFolder);
             const measured = await executeNode(
-                [ binary, 'bench', 'run', '--profile', 'normalized' ],
+                [ binary, 'bench', 'run', '--profile', 'normalized', '--cpu-profile', '--heap-profile' ],
                 consumerFolder
             );
-            scope.assert(assertSuccessfulCommand, measured);
+            scope.assert.equal(measured.exitCode, 0);
+            scope.assert.match(measured.stderr, /CPU profile for .*\.cpuprofile"$/mu);
+            scope.assert.match(measured.stderr, /Heap profile for .*\.heapprofile"$/mu);
             scope.assert.match(measured.stdout, /Run passed · 1 passed · [\d.]+ (?:µs|ms|s)$/mu);
             return scope.assert.collect();
         }
