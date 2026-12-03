@@ -1,6 +1,8 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { emptyCompactHistory } from '../run/compact-history.ts';
 import type { CompactHistory } from '../run/compact-history-schema.ts';
 import { completedHistoryRecord } from './history-record-fixture.ts';
@@ -14,6 +16,34 @@ export async function inHistoryProject(operation: (cwd: string) => Promise<void>
     } finally {
         await rm(cwd, { force: true, recursive: true });
     }
+}
+
+export async function snapshotRuntimeState(directory: string): Promise<readonly string[]> {
+    const entries = await readdir(directory, { recursive: true, withFileTypes: true });
+    const files = await Promise.all(entries.map(async function snapshot(entry) {
+        const file = path.join(entry.parentPath, entry.name);
+        const relative = path.relative(directory, file);
+        if (entry.isDirectory()) {
+            return `${relative}/`;
+        }
+        const content = await readFile(file, 'base64');
+        return `${relative} ${content}`;
+    }));
+    return files.toSorted(function comparePaths(left, right) {
+        return left.localeCompare(right);
+    });
+}
+
+export async function markUnexpectedTestImport(cwd: string, file: string): Promise<void> {
+    await writeFile(
+        path.join(cwd, file),
+        [
+            "import { writeFileSync } from 'node:fs';",
+            "writeFileSync(new URL('./test-imported', import.meta.url), 'unexpected test import');",
+            "throw new Error('Historical inspection imported a test file');"
+        ]
+            .join('\n')
+    );
 }
 
 const first = { file: 'example.ts', suite: [ 'accounts' ], title: 'broken account', params: 'usd' };
@@ -80,9 +110,29 @@ export async function prepareCaseHistory(cwd: string): Promise<CaseHistoryFixtur
     await Promise.all([ mkdir(indexDirectory, { recursive: true }), mkdir(runs, { recursive: true }) ]);
     await Promise.all([
         writeFile(path.join(cwd, 'overkill.config.js'), "export const config = { runtimeStateDir: 'state' };"),
-        writeFile(path.join(cwd, 'example.ts'), 'throw new Error("Historical inspection imported a test file");'),
+        markUnexpectedTestImport(cwd, 'example.ts'),
         writeFile(indexPath, JSON.stringify(caseHistoryIndex())),
         writeRetainedCaseRecords(runs, mergedPath)
     ]);
     return { runtimeStateDir, indexPath, mergedPath };
 }
+
+type CommandOptions = { readonly cwd: string; };
+export type CommandOutput = { readonly stdout: string; readonly stderr: string; readonly code: number; };
+export async function execute(
+    command: string,
+    args: readonly string[],
+    options: CommandOptions
+): Promise<CommandOutput> {
+    return new Promise(function (resolve, reject) {
+        execFile(command, [ '--disable-warning=PERM0004', ...args ], options, function (error, stdout, stderr) {
+            const code: unknown = error === null ? 0 : Reflect.get(error, 'code');
+            if (typeof code !== 'number') {
+                reject(error ?? new Error('Command failed without an exit code.'));
+                return;
+            }
+            resolve({ code, stdout, stderr });
+        });
+    });
+}
+export const historyTestBinary = fileURLToPath(new URL('../packages/test/overkill.entry-point.ts', import.meta.url));

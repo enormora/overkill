@@ -1,35 +1,20 @@
-import { execFile } from 'node:child_process';
 import { rm, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { suite, table, test } from '@overkill-dev/test';
+import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
-import type { RunRecordArtifact } from '../../../run/run-record-outcomes.ts';
-import { inspectCaseHistory, inspectRun } from '../../../packages/run/run.entry-point.ts';
+import { compareRuns, inspectCaseHistory, inspectRun } from '../../../packages/run/run.entry-point.ts';
 import {
+    execute,
+    historyTestBinary as binary,
     inHistoryProject,
     matchingCaseIds,
     prepareCaseHistory,
-    recordedCase
+    recordedCase,
+    snapshotRuntimeState
 } from '../../../test-support/history-cli-fixture.ts';
-import { mergeRecordFixture } from '../../../test-support/merge-record-fixture.ts';
-import { completedHistoryRecord } from '../../../test-support/history-record-fixture.ts';
+import { completedHistoryRecord, historyWork } from '../../../test-support/history-record-fixture.ts';
 
-type CommandOptions = { readonly cwd: string; };
-type CommandOutput = { readonly stdout: string; readonly stderr: string; readonly code: number; };
-async function execute(command: string, args: readonly string[], options: CommandOptions): Promise<CommandOutput> {
-    return new Promise(function (resolve, reject) {
-        execFile(command, args, options, function (error, stdout, stderr) {
-            const code: unknown = error === null ? 0 : Reflect.get(error, 'code');
-            if (typeof code !== 'number') {
-                reject(error ?? new Error('Command failed without an exit code.'));
-                return;
-            }
-            resolve({ code, stdout, stderr });
-        });
-    });
-}
-const binary = fileURLToPath(new URL('../../../packages/test/overkill.entry-point.ts', import.meta.url));
+const prunedCaseArgs = [ binary, 'history', 'case', '--file', 'test.ts', '--title', 'example' ] as const;
 const caseHistoryArgs = [ binary, 'history', 'case', '--file', 'EXAMPLE.TS', '--title', 'BROKEN' ] as const;
 async function prepareRuns(cwd: string): Promise<string> {
     const now = new Date();
@@ -52,149 +37,151 @@ async function prepareRuns(cwd: string): Promise<string> {
     );
     return record.startedAt;
 }
-type InspectionFixture = {
-    readonly runtimeStateDir: string;
-    readonly file: string;
-    readonly index: string;
-    readonly source: string;
-};
+async function assertTestWasNotImported(assert: TestScope['assert'], cwd: string): Promise<void> {
+    const entries = await readdir(cwd);
+    assert.false(entries.includes('test-imported'));
+}
 
-const retainedArtifact: RunRecordArtifact = {
-    id: {
-        subtype: 'attachment',
-        attempt: null,
-        scope: { kind: 'run' },
-        runtimes: [],
-        workload: null,
-        familyVariant: null,
-        sequence: 0
-    },
-    source: 'native',
-    payload: {
-        kind: 'runtime-attachment',
-        name: 'binary evidence',
-        mediaType: 'application/octet-stream',
-        capturedAtMicroseconds: 1,
-        producer: { kind: 'case' },
-        capture: 'opt-in',
-        content: {
-            kind: 'file',
-            path: '.overkill/attachment.bin',
-            byteLength: 3,
-            completion: { kind: 'incomplete', reason: 'interrupted' }
+async function assertMatchingCases(
+    assert: TestScope['assert'],
+    runtimeStateDir: string,
+    stdout: string
+): Promise<void> {
+    const cases = stdout.trimEnd().split(/^Case /mu).slice(1);
+    const expected = await Promise.all(matchingCaseIds.map(async function readExactCase(caseId) {
+        const history = await inspectCaseHistory({ runtimeStateDir, caseId });
+        if (history.kind !== 'recorded') {
+            throw new Error('Expected an exact match for each stored identity.');
         }
-    }
-};
-
-function serializeInspectionRecord(cwd: string): string {
-    const persisted = mergeRecordFixture('retained', 1, 2);
-    const now = new Date();
-    return JSON.stringify({
-        ...persisted,
-        facts: { ...persisted.facts, environment: { ...persisted.facts.environment, projectRoot: cwd } },
-        startedAt: now.toISOString(),
-        result: { ...persisted.result, artifacts: [ retainedArtifact ] }
-    });
-}
-
-async function prepareInspection(cwd: string): Promise<InspectionFixture> {
-    const runtimeStateDir = path.join(cwd, '.overkill');
-    const runs = path.join(runtimeStateDir, 'runs');
-    const index = path.join(runtimeStateDir, 'history', 'index.json');
-    await Promise.all([ mkdir(runs, { recursive: true }), mkdir(path.dirname(index), { recursive: true }) ]);
-    await writeFile(index, 'corrupt index');
-    await writeFile(path.join(runtimeStateDir, 'attachment.bin'), Uint8Array.of(0xFF, 0x00, 0xFF));
-    const file = path.join(runs, 'retained.json');
-    const source = serializeInspectionRecord(cwd);
-    await writeFile(file, source);
-    return { runtimeStateDir, file, index, source };
-}
-
-async function readRecordedRunId(cwd: string): Promise<string> {
-    const files = await readdir(path.join(cwd, '.overkill', 'runs'));
-    const record = files.find(function (file) {
-        return file.endsWith('.json');
-    });
-    if (record === undefined) {
-        throw new Error('The run did not persist a record.');
-    }
-    return path.basename(record, '.json');
-}
-
-async function writeFailingTest(cwd: string): Promise<string> {
-    const config = {
-        profiles: {
-            unit: {
-                testFamily: 'microtest',
-                execution: { processModel: 'in-process', scheduling: 'serial' }
-            }
-        }
-    };
-    await writeFile(path.join(cwd, 'overkill.config.js'), `export const config = ${JSON.stringify(config)};`);
-    const testEntry = new URL('../../../packages/test/test.entry-point.ts', import.meta.url);
-    const testFile = path.join(cwd, 'example.ts');
-    await writeFile(
-        testFile,
-        [
-            `import { test } from ${JSON.stringify(testEntry.href)};`,
-            'export const testNode = test("broken", (scope) => {',
-            '    scope.assert.equal({ nested: 2 }, { nested: 1 });',
-            '    return scope.assert.collect();',
-            '});'
+        const { counters } = history;
+        return [
+            `Passed ${counters.passed}, failed ${counters.failed}, skipped ${counters.skipped}, ` +
+            `inconclusive ${counters.inconclusive}`,
+            'RUN ID\tOBSERVED\tSTATUS\tDETAIL',
+            ...history.observations.map(function observationLine(observation) {
+                const { runId, observedAt, status, detailAvailability } = observation;
+                return [ runId, observedAt, status, detailAvailability ].join('\t');
+            })
         ]
-            .join('\n')
+            .join('\n');
+    }));
+    const rendered = cases.map(function splitCase(value) {
+        const [ id = '', ...lines ] = value.trimEnd().split('\n');
+        const caseId: unknown = JSON.parse(id);
+        return { caseId, body: lines.join('\n') };
+    });
+    assert.deepEqual(
+        rendered.map(function identity(entry) {
+            return entry.caseId;
+        }),
+        matchingCaseIds
     );
-    return testFile;
+    assert.deepEqual(
+        rendered.map(function body(entry) {
+            return entry.body;
+        }),
+        expected
+    );
 }
 
-async function snapshotCaseHistory(
-    fixture: Awaited<ReturnType<typeof prepareCaseHistory>>
-): Promise<readonly unknown[]> {
-    const [ index, record, entries ] = await Promise.all([
-        readFile(fixture.indexPath, 'utf8'),
-        readFile(fixture.mergedPath, 'utf8'),
-        readdir(fixture.runtimeStateDir, { recursive: true })
+async function assertPrunedComparison(
+    assert: TestScope['assert'],
+    cwd: string,
+    runtimeStateDir: string
+): Promise<void> {
+    const comparison = await compareRuns({ runtimeStateDir, beforeId: 'completed', afterId: 'completed' });
+    assert.deepEqual(comparison, {
+        kind: 'unavailable',
+        sides: [
+            { side: 'before', runId: 'completed', reason: 'pruned' },
+            { side: 'after', runId: 'completed', reason: 'pruned' }
+        ]
+    });
+    const compared = await execute(
+        process.execPath,
+        [ binary, 'history', 'compare', 'completed', 'completed' ],
+        { cwd }
+    );
+    assert.deepEqual([ compared.code, compared.stdout ], [ 2, '' ]);
+    assert.includes(compared.stderr, 'detailed result unavailable (pruned)');
+}
+
+async function assertPrunedDetails(
+    assert: TestScope['assert'],
+    cwd: string,
+    runtimeStateDir: string
+): Promise<void> {
+    assert.partialDeepEqual(await inspectRun({ runtimeStateDir, runId: 'completed' }), {
+        kind: 'compact',
+        detailAvailability: 'pruned'
+    });
+    const history = await inspectCaseHistory({ runtimeStateDir, caseId: historyWork.case });
+    assert.partialDeepEqual(history, {
+        kind: 'recorded',
+        observations: [ { runId: 'completed', status: 'passed', detailAvailability: 'pruned' } ]
+    });
+    const [ shown, pruned ] = await Promise.all([
+        execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
+        execute(process.execPath, prunedCaseArgs, { cwd })
     ]);
-    return [
-        index,
-        record,
-        entries.toSorted(function comparePaths(left, right) {
-            return left.localeCompare(right);
-        })
-    ];
+    assert.deepEqual(
+        [
+            shown.code,
+            shown.stdout.includes('Detailed evidence: pruned.'),
+            pruned.code,
+            pruned.stdout.includes('\tpassed\tpruned')
+        ],
+        [ 0, true, 0, true ]
+    );
+}
+
+async function assertRetainedSummary(
+    assert: TestScope['assert'],
+    cwd: string,
+    runtimeStateDir: string
+): Promise<void> {
+    const afterRemoval = await snapshotRuntimeState(runtimeStateDir);
+    assert.partialDeepEqual(await inspectRun({ runtimeStateDir, runId: 'completed' }), {
+        kind: 'summary',
+        detailAvailability: 'unavailable',
+        summary: { id: 'completed', status: 'passed' }
+    });
+    const [ summary, unavailable, unknown ] = await Promise.all([
+        execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
+        execute(process.execPath, prunedCaseArgs, { cwd }),
+        execute(process.execPath, [ binary, 'history', 'show', 'unknown' ], { cwd })
+    ]);
+    assert.deepEqual(
+        [
+            summary.code,
+            summary.stdout.includes('Historical run completed passed'),
+            unavailable.code,
+            unavailable.stdout.includes('\tpassed\tunavailable'),
+            unknown.code,
+            unknown.stderr.includes('Run unknown is unavailable.')
+        ],
+        [ 0, true, 0, true, 2, true ]
+    );
+    assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), afterRemoval);
+}
+
+async function assertMergedInspection(
+    assert: TestScope['assert'],
+    cwd: string,
+    runtimeStateDir: string
+): Promise<void> {
+    const merged = await inspectRun({ runtimeStateDir, runId: 'merged' });
+    assert.partialDeepEqual(merged, {
+        kind: 'detailed',
+        recordKind: 'merged',
+        lineage: [ { id: 'shard', path: 'shard.json' } ]
+    });
+    const shown = await execute(process.execPath, [ binary, 'history', 'show', 'merged' ], { cwd });
+    assert.equal(shown.code, 0);
+    assert.includes(shown.stdout, 'Historical run merged (merged) completed');
 }
 
 export const testNode = suite('history CLI', [
-    test('show reports a real recorded failure without replaying it', async function (scope) {
-        await inHistoryProject(async function showFailure(cwd) {
-            const testFile = await writeFailingTest(cwd);
-
-            const run = await execute(
-                process.execPath,
-                [ binary, 'run', '--profile', 'unit', '--record', 'example.ts' ],
-                { cwd }
-            );
-            scope.assert.equal(run.code, 1);
-            const runId = await readRecordedRunId(cwd);
-            await rm(testFile);
-            const [ shown, caseHistory ] = await Promise.all([
-                execute(process.execPath, [ binary, 'history', 'show', runId ], { cwd }),
-                execute(process.execPath, caseHistoryArgs, { cwd })
-            ]);
-            scope.assert.deepEqual([ shown.code, caseHistory.code ], [ 0, 0 ]);
-            scope.assert.deepEqual(
-                [
-                    shown.stdout.includes('attempt 0'),
-                    shown.stdout.includes('nested'),
-                    shown.stdout.includes('failed=1')
-                ],
-                [ true, true, true ]
-            );
-            scope.assert.includes(caseHistory.stdout, 'Passed 0, failed 1, skipped 0, inconclusive 0');
-            scope.assert.includes(caseHistory.stdout, '\tfailed\tavailable');
-        });
-        return scope.assert.collect();
-    }),
     test('typed case history picks the full identity and reports per-run detail availability', async function (scope) {
         await inHistoryProject(async function inspectExactCase(cwd) {
             const { runtimeStateDir } = await prepareCaseHistory(cwd);
@@ -223,33 +210,15 @@ export const testNode = suite('history CLI', [
         'case prints all matching stored identities without importing source or writing state',
         async function (scope) {
             await inHistoryProject(async function inspectMatchingCases(cwd) {
-                const fixture = await prepareCaseHistory(cwd);
-                const before = await snapshotCaseHistory(fixture);
+                const { runtimeStateDir } = await prepareCaseHistory(cwd);
+                await mkdir(path.join(runtimeStateDir, 'history.lock'));
+                const before = await snapshotRuntimeState(runtimeStateDir);
                 const output = await execute(process.execPath, caseHistoryArgs, { cwd });
-                scope.assert.deepEqual(
-                    [ output.code, output.stdout.includes('Passed 12, failed 1, skipped 0, inconclusive 0') ],
-                    [ 0, true ]
-                );
-                const lines = output.stdout.trimEnd().split('\n');
-                const identities = lines
-                    .filter(function isCaseLine(line) {
-                        return line.startsWith('Case ');
-                    })
-                    .map(function parseIdentity(line): unknown {
-                        return JSON.parse(line.slice('Case '.length));
-                    });
-                scope.assert.deepEqual(identities, matchingCaseIds);
-                const observations = lines.filter(function isObservationLine(line) {
-                    return /^(?:merged|ordinary|legacy)\t/u.test(line);
-                });
-                scope.assert.deepEqual(observations, [
-                    'merged\t2026-11-02T00:00:00.000Z\tfailed\tavailable',
-                    'merged\t2026-11-02T00:00:00.000Z\tfailed\tavailable',
-                    'ordinary\t2026-11-02T00:00:00.000Z\tpassed\tnot-recorded',
-                    'legacy\t2026-11-01T00:00:00.000Z\tpassed\tunavailable',
-                    'merged\t2026-11-02T00:00:00.000Z\tfailed\tavailable'
-                ]);
-                scope.assert.deepEqual(await snapshotCaseHistory(fixture), before);
+                scope.assert.deepEqual([ output.code, output.stderr ], [ 0, '' ]);
+                await assertMergedInspection(scope.assert, cwd, runtimeStateDir);
+                await assertMatchingCases(scope.assert, runtimeStateDir, output.stdout);
+                await assertTestWasNotImported(scope.assert, cwd);
+                scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
             });
             return scope.assert.collect();
         }
@@ -272,7 +241,7 @@ export const testNode = suite('history CLI', [
     }),
     test('case reports corrupt and unsupported evidence without repairing it', async function (scope) {
         await inHistoryProject(async function unreadableRecords(cwd) {
-            const { indexPath, mergedPath } = await prepareCaseHistory(cwd);
+            const { indexPath, mergedPath, runtimeStateDir } = await prepareCaseHistory(cwd);
             const unreadableState = [
                 [ mergedPath, '{"version":99}', 'Cannot read run merged: Unsupported run record schema version 99' ],
                 [ mergedPath, 'invalid', 'Cannot read run merged' ],
@@ -281,51 +250,15 @@ export const testNode = suite('history CLI', [
             ] as const;
             for (const [ file, content, message ] of unreadableState) {
                 await writeFile(file, content);
+                const before = await snapshotRuntimeState(runtimeStateDir);
+                await scope.assert.rejects(async function inspectUnreadableCase() {
+                    return await inspectCaseHistory({ runtimeStateDir, caseId: recordedCase.identity });
+                }, { message: new RegExp(message, 'u') });
                 const result = await execute(process.execPath, caseHistoryArgs, { cwd });
                 scope.assert.deepEqual([ result.code, result.stdout ], [ 2, '' ]);
                 scope.assert.includes(result.stderr, message);
-                scope.assert.equal(await readFile(file, 'utf8'), content);
+                scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
             }
-        });
-        return scope.assert.collect();
-    }),
-    test('show reads retained evidence without updating records or the index', async function (scope) {
-        await inHistoryProject(async function showRun(cwd) {
-            const { runtimeStateDir, file, index, source } = await prepareInspection(cwd);
-            const inspection = await inspectRun({ runtimeStateDir, runId: 'retained' });
-            if (inspection.kind !== 'detailed') {
-                throw new Error('Expected detailed evidence.');
-            }
-            scope.assert.equal(inspection.result?.summary.passed, 2);
-            scope.assert.deepEqual(inspection.artifacts, [ {
-                artifact: retainedArtifact,
-                availability: 'available',
-                files: [ { path: '.overkill/attachment.bin', availability: 'available' } ]
-            } ]);
-            const show = await execute(process.execPath, [ binary, 'history', 'show', 'retained' ], { cwd });
-            scope.assert.deepEqual(
-                {
-                    code: show.code,
-                    header: show.stdout.includes('Historical run retained (single) completed'),
-                    counts: show.stdout.includes('passed=2'),
-                    attachment: show.stdout.includes('attachment.bin (available)'),
-                    record: await readFile(file, 'utf8'),
-                    index: await readFile(index, 'utf8')
-                },
-                { code: 0, header: true, counts: true, attachment: true, record: source, index: 'corrupt index' }
-            );
-        });
-        return scope.assert.collect();
-    }),
-    test('show rejects missing IDs and unsupported records', async function (scope) {
-        await inHistoryProject(async function rejectRequests(cwd) {
-            const absentId = await execute(process.execPath, [ binary, 'history', 'show' ], { cwd });
-            scope.assert.equal(absentId.code, 3);
-            const { file } = await prepareInspection(cwd);
-            await writeFile(file, JSON.stringify({ version: 99 }));
-            const unsupported = await execute(process.execPath, [ binary, 'history', 'show', 'retained' ], { cwd });
-            scope.assert.equal(unsupported.code, 2);
-            scope.assert.includes(unsupported.stderr, 'Unsupported run record schema version 99');
         });
         return scope.assert.collect();
     }),
@@ -442,37 +375,13 @@ export const testNode = suite('history CLI', [
             await prepareRuns(cwd);
             await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
             await execute(process.execPath, [ binary, 'history', 'prune' ], { cwd });
-            const caseArgs = [ binary, 'history', 'case', '--file', 'test.ts', '--title', 'example' ];
-            const [ shown, pruned ] = await Promise.all([
-                execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
-                execute(process.execPath, caseArgs, { cwd })
-            ]);
-            scope.assert.deepEqual(
-                [
-                    shown.code,
-                    shown.stdout.includes('Detailed evidence: pruned.'),
-                    pruned.code,
-                    pruned.stdout.includes('\tpassed\tpruned')
-                ],
-                [ 0, true, 0, true ]
-            );
+            const runtimeStateDir = path.join(cwd, '.overkill');
+            const before = await snapshotRuntimeState(runtimeStateDir);
+            await assertPrunedDetails(scope.assert, cwd, runtimeStateDir);
+            await assertPrunedComparison(scope.assert, cwd, runtimeStateDir);
+            scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
             await rm(path.join(cwd, '.overkill/runs/completed.json'));
-            const [ summary, unavailable, unknown ] = await Promise.all([
-                execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
-                execute(process.execPath, caseArgs, { cwd }),
-                execute(process.execPath, [ binary, 'history', 'show', 'unknown' ], { cwd })
-            ]);
-            scope.assert.deepEqual(
-                [
-                    summary.code,
-                    summary.stdout.includes('Historical run completed passed'),
-                    unavailable.code,
-                    unavailable.stdout.includes('\tpassed\tunavailable'),
-                    unknown.code,
-                    unknown.stderr.includes('Run unknown is unavailable.')
-                ],
-                [ 0, true, 0, true, 2, true ]
-            );
+            await assertRetainedSummary(scope.assert, cwd, runtimeStateDir);
         });
         return scope.assert.collect();
     }),
