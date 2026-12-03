@@ -2,10 +2,10 @@ import type { RuleTester } from 'eslint';
 import { z } from 'zod';
 import { executeValidExample, executeInvalidExample } from './example-execution.ts';
 import { errorExpectations } from './diagnostic-expectations.ts';
-import { linterConfig, selectConfigs } from './configuration-selection.ts';
+import { selectConfigs } from './configuration-selection.ts';
 import type {
     ConfiguredExample,
-    ESLintTestConfig,
+    ResolveRuleConfig,
     NativeRuleDefinition,
     RuleConfiguration
 } from './rule-definition.ts';
@@ -58,23 +58,8 @@ function checkInvalidCase(value: Readonly<Record<string, unknown>>): void {
     }
 }
 
-function configuredValue<Value extends RuleTester.ValidTestCase>(value: Value): Value {
+function cloneExampleOptions<Value extends Pick<RuleTester.ValidTestCase, 'options'>>(value: Value): Value {
     return { ...value, options: structuredClone(value.options ?? []) };
-}
-
-function exampleEntry(
-    title: string,
-    configuration: RuleConfiguration,
-    value: ESLintTestConfig & RuleTester.ValidTestCase,
-    run: () => void
-): ConfiguredExample {
-    return {
-        title,
-        configName: configuration.name,
-        config: [ ...configuration.config, linterConfig(value) ],
-        value,
-        run
-    };
 }
 
 function matchingConfigurations(
@@ -95,7 +80,8 @@ function matchingConfigurations(
 export function validExamples<Name extends string>(
     definition: NativeRuleDefinition<Name>,
     configurations: readonly RuleConfiguration[],
-    defaults: readonly string[]
+    defaults: readonly string[],
+    resolveConfig: ResolveRuleConfig
 ): readonly ConfiguredExample[] {
     return definition.valid.flatMap(function validCase(input, index) {
         const raw = typeof input === 'string' ? { code: input } : input;
@@ -103,10 +89,17 @@ export function validExamples<Name extends string>(
         const { configs: selection, ...example } = { ...raw, configs: caseSelection(raw) };
         const names = selection === null ? defaults : selectConfigs(definition.configs, selection);
         return matchingConfigurations(configurations, names).map(function expand(configuration) {
-            const value = configuredValue(example);
-            return exampleEntry(`valid ${index + 1}: ${configuration.name}`, configuration, value, function run() {
-                executeValidExample(definition.rule, value, [ ...configuration.config, linterConfig(value) ]);
-            });
+            const value = cloneExampleOptions(example);
+            const config = [ ...configuration.config, resolveConfig(value) ];
+            return {
+                title: `valid ${index + 1}: ${configuration.name}`,
+                configName: configuration.name,
+                config,
+                value,
+                run() {
+                    executeValidExample(definition.rule, value, config);
+                }
+            };
         });
     });
 }
@@ -114,7 +107,8 @@ export function validExamples<Name extends string>(
 export function invalidExamples<Name extends string>(
     definition: NativeRuleDefinition<Name>,
     configurations: readonly RuleConfiguration[],
-    defaults: readonly string[]
+    defaults: readonly string[],
+    resolveConfig: ResolveRuleConfig
 ): readonly ConfiguredExample[] {
     return definition.invalid.flatMap(function invalidCase(raw, index) {
         checkInvalidCase(raw);
@@ -122,12 +116,19 @@ export function invalidExamples<Name extends string>(
         const names = selection === null ? defaults : selectConfigs(definition.configs, selection);
         return matchingConfigurations(configurations, names).map(function expand(configuration) {
             const value = {
-                ...configuredValue(example),
+                ...cloneExampleOptions(example),
                 errors: structuredClone(example.errors)
             };
-            return exampleEntry(`invalid ${index + 1}: ${configuration.name}`, configuration, value, function run() {
-                executeInvalidExample(definition.rule, value, [ ...configuration.config, linterConfig(value) ]);
-            });
+            const config = [ ...configuration.config, resolveConfig(value) ];
+            return {
+                title: `invalid ${index + 1}: ${configuration.name}`,
+                configName: configuration.name,
+                config,
+                value,
+                run() {
+                    executeInvalidExample(definition.rule, value, config);
+                }
+            };
         });
     });
 }

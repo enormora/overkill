@@ -59,19 +59,33 @@ Rule tests use ESLint's default JavaScript parser unless you choose the managed
 TypeScript parser.
 
 ```ts
-import { createTypeScriptRuleParser } from '@overkill-dev/eslint-test/typescript';
+import { defineTypeScriptRuleTests } from '@overkill-dev/eslint-test';
+import rule from './no-foo.ts';
 
-const parser = createTypeScriptRuleParser({ cwd: import.meta.dirname, project: 'syntax' });
-// Set languageOptions: { parser } on the rule definition, a named config, or a case.
+const ruleTests = await defineTypeScriptRuleTests({
+    name: 'no-foo',
+    rule,
+    configs: {},
+    languageOptions: {
+        parser: 'typescript',
+        parserOptions: { cwd: import.meta.dirname, project: 'syntax' }
+    },
+    valid: [ { code: 'const bar: number = 1;', filename: 'example.ts' } ],
+    invalid: []
+});
+
+export const testNode = ruleTests.examples();
 ```
 
-For rules that use type information, pass `project: { configPath, files }`.
+Set `languageOptions` on the definition, a named config, or a case. For rules
+that use type information, set `parserOptions.project` to `{ configPath, files }`.
 Supply the TSConfig and dependency sources as strings keyed by path. Use case
 filenames relative to the project root and include them in the virtual TSConfig.
 The parser uses a seeded, in-process TypeScript 7 WASM compiler. It reuses the
 `typescript-eslint` converter, node maps, and rule services. Typed rules can query
 `context.sourceCode.parserServices`. The exported `TypeScriptRuleServices` type
-also exposes the native program as `compilerProgram`. Classic TypeScript loads
+also exposes the native program as `compilerProgram`. Await the definition during
+collection before exporting the test node. Classic TypeScript loads
 during collection because the converter uses its AST utilities. Supervised
 Microtests need a runner that grants the classic TypeScript startup probe.
 Configuration tests use the parsers in the authored ESLint config.

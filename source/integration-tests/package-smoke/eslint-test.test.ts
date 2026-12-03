@@ -3,22 +3,25 @@ import { consumerEnvironment } from './support/consumer-environment.ts';
 import { packageConsumer } from './support/package-consumer.ts';
 
 const script = `
-import { defineRuleTests, defineConfigTests } from '@overkill-dev/eslint-test';
-import { createTypeScriptRuleParser } from '@overkill-dev/eslint-test/typescript';
+import { defineRuleTests, defineTypeScriptRuleTests, defineConfigTests } from '@overkill-dev/eslint-test';
+import assert from 'node:assert/strict';
 import { createRoot, createTestPlan, execute } from '@overkill-dev/engine';
+assert.throws(() => import.meta.resolve('@overkill-dev/eslint-test/typescript'), {
+ code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'
+});
 const rule = { meta: {schema: []}, create() {return {};} };
 const definition = defineRuleTests({name: 'packed rule', rule,
  configs: {first: {}, second: {}}, valid: ['value'], invalid: []});
 const root = node => createRoot({title: 'consumer', annotations: {}, controls: {}, children: [node]});
 const examples = await execute(createTestPlan(root(definition.examples())));
 if (examples.summary.passed !== 2) throw new Error(JSON.stringify(examples));
-const parser = createTypeScriptRuleParser({cwd: process.cwd(), project: {
+const parserOptions = {cwd: process.cwd(), project: {
  configPath: 'tsconfig.json', files: {
   'tsconfig.json': '{"files":["example.ts","dependency.ts"]}',
   'example.ts': '',
   'dependency.ts': 'export const load = () => Promise.resolve(1);'
  }
-}});
+}};
 const typeRule = {
  meta: {schema: [], messages: {promise: 'Unexpected promise.'}},
  create(context) {
@@ -31,8 +34,8 @@ const typeRule = {
   }};
  }
 };
-const typescript = defineRuleTests({name: 'packed typed rule', rule: typeRule,
- configs: {typescript: {languageOptions: {parser}}},
+const typescript = await defineTypeScriptRuleTests({name: 'packed typed rule', rule: typeRule,
+ configs: {typescript: {languageOptions: {parser: 'typescript', parserOptions}}},
  valid: [{code: '1;', filename: 'example.ts'}],
  invalid: [{code: 'import { load } from "./dependency"; load();',
   filename: 'example.ts', errors: [{messageId: 'promise'}]}]});

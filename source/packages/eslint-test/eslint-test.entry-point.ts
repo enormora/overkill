@@ -1,4 +1,4 @@
-export { defineRuleTests } from '../../eslint-test/rule-tests.ts';
+export { defineRuleTests, defineTypeScriptRuleTests } from '../../eslint-test/rule-tests.ts';
 export { defineConfigTests } from '../../eslint-test/config-tests.ts';
 export type {
     ConfigDefinition,
@@ -32,6 +32,10 @@ export type {
     RuleGeneration,
     RuleInput,
     RuleTests,
+    TypeScriptRuleDefinition,
     ValidRuleCase
 } from '../../eslint-test/rule-definition.ts';
 export type { RuleImplementation } from '../../eslint-test/rule-implementation.ts';
+export type { TypeScriptRuleParserOptions } from '../../eslint-test/typescript-parser.ts';
+export type { TypeScriptRuleProject } from '../../eslint-test/typescript-project.ts';
+export type { TypeScriptRuleServices } from '../../eslint-test/typescript-parser-services.ts';

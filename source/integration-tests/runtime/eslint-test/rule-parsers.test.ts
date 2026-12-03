@@ -1,10 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { Linter, type Rule } from 'eslint';
-import { createTypeScriptRuleParser } from '../../../packages/eslint-test/typescript.entry-point.ts';
 import { gen, sampleGenerator } from '../../../packages/property/property.entry-point.ts';
 
-import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
+import { defineRuleTests, defineTypeScriptRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import { createRoot, createTestPlan, execute } from '../../../packages/engine/engine.entry-point.ts';
 import type { ESLintTestConfig, RuleInput } from '../../../eslint-test/rule-definition.ts';
@@ -127,12 +126,12 @@ export const testNode = suite('ESLint parser and configuration composition', [
         return scope.assert.collect();
     }),
     test('uses a shared TypeScript parser for examples and automatic properties', async function (scope) {
-        const rules = defineRuleTests({
+        const rules = await defineTypeScriptRuleTests({
             name: 'typescript',
             rule: noOp,
             configs: {
                 ts: {
-                    languageOptions: { parser: createTypeScriptRuleParser({ cwd: process.cwd(), project: 'syntax' }) },
+                    languageOptions: { parser: 'typescript', parserOptions: { cwd: process.cwd(), project: 'syntax' } },
                     generation: typedGeneration
                 }
             },
