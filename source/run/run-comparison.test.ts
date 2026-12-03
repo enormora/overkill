@@ -52,10 +52,10 @@ export const testNode = suite('retained comparison policy', [
                 comparison.unfinished[0]?.workId
             ], [ regression, recovery, unfinished ]);
             scope.assert.deepEqual(
-                comparison.conditions.find(function (condition) {
+                comparison.conditions.filter(function (condition) {
                     return condition.field === 'seed';
                 }),
-                { field: 'seed', kind: 'changed', before: '42', after: '99' }
+                [ { field: 'seed', kind: 'changed', before: '42', after: '99' } ]
             );
         }
         const report = reportRunComparison(comparison);
@@ -86,10 +86,10 @@ export const testNode = suite('retained comparison policy', [
         scope.assert.equal(comparison.kind, 'compared');
         if (comparison.kind === 'compared') {
             scope.assert.deepEqual(
-                comparison.conditions.find(function (condition) {
+                comparison.conditions.filter(function (condition) {
                     return condition.field === 'profile';
                 }),
-                { field: 'profile', kind: 'changed', before: 'microtest', after: 'unprepared' }
+                [ { field: 'profile', kind: 'changed', before: 'microtest', after: 'unprepared' } ]
             );
             scope.assert.equal(
                 comparison
@@ -127,10 +127,10 @@ export const testNode = suite('retained comparison policy', [
         scope.assert.equal(comparison.kind, 'compared');
         if (comparison.kind === 'compared') {
             scope.assert.deepEqual(
-                comparison.conditions.find(function (condition) {
+                comparison.conditions.filter(function (condition) {
                     return condition.field === 'runtimeMetadata';
                 }),
-                { field: 'runtimeMetadata', kind: 'unknown', before: null, after: [ runtime, null ] }
+                [ { field: 'runtimeMetadata', kind: 'unknown', before: null, after: [ runtime, null ] } ]
             );
         }
         scope.assert.true(
