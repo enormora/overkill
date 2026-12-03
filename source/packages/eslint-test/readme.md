@@ -68,7 +68,11 @@ const parser = createTypeScriptRuleParser({ cwd: import.meta.dirname, project: '
 For rules that use type information, pass `project: { configPath, files }`.
 Supply the TSConfig and dependency sources as strings keyed by path. Use case
 filenames relative to the project root and include them in the virtual TSConfig.
-The parser uses a seeded, in-process TypeScript 7 WASM compiler. Configuration
+The parser uses Babel to produce ESLint nodes and a seeded, in-process TypeScript
+7 WASM compiler to validate syntax and resolve types. Typed rules can query
+`context.sourceCode.parserServices` for the program, type checker, and maps between
+ESLint and TypeScript 7 nodes. The exported `TypeScriptRuleServices` type also
+exposes the native TypeScript 7 program as `compilerProgram`. Configuration
 tests continue to use the parsers in the authored ESLint config.
 
 A dedicated property profile keeps the generated modules separate from examples.

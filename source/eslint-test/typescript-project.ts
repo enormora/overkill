@@ -10,16 +10,14 @@ export type TypeScriptRuleProject = {
     readonly files: Readonly<Record<string, string>>;
 };
 
-type ParsedFile = {
-    readonly api: API;
-    readonly configFileName: string;
+export type TypeScriptProjectFile = {
     readonly project: NonNullable<ReturnType<Snapshot['getConfiguredProject']>>;
     readonly sourceFile: SourceFile;
 };
 
 export type TypeScriptProject = {
     readonly cwd: string;
-    readonly openFile: (filePath: string, code: string) => ParsedFile;
+    readonly openFile: (filePath: string, code: string) => TypeScriptProjectFile;
     readonly close: () => void;
 };
 
@@ -86,7 +84,7 @@ export function createTypeScriptProject(cwd: string, project: TypeScriptRuleProj
             if (configured === undefined || sourceFile === undefined) {
                 throw new Error(`The TypeScript rule project did not include ${filePath}.`);
             }
-            return { api: compiler, configFileName, project: configured, sourceFile };
+            return { project: configured, sourceFile };
         },
         close() {
             try {

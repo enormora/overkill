@@ -8,14 +8,11 @@ default:
 compile: _build-packages
     tsc --build
 
-_build-packages: benchmark-html-browser eslint-test-typescript
+_build-packages: benchmark-html-browser
     tsc --project source/tsconfig.sources.json --outDir target/package-build --tsBuildInfoFile target/buildcache/package-sources.tsbuildinfo
 
 benchmark-html-browser:
     node build-benchmark-html.js
-
-eslint-test-typescript:
-    node build-eslint-test-typescript.js
 
 eslint *OPTIONS:
     NODE_OPTIONS="${NODE_OPTIONS:-} {{eslint-node-options}}" eslint . --cache --cache-location './target/.eslintcache' --cache-strategy content --max-warnings 0 {{OPTIONS}}
@@ -38,10 +35,10 @@ lint: eslint lint-filename lint-unused-code lint-dependencies lint-duplication
 
 lint-fix: eslint-fix
 
-test-microtests: benchmark-html-browser eslint-test-typescript
+test-microtests: benchmark-html-browser
     overkill run --profile microtests
 
-test-integration: benchmark-html-browser eslint-test-typescript
+test-integration: benchmark-html-browser
     overkill run --profile runtime
     overkill run --profile mutation-campaigns
 
@@ -51,7 +48,7 @@ test-mutation-campaigns-extended: benchmark-html-browser
 test-cli-integration: benchmark-html-browser
     overkill run --profile cli
 
-test-microtests-with-coverage: benchmark-html-browser eslint-test-typescript
+test-microtests-with-coverage: benchmark-html-browser
     overkill run --profile microtests --coverage
 
 test-types:
