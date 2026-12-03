@@ -84,6 +84,7 @@ const ruleTests = defineRuleTests({
     defaultConfigs: [ 'syntax' ],
     valid: [
         { filename: 'sample.tsx', code: 'export const view = <div>Hello</div>;' },
+        { filename: 'sample.ts', code: 'class Entry implements API.Value { constructor(public value: number) {} }' },
         { configs: [ 'typed' ], filename: 'sample.ts', code: '"text";' }
     ],
     invalid: [
@@ -113,7 +114,7 @@ export const testNode = test(
             children: [ ruleTests.examples() ]
         }));
         const result = await execute(plan);
-        scope.assert.equal(result.summary.passed, 5);
+        scope.assert.equal(result.summary.passed, 6);
         scope.assert.equal(result.summary.failed, 0);
         return scope.assert.collect();
     }

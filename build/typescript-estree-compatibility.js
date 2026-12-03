@@ -3,13 +3,24 @@ import {
     getShebang,
     forEachLeadingCommentRange,
     forEachTrailingCommentRange,
-    isExternalModule
+    isExternalModule,
+    NodeFlags as NativeNodeFlags
 } from '@typescript/native/ast';
+import {
+    findAncestor,
+    isFunctionLike as isNativeFunctionLike,
+    isOptionalChain as isNativeOptionalChain,
+    isTypeNode as isNativeTypeNode
+} from '@typescript/native/ast/is';
 import { createIdentifier } from '@typescript/native/ast/factory';
 import { textToKeywordObj, isIdentifierPart, isIdentifierStart, tokenToString } from '@typescript/native/ast/scanner';
 
 export function createTypeScriptEstreeCompatibility(metadata) {
-    const { SyntaxKind } = metadata;
+    const { SyntaxKind, NodeFlags } = metadata;
+    const binaryRadix = 2;
+    function toNativeKind(kind) {
+        return NativeKind[SyntaxKind[kind]];
+    }
     const translateKind = function (kind) {
         return SyntaxKind[NativeKind[kind]];
     };
@@ -46,7 +57,7 @@ export function createTypeScriptEstreeCompatibility(metadata) {
             });
         },
         tokenToString(kind) {
-            return tokenToString(NativeKind[SyntaxKind[kind]]);
+            return tokenToString(toNativeKind(kind));
         },
         identifierToKeywordKind(node) {
             return translateKind(textToKeywordObj[node.escapedText ?? node.text]);
@@ -61,6 +72,20 @@ export function createTypeScriptEstreeCompatibility(metadata) {
             return kind >= SyntaxKind.FirstToken && kind <= SyntaxKind.LastToken;
         },
         factory: { createIdentifier },
+        findAncestor,
+        isFunctionLike(node) {
+            return node !== undefined && isNativeFunctionLike({ kind: toNativeKind(node.kind) });
+        },
+        isOptionalChain(node) {
+            const optional = Math.floor(node.flags / NodeFlags.OptionalChain) % binaryRadix !== 0;
+            return isNativeOptionalChain({
+                kind: toNativeKind(node.kind),
+                flags: optional ? NativeNodeFlags.OptionalChain : 0
+            });
+        },
+        isTypeNode(node) {
+            return isNativeTypeNode({ kind: toNativeKind(node.kind) });
+        },
         getShebang,
         isExternalModule,
         isIdentifierPart,
