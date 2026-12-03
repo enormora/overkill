@@ -200,6 +200,19 @@ export async function dispatchOverkillCommand(
                     return await runner.history.case({ cwd, configPath, file, title });
                 }
             }),
+            compare: command({
+                name: 'compare',
+                description: 'Compare retained run outcomes and recorded execution conditions.',
+                args: {
+                    configPath: configPathArgument,
+                    beforeId: positional({ type: string, displayName: 'before-id' }),
+                    afterId: positional({ type: string, displayName: 'after-id' })
+                },
+                async handler({ configPath, beforeId, afterId }) {
+                    const runner = await loadRunner();
+                    return await runner.history.compare({ cwd, configPath, beforeId, afterId });
+                }
+            }),
             show: command({
                 name: 'show',
                 args: { configPath: configPathArgument, runId: positional({ type: string, displayName: 'run-id' }) },

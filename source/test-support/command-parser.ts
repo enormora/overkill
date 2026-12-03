@@ -38,6 +38,7 @@ export function commandParser(failure: Error | null): CommandParserFixture {
         mergeResults: command('merge'),
         history: {
             case: command('history.case'),
+            compare: command('history.compare'),
             show: command('history.show'),
             list: command('history.list'),
             prune: command('history.prune'),

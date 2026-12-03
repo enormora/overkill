@@ -6,10 +6,8 @@ import type { RunnerError } from '../engine/run-result.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
 import type { RunInspection } from './run-inspection-types.ts';
 
-const entryLimit = 100;
-const byteLimit = 32_768;
-const hexadecimal = 16;
-const escapeWidth = 2;
+import { limitHistoryPreview } from './history-preview.ts';
+
 type RetainedInspection = Exclude<RunInspection, { readonly kind: 'unavailable'; }>;
 type DetailedInspection = Extract<RunInspection, { readonly kind: 'detailed'; }>;
 type DetailedResult = NonNullable<DetailedInspection['result']>;
@@ -216,31 +214,6 @@ function* renderInspection(run: RetainedInspection): Iterable<string> {
     }
 }
 
-function escapeTerminalControls(text: string): string {
-    return text.replaceAll(/\p{Cc}/gu, function escapeControl(character) {
-        if (character === '\n') {
-            return character;
-        }
-        const code = (character.codePointAt(0) ?? 0).toString(hexadecimal).padStart(escapeWidth, '0');
-        return `\\x${code}`;
-    });
-}
-
-function* limitPreview(lines: Iterable<string>): Iterable<string> {
-    const omitted = 'Additional evidence omitted from preview.';
-    const remaining = { entries: entryLimit - 1, bytes: byteLimit - Buffer.byteLength(omitted) - 1 };
-    for (const entry of lines) {
-        const safeEntry = escapeTerminalControls(entry);
-        remaining.entries -= 1;
-        remaining.bytes -= Buffer.byteLength(safeEntry) + 1;
-        if (remaining.entries < 0 || remaining.bytes < 0) {
-            yield omitted;
-            return;
-        }
-        yield safeEntry;
-    }
-}
-
 export function renderRunInspection(run: RetainedInspection): readonly string[] {
-    return Array.from(limitPreview(renderInspection(run)));
+    return Array.from(limitHistoryPreview(renderInspection(run)));
 }

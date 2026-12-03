@@ -66,6 +66,12 @@ const execution = {
     timeoutPolicy: profile.timeouts,
     verbose: z.literal(false)
 };
+export const recordedEnvironmentSchema = z.object({
+    node: z.object({ arch: z.string(), platform: z.string(), version: z.string() }),
+    projectRoot: z.string(),
+    runtimeStateDir: z.string()
+});
+
 const baseFacts = {
     ...replayPlanningFields,
     adapter: z.object({ id: z.string(), facts: z.json() }).nullable(),
@@ -80,11 +86,7 @@ const baseFacts = {
             propertyPolicy: propertyPolicySchema.nullable()
         })
     ),
-    environment: z.object({
-        node: z.object({ arch: z.string(), platform: z.string(), version: z.string() }),
-        projectRoot: z.string(),
-        runtimeStateDir: z.string()
-    }),
+    environment: recordedEnvironmentSchema,
     loader: loaderSchema,
     execution: z.union([
         z.object({ ...execution, processModel: z.enum([ 'in-process', 'supervised-process' ]) }),
