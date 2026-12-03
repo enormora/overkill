@@ -6,7 +6,7 @@ import {
     profileExtension,
     profileLocation,
     profileWorkKey
-} from '../bench/benchmark-profile-capture.ts';
+} from './benchmark-profile-evidence.ts';
 import type {
     BenchmarkProfileKind,
     BenchmarkProfileOutcome,
@@ -22,6 +22,37 @@ import {
     type ProfileRunStorage as ProfileRunStorageDefinition
 } from './runtime-attachment-boundary.ts';
 import type { ResolvedRun, RunSelection } from './run-types.ts';
+
+type ProfileStaging = {
+    readonly createDirectory: () => Promise<string>;
+    readonly readOutcome: (path: string) => Promise<string>;
+    readonly removeDirectory: (path: string) => Promise<void>;
+};
+const profileStaging: ProfileStaging = {
+    async createDirectory() {
+        return await mkdtemp(join(tmpdir(), 'overkill-benchmark-profile-'));
+    },
+    async readOutcome(path) {
+        return await readFile(path, 'utf8');
+    },
+    async removeDirectory(path) {
+        await rm(path, { recursive: true, force: true });
+    }
+};
+
+export type ProfilePublication = {
+    readonly staging: ProfileStaging;
+    readonly withAttachments: (resolved: ResolvedRun, collect: () => Promise<RunResult>) => Promise<RunResult>;
+};
+
+export function createProfilePublication(storage: ProfileRunStorage): ProfilePublication {
+    return {
+        staging: profileStaging,
+        async withAttachments(resolved, collect) {
+            return await executeWithProfileAttachments(resolved, storage.dependencies, collect, storage.record);
+        }
+    };
+}
 
 type MeasuredWork = RunResult['perTest'][number];
 type ProfileRow = BenchmarkProfileReport['profiles'][number];
@@ -50,9 +81,13 @@ async function retainProfile(measured: MeasuredWork, kind: BenchmarkProfileKind,
     return await coordinator.retainBenchmarkProfile({ work: measured.workId, attempt, kind, source });
 }
 
-async function readStagedOutcome(location: string, reason: string | null): Promise<BenchmarkProfileOutcome> {
+async function readStagedOutcome(
+    location: string,
+    reason: string | null,
+    staging: ProfileStaging
+): Promise<BenchmarkProfileOutcome> {
     try {
-        return parseBenchmarkProfileOutcome(JSON.parse(await readFile(`${location}.json`, 'utf8')));
+        return parseBenchmarkProfileOutcome(JSON.parse(await staging.readOutcome(`${location}.json`)));
     } catch {
         return { status: 'unavailable', reason: reason ?? 'The diagnostic workload did not return a profile.' };
     }
@@ -80,10 +115,11 @@ async function publishProfile(
 async function readProfile(
     pass: BenchmarkProfilePass,
     measured: MeasuredWork,
-    reason: string | null
+    reason: string | null,
+    staging: ProfileStaging
 ): Promise<BenchmarkProfileOutcome> {
     const location = profileLocation(pass, measured.workId);
-    const outcome = await readStagedOutcome(location, reason);
+    const outcome = await readStagedOutcome(location, reason, staging);
     if (outcome.status === 'unavailable') {
         return outcome;
     }
@@ -130,13 +166,14 @@ function diagnosticFailure(diagnostic: DiagnosticResult, key: string): string | 
 async function captureProfileKind(
     pass: BenchmarkProfilePass,
     measured: readonly MeasuredWork[],
-    execute: DiagnosticExecution
+    execute: DiagnosticExecution,
+    staging: ProfileStaging
 ): Promise<ReadonlyMap<string, BenchmarkProfileOutcome>> {
     const diagnostic = await executeDiagnostic(pass, selectCompletedWork(measured), execute);
     const outcomes = new Map<string, BenchmarkProfileOutcome>();
     for (const test of measured) {
         const key = profileWorkKey(test.workId);
-        outcomes.set(key, await readProfile(pass, test, diagnosticFailure(diagnostic, key)));
+        outcomes.set(key, await readProfile(pass, test, diagnosticFailure(diagnostic, key), staging));
     }
     return outcomes;
 }
@@ -144,16 +181,17 @@ async function captureProfileKind(
 async function collectProfileKind(
     kind: BenchmarkProfileKind,
     measured: readonly MeasuredWork[],
-    execute: DiagnosticExecution
+    execute: DiagnosticExecution,
+    staging: ProfileStaging
 ): Promise<ReadonlyMap<string, BenchmarkProfileOutcome>> {
     if (measured.length === 0) {
         return new Map();
     }
-    const directory = await mkdtemp(join(tmpdir(), 'overkill-benchmark-profile-'));
+    const directory = await staging.createDirectory();
     try {
-        return await captureProfileKind({ directory, kind }, measured, execute);
+        return await captureProfileKind({ directory, kind }, measured, execute, staging);
     } finally {
-        await rm(directory, { recursive: true, force: true });
+        await staging.removeDirectory(directory);
     }
 }
 
@@ -192,7 +230,10 @@ async function collectProfileRows(
     resolved: ResolvedRun,
     result: RunResult,
     kinds: readonly BenchmarkProfileKind[],
-    execute: DiagnosticExecution
+    capture: (
+        kind: BenchmarkProfileKind,
+        completed: readonly MeasuredWork[]
+    ) => Promise<ReadonlyMap<string, BenchmarkProfileOutcome>>
 ): Promise<RunResult> {
     const completed = result.perTest.filter(function finishedSampling(test) {
         return test.benchmark?.status === 'complete';
@@ -202,7 +243,7 @@ async function collectProfileRows(
     }));
     const profiles: ProfileRow[] = [];
     for (const kind of kinds) {
-        const captured = await collectProfileKind(kind, completed, execute);
+        const captured = await capture(kind, completed);
         for (const { workId: work } of resolved.facts.cases) {
             const key = profileWorkKey(work);
             profiles.push({
@@ -220,20 +261,20 @@ async function collectProfileRows(
 
 async function collectWithStorage(
     resolved: ResolvedRun,
-    storage: ProfileRunStorage,
+    publication: ProfilePublication,
     collect: () => Promise<RunResult>
 ): Promise<RunResult> {
     if (currentAttachmentCoordinator() !== null || resolved.facts.cases.length === 0) {
         return await collect();
     }
-    return await executeWithProfileAttachments(resolved, storage.dependencies, collect, storage.record);
+    return await publication.withAttachments(resolved, collect);
 }
 
 export async function collectBenchmarkProfiles(
     resolved: ResolvedRun,
     result: RunResult,
     execute: DiagnosticExecution,
-    storage: ProfileRunStorage
+    publication: ProfilePublication
 ): Promise<RunResult> {
     const request = benchmarkProfilingRequest.getStore();
     if (request === undefined || benchmarkProfilePass.getStore() !== undefined) {
@@ -243,8 +284,10 @@ export async function collectBenchmarkProfiles(
         return request.kinds.includes(kind);
     });
     try {
-        return await collectWithStorage(resolved, storage, async function collectProfiles() {
-            return await collectProfileRows(resolved, result, kinds, execute);
+        return await collectWithStorage(resolved, publication, async function collectProfiles() {
+            return await collectProfileRows(resolved, result, kinds, async function capture(kind, completed) {
+                return await collectProfileKind(kind, completed, execute, publication.staging);
+            });
         });
     } catch (error: unknown) {
         const reason = describeProfileFailure(error);

@@ -1,9 +1,12 @@
 import { readFile } from 'node:fs/promises';
-import { benchmarkProfileOutcomeSchema } from '../engine/benchmark-profile-schema.ts';
+import {
+    benchmarkProfileOutcomeSchema,
+    describeProfileFailure,
+    profileLocation
+} from '../run/benchmark-profile-evidence.ts';
 import type { BenchmarkProfilePass, BenchmarkProfileOutcome } from '../engine/benchmark-profiling.ts';
 import { childProfileContext } from './process-protocol.ts';
 import { createProcessSamplingSession } from './process-sampling.ts';
-import { describeProfileFailure, profileLocation } from './benchmark-profile-capture.ts';
 import { createProfileInvocations } from './benchmark-profile-invocation.ts';
 import type { SamplingSessionInput } from './benchmark-sampling-types.ts';
 

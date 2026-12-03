@@ -1,9 +1,10 @@
 import { writeFile } from 'node:fs/promises';
 import type { AssertionResult } from '../assertion-protocol/assertion-node.ts';
 import type { BenchmarkProfilePass, BenchmarkProfileOutcome } from '../engine/benchmark-profiling.ts';
+import { describeProfileFailure, profileLocation } from '../run/benchmark-profile-evidence.ts';
 import { profileChildWorkload } from './benchmark-child-profiling.ts';
 import { createProfileInvocations } from './benchmark-profile-invocation.ts';
-import { describeProfileFailure, maximumProfileInvocations, profileLocation } from './benchmark-profile-capture.ts';
+import { maximumProfileInvocations } from './benchmark-profile-capture.ts';
 import { captureExecutionProfile } from './execution-profile-capture.ts';
 import { readMeasurementTarget } from './measurement-target.ts';
 import type { SamplingSessionInput } from './benchmark-sampling-types.ts';

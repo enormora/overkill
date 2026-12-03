@@ -42,6 +42,6 @@ export async function collectBenchmarkProfilesForRun(
     if (benchmarkProfilingRequest.getStore() === undefined) {
         return result;
     }
-    const { collectBenchmarkProfiles } = await import('./benchmark-profile-pass.ts');
-    return await collectBenchmarkProfiles(resolved, result, execute, storage);
+    const { collectBenchmarkProfiles, createProfilePublication } = await import('./benchmark-profile-pass.ts');
+    return await collectBenchmarkProfiles(resolved, result, execute, createProfilePublication(storage));
 }

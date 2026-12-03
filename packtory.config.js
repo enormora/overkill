@@ -221,6 +221,7 @@ export const configuration = {
                 benchmarkGarbageCollection: { javaScript: 'run/benchmark-garbage-collection.js' },
                 benchmarkExecutionEnvironment: { javaScript: 'run/benchmark-execution-environment.js' },
                 benchmarkPlacement: { javaScript: 'run/benchmark-placement.js' },
+                benchmarkProfileEvidence: moduleRoot('run/benchmark-profile-evidence'),
                 benchmarkProfilePass: { javaScript: 'run/benchmark-profile-pass.js' },
                 benchmarkProfileReport: { javaScript: 'run/benchmark-profile-report.js' },
                 hostCalibration: moduleRoot('packages/run/benchmark-calibration.entry-point'),
@@ -254,6 +255,7 @@ export const configuration = {
                 modules: packageModules({
                     '.': 'main',
                     './benchmark-calibration': 'hostCalibration',
+                    './benchmark-profile-evidence': 'benchmarkProfileEvidence',
                     './command-line': 'commandLine',
                     './config': 'config',
                     './filters': 'filters',

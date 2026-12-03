@@ -44,8 +44,8 @@ function childRuntimeProbe(port: number, token: string, reportPath: string, stop
 }
 
 async function startChildProfiling(kind: 'cpu' | 'heap', location: string): Promise<() => void> {
-    const { startRequestedChildProfile } = await import('../../bench/child-profile-capture.ts');
-    return startRequestedChildProfile({ kind, location }, retainChildEvidence);
+    const { startNodeChildProfile } = await import('../../bench/child-profile-capture.ts');
+    return startNodeChildProfile({ kind, location }, retainChildEvidence);
 }
 
 const endpoint = process.env.OVERKILL_BENCH_PROBE_PORT;

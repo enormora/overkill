@@ -4,7 +4,7 @@ import { workIdSchema } from '../engine/identity-schema.ts';
 import type { BenchmarkProfileOutcome, BenchmarkProfileReport } from '../engine/benchmark-profiling.ts';
 import type { RunResult } from '../engine/run-result.ts';
 
-import { benchmarkProfileOutcomeSchema } from '../engine/benchmark-profile-schema.ts';
+import { benchmarkProfileOutcomeSchema } from './benchmark-profile-evidence.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
 
 export const benchmarkProfilingAdapter = 'overkill:benchmark-profiling';

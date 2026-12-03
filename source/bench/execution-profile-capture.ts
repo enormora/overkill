@@ -1,11 +1,11 @@
 import { writeFile } from 'node:fs/promises';
 import { isMainThread, threadId } from 'node:worker_threads';
+import { describeProfileFailure, profileExtension } from '../run/benchmark-profile-evidence.ts';
 import type { BenchmarkProfilePass, BenchmarkProfileOutcome } from '../engine/benchmark-profiling.ts';
 import {
     describeCapture,
-    describeProfileFailure,
     openProfileSession,
-    profileExtension
+    scheduleProfileStop
 } from './benchmark-profile-capture.ts';
 
 async function runProfileInvocations(
@@ -31,7 +31,7 @@ export async function captureExecutionProfile(
         pid: process.pid,
         threadId
     };
-    const session = openProfileSession(pass.kind);
+    const session = openProfileSession(pass.kind, scheduleProfileStop);
     const failure = await runProfileInvocations(run, session.isOpen);
     const path = `${location}.${profileExtension(pass.kind)}`;
     const { outcome, profile } = describeCapture(session.stop(), target, path, failure);
