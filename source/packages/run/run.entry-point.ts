@@ -4,6 +4,7 @@ import { createRunIfMain } from '../../run/run-if-main.ts';
 import { createDirectProfileResolver } from '../../run/run-if-main-profile.ts';
 import { runDirectEntrypoint } from '../../run/run-orchestrator.entry-point.ts';
 import type { CaseHistoryInspection, InspectCaseHistoryRequest } from '../../run/case-history-inspection-types.ts';
+import type { CompareRunsRequest, RunComparison } from '../../run/run-comparison-types.ts';
 import type { InspectRunRequest, RunInspection } from '../../run/run-inspection-types.ts';
 import { loadConfig } from './config.entry-point.ts';
 
@@ -301,6 +302,21 @@ export type {
     CaseHistoryObservation,
     InspectCaseHistoryRequest
 } from '../../run/case-history-inspection-types.ts';
+
+export async function compareRuns(request: CompareRunsRequest): Promise<RunComparison> {
+    const comparison = await import('../../run/run-comparison.ts');
+    return await comparison.compareRuns(request);
+}
+
+export type {
+    CompareRunsRequest,
+    OneSidedRunObservation,
+    RunComparison,
+    RunVerdictTransition,
+    UnavailableRunComparisonSide,
+    UnfinishedRunWork
+} from '../../run/run-comparison-types.ts';
+export type { RunConditionDifference } from '../../run/run-comparison-conditions.ts';
 
 export { createHistory } from '../../run/history.ts';
 export type {

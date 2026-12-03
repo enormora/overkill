@@ -2,18 +2,16 @@ import path from 'node:path';
 import { realpath } from 'node:fs/promises';
 import type { ConfigLoader, ConfigLoadRequest } from '../config/config-loader.ts';
 import {
-    commandLineExitCodes,
     createCommandLineErrorResultFromUnknown,
     type HistoryCommands,
     type HistoryCommandRequest,
-    type HistoryShowRequest,
     type CommandLineRunnerResult
 } from './command-line-command.ts';
 import { createHistory } from './history.ts';
 import type { History } from './history-types.ts';
 import { confirmHistoryClear } from './history-confirmation.ts';
 
-type MaintenanceVerb = Exclude<keyof HistoryCommands, 'case' | 'show'>;
+type MaintenanceVerb = Exclude<keyof HistoryCommands, 'case' | 'compare' | 'show'>;
 
 type HistoryOutput = Pick<CommandLineRunnerResult, 'fallbackDiagnostics' | 'stdoutLines'>;
 type HistoryOperation = (
@@ -103,34 +101,6 @@ async function resolveHistoryDirectory(
     return path.resolve(projectRoot, config.runtimeStateDir);
 }
 
-async function showHistoryRun(
-    loadConfig: ConfigLoader,
-    request: HistoryShowRequest,
-    runtime: HistoryCommandRuntime
-): Promise<CommandLineRunnerResult> {
-    const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
-    const { inspectRun } = await import('./run-inspection.ts');
-    const inspection = await inspectRun({
-        runtimeStateDir: directory,
-        runId: request.runId
-    });
-    if (inspection.kind === 'unavailable') {
-        return {
-            exitCode: commandLineExitCodes.runnerError,
-            fallbackDiagnostics: [ `Run ${request.runId} is unavailable.` ],
-            stdoutLines: [],
-            runResult: null
-        };
-    }
-    const { renderRunInspection } = await import('./run-inspection-rendering.ts');
-    return {
-        exitCode: commandLineExitCodes.pass,
-        fallbackDiagnostics: [],
-        stdoutLines: renderRunInspection(inspection),
-        runResult: null
-    };
-}
-
 export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: HistoryCommandRuntime): HistoryCommands {
     function command(verb: MaintenanceVerb): HistoryCommands['list'] {
         return async function runHistoryCommand(request) {
@@ -155,9 +125,20 @@ export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: Histo
                 return createCommandLineErrorResultFromUnknown(error);
             }
         },
+        async compare(request) {
+            try {
+                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { compareHistoryRuns } = await import('./history-compare-command.ts');
+                return await compareHistoryRuns(directory, request);
+            } catch (error: unknown) {
+                return createCommandLineErrorResultFromUnknown(error);
+            }
+        },
         async show(request) {
             try {
-                return await showHistoryRun(loadConfig, request, runtime);
+                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { showHistoryRun } = await import('./history-run-commands.ts');
+                return await showHistoryRun(directory, request);
             } catch (error: unknown) {
                 return createCommandLineErrorResultFromUnknown(error);
             }

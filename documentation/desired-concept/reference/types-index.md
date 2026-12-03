@@ -1838,6 +1838,12 @@ type CaseHistoryObservation = import('@overkill-dev/run').CaseHistoryObservation
 
 declare function inspectCaseHistory(request: InspectCaseHistoryRequest): Promise<CaseHistoryInspection>;
 
+type CompareRunsRequest = import('@overkill-dev/run').CompareRunsRequest;
+type RunComparison = import('@overkill-dev/run').RunComparison;
+type RunConditionDifference = import('@overkill-dev/run').RunConditionDifference;
+
+declare function compareRuns(request: CompareRunsRequest): Promise<RunComparison>;
+
 type RunRecordResult = import('@overkill-dev/run').RunRecordResult;
 type SerializedRunDiagnostics = import('@overkill-dev/run').SerializedRunDiagnostics;
 

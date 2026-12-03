@@ -20,10 +20,11 @@ const hooks = registerHooks({ load(url, context, nextLoad) {
     return nextLoad(url, context);
 } });
 const {
-    orchestrator, normalizeConfig, RunCollectionError, inspectRun, inspectCaseHistory
+    orchestrator, normalizeConfig, RunCollectionError, inspectRun, inspectCaseHistory, compareRuns
 } = await import('@overkill-dev/run');
 assert.equal(loaded.some(url => url.endsWith('/run-inspection.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/case-history-inspection.js')), false);
+assert.equal(loaded.some(url => url.endsWith('/run-comparison.js')), false);
 hooks.deregister();
 const cwd = await realpath(await mkdtemp(join(process.cwd(), 'collected-smoke-')));
 try {
@@ -86,6 +87,13 @@ try {
     const shown = await commandLineRunner.history.case({cwd, configPath: null, file: 'test.mjs', title: 'passes'});
     assert.equal(shown.exitCode, 0, shown.fallbackDiagnostics.join(', '));
     assert.ok(shown.stdoutLines.includes('Passed 2, failed 0, skipped 0, inconclusive 0'));
+    const [beforeId, afterId] = recordFiles.map(file => file.slice(0, -5));
+    const compared = await compareRuns({runtimeStateDir: join(cwd, '.overkill'), beforeId, afterId});
+    assert.equal(compared.kind, 'compared');
+    assert.deepEqual(compared.newlyFailing, []);
+    const comparison = await commandLineRunner.history.compare({cwd, configPath: null, beforeId, afterId});
+    assert.equal(comparison.exitCode, 0, comparison.fallbackDiagnostics.join(', '));
+    assert.ok(comparison.stdoutLines.some(line => line.includes('Newly failing 0, recovered 0')));
     for (const file of recordFiles) {
         const record = JSON.parse(await readFile(join(recordsPath, file), 'utf8'));
         assert.equal(record.status, 'completed');

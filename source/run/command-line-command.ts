@@ -282,12 +282,14 @@ export function createCommandLineErrorResultFromUnknown(error: unknown): Command
 }
 
 export type HistoryCommandRequest = ConfigLoadRequest & { readonly dryRun: boolean; readonly yes: boolean; };
+export type HistoryCompareRequest = ConfigLoadRequest & { readonly beforeId: string; readonly afterId: string; };
 export type HistoryShowRequest = ConfigLoadRequest & { readonly runId: string; };
 export type HistoryCaseRequest = ConfigLoadRequest & { readonly file: string; readonly title: string; };
 type HistoryManagementCommand = (request: HistoryCommandRequest) => Promise<CommandLineRunnerResult>;
 
 export type HistoryCommands = {
     readonly case: (request: HistoryCaseRequest) => Promise<CommandLineRunnerResult>;
+    readonly compare: (request: HistoryCompareRequest) => Promise<CommandLineRunnerResult>;
     readonly show: (request: HistoryShowRequest) => Promise<CommandLineRunnerResult>;
     readonly list: HistoryManagementCommand;
     readonly prune: HistoryManagementCommand;

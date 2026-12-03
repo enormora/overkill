@@ -71,6 +71,10 @@ function createHistoryRoutes(loadConfig: ConfigLoader, runtime: CommandLineNames
             const commands = await runtime.history(loadConfig);
             return await commands.case(request);
         },
+        async compare(request) {
+            const commands = await runtime.history(loadConfig);
+            return await commands.compare(request);
+        },
         async show(request) {
             const commands = await runtime.history(loadConfig);
             return await commands.show(request);

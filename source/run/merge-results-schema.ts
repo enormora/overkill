@@ -1,14 +1,17 @@
 import { z } from 'zod/v4';
 import { workIdSchema, runtimeIdSchema } from '../engine/identity-schema.ts';
+import { loaderSchema } from '../config/schema.ts';
 import {
     currentRunRecordVersion,
     validateImplementationRecord
 } from './run-record-format.ts';
-import { mergeFactsSchema } from './merge-facts-schema.ts';
+import { runSelectionSchema } from './run-selection-schema.ts';
+import { mergeFactsSchema, recordedEnvironmentSchema } from './merge-facts-schema.ts';
 import { runResultSchema } from './run-result-schema.ts';
 import { parseSerializedRunDiagnostics } from './run-record-result.ts';
+import type { RunRecordResult } from './run-record-types.ts';
 
-const recordedRunResultSchema = runResultSchema.transform(function recorded(result) {
+const recordedRunResultSchema = runResultSchema.transform(function recorded(result): RunRecordResult {
     return {
         ...result,
         ...parseSerializedRunDiagnostics({
@@ -64,8 +67,20 @@ const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, ver
 export const mergedRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(mergedRecordData);
 
 const inspectedSingleRecord = mergeRecordData
-    .omit({ runtime: true, versions: true })
     .extend({
+        runtime: mergeRecordData.shape.runtime.default(null),
+        versions: mergeRecordData.shape.versions.nullable().default(null),
+        loader: loaderSchema.nullable().default(null),
+        environment: recordedEnvironmentSchema.nullable().default(null),
+        seed: z.string().regex(/^\d+$/u).nullable().default(null),
+        request: z
+            .object({
+                profile: z.string(),
+                selection: runSelectionSchema.nullable().default(null),
+                shard: z.object({ index: z.number(), total: z.number() }).nullable().default(null)
+            })
+            .nullable()
+            .default(null),
         startedAt: z.iso.datetime({ offset: true }),
         status: z.enum([ 'started', 'completed', 'interrupted' ]),
         facts: mergeFactsSchema.nullable(),

@@ -826,6 +826,13 @@ returns `kind: 'unavailable'`. The CLI exits with status 2 for no matches, a
 missing index, or unreadable retained data. Missing detailed records still allow
 inspection of the compact observations.
 
+Compare two detailed records with `overkill history compare <before-id> <after-id>`
+or `await compareRuns({ runtimeStateDir, beforeId, afterId })`. Use `overkill run --record`
+to retain detailed evidence. The comparison uses the final verdict for each full
+`WorkId` and reports recorded condition differences and unknowns. Work planned but
+unfinished in either run has its own category. A readable comparison exits zero
+even when it contains newly failing work.
+
 Use `overkill history prune --dry-run` to preview retention, then
 `overkill history prune` to apply it. Global `history.detailedRunLimit`,
 `successfulArtifactRunLimit`, and `failingArtifactRetentionDays` default to

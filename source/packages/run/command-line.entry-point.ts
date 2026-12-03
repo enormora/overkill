@@ -168,6 +168,7 @@ export type {
     HistoryCommands,
     HistoryCommandRequest,
     HistoryCaseRequest,
+    HistoryCompareRequest,
     HistoryShowRequest,
     CommandLineBaselineCommands,
     CommandLineBenchmarkCommands,
