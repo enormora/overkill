@@ -12,9 +12,9 @@ import type {
 } from '../engine/benchmark-profiling.ts';
 import { createStoredValue } from '../stored-value.ts';
 
-export const maximumProfileMilliseconds = 1000;
+const maximumProfileMilliseconds = 1000;
 export const maximumProfileInvocations = 32;
-export const maximumProfileBytes = 10_485_760;
+const maximumProfileBytes = 10_485_760;
 const maximumReasonLength = 512;
 const cpuSamplingIntervalMilliseconds = 1;
 const maximumCpuSamples = 2048;
