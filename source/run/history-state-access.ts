@@ -1,9 +1,8 @@
-import { readFile, readdir, lstat, realpath, rm } from 'node:fs/promises';
+import { readdir, lstat, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { hostname } from 'node:os';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod';
-import { historyRecordSchema } from './history-record.ts';
 import {
     checkHistoryMaintenanceBudget,
     historyMaintenanceDiagnostics,
@@ -42,10 +41,8 @@ async function assertOwnerInactive(
         rejectActiveOwner('Persisted runs are active. Finish them before history maintenance.');
     }
 }
-export type DetailedRecordState = 'available' | 'pruned' | 'unavailable';
 export type HistoryAccessRuntime = {
     readonly metadata: (target: string) => Promise<'file' | 'other' | 'symbolic-link' | null>;
-    readonly readText: (target: string) => Promise<string>;
     readonly names: (directory: string) => Promise<readonly string[]>;
     readonly canonical: (target: string) => Promise<string>;
     readonly remove: (target: string, recursive: boolean) => Promise<void>;
@@ -53,35 +50,6 @@ export type HistoryAccessRuntime = {
     readonly alive: (pid: number) => boolean;
     readonly lease: (target: string, staleMilliseconds: number) => Promise<boolean>;
 };
-function recordCompatibility(content: string): DetailedRecordState {
-    const decoded = historyRecordSchema.safeParse(JSON.parse(content));
-    if (!decoded.success) {
-        return 'unavailable';
-    }
-    const record = decoded.data;
-    return record.replayPlan !== null && record.replayProfile !== null && record.facts !== null
-        ? 'available'
-        : 'unavailable';
-}
-
-async function compatibleRecordState(filePath: string, runtime: HistoryAccessRuntime): Promise<DetailedRecordState> {
-    try {
-        return recordCompatibility(await runtime.readText(filePath));
-    } catch {
-        return 'unavailable';
-    }
-}
-
-export async function inspectDetailedRecordState(
-    filePath: string,
-    runtime: HistoryAccessRuntime
-): Promise<DetailedRecordState> {
-    const status = await runtime.metadata(filePath);
-    if (status === null) {
-        return 'pruned';
-    }
-    return status === 'file' ? await compatibleRecordState(filePath, runtime) : 'unavailable';
-}
 async function assertNotLinked(target: string, runtime: HistoryAccessRuntime): Promise<void> {
     const status = await runtime.metadata(target);
     if (status === 'symbolic-link') {
@@ -94,7 +62,6 @@ export type HistoryAccess = {
     readonly directory: string;
     readonly policy: HistoryOptions['config']['history'];
     readonly store: HistoryStorage;
-    readonly runs: string;
     readonly guarded: <T>(operation: () => Promise<T>) => Promise<T>;
     readonly removeAbandonedOwners: () => Promise<void>;
     readonly assertIdle: () => Promise<void>;
@@ -113,7 +80,6 @@ export function openHistoryAccess(
     const directory = path.resolve(options.projectRoot, options.config.runtimeStateDir);
     const policy = options.config.history;
     const store = createStorage(directory, policy);
-    const runs = path.join(directory, 'runs');
     const abandonedOwners = new Set<string>();
     async function guarded<T>(operation: () => Promise<T>): Promise<T> {
         try {
@@ -158,7 +124,6 @@ export function openHistoryAccess(
         directory,
         policy,
         store,
-        runs,
         guarded,
         assertIdle,
         async removeAbandonedOwners() {
@@ -197,7 +162,6 @@ type HistoryRemovalOptions = { readonly recursive: boolean; readonly force: true
 type HistoryLeaseOptions = { readonly lockfilePath: string; readonly stale: number; };
 export type HistoryAccessSystem = {
     readonly status: (target: string) => Promise<HistoryFileStatus>;
-    readonly read: (target: string, encoding: 'utf8') => Promise<string>;
     readonly names: (directory: string) => Promise<readonly string[]>;
     readonly canonical: HistoryAccessRuntime['canonical'];
     readonly remove: (target: string, options: HistoryRemovalOptions) => Promise<void>;
@@ -251,9 +215,6 @@ export function createHistoryAccessRuntime(system: HistoryAccessSystem): History
             }
             return status.isFile() ? 'file' : 'other';
         },
-        async readText(target) {
-            return await system.read(target, 'utf8');
-        },
         names: historyDirectoryNames,
         canonical: system.canonical,
         async remove(target, recursive) {
@@ -268,7 +229,6 @@ export function createHistoryAccessRuntime(system: HistoryAccessSystem): History
 }
 const nativeHistoryAccess = createHistoryAccessRuntime({
     status: lstat,
-    read: readFile,
     names: readdir,
     canonical: realpath,
     remove: rm,
@@ -279,7 +239,4 @@ const nativeHistoryAccess = createHistoryAccessRuntime({
 export const historyDirectoryNames = nativeHistoryAccess.names;
 export function createHistoryAccess(options: HistoryOptions, createStorage: HistoryStorageFactory): HistoryAccess {
     return openHistoryAccess(options, createStorage, nativeHistoryAccess);
-}
-export async function detailedRecordState(filePath: string): Promise<DetailedRecordState> {
-    return await inspectDetailedRecordState(filePath, nativeHistoryAccess);
 }

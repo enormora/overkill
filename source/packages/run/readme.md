@@ -833,6 +833,18 @@ to retain detailed evidence. The comparison uses the final verdict for each full
 unfinished in either run has its own category. A readable comparison exits zero
 even when it contains newly failing work.
 
+History reads never take the maintenance lock or change runtime state. Readable
+evidence exits with status 0, including failed runs and regressions. Missing
+requested evidence, unavailable comparisons, and read errors exit with status
+2. Invalid requests exit with status 3. If a record referenced by `history list`
+is corrupt or unsupported, the command prints a diagnostic to stderr and exits
+with status 2.
+
+Typed readers throw `HistoryReadError` for unreadable evidence. Its `reason()`
+identifies a missing required index, corrupt data, an unsupported schema version,
+or an unreadable file. Unknown run IDs and unavailable details remain part of the
+structured inspection or comparison result.
+
 Use `overkill history prune --dry-run` to preview retention, then
 `overkill history prune` to apply it. Global `history.detailedRunLimit`,
 `successfulArtifactRunLimit`, and `failingArtifactRetentionDays` default to

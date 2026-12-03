@@ -2,7 +2,7 @@ import { workIdentityKey, type WorkId } from '../engine/identity.ts';
 import type { TestVerdict } from '../engine/test-result.ts';
 import type { RunComparisonWork, RunVerdictTransition, UnfinishedRunWork } from './run-comparison-types.ts';
 import type { RunRecordResult } from './run-record-types.ts';
-import { RunCollectionError } from './run-errors.ts';
+import { HistoryReadError } from './history-state-error.ts';
 
 type RecordedTest = RunRecordResult['perTest'][number];
 type WorkState = UnfinishedRunWork['after'];
@@ -25,10 +25,10 @@ export function indexComparableWork(
     for (const test of result.perTest) {
         const key = workIdentityKey(test.workId);
         if (final.has(key)) {
-            throw new RunCollectionError(
+            throw new HistoryReadError(
                 `Cannot compare run ${runId}: duplicate final outcomes for ${key}.`,
                 {},
-                'runtime-state'
+                'corrupt'
             );
         }
         final.set(key, test);

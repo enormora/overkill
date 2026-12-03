@@ -4,7 +4,7 @@ import { memoryHistoryAccess, idleHistoryScenario } from '../test-support/histor
 
 import { RunCollectionError } from './run-errors.ts';
 import { HistoryMaintenanceDeferredError, withinHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
-import { inspectDetailedRecordState, assertHistoryRunId, compareHistoryRuns } from './history-state-access.ts';
+import { assertHistoryRunId, compareHistoryRuns } from './history-state-access.ts';
 
 export const testNode = suite('history access ownership policy', [
     test(
@@ -136,41 +136,6 @@ export const testNode = suite('history access ownership policy', [
                     throw classified;
                 });
             }, { exact: classified });
-            return scope.assert.collect();
-        }
-    ),
-    test(
-        'distinguishes pruned records from directories and incompatible content',
-        async function (scope) {
-            const fixture = await memoryHistoryAccess(idleHistoryScenario);
-            scope.assert.equal(
-                await inspectDetailedRecordState('/record.json', {
-                    ...fixture.runtime,
-                    async metadata() {
-                        return null;
-                    }
-                }),
-                'pruned'
-            );
-            scope.assert.equal(
-                await inspectDetailedRecordState('/record.json', {
-                    ...fixture.runtime,
-                    async metadata() {
-                        return 'other';
-                    }
-                }),
-                'unavailable'
-            );
-            scope.assert.equal(
-                await inspectDetailedRecordState('/record.json', {
-                    ...fixture.runtime,
-                    async readText() {
-                        return 'invalid JSON';
-                    }
-                }),
-                'unavailable'
-            );
-            scope.assert.equal(await inspectDetailedRecordState('/record.json', fixture.runtime), 'unavailable');
             return scope.assert.collect();
         }
     ),

@@ -1,8 +1,7 @@
 import { suite, test, testDouble } from '@overkill-dev/test';
 
 import { memoryHistoryAccess, idleHistoryScenario } from '../test-support/history-access.ts';
-import { completedHistoryRecord } from '../test-support/history-record-fixture.ts';
-import { openHistoryAccess, inspectDetailedRecordState } from './history-state-access.ts';
+import { openHistoryAccess } from './history-state-access.ts';
 
 export const testNode = suite('history ownership metadata boundaries', [
     test('rejects missing metadata for a listed run owner', async function (scope) {
@@ -29,20 +28,6 @@ export const testNode = suite('history ownership metadata boundaries', [
                 return testDouble.throws(42)();
             });
         }, { name: 'RunCollectionError', message: 'History operation failed: 42', cause: { exact: 42 } });
-        return scope.assert.collect();
-    }),
-    test('marks valid records without replay plans as unavailable', async function (scope) {
-        const fixture = await memoryHistoryAccess(idleHistoryScenario);
-        const record = { ...completedHistoryRecord('record'), replayPlan: null };
-        scope.assert.equal(
-            await inspectDetailedRecordState('/record.json', {
-                ...fixture.runtime,
-                async readText() {
-                    return JSON.stringify(record);
-                }
-            }),
-            'unavailable'
-        );
         return scope.assert.collect();
     }),
     test(

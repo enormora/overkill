@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { rm, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { suite, test } from '@overkill-dev/test';
+import { suite, table, test } from '@overkill-dev/test';
 
 import type { RunRecordArtifact } from '../../../run/run-record-outcomes.ts';
 import { inspectCaseHistory, inspectRun } from '../../../packages/run/run.entry-point.ts';
@@ -274,8 +274,8 @@ export const testNode = suite('history CLI', [
         await inHistoryProject(async function unreadableRecords(cwd) {
             const { indexPath, mergedPath } = await prepareCaseHistory(cwd);
             const unreadableState = [
-                [ mergedPath, '{"version":99}', 'Cannot inspect run merged: Unsupported run record schema version 99' ],
-                [ mergedPath, 'invalid', 'Cannot inspect run merged' ],
+                [ mergedPath, '{"version":99}', 'Cannot read run merged: Unsupported run record schema version 99' ],
+                [ mergedPath, 'invalid', 'Cannot read run merged' ],
                 [ indexPath, '{"version":99}', 'Unsupported history schema version 99' ],
                 [ indexPath, 'corrupt index', 'overkill history compact' ]
             ] as const;
@@ -343,6 +343,80 @@ export const testNode = suite('history CLI', [
             scope.assert.equal(extra.code, 3);
             const invalid = await execute(process.execPath, [ binary, 'replay', '--yes' ], { cwd });
             scope.assert.notEqual(invalid.code, 0);
+        });
+        return scope.assert.collect();
+    }),
+    test('lists without taking the history lock', async function (scope) {
+        await inHistoryProject(async function listRetainedRuns(cwd) {
+            await prepareRuns(cwd);
+            await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
+            const lock = path.join(cwd, '.overkill', 'history.lock');
+            await mkdir(lock);
+            const listed = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
+            scope.assert.equal(listed.code, 0);
+            scope.assert.includes(listed.stdout, 'completed');
+            scope.assert.deepEqual(await readdir(lock), []);
+        });
+        return scope.assert.collect();
+    }),
+    table({
+        title: 'list reports unreadable referenced records',
+        cases: [
+            { source: '{', message: 'Corrupt run record' },
+            { source: '{"version":99}', message: 'Unsupported run record schema version 99' }
+        ],
+        caseTitle(example) {
+            return example.message;
+        },
+        async test(scope) {
+            const { source, message } = scope.parameters;
+            await inHistoryProject(async function listUnreadableRecord(cwd) {
+                await prepareRuns(cwd);
+                await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
+                const record = path.join(cwd, '.overkill', 'runs', 'completed.json');
+                const index = path.join(cwd, '.overkill', 'history', 'index.json');
+                const before = await readFile(index, 'utf8');
+                await writeFile(record, source);
+                const failed = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
+                scope.assert.deepEqual([ failed.code, failed.stdout, failed.stderr.includes(message) ], [
+                    2,
+                    '',
+                    true
+                ]);
+                scope.assert.deepEqual([ await readFile(record, 'utf8'), await readFile(index, 'utf8') ], [
+                    source,
+                    before
+                ]);
+            });
+            return scope.assert.collect();
+        }
+    }),
+    test('list preserves a readable summary when its record is missing', async function (scope) {
+        await inHistoryProject(async function listSummary(cwd) {
+            await prepareRuns(cwd);
+            await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
+            await rm(path.join(cwd, '.overkill', 'runs', 'completed.json'));
+            const list = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
+            scope.assert.equal(list.code, 0);
+            scope.assert.includes(list.stdout, '\tpassed\t100\tunavailable');
+        });
+        return scope.assert.collect();
+    }),
+    test('history reads leave an absent state directory absent', async function (scope) {
+        await inHistoryProject(async function readAbsentHistory(cwd) {
+            for (
+                const args of [
+                    [ 'list' ],
+                    [ 'show', 'absent' ],
+                    [ 'compare', 'before', 'after' ],
+                    caseHistoryArgs.slice(2)
+                ]
+            ) {
+                const result = await execute(process.execPath, [ binary, 'history', ...args ], { cwd });
+                scope.assert.equal(result.code, 2);
+            }
+            const entries = await readdir(cwd);
+            scope.assert.false(entries.includes('.overkill'));
         });
         return scope.assert.collect();
     }),

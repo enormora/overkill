@@ -4,18 +4,63 @@ import type { HistoryStorage } from './history-storage-types.ts';
 import { emptyCompactHistory, ingestCompactRecord } from './compact-history.ts';
 import { compactHistorySchema, type CompactHistory } from './compact-history-schema.ts';
 import { historyRecordSchema } from './history-record.ts';
-import { historyStateError, assertSupportedHistoryVersion } from './history-state-error.ts';
+import { historyStateError, HistoryReadError, parseHistoryJson, parsedSchemaVersion } from './history-state-error.ts';
 
-async function parsedCompactHistory(
+const corruptIndex = 'Compact history index is corrupt. Run overkill history compact to repair it.';
+
+function assertReadableIndexVersion(value: unknown): void {
+    const version = parsedSchemaVersion(value);
+    const supported = compactHistorySchema.shape.version.value;
+    if (version !== null && version !== supported) {
+        const action = version < supported
+            ? 'Run overkill history compact to rebuild it.'
+            : 'Use a compatible Overkill version.';
+        throw new HistoryReadError(`Unsupported history schema version ${version}. ${action}`, {}, 'unsupported');
+    }
+}
+
+function decodeHistoryIndex(content: string): CompactHistory {
+    const value = parseHistoryJson(content, corruptIndex);
+    assertReadableIndexVersion(value);
+    const decoded = compactHistorySchema.safeParse(value);
+    if (!decoded.success) {
+        throw new HistoryReadError(corruptIndex, { cause: decoded.error }, 'corrupt');
+    }
+    return decoded.data;
+}
+
+async function readHistoryIndexFile(
+    store: Pick<HistoryStorage, 'read'>,
+    directory: string
+): Promise<string | null> {
+    try {
+        return await store.read(path.join(directory, 'history', 'index.json'));
+    } catch (error: unknown) {
+        throw new HistoryReadError('Cannot read the compact history index.', { cause: error }, 'unreadable');
+    }
+}
+
+export async function readHistoryIndex(
     store: Pick<HistoryStorage, 'read'>,
     directory: string
 ): Promise<CompactHistory | null> {
-    const content = await store.read(path.join(directory, 'history', 'index.json'));
-    if (content === null) {
-        return null;
+    const content = await readHistoryIndexFile(store, directory);
+    return content === null ? null : decodeHistoryIndex(content);
+}
+
+export async function readRequiredHistoryIndex(
+    store: Pick<HistoryStorage, 'read'>,
+    directory: string
+): Promise<CompactHistory> {
+    const index = await readHistoryIndex(store, directory);
+    if (index === null) {
+        throw new HistoryReadError(
+            'Compact history index is missing. Run overkill history compact to repair it.',
+            {},
+            'missing'
+        );
     }
-    assertSupportedHistoryVersion(content, 1);
-    return compactHistorySchema.parse(JSON.parse(content));
+    return index;
 }
 
 export async function readCompactHistory(
@@ -23,9 +68,12 @@ export async function readCompactHistory(
     directory: string
 ): Promise<CompactHistory | null> {
     try {
-        return await parsedCompactHistory(store, directory);
+        return await readHistoryIndex(store, directory);
     } catch (error: unknown) {
-        throw historyStateError(error);
+        if (error instanceof HistoryReadError && error.reason() === 'unsupported') {
+            throw error;
+        }
+        throw historyStateError(error instanceof HistoryReadError ? error.cause : error);
     }
 }
 

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { FileStore } from '../file-store.ts';
-import { readCompactHistory } from './history-storage.ts';
-import { RunCollectionError, RunResolutionError } from './run-errors.ts';
+import { readHistoryIndex } from './history-storage.ts';
+import { RunResolutionError } from './run-errors.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import { inspectRunArtifacts } from './run-inspection-artifacts.ts';
 import { createNodeRetainedRecordStore, isRetainedRunId, readRetainedRunRecord } from './run-inspection-record.ts';
@@ -38,7 +38,7 @@ async function inspectRunSummary(
     directory: string,
     runId: string
 ): Promise<RunInspection> {
-    const index = await readCompactHistory(store, directory);
+    const index = await readHistoryIndex(store, directory);
     const summary = index?.summaries.find(function matchesId(entry) {
         return entry.id === runId;
     });
@@ -71,10 +71,5 @@ export async function inspectRun(input: InspectRunRequest): Promise<RunInspectio
         throw new RunResolutionError('Inspection requires an explicit retained run ID.', undefined, 'invalid-request');
     }
 
-    try {
-        return await readInspection(input.runId, path.resolve(input.runtimeStateDir));
-    } catch (error: unknown) {
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new RunCollectionError(`Cannot inspect run ${input.runId}: ${reason}`, { cause: error }, 'runtime-state');
-    }
+    return await readInspection(input.runId, path.resolve(input.runtimeStateDir));
 }

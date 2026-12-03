@@ -6,7 +6,7 @@ import {
     createCommandLineErrorResultFromUnknown,
     type CommandLineCommand
 } from './command-line-command.ts';
-import { createHistory } from './history.ts';
+import { listReplayCandidates } from './history-run-summaries.ts';
 import type { HistoryRunSummary } from './history-types.ts';
 import { RunResolutionError } from './run-errors.ts';
 
@@ -42,10 +42,7 @@ async function selectRun(
     }
     const config = await dependencies.loadConfig(context);
     const projectRoot = await realpath(context.cwd);
-    const summaries = await createHistory({ projectRoot, config }).list();
-    const runs = summaries.filter(function replayable(run) {
-        return run.replay === 'available' || run.replay === 'available-interrupted';
-    });
+    const runs = await listReplayCandidates({ projectRoot, config });
     if (runs.length === 0) {
         throw argumentError('No replayable retained records. Use overkill history list.');
     }

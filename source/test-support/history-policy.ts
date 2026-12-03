@@ -1,8 +1,9 @@
 import { openHistory, type HistoryRuntime } from '../run/history.ts';
+import { readHistorySummaries } from '../run/history-run-summaries.ts';
 import type { History, HistoryPruneRequest } from '../run/history-types.ts';
-import type { DetailedRecordState } from '../run/history-state-access.ts';
 import { repairHistory } from '../run/history-repair.ts';
 import { emptyCompactHistory } from '../run/compact-history.ts';
+import { completedHistoryRecord } from './history-record-fixture.ts';
 import { memoryHistoryAccess, type HistoryAccessScenario } from './history-access.ts';
 
 type HistoryPolicyFixture = {
@@ -14,7 +15,7 @@ type HistoryPolicyFixture = {
 const now = '2026-10-30T00:00:00.000Z';
 export async function historyPolicy(
     scenario: HistoryAccessScenario,
-    availability: DetailedRecordState,
+    availability: 'available' | 'pruned' | 'unavailable',
     indexState: 'current' | 'legacy' | 'missing'
 ): Promise<HistoryPolicyFixture> {
     const fixture = await memoryHistoryAccess(scenario);
@@ -58,8 +59,19 @@ export async function historyPolicy(
         now() {
             return now;
         },
-        async inspect() {
-            return availability;
+        async list(store, directory) {
+            return await readHistorySummaries(store, directory, async function readRecord(_directory, runId) {
+                if (availability === 'unavailable') {
+                    return null;
+                }
+                return {
+                    record: {
+                        ...completedHistoryRecord(runId),
+                        detail: availability === 'pruned' ? 'compact' : 'detailed'
+                    },
+                    detailAvailability: availability === 'pruned' ? 'pruned' : 'unavailable'
+                };
+            });
         },
         repair: repairHistory,
         async remove(path) {

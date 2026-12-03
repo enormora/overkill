@@ -7,8 +7,7 @@ import type {
     RecordedCaseHistory
 } from './case-history-inspection-types.ts';
 import type { CompactHistory } from './compact-history-schema.ts';
-import { readRequiredCompactHistory } from './history-storage.ts';
-import { RunCollectionError } from './run-errors.ts';
+import { readRequiredHistoryIndex } from './history-storage.ts';
 import {
     createNodeRetainedRecordStore,
     readRetainedRunRecord,
@@ -21,19 +20,6 @@ type StoredObservation = StoredCaseHistory['observations'][number];
 type DetailAvailability = CaseHistoryObservation['detailAvailability'];
 type ReadDetailAvailability = (runId: string) => Promise<DetailAvailability>;
 
-async function readCaseRunRecord(
-    store: RetainedRecordStore,
-    directory: string,
-    runId: string
-): ReturnType<typeof readRetainedRunRecord> {
-    try {
-        return await readRetainedRunRecord(store, directory, runId);
-    } catch (error: unknown) {
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new RunCollectionError(`Cannot inspect run ${runId}: ${reason}`, { cause: error }, 'runtime-state');
-    }
-}
-
 function createDetailAvailabilityReader(store: RetainedRecordStore, directory: string): ReadDetailAvailability {
     const availabilityByRun = new Map<string, DetailAvailability>();
     return async function readDetailAvailability(runId) {
@@ -41,7 +27,7 @@ function createDetailAvailabilityReader(store: RetainedRecordStore, directory: s
         if (cached !== undefined) {
             return cached;
         }
-        const evidence = await readCaseRunRecord(store, directory, runId);
+        const evidence = await readRetainedRunRecord(store, directory, runId);
         const availability = evidence?.kind === 'detailed'
             ? 'available'
             : evidence?.detailAvailability ?? 'unavailable';
@@ -73,7 +59,7 @@ async function inspectMatchingCases(
     matchesCase: (caseId: CaseId) => boolean
 ): Promise<readonly RecordedCaseHistory[]> {
     const directory = path.resolve(runtimeStateDir);
-    const index = await readRequiredCompactHistory(store, directory);
+    const index = await readRequiredHistoryIndex(store, directory);
     const matches = index
         .cases
         .filter(function matchesIdentity(entry) {

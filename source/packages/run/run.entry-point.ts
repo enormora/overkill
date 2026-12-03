@@ -318,6 +318,7 @@ export type {
 } from '../../run/run-comparison-types.ts';
 export type { RunConditionDifference } from '../../run/run-comparison-conditions.ts';
 
+export { HistoryReadError } from '../../run/history-state-error.ts';
 export { createHistory } from '../../run/history.ts';
 export type {
     History,
