@@ -24,7 +24,7 @@ export function stdout(text: string, annotation: OutputLineIntent['annotation'])
     };
 }
 
-export function failureIntent(
+function failureIntent(
     id: CaseId,
     failure: TestFailure,
     context: ReportingContext
