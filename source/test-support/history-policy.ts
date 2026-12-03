@@ -1,4 +1,5 @@
 import { openHistory, type HistoryRuntime } from '../run/history.ts';
+import { readHistorySummaries } from '../run/history-run-summaries.ts';
 import type { History, HistoryPruneRequest } from '../run/history-types.ts';
 import { repairHistory } from '../run/history-repair.ts';
 import { emptyCompactHistory } from '../run/compact-history.ts';
@@ -58,17 +59,19 @@ export async function historyPolicy(
         now() {
             return now;
         },
-        async readRecord(_directory, runId) {
-            if (availability === 'unavailable') {
-                return null;
-            }
-            return {
-                record: {
-                    ...completedHistoryRecord(runId),
-                    detail: availability === 'pruned' ? 'compact' : 'detailed'
-                },
-                detailAvailability: availability === 'pruned' ? 'pruned' : 'unavailable'
-            };
+        async list(store, directory) {
+            return await readHistorySummaries(store, directory, async function readRecord(_directory, runId) {
+                if (availability === 'unavailable') {
+                    return null;
+                }
+                return {
+                    record: {
+                        ...completedHistoryRecord(runId),
+                        detail: availability === 'pruned' ? 'compact' : 'detailed'
+                    },
+                    detailAvailability: availability === 'pruned' ? 'pruned' : 'unavailable'
+                };
+            });
         },
         repair: repairHistory,
         async remove(path) {

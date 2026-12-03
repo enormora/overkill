@@ -20,12 +20,12 @@ const hooks = registerHooks({ load(url, context, nextLoad) {
     return nextLoad(url, context);
 } });
 const {
-    orchestrator, normalizeConfig, RunCollectionError, inspectRun, inspectCaseHistory, compareRuns
+    orchestrator, normalizeConfig, RunCollectionError, createHistory, inspectRun, inspectCaseHistory, compareRuns
 } = await import('@overkill-dev/run');
 assert.equal(loaded.some(url => url.endsWith('/run-inspection.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/case-history-inspection.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/run-comparison.js')), false);
-hooks.deregister();
+assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), false);
 const cwd = await realpath(await mkdtemp(join(process.cwd(), 'collected-smoke-')));
 try {
     const engine = import.meta.resolve('@overkill-dev/engine');
@@ -78,6 +78,12 @@ try {
     assert.deepEqual(second.result.maintenanceDiagnostics, []);
     const recordFiles = (await readdir(recordsPath)).filter(file => file.endsWith('.json'));
     assert.equal(recordFiles.length, 2);
+    assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), false);
+    assert.equal(loaded.some(url => url.endsWith('/run-inspection-record.js')), false);
+    const summaries = await createHistory({projectRoot: cwd, config: command.config}).list();
+    assert.equal(summaries.length, 2);
+    assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), true);
+    hooks.deregister();
     const history = await inspectCaseHistory({runtimeStateDir: join(cwd, '.overkill'), caseId: first.perTest[0].id});
     assert.equal(history.kind, 'recorded');
     assert.equal(history.counters.passed, 2);

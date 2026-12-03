@@ -3,7 +3,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { createHistoryAccess, type HistoryAccess } from './history-state-access.ts';
-import { readHistorySummaries, readNodeHistoryRecord, type ReadHistoryRecord } from './history-run-summaries.ts';
+import type { readNodeHistorySummaries } from './history-run-summaries.ts';
 
 import { repairHistory } from './history-repair.ts';
 import { pruneHistory } from './history-pruning.ts';
@@ -24,7 +24,7 @@ function currentTimestamp(): string {
 
 export type HistoryRuntime = {
     readonly now: () => string;
-    readonly readRecord: ReadHistoryRecord;
+    readonly list: typeof readNodeHistorySummaries;
     readonly repair: typeof repairHistory;
     readonly prune: typeof pruneHistory;
     readonly remove: (path: string) => Promise<void>;
@@ -59,7 +59,7 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
     }
     return {
         async list() {
-            return await readHistorySummaries(store, directory, runtime.readRecord);
+            return await runtime.list(store, directory);
         },
         async compact() {
             return await repair('explicit');
@@ -96,7 +96,10 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
 export function createHistory(options: HistoryOptions): History {
     return openHistory(createHistoryAccess(options, createNodeHistoryStorage), {
         now: currentTimestamp,
-        readRecord: readNodeHistoryRecord,
+        async list(store, directory) {
+            const { readNodeHistorySummaries: readSummaries } = await import('./history-run-summaries.ts');
+            return await readSummaries(store, directory);
+        },
         repair: repairHistory,
         prune: pruneHistory,
         async remove(target) {

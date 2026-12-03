@@ -12,7 +12,7 @@ import {
     type HistoryRecordEvidence
 } from './run-inspection-record.ts';
 
-export type ReadHistoryRecord = (directory: string, runId: string) => Promise<HistoryRecordEvidence | null>;
+type ReadHistoryRecord = (directory: string, runId: string) => Promise<HistoryRecordEvidence | null>;
 
 function hasReplayEvidence(summary: StoredSummary, record: HistoryRecord): boolean {
     return summary.replayable && record.kind === 'single' && record.facts !== null &&
@@ -61,8 +61,15 @@ export async function readHistorySummaries(
     }));
 }
 
-export async function readNodeHistoryRecord(directory: string, runId: string): Promise<HistoryRecordEvidence | null> {
+async function readNodeHistoryRecord(directory: string, runId: string): Promise<HistoryRecordEvidence | null> {
     return await readHistoryRecord(createNodeRetainedRecordStore(), directory, runId);
+}
+
+export async function readNodeHistorySummaries(
+    store: Pick<FileStore, 'read'>,
+    directory: string
+): Promise<readonly HistoryRunSummary[]> {
+    return await readHistorySummaries(store, directory, readNodeHistoryRecord);
 }
 
 async function readReplayCandidate(summary: StoredSummary, directory: string): Promise<HistoryRunSummary | null> {
