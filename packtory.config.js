@@ -135,19 +135,13 @@ export const configuration = {
             description: 'ESLint rule and configuration checks, fixtures, and generated properties.',
             roots: {
                 main: moduleRoot('packages/eslint-test/eslint-test.entry-point'),
-                typescript: moduleRoot('packages/eslint-test/typescript.entry-point')
+                typescript: moduleRoot('packages/eslint-test/typescript.entry-point'),
+                typescriptParser: { javaScript: 'eslint-test/assets/typescript-parser.cjs' }
             },
-            packageInterface: { modules: packageModules({ '.': 'main', './typescript': 'typescript' }) },
-            additionalFiles: [
-                {
-                    inputFilePath: path.join(projectFolder, 'source/packages/eslint-test/readme.md'),
-                    targetFilePath: 'readme.md'
-                },
-                {
-                    inputFilePath: path.join(projectFolder, 'target/eslint-test-typescript/parser.cjs'),
-                    targetFilePath: 'eslint-test/assets/typescript-parser.cjs'
-                }
-            ],
+            packageInterface: {
+                modules: packageModules({ '.': 'main', './typescript': 'typescript' }),
+                privateRoots: [ 'typescriptParser' ]
+            },
             bundleDependencies: [ '@overkill-dev/property' ],
             bundlePeerDependencies: [
                 '@overkill-dev/engine',
