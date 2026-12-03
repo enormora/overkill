@@ -6,7 +6,7 @@ import {
     isExternalModule
 } from '@typescript/native/ast';
 import { createIdentifier } from '@typescript/native/ast/factory';
-import { textToKeywordObj, isIdentifierPart, isIdentifierStart } from '@typescript/native/ast/scanner';
+import { textToKeywordObj, isIdentifierPart, isIdentifierStart, tokenToString } from '@typescript/native/ast/scanner';
 
 export function createTypeScriptEstreeCompatibility(metadata) {
     const { SyntaxKind } = metadata;
@@ -46,10 +46,7 @@ export function createTypeScriptEstreeCompatibility(metadata) {
             });
         },
         tokenToString(kind) {
-            return {
-                [SyntaxKind.PlusToken]: '+',
-                [SyntaxKind.MinusToken]: '-'
-            }[kind];
+            return tokenToString(NativeKind[SyntaxKind[kind]]);
         },
         identifierToKeywordKind(node) {
             return translateKind(textToKeywordObj[node.escapedText ?? node.text]);

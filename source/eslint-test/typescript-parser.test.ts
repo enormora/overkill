@@ -32,7 +32,12 @@ const rule: Rule.RuleModule = {
         type: 'problem',
         schema: [],
         fixable: 'code',
-        messages: { assertion: 'Type assertion.', numeric: 'Imported number.' }
+        messages: {
+            assertion: 'Type assertion.',
+            numeric: 'Imported number.',
+            typeOperator: 'Keyof.',
+            update: 'Increment.'
+        }
     },
     create(context) {
         const services = context.sourceCode.parserServices as TypeInformation;
@@ -42,6 +47,12 @@ const rule: Rule.RuleModule = {
                 if (services.program === null && node !== undefined) {
                     context.report({ node, messageId: 'assertion' });
                 }
+            },
+            'TSTypeOperator[operator="keyof"]'(node: Rule.Node) {
+                context.report({ node, messageId: 'typeOperator' });
+            },
+            'UpdateExpression[operator="++"]'(node: Rule.Node) {
+                context.report({ node, messageId: 'update' });
             },
             ExpressionStatement(node) {
                 if (services.program === null) {
@@ -78,6 +89,11 @@ const ruleTests = defineRuleTests({
     invalid: [
         { filename: 'sample.ts', code: '42 as number;', errors: [ { messageId: 'assertion', column: 1 } ] },
         {
+            filename: 'sample.ts',
+            code: 'type Keys = keyof { value: number }; let count = 0; count++;',
+            errors: [ { messageId: 'typeOperator' }, { messageId: 'update' } ]
+        },
+        {
             configs: [ 'typed' ],
             filename: 'sample.ts',
             code: 'import { value } from "./dependency"; Promise.resolve(value);',
@@ -97,7 +113,7 @@ export const testNode = test(
             children: [ ruleTests.examples() ]
         }));
         const result = await execute(plan);
-        scope.assert.equal(result.summary.passed, 4);
+        scope.assert.equal(result.summary.passed, 5);
         scope.assert.equal(result.summary.failed, 0);
         return scope.assert.collect();
     }
