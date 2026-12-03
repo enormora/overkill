@@ -3,8 +3,7 @@ import path from 'node:path';
 import { withFailureFollowUp } from '../engine/failure-follow-up-context.ts';
 import type { FailureFollowUp, RunResult } from '../engine/run-result.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
-import { collectedRunCaseEntries } from './collected-run-plan.ts';
-import { recordedRunPlan } from './recorded-run-plan.ts';
+import { discoveredRecordedWork, recordedRunPlan } from './recorded-run-plan.ts';
 import type { ResolvedRun, RunCollectionSource, RunPolicySource } from './run-types.ts';
 import {
     mayRenderOperand,
@@ -12,6 +11,7 @@ import {
     type InvocationContext,
     type InvocationNamespace
 } from './failure-rerun.ts';
+import { nodeFollowUpFiles, type FollowUpFiles } from './follow-up-files.ts';
 import { selectWitnessReplay } from './failure-witness-replay.ts';
 
 type Evidence = {
@@ -23,6 +23,7 @@ type Resolution = {
     readonly configPath: string;
     readonly run: StoredValue<ResolvedRun | null>;
     readonly evidence: StoredValue<Evidence | null>;
+    readonly files: FollowUpFiles;
 };
 
 const runContext = new AsyncLocalStorage<Resolution | null>();
@@ -37,6 +38,7 @@ type EvidencePlan = {
     readonly run: ResolvedRun;
     readonly namespace: InvocationNamespace;
     readonly command: InvocationContext;
+    readonly files: FollowUpFiles;
 };
 
 async function* guideFailures(
@@ -44,19 +46,14 @@ async function* guideFailures(
     failed: RunResult['perTest'],
     artifacts: RunResult['artifacts']
 ): AsyncGenerator<FailureFollowUp> {
-    const { run, command, namespace } = evidence;
+    const { run, command, namespace, files } = evidence;
     const plan = recordedRunPlan(run);
-    const discovered = Map.groupBy(
-        collectedRunCaseEntries({ ...plan, files: plan.discoveredFiles }),
-        function file(entry) {
-            return entry.id.file;
-        }
-    );
+    const discovered = discoveredRecordedWork(plan);
     for (const work of failed) {
         const cases = discovered.get(work.workId.case.file) ?? [];
         const witness = await selectWitnessReplay(
             command,
-            { plan, cases, projectRoot: run.facts.environment.projectRoot },
+            { plan, cases, projectRoot: run.facts.environment.projectRoot, files },
             artifacts,
             work
         );
@@ -77,7 +74,7 @@ async function resolveRunFollowUp(context: Resolution, result: RunResult): Promi
     }
     const command = commandContext(run, context.configPath);
     return command === null ? [] : await Array.fromAsync(
-        guideFailures({ run, command, namespace: context.namespace }, failed, result.artifacts)
+        guideFailures({ run, command, namespace: context.namespace, files: context.files }, failed, result.artifacts)
     );
 }
 
@@ -98,10 +95,11 @@ async function resolveOnce(context: Resolution, result: RunResult): Promise<read
     return entries;
 }
 
-export function withRunFailureFollowUp<Value>(
+export function collectRunFailureFollowUp<Value>(
     namespace: InvocationNamespace,
     source: RunCollectionSource,
-    execute: () => Value
+    execute: () => Value,
+    files: FollowUpFiles
 ): Value {
     const policy = configOrigin(source);
     if (policy?.kind !== 'config-file' || policy.resolvedPath === null) {
@@ -112,6 +110,7 @@ export function withRunFailureFollowUp<Value>(
     const context: Resolution = {
         configPath: path.resolve(policy.request.cwd, policy.resolvedPath),
         namespace,
+        files,
         run: createStoredValue<ResolvedRun | null>(null),
         evidence: createStoredValue<Evidence | null>(null)
     };
@@ -124,4 +123,12 @@ export function withRunFailureFollowUp<Value>(
 
 export function observeFailureFollowUpPlan(run: ResolvedRun): void {
     runContext.getStore()?.run.write(run);
+}
+
+export function withRunFailureFollowUp<Value>(
+    namespace: InvocationNamespace,
+    source: RunCollectionSource,
+    execute: () => Value
+): Value {
+    return collectRunFailureFollowUp(namespace, source, execute, nodeFollowUpFiles);
 }

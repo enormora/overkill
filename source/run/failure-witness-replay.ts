@@ -1,11 +1,11 @@
-import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { caseIdentityKey, workIdentityKey, type WorkId } from '../engine/identity.ts';
 import { artifactsForAttempt } from '../engine/run-artifact.ts';
 import type { FailureFollowUpAction, RunResult } from '../engine/run-result.ts';
-import { parseWitnessFile, type WitnessFile } from '../engine/witness-file.ts';
+import type { WitnessFile } from '../engine/witness-file.ts';
 import type { CollectedRunCaseEntry } from './collected-run-plan.ts';
 import { mayRenderOperand, type InvocationContext } from './failure-rerun.ts';
+import { readFollowUpWitness, type FollowUpFiles } from './follow-up-files.ts';
 import { assertWitnessSelection } from './replay-context.ts';
 import type { CollectedRunPlan } from './run-types.ts';
 
@@ -43,29 +43,26 @@ type ReplayCollection = {
     readonly plan: CollectedRunPlan;
     readonly cases: readonly CollectedRunCaseEntry[];
     readonly projectRoot: string;
+    readonly files: FollowUpFiles;
 };
 
 type ReplayTarget = ReplayCollection & { readonly work: WorkId; };
 
-async function readWitness(file: string, bytes: number): Promise<WitnessFile | null> {
-    const info = await stat(file);
-    if (!info.isFile() || info.size !== bytes) {
-        return null;
-    }
-    return parseWitnessFile(JSON.parse(await readFile(file, 'utf8')) as unknown);
+function isProjectRelativeSource(file: string | null): file is string {
+    return file !== null && !path.isAbsolute(file) && !file.split(/[\\/]/u).includes('..');
 }
 
 async function matchesReplayTarget(file: string, bytes: number, target: ReplayTarget): Promise<boolean> {
-    const witness = await readWitness(file, bytes);
+    const witness = await readFollowUpWitness(target.files, file, bytes);
     if (witness === null) {
         return false;
     }
     const source = witness.case.file;
-    if (source === null || path.isAbsolute(source) || source.split(/[\\/]/u).includes('..')) {
+    if (!isProjectRelativeSource(source)) {
         return false;
     }
-    const sourceInfo = await stat(path.resolve(target.projectRoot, source));
-    return sourceInfo.isFile() && witnessTarget(target.plan, target.cases, target.work, witness);
+    const sourceInfo = await target.files.stat(path.resolve(target.projectRoot, source));
+    return sourceInfo?.isFile() === true && witnessTarget(target.plan, target.cases, target.work, witness);
 }
 
 async function canReplay(file: string, bytes: number, target: ReplayTarget): Promise<boolean> {
