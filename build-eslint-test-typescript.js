@@ -9,8 +9,8 @@ const parser = require.resolve('@typescript-eslint/parser');
 const parserRequire = createRequire(parser);
 const estree = dirname(parserRequire.resolve('@typescript-eslint/typescript-estree'));
 const nativeEntry = join(estree, 'native/index.js');
-const nativeProjectBinding = resolve('build/typescript-project-binding.js');
-const compatibilityModule = resolve('build/typescript-estree-compatibility.js');
+const nativeProjectBinding = resolve('build-eslint-test-typescript-project-binding.js');
+const compatibilityModule = resolve('build-eslint-test-typescript-estree-compatibility.js');
 const output = 'target/eslint-test-typescript/parser.cjs';
 
 const enumNames = [
