@@ -4,19 +4,19 @@ import { test } from '@overkill-dev/test';
 import { getParserServices } from '@typescript-eslint/utils/eslint-utils';
 
 import { createRoot, createTestPlan, execute } from '../../../packages/engine/engine.entry-point.ts';
-import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import {
-    createTypeScriptRuleParser,
+    defineTypeScriptRuleTests,
+    type TypeScriptRuleParserOptions,
     type TypeScriptRuleServices
-} from '../../../packages/eslint-test/typescript.entry-point.ts';
+} from '../../../packages/eslint-test/eslint-test.entry-point.ts';
+import { createTypeScriptRuleParser } from '../../../eslint-test/typescript-parser.ts';
 
 import { verifyRuleSource } from '../../../eslint-test/managed-rule-parser.ts';
 
-const syntaxParser = createTypeScriptRuleParser({ cwd: import.meta.dirname, project: 'syntax' });
 const ruleSource = 'import { run } from "./dependency"; run();';
 
-function createTypedParser(dependency: string): ReturnType<typeof createTypeScriptRuleParser> {
-    return createTypeScriptRuleParser({
+function createProjectOptions(dependency: string): TypeScriptRuleParserOptions {
+    return {
         cwd: import.meta.dirname,
         project: {
             configPath: 'tsconfig.json',
@@ -26,11 +26,11 @@ function createTypedParser(dependency: string): ReturnType<typeof createTypeScri
                 'dependency.ts': dependency
             }
         }
-    });
+    };
 }
 
-const typedParser = createTypedParser('export const value: number = 1; export const run = () => Promise.resolve(value);');
-const numericParser = createTypedParser('export const run = () => 1;');
+const typedOptions = createProjectOptions('export const value: number = 1; export const run = () => Promise.resolve(value);');
+const numericOptions = createProjectOptions('export const run = () => 1;');
 
 const rule: Rule.RuleModule = {
     meta: {
@@ -97,20 +97,24 @@ const rule: Rule.RuleModule = {
     }
 };
 
-const ruleTests = defineRuleTests({
+const ruleTests = await defineTypeScriptRuleTests({
     name: 'managed TypeScript rule parser',
     rule,
     configs: {
-        syntax: { languageOptions: { parser: syntaxParser } },
-        typed: { languageOptions: { parser: typedParser } },
-        numeric: { languageOptions: { parser: numericParser } }
+        syntax: { languageOptions: { parser: 'typescript', parserOptions: { cwd: import.meta.dirname, project: 'syntax' } } },
+        typed: { languageOptions: { parser: 'typescript', parserOptions: typedOptions } }
     },
     defaultConfigs: [ 'syntax' ],
     valid: [
         { filename: 'sample.tsx', code: 'export const view = <div>Hello</div>;' },
         { filename: 'sample.ts', code: 'class Entry implements API.Value { constructor(public value: number) {} }' },
         { configs: [ 'typed' ], filename: 'sample.ts', code: '"text";' },
-        { configs: [ 'numeric' ], filename: 'sample.ts', code: ruleSource },
+        {
+            configs: [ 'typed' ],
+            filename: 'sample.ts',
+            code: ruleSource,
+            languageOptions: { parser: 'typescript', parserOptions: numericOptions }
+        },
         {
             configs: [ 'typed' ],
             filename: 'sample.ts',
@@ -154,7 +158,7 @@ export const testNode = test(
 
         const messages = verifyRuleSource(
             'const value: = 3;',
-            [ { files: [ '**/*.ts' ], languageOptions: { parser: typedParser } } ],
+            [ { files: [ '**/*.ts' ], languageOptions: { parser: createTypeScriptRuleParser(typedOptions) } } ],
             { filename: 'sample.ts' }
         );
         scope.assert.equal(messages.length, 1);

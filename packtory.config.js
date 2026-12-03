@@ -135,10 +135,11 @@ export const configuration = {
             description: 'ESLint rule and configuration checks, fixtures, and generated properties.',
             roots: {
                 main: moduleRoot('packages/eslint-test/eslint-test.entry-point'),
-                typescript: moduleRoot('packages/eslint-test/typescript.entry-point')
+                typescript: moduleRoot('eslint-test/typescript-parser')
             },
             packageInterface: {
-                modules: packageModules({ '.': 'main', './typescript': 'typescript' })
+                modules: packageModules({ '.': 'main' }),
+                privateRoots: [ 'typescript' ]
             },
             bundleDependencies: [ '@overkill-dev/property' ],
             bundlePeerDependencies: [

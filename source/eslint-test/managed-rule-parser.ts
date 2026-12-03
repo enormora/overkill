@@ -27,10 +27,6 @@ export function manageRuleParser(parser: RuleParser, lifecycle: ParserLifecycle)
     return Object.freeze(managed);
 }
 
-export function isRuleParserAllowed(parser: unknown): boolean {
-    return parser === undefined || findParserLifecycle(parser) !== undefined;
-}
-
 export function verifyRuleSource(
     code: string,
     config: readonly Linter.Config[],

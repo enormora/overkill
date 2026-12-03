@@ -10,7 +10,7 @@ import { readAnalyzeOptions, type CompilerScopeOptions } from './typescript-pars
 import { convertTypeScriptSource } from './typescript-parser-services.ts';
 import { createTypeScriptProject, type TypeScriptRuleProject } from './typescript-project.ts';
 
-const parserMetadata = { name: '@overkill-dev/eslint-test/typescript', version };
+const parserMetadata = { name: '@overkill-dev/eslint-test', version };
 
 export type TypeScriptRuleParserOptions = {
     readonly cwd: string;

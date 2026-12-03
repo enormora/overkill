@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { defineMacro, suite, test } from '../authoring/test-node-authoring.ts';
 import { nativeRule } from './rule-implementation.ts';
-import { configuredGeneration, linterConfig, selectConfigs } from './configuration-selection.ts';
+import { configuredGeneration, resolveRuleConfig, selectConfigs } from './configuration-selection.ts';
 import { invalidExamples, validExamples } from './rule-examples.ts';
 import { observeRule, ruleCheck } from './rule-observation.ts';
 import { propertyNodes } from './rule-properties.ts';
 import type {
-    ESLintTestConfig,
+    ResolveRuleConfig,
+    RuleConfigInput,
+    TypeScriptRuleDefinition,
     RuleConfiguration,
     RuleDefinition,
     RuleGeneration,
@@ -20,18 +22,22 @@ const defaultGeneration: RuleGeneration = {
     convergence: { kind: 'disabled' }
 };
 
-function definitionSelection(value: Readonly<Record<string, unknown>>): unknown {
+function readDefaultSelection(value: Readonly<Record<string, unknown>>): unknown {
     return Object.hasOwn(value, 'defaultConfigs') ? Reflect.get(value, 'defaultConfigs') : 'all';
 }
 
-function configurationEntries<Name extends string>(definition: RuleDefinition<Name>): readonly RuleConfiguration[] {
+function buildConfigurations<Name extends string>(
+    definition: TypeScriptRuleDefinition<Name>,
+    resolveConfig: ResolveRuleConfig
+): readonly RuleConfiguration[] {
     const generation = configuredGeneration(definition, defaultGeneration);
-    const named: Readonly<Record<string, ESLintTestConfig>> = definition.configs;
-    const entries: readonly (readonly [string, ESLintTestConfig])[] = [ [ 'base', {} ], ...Object.entries(named) ];
-    return entries.map(function configuration([ name, overlay ]) {
+    const named: Readonly<Record<string, RuleConfigInput>> = definition.configs;
+    const entries: readonly (readonly [string, RuleConfigInput])[] = [ [ 'base', {} ], ...Object.entries(named) ];
+    const base = resolveConfig(definition);
+    return entries.map(function buildConfiguration([ name, overlay ]) {
         return {
             name,
-            config: [ linterConfig(definition), linterConfig(overlay) ],
+            config: [ base, resolveConfig(overlay) ],
             generation: configuredGeneration(overlay, generation)
         };
     });
@@ -53,14 +59,17 @@ function validateDefinition(value: Readonly<Record<string, unknown>>): void {
     }
 }
 
-export function defineRuleTests<const Name extends string>(input: RuleDefinition<Name>): RuleTests {
+function buildRuleTests<Name extends string>(
+    input: TypeScriptRuleDefinition<Name>,
+    resolveConfig: ResolveRuleConfig
+): RuleTests {
     validateDefinition(input);
     const definition: NativeRuleDefinition<Name> = { ...input, rule: nativeRule(input.rule) };
-    const configurations = configurationEntries(definition);
-    const defaults = selectConfigs(definition.configs, definitionSelection(definition));
+    const configurations = buildConfigurations(definition, resolveConfig);
+    const defaults = selectConfigs(definition.configs, readDefaultSelection(definition));
     const examples = [
-        ...validExamples(definition, configurations, defaults),
-        ...invalidExamples(definition, configurations, defaults)
+        ...validExamples(definition, configurations, defaults, resolveConfig),
+        ...invalidExamples(definition, configurations, defaults, resolveConfig)
     ];
     const selected = configurations.filter(function reachable(configuration) {
         return defaults.includes(configuration.name) || examples.some(function owns(example) {
@@ -83,4 +92,15 @@ export function defineRuleTests<const Name extends string>(input: RuleDefinition
             return suite(definition.name, propertyNodes(definition.rule, selected, examples));
         })
     };
+}
+
+export function defineRuleTests<const Name extends string>(input: RuleDefinition<Name>): RuleTests {
+    return buildRuleTests(input, resolveRuleConfig.bind(null, null));
+}
+
+export async function defineTypeScriptRuleTests<const Name extends string>(
+    input: TypeScriptRuleDefinition<Name>
+): Promise<RuleTests> {
+    const { createTypeScriptRuleParser } = await import('./typescript-parser.ts');
+    return buildRuleTests(input, resolveRuleConfig.bind(null, createTypeScriptRuleParser));
 }

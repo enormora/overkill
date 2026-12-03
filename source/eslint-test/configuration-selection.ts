@@ -2,12 +2,14 @@ import { z } from 'zod';
 import type { Linter, Rule } from 'eslint';
 
 import { isGenerator, type Generator as PropertyGenerator } from '../packages/property/property.entry-point.ts';
-import { isRuleParserAllowed } from './managed-rule-parser.ts';
-import type { ESLintTestConfig, RuleGeneration, RuleInput } from './rule-definition.ts';
+import type { RuleConfigInput, RuleGeneration, RuleInput } from './rule-definition.ts';
+import type { createTypeScriptRuleParser } from './typescript-parser.ts';
+
+type CreateTypeScriptRuleParser = typeof createTypeScriptRuleParser;
 
 const stringNames = z.array(z.string()).min(1);
 
-function selectedNames(configs: Readonly<Record<string, ESLintTestConfig>>, selection: unknown): readonly string[] {
+function selectedNames(configs: Readonly<Record<string, RuleConfigInput>>, selection: unknown): readonly string[] {
     if (selection === 'base') {
         return [ 'base' ];
     }
@@ -18,7 +20,7 @@ function selectedNames(configs: Readonly<Record<string, ESLintTestConfig>>, sele
 }
 
 export function selectConfigs(
-    configs: Readonly<Record<string, ESLintTestConfig>>,
+    configs: Readonly<Record<string, RuleConfigInput>>,
     selection: unknown
 ): readonly string[] {
     const names = selectedNames(configs, selection);
@@ -33,19 +35,42 @@ export function selectConfigs(
     return names;
 }
 
-function readRuleLanguageOptions(config: ESLintTestConfig): NonNullable<Linter.Config['languageOptions']> {
-    if (!isRuleParserAllowed(config.languageOptions?.parser)) {
-        throw new TypeError('Rule tests use the default ESLint parser or a managed TypeScript parser.');
+function resolveLanguageOptions(
+    options: RuleConfigInput['languageOptions'],
+    createParser: CreateTypeScriptRuleParser | null
+): NonNullable<Linter.Config['languageOptions']> {
+    if (options?.parser === undefined) {
+        return options ?? {};
     }
-    return config.languageOptions ?? {};
+    if (!z.literal('typescript').safeParse(options.parser).success) {
+        throw new TypeError('Rule tests use the default ESLint parser or the TypeScript parser selector.');
+    }
+    if (createParser === null) {
+        throw new TypeError('Use await defineTypeScriptRuleTests when selecting the TypeScript parser.');
+    }
+    const { parserOptions, ...languageOptions } = options;
+    const projectOptions = z
+        .object({
+            cwd: z.string().min(1),
+            project: z.union([
+                z.literal('syntax'),
+                z.object({ configPath: z.string().min(1), files: z.record(z.string(), z.string()) })
+            ])
+        })
+        .parse(parserOptions);
+    const { cwd, project, ...eslintParserOptions } = parserOptions;
+    return { ...languageOptions, parser: createParser(projectOptions), parserOptions: eslintParserOptions };
 }
 
-export function linterConfig(config: ESLintTestConfig): Linter.Config {
+export function resolveRuleConfig(
+    createParser: CreateTypeScriptRuleParser | null,
+    config: RuleConfigInput
+): Linter.Config {
     return {
         files: [ '**/*.*' ],
         ...config.language === undefined ? {} : { language: config.language },
         ...config.processor === undefined ? {} : { processor: config.processor },
-        languageOptions: readRuleLanguageOptions(config),
+        languageOptions: resolveLanguageOptions(config.languageOptions, createParser),
         settings: config.settings ?? {}
     };
 }

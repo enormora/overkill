@@ -1,10 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { ESLintUtils } from '@typescript-eslint/utils';
-import { createTypeScriptRuleParser } from '../../../packages/eslint-test/typescript.entry-point.ts';
 
 import { createRoot, createTestPlan, execute } from '../../../packages/engine/engine.entry-point.ts';
-import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
+import { defineTypeScriptRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 const rule = ESLintUtils.RuleCreator.withoutDocs({
     defaultOptions: [],
@@ -20,12 +19,12 @@ const rule = ESLintUtils.RuleCreator.withoutDocs({
 
 export const testNode = suite('typed ESLint SDK interoperability', [
     test('accepts TypeScript rule definitions and invokes their typed visitors', async function (scope) {
-        const definition = defineRuleTests({
+        const definition = await defineTypeScriptRuleTests({
             name: 'typed-rule',
             rule,
             configs: {
                 ts: {
-                    languageOptions: { parser: createTypeScriptRuleParser({ cwd: process.cwd(), project: 'syntax' }) }
+                    languageOptions: { parser: 'typescript', parserOptions: { cwd: process.cwd(), project: 'syntax' } }
                 }
             },
             valid: [ { code: 'const value = 1;', filename: 'rule-test.ts' } ],

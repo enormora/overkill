@@ -22,9 +22,15 @@ export const testNode = test('rejects custom rule parsers in shared configuratio
     };
     scope.assert.throws(function rejectConfig() {
         Reflect.apply(defineRuleTests, undefined, [ { ...definition, configs: { custom: { languageOptions } } } ]);
-    }, { message: /managed TypeScript parser/u });
+    }, { message: /TypeScript parser selector/u });
     scope.assert.throws(function rejectCase() {
         Reflect.apply(defineRuleTests, undefined, [ { ...definition, valid: [ { code: '1;', languageOptions } ] } ]);
-    }, { message: /managed TypeScript parser/u });
+    }, { message: /TypeScript parser selector/u });
+    scope.assert.throws(function rejectTypeScriptSelector() {
+        Reflect.apply(defineRuleTests, undefined, [ {
+            ...definition,
+            languageOptions: { parser: 'typescript', parserOptions: { cwd: import.meta.dirname, project: 'syntax' } }
+        } ]);
+    }, { message: /defineTypeScriptRuleTests/u });
     return scope.assert.collect();
 });
