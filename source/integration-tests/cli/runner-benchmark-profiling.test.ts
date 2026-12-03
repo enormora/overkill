@@ -56,6 +56,7 @@ async function createCommand(cleanup: TestScope['cleanup'], scenario: ProfileCas
                 profiling: {
                     testFamily: 'benchmark',
                     files: { include: [ `${fixtures}/${scenario.fixture}.bench.test.ts` ] },
+                    timeouts: { collectionMilliseconds: 30_000 },
                     execution: { processModel }
                 }
             }
