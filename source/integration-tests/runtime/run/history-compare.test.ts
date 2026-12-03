@@ -1,30 +1,162 @@
-import { execFile } from 'node:child_process';
-import { readFile, readdir } from 'node:fs/promises';
+import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { suite, test } from '@overkill-dev/test';
+import { suite, test, type TestScope } from '@overkill-dev/test';
 import { workIdentityKey } from '../../../engine/identity.ts';
-import { compareRuns } from '../../../packages/run/run.entry-point.ts';
+import { compareRuns, inspectRun } from '../../../packages/run/run.entry-point.ts';
 import { compactRunRecord } from '../../../run/compact-run-record.ts';
-import { inHistoryProject } from '../../../test-support/history-cli-fixture.ts';
+import {
+    type CommandOutput,
+    execute,
+    historyTestBinary,
+    inHistoryProject,
+    markUnexpectedTestImport,
+    snapshotRuntimeState
+} from '../../../test-support/history-cli-fixture.ts';
 import { comparisonWork, retainComparisonRuns } from '../../../test-support/run-comparison-fixture.ts';
 
-const binary = fileURLToPath(new URL('../../../packages/test/overkill.entry-point.ts', import.meta.url));
+async function executeHistory(cwd: string, command: readonly string[]): Promise<CommandOutput> {
+    return await execute(process.execPath, [ historyTestBinary, 'history', ...command ], { cwd });
+}
 
-type CommandOutput = { readonly code: number; readonly stdout: string; readonly stderr: string; };
-
-async function execute(cwd: string, afterId: string): Promise<CommandOutput> {
-    const args = [ '--disable-warning=PERM0004', binary, 'history', 'compare', 'before', afterId ];
-    return new Promise(function (resolve, reject) {
-        execFile(process.execPath, args, { cwd }, function (error, stdout, stderr) {
-            const code = error === null ? 0 : error.code;
-            if (typeof code === 'number') {
-                resolve({ code, stdout, stderr });
-            } else {
-                reject(new Error('Could not execute history compare.', { cause: error }));
-            }
-        });
+async function assertRetainedRetry(assert: TestScope['assert'], runtimeStateDir: string): Promise<void> {
+    const retained = await inspectRun({ runtimeStateDir, runId: 'after' });
+    if (retained.kind !== 'detailed' || retained.result === null) {
+        throw new Error('Expected interrupted evidence with a result.');
+    }
+    const { recovery } = comparisonWork;
+    const retried = retained.result.perTest.find(function matchesRetry(entry) {
+        return entry.workId.case.title === recovery.case.title;
     });
+    assert.deepEqual(
+        retried?.attempts.map(function attemptVerdict(entry) {
+            return [ entry.attempt.index, entry.verdict ];
+        }) ?? [],
+        [
+            [ 0, 'fail' ],
+            [ 1, 'pass' ]
+        ]
+    );
+}
+
+function assertPartialComparison(assert: TestScope['assert'], compared: Awaited<ReturnType<typeof compareRuns>>): void {
+    const { failedVariant, unfinished } = comparisonWork;
+    assert.partialDeepEqual(compared, { kind: 'compared' });
+    if (compared.kind === 'compared') {
+        assert.equal(
+            compared
+                .conditions
+                .find(function selectionDifference(entry) {
+                    return entry.field === 'selectedIdentities';
+                })
+                ?.kind,
+            'changed'
+        );
+        assert.equal(
+            compared
+                .oneSided
+                .find(function isFailedVariant(entry) {
+                    return workIdentityKey(entry.workId) === workIdentityKey(failedVariant);
+                })
+                ?.side,
+            'before'
+        );
+        assert.deepEqual(
+            compared.unfinished.map(function unfinishedState(entry) {
+                return [ entry.workId, entry.after.kind ];
+            }),
+            [
+                [ unfinished, 'unfinished' ]
+            ]
+        );
+    }
+}
+
+async function assertInterruptedInspection(
+    assert: TestScope['assert'],
+    cwd: string,
+    runtimeStateDir: string
+): Promise<void> {
+    assert.partialDeepEqual(await inspectRun({ runtimeStateDir, runId: 'interrupted' }), {
+        kind: 'detailed',
+        recordKind: 'single',
+        status: 'interrupted',
+        result: null
+    });
+    const shown = await executeHistory(cwd, [ 'show', 'interrupted' ]);
+    assert.deepEqual([ shown.code, shown.stderr ], [ 0, '' ]);
+    assert.includes(shown.stdout, 'Historical run interrupted (single) interrupted');
+    assert.includes(shown.stdout, 'No result was recorded.');
+}
+
+async function assertHistoricalComparison(
+    assert: TestScope['assert'],
+    cwd: string,
+    runtimeStateDir: string
+): Promise<void> {
+    assert.partialDeepEqual(
+        await compareRuns({ runtimeStateDir, beforeId: 'before', afterId: 'after' }),
+        { kind: 'compared' }
+    );
+    const { code, stdout, stderr } = await executeHistory(cwd, [ 'compare', 'before', 'after' ]);
+    assert.deepEqual([ code, stderr ], [ 0, '' ]);
+    assert.true(
+        stdout.includes('Newly failing 1, recovered 1, other transitions 2, one-sided 4, unfinished 1')
+    );
+    assert.true(stdout.includes('After after (single, interrupted)'));
+    assert.true(stdout.includes('Condition seed:'));
+    const { regression, recovery, failedVariant, passingVariant, runtimeVariant, workloadVariant, unfinished } =
+        comparisonWork;
+    for (
+        const row of [
+            `Newly failing: ${workIdentityKey(regression)} pass -> fail`,
+            `Recovered: ${workIdentityKey(recovery)} fail -> pass`,
+            `Only observed before: ${workIdentityKey(failedVariant)} fail`,
+            `Only observed after: ${workIdentityKey(passingVariant)} pass`,
+            `Only observed before: ${workIdentityKey(runtimeVariant)} fail`,
+            `Only observed after: ${workIdentityKey(workloadVariant)} pass`,
+            `Unfinished: ${workIdentityKey(unfinished)} pass -> unfinished`
+        ]
+    ) {
+        assert.includes(stdout, row);
+    }
+}
+
+async function assertMergedComparison(
+    assert: TestScope['assert'],
+    cwd: string,
+    runtimeStateDir: string
+): Promise<void> {
+    const comparison = await compareRuns({ runtimeStateDir, beforeId: 'before', afterId: 'merged' });
+    assert.partialDeepEqual(comparison, { kind: 'compared', after: { recordKind: 'merged' } });
+    const output = await executeHistory(cwd, [ 'compare', 'before', 'merged' ]);
+    assert.equal(output.code, 0);
+    assert.includes(
+        output.stdout,
+        'After merged (merged, interrupted, conditions include merged reference facts)'
+    );
+}
+
+async function assertUnavailableComparisons(
+    assert: TestScope['assert'],
+    cwd: string,
+    runtimeStateDir: string
+): Promise<void> {
+    for (
+        const [ afterId, reason ] of [
+            [ 'missing', 'unavailable' ],
+            [ 'compact', 'not-recorded' ],
+            [ 'pruned', 'pruned' ],
+            [ 'interrupted', 'no-result' ]
+        ] as const
+    ) {
+        assert.deepEqual(await compareRuns({ runtimeStateDir, beforeId: 'before', afterId }), {
+            kind: 'unavailable',
+            sides: [ { side: 'after', runId: afterId, reason } ]
+        });
+        const output = await executeHistory(cwd, [ 'compare', 'before', afterId ]);
+        assert.deepEqual([ output.code, output.stdout ], [ 2, '' ]);
+        assert.includes(output.stderr, `detailed result unavailable (${reason})`);
+    }
 }
 
 export const testNode = suite('retained run comparison', [
@@ -99,18 +231,40 @@ export const testNode = suite('retained run comparison', [
     }),
     test('prints a successful historical comparison without writing state', async function (scope) {
         await inHistoryProject(async function (cwd) {
-            const { runtimeStateDir, runs } = await retainComparisonRuns(cwd);
-            const file = join(runs, 'before.json');
-            const beforeText = await readFile(file, 'utf8');
-            const { code, stdout, stderr } = await execute(cwd, 'after');
-            scope.assert.deepEqual([ code, stderr ], [ 0, '' ]);
-            scope.assert.true(
-                stdout.includes('Newly failing 1, recovered 1, other transitions 2, one-sided 4, unfinished 1')
-            );
-            scope.assert.true(stdout.includes('After after (single, interrupted)'));
-            scope.assert.true(stdout.includes('Condition seed:'));
-            scope.assert.deepEqual(await readdir(runtimeStateDir), [ 'runs' ]);
-            scope.assert.equal(await readFile(file, 'utf8'), beforeText);
+            const { runtimeStateDir } = await retainComparisonRuns(cwd);
+            await markUnexpectedTestImport(cwd, 'missing-test.ts');
+            await mkdir(join(runtimeStateDir, 'history.lock'));
+            const before = await snapshotRuntimeState(runtimeStateDir);
+            await assertRetainedRetry(scope.assert, runtimeStateDir);
+            await assertHistoricalComparison(scope.assert, cwd, runtimeStateDir);
+            const entries = await readdir(cwd);
+            scope.assert.false(entries.includes('test-imported'));
+            scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
+        });
+        return scope.assert.collect();
+    }),
+    test('distinguishes different recorded selections from unfinished work', async function (scope) {
+        await inHistoryProject(async function (cwd) {
+            const { runtimeStateDir, after, writeRecord } = await retainComparisonRuns(cwd);
+            await writeRecord('partial', {
+                ...after,
+                id: 'partial',
+                facts: {
+                    ...after.facts,
+                    reproducibility: {
+                        ...after.facts.reproducibility,
+                        selectedIdentities: after.identities
+                    }
+                }
+            });
+            const compared = await compareRuns({ runtimeStateDir, beforeId: 'before', afterId: 'partial' });
+            const { failedVariant, unfinished } = comparisonWork;
+            assertPartialComparison(scope.assert, compared);
+            const output = await executeHistory(cwd, [ 'compare', 'before', 'partial' ]);
+            scope.assert.deepEqual([ output.code, output.stderr ], [ 0, '' ]);
+            scope.assert.includes(output.stdout, 'Condition selectedIdentities:');
+            scope.assert.includes(output.stdout, `Only observed before: ${workIdentityKey(failedVariant)} fail`);
+            scope.assert.includes(output.stdout, `Unfinished: ${workIdentityKey(unfinished)} pass -> unfinished`);
         });
         return scope.assert.collect();
     }),
@@ -124,25 +278,11 @@ export const testNode = suite('retained run comparison', [
             });
             await writeRecord('compact', { ...compact, id: 'compact', detailAvailability: 'not-recorded' });
             await writeRecord('pruned', { ...compact, id: 'pruned', detailAvailability: 'pruned' });
-            await writeRecord('started', { ...before, id: 'started', status: 'started', result: null });
-            for (
-                const [ afterId, reason ] of [
-                    [ 'missing', 'unavailable' ],
-                    [ 'compact', 'not-recorded' ],
-                    [ 'pruned', 'pruned' ],
-                    [ 'started', 'no-result' ]
-                ] as const
-            ) {
-                scope.assert.deepEqual(await compareRuns({ runtimeStateDir, beforeId: 'before', afterId }), {
-                    kind: 'unavailable',
-                    sides: [ { side: 'after', runId: afterId, reason } ]
-                });
-            }
-            const output = await execute(cwd, 'pruned');
-            scope.assert.deepEqual([ output.code, output.stderr.includes('detailed result unavailable (pruned)') ], [
-                2,
-                true
-            ]);
+            await writeRecord('interrupted', { ...before, id: 'interrupted', status: 'interrupted', result: null });
+            const snapshot = await snapshotRuntimeState(runtimeStateDir);
+            await assertInterruptedInspection(scope.assert, cwd, runtimeStateDir);
+            await assertUnavailableComparisons(scope.assert, cwd, runtimeStateDir);
+            scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), snapshot);
         });
         return scope.assert.collect();
     }),
@@ -157,8 +297,7 @@ export const testNode = suite('retained run comparison', [
                 runtime: [ null ]
             };
             await writeRecord('merged', merged);
-            const comparison = await compareRuns({ runtimeStateDir, beforeId: 'before', afterId: 'merged' });
-            scope.assert.equal(comparison.kind, 'compared');
+            await assertMergedComparison(scope.assert, cwd, runtimeStateDir);
             await writeRecord('merged', {
                 ...merged,
                 result: { ...merged.result, perTest: [ ...merged.result.perTest, ...merged.result.perTest ] }
