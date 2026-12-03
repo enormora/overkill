@@ -9,6 +9,7 @@ import type {
     AdapterArtifact,
     BoundaryFailureArtifact,
     CapturedOutputArtifact,
+    FailureFollowUp,
     RunArtifactId
 } from './run-artifact.ts';
 import type { AttemptId, CaseId, WorkId } from './identity.ts';
@@ -39,6 +40,7 @@ export type {
     TestVerdict
 } from './test-result.ts';
 export type { BaselineReportSummary } from './baseline-report.ts';
+export type { FailureFollowUp, FailureFollowUpAction, FailureRerun } from './run-artifact.ts';
 /* eslint-enable no-barrel-files/no-barrel-files -- Result behavior follows. */
 
 type RunnerErrorSubtypeByName = {
@@ -487,6 +489,7 @@ export type ExecutedCase = {
 };
 
 export type RunReport = {
+    readonly failureFollowUp?: readonly FailureFollowUp[];
     readonly context: {
         readonly id: string | null;
         readonly startedAt: string | null;

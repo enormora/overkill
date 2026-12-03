@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import type { RunArtifact, RunResult } from '../packages/engine/engine.entry-point.ts';
-import { witnessReplayLines } from '../reporters/witness-replay-lines.ts';
 
 function witnessArtifacts(result: RunResult): readonly RunArtifact[] {
     return result.artifacts.filter(function retainedWitness(artifact) {
@@ -27,7 +26,7 @@ export const retainedWitnessEvidence = defineCompositeAssertion({
         }
         return check.group([
             check.equal(artifacts.length, 1),
-            check.includes(witnessReplayLines(artifacts)[0] ?? '', artifact.payload.content.path)
+            check.equal(artifact.payload.content.completion.kind, 'complete')
         ]);
     }
 });

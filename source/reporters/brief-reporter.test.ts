@@ -106,6 +106,23 @@ function failEvent(): Extract<ReporterEvent, { readonly kind: 'test-end'; }> {
     };
 }
 
+function unicodeMismatchEvent(): Extract<ReporterEvent, { readonly kind: 'test-end'; }> {
+    const event = failEvent();
+    if (event.outcome?.kind !== 'fail') {
+        throw new Error('Expected failure evidence.');
+    }
+    const [ failure ] = event.outcome.failures;
+    if (failure.kind !== 'assertion') {
+        throw new Error('Expected assertion operands.');
+    }
+    const check = {
+        ...failure.checks[0],
+        expected: { kind: 'string' as const, value: 'あ'.repeat(250), truncation: null },
+        actual: { kind: 'string' as const, value: 'い'.repeat(250), truncation: null }
+    };
+    return { ...event, outcome: { kind: 'fail', failures: [ { kind: 'assertion', checks: [ check ] } ] } };
+}
+
 const assertFailureAnnotations = defineCompositeAssertion({
     name: 'failure annotations',
     assert(check, failureOutput: readonly OutputLineIntent[]) {
@@ -113,7 +130,7 @@ const assertFailureAnnotations = defineCompositeAssertion({
             check.partialDeepEqual(failureOutput[0]?.annotation ?? {}, {
                 location: { column: 5, file: 'source/users.test.ts', kind: 'known', line: 10 }
             }),
-            check.partialDeepEqual(failureOutput[1]?.annotation ?? {}, { location: null })
+            check.partialDeepEqual(failureOutput[3]?.annotation ?? {}, { location: null })
         ]);
     }
 });
@@ -360,7 +377,7 @@ export const testNode = suite('Brief reporter', [
 
         return scope.assert.collect();
     }),
-    test('prints one diagnostic line per failure cause', async function (scope) {
+    test('prints a diagnostic per failure cause and useful assertion operands', async function (scope) {
         const reporter = createBriefRuntimeReporter();
         const failureOutput = await readOutput(reporter.onEvent(failEvent()));
 
@@ -370,11 +387,28 @@ export const testNode = suite('Brief reporter', [
             }),
             [
                 'fail source/users.test.ts:10:5 source/users.test.ts: users > creates profile: expected true, actual false',
+                '  expected: true',
+                '  actual: false',
                 'fail source/users.test.ts: users > creates profile: boom'
             ]
         );
         scope.assert(assertFailureAnnotations, failureOutput);
 
+        return scope.assert.collect();
+    }),
+    test('bounds unicode mismatch excerpts while preserving both operands', async function (scope) {
+        const reporter = createBriefRuntimeReporter();
+        const output = await readOutput(reporter.onEvent(unicodeMismatchEvent()));
+        const excerpt = output
+            .slice(1)
+            .map(function text(intent) {
+                return intent.text.trimStart();
+            })
+            .join('\n');
+        scope.assert.includes(excerpt, 'expected: "あ');
+        scope.assert.includes(excerpt, 'actual: "い');
+        scope.assert.true(excerpt.includes('…'));
+        scope.assert.true(Buffer.byteLength(excerpt) <= 480);
         return scope.assert.collect();
     }),
     test('prints runner errors and ignores suite events', async function (scope) {

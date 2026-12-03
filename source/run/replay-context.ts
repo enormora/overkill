@@ -75,7 +75,7 @@ function assertSimulationTarget(
         throw new RunCollectionError('Simulation witness resource is missing or ambiguous.', { cause: null }, 'loader');
     }
 }
-function assertWitnessSelection(collection: CollectedRunPlan, witness: WitnessFile): void {
+export function assertWitnessSelection(collection: CollectedRunPlan, witness: WitnessFile): void {
     const selected = collectedRunCaseEntries(collection);
     const [ target ] = selected;
     if (target === undefined || selected.length !== 1) {

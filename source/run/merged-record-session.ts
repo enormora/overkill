@@ -2,6 +2,7 @@ import { createClock } from '@enormora/clock';
 import { withRunIdentity } from '../execution-ownership.ts';
 import { createReporterDispatcher, type ReporterDelivery } from '../engine/reporter-dispatcher.ts';
 import { createBriefFinalResultReporter } from '../reporters/brief-final-result-reporter.ts';
+import { withInspectedFailureFollowUp } from './run-inspection.ts';
 import { createMergedRecordStorage } from './merged-record-storage.entry-point.ts';
 import { maintainHistory } from './history-maintenance.ts';
 import type { MergeResultsCommand, MergedRunRecord } from './merge-results-types.ts';
@@ -48,7 +49,10 @@ async function completeMerge(
         storage.current().facts,
         createBriefFinalResultReporter()
     );
-    await deliverResult(storage, delivery);
+    const record = storage.current();
+    await withInspectedFailureFollowUp(record, command, async function deliverRecordedResult() {
+        await deliverResult(storage, delivery);
+    });
     await storage.persist('completed');
     return storage.current();
 }

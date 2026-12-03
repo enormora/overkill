@@ -1,6 +1,7 @@
 import { z } from 'zod/v4';
 import { workIdSchema, runtimeIdSchema } from '../engine/identity-schema.ts';
 import { loaderSchema } from '../config/schema.ts';
+import { failureFollowUpSchema } from './failure-follow-up-schema.ts';
 import {
     currentRunRecordVersion,
     validateImplementationRecord
@@ -41,6 +42,7 @@ const mergeRecordData = z.object({
         })
         .nullable(),
     versions: z.object({ engine: z.string().nullable(), node: z.string(), packages: z.record(z.string(), z.string()) }),
+    failureFollowUp: failureFollowUpSchema,
     result: recordedRunResultSchema
 });
 export const mergeRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(mergeRecordData);

@@ -31,6 +31,9 @@ async function aggregateMergeResults(command: MergeResultsCommand): Promise<Merg
                 count: source.record.result.artifacts.length
             };
         }),
+        failureFollowUp: sources.flatMap(function followUp(source) {
+            return source.record.failureFollowUp;
+        }),
         id: ulid(),
         kind: 'merged',
         detail: 'detailed',

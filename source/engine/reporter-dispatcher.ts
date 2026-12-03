@@ -529,7 +529,7 @@ async function createReporterDelivery(
             return await reportEvent(context, event);
         },
         async reportResult(result) {
-            return await reportResult(context, runReporting.report(result));
+            return await reportResult(context, await runReporting.report(result));
         }
     };
 }

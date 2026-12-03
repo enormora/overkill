@@ -1,0 +1,38 @@
+import { z } from 'zod/v4';
+import { runArtifactIdSchema } from '../engine/artifact-schema.ts';
+import { attemptIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import type { FailureFollowUp } from '../engine/run-result.ts';
+
+const operand = z.string().min(1).regex(/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$/u);
+const command = { cwd: operand, configPath: operand, profile: operand };
+const rerun = z.object({
+    ...command,
+    kind: z.literal('rerun'),
+    command: z.enum([ 'run', 'bench' ]),
+    file: operand,
+    filter: operand,
+    runtimes: z.array(operand),
+    seed: z.string().regex(/^\d+$/u)
+});
+
+const entry = z.object({
+    workId: workIdSchema,
+    attempt: attemptIdSchema,
+    action: z.discriminatedUnion('kind', [
+        rerun,
+        z.object({
+            ...command,
+            kind: z.literal('replay-witness'),
+            artifact: runArtifactIdSchema,
+            path: operand,
+            fallback: rerun.nullable()
+        }),
+        z.object({
+            kind: z.literal('unavailable'),
+            reason: z.enum([ 'missing-context', 'unsupported-execution', 'broader-selection' ]),
+            scope: z.string().nullable()
+        })
+    ])
+});
+
+export const failureFollowUpSchema: z.ZodType<readonly FailureFollowUp[]> = z.array(entry).default([]);

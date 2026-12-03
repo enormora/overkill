@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { formatCaseId, workIdentityKey } from '../engine/identity.ts';
 import { createReportingContext, type ReportingContext } from '../engine/reporting-context.ts';
-import { formatFailure } from '../reporters/line-failure-rendering.ts';
+import { failureIntents } from '../reporters/brief-reporter-rendering.ts';
+import { failureFollowUpLines } from '../reporters/failure-follow-up-rendering.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
 import type { RunInspection } from './run-inspection-types.ts';
@@ -49,15 +50,22 @@ function describeArtifactCompleteness(payload: RunRecordArtifact['payload']): st
 type RecordedTest = DetailedResult['perTest'][number];
 type RecordedAttempt = RecordedTest['attempts'][number];
 
-function* renderOutcome(outcome: RecordedTest['outcome'], context: ReportingContext): Iterable<string> {
+function* renderOutcome(
+    id: RecordedTest['id'],
+    outcome: RecordedTest['outcome'],
+    context: ReportingContext
+): Iterable<string> {
     if (outcome?.kind === 'fail') {
         for (const failure of outcome.failures) {
-            yield* formatFailure(failure, context);
+            for (const intent of failureIntents(id, failure, context)) {
+                yield intent.text;
+            }
         }
     }
 }
 
 function* renderAttempt(
+    id: RecordedTest['id'],
     attempt: RecordedAttempt,
     work: string,
     context: ReportingContext
@@ -66,7 +74,7 @@ function* renderAttempt(
     const quiet = attempt.verdict === 'pass' || attempt.verdict === 'skip';
     if (!quiet) {
         yield `${attempt.verdict} ${work} attempt ${index}`;
-        yield* renderOutcome(attempt.outcome, context);
+        yield* renderOutcome(id, attempt.outcome, context);
     }
 }
 
@@ -80,14 +88,14 @@ function* renderTests(
             yield `${test.verdict} ${work}`;
         }
         for (const attempt of test.attempts) {
-            yield* renderAttempt(attempt, work, context);
+            yield* renderAttempt(test.id, attempt, work, context);
         }
         if (
             test.attempts.every(function differsFromFinalOutcome(attempt) {
                 return !isDeepStrictEqual(attempt.outcome, test.outcome);
             })
         ) {
-            yield* renderOutcome(test.outcome, context);
+            yield* renderOutcome(test.id, test.outcome, context);
         }
     }
 }
@@ -162,15 +170,26 @@ function* renderResourceFailures(checks: DetailedResult['resourceChecks']): Iter
     }
 }
 
+function historicalReportingContext(facts: DetailedInspection['facts']): ReportingContext {
+    const projectRoot = facts?.environment.projectRoot ?? null;
+    const policy = facts?.execution.failureArtifacts;
+    return createReportingContext(
+        policy === undefined
+            ? { projectRoot }
+            : { projectRoot, failureArtifacts: policy }
+    );
+}
+
 function* renderDetailedEvidence(run: DetailedInspection): Iterable<string> {
     const { facts, result } = run;
     if (result === null) {
         yield 'No result was recorded.';
         return;
     }
-    const context = createReportingContext({ projectRoot: facts?.environment.projectRoot ?? null });
+    const context = historicalReportingContext(facts);
     yield* renderResourceFailures(result.resourceChecks);
     yield* renderTests(result.perTest, context);
+    yield* failureFollowUpLines(run.failureFollowUp);
     yield* renderArtifacts(run.artifacts, collectQuietAttempts(result.perTest));
 }
 

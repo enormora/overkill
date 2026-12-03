@@ -70,7 +70,7 @@ function summaryEvidence(): RunResult {
 }
 export const testNode = suite('brief final evidence rendering', [
     test('renders property diagnostics and collected unit coverage summaries', function (scope) {
-        const lines = briefSummaryIntents(summaryEvidence()).map(function text(intent) {
+        const lines = briefSummaryIntents(summaryEvidence(), []).map(function text(intent) {
             return intent.text;
         });
         scope.assert.true(lines.includes('policy case: Property policy: Execution error during shrinking (2)'));

@@ -256,7 +256,7 @@ function formatNonScalarDiff(diff: NonScalarDiff): readonly string[] {
     return formatBinaryDiff(diff);
 }
 
-function formatDiff(diff: Diff): readonly string[] {
+export function formatDiff(diff: Diff): readonly string[] {
     if (diff.kind === 'value') {
         return formatValueDiff(diff);
     }
