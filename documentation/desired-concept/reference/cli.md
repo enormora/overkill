@@ -163,13 +163,16 @@ ambiguous match. Typed callers use `inspectCaseHistory` with an exact `CaseId`.
 
 `history show` and `history compare` require explicit ids; neither silently
 chooses the latest run. Their typed counterparts are `inspectRun` and
-`compareRuns`. Read commands succeed when requested evidence can be read,
-including records containing failed tests or comparisons containing regressions.
-Partial evidence is marked unavailable in the output; missing requested records,
-no matching case history, corrupt data, unsupported schemas, or unavailable
-comparison results produce a nonzero exit. A readable summary whose details were
-pruned remains inspectable. Read commands never execute tests or write runtime
-state. Inspection and replay remain separate operations.
+`compareRuns`. Read commands exit with status 0 when requested evidence can be read, including
+records containing failed tests or comparisons containing regressions. Partial
+evidence is marked unavailable in the output, and a readable summary whose
+details were pruned remains inspectable. Missing requested records or indexes,
+no matching case history, corrupt data, unsupported schemas, and unavailable
+comparisons exit with status 2. A corrupt or unsupported record referenced by
+`history list` produces a diagnostic on stderr and no summary rows. Invalid
+arguments or configuration exit with status 3. Read commands never execute
+tests, acquire the maintenance lock, or write runtime state. Inspection and
+replay remain separate operations.
 
 `history show` accepts repeatable `--work <key>`, `--attempt <index>`, and
 `--failure <key>` selectors using keys printed by inspection. `--section`

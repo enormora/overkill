@@ -41,10 +41,6 @@ export function historySystemAccess(scenario: HistorySystemScenario): HistorySys
                 }
             };
         },
-        async read(target, encoding) {
-            calls.push(`read:${target}:${encoding}`);
-            return 'stored text';
-        },
         async names(directory) {
             calls.push(`names:${directory}`);
             if (scenario.names === 'missing') {

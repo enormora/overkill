@@ -2,39 +2,24 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { attachmentRecording } from '../test-support/attachment-recording.ts';
 import { exchangedAttachment } from '../test-support/attachment-exchange.ts';
-import { memoryHistoryAccess, idleHistoryScenario } from '../test-support/history-access.ts';
 import { createAttachmentRecord } from './attachment-record.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
-import { inspectDetailedRecordState } from './history-state-access.ts';
 import { historyRecordSchema } from './history-record.ts';
 
 export const testNode = suite('attachment run recording', [
-    test('classifies persisted attachment records by their replay completeness', async function (scope: TestScope) {
+    test('persists attachment records with replay evidence', async function (scope: TestScope) {
         const fixture = await attachmentRecording(null);
         const record = await createAttachmentRecord(fixture.resolved, fixture.dependencies, null);
         await record.checkpoint([ exchangedAttachment ]);
         const content = fixture.writes.get(record.session.path);
         scope.require.defined(content);
-        const history = await memoryHistoryAccess(idleHistoryScenario);
         const decoded = historyRecordSchema.parse(JSON.parse(content));
-        scope.assert.equal(
-            await inspectDetailedRecordState(record.session.path, {
-                ...history.runtime,
-                async readText() {
-                    return content;
-                }
-            }),
-            'available'
-        );
-        scope.assert.equal(
-            await inspectDetailedRecordState(record.session.path, {
-                ...history.runtime,
-                async readText() {
-                    return JSON.stringify({ ...decoded, replayPlan: null });
-                }
-            }),
-            'unavailable'
-        );
+        scope.assert.equal(decoded.detail, 'detailed');
+        scope.assert.deepEqual([
+            decoded.replayPlan !== null,
+            decoded.replayProfile !== null,
+            decoded.facts !== null
+        ], [ true, true, true ]);
         return scope.assert.collect();
     }),
     test('uses an existing record session without starting another run', async function (scope) {

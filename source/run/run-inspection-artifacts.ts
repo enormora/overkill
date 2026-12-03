@@ -1,6 +1,7 @@
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { isPathInside } from './path-containment.ts';
+import { HistoryReadError } from './history-state-error.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
 import type { RunInspectionArtifact } from './run-inspection-types.ts';
@@ -122,6 +123,14 @@ function readRecordedProjectRoot(record: DetailedInspectionRecord): string | nul
     return record.facts?.environment.projectRoot ?? null;
 }
 
+async function resolveArtifactRoot(directory: string, runId: string): Promise<string> {
+    try {
+        return await realpath(directory);
+    } catch (error: unknown) {
+        throw new HistoryReadError(`Cannot read artifacts for run ${runId}.`, { cause: error }, 'unreadable');
+    }
+}
+
 export async function inspectRunArtifacts(
     directory: string,
     record: DetailedInspectionRecord,
@@ -130,7 +139,7 @@ export async function inspectRunArtifacts(
     if (artifacts.length === 0) {
         return [];
     }
-    const canonical = await realpath(directory);
+    const canonical = await resolveArtifactRoot(directory, record.id);
     const roots = readArtifactRoots(record);
     const fallback = readRecordedProjectRoot(record);
     const inspected: RunInspectionArtifact[] = [];

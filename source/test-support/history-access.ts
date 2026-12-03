@@ -42,9 +42,6 @@ export async function memoryHistoryAccess(input: HistoryAccessScenario): Promise
         async metadata(target) {
             return target === input.linked ? 'symbolic-link' : 'file';
         },
-        async readText(target) {
-            return await store.read(target) ?? 'null';
-        },
         async names(target) {
             return input
                 .owners

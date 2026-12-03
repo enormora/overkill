@@ -82,7 +82,7 @@ const assertPrunedArtifacts = defineCompositeAssertion({
             check.equal(await readFile(fixture.artifactPath, 'utf8'), 'evidence')
         ]);
         const summaries = await service.list();
-        const intermediateChecks = check.equal(summaries[0]?.replay, 'unavailable');
+        const intermediateChecks = check.equal(summaries[0]?.replay, 'pruned');
         await service.compact();
         await service.prune({ dryRun: false });
         return check.group([

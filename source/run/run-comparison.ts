@@ -3,7 +3,7 @@ import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import { compareRecordedConditions } from './run-comparison-conditions.ts';
 import type { CompareRunsRequest, RunComparison, UnavailableRunComparisonSide } from './run-comparison-types.ts';
 import { compareRecordedWork, indexComparableWork } from './run-comparison-work.ts';
-import { RunCollectionError, RunResolutionError } from './run-errors.ts';
+import { RunResolutionError } from './run-errors.ts';
 import {
     createNodeRetainedRecordStore,
     isRetainedRunId,
@@ -17,19 +17,8 @@ type AvailableEvidence = { readonly kind: 'available'; readonly record: Availabl
 type UnavailableEvidence = { readonly kind: 'unavailable'; readonly reason: UnavailableRunComparisonSide['reason']; };
 type ReadResult = AvailableEvidence | UnavailableEvidence;
 
-async function readEvidence(store: RetainedRecordStore, directory: string, runId: string): Promise<
-    Awaited<ReturnType<typeof readRetainedRunRecord>>
-> {
-    try {
-        return await readRetainedRunRecord(store, directory, runId);
-    } catch (error: unknown) {
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new RunCollectionError(`Cannot compare run ${runId}: ${reason}`, { cause: error }, 'runtime-state');
-    }
-}
-
 async function readComparisonRun(store: RetainedRecordStore, directory: string, runId: string): Promise<ReadResult> {
-    const evidence = await readEvidence(store, directory, runId);
+    const evidence = await readRetainedRunRecord(store, directory, runId);
     if (evidence === null) {
         return { kind: 'unavailable', reason: 'unavailable' };
     }

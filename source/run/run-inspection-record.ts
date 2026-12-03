@@ -8,6 +8,7 @@ import {
     type DetailedInspectionRecord
 } from './merge-results-schema.ts';
 import type { MissingEvidence } from './run-inspection-types.ts';
+import { HistoryReadError, parseHistoryJson, parsedSchemaVersion } from './history-state-error.ts';
 import { currentRunRecordVersion } from './run-record-format.ts';
 
 type CompactEvidence = {
@@ -27,8 +28,8 @@ export function createNodeRetainedRecordStore(): RetainedRecordStore {
     return { read: createNodeFileStore().read, status: lstat };
 }
 
-export function isRetainedRunId(runId: string): boolean {
-    return /^[A-Za-z0-9_-]+$/u.test(runId);
+export function isRetainedRunId(runId: unknown): runId is string {
+    return typeof runId === 'string' && /^[A-Za-z0-9_-]+$/u.test(runId);
 }
 
 async function readRecordMetadata(store: RetainedRecordStore, file: string): Promise<RecordFileStatus | null> {
@@ -42,26 +43,83 @@ async function readRecordMetadata(store: RetainedRecordStore, file: string): Pro
     }
 }
 
-function decodeRetainedRunRecord(raw: string): RetainedRunRecord {
-    const value: unknown = JSON.parse(raw);
-    const header = inspectionRecordHeader.parse(value);
-    if (header.version !== currentRunRecordVersion) {
-        throw new Error(`Unsupported run record schema version ${header.version}. Use a compatible Overkill version.`);
-    }
+type InspectionRecordHeader = ReturnType<typeof inspectionRecordHeader.parse>;
+
+function decodeHistoryRecord(value: unknown, header: InspectionRecordHeader): HistoryRecordEvidence {
+    return { record: historyRecordSchema.parse(value), detailAvailability: header.detailAvailability };
+}
+
+function decodeRetainedRunRecord(value: unknown, header: InspectionRecordHeader): RetainedRunRecord {
     return header.detail === 'compact'
-        ? { kind: 'compact', record: historyRecordSchema.parse(value), detailAvailability: header.detailAvailability }
+        ? { kind: 'compact', ...decodeHistoryRecord(value, header) }
         : { kind: 'detailed', record: detailedInspectionRecordSchema.parse(value) };
 }
 
-async function readRecord(file: string, store: RetainedRecordStore): Promise<string | null> {
+async function readRegularRecord(store: RetainedRecordStore, file: string, runId: string): Promise<string | null> {
     const metadata = await readRecordMetadata(store, file);
     if (metadata === null) {
         return null;
     }
     if (!metadata.isFile()) {
-        throw new Error('Expected a regular run record file.');
+        throw new HistoryReadError(`Cannot read run ${runId}: Expected a regular run record file.`, {}, 'corrupt');
     }
     return await store.read(file);
+}
+
+async function readRecord(store: RetainedRecordStore, file: string, runId: string): Promise<string | null> {
+    try {
+        return await readRegularRecord(store, file, runId);
+    } catch (error: unknown) {
+        if (error instanceof HistoryReadError) {
+            throw error;
+        }
+        throw new HistoryReadError(`Cannot read run ${runId}.`, { cause: error }, 'unreadable');
+    }
+}
+
+function assertReadableRecordVersion(value: unknown, runId: string): void {
+    const version = parsedSchemaVersion(value);
+    if (version !== null && version !== currentRunRecordVersion) {
+        const diagnostic = `Cannot read run ${runId}: Unsupported run record schema version ${version}.`;
+        throw new HistoryReadError(`${diagnostic} Use a compatible Overkill version.`, {}, 'unsupported');
+    }
+}
+
+type RecordDecoder<Evidence> = (value: unknown, header: InspectionRecordHeader) => Evidence;
+
+function decodeRecord<Evidence>(raw: string, runId: string, decode: RecordDecoder<Evidence>): Evidence {
+    const diagnostic = `Cannot read run ${runId}: Corrupt run record.`;
+    const value = parseHistoryJson(raw, diagnostic);
+    assertReadableRecordVersion(value, runId);
+    try {
+        return decode(value, inspectionRecordHeader.parse(value));
+    } catch (error: unknown) {
+        throw new HistoryReadError(diagnostic, { cause: error }, 'corrupt');
+    }
+}
+
+async function readDecodedRecord<Evidence extends { readonly record: { readonly id: string; }; }>(
+    store: RetainedRecordStore,
+    directory: string,
+    runId: string,
+    decode: RecordDecoder<Evidence>
+): Promise<Evidence | null> {
+    if (!isRetainedRunId(runId)) {
+        throw new HistoryReadError('Invalid history run identity.', {}, 'corrupt');
+    }
+    const raw = await readRecord(store, path.join(directory, 'runs', `${runId}.json`), runId);
+    if (raw === null) {
+        return null;
+    }
+    const evidence = decodeRecord(raw, runId, decode);
+    if (evidence.record.id !== runId) {
+        throw new HistoryReadError(
+            `Cannot read run ${runId}: Run record identity does not match the requested ID.`,
+            {},
+            'corrupt'
+        );
+    }
+    return evidence;
 }
 
 export async function readRetainedRunRecord(
@@ -69,18 +127,18 @@ export async function readRetainedRunRecord(
     directory: string,
     runId: string
 ): Promise<RetainedRunRecord | null> {
-    if (!isRetainedRunId(runId)) {
-        throw new Error('Invalid history run identity.');
-    }
-    const file = path.join(directory, 'runs', `${runId}.json`);
-    const raw = await readRecord(file, store);
-    if (raw === null) {
-        return null;
-    }
+    return await readDecodedRecord(store, directory, runId, decodeRetainedRunRecord);
+}
 
-    const evidence = decodeRetainedRunRecord(raw);
-    if (evidence.record.id !== runId) {
-        throw new Error('Run record identity does not match the requested ID.');
-    }
-    return evidence;
+export type HistoryRecordEvidence = {
+    readonly record: HistoryRecord;
+    readonly detailAvailability: MissingEvidence;
+};
+
+export async function readHistoryRecord(
+    store: RetainedRecordStore,
+    directory: string,
+    runId: string
+): Promise<HistoryRecordEvidence | null> {
+    return await readDecodedRecord(store, directory, runId, decodeHistoryRecord);
 }

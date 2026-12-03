@@ -19,18 +19,19 @@ async function prepareRecords(root: string, config: ReplayConfig): Promise<void>
     const runs = path.join(root, '.overkill/runs');
     await mkdir(runs, { recursive: true });
     const now = new Date();
-    for (const id of [ 'complete', 'interrupted', 'unresolved' ]) {
+    for (const id of [ 'complete', 'interrupted', 'unresolved', 'corrupt' ]) {
         await writeFile(
             path.join(runs, `${id}.json`),
             JSON.stringify({
                 ...completedHistoryRecord(id),
                 startedAt: now.toISOString(),
-                status: id === 'complete' ? 'completed' : 'interrupted',
+                status: id === 'complete' || id === 'corrupt' ? 'completed' : 'interrupted',
                 facts: id === 'unresolved' ? null : completedHistoryRecord(id).facts
             })
         );
     }
     await createHistory({ projectRoot: root, config }).compact();
+    await writeFile(path.join(runs, 'corrupt.json'), '{');
 }
 const assertEmptyHistory = defineCompositeAssertion({
     name: 'empty history',

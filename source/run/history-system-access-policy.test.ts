@@ -68,13 +68,11 @@ export const testNode = suite('history system access adaptation', [
         }, { exact: fixture.failure });
         return scope.assert.collect();
     }),
-    test('reads UTF-8 metadata and forces requested history removals', async function (scope) {
+    test('forces requested history removals', async function (scope) {
         const fixture = historySystemAccess(historySystemScenario);
-        scope.assert.equal(await fixture.runtime.readText('/state/run'), 'stored text');
         await fixture.runtime.remove('/state/run', false);
         await fixture.runtime.remove('/state/artifacts', true);
         scope.assert.deepEqual(fixture.calls, [
-            'read:/state/run:utf8',
             'remove:/state/run:false:true',
             'remove:/state/artifacts:true:true'
         ]);

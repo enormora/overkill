@@ -114,7 +114,7 @@ export const testNode = suite('retained case inspection', [
         }, { message: 'Invalid history run identity.' });
         await scope.assert.rejects(async function inspectNonFile() {
             await readCaseHistory(nonFile, request);
-        }, { message: 'Cannot inspect run detailed: Expected a regular run record file.' });
+        }, { message: 'Cannot read run detailed: Expected a regular run record file.' });
         return scope.assert.collect();
     }),
     table({
@@ -123,13 +123,13 @@ export const testNode = suite('retained case inspection', [
             {
                 name: 'unsupported version',
                 raw: '{"version":99}',
-                message: /^Cannot inspect run detailed: Unsupported run record schema version 99/u
+                message: /^Cannot read run detailed: Unsupported run record schema version 99/u
             },
-            { name: 'invalid JSON', raw: '{', message: /^Cannot inspect run detailed:/u },
+            { name: 'invalid JSON', raw: '{', message: /^Cannot read run detailed:/u },
             {
                 name: 'mismatched identity',
                 raw: JSON.stringify({ ...completedHistoryRecord('different'), detail: 'compact' }),
-                message: /^Cannot inspect run detailed: Run record identity does not match the requested ID/u
+                message: /^Cannot read run detailed: Run record identity does not match the requested ID/u
             }
         ],
         caseTitle(example) {

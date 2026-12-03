@@ -42,7 +42,7 @@ export const testNode = suite('history operations and replay availability', [
     test('requires compaction before listing missing history state', async function (scope) {
         const fixture = await historyPolicy(idleHistoryScenario, 'pruned', 'missing');
         await scope.assert.rejects(fixture.history.list, {
-            message: 'History state is unavailable. Run overkill history compact to repair it.'
+            message: 'Compact history index is missing. Run overkill history compact to repair it.'
         });
         await fixture.history.compact();
         scope.assert.deepEqual(await fixture.history.list(), []);

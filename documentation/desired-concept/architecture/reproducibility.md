@@ -91,8 +91,8 @@ Non-Git projects default to `<project-root>/.overkill`. Explicit
 values against the resolved project root. A shared custom location must identify
 the intended project namespace explicitly and reject accidental mixing.
 Resolve storage only when persistence or history access requires it, once per
-invocation, never per test. Ordinary unrecorded microtest execution needs no Git
-probe, storage scan, shared lock, or new telemetry.
+invocation, never per test. Execution sessions that suppress recording skip the
+run history store.
 
 Records carry a store-issued originating-checkout identity and project identity.
 The originating cwd and worktree location are provenance, not lookup roots.
@@ -218,24 +218,12 @@ and it is not reused across repeated identical runs. If the concept later
 needs an explicit same-plan fingerprint, that should be a separate field
 rather than overloading the run-record ID.
 
-The record is a conceptual output of the run, but persistence is not free.
-It must not be mandatory on the hottest microtest path.
+Every ordinary run saves a compact record. Detailed retention is on demand by
+default. Request it with `overkill run --record` or configure
+`runRecords.persist: 'always'`. Replay, coverage, attachment capture, debug
+retention, and sharded merging can also require detailed evidence.
 
-So the settled direction should be:
-
-- every run has an in-memory `ResolvedRun` plus result model
-- persisted `RunRecord`s are written only when an active workflow needs
-  them
-- examples include explicit replay/recording workflows, debug-mode
-  retention, sharded result merging, coverage/artifact-producing runs, and
-  other runs where the user or active feature asked for durable runtime state
-- ordinary microtest profiles default to `runRecords.persist: 'on-demand'`
-- `overkill run --record` persists a detailed record for one invocation
-- profiles may set `runRecords.persist: 'always'` when replay and history are
-  part of the normal workflow
-
-When persisted, a `kind: 'single'` record is written under
-`.overkill/runs/<id>.json`. A persisted run writes a started record before
+A persisted single run writes a started record before
 execution so crash diagnostics and artifact paths have a stable run id. It
 then finalizes that record atomically when the run completes. Incomplete
 records are listed as `interrupted`; they are ignored by compact case/work
@@ -505,8 +493,8 @@ records follow summary count and age limits. Aggregate observations and counters
 survive record pruning; repairs report possible loss when source records expired.
 
 Run-record retention is global project policy under top-level `history`
-configuration. Profile policy decides whether a run writes a record; global
-history policy decides how long records and summaries remain.
+configuration. Profile policy controls detailed recording. Global history policy decides how
+long records and summaries remain.
 
 Defaults:
 
