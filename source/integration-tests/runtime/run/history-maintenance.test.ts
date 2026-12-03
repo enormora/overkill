@@ -87,7 +87,7 @@ export const testNode = suite('automatic history maintenance', [
                 []
             );
             const summaries = await history.list();
-            scope.assert.equal(summaries[0]?.replay, 'unavailable');
+            scope.assert.equal(summaries[0]?.replay, 'pruned');
             scope.assert.partialDeepEqual<unknown, unknown>(
                 JSON.parse(
                     await readFile(
@@ -97,6 +97,7 @@ export const testNode = suite('automatic history maintenance', [
                 ),
                 {
                     detail: 'compact',
+                    detailAvailability: 'pruned',
                     replayPlan: null
                 }
             );
