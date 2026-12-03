@@ -72,7 +72,7 @@ function recordedFixture(id: string, observations: NonNullable<RunResultOverride
     };
 }
 
-function recordsWithRetry(): readonly [RetainedRecord, RetainedRecord] {
+export function recordsWithRetry(): readonly [RetainedRecord, RetainedRecord] {
     const before = recordedFixture('before', beforeObservations);
     const after = recordedFixture('after', afterObservations);
     const selectedIdentities = [ ...before.identities, passingVariant, workloadVariant ];

@@ -4,7 +4,12 @@ import { compareRecordedConditions } from './run-comparison-conditions.ts';
 import type { CompareRunsRequest, RunComparison, UnavailableRunComparisonSide } from './run-comparison-types.ts';
 import { compareRecordedWork, indexComparableWork } from './run-comparison-work.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
-import { createNodeRetainedRecordStore, isRetainedRunId, readRetainedRunRecord } from './run-inspection-record.ts';
+import {
+    createNodeRetainedRecordStore,
+    isRetainedRunId,
+    readRetainedRunRecord,
+    type RetainedRecordStore
+} from './run-inspection-record.ts';
 import type { RunRecordResult } from './run-record-types.ts';
 
 type AvailableRecord = DetailedInspectionRecord & { readonly result: RunRecordResult; };
@@ -12,19 +17,19 @@ type AvailableEvidence = { readonly kind: 'available'; readonly record: Availabl
 type UnavailableEvidence = { readonly kind: 'unavailable'; readonly reason: UnavailableRunComparisonSide['reason']; };
 type ReadResult = AvailableEvidence | UnavailableEvidence;
 
-async function readEvidence(directory: string, runId: string): Promise<
+async function readEvidence(store: RetainedRecordStore, directory: string, runId: string): Promise<
     Awaited<ReturnType<typeof readRetainedRunRecord>>
 > {
     try {
-        return await readRetainedRunRecord(createNodeRetainedRecordStore(), directory, runId);
+        return await readRetainedRunRecord(store, directory, runId);
     } catch (error: unknown) {
         const reason = error instanceof Error ? error.message : String(error);
         throw new RunCollectionError(`Cannot compare run ${runId}: ${reason}`, { cause: error }, 'runtime-state');
     }
 }
 
-async function readComparisonRun(directory: string, runId: string): Promise<ReadResult> {
-    const evidence = await readEvidence(directory, runId);
+async function readComparisonRun(store: RetainedRecordStore, directory: string, runId: string): Promise<ReadResult> {
+    const evidence = await readEvidence(store, directory, runId);
     if (evidence === null) {
         return { kind: 'unavailable', reason: 'unavailable' };
     }
@@ -85,7 +90,10 @@ function compareEvidence(
     return compareRecords(before.record, after.record);
 }
 
-export async function compareRuns(request: CompareRunsRequest): Promise<RunComparison> {
+export async function compareRetainedRuns(
+    store: RetainedRecordStore,
+    request: CompareRunsRequest
+): Promise<RunComparison> {
     const { beforeId, afterId } = request;
     if (!isRetainedRunId(beforeId) || !isRetainedRunId(afterId)) {
         throw new RunResolutionError(
@@ -96,7 +104,11 @@ export async function compareRuns(request: CompareRunsRequest): Promise<RunCompa
     }
 
     const directory = path.resolve(request.runtimeStateDir);
-    const before = await readComparisonRun(directory, beforeId);
-    const after = afterId === beforeId ? before : await readComparisonRun(directory, afterId);
+    const before = await readComparisonRun(store, directory, beforeId);
+    const after = afterId === beforeId ? before : await readComparisonRun(store, directory, afterId);
     return compareEvidence(beforeId, afterId, before, after);
+}
+
+export async function compareRuns(request: CompareRunsRequest): Promise<RunComparison> {
+    return await compareRetainedRuns(createNodeRetainedRecordStore(), request);
 }

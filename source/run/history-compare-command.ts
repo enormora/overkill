@@ -80,11 +80,7 @@ function* renderComparison(comparison: Compared): Iterable<string> {
     yield* renderWork(comparison);
 }
 
-export async function compareHistoryRuns(
-    runtimeStateDir: string,
-    request: Pick<HistoryCompareRequest, 'afterId' | 'beforeId'>
-): Promise<CommandLineRunnerResult> {
-    const comparison = await compareRuns({ runtimeStateDir, beforeId: request.beforeId, afterId: request.afterId });
+export function reportRunComparison(comparison: RunComparison): CommandLineRunnerResult {
     if (comparison.kind === 'unavailable') {
         return {
             exitCode: commandLineExitCodes.runnerError,
@@ -101,4 +97,12 @@ export async function compareHistoryRuns(
         stdoutLines: Array.from(limitHistoryPreview(renderComparison(comparison))),
         fallbackDiagnostics: []
     };
+}
+
+export async function compareHistoryRuns(
+    runtimeStateDir: string,
+    request: Pick<HistoryCompareRequest, 'afterId' | 'beforeId'>
+): Promise<CommandLineRunnerResult> {
+    const comparison = await compareRuns({ runtimeStateDir, beforeId: request.beforeId, afterId: request.afterId });
+    return reportRunComparison(comparison);
 }
