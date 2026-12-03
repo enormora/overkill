@@ -9,8 +9,9 @@ import { runSelectionSchema } from './run-selection-schema.ts';
 import { mergeFactsSchema, recordedEnvironmentSchema } from './merge-facts-schema.ts';
 import { runResultSchema } from './run-result-schema.ts';
 import { parseSerializedRunDiagnostics } from './run-record-result.ts';
+import type { RunRecordResult } from './run-record-types.ts';
 
-const recordedRunResultSchema = runResultSchema.transform(function recorded(result) {
+const recordedRunResultSchema = runResultSchema.transform(function recorded(result): RunRecordResult {
     return {
         ...result,
         ...parseSerializedRunDiagnostics({
