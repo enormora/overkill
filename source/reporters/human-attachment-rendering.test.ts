@@ -6,7 +6,6 @@ import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-po
 import type { AttachmentContent, RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { problemLines } from './human-reporter-rendering.ts';
-import { witnessReplayLines } from './witness-replay-lines.ts';
 
 const contents: readonly { readonly content: AttachmentContent; readonly expected: string; }[] = [
     {
@@ -122,29 +121,6 @@ export const testNode = suite('Human attachment rendering', [
             return scope.assert.collect();
         }
     }),
-    test('replay commands exclude omitted and incomplete witnesses and quote file paths', function (scope) {
-        const artifacts = contents.map(function witness({ content }) {
-            const base = attachment(content);
-            return { ...base, id: { ...base.id, subtype: 'witness' as const } };
-        });
-        scope.assert.deepEqual(witnessReplayLines(artifacts), [
-            "Replay: overkill replay-witness 'artifacts/screenshot.bin'"
-        ]);
-        const quoted = attachment({
-            kind: 'file',
-            path: "witnesses/user's input.json",
-            byteLength: 4,
-            completion: { kind: 'complete' }
-        });
-        scope.assert.deepEqual(
-            witnessReplayLines([ {
-                ...quoted,
-                id: { ...quoted.id, subtype: 'witness' }
-            } ]),
-            [ "Replay: overkill replay-witness 'witnesses/user'\\''s input.json'" ]
-        );
-        return scope.assert.collect();
-    }),
     table({
         title: 'shows retained evidence with case results',
         cases: [ 'missing', 'crash', 'inconclusive' ] as const,
@@ -207,8 +183,8 @@ export const testNode = suite('Human attachment rendering', [
             scope.assert.true(lines.some(function identity(line) {
                 return line.includes('same case');
             }));
-            scope.assert.true(lines.some(function replayCommand(line) {
-                return line.includes("Replay: overkill replay-witness 'witnesses/reproduction.json'");
+            scope.assert.false(lines.some(function replayCommand(line) {
+                return line.includes('replay-witness');
             }));
             return scope.assert.collect();
         }

@@ -1,11 +1,12 @@
 import { formatCaseLabel, type CaseId } from '../engine/identity.ts';
 import type { OutputLineIntent } from '../engine/reporter-output.ts';
 import { formatSourceLocation, type ReportingContext } from '../engine/reporting-context.ts';
-import type { RunResult, RunnerError, TestFailure } from '../engine/run-result.ts';
+import type { RunReport, RunResult, RunnerError, TestFailure } from '../engine/run-result.ts';
 import { reportedResourceChecks } from './resource-check-rendering.ts';
 import { primaryFailureSourceLocation } from './failure-location.ts';
 import { formatFailureSummary, formatPropertyDiagnostics } from './failure-summary.ts';
-import { witnessReplayLines } from './witness-replay-lines.ts';
+import { briefFailureExcerpt } from './brief-failure-excerpt.ts';
+import { failureArtifactReferenceLines, failureFollowUpLines } from './failure-follow-up-rendering.ts';
 import { formatCoverageSummaryLines, formatTimingOffenderLines, formatTimingSummary } from './run-summary-rendering.ts';
 
 const microsecondsPerMillisecond = 1000;
@@ -38,6 +39,19 @@ export function failureIntent(
         severity: 'error',
         title
     });
+}
+
+export function failureIntents(
+    id: CaseId,
+    failure: TestFailure,
+    context: ReportingContext
+): readonly OutputLineIntent[] {
+    return [
+        failureIntent(id, failure, context),
+        ...briefFailureExcerpt(failure, context).map(function excerptLine(line) {
+            return stdout(`  ${line}`, null);
+        })
+    ];
 }
 
 function executedCount(result: RunResult): number {
@@ -91,13 +105,18 @@ function propertyDiagnosticIntents(result: RunResult): readonly OutputLineIntent
     });
 }
 
-export function briefSummaryIntents(result: RunResult): readonly OutputLineIntent[] {
+export function briefSummaryIntents(
+    result: RunResult,
+    followUp: RunReport['failureFollowUp']
+): readonly OutputLineIntent[] {
     return [
         finishIntent(result),
         ...propertyDiagnosticIntents(result),
-        ...witnessReplayLines(result.artifacts).map(function replayIntent(line) {
-            return stdout(line, null);
-        }),
+        ...[ ...failureArtifactReferenceLines(result), ...failureFollowUpLines(followUp) ].map(
+            function evidenceIntent(line) {
+                return stdout(line, null);
+            }
+        ),
         ...formatCoverageSummaryLines(result).map(function coverageIntent(line) {
             return stdout(line, null);
         }),
@@ -121,8 +140,8 @@ export function briefFailureIntents(result: RunResult, context: ReportingContext
             }),
         ...result.perTest.flatMap(function finalFailureIntents(testResult) {
             return testResult.outcome?.kind === 'fail'
-                ? testResult.outcome.failures.map(function finalFailureIntent(failure) {
-                    return failureIntent(testResult.id, failure, context);
+                ? testResult.outcome.failures.flatMap(function finalFailureIntent(failure) {
+                    return failureIntents(testResult.id, failure, context);
                 })
                 : [];
         })

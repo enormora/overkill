@@ -775,6 +775,7 @@ type RunReport = {
         readonly facts: Readonly<Record<string, unknown>> | null;
     };
     readonly result: RunResult;
+    readonly failureFollowUp?: ReadonlyArray<FailureFollowUp>;
 };
 
 type FinalResultReporter = {

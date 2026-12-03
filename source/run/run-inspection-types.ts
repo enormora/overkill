@@ -1,4 +1,5 @@
 import type { Except } from 'type-fest';
+import type { FailureFollowUp } from '../engine/run-result.ts';
 import type { WorkId } from '../engine/identity.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
 import type { MergedRunRecord, MergeRunFacts, RunRecord, RunRecordResult } from './run-record-types.ts';
@@ -44,6 +45,7 @@ type CompactInspection = RecordedInspection & {
 
 type DetailedInspection = RecordedInspection & {
     readonly kind: 'detailed';
+    readonly failureFollowUp: readonly FailureFollowUp[];
     readonly facts: MergeRunFacts | null;
     readonly identities: readonly WorkId[];
     readonly lineage: MergedRunRecord['lineage'] | null;

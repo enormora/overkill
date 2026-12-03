@@ -306,6 +306,11 @@ overkill run --runtime browser.engine=chromium --runtime app
 Runtime selectors match public runtime keys, not inner runtime names reused
 inside a matrix. Exact `CaseId` selection is programmatic API-only.
 
+Failure output labels copyable commands for POSIX `sh`. A rerun is scoped using
+the original expanded collection and runs current code. When the CLI selector
+would cover more work, output names that scope and omits the command. A
+compatible retained witness takes precedence.
+
 ## Capability And Execution
 
 - `--profile <name>` selects an ordinary runner profile, such as `unit`,

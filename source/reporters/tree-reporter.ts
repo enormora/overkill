@@ -3,6 +3,7 @@ import colors from 'yoctocolors';
 import { defineReporter, type DefinedReporter, type FinalResultReporter } from '../engine/reporter.ts';
 import type { ReportingContext } from '../engine/reporting-context.ts';
 import type { RunResult } from '../engine/run-result.ts';
+import { failureFollowUpLines } from './failure-follow-up-rendering.ts';
 import {
     formatCountSummary,
     problemLines
@@ -158,8 +159,11 @@ export function createTreeReporter(
             name: 'tree',
             sinks: [ { kind: 'stdout-raw' } ],
 
-            onResult({ result }) {
+            onResult({ result, failureFollowUp }) {
                 for (const line of treeResultLines(result, context, options)) {
+                    dependencies.stdoutConsole.log(line);
+                }
+                for (const line of failureFollowUpLines(failureFollowUp)) {
                     dependencies.stdoutConsole.log(line);
                 }
             }

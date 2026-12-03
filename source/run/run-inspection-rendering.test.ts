@@ -21,6 +21,7 @@ function createDetailedInspection(result: DetailedInspection['result']): Detaile
         facts,
         identities: [ historyWork ],
         lineage: null,
+        failureFollowUp: [],
         result,
         artifacts: []
     };

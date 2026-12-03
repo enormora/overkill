@@ -11,7 +11,7 @@ import {
     briefReporterSinks,
     type BriefReporterSinks,
     briefSummaryIntents,
-    failureIntent,
+    failureIntents,
     runnerErrorIntent,
     stdout
 } from './brief-reporter-rendering.ts';
@@ -75,13 +75,13 @@ function testEndUpdate(
         };
     }
 
-    const failureIntents = event.outcome.failures.map(function toFailureIntent(failure) {
-        return failureIntent(event.case, failure, context);
+    const intents = event.outcome.failures.flatMap(function toFailureIntents(failure) {
+        return failureIntents(event.case, failure, context);
     });
 
     return {
         intents: [
-            ...failureIntents,
+            ...intents,
             ...shouldReportProgress(nextState) ? [ progressIntent(nextState) ] : []
         ],
         state: nextState
@@ -134,8 +134,8 @@ export function createBriefReporter(): DefinedReporter<RealTimeReporter<BriefRep
                 return [];
             },
 
-            onFinish({ result }) {
-                return briefSummaryIntents(result);
+            onFinish({ result, failureFollowUp }) {
+                return briefSummaryIntents(result, failureFollowUp);
             }
         };
     });

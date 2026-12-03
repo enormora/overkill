@@ -209,3 +209,39 @@ export function artifactReferenceKey(reference: unknown): string {
     }
     return canonicalIdentityJson(reference);
 }
+
+type FollowUpCommandContext = {
+    readonly cwd: string;
+    readonly configPath: string;
+    readonly profile: string;
+};
+
+export type FailureRerun = FollowUpCommandContext & {
+    readonly kind: 'rerun';
+    readonly command: 'bench' | 'run';
+    readonly file: string;
+    readonly filter: string;
+    readonly runtimes: readonly string[];
+    readonly seed: string;
+};
+
+type FailureWitnessReplay = FollowUpCommandContext & {
+    readonly kind: 'replay-witness';
+    readonly artifact: RunArtifactId;
+    readonly path: string;
+    readonly fallback: FailureRerun | null;
+};
+
+type UnavailableFollowUp = {
+    readonly kind: 'unavailable';
+    readonly reason: 'broader-selection' | 'missing-context' | 'unsupported-execution';
+    readonly scope: string | null;
+};
+
+export type FailureFollowUpAction = FailureRerun | FailureWitnessReplay | UnavailableFollowUp;
+
+export type FailureFollowUp = {
+    readonly workId: WorkId;
+    readonly attempt: AttemptId;
+    readonly action: FailureFollowUpAction;
+};

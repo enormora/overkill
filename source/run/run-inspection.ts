@@ -1,5 +1,7 @@
 import path from 'node:path';
+import { withFailureFollowUp } from '../engine/failure-follow-up-context.ts';
 import type { FileStore } from '../file-store.ts';
+import { inspectFailureFollowUp } from './retained-failure-follow-up.ts';
 import { readHistoryIndex } from './history-storage.ts';
 import { RunResolutionError } from './run-errors.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
@@ -22,14 +24,16 @@ async function inspectDetailedRecord(
     const lineage = record.kind === 'merged' ? record.lineage : null;
     const detail = { ...identity, kind: 'detailed' as const, facts, identities, lineage };
     if (result === null) {
-        return { ...detail, result, artifacts: [] };
+        return { ...detail, result, artifacts: [], failureFollowUp: [] };
     }
 
     const { artifacts, ...observations } = result;
+    const inspectedArtifacts = await inspectRunArtifacts(directory, record, artifacts);
     return {
         ...detail,
         result: observations,
-        artifacts: await inspectRunArtifacts(directory, record, artifacts)
+        artifacts: inspectedArtifacts,
+        failureFollowUp: await inspectFailureFollowUp(record.failureFollowUp, result, inspectedArtifacts)
     };
 }
 
@@ -72,4 +76,35 @@ export async function inspectRun(input: InspectRunRequest): Promise<RunInspectio
     }
 
     return await readInspection(input.runId, path.resolve(input.runtimeStateDir));
+}
+
+type FollowUpRecord = {
+    readonly id: string;
+    readonly failureFollowUp?: DetailedInspectionRecord['failureFollowUp'];
+};
+type InspectionCommand = { readonly cwd: string; readonly config: { readonly runtimeStateDir: string; }; };
+
+async function inspectExistingRun(request: InspectRunRequest): Promise<RunInspection | null> {
+    try {
+        return await inspectRun(request);
+    } catch {
+        return null;
+    }
+}
+
+export async function withInspectedFailureFollowUp(
+    record: FollowUpRecord,
+    command: InspectionCommand,
+    deliver: () => Promise<void>
+): Promise<void> {
+    await withFailureFollowUp(async function resolve() {
+        if ((record.failureFollowUp?.length ?? 0) === 0) {
+            return [];
+        }
+        const inspection = await inspectExistingRun({
+            runId: record.id,
+            runtimeStateDir: path.resolve(command.cwd, command.config.runtimeStateDir)
+        });
+        return inspection?.kind === 'detailed' ? inspection.failureFollowUp : [];
+    }, deliver);
 }

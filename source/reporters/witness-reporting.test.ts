@@ -5,7 +5,7 @@ import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createBriefReporter } from './brief-reporter.ts';
 
 export const testNode = suite('witness reporting', [
-    test('brief reporter prints replay commands for complete witness artifacts', async function (scope: TestScope) {
+    test('brief reporter requires runner guidance before printing a replay command', async function (scope: TestScope) {
         const reporter = createBriefReporter()(createReportingContext({ projectRoot: null }));
         scope.require.notNull(reporter.onFinish);
         const result = runResultFactory.build({
@@ -36,8 +36,12 @@ export const testNode = suite('witness reporting', [
                 }
             } ]
         });
-        const output = await reporter.onFinish({ context: { id: null, startedAt: null, facts: null }, result });
-        scope.assert.includes(JSON.stringify(output), "Replay: overkill replay-witness 'witnesses/input.json'");
+        const output = await reporter.onFinish({
+            context: { id: null, startedAt: null, facts: null },
+            result,
+            failureFollowUp: []
+        });
+        scope.assert.false(JSON.stringify(output).includes('replay-witness'));
         return scope.assert.collect();
     })
 ]);
