@@ -83,7 +83,7 @@ function matchNamespaceName(location: NodeLocation, index: CompilerNodeIndex): N
     if (estree.type !== 'TSQualifiedName' || !isESLintSourceNode(estree.right)) {
         return undefined;
     }
-    return index.atRange(...estree.right.range).find(function isNamespaceIdentifier(candidate) {
+    return index.getNodesAtRange(...estree.right.range).find(function isNamespaceIdentifier(candidate) {
         return candidate.kind === SyntaxKind.Identifier;
     });
 }
@@ -177,7 +177,7 @@ function matchDecoratedExport(location: NodeLocation, index: CompilerNodeIndex):
     if (!Array.isArray(declaration.decorators) || declaration.decorators.length === 0) {
         return undefined;
     }
-    return index.atRange(...declaration.range).find(function isClassDeclaration(candidate) {
+    return index.getNodesAtRange(...declaration.range).find(function isClassDeclaration(candidate) {
         return candidate.kind === SyntaxKind.ClassDeclaration;
     });
 }
@@ -213,7 +213,7 @@ function chooseRangeCandidate(location: NodeLocation, candidates: readonly Node[
 function matchExactRange(location: NodeLocation, index: CompilerNodeIndex): Node | undefined {
     const { estree } = location;
     const kinds = readCompilerKinds(estree.type);
-    const candidates = index.atRange(...estree.range).filter(function hasCompatibleKind(node) {
+    const candidates = index.getNodesAtRange(...estree.range).filter(function hasCompatibleKind(node) {
         return kinds.has(node.kind);
     });
     return chooseRangeCandidate(location, candidates);
@@ -225,7 +225,7 @@ function matchAnnotatedIdentifier(location: NodeLocation, index: CompilerNodeInd
         return undefined;
     }
     const annotationStart = estree.typeAnnotation.range[0];
-    const matches = index.atStart(estree.range[0]).filter(function precedesAnnotation(candidate) {
+    const matches = index.getNodesAtStart(estree.range[0]).filter(function precedesAnnotation(candidate) {
         return candidate.kind === SyntaxKind.Identifier && candidate.end <= annotationStart;
     });
     return matches.length === 1 ? matches[0] : undefined;

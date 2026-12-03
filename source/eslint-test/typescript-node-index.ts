@@ -1,8 +1,8 @@
 import type { Node, SourceFile } from '@typescript/native/ast';
 
 export type CompilerNodeIndex = {
-    readonly atRange: (start: number, end: number) => readonly Node[];
-    readonly atStart: (start: number) => readonly Node[];
+    readonly getNodesAtRange: (start: number, end: number) => readonly Node[];
+    readonly getNodesAtStart: (start: number) => readonly Node[];
 };
 
 function appendNode<Key>(index: Pick<Map<Key, Node[]>, 'get' | 'set'>, key: Key, node: Node): void {
@@ -27,10 +27,10 @@ export function indexCompilerNodes(sourceFile: SourceFile): CompilerNodeIndex {
 
     collectNode(sourceFile);
     return {
-        atRange(start, end) {
+        getNodesAtRange(start, end) {
             return byRange.get(`${start}:${end}`) ?? [];
         },
-        atStart(start) {
+        getNodesAtStart(start) {
             return byStart.get(start) ?? [];
         }
     };
