@@ -140,8 +140,11 @@ How Overkill applies these flags in supervised microtest profiles:
   files, local storage files, OpenSSL config, permission files, and inherited
   permission flags are not honored.
 - **Bootstrap read is broad enough to load.** The child receives read access
-  for the project cwd and runner runtime files. After collection, the child
-  drops `fs.read` before any case body runs.
+  for the project cwd and runner runtime files. The child can also check the exact
+  case-swapped startup path of the TypeScript runtime resolved by the installed
+  ESLint rule tester or the project. The entry must be inside an allowed root,
+  and the probe path must be absent or point to the same file. After collection,
+  the child drops `fs.read` before any case body runs.
 - **No ordinary write grants.** Microtest children receive no filesystem write
   grants for reports, snapshots, baselines, or user artifacts. Runner-owned
   exceptions such as future coverage output must be explicit.

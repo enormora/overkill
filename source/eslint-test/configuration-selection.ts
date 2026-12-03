@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Linter, Rule } from 'eslint';
 
 import { isGenerator, type Generator as PropertyGenerator } from '../packages/property/property.entry-point.ts';
+import { isRuleParserAllowed } from './managed-rule-parser.ts';
 import type { ESLintTestConfig, RuleGeneration, RuleInput } from './rule-definition.ts';
 
 const stringNames = z.array(z.string()).min(1);
@@ -32,12 +33,19 @@ export function selectConfigs(
     return names;
 }
 
+function readRuleLanguageOptions(config: ESLintTestConfig): NonNullable<Linter.Config['languageOptions']> {
+    if (!isRuleParserAllowed(config.languageOptions?.parser)) {
+        throw new TypeError('Rule tests use the default ESLint parser or a managed TypeScript parser.');
+    }
+    return config.languageOptions ?? {};
+}
+
 export function linterConfig(config: ESLintTestConfig): Linter.Config {
     return {
         files: [ '**/*.*' ],
         ...config.language === undefined ? {} : { language: config.language },
         ...config.processor === undefined ? {} : { processor: config.processor },
-        languageOptions: config.languageOptions ?? {},
+        languageOptions: readRuleLanguageOptions(config),
         settings: config.settings ?? {}
     };
 }

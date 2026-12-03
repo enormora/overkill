@@ -8,18 +8,39 @@ const adapterModule = new URL(
     import.meta.url
 );
 const engineModule = new URL(`../../packages/engine/engine.entry-point${extension}`, import.meta.url);
+const typescriptModule = new URL(`../../packages/eslint-test/typescript.entry-point${extension}`, import.meta.url);
 const adapterUrl = adapterModule.href;
 const engineUrl = engineModule.href;
 
 const script = `
 const {defineRuleTests, defineConfigTests} = await import(process.argv[1]);
 const {createRoot, createTestPlan, execute} = await import(process.argv[2]);
-const parser = await import(process.argv[3]);
+const {createTypeScriptRuleParser} = await import(process.argv[3]);
+const parser = createTypeScriptRuleParser({cwd: process.cwd(), project: {
+ configPath: 'tsconfig.json', files: {
+  'tsconfig.json': '{"files":["rule-test.ts","dependency.ts"]}',
+  'rule-test.ts': '',
+  'dependency.ts': 'export const value = Promise.resolve(1);'
+ }
+}});
 const rule = {meta: {schema: []}, create() {return {};}};
 const cases = defineRuleTests({name: 'no filesystem', rule, configs: {}, valid: ['value'],
  invalid: [{code: 'value', errors: 1}]}).examples();
-const typed = defineRuleTests({name: 'typed', rule, configs: {ts: {languageOptions: {parser}}},
- valid: [{code: 'const value: number = 1;', filename: 'rule-test.ts'}], invalid: []}).examples();
+const typedRule = {
+ meta: {schema: [], messages: {type: 'Imported promise.'}},
+ create(context) {
+  const services = context.sourceCode.parserServices;
+  const checker = services.program.getTypeChecker();
+  return { ExpressionStatement(node) {
+   if (checker.typeToString(services.getTypeAtLocation(node.expression)) === 'Promise<number>') {
+    context.report({node, messageId: 'type'});
+   }
+  }};
+ }
+};
+const typed = defineRuleTests({name: 'typed', rule: typedRule, configs: {ts: {languageOptions: {parser}}},
+ valid: [], invalid: [{code: 'import { value } from "./dependency"; value;',
+  filename: 'rule-test.ts', errors: [{messageId: 'type'}]}]}).examples();
 const configs = defineConfigTests({name: 'no filesystem inventory', configs: {base: [{rules: {'no-debugger': 'off'}}]},
  project: {kind: 'existing', root: '/unavailable'}, files: [], fixtures: [], generation: [],
  inventories: [{title: 'core', configs: 'all', target: {kind: 'declared'}, completeness: 'all', deprecated: 'allow',
@@ -57,7 +78,7 @@ export const testNode = test(
                 script,
                 adapterUrl,
                 engineUrl,
-                import.meta.resolve('@typescript-eslint/parser')
+                typescriptModule.href
             ], function completed(error, stdout, stderr) {
                 if (error === null) {
                     resolve(stdout);

@@ -4,6 +4,7 @@ import { packageConsumer } from './support/package-consumer.ts';
 
 const script = `
 import { defineRuleTests, defineConfigTests } from '@overkill-dev/eslint-test';
+import { createTypeScriptRuleParser } from '@overkill-dev/eslint-test/typescript';
 import { createRoot, createTestPlan, execute } from '@overkill-dev/engine';
 const rule = { meta: {schema: []}, create() {return {};} };
 const definition = defineRuleTests({name: 'packed rule', rule,
@@ -11,6 +12,32 @@ const definition = defineRuleTests({name: 'packed rule', rule,
 const root = node => createRoot({title: 'consumer', annotations: {}, controls: {}, children: [node]});
 const examples = await execute(createTestPlan(root(definition.examples())));
 if (examples.summary.passed !== 2) throw new Error(JSON.stringify(examples));
+const parser = createTypeScriptRuleParser({cwd: process.cwd(), project: {
+ configPath: 'tsconfig.json', files: {
+  'tsconfig.json': '{"files":["example.ts","dependency.ts"]}',
+  'example.ts': '',
+  'dependency.ts': 'export const load = () => Promise.resolve(1);'
+ }
+}});
+const typeRule = {
+ meta: {schema: [], messages: {promise: 'Unexpected promise.'}},
+ create(context) {
+  const services = context.sourceCode.parserServices;
+  const checker = services.program.getTypeChecker();
+  return { ExpressionStatement(node) {
+   if (checker.typeToString(services.getTypeAtLocation(node.expression)) === 'Promise<number>') {
+    context.report({node, messageId: 'promise'});
+   }
+  }};
+ }
+};
+const typescript = defineRuleTests({name: 'packed typed rule', rule: typeRule,
+ configs: {typescript: {languageOptions: {parser}}},
+ valid: [{code: '1;', filename: 'example.ts'}],
+ invalid: [{code: 'import { load } from "./dependency"; load();',
+  filename: 'example.ts', errors: [{messageId: 'promise'}]}]});
+const typescriptExamples = await execute(createTestPlan(root(typescript.examples())));
+if (typescriptExamples.summary.passed !== 2) throw new Error(JSON.stringify(typescriptExamples));
 const plan = createTestPlan(root(definition.properties()));
 const policy = {version: 1, newTrials: 2, maxSize: 8, maxDepth: 2, maxAutomaticEdges: 0,
  maxExhaustiveValues: 0, maxWork: 10000, maxShrinkWork: 10, maxLabels: 10, maxRetainedInputs: 10};

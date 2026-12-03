@@ -1,16 +1,63 @@
-import { createPrinter, createScanner, createSourceFile, ScriptTarget, SyntaxKind } from 'typescript';
 import type { Linter } from 'eslint';
+import jsTokens from 'js-tokens';
 import { gen, type Generator as PropertyGenerator } from '../packages/property/property.entry-point.ts';
 import type { RuleGeneration, ConfiguredExample } from './rule-definition.ts';
 
-function identifiers(examples: readonly ConfiguredExample[]): readonly string[] {
+const reservedWords = new Set([
+    'await',
+    'break',
+    'case',
+    'catch',
+    'class',
+    'const',
+    'continue',
+    'debugger',
+    'default',
+    'delete',
+    'do',
+    'else',
+    'enum',
+    'export',
+    'extends',
+    'false',
+    'finally',
+    'for',
+    'function',
+    'if',
+    'implements',
+    'import',
+    'in',
+    'instanceof',
+    'interface',
+    'let',
+    'new',
+    'null',
+    'package',
+    'private',
+    'protected',
+    'public',
+    'return',
+    'static',
+    'super',
+    'switch',
+    'this',
+    'throw',
+    'true',
+    'try',
+    'typeof',
+    'var',
+    'void',
+    'while',
+    'with',
+    'yield'
+]);
+
+function collectIdentifiers(examples: readonly ConfiguredExample[]): readonly string[] {
     const names = new Set([ 'value', 'generated' ]);
     for (const example of examples) {
-        const scanner = createScanner(ScriptTarget.Latest, true);
-        scanner.setText(example.value.code);
-        for (let token = scanner.scan(); token !== SyntaxKind.EndOfFileToken; token = scanner.scan()) {
-            if (token === SyntaxKind.Identifier) {
-                names.add(scanner.getTokenText());
+        for (const token of jsTokens(example.value.code)) {
+            if (token.type === 'IdentifierName' && !reservedWords.has(token.value) && !token.value.includes('\\')) {
+                names.add(token.value);
             }
         }
     }
@@ -110,7 +157,7 @@ export function sourceInputs(
     examples: readonly ConfiguredExample[]
 ): PropertyGenerator<string> {
     const modern = modernSyntax(config);
-    const expressions = expressionInputs(identifiers(examples));
+    const expressions = expressionInputs(collectIdentifiers(examples));
     const statements = gen
         .tuple(
             expressions,
@@ -125,16 +172,11 @@ export function sourceInputs(
         .map(function construct([ value, kind ]) {
             return statement(value, kind, generation, modern);
         });
-    const printer = createPrinter();
     return gen.array(statements, { minLength: 1, maxLength: 3 }).map(function program(values) {
-        return printer.printFile(createSourceFile(
-            generation.filename,
-            values
-                .map(function block(value) {
-                    return `{\n${value}\n}`;
-                })
-                .join('\n'),
-            ScriptTarget.Latest
-        ));
+        return values
+            .map(function block(value) {
+                return `{\n${value}\n}`;
+            })
+            .join('\n');
     });
 }

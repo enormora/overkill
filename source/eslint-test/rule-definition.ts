@@ -2,6 +2,7 @@ import type { Except } from 'type-fest';
 import type { Linter, Rule, RuleTester } from 'eslint';
 import type { Generator as PropertyGenerator } from '../packages/property/property.entry-point.ts';
 import type { Suite } from '../packages/engine/engine.entry-point.ts';
+import type { ManagedRuleParser } from './managed-rule-parser.ts';
 import type { RuleImplementation } from './rule-implementation.ts';
 
 export type ConfigSelection<Name extends string> = readonly [Name, ...Name[]] | 'all' | 'base';
@@ -13,13 +14,22 @@ type GenerationSettings = {
 };
 type CustomGeneration = GenerationSettings & { readonly input: PropertyGenerator<RuleInput>; };
 export type RuleGeneration = CustomGeneration | GenerationSettings;
-type LinterConfiguration = Readonly<Pick<Linter.Config, 'language' | 'languageOptions' | 'processor' | 'settings'>>;
+type RuleLanguageOptions = Except<NonNullable<Linter.Config['languageOptions']>, 'parser'> & {
+    readonly parser?: ManagedRuleParser;
+};
+type LinterConfiguration = Readonly<Pick<Linter.Config, 'language' | 'processor' | 'settings'>> & {
+    readonly languageOptions?: RuleLanguageOptions;
+};
 type GeneratedConfiguration = LinterConfiguration & { readonly generation: RuleGeneration; };
 export type ESLintTestConfig = GeneratedConfiguration | LinterConfiguration;
-type ValidExample = Readonly<Except<RuleTester.ValidTestCase, 'after' | 'before' | 'only'>>;
+type RuleTesterCaseExclusions = 'after' | 'before' | 'languageOptions' | 'only';
+type CaseLanguageOptions = Pick<LinterConfiguration, 'languageOptions'>;
+type ExampleFields<Case extends RuleTester.ValidTestCase> = Readonly<Except<Case, RuleTesterCaseExclusions>>;
+type RuleExample<Case extends RuleTester.ValidTestCase> = CaseLanguageOptions & ExampleFields<Case>;
+type ValidExample = RuleExample<RuleTester.ValidTestCase>;
 type SelectedValidCase<Name extends string> = ValidExample & { readonly configs: ConfigSelection<Name>; };
 export type ValidRuleCase<Name extends string> = SelectedValidCase<Name> | ValidExample | string;
-type InvalidExample = Readonly<Except<RuleTester.InvalidTestCase, 'after' | 'before' | 'only'>>;
+type InvalidExample = RuleExample<RuleTester.InvalidTestCase>;
 type SelectedInvalidCase<Name extends string> = InvalidExample & { readonly configs: ConfigSelection<Name>; };
 export type InvalidRuleCase<Name extends string> = InvalidExample | SelectedInvalidCase<Name>;
 type RuleSettings<Name extends string> = ESLintTestConfig & {
