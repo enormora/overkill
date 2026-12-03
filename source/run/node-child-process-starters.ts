@@ -114,7 +114,8 @@ export const startSupervisedChild = createSupervisedChildProcessStarter({
     childPackageRoot,
     childProcessEntryPoint,
     fork: forkSupervisedChildProcess,
-    realpath: runFileSystem.realpath
+    realpath: runFileSystem.realpath,
+    resolveTypeScriptBootstrapRead: runFileSystem.resolveTypeScriptBootstrapRead
 });
 
 export const startWorkerPoolHost = createWorkerPoolHostProcessStarter({

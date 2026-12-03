@@ -5,6 +5,7 @@ import { errorExpectations } from './diagnostic-expectations.ts';
 import { linterConfig, selectConfigs } from './configuration-selection.ts';
 import type {
     ConfiguredExample,
+    ESLintTestConfig,
     NativeRuleDefinition,
     RuleConfiguration
 } from './rule-definition.ts';
@@ -64,7 +65,7 @@ function configuredValue<Value extends RuleTester.ValidTestCase>(value: Value): 
 function exampleEntry(
     title: string,
     configuration: RuleConfiguration,
-    value: RuleTester.ValidTestCase,
+    value: ESLintTestConfig & RuleTester.ValidTestCase,
     run: () => void
 ): ConfiguredExample {
     return {

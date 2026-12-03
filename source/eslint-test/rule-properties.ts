@@ -1,6 +1,7 @@
-import { Linter, type Rule } from 'eslint';
+import type { Linter, Rule } from 'eslint';
 import type { AssertionResult, TestCase } from '../packages/engine/engine.entry-point.ts';
 import { property, type PropertySampleScope } from '../packages/property/property.entry-point.ts';
+import { verifyRuleSource } from './managed-rule-parser.ts';
 import { observeRule, ruleCheck } from './rule-observation.ts';
 import { ruleInputs } from './rule-inputs.ts';
 import { subjectConfig } from './configuration-selection.ts';
@@ -19,15 +20,6 @@ function parserFailure(messages: readonly Linter.LintMessage[]): boolean {
     });
 }
 
-function verify(
-    code: string,
-    config: readonly Linter.Config[],
-    options: Readonly<Linter.LintOptions>
-): readonly Linter.LintMessage[] {
-    const linter = new Linter();
-    return linter.verify(code, Array.from(config), options);
-}
-
 function lintContext(
     rule: Rule.RuleModule,
     configuration: RuleConfiguration,
@@ -41,10 +33,10 @@ function lintContext(
     };
     return {
         lint(code) {
-            return verify(code, [ ...config, subjectConfig(rule, trial.options) ], options);
+            return verifyRuleSource(code, [ ...config, subjectConfig(rule, trial.options) ], options);
         },
         parse(code) {
-            return verify(code, config, options);
+            return verifyRuleSource(code, config, options);
         }
     };
 }
