@@ -62,6 +62,9 @@ export function commandNamespace(failure: Error | null): CommandNamespaceFixture
             }
             loads.push('history');
             return {
+                case: command('history.case'),
+                compare: command('history.compare'),
+                show: command('history.show'),
                 list: command('history.list'),
                 prune: command('history.prune'),
                 compact: command('history.compact'),

@@ -5,7 +5,12 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
 import { completedHistoryRecord, type CompletedHistoryFixture } from '../../../test-support/history-record-fixture.ts';
-import { createHistory, normalizeConfig, type History } from '../../../packages/run/run.entry-point.ts';
+import {
+    createHistory,
+    HistoryReadError,
+    normalizeConfig,
+    type History
+} from '../../../packages/run/run.entry-point.ts';
 import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
 import { readCompactHistory } from '../../../run/history-storage.ts';
 import type { HistoryStorage } from '../../../run/history-storage-types.ts';
@@ -151,7 +156,7 @@ export const testNode = suite('history maintenance boundaries', [
         });
         return scope.assert.collect();
     }),
-    test('list distinguishes unavailable files and nonreplayable summaries', async function (scope) {
+    test('list distinguishes invalid record files from nonreplayable summaries', async function (scope) {
         await withProject(async function unavailableRecords(project) {
             const { directory, history, store } = project;
             const recordPath = path.join(directory, 'runs/example.json');
@@ -170,7 +175,10 @@ export const testNode = suite('history maintenance boundaries', [
             await scope.assert(assertUnavailable, history);
             await rm(recordPath);
             await mkdir(recordPath);
-            await scope.assert(assertUnavailable, history);
+            await scope.assert.rejects(history.list, {
+                type: HistoryReadError,
+                message: 'Cannot read run example: Expected a regular run record file.'
+            });
         });
         return scope.assert.collect();
     }),

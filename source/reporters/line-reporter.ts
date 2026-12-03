@@ -26,7 +26,7 @@ import {
     formatDebugSummary,
     formatLineExecutionCounts,
     formatLineVerdicts,
-    problemLines,
+    problemsWithFollowUp,
     type HumanReporterFormatOptions
 } from './human-reporter-rendering.ts';
 
@@ -315,8 +315,9 @@ export function createLineReporter(dependencies: LineReporterDependencies): Defi
                 }
             },
 
-            async onFinish({ result: finalResult }) {
-                logProblems(terminal, problemLines(finalResult, context, { verbose }));
+            async onFinish(report) {
+                const { result: finalResult } = report;
+                logProblems(terminal, problemsWithFollowUp(report, context, { verbose }));
                 logSummary(wrappedTerminal, finalResult);
                 for (const line of formatCoverageSummaryLines(finalResult)) {
                     wrappedTerminal.line(infoSymbol, line);

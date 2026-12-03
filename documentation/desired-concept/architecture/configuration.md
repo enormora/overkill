@@ -323,13 +323,10 @@ sets the project default for that profile. `--timings` and programmatic
 `RunRequest` values may upgrade one run to precise timing collection without
 changing project policy.
 
-Run-record policy follows the same split. `profiles.<name>.runRecords.persist`
-sets whether that profile persists records by default. The default is
-`'on-demand'`, so ordinary microtest runs stay on the hot path. `--record` and
-programmatic `RunRequest` values may persist one run without changing project
-policy. Active workflows such as debug retention, coverage artifacts, and
-history-backed selection may require persistence regardless of the profile
-default.
+Ordinary runs save compact records. `profiles.<name>.runRecords.persist`
+controls detailed recording. The default is `'on-demand'`. Use `--record`
+or `RunRequest.record` for one run, or configure `'always'` for the profile.
+Active workflows can also require detailed evidence.
 
 Top-level `history` policy owns retention, compact-history sizing, lock
 timeouts, stale-lock handling, and automatic maintenance budgets. It is global
@@ -346,8 +343,8 @@ between worktrees fail persistence rather than silently changing policy.
 Relative overrides resolve against the project root. Otherwise Git projects
 resolve a namespace beneath their canonical common Git directory, shared by
 linked worktrees; non-Git projects use `<project-root>/.overkill`. Storage lookup
-does not require source-change tracking or occur on ordinary unrecorded
-microtest runs. The canonical resolution, origin, scope, and policy-transition
+does not require source-change tracking. Execution sessions that suppress
+recording skip history storage. The canonical resolution, origin, scope, and policy-transition
 contracts live in [Shared Storage And Portable Evidence](./reproducibility.md#shared-storage-and-portable-evidence).
 
 `--unbounded-diagnostics` and `RunRequest.diagnosticVolume: 'unbounded'`

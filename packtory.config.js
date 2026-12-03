@@ -133,7 +133,14 @@ export const configuration = {
         {
             name: 'eslint-test',
             description: 'ESLint rule and configuration checks, fixtures, and generated properties.',
-            packageInterface: { modules: packageModules({ '.': 'main' }) },
+            roots: {
+                main: moduleRoot('packages/eslint-test/eslint-test.entry-point'),
+                typescript: moduleRoot('eslint-test/typescript-parser')
+            },
+            packageInterface: {
+                modules: packageModules({ '.': 'main' }),
+                privateRoots: [ 'typescript' ]
+            },
             bundleDependencies: [ '@overkill-dev/property' ],
             bundlePeerDependencies: [
                 '@overkill-dev/engine',
@@ -222,6 +229,14 @@ export const configuration = {
                 executionSessionEnvironment: { javaScript: 'run/execution-session-environment.js' },
                 filters: moduleRoot('packages/run/filters.entry-point'),
                 historyCommands: moduleRoot('run/history-commands'),
+                historyCaseCommand: { javaScript: 'run/history-case-command.js' },
+                historyCompareCommand: { javaScript: 'run/history-compare-command.js' },
+                historyShowCommand: { javaScript: 'run/history-run-commands.js' },
+                historyRunSummaries: { javaScript: 'run/history-run-summaries.js' },
+                caseHistoryInspection: { javaScript: 'run/case-history-inspection.js' },
+                runComparison: moduleRoot('run/run-comparison'),
+                runInspection: moduleRoot('run/run-inspection'),
+                runInspectionRendering: moduleRoot('run/run-inspection-rendering'),
                 historyMaintenance: { javaScript: 'run/history-maintenance.js' },
                 localCoverage: { javaScript: 'run/run-local-coverage.js' },
                 main: moduleRoot('packages/run/run.entry-point'),
@@ -275,6 +290,14 @@ export const configuration = {
                     'coverageSession',
                     'executionSessionEnvironment',
                     'historyCommands',
+                    'historyCaseCommand',
+                    'historyCompareCommand',
+                    'historyShowCommand',
+                    'historyRunSummaries',
+                    'caseHistoryInspection',
+                    'runComparison',
+                    'runInspection',
+                    'runInspectionRendering',
                     'historyMaintenance',
                     'localCoverage',
                     'nodeCommandLineRunner',

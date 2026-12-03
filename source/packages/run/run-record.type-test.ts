@@ -1,6 +1,6 @@
 import type { IsEqual } from 'type-fest';
 import { types } from '@overkill-dev/type-test';
-import type { FamilyRunFacts, ImplementationCatalog } from '../engine/engine.entry-point.ts';
+import type { CaseId, FamilyRunFacts, ImplementationCatalog } from '../engine/engine.entry-point.ts';
 import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type {
     CoveragePolicy,
@@ -15,6 +15,12 @@ import type {
     MergedRunRecord,
     RunRecordRequest,
     RunRecordResult,
+    InspectRunRequest,
+    RunInspection,
+    inspectRun,
+    CaseHistoryInspection,
+    InspectCaseHistoryRequest,
+    inspectCaseHistory,
     ResolvedRuntime
 } from './run.entry-point.ts';
 
@@ -41,6 +47,55 @@ type VersionedFacts = CompactRunRecord['facts'] | MergedRunRecord['facts'] | Run
 export const testNode = types.table({
     title: 'Run recording and replay metadata',
     cases: [
+        {
+            title: 'inspects an exact case identity with availability on each retained observation',
+            assertions: [
+                types.equal<
+                    IsEqual<InspectCaseHistoryRequest, {
+                        readonly runtimeStateDir: string;
+                        readonly caseId: CaseId;
+                    }>,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        typeof inspectCaseHistory,
+                        (request: InspectCaseHistoryRequest) => Promise<CaseHistoryInspection>
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        Extract<
+                            CaseHistoryInspection,
+                            { readonly kind: 'recorded'; }
+                        >['observations'][number]['detailAvailability'],
+                        'available' | 'not-recorded' | 'pruned' | 'unavailable'
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        Extract<CaseHistoryInspection, { readonly kind: 'unavailable'; }>,
+                        { readonly kind: 'unavailable'; readonly caseId: CaseId; }
+                    >,
+                    true
+                >()
+            ]
+        },
+        {
+            title: 'exposes a typed inspection view for retained run IDs',
+            assertions: [
+                types.equal<IsEqual<typeof inspectRun, (request: InspectRunRequest) => Promise<RunInspection>>, true>(),
+                types.equal<
+                    IsEqual<
+                        NonNullable<Extract<RunInspection, { readonly kind: 'detailed'; }>['result']>['perTest'],
+                        RunRecordResult['perTest']
+                    >,
+                    true
+                >()
+            ]
+        },
         {
             title: 'preserves implementation and family facts in version 1 records',
             assertions: [

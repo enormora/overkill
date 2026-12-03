@@ -1,6 +1,6 @@
 import { mkdtempDisposable, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 
@@ -8,7 +8,12 @@ import { suite, test } from '@overkill-dev/test';
 
 import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 
-import { mergeResults, type MergeResultsCommand, type MergedRunRecord } from '../../../packages/run/run.entry-point.ts';
+import {
+    inspectRun,
+    mergeResults,
+    type MergeResultsCommand,
+    type MergedRunRecord
+} from '../../../packages/run/run.entry-point.ts';
 import { mergeRecordFixture, retainedMergedRecord } from '../../../test-support/merge-record-fixture.ts';
 import { isolatedRunStateDirectory, defaultRunConfig } from '../../../test-support/run-command-factory.ts';
 
@@ -46,6 +51,16 @@ export const testNode = suite('merged record sessions', [
         const command = await prepare(directory.path);
         const merged = await mergeResults(command);
         await scope.assert(retainedMergedRecord, command, merged);
+        const inspection = await inspectRun({
+            runtimeStateDir: resolve(command.cwd, command.config.runtimeStateDir),
+            runId: merged.id
+        });
+        scope.assert.deepEqual(
+            inspection.kind === 'detailed'
+                ? [ inspection.recordKind, inspection.lineage, inspection.result?.summary.passed ]
+                : [ inspection.kind ],
+            [ 'merged', merged.lineage, merged.result.summary.passed ]
+        );
         await scope.assert(assertDiscovery, command, merged);
         return scope.assert.collect();
     }),

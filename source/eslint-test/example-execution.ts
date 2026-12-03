@@ -1,23 +1,25 @@
 import assert from 'node:assert/strict';
-import { Linter, type Rule, type RuleTester } from 'eslint';
+import type { Linter, Rule, RuleTester } from 'eslint';
+import { verifyRuleSource } from './managed-rule-parser.ts';
 import { applyRuleFixes, applyRuleEdits } from './rule-fixes.ts';
 import { subjectConfig } from './configuration-selection.ts';
 import { checkError, checkSuggestionMessage } from './diagnostic-expectations.ts';
 
-type Example = Readonly<RuleTester.ValidTestCase>;
+import type { ExampleSource } from './rule-definition.ts';
+
+type InvalidExample = ExampleSource & Readonly<Pick<RuleTester.InvalidTestCase, 'errors' | 'output'>>;
 type ActualSuggestion = Readonly<NonNullable<Linter.LintMessage['suggestions']>[number]>;
 type Verification = {
     readonly messages: readonly Linter.LintMessage[];
     readonly parse: (code: string) => readonly Linter.LintMessage[];
 };
 
-function verify(rule: Rule.RuleModule, value: Example, config: readonly Linter.Config[]): Verification {
-    const linter = new Linter();
+function verify(rule: Rule.RuleModule, value: ExampleSource, config: readonly Linter.Config[]): Verification {
     const options = { filename: value.filename ?? 'rule-test.js', allowInlineConfig: false };
     return {
-        messages: linter.verify(value.code, [ ...config, subjectConfig(rule, value.options ?? []) ], options),
+        messages: verifyRuleSource(value.code, [ ...config, subjectConfig(rule, value.options ?? []) ], options),
         parse(code) {
-            return linter.verify(code, Array.from(config), options);
+            return verifyRuleSource(code, config, options);
         }
     };
 }
@@ -33,7 +35,7 @@ function checkSyntax(code: string, verification: Verification): void {
 
 function checkSuggestion(
     rule: Rule.RuleModule,
-    input: Example,
+    input: ExampleSource,
     actual: ActualSuggestion,
     expected: Readonly<RuleTester.SuggestionOutput>
 ): void {
@@ -43,7 +45,7 @@ function checkSuggestion(
 
 function checkSuggestions(
     rule: Rule.RuleModule,
-    input: Example,
+    input: ExampleSource,
     actual: Readonly<Linter.LintMessage>,
     expected: Readonly<RuleTester.TestCaseError>
 ): void {
@@ -63,7 +65,7 @@ function checkSuggestions(
 
 function checkDiagnostics(
     rule: Rule.RuleModule,
-    input: Readonly<RuleTester.InvalidTestCase>,
+    input: InvalidExample,
     verification: Verification
 ): void {
     const expected = input.errors;
@@ -82,7 +84,7 @@ function checkDiagnostics(
     });
 }
 
-function checkFixes(input: Readonly<RuleTester.InvalidTestCase>, verification: Verification): void {
+function checkFixes(input: InvalidExample, verification: Verification): void {
     const output = applyRuleFixes(input.code, verification.messages);
     assert.equal(output, input.output ?? input.code, 'Autofix output differs.');
     if (output !== input.code) {
@@ -96,13 +98,17 @@ function checkFixes(input: Readonly<RuleTester.InvalidTestCase>, verification: V
     }
 }
 
-export function executeValidExample(rule: Rule.RuleModule, input: Example, config: readonly Linter.Config[]): void {
+export function executeValidExample(
+    rule: Rule.RuleModule,
+    input: ExampleSource,
+    config: readonly Linter.Config[]
+): void {
     assert.equal(verify(rule, input, config).messages.length, 0, 'Expected no diagnostics.');
 }
 
 export function executeInvalidExample(
     rule: Rule.RuleModule,
-    input: Readonly<RuleTester.InvalidTestCase>,
+    input: InvalidExample,
     config: readonly Linter.Config[]
 ): void {
     const verification = verify(rule, input, config);

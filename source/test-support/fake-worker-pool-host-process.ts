@@ -65,6 +65,7 @@ export function createFakeHostChild(): FakeHostChild {
             return undefined;
         },
         exitCode: null,
+        launchEnvironmentKeys: null,
         kill() {
             return true;
         },

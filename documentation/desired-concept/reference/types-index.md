@@ -775,6 +775,7 @@ type RunReport = {
         readonly facts: Readonly<Record<string, unknown>> | null;
     };
     readonly result: RunResult;
+    readonly failureFollowUp?: ReadonlyArray<FailureFollowUp>;
 };
 
 type FinalResultReporter = {
@@ -1826,6 +1827,24 @@ type RunRecordCoverage = {
     readonly rawDataDirectory: string;
 };
 
+type InspectRunRequest = import('@overkill-dev/run').InspectRunRequest;
+type RunInspection = import('@overkill-dev/run').RunInspection;
+type RunInspectionArtifact = import('@overkill-dev/run').RunInspectionArtifact;
+
+declare function inspectRun(request: InspectRunRequest): Promise<RunInspection>;
+
+type InspectCaseHistoryRequest = import('@overkill-dev/run').InspectCaseHistoryRequest;
+type CaseHistoryInspection = import('@overkill-dev/run').CaseHistoryInspection;
+type CaseHistoryObservation = import('@overkill-dev/run').CaseHistoryObservation;
+
+declare function inspectCaseHistory(request: InspectCaseHistoryRequest): Promise<CaseHistoryInspection>;
+
+type CompareRunsRequest = import('@overkill-dev/run').CompareRunsRequest;
+type RunComparison = import('@overkill-dev/run').RunComparison;
+type RunConditionDifference = import('@overkill-dev/run').RunConditionDifference;
+
+declare function compareRuns(request: CompareRunsRequest): Promise<RunComparison>;
+
 type RunRecordResult = import('@overkill-dev/run').RunRecordResult;
 type SerializedRunDiagnostics = import('@overkill-dev/run').SerializedRunDiagnostics;
 
@@ -1837,6 +1856,7 @@ declare function parseSerializedRunDiagnostics(value: unknown): SerializedRunDia
 type FileStore = import('@overkill-dev/run').FileStore;
 declare function createNodeFileStore(): FileStore;
 
+// The following envelopes describe the planned shared store. Inspection reads the current v1 format.
 type SingleRunRecord = {
     readonly origin: RunOrigin;
     readonly id: string; // ULID

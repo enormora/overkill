@@ -50,6 +50,10 @@ type relationships in your original project. See the
 [package guide](source/packages/type-test/readme.md) for runner profiles, direct
 engine execution, and recorded replay.
 
+## Contributing
+
+Use the npm-installed Overkill packages to author and run this repository’s tests.
+
 ## Performance regression checks
 
 Run `npx just benchmark` for the full matrix, including the root import and

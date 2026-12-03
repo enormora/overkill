@@ -2,42 +2,20 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
-import {
-    createHistoryAccess,
-    compareHistoryRuns,
-    assertHistoryRunId,
-    detailedRecordState,
-    type HistoryAccess,
-    type DetailedRecordState
-} from './history-state-access.ts';
-import { readRequiredCompactHistory } from './history-storage.ts';
+import { createHistoryAccess, type HistoryAccess } from './history-state-access.ts';
+import type { readNodeHistorySummaries } from './history-run-summaries.ts';
 
 import { repairHistory } from './history-repair.ts';
 import { pruneHistory } from './history-pruning.ts';
 import type {
     HistoryOptions,
     HistoryRepairResult,
-    HistoryRunSummary,
     HistoryPruneRequest,
     HistoryPruneResult,
     HistoryClearRequest,
     HistoryClearResult,
     History
 } from './history-types.ts';
-
-function replayAvailability(
-    availability: DetailedRecordState,
-    replayable: boolean,
-    status: HistoryRunSummary['status']
-): HistoryRunSummary['replay'] {
-    if (availability === 'pruned') {
-        return 'pruned';
-    }
-    if (availability === 'unavailable' || !replayable) {
-        return 'unavailable';
-    }
-    return status === 'interrupted' ? 'available-interrupted' : 'available';
-}
 
 function currentTimestamp(): string {
     const now = new Date();
@@ -46,7 +24,7 @@ function currentTimestamp(): string {
 
 export type HistoryRuntime = {
     readonly now: () => string;
-    readonly inspect: typeof detailedRecordState;
+    readonly list: typeof readNodeHistorySummaries;
     readonly repair: typeof repairHistory;
     readonly prune: typeof pruneHistory;
     readonly remove: (path: string) => Promise<void>;
@@ -56,7 +34,6 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
         directory,
         policy,
         store,
-        runs,
         guarded,
         assertIdle,
         assertOwnedLocation,
@@ -81,22 +58,8 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
         return { ...result, diagnostics: [ ...diagnostics(), ...result.diagnostics ] };
     }
     return {
-        async list(): Promise<readonly HistoryRunSummary[]> {
-            const index = await readRequiredCompactHistory(store, directory);
-            return await guarded(async function listHistory() {
-                return await Promise.all(
-                    index
-                        .summaries
-                        .toSorted(compareHistoryRuns)
-                        .map(async function publicSummary(summary) {
-                            const { replayable, ...fields } = summary;
-                            assertHistoryRunId(summary.id);
-                            const availability = await runtime.inspect(path.join(runs, `${summary.id}.json`));
-                            const replay = replayAvailability(availability, replayable, summary.status);
-                            return { ...fields, replay };
-                        })
-                );
-            });
+        async list() {
+            return await runtime.list(store, directory);
         },
         async compact() {
             return await repair('explicit');
@@ -133,7 +96,10 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
 export function createHistory(options: HistoryOptions): History {
     return openHistory(createHistoryAccess(options, createNodeHistoryStorage), {
         now: currentTimestamp,
-        inspect: detailedRecordState,
+        async list(store, directory) {
+            const { readNodeHistorySummaries: readSummaries } = await import('./history-run-summaries.ts');
+            return await readSummaries(store, directory);
+        },
         repair: repairHistory,
         prune: pruneHistory,
         async remove(target) {

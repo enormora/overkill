@@ -2,7 +2,7 @@ import type { Except } from 'type-fest';
 import type { RunRecordHeader } from '../run-record-header.ts';
 import type { WitnessFile } from '../engine/witness-file.ts';
 import type { RuntimeId, WorkId } from '../engine/identity.ts';
-import type { RunnerError, RunResult, BaselineReportSummary } from '../engine/run-result.ts';
+import type { FailureFollowUp, RunnerError, RunResult, BaselineReportSummary } from '../engine/run-result.ts';
 import type { SerializedValue } from '../compare/serialized-value.ts';
 import type { CoveragePolicy, LoaderConfig, ProfileConfig } from '../config/types.ts';
 import type { RunRecordArtifact, RunRecordTestAttempt, RunRecordTestOutcome } from './run-record-outcomes.ts';
@@ -52,8 +52,11 @@ export type RunRecordRequest = Except<RunRequest, 'seed'> & {
     readonly seed: { readonly value: string; };
 };
 
+type RecordedFailureFollowUp = readonly FailureFollowUp[];
+
 type RunRecordInputs = Except<RunRecordHeader<'single'>, 'detail' | 'status'> & {
     readonly coverage: RunRecordCoverage | null;
+    readonly failureFollowUp?: RecordedFailureFollowUp;
     readonly cwd: string;
     readonly engine: RunEngineFacts;
     readonly environment: RunEnvironmentFacts;
@@ -90,6 +93,7 @@ type MergedRecordLineage = { readonly id: string; readonly path: string; };
 type MergedRunFields = Except<RunRecordHeader<'merged'>, 'detail' | 'status'> & {
     readonly detail: 'detailed';
     readonly facts: MergeRunFacts;
+    readonly failureFollowUp?: RecordedFailureFollowUp;
     readonly identities: readonly WorkId[];
     readonly lineage: readonly [MergedRecordLineage, ...(readonly MergedRecordLineage[])];
     readonly runtime: readonly [ResolvedRuntime | null, ...readonly (ResolvedRuntime | null)[]];

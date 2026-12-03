@@ -1,4 +1,5 @@
 import { join, dirname } from 'node:path';
+import { resolveFailureFollowUp } from '../engine/failure-follow-up-context.ts';
 import { recordUndeliveredRunnerError } from '../engine/reporter-error-delivery-tracking.ts';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import type { RunResult } from '../engine/run-result.ts';
@@ -50,6 +51,20 @@ function resultWithPersistenceError(result: RunResult, error: RunRecordError, ph
     return { ...result, runnerErrors: [ ...result.runnerErrors, runnerError ], status: 'failed' };
 }
 
+async function recordFailureFollowUp(
+    detail: 'compact' | 'detailed',
+    current: SingleRunRecord,
+    result: RunResult
+): Promise<NonNullable<SingleRunRecord['failureFollowUp']>> {
+    if (detail === 'compact') {
+        return [];
+    }
+    const resolved = await withRunnerInfrastructure(async function recordFollowUp() {
+        return await resolveFailureFollowUp(result);
+    });
+    return resolved.length === 0 ? current.failureFollowUp ?? [] : resolved;
+}
+
 type RecordStorageInput = Parameters<typeof createDebugArtifactStore>[1] & {
     readonly detail: 'compact' | 'detailed';
     readonly committed: (record: CompactRunRecord | SingleRunRecord) => Promise<void>;
@@ -87,7 +102,9 @@ export function createRunRecordStorage(
             current = value;
             try {
                 await withRunnerInfrastructure(async function writeRunRecord() {
-                    const stored = detail === 'compact' ? compactRunRecord(value) : value;
+                    const stored = detail === 'compact'
+                        ? { ...compactRunRecord(value), detailAvailability: 'not-recorded' }
+                        : value;
                     await store.write(filePath, `${JSON.stringify(stored, null, jsonIndentation)}\n`);
                     await store.committed(stored);
                 });
@@ -98,9 +115,10 @@ export function createRunRecordStorage(
         async result(result, status, metadata) {
             const phase = status === 'completed' ? 'complete' : 'checkpoint';
             const persistedResult = await persistDebugResult(result, debugArtifacts, status === 'completed');
+            const failureFollowUp = await recordFailureFollowUp(detail, current, persistedResult);
             try {
                 await storage.persist(
-                    { ...current, ...metadata, result: recordedRunResult(persistedResult), status },
+                    { ...current, ...metadata, failureFollowUp, result: recordedRunResult(persistedResult), status },
                     phase
                 );
                 return persistedResult;

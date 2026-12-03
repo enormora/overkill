@@ -1,12 +1,28 @@
 import { z } from 'zod/v4';
 import { workIdSchema, runtimeIdSchema } from '../engine/identity-schema.ts';
+import { loaderSchema } from '../config/schema.ts';
+import { failureFollowUpSchema } from './failure-follow-up-schema.ts';
 import {
     currentRunRecordVersion,
     validateImplementationRecord
 } from './run-record-format.ts';
-import { mergeFactsSchema } from './merge-facts-schema.ts';
+import { runSelectionSchema } from './run-selection-schema.ts';
+import { mergeFactsSchema, recordedEnvironmentSchema } from './merge-facts-schema.ts';
 import { runResultSchema } from './run-result-schema.ts';
 import { parseSerializedRunDiagnostics } from './run-record-result.ts';
+import type { RunRecordResult } from './run-record-types.ts';
+
+const recordedRunResultSchema = runResultSchema.transform(function recorded(result): RunRecordResult {
+    return {
+        ...result,
+        ...parseSerializedRunDiagnostics({
+            resourceChecks: result.resourceChecks,
+            artifacts: result.artifacts,
+            perTest: result.perTest,
+            runnerErrors: result.runnerErrors
+        })
+    };
+});
 
 const mergeRecordData = z.object({
     version: z.literal(currentRunRecordVersion),
@@ -26,24 +42,21 @@ const mergeRecordData = z.object({
         })
         .nullable(),
     versions: z.object({ engine: z.string().nullable(), node: z.string(), packages: z.record(z.string(), z.string()) }),
-    result: runResultSchema.transform(function recorded(result) {
-        return {
-            ...result,
-            ...parseSerializedRunDiagnostics({
-                resourceChecks: result.resourceChecks,
-                artifacts: result.artifacts,
-                perTest: result.perTest,
-                runnerErrors: result.runnerErrors
-            })
-        };
-    })
+    failureFollowUp: failureFollowUpSchema,
+    result: recordedRunResultSchema
 });
 export const mergeRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(mergeRecordData);
 export type MergeRecord = Readonly<z.output<typeof mergeRecordSchema>>;
 
+const artifactSourcesSchema = z.array(z.object({
+    projectRoot: z.string(),
+    count: z.number().int().nonnegative()
+}));
+
 const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, versions: true }).extend({
     version: z.literal(currentRunRecordVersion),
     kind: z.literal('merged'),
+    artifactSources: artifactSourcesSchema.optional(),
     status: z.enum([ 'started', 'completed', 'interrupted' ]),
     startedAt: z.iso.datetime({ offset: true }),
     lineage: z
@@ -54,3 +67,54 @@ const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, ver
 });
 
 export const mergedRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(mergedRecordData);
+
+const inspectedSingleRecord = mergeRecordData
+    .extend({
+        runtime: mergeRecordData.shape.runtime.default(null),
+        versions: mergeRecordData.shape.versions.nullable().default(null),
+        loader: loaderSchema.nullable().default(null),
+        environment: recordedEnvironmentSchema.nullable().default(null),
+        seed: z.string().regex(/^\d+$/u).nullable().default(null),
+        request: z
+            .object({
+                profile: z.string(),
+                selection: runSelectionSchema.nullable().default(null),
+                shard: z.object({ index: z.number(), total: z.number() }).nullable().default(null)
+            })
+            .nullable()
+            .default(null),
+        startedAt: z.iso.datetime({ offset: true }),
+        status: z.enum([ 'started', 'completed', 'interrupted' ]),
+        facts: mergeFactsSchema.nullable(),
+        result: recordedRunResultSchema.nullable()
+    })
+    .refine(function hasRequiredResult(record) {
+        return record.status !== 'completed' || record.result !== null;
+    });
+
+const inspectedMergedRecord = mergedRecordData
+    .extend({
+        artifactSources: artifactSourcesSchema.nullable().default(null)
+    })
+    .refine(function matchesArtifactSources(record) {
+        const { artifactSources, lineage, result } = record;
+        if (artifactSources === null) {
+            return true;
+        }
+        const count = artifactSources.reduce(function countArtifacts(total, source) {
+            return total + source.count;
+        }, 0);
+        return artifactSources.length === lineage.length && count === result.artifacts.length;
+    });
+
+export const detailedInspectionRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(
+    z.union([ inspectedSingleRecord, inspectedMergedRecord ])
+);
+
+export const inspectionRecordHeader = z.object({
+    version: z.number().int(),
+    detail: z.enum([ 'compact', 'detailed' ]).default('detailed'),
+    detailAvailability: z.enum([ 'not-recorded', 'pruned', 'unavailable' ]).default('unavailable')
+});
+
+export type DetailedInspectionRecord = Readonly<z.output<typeof detailedInspectionRecordSchema>>;

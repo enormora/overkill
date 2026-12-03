@@ -25,6 +25,7 @@ function hostFixture(deliveryFailure: Error | null): HostFixture {
             return undefined;
         },
         exitCode: 0,
+        launchEnvironmentKeys: null,
         signalCode: null,
         pid: 1,
         kill() {

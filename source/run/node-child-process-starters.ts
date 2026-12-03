@@ -76,6 +76,7 @@ function forkSupervisedChildProcess(
         get exitCode() {
             return child.exitCode;
         },
+        launchEnvironmentKeys: Object.keys(options.env),
         kill(signal) {
             if (ownsGroup) {
                 return terminateOwnedGroup();
@@ -113,7 +114,8 @@ export const startSupervisedChild = createSupervisedChildProcessStarter({
     childPackageRoot,
     childProcessEntryPoint,
     fork: forkSupervisedChildProcess,
-    realpath: runFileSystem.realpath
+    realpath: runFileSystem.realpath,
+    resolveTypeScriptBootstrapRead: runFileSystem.resolveTypeScriptBootstrapRead
 });
 
 export const startWorkerPoolHost = createWorkerPoolHostProcessStarter({

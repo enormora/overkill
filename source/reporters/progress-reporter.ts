@@ -3,6 +3,7 @@ import figures from 'figures';
 import colors from 'yoctocolors';
 import { defineReporter, type DefinedReporter, type RealTimeReporter, type ReporterEvent } from '../engine/reporter.ts';
 import type { RunReport } from '../engine/run-result.ts';
+import { failureFollowUpLines } from './failure-follow-up-rendering.ts';
 import type { TerminalOutput } from './terminal.ts';
 import { treeResultLines, type TreeReporterOptions } from './tree-reporter.ts';
 
@@ -102,9 +103,12 @@ export function createProgressReporter(
                 }
             },
 
-            onFinish({ result }: RunReport) {
+            onFinish({ result, failureFollowUp }: RunReport) {
                 clearProgress();
                 for (const line of treeResultLines(result, context, options)) {
+                    writeLine(line);
+                }
+                for (const line of failureFollowUpLines(failureFollowUp)) {
                     writeLine(line);
                 }
             }

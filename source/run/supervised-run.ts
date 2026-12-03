@@ -329,6 +329,9 @@ function observeLiveRun(
 ): void {
     const observation = new AbortController();
     observeSupervisedChildOutput({
+        isCollecting() {
+            return liveRun.runtime.read() === null;
+        },
         capabilityRestrictions: command.capabilityRestrictions,
         capture: command.capture,
         child: liveRun.child,
@@ -352,9 +355,7 @@ function observeLiveRun(
             liveRun.collectedSignal.resolve();
             liveRun.finishedSignal.resolve();
         },
-        interrupted() {
-            liveRun.collectedSignal.resolve();
-        },
+        interrupted: liveRun.collectedSignal.resolve,
         receive(message) {
             handleLiveMessage(message, command, liveRun);
         },

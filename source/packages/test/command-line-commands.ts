@@ -1,4 +1,4 @@
-import { command, flag, restPositionals, runSafely, string, subcommands } from 'cmd-ts';
+import { command, flag, option, positional, restPositionals, runSafely, string, subcommands } from 'cmd-ts';
 import type { CommandLineRunner, CommandLineRunnerResult } from '../run/command-line.entry-point.ts';
 import { debugRequestArguments, parseDebugRequest } from '../../run/run-debug.ts';
 import { createWitnessReplayCommand } from './witness-replay-command.ts';
@@ -13,6 +13,8 @@ import {
     listDisplayArguments,
     createRunTestsRequest,
     createListTestsRequest,
+    fileSelectionType,
+    titleSelectionType,
     type RunCommandArguments,
     type ListCommandArguments
 } from './run-command-arguments.ts';
@@ -185,6 +187,40 @@ export async function dispatchOverkillCommand(
     const historyCommand = subcommands({
         name: 'history',
         cmds: {
+            case: command({
+                name: 'case',
+                description: 'Inspect retained observations for matching cases.',
+                args: {
+                    configPath: configPathArgument,
+                    file: option({ long: 'file', type: fileSelectionType }),
+                    title: option({ long: 'title', type: titleSelectionType })
+                },
+                async handler({ configPath, file, title }) {
+                    const runner = await loadRunner();
+                    return await runner.history.case({ cwd, configPath, file, title });
+                }
+            }),
+            compare: command({
+                name: 'compare',
+                description: 'Compare retained run outcomes and recorded execution conditions.',
+                args: {
+                    configPath: configPathArgument,
+                    beforeId: positional({ type: string, displayName: 'before-id' }),
+                    afterId: positional({ type: string, displayName: 'after-id' })
+                },
+                async handler({ configPath, beforeId, afterId }) {
+                    const runner = await loadRunner();
+                    return await runner.history.compare({ cwd, configPath, beforeId, afterId });
+                }
+            }),
+            show: command({
+                name: 'show',
+                args: { configPath: configPathArgument, runId: positional({ type: string, displayName: 'run-id' }) },
+                async handler(args) {
+                    const runner = await loadRunner();
+                    return await runner.history.show({ cwd, configPath: args.configPath, runId: args.runId });
+                }
+            }),
             list: command({
                 name: 'list',
                 args: { configPath: configPathArgument },

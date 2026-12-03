@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { currentRunIdentity } from '../execution-ownership.ts';
+import { currentRunIdentity, withRunnerInfrastructure } from '../execution-ownership.ts';
 import type {
     KnownSourceLocation,
     ResolvableSourceLocation
@@ -9,6 +9,7 @@ import {
     ensureValidSourceLocation,
     resolveSourceLocation
 } from '../assertion-protocol/source-location.ts';
+import { resolveFailureFollowUp } from './failure-follow-up-context.ts';
 import type { RunReport, RunResult } from './run-result.ts';
 import { resolvedFailureArtifactPolicySchema, type FailureArtifactPolicy } from './failure-artifact-policy.ts';
 import { currentFailureArtifactPolicy } from './execution-observation.ts';
@@ -119,7 +120,7 @@ function policyFromRunFacts(facts: unknown): FailureArtifactPolicy {
 
 export type RunReportingContext = {
     readonly context: ReportingContext;
-    readonly report: (result: RunResult) => RunReport;
+    readonly report: (result: RunResult) => Promise<RunReport>;
     readonly observeFacts: (facts: unknown) => void;
 };
 
@@ -127,10 +128,13 @@ export function createRunReportingContext(): RunReportingContext {
     let observedFacts: Readonly<Record<string, unknown>> | null = null;
     let state: ProfileReportingContextState = { projectRoot: null, failureArtifacts: currentFailureArtifactPolicy() };
     return {
-        report(result) {
+        async report(result) {
             const identity = currentRunIdentity();
             return {
                 result,
+                failureFollowUp: await withRunnerInfrastructure(async function resolveFollowUp() {
+                    return await resolveFailureFollowUp(result);
+                }),
                 context: {
                     id: identity?.id ?? null,
                     startedAt: identity?.startedAt ?? null,

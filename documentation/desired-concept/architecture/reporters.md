@@ -84,6 +84,7 @@ type RunReport = {
         readonly facts: Readonly<Record<string, unknown>> | null;
     };
     readonly result: RunResult;
+    readonly failureFollowUp?: readonly FailureFollowUp[];
 };
 
 type FinalResultReporter = {
@@ -413,9 +414,10 @@ available and useful to explain the failed check, with explicit truncation.
 
 Orchestration supplies structured follow-up intent with profile, file, selection,
 runtime/workload identity, and seed where applicable. CLI rendering quotes paths
-and filter operands for the stated shell. A command uses supported selection
-syntax; if it selects more than the failed work, it explicitly names that broader
-scope. Unrepresentable family variants or missing configuration are not replaced
+and filter operands for POSIX `sh`. Completion callbacks receive the guidance
+once retention has settled. A rerun command requires a selector that identifies
+one work item in the original expanded collection. If a selector is broader,
+the diagnostic names its scope and omits the command. Unrepresentable family variants or missing configuration are not replaced
 with an apparently exact command. Direct engine consumers without runner context
 still receive failure evidence without invented CLI guidance.
 

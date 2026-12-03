@@ -1,0 +1,153 @@
+import path from 'node:path';
+import { suite, table, test } from '@overkill-dev/test';
+import { completedHistoryRecord, historyTimestamp, historyWork } from '../test-support/history-record-fixture.ts';
+import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
+import { mergeRecordFixture } from '../test-support/merge-record-fixture.ts';
+import { readCaseHistory, readCasesByFileAndTitle } from './case-history-inspection.ts';
+import { emptyCompactHistory } from './compact-history.ts';
+import type { CompactHistory } from './compact-history-schema.ts';
+import { readRetainedRunRecord, type RetainedRecordStore } from './run-inspection-record.ts';
+
+const directory = '/project/state';
+const indexPath = path.join(directory, 'history', 'index.json');
+const identity = { ...historyWork.case, title: 'example account', params: 'usd' };
+const otherParameter = { ...identity, params: 'eur' };
+const counters = { passed: 6, failed: 1, skipped: 0, inconclusive: 0 };
+const detailed = { runId: 'detailed', observedAt: historyTimestamp, status: 'failed' } as const;
+const pruned = { runId: 'pruned', observedAt: historyTimestamp, status: 'passed' } as const;
+const missing = { runId: 'missing', observedAt: '2026-10-28T00:00:00.000Z', status: 'passed' } as const;
+const request = { runtimeStateDir: directory, caseId: identity };
+
+function runPath(runId: string): string {
+    return path.join(directory, 'runs', `${runId}.json`);
+}
+
+function retainedCaseIndex(): CompactHistory {
+    return {
+        ...emptyCompactHistory(historyTimestamp),
+        cases: [
+            { identity, observations: [ missing, pruned, detailed ], counters },
+            { identity: { ...identity, file: null }, observations: [ missing ], counters },
+            { identity: { ...identity, title: 'other' }, observations: [ missing ], counters },
+            { identity: { ...identity, file: 'other.ts' }, observations: [ missing ], counters },
+            { identity: otherParameter, observations: [ detailed ], counters }
+        ]
+    };
+}
+
+async function retainedCaseStore(): Promise<RetainedRecordStore> {
+    const files = createMemoryHistoryStorage();
+    const prunedRecord = { ...completedHistoryRecord('pruned'), detail: 'compact', detailAvailability: 'pruned' };
+    const detailedRecord = { ...mergeRecordFixture('detailed', 1, 1), startedAt: historyTimestamp };
+    await Promise.all([
+        files.write(indexPath, JSON.stringify(retainedCaseIndex())),
+        files.write(runPath('pruned'), JSON.stringify(prunedRecord)),
+        files.write(runPath('detailed'), JSON.stringify(detailedRecord))
+    ]);
+    return {
+        read: files.read,
+        async status(file) {
+            if (await files.read(file) === null) {
+                throw Object.assign(new Error('File is missing.'), { code: 'ENOENT' });
+            }
+            return {
+                isFile() {
+                    return true;
+                }
+            };
+        }
+    };
+}
+
+export const testNode = suite('retained case inspection', [
+    test('preserves counters and orders exact case observations by time and run ID', async function (scope) {
+        const store = await retainedCaseStore();
+        const inspected = await readCaseHistory(store, request);
+        scope.assert.deepEqual(inspected, {
+            kind: 'recorded',
+            caseId: identity,
+            counters,
+            observations: [
+                { ...detailed, detailAvailability: 'available' },
+                { ...pruned, detailAvailability: 'pruned' },
+                { ...missing, detailAvailability: 'unavailable' }
+            ]
+        });
+        const unknown = { ...identity, suite: [ 'unknown' ] };
+        scope.assert.deepEqual(await readCaseHistory(store, { ...request, caseId: unknown }), {
+            kind: 'unavailable',
+            caseId: unknown
+        });
+        return scope.assert.collect();
+    }),
+    test('projects every stored case selected by file and title', async function (scope) {
+        const store = await retainedCaseStore();
+        const results = await readCasesByFileAndTitle(store, directory, { file: 'TEST.TS', title: 'EXAMPLE' });
+        scope.assert.deepEqual(
+            results.map(function caseParameters(history) {
+                return history.caseId.params;
+            }),
+            [ 'eur', 'usd' ]
+        );
+        scope.assert.deepEqual(
+            results.map(function firstDetail(history) {
+                return history.observations[0]?.detailAvailability;
+            }),
+            [ 'available', 'available' ]
+        );
+        return scope.assert.collect();
+    }),
+    test('rejects invalid IDs and non-file records', async function (scope) {
+        const store = await retainedCaseStore();
+        const nonFile = {
+            ...store,
+            async status() {
+                return {
+                    isFile() {
+                        return false;
+                    }
+                };
+            }
+        };
+        await scope.assert.rejects(async function inspectInvalidId() {
+            await readRetainedRunRecord(store, directory, '../pruned');
+        }, { message: 'Invalid history run identity.' });
+        await scope.assert.rejects(async function inspectNonFile() {
+            await readCaseHistory(nonFile, request);
+        }, { message: 'Cannot read run detailed: Expected a regular run record file.' });
+        return scope.assert.collect();
+    }),
+    table({
+        title: 'wraps referenced record errors with the run ID',
+        cases: [
+            {
+                name: 'unsupported version',
+                raw: '{"version":99}',
+                message: /^Cannot read run detailed: Unsupported run record schema version 99/u
+            },
+            { name: 'invalid JSON', raw: '{', message: /^Cannot read run detailed:/u },
+            {
+                name: 'mismatched identity',
+                raw: JSON.stringify({ ...completedHistoryRecord('different'), detail: 'compact' }),
+                message: /^Cannot read run detailed: Run record identity does not match the requested ID/u
+            }
+        ],
+        caseTitle(example) {
+            return example.name;
+        },
+        async test(scope) {
+            const store = await retainedCaseStore();
+            const { raw, message } = scope.parameters;
+            const corrupted = {
+                ...store,
+                async read(file: string) {
+                    return file === runPath('detailed') ? raw : await store.read(file);
+                }
+            };
+            await scope.assert.rejects(async function inspectCorruptHistory() {
+                await readCaseHistory(corrupted, request);
+            }, { message });
+            return scope.assert.collect();
+        }
+    })
+]);

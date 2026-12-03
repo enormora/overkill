@@ -121,6 +121,9 @@ function createRunner(
         mergeResults: unexpectedCommand,
         corpus: { inspect: unexpectedCommand, promote: unexpectedCommand, migrate: unexpectedCommand },
         history: {
+            case: unexpectedCommand,
+            compare: unexpectedCommand,
+            show: unexpectedCommand,
             list: unexpectedCommand,
             prune: unexpectedCommand,
             compact: unexpectedCommand,

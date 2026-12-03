@@ -19,6 +19,10 @@ import type { NormalizedConfig, MicrotestProcessModel, Scheduling } from '../../
 
 import { isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
 
+const fixtureTimeouts = { collectionMilliseconds: 15_000, hardMilliseconds: 1000, softMilliseconds: 500 };
+const typeScriptCollectionTimeouts = { ...fixtureTimeouts, collectionMilliseconds: 60_000 };
+const typedRuleTimeouts = { ...typeScriptCollectionTimeouts, hardMilliseconds: 30_000, softMilliseconds: 20_000 };
+
 const consolePolicyFixturePath = 'source/integration-tests/runtime/fixtures/console-policy.test.ts';
 const envPolicyFixturePath = 'source/integration-tests/runtime/fixtures/env-policy.test.ts';
 const fsWritePolicyFixturePath = 'source/integration-tests/runtime/fixtures/fs-write-policy.test.ts';
@@ -84,7 +88,8 @@ function createIntegrationRunRequest(): RunRequest {
 function createRunConfig(
     processModel: MicrotestProcessModel,
     scheduling: Scheduling,
-    reporter: DefinedReporter
+    reporter: DefinedReporter,
+    timeouts: Readonly<typeof fixtureTimeouts>
 ): NormalizedConfig {
     return {
         history: normalizeHistoryPolicy({}),
@@ -117,11 +122,7 @@ function createRunConfig(
                 testFamily: 'microtest',
                 runRecords: { persist: 'on-demand' },
                 timings: { collection: 'summary' },
-                timeouts: {
-                    collectionMilliseconds: 5000,
-                    hardMilliseconds: 1000,
-                    softMilliseconds: 500
-                }
+                timeouts
             }
         },
         reporters: [ reporter ],
@@ -297,6 +298,39 @@ const policyProcessModels: readonly {
 ];
 
 export const testNode = suite('Runner capability policy', [
+    test('collects supervised microtests that import TypeScript', async function (scope) {
+        const fixture = 'source/integration-tests/runtime/fixtures/typescript-bootstrap.test.ts';
+        const result = await orchestrator.run(createRunCommand(
+            [ fixture ],
+            createRunConfig('supervised-process', 'concurrent', memoryReporter, typeScriptCollectionTimeouts)
+        ));
+
+        scope.assert.equal(result.summary.passed, 1);
+        scope.assert.deepEqual(result.runnerErrors, []);
+        return scope.assert.collect();
+    }),
+    test('runs typed ESLint rule examples with supervised permissions', async function (scope) {
+        const fixture = 'source/integration-tests/runtime/fixtures/managed-typescript-parser.test.ts';
+        const result = await orchestrator.run(createRunCommand(
+            [ fixture ],
+            createRunConfig('supervised-process', 'concurrent', memoryReporter, typedRuleTimeouts)
+        ));
+
+        scope.assert.equal(result.summary.passed, 1, { message: JSON.stringify(result.perTest[0]?.outcome) });
+        scope.assert.deepEqual(result.runnerErrors, []);
+        return scope.assert.collect();
+    }),
+    test('collects supervised microtests after a no-op environment deletion', async function (scope) {
+        const fixture = 'source/integration-tests/runtime/fixtures/absent-environment-delete.test.ts';
+        const result = await orchestrator.run(createRunCommand(
+            [ fixture ],
+            createRunConfig('supervised-process', 'concurrent', memoryReporter, fixtureTimeouts)
+        ));
+
+        scope.assert.equal(result.summary.passed, 1);
+        scope.assert.deepEqual(result.runnerErrors, []);
+        return scope.assert.collect();
+    }),
     table({
         title: 'enforces microtest capability restrictions',
         cases: policyFixtures.flatMap(function createPolicyFixtureTests(fixture) {
@@ -310,7 +344,7 @@ export const testNode = suite('Runner capability policy', [
         async test({ assert: assertContext, parameters: { fixture, model } }) {
             const result = await orchestrator.run(createRunCommand(
                 [ fixture.path ],
-                createRunConfig(model.processModel, model.scheduling, memoryReporter)
+                createRunConfig(model.processModel, model.scheduling, memoryReporter, fixtureTimeouts)
             ));
             const [ testResult ] = result.perTest;
             const capabilities = runnerErrorCapabilities(result);

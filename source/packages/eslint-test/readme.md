@@ -42,7 +42,7 @@ Property profiles own budgets, seeds, shrinking, and reproduction.
 
 `generation` accepts `syntax: 'javascript' | 'typescript'`, `filename`, and
 `convergence: { kind: 'disabled' }` or `{ kind: 'bounded', maxPasses: 10 }`.
-TypeScript generation requires a supplied TypeScript parser. Put `generation`
+TypeScript generation requires the managed TypeScript parser. Put `generation`
 on a named configuration to select its dialect and filename independently. An explicit
 `generation.input` Overkill generator replaces automatic input production.
 
@@ -55,8 +55,40 @@ references, pattern properties, dependencies and unknown keywords require an
 override. Additional constraints use bounded generation and ESLint option validation. Generation
 errors fail construction; bounded search exhaustion remains inconclusive.
 
-In-memory parsers need no resources. Parsers performing external I/O remain
-subject to the chosen profile's capability restrictions.
+Rule tests use ESLint's default JavaScript parser unless you choose the managed
+TypeScript parser.
+
+```ts
+import { defineTypeScriptRuleTests } from '@overkill-dev/eslint-test';
+import rule from './no-foo.ts';
+
+const ruleTests = await defineTypeScriptRuleTests({
+    name: 'no-foo',
+    rule,
+    configs: {},
+    languageOptions: {
+        parser: 'typescript',
+        parserOptions: { cwd: import.meta.dirname, project: 'syntax' }
+    },
+    valid: [ { code: 'const bar: number = 1;', filename: 'example.ts' } ],
+    invalid: []
+});
+
+export const testNode = ruleTests.examples();
+```
+
+Set `languageOptions` on the definition, a named config, or a case. For rules
+that use type information, set `parserOptions.project` to `{ configPath, files }`.
+Supply the TSConfig and dependency sources as strings keyed by path. Use case
+filenames relative to the project root and include them in the virtual TSConfig.
+The parser uses a seeded, in-process TypeScript 7 WASM compiler. It reuses the
+`typescript-eslint` converter, node maps, and rule services. Typed rules can query
+`context.sourceCode.parserServices`. The exported `TypeScriptRuleServices` type
+also exposes the native program as `compilerProgram`. Await the definition during
+collection before exporting the test node. Classic TypeScript loads
+during collection because the converter uses its AST utilities. Supervised
+Microtests need a runner that grants the classic TypeScript startup probe.
+Configuration tests use the parsers in the authored ESLint config.
 
 A dedicated property profile keeps the generated modules separate from examples.
 Program generation costs more traversal work than scalar generators. This preset

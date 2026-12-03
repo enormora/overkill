@@ -3,11 +3,17 @@ import colors from 'yoctocolors';
 import { formatCaseLabel, workIdentityKey, type RuntimeId, type WorkloadId } from '../engine/identity.ts';
 import { workloadLabel } from '../engine/workload-label.ts';
 import { formatDefinitionLocations, type ReportingContext } from '../engine/reporting-context.ts';
-import { isTestDebugArtifact, type RunResult, type RunnerError, type RunArtifact } from '../engine/run-result.ts';
+import {
+    isTestDebugArtifact,
+    type RunReport,
+    type RunResult,
+    type RunnerError,
+    type RunArtifact
+} from '../engine/run-result.ts';
+import { failureFollowUpLines } from './failure-follow-up-rendering.ts';
 import { lifetimeResourceCheckLines } from './resource-check-rendering.ts';
 import { formatPropertyDiagnostics } from './failure-summary.ts';
 import { formatCaseParameterLines, formatFailure, formatFailureLocation } from './line-failure-rendering.ts';
-import { witnessReplayLines } from './witness-replay-lines.ts';
 
 const microsecondsPerMillisecond = 1000;
 function debugHeapDelta(growth: number | null): string {
@@ -294,7 +300,7 @@ function attachmentLines(
 
 function artifactLines(artifact: RunArtifact): readonly string[] {
     if (artifact.payload.kind === 'runtime-attachment') {
-        return [ ...attachmentLines(artifact.payload, artifact.id.subtype), ...witnessReplayLines([ artifact ]) ];
+        return attachmentLines(artifact.payload, artifact.id.subtype);
     }
     if (artifact.payload.kind !== 'captured-output') {
         return [];
@@ -327,7 +333,12 @@ function unreportedArtifactLines(artifact: RunArtifact): readonly string[] {
 }
 function caseArtifactDetails(result: RunResult, testResult: RunResult['perTest'][number]): readonly string[] {
     return caseArtifacts(result, testResult).flatMap(function detail(artifact) {
-        return artifactLines(artifact).map(indentDetail);
+        const details = artifactLines(artifact);
+        const attempt = artifact.id.attempt?.index;
+        const previousAttempt = attempt !== undefined && attempt !== testResult.attempts.at(-1)?.attempt.index;
+        return previousAttempt && details.length > 0
+            ? [ `  attempt ${attempt} evidence`, ...details.map(indentDetail) ]
+            : details.map(indentDetail);
     });
 }
 
@@ -460,4 +471,12 @@ export function problemLines(
             ...lines.map(indentDetail)
         ]
     ];
+}
+
+export function problemsWithFollowUp(
+    report: RunReport,
+    context: ReportingContext,
+    options: ProblemDetailOptions
+): readonly string[] {
+    return [ ...problemLines(report.result, context, options), ...failureFollowUpLines(report.failureFollowUp) ];
 }

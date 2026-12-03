@@ -11,13 +11,15 @@ import {
 } from './reporting-context.ts';
 
 export const testNode = suite('Reporting context', [
-    test('run reports accept absent and partial preparation facts', function (scope) {
+    test('run reports accept absent and partial preparation facts', async function (scope) {
         const reporting = createRunReportingContext();
         const result = runResultFactory.build();
         reporting.observeFacts(null);
-        scope.assert.equal(reporting.report(result).context.facts, null);
+        const withoutFacts = await reporting.report(result);
+        scope.assert.equal(withoutFacts.context.facts, null);
         reporting.observeFacts({ environment: { projectRoot: '  ' }, execution: {} });
-        scope.assert.deepEqual<unknown, unknown>(reporting.report(result).context.facts, {
+        const withFacts = await reporting.report(result);
+        scope.assert.deepEqual<unknown, unknown>(withFacts.context.facts, {
             environment: { projectRoot: '  ' },
             execution: {}
         });

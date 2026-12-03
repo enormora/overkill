@@ -1,5 +1,6 @@
+import path from 'node:path';
 import { realpath } from 'node:fs/promises';
-import type { ConfigLoader } from '../config/config-loader.ts';
+import type { ConfigLoader, ConfigLoadRequest } from '../config/config-loader.ts';
 import {
     createCommandLineErrorResultFromUnknown,
     type HistoryCommands,
@@ -10,13 +11,15 @@ import { createHistory } from './history.ts';
 import type { History } from './history-types.ts';
 import { confirmHistoryClear } from './history-confirmation.ts';
 
+type MaintenanceVerb = Exclude<keyof HistoryCommands, 'case' | 'compare' | 'show'>;
+
 type HistoryOutput = Pick<CommandLineRunnerResult, 'fallbackDiagnostics' | 'stdoutLines'>;
 type HistoryOperation = (
     history: History,
     request: HistoryCommandRequest,
     runtime: HistoryCommandRuntime
 ) => Promise<HistoryOutput>;
-const operations: Readonly<Record<keyof HistoryCommands, HistoryOperation>> = {
+const operations: Readonly<Record<MaintenanceVerb, HistoryOperation>> = {
     async list(history) {
         const summaries = await history.list();
         return {
@@ -73,7 +76,7 @@ const operations: Readonly<Record<keyof HistoryCommands, HistoryOperation>> = {
 };
 async function executeHistoryCommand(
     loadConfig: ConfigLoader,
-    verb: keyof HistoryCommands,
+    verb: MaintenanceVerb,
     request: HistoryCommandRequest,
     runtime: HistoryCommandRuntime
 ): Promise<CommandLineRunnerResult> {
@@ -88,8 +91,18 @@ export type HistoryCommandRuntime = {
     readonly create: typeof createHistory;
     readonly confirm: typeof confirmHistoryClear;
 };
+async function resolveHistoryDirectory(
+    loadConfig: ConfigLoader,
+    request: ConfigLoadRequest,
+    runtime: HistoryCommandRuntime
+): Promise<string> {
+    const config = await loadConfig(request);
+    const projectRoot = await runtime.canonical(request.cwd);
+    return path.resolve(projectRoot, config.runtimeStateDir);
+}
+
 export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: HistoryCommandRuntime): HistoryCommands {
-    function command(verb: keyof HistoryCommands): HistoryCommands['list'] {
+    function command(verb: MaintenanceVerb): HistoryCommands['list'] {
         return async function runHistoryCommand(request) {
             try {
                 return await executeHistoryCommand(loadConfig, verb, request, runtime);
@@ -98,7 +111,39 @@ export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: Histo
             }
         };
     }
-    return { list: command('list'), prune: command('prune'), compact: command('compact'), clear: command('clear') };
+    return {
+        list: command('list'),
+        prune: command('prune'),
+        compact: command('compact'),
+        clear: command('clear'),
+        async case(request) {
+            try {
+                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { showHistoryCases } = await import('./history-case-command.ts');
+                return await showHistoryCases(directory, request);
+            } catch (error: unknown) {
+                return createCommandLineErrorResultFromUnknown(error);
+            }
+        },
+        async compare(request) {
+            try {
+                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { compareHistoryRuns } = await import('./history-compare-command.ts');
+                return await compareHistoryRuns(directory, request);
+            } catch (error: unknown) {
+                return createCommandLineErrorResultFromUnknown(error);
+            }
+        },
+        async show(request) {
+            try {
+                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { showHistoryRun } = await import('./history-run-commands.ts');
+                return await showHistoryRun(directory, request);
+            } catch (error: unknown) {
+                return createCommandLineErrorResultFromUnknown(error);
+            }
+        }
+    };
 }
 
 export function createHistoryCommands(loadConfig: ConfigLoader): HistoryCommands {
