@@ -1,6 +1,7 @@
 import { suite, table, test } from '@overkill-dev/test';
 import type { BenchmarkProfileKind } from '../engine/benchmark-profiling.ts';
 import { describeProfileFailure, profileExtension } from '../run/benchmark-profile-evidence.ts';
+import { createStoredValue } from '../stored-value.ts';
 import { profileTarget, profileWindow } from '../test-support/benchmark-profile-fixture.ts';
 import {
     describeCapture,
@@ -71,20 +72,18 @@ export const testNode = suite('native benchmark profile capture', [
         }
     }),
     test('closes the capture window without stopping V8 twice', function (scope) {
-        const deadline: { readonly expire: () => void; } = {
-            expire: function idle() {
-                return undefined;
-            }
-        };
+        const deadline = createStoredValue<() => void>(function idle() {
+            return undefined;
+        });
         const session = openProfileSession('cpu', function schedule(expire, milliseconds) {
             scope.assert.equal(milliseconds, 1000);
-            deadline.expire = expire;
+            deadline.write(expire);
             return function cancel() {
                 return undefined;
             };
         });
         scope.assert.true(session.isOpen());
-        deadline.expire();
+        deadline.read()();
         scope.assert.false(session.isOpen());
         const first = session.stop();
         scope.assert.deepEqual(session.stop(), first);
