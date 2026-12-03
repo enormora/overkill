@@ -31,17 +31,19 @@ type Evidence = {
     readonly bytes: number;
 };
 
-async function resolveAction(
+async function resolveActions(
     evidence: Evidence,
     namespace: InvocationNamespace
-): Promise<FailureFollowUpAction | null> {
+): Promise<readonly FailureFollowUpAction[]> {
     const paths = evidence.sourceFilePresent
         ? [ 'directory', 'config', 'source', 'witness' ] as const
         : [ 'directory', 'config', 'witness' ] as const;
     return await collectRunFailureFollowUp(namespace, followUpSource, async function resolve() {
         observeFailureFollowUpPlan(evidence.run);
         const actions = await resolveFailureFollowUp(evidence.result);
-        return actions[0]?.action ?? null;
+        return actions.map(function action(entry) {
+            return entry.action;
+        });
     }, followUpFiles(paths, evidence.witness, evidence.bytes));
 }
 
@@ -134,7 +136,7 @@ export const testNode = suite('runner failure follow-up', [
         },
         async test(scope) {
             const { namespace, expected } = scope.parameters;
-            scope.assert.deepEqual(await resolveAction(ordinaryEvidence, namespace), expected);
+            scope.assert.deepEqual(await resolveActions(ordinaryEvidence, namespace), [ expected ]);
             return scope.assert.collect();
         }
     }),
@@ -146,18 +148,18 @@ export const testNode = suite('runner failure follow-up', [
         },
         async test(scope) {
             const run = followUpRun([ followUpWork ], scope.parameters.request);
-            scope.assert.deepEqual(await resolveAction({ ...ordinaryEvidence, run }, 'test'), unsupported);
+            scope.assert.deepEqual(await resolveActions({ ...ordinaryEvidence, run }, 'test'), [ unsupported ]);
             return scope.assert.collect();
         }
     }),
     test('encodes safe runtime dimensions, variants, workloads, and filter operands', async function (scope) {
         const run = followUpRun([ runtimeWork, { ...runtimeWork, runtimes: [] } ], {});
         const result = followUpResult(runtimeWork, []);
-        scope.assert.partialDeepEqual(await resolveAction({ ...ordinaryEvidence, run, result }, 'test'), {
+        scope.assert.partialDeepEqual(await resolveActions({ ...ordinaryEvidence, run, result }, 'test'), [ {
             kind: 'rerun',
             runtimes: [ 'browser:webkit', 'browser.locale=en', 'cache', 'worker' ],
             filter: 'title="a \\"quoted\\" \\\\ title" suite="group" params="[\\"tuple\\"]" workload="small"'
-        });
+        } ]);
         return scope.assert.collect();
     }),
     table({
@@ -176,10 +178,10 @@ export const testNode = suite('runner failure follow-up', [
         async test(scope) {
             const { available, expected } = scope.parameters;
             const run = followUpRun(available, {});
-            scope.assert.partialDeepEqual(await resolveAction({ ...ordinaryEvidence, run }, 'test'), {
+            scope.assert.partialDeepEqual(await resolveActions({ ...ordinaryEvidence, run }, 'test'), [ {
                 kind: 'unavailable',
                 reason: expected
-            });
+            } ]);
             return scope.assert.collect();
         }
     }),
@@ -214,19 +216,19 @@ export const testNode = suite('runner failure follow-up', [
             const { work, expected } = scope.parameters;
             const result = followUpResult(work, []);
             const run = followUpRun([ work ], {});
-            scope.assert.partialDeepEqual(await resolveAction({ ...ordinaryEvidence, run, result }, 'test'), {
+            scope.assert.partialDeepEqual(await resolveActions({ ...ordinaryEvidence, run, result }, 'test'), [ {
                 kind: 'unavailable',
                 reason: expected
-            });
+            } ]);
             return scope.assert.collect();
         }
     }),
     test('prefers the compatible failing input and keeps an exact fallback', async function (scope) {
-        scope.assert.deepEqual(await resolveAction(witnessEvidence, 'test'), replayFollowUp.action);
-        scope.assert.partialDeepEqual(await resolveAction(witnessEvidence, 'baseline'), {
+        scope.assert.deepEqual(await resolveActions(witnessEvidence, 'test'), [ replayFollowUp.action ]);
+        scope.assert.partialDeepEqual(await resolveActions(witnessEvidence, 'baseline'), [ {
             kind: 'replay-witness',
             fallback: null
-        });
+        } ]);
         return scope.assert.collect();
     }),
     table({
@@ -266,8 +268,8 @@ export const testNode = suite('runner failure follow-up', [
         },
         async test(scope) {
             scope.assert.deepEqual(
-                await resolveAction({ ...witnessEvidence, ...scope.parameters }, 'test'),
-                followUpRerun
+                await resolveActions({ ...witnessEvidence, ...scope.parameters }, 'test'),
+                [ followUpRerun ]
             );
             return scope.assert.collect();
         }
@@ -284,7 +286,7 @@ export const testNode = suite('runner failure follow-up', [
         },
         async test(scope) {
             const result = followUpResult(followUpWork, [ witnessArtifact(scope.parameters, followUpWork) ]);
-            scope.assert.deepEqual(await resolveAction({ ...ordinaryEvidence, result }, 'test'), followUpRerun);
+            scope.assert.deepEqual(await resolveActions({ ...ordinaryEvidence, result }, 'test'), [ followUpRerun ]);
             return scope.assert.collect();
         }
     }),
