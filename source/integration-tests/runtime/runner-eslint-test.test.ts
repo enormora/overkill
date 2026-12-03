@@ -8,13 +8,15 @@ const adapterModule = new URL(
     import.meta.url
 );
 const engineModule = new URL(`../../packages/engine/engine.entry-point${extension}`, import.meta.url);
+const typescriptModule = new URL(`../../packages/eslint-test/typescript.entry-point${extension}`, import.meta.url);
 const adapterUrl = adapterModule.href;
 const engineUrl = engineModule.href;
 
 const script = `
 const {defineRuleTests, defineConfigTests} = await import(process.argv[1]);
 const {createRoot, createTestPlan, execute} = await import(process.argv[2]);
-const parser = await import(process.argv[3]);
+const {createTypeScriptRuleParser} = await import(process.argv[3]);
+const parser = createTypeScriptRuleParser({cwd: process.cwd(), project: 'syntax'});
 const rule = {meta: {schema: []}, create() {return {};}};
 const cases = defineRuleTests({name: 'no filesystem', rule, configs: {}, valid: ['value'],
  invalid: [{code: 'value', errors: 1}]}).examples();
@@ -57,7 +59,7 @@ export const testNode = test(
                 script,
                 adapterUrl,
                 engineUrl,
-                import.meta.resolve('@typescript-eslint/parser')
+                typescriptModule.href
             ], function completed(error, stdout, stderr) {
                 if (error === null) {
                     resolve(stdout);

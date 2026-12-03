@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { Linter, type Rule } from 'eslint';
-import * as tsParser from '@typescript-eslint/parser';
+import { createTypeScriptRuleParser } from '../../../packages/eslint-test/typescript.entry-point.ts';
 import { gen, sampleGenerator } from '../../../packages/property/property.entry-point.ts';
 
 import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
@@ -92,6 +92,15 @@ export const testNode = suite('ESLint parser and configuration composition', [
     ),
     test('generates parseable programs for legacy and modern JavaScript versions', function (scope) {
         const linter = new Linter();
+        const examples = [ {
+            title: 'condition',
+            configName: 'versions',
+            config: [],
+            value: { code: 'if (true) { var retainedName = null; }' },
+            run() {
+                return undefined;
+            }
+        } ];
         for (const version of [ 5, 2015 ]) {
             const config: ESLintTestConfig = { languageOptions: { ecmaVersion: version, sourceType: 'script' } };
             const samples = sampleGenerator(
@@ -99,10 +108,13 @@ export const testNode = suite('ESLint parser and configuration composition', [
                     name: 'versions',
                     config: [ config ],
                     generation: { syntax: 'javascript', filename: 'rule-test.js', convergence: { kind: 'disabled' } }
-                }, []),
+                }, examples),
                 { seed: 42n, count: 40, size: 6, depth: 2 }
             );
             scope.assert.equal(samples.length, 40);
+            scope.assert.true(samples.some(function usesExampleIdentifier(value) {
+                return value.code.includes('retainedName');
+            }));
             scope.assert.true(samples.every(function parses(value) {
                 return linter
                     .verify(value.code, [ { ...config, files: [ '**/*.js' ] } ], {
@@ -118,7 +130,12 @@ export const testNode = suite('ESLint parser and configuration composition', [
         const rules = defineRuleTests({
             name: 'typescript',
             rule: noOp,
-            configs: { ts: { languageOptions: { parser: tsParser }, generation: typedGeneration } },
+            configs: {
+                ts: {
+                    languageOptions: { parser: createTypeScriptRuleParser({ cwd: process.cwd(), project: 'syntax' }) },
+                    generation: typedGeneration
+                }
+            },
             valid: [ { code: 'const value: number = 1;', filename: 'rule-test.ts' } ],
             invalid: []
         });

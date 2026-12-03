@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { Linter, type Rule, type RuleTester } from 'eslint';
+import type { Linter, Rule, RuleTester } from 'eslint';
+import { verifyRuleSource } from './managed-rule-parser.ts';
 import { applyRuleFixes, applyRuleEdits } from './rule-fixes.ts';
 import { subjectConfig } from './configuration-selection.ts';
 import { checkError, checkSuggestionMessage } from './diagnostic-expectations.ts';
@@ -12,12 +13,11 @@ type Verification = {
 };
 
 function verify(rule: Rule.RuleModule, value: Example, config: readonly Linter.Config[]): Verification {
-    const linter = new Linter();
     const options = { filename: value.filename ?? 'rule-test.js', allowInlineConfig: false };
     return {
-        messages: linter.verify(value.code, [ ...config, subjectConfig(rule, value.options ?? []) ], options),
+        messages: verifyRuleSource(value.code, [ ...config, subjectConfig(rule, value.options ?? []) ], options),
         parse(code) {
-            return linter.verify(code, Array.from(config), options);
+            return verifyRuleSource(code, config, options);
         }
     };
 }

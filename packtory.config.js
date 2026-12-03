@@ -133,7 +133,21 @@ export const configuration = {
         {
             name: 'eslint-test',
             description: 'ESLint rule and configuration checks, fixtures, and generated properties.',
-            packageInterface: { modules: packageModules({ '.': 'main' }) },
+            roots: {
+                main: moduleRoot('packages/eslint-test/eslint-test.entry-point'),
+                typescript: moduleRoot('packages/eslint-test/typescript.entry-point')
+            },
+            packageInterface: { modules: packageModules({ '.': 'main', './typescript': 'typescript' }) },
+            additionalFiles: [
+                {
+                    inputFilePath: path.join(projectFolder, 'source/packages/eslint-test/readme.md'),
+                    targetFilePath: 'readme.md'
+                },
+                {
+                    inputFilePath: path.join(projectFolder, 'target/eslint-test-typescript/parser.cjs'),
+                    targetFilePath: 'eslint-test/assets/typescript-parser.cjs'
+                }
+            ],
             bundleDependencies: [ '@overkill-dev/property' ],
             bundlePeerDependencies: [
                 '@overkill-dev/engine',
