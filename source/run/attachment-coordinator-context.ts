@@ -2,10 +2,12 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AttemptId, WorkId } from '../engine/identity.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RetainBenchmarkProfile } from '../engine/benchmark-profiling.ts';
 import type { AttachmentEndpoint } from './attachment-protocol.ts';
 import { currentExecutionSession } from './execution-session-context.ts';
 
 export type AttachmentCoordinator = {
+    readonly retainBenchmarkProfile?: RetainBenchmarkProfile;
     readonly settleAttempt: (
         work: WorkId,
         attempt: AttemptId,
@@ -23,7 +25,7 @@ export type AttachmentCoordinator = {
     readonly finalize: (result: RunResult) => Promise<RunResult>;
 };
 
-const coordinatorContext = new AsyncLocalStorage<AttachmentCoordinator>();
+const coordinatorContext = new AsyncLocalStorage<AttachmentCoordinator | null>();
 const artifactFinalizerContext = new AsyncLocalStorage<(result: RunResult) => Promise<RunResult>>();
 
 export function currentAttachmentCoordinator(): AttachmentCoordinator | null {
@@ -45,7 +47,7 @@ export async function runWithArtifactFinalizer(
 }
 
 export async function runWithAttachmentCoordinator<Value>(
-    coordinator: AttachmentCoordinator,
+    coordinator: AttachmentCoordinator | null,
     run: () => Promise<Value>
 ): Promise<Value> {
     return await coordinatorContext.run(coordinator, run);

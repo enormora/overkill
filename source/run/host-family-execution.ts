@@ -7,7 +7,7 @@ import { executeHostFamily } from './host-family-plan.ts';
 export type HostExecutionInput = {
     readonly command: Pick<
         SupervisedRunCommand,
-        'benchmarkGarbageCollection' | 'benchmarkNormalization' | 'testFamily'
+        'benchmarkGarbageCollection' | 'benchmarkNormalization' | 'benchmarkProfilePass' | 'testFamily'
     >;
     readonly processModel: 'direct' | 'hosted-worker' | 'supervised-process';
     readonly readActiveResourceTypes: ExecuteDependencies['readActiveResourceTypes'];
@@ -23,11 +23,13 @@ async function hostBenchmarkEnvironment(
         return null;
     }
     const { createBenchmarkExecutionEnvironment } = await import('./benchmark-execution-environment.ts');
-    return createBenchmarkExecutionEnvironment(
+    const environment = createBenchmarkExecutionEnvironment(
         input.command.benchmarkGarbageCollection,
         input.processModel,
         input.command.benchmarkNormalization
     );
+    const profiling = input.command.benchmarkProfilePass;
+    return environment === null || profiling === undefined ? environment : { ...environment, profiling };
 }
 
 export async function createHostExecutionDriver(input: HostExecutionInput): Promise<RuntimeExecute> {

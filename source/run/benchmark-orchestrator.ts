@@ -1,7 +1,18 @@
+import { z } from 'zod/v4';
+import { benchmarkProfilingRequest } from './benchmark-profiling-context.ts';
 import { createRunOperations } from './run-operations.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
-import type { BenchmarkBaselineCommand, BenchmarkOrchestrator } from './run-types.ts';
+import type {
+    BenchmarkBaselineCommand,
+    BenchmarkOrchestrator,
+    BenchmarkInvocationOptions,
+    BenchmarkProfiledInvocationOptions
+} from './run-types.ts';
 import type { RunInvocationTimingOptions } from './run-timing-collection.ts';
+
+function isProfiledInvocation(options: BenchmarkInvocationOptions): options is BenchmarkProfiledInvocationOptions {
+    return Object.hasOwn(options, 'profiling');
+}
 
 export function createBenchmarkOrchestrator(dependencies: RunOrchestratorDependencies): BenchmarkOrchestrator {
     const benchmark = createRunOperations(dependencies, 'bench');
@@ -15,6 +26,20 @@ export function createBenchmarkOrchestrator(dependencies: RunOrchestratorDepende
             return await runBenchmarkBaselineVerb({ command, operations: benchmark, options, verb });
         };
     }
+    async function withProfiling<Output>(
+        options: BenchmarkInvocationOptions,
+        execute: () => Promise<Output>
+    ): Promise<Output> {
+        if (!isProfiledInvocation(options)) {
+            return execute();
+        }
+        const [ first, ...rest ] = z
+            .tuple([ z.enum([ 'cpu', 'heap' ]) ])
+            .rest(z.enum([ 'cpu', 'heap' ]))
+            .parse(options.profiling.kinds);
+        return benchmarkProfilingRequest.run({ kinds: [ first, ...rest ] }, execute);
+    }
+
     return {
         calibrate: calibration.runWithReporterDelivery,
         baseline: {
@@ -28,7 +53,15 @@ export function createBenchmarkOrchestrator(dependencies: RunOrchestratorDepende
             update: baselineVerb('update')
         },
         list: benchmark.resolve,
-        run: benchmark.run,
-        runWithReporterDelivery: benchmark.runWithReporterDelivery
+        async run(command, options) {
+            return await withProfiling(options, async function execute() {
+                return await benchmark.run(command, options);
+            });
+        },
+        async runWithReporterDelivery(command, options) {
+            return await withProfiling(options, async function execute() {
+                return await benchmark.runWithReporterDelivery(command, options);
+            });
+        }
     };
 }

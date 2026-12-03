@@ -2,6 +2,7 @@ import {
     MessageChannel as NodeMessageChannel,
     type MessagePort as NodeMessagePort
 } from 'node:worker_threads';
+import type { BenchmarkProfilePass } from '../engine/benchmark-profiling.ts';
 import type {
     BenchmarkProfileConfig,
     HostProcess,
@@ -51,6 +52,7 @@ export type WorkerPoolCommand = {
     readonly capture: RunCommand['request']['capture'];
     readonly replay: ReplayWire | null;
     readonly seed: string;
+    readonly benchmarkProfilePass?: BenchmarkProfilePass | undefined;
     readonly benchmarkNormalization: RunFacts['benchmarkNormalization'];
     readonly benchmarkGarbageCollection: BenchmarkProfileConfig['garbageCollection'] | null;
     readonly attachmentEndpoint: AttachmentEndpoint | null;

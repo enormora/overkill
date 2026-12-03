@@ -4,6 +4,7 @@ import { createReportingContext, type ReportingContext } from '../engine/reporti
 import { failureIntents } from '../reporters/brief-reporter-rendering.ts';
 import { failureFollowUpLines } from '../reporters/failure-follow-up-rendering.ts';
 import type { RunnerError } from '../engine/run-result.ts';
+import { benchmarkProfilingAdapter, formatBenchmarkProfileReport } from './benchmark-profile-report.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
 import type { RunInspection } from './run-inspection-types.ts';
 
@@ -138,6 +139,15 @@ function* renderArtifact(entry: DetailedInspection['artifacts'][number], scope: 
     }
 }
 
+function* renderScopedArtifact(entry: DetailedInspection['artifacts'][number], scope: string): Iterable<string> {
+    const { artifact } = entry;
+    if (artifact.payload.kind === 'adapter' && artifact.payload.adapter === benchmarkProfilingAdapter) {
+        yield* formatBenchmarkProfileReport({ artifacts: [ artifact ] });
+    } else {
+        yield* renderArtifact(entry, scope);
+    }
+}
+
 function shouldHideOutput(artifact: RunRecordArtifact, scope: string, passing: PassingAttempts): boolean {
     const index = artifact.id.attempt?.index;
     return artifact.payload.kind === 'captured-output' && index !== undefined &&
@@ -151,7 +161,7 @@ function* renderArtifacts(artifacts: DetailedInspection['artifacts'], passing: P
         if (shouldHideOutput(entry.artifact, scope, passing)) {
             hiddenOutput += 1;
         } else {
-            yield* renderArtifact(entry, scope);
+            yield* renderScopedArtifact(entry, scope);
         }
     }
     if (hiddenOutput > 0) {

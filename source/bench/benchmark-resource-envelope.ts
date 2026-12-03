@@ -72,14 +72,8 @@ export function benchmarkResourceEnvelope(
         const envelope = mapComposedResourceBody(
             selectedBody,
             async function sampleResourceEnvelope(body, context) {
-                const normalization = await collectBenchmarkNormalization(
-                    scope,
-                    Reflect.get(context, 'resources'),
-                    definition.normalization,
-                    definition.summary.policy
-                );
-                return await sampleBenchmark({
-                    normalization,
+                const profiling = scope.benchmarkEnvironment?.profiling;
+                const input = {
                     lifecycle: benchmarkLifecyclePolicy(definition.lifecycle, scope),
                     body,
                     context: measurementContext(context),
@@ -90,7 +84,16 @@ export function benchmarkResourceEnvelope(
                     diagnostics: definition.summary.diagnostics,
                     policy: definition.summary.policy,
                     locations
-                });
+                };
+                const normalization = profiling === undefined
+                    ? await collectBenchmarkNormalization(
+                        scope,
+                        Reflect.get(context, 'resources'),
+                        definition.normalization,
+                        definition.summary.policy
+                    )
+                    : null;
+                return await sampleBenchmark({ ...input, normalization });
             },
             'benchmark',
             readTestBodyFamily(selectedBody)

@@ -89,6 +89,11 @@ async function executeSampling(input: SamplingSessionInput): Promise<AssertionRe
 }
 
 export async function sampleBenchmark(input: SamplingSessionInput): Promise<AssertionResult> {
+    const profiling = input.scope.benchmarkEnvironment?.profiling;
+    if (profiling !== undefined) {
+        const { profileBenchmark } = await import('./benchmark-profiling.ts');
+        return await profileBenchmark(input, profiling);
+    }
     return await withBenchmarkTimeline(input.measurement, async function collectBenchmarkSamples() {
         return await executeSampling(input);
     });

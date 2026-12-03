@@ -61,6 +61,7 @@ import type {
     RunExecutionLifecycleReference
 } from './run-request-types.ts';
 import type {
+    BenchmarkProfilingRequest,
     FamilyRunFacts,
     NonEmptyReadonlyArray,
     SourceLocation,
@@ -411,6 +412,12 @@ export type BenchmarkBaselineOrchestrator = {
     ) => Promise<BenchmarkBaselineRunResult>;
 };
 
+type BenchmarkBaseInvocationOptions = RunInvocationOptions | RunInvocationTimingOptions;
+export type BenchmarkInvocationOptions = BenchmarkBaseInvocationOptions | BenchmarkProfiledInvocationOptions;
+export type BenchmarkProfiledInvocationOptions = {
+    readonly profiling: BenchmarkProfilingRequest;
+} & (RunInvocationOptions | RunInvocationTimingOptions);
+
 export type BenchmarkOrchestrator = {
     readonly calibrate: (
         command: RunCommandInput,
@@ -418,10 +425,10 @@ export type BenchmarkOrchestrator = {
     ) => Promise<RunReporterDeliveryResult>;
     readonly baseline: BenchmarkBaselineOrchestrator;
     readonly list: (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<ResolvedRun>;
-    readonly run: (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<RunnerResult>;
+    readonly run: (command: RunCommandInput, options: BenchmarkInvocationOptions) => Promise<RunnerResult>;
     readonly runWithReporterDelivery: (
         command: RunCommandInput,
-        options: RunInvocationTimingOptions
+        options: BenchmarkInvocationOptions
     ) => Promise<RunReporterDeliveryResult>;
 };
 

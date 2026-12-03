@@ -1,4 +1,5 @@
 import type { WorkId } from '../engine/identity.ts';
+import { benchmarkProfilePass } from './benchmark-profiling-context.ts';
 import { currentSnapshotRun } from './execution-session-context.ts';
 import { currentReplayWire } from './replay-wire.ts';
 import { runCollectionRootFromResolvedPlan } from './collected-run-plan.ts';
@@ -66,6 +67,7 @@ function workerSourcePaths(runtime: WorkerPoolRunRuntime, unit: WorkUnit): reado
 
 export function createRunCommand(runtime: WorkerPoolRunRuntime, unit: WorkUnit): WorkerPoolCommand {
     const execution = workerPoolExecutionFacts(runtime.resolvedRun);
+    const profiling = benchmarkProfilePass.getStore();
 
     return {
         implementations: runtime.resolvedRun.facts.implementations,
@@ -76,6 +78,7 @@ export function createRunCommand(runtime: WorkerPoolRunRuntime, unit: WorkUnit):
         capture: execution.capture,
         snapshots: currentSnapshotRun(),
         replay: currentReplayWire(),
+        ...profiling === undefined ? {} : { benchmarkProfilePass: profiling },
         benchmarkNormalization: runtime.resolvedRun.facts.benchmarkNormalization,
         benchmarkGarbageCollection: execution.benchmarkGarbageCollection,
         attachmentEndpoint: runtime.attachments?.endpoint ?? null,

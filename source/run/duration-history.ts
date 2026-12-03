@@ -8,7 +8,13 @@ import type {
     WorkId,
     WorkUnit
 } from './run-types.ts';
-import type { DurationHistoryIndex, DurationHistoryPlacement, DurationHistoryStore } from './duration-history-types.ts';
+import type {
+    DurationHistoryIndex,
+    DurationHistoryPlacement,
+    DurationHistoryStore as DurationHistoryStoreDefinition
+} from './duration-history-types.ts';
+
+export type DurationHistoryStore = DurationHistoryStoreDefinition;
 
 const maximumObservationCount = 8;
 const freshnessDays = 30;

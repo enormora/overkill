@@ -17,6 +17,7 @@ import {
     type CommandLineBaselineCommands,
     type CommandLineBenchmarkCommands,
     type CommandLineBenchmarkRunRequest,
+    type ProfiledCommandLineBenchmarkRunRequest,
     type CommandLineBenchmarkListRequest,
     type CommandLineCommand,
     type CommandLineWitnessReplayRequest,
@@ -106,7 +107,9 @@ export const testNode = suite('Command-line parsing and profile selection', [
                     types.equal<
                         IsEqual<
                             typeof commandLineRunner.bench.runBenchmarks,
-                            (request: CommandLineBenchmarkRunRequest) => Promise<CommandLineRunnerResult>
+                            (
+                                request: CommandLineBenchmarkRunRequest | ProfiledCommandLineBenchmarkRunRequest
+                            ) => Promise<CommandLineRunnerResult>
                         >,
                         true
                     >(),

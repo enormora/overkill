@@ -116,6 +116,7 @@ export function createAttachmentCoordinator(storage: AttachmentCoordinatorStorag
         settleAttempt(work, attempt, verdict, branch) {
             store.settleAttempt(work, attempt, verdict, branch === null ? null : branches.get(branch) ?? null);
         },
+        retainBenchmarkProfile: store.retainBenchmarkProfile,
         artifacts: store.selectedArtifacts,
         execution: state.execution,
         endpoint: state.endpoint,

@@ -164,9 +164,14 @@ export const testNode = suite({
                     '--timings',
                     '--workers',
                     '4',
-                    '--no-capture'
+                    '--no-capture',
+                    '--cpu-profile',
+                    '--heap-profile'
                 ], passingResult());
-                const request = result.benchmarkRunRequests[0]?.runRequest;
+                const invocation = result.benchmarkRunRequests[0];
+                const request = invocation?.runRequest;
+                const profiling: unknown = Reflect.get(invocation ?? {}, 'profiling');
+                scope.assert.deepEqual(profiling, { kinds: [ 'cpu', 'heap' ] });
                 scope.require.defined(request);
                 scope.assert.equal(result.exitCode, 0);
                 scope.assert.deepEqual({
@@ -419,7 +424,9 @@ export const testNode = suite({
                     ...(scope.parameters.verb === 'run' ? [ [ '--with-locations' ], [ '--with-orphans' ] ] : [
                         [ '--timings' ],
                         [ '--workers', '2' ],
-                        [ '--no-capture' ]
+                        [ '--no-capture' ],
+                        [ '--cpu-profile' ],
+                        [ '--heap-profile' ]
                     ]) as readonly (readonly [string, ...string[]])[]
                 ];
 

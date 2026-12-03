@@ -450,7 +450,12 @@ profiles under the existing scheduling policy. Browser workloads and other
 executables require target-specific profilers. Workloads without a supported
 target still run and report why capture was unavailable.
 
-Collect profiles in a diagnostic pass using the same workload and lifecycle.
+Finish the ordinary measurements first. Then run one diagnostic pass per
+requested profile kind with fresh resources, the same workload selection, and
+its authored lifecycle. If both kinds are requested, capture CPU first and heap
+second. A completed workload with failing budgets can still be profiled.
+Incomplete measurements and unsupported or interrupted captures report a reason
+without changing the original verdict.
 Use bounded capture windows after warmup and bound artifact sizes. Associate
 each native `.cpuprofile` or `.heapprofile` with its workload, target, and
 capture window. Preserve source locations and report incomplete captures.

@@ -4,6 +4,7 @@ import {
     createCommandLineErrorResultFromUnknown,
     type CommandLineBenchmarkCommands,
     type CommandLineBenchmarkRunRequest,
+    type ProfiledCommandLineBenchmarkRunRequest,
     type CommandLineRunnerResult,
     type CommandLineBenchmarkBaselineRequest
 } from './command-line-command.ts';
@@ -18,6 +19,12 @@ import {
     emptyTimingSpanMetadata,
     type RunTimingMeasurement
 } from './run-timing-collection.ts';
+
+function isProfiledRequest(
+    request: CommandLineBenchmarkRunRequest | ProfiledCommandLineBenchmarkRunRequest
+): request is ProfiledCommandLineBenchmarkRunRequest {
+    return Object.hasOwn(request, 'profiling');
+}
 
 async function executeCalibration(
     dependencies: BenchmarkCommandDependencies,
@@ -52,6 +59,37 @@ async function executeCalibration(
         }) ?? []
     };
 }
+async function executeBenchmarkRun(
+    dependencies: BenchmarkCommandDependencies,
+    request: CommandLineBenchmarkRunRequest | ProfiledCommandLineBenchmarkRunRequest,
+    execution: CommandLineExecutionDependencies,
+    timing: RunTimingMeasurement
+): Promise<CommandLineRunnerResult> {
+    const config = await timing.measureAsync(
+        'config.load',
+        emptyTimingSpanMetadata(),
+        async function loadBenchmarkConfig() {
+            return await dependencies.loadConfig(request);
+        }
+    );
+    const profile = selectBenchmarkCommandProfile(request.runRequest.profile, config);
+    const profiling = isProfiledRequest(request) ? request.profiling : null;
+    const result = await runTestsWithLoadedConfig(
+        { ...request, runRequest: { ...request.runRequest, profile } },
+        execution,
+        config,
+        profiling === null ? { timing } : { timing, profiling }
+    );
+    if (result.runResult === null || profiling === null) {
+        return result;
+    }
+    const { formatBenchmarkProfileReport } = await import('./benchmark-profile-report.ts');
+    return {
+        ...result,
+        fallbackDiagnostics: [ ...result.fallbackDiagnostics, ...formatBenchmarkProfileReport(result.runResult) ]
+    };
+}
+
 export function createBenchmarkCommands(dependencies: BenchmarkCommandDependencies): CommandLineBenchmarkCommands {
     function baselineVerb(verb: 'apply' | 'bootstrap' | 'diff' | 'update') {
         return async function runBaselineCommand(request: CommandLineBenchmarkBaselineRequest) {
@@ -114,24 +152,7 @@ export function createBenchmarkCommands(dependencies: BenchmarkCommandDependenci
             const timing = createSystemRunTimingMeasurement();
 
             try {
-                const config = await timing.measureAsync(
-                    'config.load',
-                    emptyTimingSpanMetadata(),
-                    async function loadBenchmarkConfig() {
-                        return await dependencies.loadConfig(request);
-                    }
-                );
-                const profile = selectBenchmarkCommandProfile(request.runRequest.profile, config);
-
-                return await runTestsWithLoadedConfig(
-                    {
-                        ...request,
-                        runRequest: { ...request.runRequest, profile }
-                    },
-                    execution,
-                    config,
-                    { timing }
-                );
+                return await executeBenchmarkRun(dependencies, request, execution, timing);
             } catch (error: unknown) {
                 return createCommandLineErrorResultFromUnknown(error);
             }

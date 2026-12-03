@@ -177,6 +177,7 @@ export type {
     CommandLineBenchmarkBaselineRequest,
     BenchmarkRunRequest,
     CommandLineBenchmarkRunRequest,
+    ProfiledCommandLineBenchmarkRunRequest,
     CommandLineBenchmarkListRequest,
     CommandLineCommand,
     CommandLineCommandContext,

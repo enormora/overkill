@@ -1,12 +1,12 @@
 import type { RunResult } from '../engine/run-result.ts';
 import type { LoadedConfig } from '../config/config-loader.ts';
+import type { BenchmarkInvocationOptions, ConfiguredRunCommand, RunCommand } from './run-types.ts';
 import { selectTestProfile } from './test-profile.ts';
 import {
     createCommandLineConfig,
     createCommandLineListConfig,
     type CommandLineConfigDependencies
 } from './command-line-config.ts';
-import type { ConfiguredRunCommand, RunCommand } from './run-types.ts';
 import type { RunOrchestrator } from './run-orchestrator-types.ts';
 import {
     commandLineExitCodes,
@@ -28,7 +28,7 @@ export type CommandLineExecutionDependencies = CommandLineConfigDependencies & {
         ) => ReturnType<RunOrchestrator['resolve']>;
         readonly runWithReporterDelivery: (
             command: ConfiguredRunCommand | RunCommand,
-            options: RunInvocationTimingOptions
+            options: BenchmarkInvocationOptions
         ) => ReturnType<RunOrchestrator['runWithReporterDelivery']>;
     };
 };
@@ -130,7 +130,7 @@ export async function runTestsWithLoadedConfig(
     request: CommandLineRunTestsRequest,
     dependencies: CommandLineExecutionDependencies,
     loadedConfig: LoadedConfig,
-    options: RunInvocationTimingOptions
+    options: BenchmarkInvocationOptions
 ): Promise<CommandLineRunnerResult> {
     const command = await createCommandFromRequest(request, loadedConfig, dependencies);
     const runResult = await dependencies.orchestrator.runWithReporterDelivery(

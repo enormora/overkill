@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import path from 'node:path';
+import type { ProfileAttachment as ProfileAttachmentDefinition } from '../engine/benchmark-profiling.ts';
 import type { AttachmentLimits, RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
 import {
     attachmentScopeKey,
@@ -190,7 +192,8 @@ type AttachmentStorageLocation = { readonly directory: string; readonly witnessD
 export function retainedAttachmentPath(
     options: AttachmentStorageLocation,
     operation: OpenOperation,
-    writer: number
+    writer: number,
+    extension: string
 ): string {
     const folder = createHash('sha256').update(attachmentScopeKey(operation.owner)).digest('hex');
     return operation.kind === 'prepare' && operation.subtype === 'witness'
@@ -200,5 +203,34 @@ export function retainedAttachmentPath(
             operation.owner.kind === 'case' ? `attempt-${operation.owner.attempt.index}` : 'run',
             `${writer}.witness.json`
         )
-        : path.join(options.directory, folder, `${writer}.attachment.bin`);
+        : path.join(options.directory, folder, `${writer}.${extension}`);
+}
+
+export type ProfileAttachment = ProfileAttachmentDefinition;
+
+export function profileAttachmentOperation(profile: ProfileAttachment, extension: string): OpenOperation {
+    return {
+        kind: 'open',
+        owner: { kind: 'case', work: profile.work, attempt: profile.attempt },
+        producer: { kind: 'case' },
+        branch: null,
+        metadata: { name: `benchmark.${extension}`, mediaType: `application/vnd.overkill.${extension}+json` },
+        contentKind: 'binary'
+    };
+}
+
+export async function copyCompleteProfile(
+    source: string,
+    retained: StoredAttachment,
+    limits: AttachmentLimits
+): Promise<string> {
+    for await (const chunk of createReadStream(source)) {
+        await retained.write(Buffer.from(chunk).toString('base64'), limits);
+    }
+    await retained.close('complete');
+    const { content } = retained.artifact().payload;
+    if (content.kind !== 'file' || content.completion.kind !== 'complete') {
+        throw new Error('Profile exceeded the remaining artifact storage limit.');
+    }
+    return content.path;
 }
