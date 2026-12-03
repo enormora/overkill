@@ -10,6 +10,10 @@ import type * as AttachmentRun from './attachment-run.ts';
 import { createStoredRunValue } from './supervised-run-state.ts';
 
 export type RunAttachmentRecord = RunRecordSession | null;
+export type ProfileRunStorage = {
+    readonly dependencies: RunOrchestratorDependencies;
+    readonly record: RunAttachmentRecord;
+};
 const propertyAttachments = createStoredRunValue<Promise<typeof AttachmentRun> | null>(null);
 
 export async function preparePropertyAttachments(): Promise<void> {
@@ -40,4 +44,16 @@ export async function executeWithRuntimeAttachments(
             return await import('./attachment-run.ts');
         });
     return await executeWithAttachments(resolved, dependencies, run, record);
+}
+
+export async function executeWithProfileAttachments(
+    resolved: ResolvedRun,
+    dependencies: RunOrchestratorDependencies,
+    run: () => Promise<RunResult>,
+    record: RunAttachmentRecord
+): Promise<RunResult> {
+    const { executeWithAttachmentStorage } = await withRunnerInfrastructure(async function load() {
+        return await import('./attachment-run.ts');
+    });
+    return await executeWithAttachmentStorage(resolved, dependencies, run, record);
 }

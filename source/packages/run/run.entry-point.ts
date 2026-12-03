@@ -395,3 +395,7 @@ export type { DefinedFamilyProfile } from '../../config/types.ts';
 
 export { mergeResults } from '../../run/merge-results.ts';
 export type { MergeResultsCommand, MergeResultsInput, MergedRunRecord } from '../../run/merge-results-types.ts';
+
+export { readBenchmarkProfileReport } from '../../run/benchmark-profile-report.ts';
+export type { BenchmarkInvocationOptions } from '../../run/run-types.ts';
+export type { BenchmarkProfileReport, BenchmarkProfilingRequest } from '../../engine/benchmark-profiling.ts';

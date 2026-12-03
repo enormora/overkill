@@ -81,6 +81,17 @@ const assertSuccessfulCommand = defineCompositeAssertion({
     assert: successfulCommandChecks
 });
 
+const assertNativeProfiles = defineCompositeAssertion({
+    name: 'native benchmark profiles',
+    assert(check, result: ScriptOutput) {
+        return check.group([
+            check.equal(result.exitCode, 0),
+            check.match(result.stderr, /CPU profile for .*\.cpuprofile"$/mu),
+            check.match(result.stderr, /Heap profile for .*\.heapprofile"$/mu)
+        ]);
+    }
+});
+
 const captureFixedCalibration = defineCompositeAssertion({
     name: 'capture fixed calibration',
     async assert(check, binary: string, consumerFolder: string) {
@@ -154,10 +165,10 @@ export const testNode = suite('Installed benchmark API', [
             await scope.assert(assertUncapturedCommands, binary, consumerFolder);
             await scope.assert(captureFixedCalibration, binary, consumerFolder);
             const measured = await executeNode(
-                [ binary, 'bench', 'run', '--profile', 'normalized' ],
+                [ binary, 'bench', 'run', '--profile', 'normalized', '--cpu-profile', '--heap-profile' ],
                 consumerFolder
             );
-            scope.assert(assertSuccessfulCommand, measured);
+            scope.assert(assertNativeProfiles, measured);
             scope.assert.match(measured.stdout, /Run passed · 1 passed · [\d.]+ (?:µs|ms|s)$/mu);
             return scope.assert.collect();
         }

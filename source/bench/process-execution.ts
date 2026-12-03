@@ -4,7 +4,7 @@ import { prepareProcessLauncher, disposeProcessChild, type ProcessChild, type Pr
 import { processOutput, type ProcessOutput } from './process-output.ts';
 import { completeProcess, type ProcessCompletionResult } from './process-interactions.ts';
 import { createProcessProbe, type ProcessProbe } from './process-probe-session.ts';
-import type { ProcessExecution } from './process-protocol.ts';
+import type { ChildProfileRequest, ProcessExecution } from './process-protocol.ts';
 import type { MeasuredProcess } from './process-observation.ts';
 import { processMeasurementResult } from './process-measurement-result.ts';
 import type { NodeProbeReport } from './process-node-readings.ts';
@@ -12,6 +12,7 @@ import type { NodeProbeReport } from './process-node-readings.ts';
 export type ProcessExecutionInput = {
     readonly request: ProcessCommand;
     readonly instrumentation: 'node' | 'off';
+    readonly profiling?: ChildProfileRequest | undefined;
     readonly maximumBytes: number;
     readonly signal: AbortSignal;
     readonly environment: Readonly<Record<string, string | undefined>>;
@@ -117,10 +118,20 @@ async function closeMeasuredChild(measurement: CommandMeasurement): Promise<void
 
 function launchInput(measurement: CommandMeasurement): ProcessLaunch {
     const probe = measurement.probe.read();
+    const env = { ...measurement.input.request.env ?? measurement.input.environment };
+    delete env.OVERKILL_BENCH_PROFILE_KIND;
+    delete env.OVERKILL_BENCH_PROFILE_LOCATION;
     return {
         request: measurement.input.request,
         arguments: [ ...probe?.arguments ?? [], ...measurement.input.request.command.slice(1) ],
-        environment: { ...measurement.input.request.env ?? measurement.input.environment, ...probe?.environment },
+        environment: {
+            ...env,
+            ...probe?.environment,
+            ...measurement.input.profiling === undefined ? {} : {
+                OVERKILL_BENCH_PROFILE_KIND: measurement.input.profiling.kind,
+                OVERKILL_BENCH_PROFILE_LOCATION: measurement.input.profiling.location
+            }
+        },
         output: measurement.output
     };
 }
@@ -135,7 +146,11 @@ function identifyMeasuredChild(measurement: CommandMeasurement, child: ProcessCh
 async function startMeasuredProcess(measurement: CommandMeasurement): Promise<StartedProcess> {
     measurement.input.signal.throwIfAborted();
     const launch = await measurement.runtime.prepare(measurement.input.request.kind);
-    measurement.probe.write(measurement.input.instrumentation === 'node' ? await measurement.runtime.probe() : null);
+    measurement.probe.write(
+        measurement.input.instrumentation === 'node' || measurement.input.profiling !== undefined
+            ? await measurement.runtime.probe()
+            : null
+    );
     measurement.input.signal.throwIfAborted();
     const time = measurement.runtime.now();
     const child = launch(launchInput(measurement));
@@ -172,7 +187,7 @@ async function measureCommand(measurement: CommandMeasurement): Promise<void> {
         completed,
         output: measurement.output,
         started: started.time,
-        report
+        report: measurement.input.instrumentation === 'node' ? report : null
     }));
 }
 

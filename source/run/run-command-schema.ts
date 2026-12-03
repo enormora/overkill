@@ -23,6 +23,7 @@ export const executionCommandFields = {
     snapshots: snapshotRunSchema.nullable().default(null),
     replay: replayWireSchema.nullable().default(null),
     seed: z.string().regex(/^\d+$/v),
+    benchmarkProfilePass: z.strictObject({ kind: z.enum([ 'cpu', 'heap' ]), directory: z.string() }).optional(),
     benchmarkNormalization: benchmarkNormalizationContextSchema.nullable().default(null),
     benchmarkGarbageCollection: z.enum([ 'off', 'after-sample' ]).nullable().default(null),
     propertyPolicy: propertyPolicySchema.nullable().default(null),

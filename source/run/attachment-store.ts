@@ -1,14 +1,17 @@
-import { rm } from 'node:fs/promises';
+import { rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
 import type { TestVerdict, RunResult } from '../engine/run-result.ts';
 import type { RuntimeAttachmentArtifact, AttachmentLimits } from '../engine/runtime-attachment.ts';
 import { createFailureArtifactRetention, type FailureArtifactRetention } from './failure-artifact-retention.ts';
 import {
+    copyCompleteProfile,
+    profileAttachmentOperation,
     retainedAttachmentPath,
     createAttachmentScopeBudget,
     createStoredAttachment,
     type AttachmentScopeBudget,
+    type ProfileAttachment,
     type StoredAttachment
 } from './attachment-storage-writer.ts';
 import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
@@ -23,6 +26,7 @@ import { createAttachmentRetention, type AttachmentRetention } from './attachmen
 
 type OpenOperation = Extract<AttachmentOperation, { readonly kind: 'open' | 'prepare'; }>;
 export type AttachmentStore = {
+    readonly retainBenchmarkProfile: (profile: ProfileAttachment) => Promise<string>;
     readonly settleAttempt: (
         work: WorkId,
         attempt: AttemptId,
@@ -240,7 +244,7 @@ async function runAttachmentStoreCreateWriter(
     const budget = runAttachmentStoreScopeBudget(state, channel, operation);
     const writer = sequence.read();
     sequence.write(sequence.read() + 1);
-    const filePath = retainedAttachmentPath(options, operation, writer);
+    const filePath = retainedAttachmentPath(options, operation, writer, 'attachment.bin');
     const limit = operation.contentKind === 'binary' || operation.kind === 'prepare' && operation.subtype === 'witness'
         ? options.limits.maxArtifactBytes
         : options.limits.maxInlineBytes;
@@ -390,6 +394,72 @@ async function runAttachmentStorePrune(
         writers.delete(artifact.id.sequence);
     }
 }
+async function boundedProfileSize(
+    state: RunAttachmentStoreState,
+    creation: AttachmentWriterCreation,
+    source: string
+): Promise<number> {
+    const { size } = await stat(source);
+    const limit = Math.min(creation.limit, creation.budget.available(state.options.limits));
+    if (size > limit) {
+        throw new Error('Profile exceeded the remaining artifact storage limit.');
+    }
+    return limit;
+}
+
+async function openProfileAttachment(
+    state: RunAttachmentStoreState,
+    creation: AttachmentWriterCreation,
+    source: string
+): Promise<StoredAttachment> {
+    try {
+        const limit = await boundedProfileSize(state, creation, source);
+        return await createRetainedAttachment(state, { ...creation, limit });
+    } catch (error: unknown) {
+        creation.budget.release(0);
+        throw error;
+    }
+}
+
+async function saveProfileAttachment(
+    state: RunAttachmentStoreState,
+    creation: AttachmentWriterCreation,
+    source: string
+): Promise<string> {
+    const retained = await openProfileAttachment(state, creation, source);
+    try {
+        return await copyCompleteProfile(source, retained, state.options.limits);
+    } finally {
+        const { content } = retained.artifact().payload;
+        if (content.kind === 'file' && content.completion.kind === 'complete') {
+            state.writers.set(creation.writer, retained);
+        } else {
+            await retained.close('write-error');
+            retained.release();
+            await rm(creation.filePath, { force: true });
+        }
+    }
+}
+
+async function retainBenchmarkProfile(state: RunAttachmentStoreState, profile: ProfileAttachment): Promise<string> {
+    const extension = profile.kind === 'cpu' ? 'cpuprofile' : 'heapprofile';
+    const operation = profileAttachmentOperation(profile, extension);
+    runAttachmentStoreValidateOwner(state, operation);
+    const channel = 'local';
+    const budget = runAttachmentStoreScopeBudget(state, channel, operation);
+    const writer = state.sequence.read();
+    state.sequence.write(writer + 1);
+    const filePath = retainedAttachmentPath(state.options, operation, writer, extension);
+    return await saveProfileAttachment(state, {
+        channel,
+        operation,
+        writer,
+        filePath,
+        limit: state.options.limits.maxArtifactBytes,
+        budget
+    }, profile.source);
+}
+
 export function createAttachmentStore(options: AttachmentStoreOptions): AttachmentStore {
     const writers = new Map<number, StoredAttachment>();
     const branches = new Map<string, () => boolean>();
@@ -406,6 +476,7 @@ export function createAttachmentStore(options: AttachmentStoreOptions): Attachme
         failureRetention: createFailureArtifactRetention()
     };
     return {
+        retainBenchmarkProfile: retainBenchmarkProfile.bind(null, state),
         settleAttempt: state.failureRetention.settleAttempt,
         settleResult: state.failureRetention.settleResult,
         artifacts: runAttachmentStoreArtifacts.bind(null, state),

@@ -15,7 +15,7 @@ function supportsCancellation(
     profile: ProfileConfig,
     namespace: CancellationNamespace
 ): boolean {
-    if (namespace === 'baseline') {
+    if (namespace === 'baseline' || namespace === 'bench') {
         return profile.execution.processModel === 'supervised-process';
     }
     if (namespace !== 'test') {
@@ -27,11 +27,13 @@ function supportsCancellation(
 
 function assertSupervisedTest(
     command: Parameters<RunOrchestrator['run']>[0],
-    namespace: CancellationNamespace
+    namespace: CancellationNamespace,
+    profiling: boolean
 ): void {
     const snapshot = snapshotRunCommand(command).command;
     const profile = selectProfile(snapshot.request.profile, snapshot.config);
-    if (supportsCancellation(profile, namespace)) {
+    const isProfiledBenchmark = namespace !== 'bench' || profiling;
+    if (isProfiledBenchmark && supportsCancellation(profile, namespace)) {
         return;
     }
     if (currentReplay() === null) {
@@ -51,7 +53,7 @@ export function readRunCancellation(
     if (!(signal instanceof AbortSignal)) {
         invalidRequest('Invocation cancellation requires an AbortSignal.');
     }
-    assertSupervisedTest(command, namespace);
+    assertSupervisedTest(command, namespace, options !== undefined && Object.hasOwn(options, 'profiling'));
     return signal;
 }
 

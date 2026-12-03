@@ -383,7 +383,7 @@ names also support the existing substring and glob filter operators.
 `bench list` supports `--with-locations` and `--with-orphans`.
 `--coverage` remains microtest-only.
 
-The planned `bench run` flags `--cpu-profile` and `--heap-profile` collect
+The `bench run` flags `--cpu-profile` and `--heap-profile` collect
 diagnostic profiles for every eligible workload in the selected run.
 `--filter` is optional. Unsupported targets still execute and report why
 profiling was unavailable. Profile artifacts are separate from benchmark

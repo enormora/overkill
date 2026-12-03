@@ -23,6 +23,7 @@ import type {
 } from './run-types.ts';
 import type { RunExecutionTransport } from './execution-session-context.ts';
 import type {
+    BenchmarkProfilePass,
     PropertyCorpusSnapshot,
     PropertyPolicy,
     ReporterEvent,
@@ -46,6 +47,7 @@ type SupervisedCommandBase = {
     readonly snapshots: SnapshotRun | null;
     readonly replay: ReplayWire | null;
     readonly seed: string;
+    readonly benchmarkProfilePass?: BenchmarkProfilePass | undefined;
     readonly benchmarkNormalization: RunFacts['benchmarkNormalization'];
     readonly benchmarkGarbageCollection: BenchmarkProfileConfig['garbageCollection'] | null;
     readonly propertyPolicy: PropertyPolicy | null;

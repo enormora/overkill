@@ -1,4 +1,5 @@
 import type { Except } from 'type-fest';
+import type { BenchmarkProfilingRequest } from '../engine/benchmark-profiling.ts';
 import type { RunResult, RunnerError } from '../engine/run-result.ts';
 import { ReporterSinkConflictError } from '../engine/reporter.ts';
 import { ConfigError } from '../config/config-error.ts';
@@ -82,11 +83,17 @@ export type CommandLineBenchmarkListRequest = ConfigLoadRequest & {
     readonly listRequest: CommandLineListRequest<string | null>;
 };
 
+export type ProfiledCommandLineBenchmarkRunRequest = CommandLineBenchmarkRunRequest & {
+    readonly profiling: BenchmarkProfilingRequest;
+};
+
 export type CommandLineBenchmarkCommands = {
     readonly calibrate: (request: CommandLineBenchmarkRunRequest) => Promise<CommandLineRunnerResult>;
     readonly baseline: CommandLineBenchmarkBaselineCommands;
     readonly listBenchmarks: (request: CommandLineBenchmarkListRequest) => Promise<CommandLineRunnerResult>;
-    readonly runBenchmarks: (request: CommandLineBenchmarkRunRequest) => Promise<CommandLineRunnerResult>;
+    readonly runBenchmarks: (
+        request: CommandLineBenchmarkRunRequest | ProfiledCommandLineBenchmarkRunRequest
+    ) => Promise<CommandLineRunnerResult>;
 };
 
 export type CommandLineBenchmarkBaselineRequest = ConfigLoadRequest & {

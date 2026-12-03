@@ -1,4 +1,8 @@
-import { finalizeRunEvidence, readRunDurationHistory } from './run-state-finalization.ts';
+import {
+    collectBenchmarkProfilesForRun,
+    finalizeRunEvidence,
+    readRunDurationHistory
+} from './run-state-finalization.ts';
 import {
     createResultFromResolutionError,
     reportCollectionErrorResult
@@ -20,6 +24,7 @@ import {
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import {
     collectWorkerPoolRun,
+    executeWorkerPoolRun,
     runWorkerPoolCommand
 } from './worker-pool-run.ts';
 import type { CollectedRunPlan, ResolvedRun, RunCommand, RunInvocationOptions } from './run-types.ts';
@@ -101,7 +106,7 @@ async function readWorkerPoolDurationHistory(
     }
 
     return await readRunDurationHistory(
-        dependencies,
+        dependencies.runtimeStateStore,
         input.projectRoot,
         input.config.runtimeStateDir
     );
@@ -194,12 +199,65 @@ type WorkerPoolRunResultInput = {
     readonly timing: RunTimingMeasurement | null;
 };
 
+type WorkerProfileRun = {
+    readonly options: WorkerPoolRunResultInput;
+    readonly collection: CollectedExecution | null;
+    readonly resolvedRun: ResolvedRun;
+    readonly measured: RunResult;
+    readonly durationHistoryIndex: CollectionDurationHistoryIndex;
+};
+
+async function profileWorkerPoolResult(profile: WorkerProfileRun): Promise<RunResult> {
+    const { collection, measured, options, resolvedRun, durationHistoryIndex } = profile;
+    if (options.input.profile.testFamily !== 'benchmark' || collection === null) {
+        return measured;
+    }
+    const { command, dependencies, input } = options;
+    return await collectBenchmarkProfilesForRun(
+        resolvedRun,
+        measured,
+        async function executeProfile(selection, pass) {
+            const { execution } = resolvedRun.facts;
+            const workers = execution.processModel === 'worker-pool'
+                ? execution.workerCount.resolved
+                : input.request.workers;
+            const request = {
+                ...input.request,
+                capture: 'buffered' as const,
+                workers,
+                selection,
+                shard: { index: 1, total: 1 }
+            };
+            const config = { ...input.config, runtimeStateDir: pass.directory };
+            const diagnostic = await createResolvedExecutionRun({
+                allowEmptySelection: true,
+                collection,
+                command: { ...command, config, request },
+                dependencies,
+                durationHistoryIndex,
+                expectedDirectPlan: null,
+                input: { ...input, config, request },
+                planKind: 'worker-pool'
+            });
+            return await executeWorkerPoolRun({ ...diagnostic, reporters: [] }, dependencies, {
+                record: null,
+                timing: null,
+                async finalizeResult(_run, completion) {
+                    return completion.result;
+                }
+            });
+        },
+        { dependencies, record: options.record }
+    );
+}
+
 async function executeWorkerPoolRunResult(options: WorkerPoolRunResultInput): Promise<RunResult> {
     const { command, dependencies, input, source, timing } = options;
     const expected = source.kind === 'direct-entrypoint'
         ? await createExpectedDirectEntrypointPlan(command, dependencies, input, source)
         : null;
     const durationHistoryIndex = await readWorkerPoolDurationHistory(input, dependencies);
+    let collected: CollectedExecution | null = null;
 
     return await runWorkerPoolCommand(
         createWorkerPoolCommand({
@@ -213,6 +271,7 @@ async function executeWorkerPoolRunResult(options: WorkerPoolRunResultInput): Pr
         }),
         dependencies,
         async function createResolvedRunAfterCollection(collection): Promise<ResolvedRun> {
+            collected = collection;
             const resolved = await createResolvedExecutionRun({
                 allowEmptySelection: true,
                 collection,
@@ -230,9 +289,17 @@ async function executeWorkerPoolRunResult(options: WorkerPoolRunResultInput): Pr
             record: options.record,
             async finalizeResult(resolvedRun, completion) {
                 options.record?.retainPlacementTrace(completion.placementTrace);
+                const measured = options.baseline?.prepareResult(completion.result) ?? completion.result;
+                const profiled = await profileWorkerPoolResult({
+                    options,
+                    collection: collected,
+                    resolvedRun,
+                    measured,
+                    durationHistoryIndex
+                });
                 const finalized = await finalizeRunEvidence(
                     resolvedRun,
-                    options.baseline?.prepareResult(completion.result) ?? completion.result,
+                    profiled,
                     timing
                 );
                 const checkpoint = options.record === null

@@ -2,6 +2,7 @@ import type { IsEqual } from 'type-fest';
 import { types } from '@overkill-dev/type-test';
 import type {
     orchestrator,
+    BenchmarkInvocationOptions,
     BenchmarkOrchestrator,
     FreezePolicyInput,
     FrozenMicrotestPolicy,
@@ -73,7 +74,7 @@ export const testNode = types.table({
                 types.equal<
                     IsEqual<
                         typeof orchestrator.bench.run,
-                        (command: RunCommandInput, options: RunInvocationTimingOptions) => Promise<RunnerResult>
+                        (command: RunCommandInput, options: BenchmarkInvocationOptions) => Promise<RunnerResult>
                     >,
                     true
                 >(),
@@ -82,7 +83,7 @@ export const testNode = types.table({
                         typeof orchestrator.bench.runWithReporterDelivery,
                         (
                             command: RunCommandInput,
-                            options: RunInvocationTimingOptions
+                            options: BenchmarkInvocationOptions
                         ) => Promise<RunReporterDeliveryResult>
                     >,
                     true

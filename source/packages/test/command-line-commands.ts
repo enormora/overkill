@@ -174,11 +174,26 @@ export async function dispatchOverkillCommand(
             }),
             run: command({
                 name: 'run',
-                args: { ...benchmarkCommandArguments, ...runExecutionArguments },
+                args: {
+                    ...benchmarkCommandArguments,
+                    ...runExecutionArguments,
+                    cpuProfile: flag({ long: 'cpu-profile', description: 'Capture sampled CPU stacks.' }),
+                    heapProfile: flag({ long: 'heap-profile', description: 'Capture sampled JavaScript allocations.' })
+                },
                 async handler(args) {
                     const request = createRunTestsRequest({ ...args, coverage: false, recordForMerge: false }, cwd);
                     const runner = await loadRunner();
-                    return await runner.bench.runBenchmarks(request);
+                    if (args.cpuProfile) {
+                        return await runner.bench.runBenchmarks({
+                            ...request,
+                            profiling: { kinds: args.heapProfile ? [ 'cpu', 'heap' ] : [ 'cpu' ] }
+                        });
+                    }
+                    return await runner.bench.runBenchmarks(
+                        args.heapProfile
+                            ? { ...request, profiling: { kinds: [ 'heap' ] } }
+                            : request
+                    );
                 }
             })
         }

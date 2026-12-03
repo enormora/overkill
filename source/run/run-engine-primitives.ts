@@ -1,3 +1,11 @@
+import type {
+    BenchmarkProfilingRequest as BenchmarkProfilingRequestDefinition,
+    BenchmarkProfilePass as BenchmarkProfilePassDefinition,
+    BenchmarkProfileKind as BenchmarkProfileKindDefinition,
+    BenchmarkProfileOutcome as BenchmarkProfileOutcomeDefinition,
+    BenchmarkProfileReport as BenchmarkProfileReportDefinition
+} from '../engine/benchmark-profiling.ts';
+
 import type { AttachmentLimits as AttachmentLimitsDefinition } from '../engine/runtime-attachment.ts';
 import type {
     TestFamilyId as TestFamilyIdDefinition,
@@ -7,6 +15,7 @@ import type {
     WorkloadId as WorkloadIdDefinition
 } from '../engine/identity.ts';
 import type {
+    PropertyCorpusSnapshot as PropertyCorpusSnapshotDefinition,
     ImplementationCatalog as ImplementationCatalogDefinition,
     ImplementationDeclaration as ImplementationDeclarationDefinition,
     Engine as EngineDefinition,
@@ -42,8 +51,6 @@ import type {
     TestPlan as TestPlanDefinition,
     TestPlanCase as TestPlanCaseDefinition
 } from '../engine/test-plan.ts';
-
-import type { PropertyCorpusSnapshot as PropertyCorpusSnapshotDefinition } from '../engine/property-corpus.ts';
 
 export type PropertyCorpusSnapshot = PropertyCorpusSnapshotDefinition;
 
@@ -87,3 +94,9 @@ export type SerializedValue = SerializedValueDefinition;
 
 export type ImplementationCatalog = ImplementationCatalogDefinition;
 export type ImplementationDeclaration = ImplementationDeclarationDefinition;
+
+export type BenchmarkProfilingRequest = BenchmarkProfilingRequestDefinition;
+export type BenchmarkProfilePass = BenchmarkProfilePassDefinition;
+export type BenchmarkProfileKind = BenchmarkProfileKindDefinition;
+export type BenchmarkProfileOutcome = BenchmarkProfileOutcomeDefinition;
+export type BenchmarkProfileReport = BenchmarkProfileReportDefinition;

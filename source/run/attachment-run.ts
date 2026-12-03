@@ -48,18 +48,12 @@ async function executeAttachmentSession(
     }
 }
 
-export async function executeWithAttachments(
+export async function executeWithAttachmentStorage(
     resolved: ResolvedRun,
     dependencies: RunOrchestratorDependencies,
     run: () => Promise<RunResult>,
     session: AttachmentRecord['session'] | null
 ): Promise<RunResult> {
-    if (resolved.facts.execution.testFamily === 'property') {
-        return await executeWithPropertyWitnesses(resolved, dependencies, run, session);
-    }
-    if (!runHasAttachmentScopes(resolved)) {
-        return await run();
-    }
     const record = await withRunnerInfrastructure(async function recordRun() {
         return await createAttachmentRecord(resolved, dependencies, session);
     });
@@ -73,4 +67,19 @@ export async function executeWithAttachments(
         }
     };
     return await executeAttachmentSession(record, coordinator, run, completion);
+}
+
+export async function executeWithAttachments(
+    resolved: ResolvedRun,
+    dependencies: RunOrchestratorDependencies,
+    run: () => Promise<RunResult>,
+    session: AttachmentRecord['session'] | null
+): Promise<RunResult> {
+    if (resolved.facts.execution.testFamily === 'property') {
+        return await executeWithPropertyWitnesses(resolved, dependencies, run, session);
+    }
+    if (!runHasAttachmentScopes(resolved)) {
+        return await run();
+    }
+    return await executeWithAttachmentStorage(resolved, dependencies, run, session);
 }

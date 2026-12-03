@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { z } from 'zod/v4';
 import type { ReadonlyDeep } from 'type-fest';
 import { defaultAttachmentLimits } from '../packages/resources/attachment-context.entry-point.ts';
@@ -18,10 +19,13 @@ export const processExecutionSchema = z.discriminatedUnion('status', [
     })
 ]);
 export type ProcessExecution = ReadonlyDeep<z.infer<typeof processExecutionSchema>>;
+const childProfileRequestSchema = z.strictObject({ kind: z.enum([ 'cpu', 'heap' ]), location: z.string() });
+export type ChildProfileRequest = Readonly<z.infer<typeof childProfileRequestSchema>>;
 export const processHelperRequestSchema = z.discriminatedUnion('kind', [
     z.strictObject({
         kind: z.literal('run'),
         timeline: z.boolean().default(false),
+        profiling: childProfileRequestSchema.optional(),
         id: z.number().int().nonnegative(),
         request: processRequestSchema,
         instrumentation: z.enum([ 'node', 'off' ]),
@@ -53,3 +57,5 @@ export const processHelperReplySchema = z.discriminatedUnion('kind', [
     })
 ]);
 export type ProcessHelperReply = ReadonlyDeep<z.infer<typeof processHelperReplySchema>>;
+
+export const childProfileContext = new AsyncLocalStorage<ChildProfileRequest>();

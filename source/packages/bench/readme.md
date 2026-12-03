@@ -400,6 +400,30 @@ Runner results retain bounded output, phase, completion, and probe metadata as
 process evidence. HTML case details include that evidence. Process benchmarks
 run serially under existing benchmark host checks and sampling policies.
 
+## Workload profiling
+
+Pass `--cpu-profile` or `--heap-profile` to `overkill bench run` to collect
+sampled CPU stacks or JavaScript allocation stacks for every eligible selected
+workload. The normal selection flags narrow both the run and its profiles.
+
+```sh
+overkill bench run --cpu-profile --heap-profile --filter 'workload=small'
+0x --visualize-cpu-profile path/to/retained.cpuprofile
+```
+
+After ordinary measurements finish, each requested profile kind runs in its
+own diagnostic pass with fresh resources and the configured warmup. Capture
+targets the executing Node worker, supervised process, cold-module child, or an
+external process with `instrumentation: 'node'`. The capture window targets
+one second and at most 32 invocations, or one invocation for an owned child.
+Blocked code remains subject to runner timeouts. Profiles do not participate in
+budget or baseline evaluation.
+
+The CLI reports artifact paths and reasons for unavailable or incomplete
+captures. Native files use the run's ordinary artifact storage and retention
+policy, with a 10 MiB per-file ceiling and the diagnostic attachment limits.
+Use `readBenchmarkProfileReport` from `@overkill-dev/run` for structured results.
+
 ## Cold-module imports
 
 `moduleMeasurement()` gives each warmup and measured invocation a fresh Node

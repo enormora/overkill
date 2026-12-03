@@ -3,6 +3,7 @@ import { clearTimeout as clearTimer, setTimeout as startTimer } from 'node:timer
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import { processHelperEntryPointUrl } from '../packages/bench/process-helper.entry-point.ts';
 import {
+    childProfileContext,
     processHelperReplySchema,
     type ProcessExecution,
     type ProcessHelperReply,
@@ -191,7 +192,9 @@ async function helperRequest(
     connection.sequence.write(completed.id + 1);
     connection.pending.write(completed);
     signal.addEventListener('abort', abort, { once: true });
+    const profiling = childProfileContext.getStore();
     sendHelperRequest(connection, {
+        ...profiling === undefined ? {} : { profiling },
         kind: 'run',
         timeline: timelineContext.getStore() !== undefined,
         id: completed.id,
