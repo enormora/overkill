@@ -81,15 +81,15 @@ in the HTML report. The checkpoints track terminal output, before any emulator
 paints it.
 
 Use `npx just benchmark capture target/performance/capture target/performance/reference.json`
-to collect three samples per runtime workload and 20 per startup workload.
-Capture rounds each ceiling up to two significant digits. The default command
-compares 20 samples per workload against the shared reference and fails when a
-required median confidence interval falls outside or overlaps a threshold.
+to collect three samples per workload and round each ceiling up to two
+significant digits. The default command compares 20 samples per workload
+against the shared reference and fails when a required median confidence
+interval falls outside or overlaps a threshold.
 
 CI and local runs use the same `source/benchmarks/baselines/shared.json`
 thresholds. The reference records the original capture host. Timing
 thresholds use Overkill’s CPU reference workload units. Memory thresholds use
-bytes, with separate Linux and macOS limits.
+bytes across supported platforms and Node versions.
 
 Execution matrix measurements include CPU from reaped descendants and report the
 largest single-process peak RSS in bytes. A dedicated workload samples the

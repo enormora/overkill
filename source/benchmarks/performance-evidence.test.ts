@@ -2,9 +2,7 @@ import { suite, test } from '@overkill-dev/test';
 import { captureReference, readReference, verifyPerformance } from './performance-evidence.ts';
 
 const count = 20;
-const samples = { runtime: 3, startup: count };
-const startupId = 'root-import';
-const caseIds = [ startupId ];
+const caseIds = [ 'startup' ];
 const metric = 'durationMicroseconds';
 
 function observation(decision: string, precise: boolean, upper: number, maximum: number): unknown {
@@ -14,7 +12,7 @@ function observation(decision: string, precise: boolean, upper: number, maximum:
         entries: [ {
             verdict: 'pass',
             benchmark: {
-                workload: { name: startupId },
+                workload: { name: 'startup' },
                 status: 'complete',
                 samples: count,
                 metrics: { [metric]: { count, maximum: 50_000 } },
@@ -26,44 +24,18 @@ function observation(decision: string, precise: boolean, upper: number, maximum:
 
 export const testNode = suite('performance reference evidence', [
     test('rounds the calibrated ceiling in the same units as the budget', function (scope) {
-        const reference = captureReference(observation('pass', true, 74_321, 80_000), caseIds, samples);
-        scope.assert.deepEqual(reference.thresholds, { [startupId]: { [metric]: 75_000 } });
+        const reference = captureReference(observation('pass', true, 74_321, 80_000), caseIds, count);
+        scope.assert.deepEqual(reference.thresholds, { startup: { [metric]: 75_000 } });
         return scope.assert.collect();
     }),
-    test('uses shared limits when no platform override exists', function (scope) {
-        const reference = captureReference(observation('pass', true, 50, 80), caseIds, samples);
+    test('shares timing and memory thresholds across platforms and Node versions', function (scope) {
+        const reference = captureReference(observation('pass', true, 50, 80), caseIds, count);
         const foreignReference = {
             ...reference,
             host: { platform: 'foreign', architecture: 'foreign', node: 'v0.0.0' },
-            thresholds: { [startupId]: { durationMicroseconds: 50, peakResidentBytes: 80 } }
+            thresholds: { startup: { durationMicroseconds: 50, peakResidentBytes: 80 } }
         };
-        scope.assert.deepEqual(readReference(foreignReference, 'darwin'), foreignReference.thresholds);
-        return scope.assert.collect();
-    }),
-    test('uses platform memory limits with shared timing limits', function (scope) {
-        const reference = captureReference(observation('pass', true, 50, 80), caseIds, samples);
-        const reading = {
-            ...reference,
-            thresholds: { [startupId]: { durationMicroseconds: 50, peakResidentBytes: 80 } },
-            platformMemory: { linux: { [startupId]: { peakResidentBytes: 95 } } }
-        };
-        scope.assert.deepEqual(readReference(reading, 'linux'), {
-            [startupId]: { durationMicroseconds: 50, peakResidentBytes: 95 }
-        });
-        scope.assert.deepEqual(readReference(reading, 'darwin'), reading.thresholds);
-        return scope.assert.collect();
-    }),
-    test('rejects references captured with the source runtime', function (scope) {
-        const reference = captureReference(observation('pass', true, 50, 80), caseIds, samples);
-        scope.assert.throws(function compareSourceReference() {
-            readReference({ ...reference, version: 4 }, 'darwin');
-        }, { type: Error, message: /version/ });
-        return scope.assert.collect();
-    }),
-    test('requires the startup sample count in a reference capture', function (scope) {
-        scope.assert.throws(function captureIncompleteStartup() {
-            captureReference(observation('pass', true, 50, 80), caseIds, { runtime: count, startup: count + 1 });
-        }, { type: Error, message: /Unexpected sample count/ });
+        scope.assert.deepEqual(readReference(foreignReference), foreignReference.thresholds);
         return scope.assert.collect();
     }),
     test('blocks an interval that overlaps the ceiling', function (scope) {

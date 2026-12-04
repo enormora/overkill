@@ -35,7 +35,7 @@ const [ rawMode, outputPath, selection = 'all', baselinePath = '', compiler = 'c
     argumentOffset
 );
 const mode = modeSchema.parse(rawMode);
-const samples = { runtime: mode === 'capture' ? captureSamples : regularSamples, startup: regularSamples };
+const samples = mode === 'capture' ? captureSamples : regularSamples;
 if (outputPath === undefined || mode !== 'run' && baselinePath === '') {
     throw new Error([
         'Usage: run-performance.entry-point.ts <run|capture|compare> <output directory>',
@@ -68,7 +68,7 @@ if (caseIds.length === 0) {
 }
 
 const baseline = mode === 'compare'
-    ? readReference(JSON.parse(await readFile(baselinePath, 'utf8')), process.platform)
+    ? readReference(JSON.parse(await readFile(baselinePath, 'utf8')))
     : {};
 if (
     mode === 'compare' && caseIds.some(function (id) {
@@ -151,7 +151,7 @@ await commandOutput(process.execPath, [
 
 const result: unknown = JSON.parse(await readFile(join(workspace, 'measurements.json'), 'utf8'));
 if (mode === 'compare') {
-    verifyPerformance(result, caseIds, regularSamples);
+    verifyPerformance(result, caseIds, samples);
 } else {
     const captured = captureReference(result, caseIds, samples);
     const destination = mode === 'capture' ? baselinePath : join(workspace, 'reference.json');

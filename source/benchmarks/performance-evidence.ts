@@ -1,9 +1,7 @@
 import { arch, platform } from 'node:os';
 import { z } from 'zod/v4';
-import { startupCases } from './performance-cases.ts';
 
-const referenceVersion = 5;
-const startupIds: readonly string[] = startupCases;
+const referenceVersion = 4;
 const decimalBase = 10;
 const thresholdDigits = 2;
 const hostSchema = z.strictObject({
@@ -45,49 +43,25 @@ const evidenceSchema = z.object({
 const thresholdsSchema = z.record(z.string(), z.record(z.string(), z.number().nonnegative()).readonly()).readonly();
 type PerformanceThresholds = z.infer<typeof thresholdsSchema>;
 
-const sampleCountsSchema = z.strictObject({
-    runtime: z.number().int().positive(),
-    startup: z.number().int().positive()
-});
-type SampleCounts = Readonly<z.infer<typeof sampleCountsSchema>>;
-
-const platformMemorySchema = z
-    .record(
-        z.string(),
-        z.record(z.string(), z.record(z.string().endsWith('Bytes'), z.number().nonnegative()).readonly()).readonly()
-    )
-    .readonly();
-
 const referenceSchema = z.strictObject({
     version: z.literal(referenceVersion),
     host: hostSchema,
-    samples: sampleCountsSchema,
-    thresholds: thresholdsSchema,
-    platformMemory: platformMemorySchema.default({})
+    samples: z.number().int().positive(),
+    thresholds: thresholdsSchema
 });
 
-export function readReference(input: unknown, platformName: string): PerformanceThresholds {
-    const { thresholds, platformMemory } = referenceSchema.parse(input);
-    const memory = platformMemory[platformName] ?? {};
-    return Object.fromEntries(
-        Object.entries(thresholds).map(function workload([ id, metrics ]) {
-            return [ id, { ...metrics, ...memory[id] } ];
-        })
-    );
+export function readReference(input: unknown): PerformanceThresholds {
+    return referenceSchema.parse(input).thresholds;
 }
 
 type Evidence = Readonly<z.infer<typeof evidenceSchema>>;
 type BenchmarkResult = Readonly<z.infer<typeof benchmark>>;
 type Budget = Readonly<z.infer<typeof budget>>;
 
-function completedResult(entry: Readonly<Evidence['entries'][number]>, samples: SampleCounts): BenchmarkResult {
+function completedResult(entry: Readonly<Evidence['entries'][number]>, samples: number): BenchmarkResult {
     const result = entry.benchmark;
-    if (result === null || entry.verdict !== 'pass') {
+    if (result === null || entry.verdict !== 'pass' || result.samples !== samples) {
         throw new Error(`Incomplete benchmark evidence: ${JSON.stringify(entry)}`);
-    }
-    const expected = startupIds.includes(result.workload.name) ? samples.startup : samples.runtime;
-    if (result.samples !== expected) {
-        throw new Error(`Unexpected sample count for ${result.workload.name}: ${result.samples}, expected ${expected}`);
     }
     return result;
 }
@@ -135,7 +109,7 @@ function roundedCeiling(value: number): number {
 function thresholdsFor(
     input: unknown,
     caseIds: readonly string[],
-    samples: SampleCounts,
+    samples: number,
     compare: boolean
 ): PerformanceThresholds {
     const evidence = evidenceSchema.parse(input);
@@ -164,17 +138,16 @@ function thresholdsFor(
 export function captureReference(
     input: unknown,
     caseIds: readonly string[],
-    samples: SampleCounts
+    samples: number
 ): z.infer<typeof referenceSchema> {
     return {
         version: referenceVersion,
         host: performanceHost(),
         samples,
-        thresholds: thresholdsFor(input, caseIds, samples, false),
-        platformMemory: {}
+        thresholds: thresholdsFor(input, caseIds, samples, false)
     };
 }
 
 export function verifyPerformance(input: unknown, caseIds: readonly string[], samples: number): void {
-    thresholdsFor(input, caseIds, { runtime: samples, startup: samples }, true);
+    thresholdsFor(input, caseIds, samples, true);
 }
