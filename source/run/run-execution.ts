@@ -1,6 +1,6 @@
 import { withRunFailureFollowUp } from './run-failure-follow-up.ts';
 import { executeRecordedRun } from './recorded-run.ts';
-import { runnerResult } from './runner-result.ts';
+import { runnerResult, type RunnerResult } from './runner-result.ts';
 import { readObservedRunInput, type RunExecutionInvocation } from './run-input-resolution.ts';
 import { cancelledRunResult } from './run-cancellation.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
@@ -8,7 +8,6 @@ import type { RunInvocationRouting } from './run-isolation-types.ts';
 import { emptyTimingSpanMetadata, type RunTimingMeasurement } from './run-timing-collection.ts';
 import { executePreparedInvocation, withPreparedRunInput } from './prepared-run.ts';
 import { resolveRunRecordPersistence } from './run-profile-facts.ts';
-import type { RunnerResult } from './run-types.ts';
 
 type RunResult = Awaited<ReturnType<RunOrchestratorDependencies['execute']>>;
 

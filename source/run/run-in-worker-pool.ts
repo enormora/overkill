@@ -1,4 +1,8 @@
-import { collectBenchmarkProfilesForRun, finalizeRunEvidence, readRunDurationHistory } from './run-state-finalization.ts';
+import {
+    collectBenchmarkProfilesForRun,
+    finalizeRunEvidence,
+    readRunDurationHistory
+} from './run-state-finalization.ts';
 import {
     createResultFromResolutionError,
     reportCollectionErrorResult
