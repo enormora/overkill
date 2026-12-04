@@ -1,6 +1,6 @@
 import type { Clock } from '@enormora/clock';
 import { resolveDebugSelection } from './run-debug.ts';
-import type { ExecutionSessionPlanSelection } from './execution-session-child.ts';
+import { completeSupervisedExecutionSession, type ExecutionSessionPlanSelection } from './execution-session-child.ts';
 import type {
     RunResult,
     RunnerError,
@@ -31,6 +31,11 @@ import {
     runObservedSupervisedChildCommand,
     type SupervisedChildTestPlanDependencies
 } from './supervised-child-test-plan.ts';
+import {
+    createSupervisedChildExecute,
+    createSupervisedResourceLifecycleTiming,
+    createSupervisedChildReporter
+} from './supervised-child-execution.ts';
 import {
     supervisedAssignedPlan,
     assignedPropertyCorpus,
@@ -231,11 +236,6 @@ function startedAtIso(startedAtMs: number): string {
 async function executeAssignment(input: SupervisedAssignmentExecution): Promise<RunResult> {
     const { command, host } = input;
     return await withChildRuntimePolicy(command, host, async function observeChildAssignment(runtimePolicy) {
-        const {
-            createSupervisedChildExecute,
-            createSupervisedResourceLifecycleTiming,
-            createSupervisedChildReporter
-        } = await import('./supervised-child-execution.ts');
         const execute = await createSupervisedChildExecute(
             input.wallClock,
             { command: input.command, assignment: input.assignment },
@@ -362,7 +362,6 @@ async function runSupervisedSession(
     dependencies: SupervisedChildDependencies,
     stopObserving: () => unknown
 ): Promise<void> {
-    const { completeSupervisedExecutionSession } = await import('./execution-session-child.ts');
     const result = await completeSupervisedExecutionSession(command, async function sendSessionData(data, kind) {
         if (kind === 'execution-data') {
             stopObserving();
