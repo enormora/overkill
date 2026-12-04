@@ -4,7 +4,7 @@ import { deserialize, serialize } from 'node:v8';
 import { z } from 'zod/v4';
 import { parseAdapterFacts, snapshotAdapterInputs } from '../../config/adapter-facts.ts';
 import { withRunnerInfrastructure } from '../../execution-ownership.ts';
-import { createNodeFileStore } from '../../file-store.ts';
+import { createNodeFileStore, type FileStore } from '../../file-store.ts';
 import { privateCacheDirectory } from '../../private-cache-directory.ts';
 import type { CheckerExecution } from './checker-plan.ts';
 import { frozenInputsSchema } from './frozen-inputs.ts';
@@ -36,7 +36,6 @@ const evidenceSchema = z.strictObject({
 });
 const maximumEncodedLength = 6_000_000;
 const fingerprintLength = 64;
-const files = createNodeFileStore();
 
 export type CompilerAnalysisEntry = {
     readonly key: string;
@@ -118,31 +117,41 @@ function decodeAnalysis(contents: string, key: string): CompilerAnalysis | null 
     };
 }
 
-async function loadAnalysis(path: string, key: string): Promise<CompilerAnalysis | null> {
-    const contents = await files.read(path);
-    return contents === null ? null : decodeAnalysis(contents, key);
-}
+export type CompilerAnalysisStore = {
+    readonly readCompilerAnalysis: (path: string, key: string) => Promise<CompilerAnalysis | null>;
+    readonly saveCompilerAnalysis: (path: string, entry: CompilerAnalysisEntry) => Promise<void>;
+};
 
-export async function readCompilerAnalysis(path: string, key: string): Promise<CompilerAnalysis | null> {
-    try {
-        return await loadAnalysis(path, key);
-    } catch {
-        return null;
+export function createCompilerAnalysisStore(files: Pick<FileStore, 'read' | 'write'>): CompilerAnalysisStore {
+    async function readAnalysis(path: string, key: string): Promise<CompilerAnalysis | null> {
+        const contents = await files.read(path);
+        return contents === null ? null : decodeAnalysis(contents, key);
     }
-}
 
-async function writeAnalysis(path: string, entry: CompilerAnalysisEntry): Promise<void> {
-    const data = serialize(entry);
-    const contents = hash('sha256', data) + data.toString('base64');
-    if (contents.length <= maximumEncodedLength) {
-        await withRunnerInfrastructure(async function store() {
-            await files.write(path, contents);
-        });
+    async function writeAnalysis(path: string, entry: CompilerAnalysisEntry): Promise<void> {
+        const data = serialize(entry);
+        const contents = hash('sha256', data) + data.toString('base64');
+        if (contents.length <= maximumEncodedLength) {
+            await withRunnerInfrastructure(async function store() {
+                await files.write(path, contents);
+            });
+        }
     }
+
+    return {
+        async readCompilerAnalysis(path, key) {
+            try {
+                return await readAnalysis(path, key);
+            } catch {
+                return null;
+            }
+        },
+        async saveCompilerAnalysis(path, entry) {
+            try {
+                await writeAnalysis(path, entry);
+            } catch {}
+        }
+    };
 }
 
-export async function saveCompilerAnalysis(path: string, entry: CompilerAnalysisEntry): Promise<void> {
-    try {
-        await writeAnalysis(path, entry);
-    } catch {}
-}
+export const { readCompilerAnalysis, saveCompilerAnalysis } = createCompilerAnalysisStore(createNodeFileStore());

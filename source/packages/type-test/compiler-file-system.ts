@@ -206,12 +206,12 @@ function createBufferedFileReader(reusable: Buffer): (path: string) => Buffer | 
     };
 }
 
-export function createCompilerFileFingerprinter(): typeof readCompilerFileFingerprint {
+export function createRetainedCompilerFingerprinter(
+    readBytes: (path: string) => Buffer | undefined,
+    reusable: Buffer
+): typeof readCompilerFileFingerprint {
     const minimumRetainedBytes = 4096;
     const maximumRetainedBytes = 16_777_216;
-    const reusableBufferBytes = 65_536;
-    const reusable = Buffer.allocUnsafeSlow(reusableBufferBytes);
-    const readBytes = createBufferedFileReader(reusable);
     const retained = new Map<string, { readonly bytes: Buffer; readonly fingerprint: string; }>();
     let retainedBytes = 0;
     function retainFingerprint(path: string, bytes: Buffer, fingerprint: string, previousLength: number): void {
@@ -234,6 +234,12 @@ export function createCompilerFileFingerprinter(): typeof readCompilerFileFinger
         retainFingerprint(path, bytes, fingerprint, previous === undefined ? 0 : previous.bytes.length);
         return fingerprint;
     };
+}
+
+export function createCompilerFileFingerprinter(): typeof readCompilerFileFingerprint {
+    const reusableBufferBytes = 65_536;
+    const reusable = Buffer.allocUnsafeSlow(reusableBufferBytes);
+    return createRetainedCompilerFingerprinter(createBufferedFileReader(reusable), reusable);
 }
 
 export function readStatObservation(
