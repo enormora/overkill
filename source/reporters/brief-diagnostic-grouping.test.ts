@@ -1,5 +1,7 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
+import { serializeValue } from '../compare/serialized-value.ts';
+import { createBinaryDiff } from '../diff/binary-diff.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
@@ -18,6 +20,17 @@ const error: RunnerError = {
 };
 
 const errorEvent = { kind: 'runner-error', error } as const;
+
+async function countRenderedErrors(cause: unknown): Promise<number> {
+    const diagnostic = { ...error, cause };
+    const result = { ...runResultFactory.build(), runnerErrors: [ diagnostic, diagnostic ] };
+    const output = await createBriefFinalResultReporter()(reporting).onResult({ context, result }) ?? [];
+    return output
+        .filter(function isRunnerError(line) {
+            return line.text === 'runner-error same message';
+        })
+        .length;
+}
 
 export const testNode = suite('brief diagnostic grouping', [
     test('counts live occurrences while printing the first detail immediately', async function (scope: TestScope) {
@@ -111,6 +124,32 @@ export const testNode = suite('brief diagnostic grouping', [
                 .length,
             1
         );
+        return scope.assert.collect();
+    }),
+    test('requires both complete operands to group binary diffs', async function (scope) {
+        const actual = [ 1, 2 ];
+        const expected = [ 1, 3 ];
+        const diff = createBinaryDiff(expected, actual);
+        const operands = {
+            actual: serializeValue(Uint8Array.from(actual)),
+            expected: serializeValue(Uint8Array.from(expected))
+        };
+        scope.assert.equal(await countRenderedErrors({ diff }), 2);
+        scope.assert.equal(await countRenderedErrors({ diff, actual: operands.actual }), 2);
+        scope.assert.equal(await countRenderedErrors({ diff, ...operands }), 1);
+        return scope.assert.collect();
+    }),
+    test('groups encoded circular evidence and leaves inaccessible evidence individual', async function (scope) {
+        const circular = new Map<string, unknown>();
+        circular.set('self', circular);
+        const inaccessible = {
+            get nested(): never {
+                throw new Error('Grouping must not invoke diagnostic accessors.');
+            }
+        };
+        scope.assert.equal(await countRenderedErrors(circular), 2);
+        scope.assert.equal(await countRenderedErrors(serializeValue(circular)), 1);
+        scope.assert.equal(await countRenderedErrors(inaccessible), 2);
         return scope.assert.collect();
     }),
     test('keeps bounded state and continues counting admitted groups', async function (scope) {
