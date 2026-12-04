@@ -1,6 +1,7 @@
 import type {
     ConfiguredRunCommand,
     RunnerResult,
+    RunCollectionSource,
     ResolvedRun,
     RunCommand,
     RunCommandInput,
@@ -20,7 +21,7 @@ import { prepareRunCommand, withRunCommandModuleBoundary } from './frozen-run-co
 import { readRunCancellation } from './run-cancellation.ts';
 import { inspectLocalResolvedRun } from './run-local-resolution.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
-import type { DirectEntrypointCollectionSource } from './run-collection-source.ts';
+import { withRunFailureFollowUp } from './run-failure-follow-up.ts';
 import {
     createRunTimingMeasurement,
     emptyTimingSpanMetadata,
@@ -28,7 +29,7 @@ import {
     type RunTimingMeasurement
 } from './run-timing-collection.ts';
 
-type DirectEntrypointRunCollectionSource = DirectEntrypointCollectionSource;
+type DirectEntrypointRunCollectionSource = Extract<RunCollectionSource, { readonly kind: 'direct-entrypoint'; }>;
 
 export type DirectEntrypointRunner = (
     command: RunCommand,
@@ -89,18 +90,20 @@ async function runCommand(
     timing: RunTimingMeasurement,
     routing: RunInvocationRouting
 ): Promise<RunnerResult> {
-    return await executeRunCommand(
-        {
-            ...invocation,
-            command: {
-                ...invocation.command,
-                request: resolveRunRequestSeed(invocation.command.request, dependencies.createSeed)
-            }
-        },
-        dependencies,
-        timing,
-        routing
-    );
+    return await withRunFailureFollowUp(invocation.namespace, routing.source, async function executeInvocation() {
+        return await executeRunCommand(
+            {
+                ...invocation,
+                command: {
+                    ...invocation.command,
+                    request: resolveRunRequestSeed(invocation.command.request, dependencies.createSeed)
+                }
+            },
+            dependencies,
+            timing,
+            routing
+        );
+    });
 }
 
 export type RunOperations = CommandOperations<ConfiguredRunCommand | FrozenRunCommand | RunCommandInput>;

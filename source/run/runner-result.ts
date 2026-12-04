@@ -3,8 +3,6 @@ import type { RunResult } from '../engine/run-result.ts';
 import { parseRunResult } from './run-result-schema.ts';
 import type { RunnerResult } from './run-types.ts';
 
-export type { RunnerResult } from './run-types.ts';
-
 const contextSchema = z.object({
     id: z.string().nullable(),
     startedAt: z.string().nullable(),
