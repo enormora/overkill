@@ -110,8 +110,12 @@ async function assertPresentInspection(
     assert.includes(show.stdout, 'artifact attachment [run] not-recorded (byte-limit)');
 }
 
-async function recordFailureThenReplaceSource(assert: TestScope['assert'], cwd: string): Promise<string> {
-    await writeFailingTest(cwd);
+async function recordFailureThenReplaceSource(
+    assert: TestScope['assert'],
+    cwd: string,
+    titles: readonly string[]
+): Promise<string> {
+    await writeFailingTest(cwd, titles);
     const run = await execute(
         process.execPath,
         [ binary, 'run', '--profile', 'unit', '--record', 'example.ts' ],
@@ -150,7 +154,7 @@ async function assertMissingAttachment(
 export const testNode = suite('history show', [
     test('show reports a real recorded failure without replaying it', async function (scope) {
         await inHistoryProject(async function showFailure(cwd) {
-            const runId = await recordFailureThenReplaceSource(scope.assert, cwd);
+            const runId = await recordFailureThenReplaceSource(scope.assert, cwd, [ 'broken' ]);
             const runtimeStateDir = path.join(cwd, '.overkill');
             await mkdir(path.join(runtimeStateDir, 'history.lock'));
             const before = await snapshotRuntimeState(runtimeStateDir);
@@ -163,6 +167,32 @@ export const testNode = suite('history show', [
             ]);
             assertHistoricalFailureOutput(scope.assert, runId, shown, caseHistory);
             const entries = await readdir(cwd);
+            scope.assert.false(entries.includes('test-imported'));
+            scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
+        });
+        return scope.assert.collect();
+    }),
+    test('groups recorded failures while preserving every typed occurrence', async function (scope: TestScope) {
+        await inHistoryProject(async function showGroupedFailures(cwd) {
+            const runId = await recordFailureThenReplaceSource(scope.assert, cwd, [ 'first', 'second' ]);
+            const runtimeStateDir = path.join(cwd, '.overkill');
+            const before = await snapshotRuntimeState(runtimeStateDir);
+            const [ shown, inspection ] = await Promise.all([
+                execute(process.execPath, [ binary, 'history', 'show', runId ], { cwd }),
+                inspectRun({ runtimeStateDir, runId })
+            ]);
+            scope.assert.deepEqual([ shown.code, shown.stdout.includes('occurrences=2 omitted-members=0') ], [
+                0,
+                true
+            ]);
+            const outcomes = inspection.kind === 'detailed' ? inspection.result?.perTest ?? [] : [];
+            const entries = await readdir(cwd);
+            scope.assert.deepEqual(
+                outcomes.map(function (entry) {
+                    return entry.outcome?.kind;
+                }),
+                [ 'fail', 'fail' ]
+            );
             scope.assert.false(entries.includes('test-imported'));
             scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
         });

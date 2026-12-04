@@ -148,6 +148,34 @@ export const testNode = suite('retained run preview', [
         scope.assert.false(output.includes('hidden passing output'));
         return scope.assert.collect();
     }),
+    test('reserves space for exact group totals after the diagnostic preview fills', function (scope) {
+        const result = recordedRunResult(runResultFactory.build({
+            perTest: Array.from({ length: 110 }, function (_entry, index) {
+                return {
+                    outcome: { kind: 'fail', checks: [ { summary: 'Repeated retained failure' } ] },
+                    workId: { ...historyWork, case: { ...historyWork.case, title: `work ${index}` } }
+                };
+            })
+        }));
+        const output = renderRunInspection(createDetailedInspection(result));
+        const total = output.find(function (line) {
+            return line.startsWith('Repeated diagnostic: ');
+        });
+        scope.assert.true(total?.includes('occurrences=110 omitted-members=107'));
+        scope.assert.deepEqual([ total?.includes('work 2'), total?.includes('work 3') ], [ true, false ]);
+        scope.assert.equal(
+            output
+                .filter(function (line) {
+                    return line.includes(': Repeated retained failure');
+                })
+                .length,
+            2
+        );
+        scope.assert.true(output.length <= 100);
+        scope.assert.true(Buffer.byteLength(output.join('\n')) <= 32_768);
+        scope.assert.equal(output.at(-1), 'Additional evidence omitted from preview.');
+        return scope.assert.collect();
+    }),
     test('reports retained file paths and attachment completeness independently', function (scope) {
         const output = renderRunInspection({
             ...createDetailedInspection(recordedRunResult(runResultFactory.build({}))),

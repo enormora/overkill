@@ -1,27 +1,39 @@
 import { isDeepStrictEqual } from 'node:util';
 import { formatCaseId, workIdentityKey } from '../engine/identity.ts';
 import { createReportingContext, type ReportingContext } from '../engine/reporting-context.ts';
+import {
+    type BriefDiagnosticGrouping,
+    briefGroupLines,
+    createBriefDiagnosticGrouping
+} from '../reporters/brief-diagnostic-grouping.ts';
 import { failureIntents } from '../reporters/brief-reporter-rendering.ts';
 import { failureFollowUpLines } from '../reporters/failure-follow-up-rendering.ts';
-import type { RunnerError } from '../engine/run-result.ts';
 import { benchmarkProfilingAdapter, formatBenchmarkProfileReport } from './benchmark-profile-report.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
 import type { RunInspection } from './run-inspection-types.ts';
 
-import { limitHistoryPreview } from './history-preview.ts';
+import { limitHistoryPreview, previewWithDiagnosticTotals } from './history-preview.ts';
 
 type RetainedInspection = Exclude<RunInspection, { readonly kind: 'unavailable'; }>;
 type DetailedInspection = Extract<RunInspection, { readonly kind: 'detailed'; }>;
 type DetailedResult = NonNullable<DetailedInspection['result']>;
+type RecordedRun = Exclude<RetainedInspection, { readonly kind: 'summary'; }>;
+type RecordedErrors = NonNullable<RecordedRun['result']>['runnerErrors'];
 type PassingAttempts = ReadonlyMap<string, ReadonlyMap<number, boolean>>;
 
-function* renderErrors(errors: readonly RunnerError[]): Iterable<string> {
-    for (const error of errors) {
-        const work = error.attributedToWork;
-        const caseLabel = error.attributedTo === null ? 'run' : formatCaseId(error.attributedTo);
-        const scope = work === null || work === undefined ? caseLabel : workIdentityKey(work);
-        const attempt = error.attributedToAttempt === null ? '' : ` attempt ${error.attributedToAttempt.index}`;
-        yield `runner error [${scope}${attempt}] ${error.message}`;
+function renderError(error: RecordedErrors[number]): string {
+    const work = error.attributedToWork;
+    const caseLabel = error.attributedTo === null ? 'run' : formatCaseId(error.attributedTo);
+    const scope = work === null || work === undefined ? caseLabel : workIdentityKey(work);
+    const attempt = error.attributedToAttempt === null ? '' : ` attempt ${error.attributedToAttempt.index}`;
+    return `runner error [${scope}${attempt}] ${error.message}`;
+}
+
+function* renderErrors(errors: RecordedErrors, groups: BriefDiagnosticGrouping): Iterable<string> {
+    for (const [ position, error ] of errors.entries()) {
+        if (groups.observe({ kind: 'runner-error', error }, { kind: 'runner-error', error, position }) === 'render') {
+            yield renderError(error);
+        }
     }
 }
 
@@ -51,53 +63,93 @@ function describeArtifactCompleteness(payload: RunRecordArtifact['payload']): st
 type RecordedTest = DetailedResult['perTest'][number];
 type RecordedAttempt = RecordedTest['attempts'][number];
 
-function* renderOutcome(
-    id: RecordedTest['id'],
-    outcome: RecordedTest['outcome'],
-    context: ReportingContext
+type HistoricalDiagnostics = {
+    readonly context: ReportingContext;
+    readonly groups: BriefDiagnosticGrouping;
+};
+
+type OutcomePosition = {
+    readonly attempt: RecordedAttempt;
+    readonly final: boolean;
+};
+
+function isQuietAttempt(attempt: RecordedAttempt): boolean {
+    return attempt.verdict === 'pass' || attempt.verdict === 'skip';
+}
+
+function mirroredFailures(position: OutcomePosition): readonly unknown[] {
+    const { attempt, final } = position;
+    return final && !isQuietAttempt(attempt) && attempt.outcome?.kind === 'fail' ? attempt.outcome.failures : [];
+}
+
+type RecordedFailure = Extract<RecordedTest['outcome'], { readonly kind: 'fail'; }>['failures'][number];
+type RecordedFailureMember = {
+    readonly kind: 'failure';
+    readonly work: RecordedTest['workId'];
+    readonly attempt: number;
+    readonly position: number;
+    readonly final: boolean;
+};
+
+function* renderRecordedFailure(
+    failure: RecordedFailure,
+    member: RecordedFailureMember,
+    reporting: HistoricalDiagnostics,
+    id: RecordedTest['id']
 ): Iterable<string> {
-    if (outcome?.kind === 'fail') {
-        for (const failure of outcome.failures) {
-            for (const intent of failureIntents(id, failure, context)) {
-                yield intent.text;
-            }
+    if (reporting.groups.observe({ kind: 'failure', failure }, member) === 'render') {
+        for (const intent of failureIntents(id, failure, reporting.context)) {
+            yield intent.text;
+        }
+    }
+}
+
+function* renderOutcome(
+    test: RecordedTest,
+    position: OutcomePosition,
+    reporting: HistoricalDiagnostics
+): Iterable<string> {
+    const { attempt, final } = position;
+    const { outcome } = final ? test : attempt;
+    if (outcome?.kind !== 'fail') {
+        return;
+    }
+    const mirrored = mirroredFailures(position);
+    for (const [ index, failure ] of outcome.failures.entries()) {
+        const member = {
+            kind: 'failure',
+            work: test.workId,
+            attempt: attempt.attempt.index,
+            position: index,
+            final
+        } as const;
+        if (!isDeepStrictEqual(failure, mirrored[index])) {
+            yield* renderRecordedFailure(failure, member, reporting, test.id);
         }
     }
 }
 
 function* renderAttempt(
-    id: RecordedTest['id'],
+    test: RecordedTest,
     attempt: RecordedAttempt,
-    work: string,
-    context: ReportingContext
+    reporting: HistoricalDiagnostics
 ): Iterable<string> {
-    const { index } = attempt.attempt;
-    const quiet = attempt.verdict === 'pass' || attempt.verdict === 'skip';
-    if (!quiet) {
-        yield `${attempt.verdict} ${work} attempt ${index}`;
-        yield* renderOutcome(id, attempt.outcome, context);
+    if (!isQuietAttempt(attempt)) {
+        yield `${attempt.verdict} ${workIdentityKey(test.workId)} attempt ${attempt.attempt.index}`;
+        yield* renderOutcome(test, { attempt, final: false }, reporting);
     }
 }
 
-function* renderTests(
-    tests: DetailedResult['perTest'],
-    context: ReportingContext
-): Iterable<string> {
+function* renderTests(tests: DetailedResult['perTest'], reporting: HistoricalDiagnostics): Iterable<string> {
     for (const test of tests) {
-        const work = workIdentityKey(test.workId);
         if (test.verdict !== 'pass' && test.verdict !== 'skip') {
-            yield `${test.verdict} ${work}`;
+            yield `${test.verdict} ${workIdentityKey(test.workId)}`;
         }
         for (const attempt of test.attempts) {
-            yield* renderAttempt(test.id, attempt, work, context);
+            yield* renderAttempt(test, attempt, reporting);
         }
-        if (
-            test.attempts.every(function differsFromFinalOutcome(attempt) {
-                return !isDeepStrictEqual(attempt.outcome, test.outcome);
-            })
-        ) {
-            yield* renderOutcome(test.id, test.outcome, context);
-        }
+        const attempt = test.attempts.at(-1) ?? test.attempts[0];
+        yield* renderOutcome(test, { attempt, final: true }, reporting);
     }
 }
 
@@ -169,12 +221,21 @@ function* renderArtifacts(artifacts: DetailedInspection['artifacts'], passing: P
     }
 }
 
-function* renderResourceFailures(checks: DetailedResult['resourceChecks']): Iterable<string> {
+function* renderResourceFailures(
+    checks: DetailedResult['resourceChecks'],
+    groups: BriefDiagnosticGrouping
+): Iterable<string> {
     for (const snapshot of checks) {
         if (snapshot.interval.kind === 'lifetime') {
-            for (const finding of snapshot.failures) {
-                const target = finding.target === null ? '' : ` (${finding.target})`;
-                yield `resource failure [run] ${snapshot.resource}${target}: ${finding.check.summary}`;
+            for (const [ position, finding ] of snapshot.failures.entries()) {
+                const decision = groups.observe(
+                    { kind: 'resource-finding', snapshot, finding },
+                    { kind: 'resource-finding', snapshot, position }
+                );
+                if (decision === 'render') {
+                    const target = finding.target === null ? '' : ` (${finding.target})`;
+                    yield `resource failure [run] ${snapshot.resource}${target}: ${finding.check.summary}`;
+                }
             }
         }
     }
@@ -190,17 +251,25 @@ function historicalReportingContext(facts: DetailedInspection['facts']): Reporti
     );
 }
 
-function* renderDetailedEvidence(run: DetailedInspection): Iterable<string> {
-    const { facts, result } = run;
-    if (result === null) {
-        yield 'No result was recorded.';
-        return;
+function* renderDiagnostics(run: RecordedRun, groups: BriefDiagnosticGrouping): Iterable<string> {
+    if (run.result !== null) {
+        yield* renderErrors(run.result.runnerErrors, groups);
     }
-    const context = historicalReportingContext(facts);
-    yield* renderResourceFailures(result.resourceChecks);
-    yield* renderTests(result.perTest, context);
-    yield* failureFollowUpLines(run.failureFollowUp);
-    yield* renderArtifacts(run.artifacts, collectQuietAttempts(result.perTest));
+    if (run.kind === 'detailed' && run.result !== null) {
+        yield* renderResourceFailures(run.result.resourceChecks, groups);
+        yield* renderTests(run.result.perTest, { groups, context: historicalReportingContext(run.facts) });
+    }
+}
+
+function* renderEvidence(run: RecordedRun): Iterable<string> {
+    if (run.kind === 'compact') {
+        yield `Detailed evidence: ${run.detailAvailability}.`;
+    } else if (run.result === null) {
+        yield 'No result was recorded.';
+    } else {
+        yield* failureFollowUpLines(run.failureFollowUp);
+        yield* renderArtifacts(run.artifacts, collectQuietAttempts(run.result.perTest));
+    }
 }
 
 function* renderSummary(run: Extract<RetainedInspection, { readonly kind: 'summary'; }>): Iterable<string> {
@@ -213,8 +282,6 @@ function* renderSummary(run: Extract<RetainedInspection, { readonly kind: 'summa
     yield `Detailed evidence: ${run.detailAvailability}.`;
 }
 
-type RecordedRun = Exclude<RetainedInspection, { readonly kind: 'summary'; }>;
-
 function* renderRunHeader(run: RecordedRun): Iterable<string> {
     yield `Historical run ${run.runId} (${run.recordKind}) ${run.status} ${run.startedAt}`;
     if (run.facts !== null) {
@@ -226,23 +293,18 @@ function* renderRunHeader(run: RecordedRun): Iterable<string> {
             `failed=${summary.failed} ` +
             `inconclusive=${summary.inconclusive} skipped=${summary.skipped} crashed=${summary.crashed} ` +
             `process-exhausted=${summary.processExhausted} runtime-policy=${summary.runtimePolicy}`;
-        yield* renderErrors(run.result.runnerErrors);
-    }
-}
-
-function* renderInspection(run: RetainedInspection): Iterable<string> {
-    if (run.kind === 'summary') {
-        yield* renderSummary(run);
-        return;
-    }
-    yield* renderRunHeader(run);
-    if (run.kind === 'compact') {
-        yield `Detailed evidence: ${run.detailAvailability}.`;
-    } else {
-        yield* renderDetailedEvidence(run);
     }
 }
 
 export function renderRunInspection(run: RetainedInspection): readonly string[] {
-    return Array.from(limitHistoryPreview(renderInspection(run)));
+    if (run.kind === 'summary') {
+        return Array.from(limitHistoryPreview(renderSummary(run)));
+    }
+    const groups = createBriefDiagnosticGrouping();
+    return previewWithDiagnosticTotals(
+        Array.from(renderRunHeader(run)),
+        renderDiagnostics(run, groups),
+        briefGroupLines(groups, run.kind === 'detailed' ? 'retained' : 'unavailable', run.runId),
+        renderEvidence(run)
+    );
 }
