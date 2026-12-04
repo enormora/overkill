@@ -71,13 +71,10 @@ export const testNode = suite('retained inspection evidence states', [
         const failures = selected.entries.filter(function isFailure(entry) {
             return entry.key !== null;
         });
-        scope.assert.equal(
-            new Set(failures.map(function readKey(entry) {
-                return entry.key;
-            }))
-                .size,
-            failures.length
-        );
+        const keys = new Set(failures.map(function readKey(entry) {
+            return entry.key;
+        }));
+        scope.assert.equal(keys.size, failures.length);
         const lines = failures.flatMap(function render(entry) {
             return renderInspectionEntry(entry.read(), entry.preview);
         });

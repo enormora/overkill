@@ -172,7 +172,7 @@ export function describeDetailAvailability(snapshot: InspectionSnapshot): Inspec
 }
 
 function describeRecordedAvailability(
-    value: object | null | undefined,
+    value: unknown,
     fallback: RunInspectionEvidenceState
 ): RunInspectionEvidenceState {
     return value === null || value === undefined ? fallback : 'available';
