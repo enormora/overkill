@@ -23,6 +23,7 @@ const {
     orchestrator, normalizeConfig, RunCollectionError, createHistory, inspectRun, inspectCaseHistory, compareRuns
 } = await import('@overkill-dev/run');
 assert.equal(loaded.some(url => url.endsWith('/run-inspection.js')), false);
+assert.equal(loaded.some(url => url.endsWith('/run-inspection-query.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/case-history-inspection.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/run-comparison.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), false);
