@@ -1,6 +1,6 @@
 import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
 import { withExecutionObservation } from '../engine/execution-observation.ts';
-import { withRunnerInfrastructure } from '../execution-ownership.ts';
+import { createRuntimeCapabilityPolicy } from './capability-policy.ts';
 import type {
     RuntimeCapabilityPolicyDependencies as RuntimeCapabilityPolicyDependenciesDefinition
 } from './capability-policy-snapshots.ts';
@@ -32,9 +32,6 @@ export async function withCapabilityRestrictions<Value>(
     if (mode === 'disabled') {
         return await withRuntimePolicy(createRunPermissionRuntimePolicy, execute);
     }
-    const { createRuntimeCapabilityPolicy } = await withRunnerInfrastructure(async function loadCapabilityPolicy() {
-        return await import('./capability-policy.ts');
-    });
     return await withRuntimePolicy(function createConfiguredPolicy() {
         return createRuntimeCapabilityPolicy({
             dependencies,

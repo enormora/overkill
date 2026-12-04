@@ -1,5 +1,4 @@
-import { withRunnerInfrastructure } from '../execution-ownership.ts';
-import type * as WorkerPool from './run-in-worker-pool.ts';
+import { createWorkerPoolResolvedRun, createWorkerPoolRunResult } from './run-in-worker-pool.ts';
 import type { IsolatedRunCollectionSource } from './run-isolated-command.ts';
 import type { IsolatedRunExecution, IsolatedRunResolution, RunIsolation } from './run-isolation-types.ts';
 import type { createSupervisedResolvedRun, createSupervisedRunResult } from './run-supervised-process.ts';
@@ -14,23 +13,6 @@ function requiresFreshModules(source: IsolatedRunCollectionSource): boolean {
 type RunIsolationHosts = {
     readonly createSupervisedResolvedRun: typeof createSupervisedResolvedRun;
     readonly createSupervisedRunResult: typeof createSupervisedRunResult;
-};
-
-async function loadWorkerPool(): Promise<typeof WorkerPool> {
-    return await withRunnerInfrastructure(async function importWorkerPool() {
-        return await import('./run-in-worker-pool.ts');
-    });
-}
-
-const workerPoolIsolation: RunIsolation = {
-    async resolve(command, dependencies, input, options) {
-        const { createWorkerPoolResolvedRun } = await loadWorkerPool();
-        return await createWorkerPoolResolvedRun(command, dependencies, input, options);
-    },
-    async run(command, dependencies, options, input) {
-        const { createWorkerPoolRunResult } = await loadWorkerPool();
-        return await createWorkerPoolRunResult(command, dependencies, options, input);
-    }
 };
 
 export function createRunIsolation(hosts: RunIsolationHosts): RunIsolation {
@@ -51,7 +33,7 @@ export function createRunIsolation(hosts: RunIsolationHosts): RunIsolation {
         }
 
         if (input.profile.execution.processModel === 'worker-pool') {
-            return workerPoolIsolation.resolve(command, dependencies, input, options);
+            return createWorkerPoolResolvedRun(command, dependencies, input, options);
         }
 
         return null;
@@ -77,7 +59,7 @@ export function createRunIsolation(hosts: RunIsolationHosts): RunIsolation {
         }
 
         if (processModel === 'worker-pool') {
-            return workerPoolIsolation.run(command, dependencies, options, input);
+            return createWorkerPoolRunResult(command, dependencies, options, input);
         }
 
         return null;

@@ -18,13 +18,6 @@ async function loadWorkerTask(): Promise<typeof executeWorkerTask> {
     return execute;
 }
 
-async function loadWorkerExecution(): Promise<typeof executeWorkerTask> {
-    const { loadRuntimeCaseExecution } = await import('../engine/family-execution.ts');
-    const execute = await loadWorkerTask();
-    await loadRuntimeCaseExecution();
-    return execute;
-}
-
 const isPackagedWorker = import.meta.url.endsWith('.js');
 const packagedRuntime = createStoredValue<Promise<typeof executeWorkerTask | null> | null>(null);
 
@@ -55,8 +48,8 @@ async function selectPackagedRuntime(task: WorkerTask): Promise<typeof executeWo
     return await started;
 }
 
-async function loadStandardWorker(task: WorkerTask): Promise<typeof executeWorkerTask> {
-    return await (task.kind === 'collect' ? loadWorkerTask() : loadWorkerExecution());
+async function loadStandardWorker(): Promise<typeof executeWorkerTask> {
+    return await loadWorkerTask();
 }
 
 export async function runTask(task: WorkerTask): ReturnType<typeof executeWorkerTask> {
@@ -66,7 +59,7 @@ export async function runTask(task: WorkerTask): ReturnType<typeof executeWorker
             return await execute(task);
         }
     }
-    const execute = await loadStandardWorker(task);
+    const execute = await loadStandardWorker();
     return await execute(task);
 }
 
@@ -105,7 +98,7 @@ function shouldStripSharedStartup(
 
 async function captureWorkerStartup(task: WorkerTask, canPrepareStartup: boolean): Promise<WorkerCacheSeed> {
     const { collectSdkStartupModules, collectStartupModules } = await import('./worker-startup-modules.ts');
-    const { loaded, startup } = await collectStartupModules(loadWorkerExecution);
+    const { loaded, startup } = await collectStartupModules(loadWorkerTask);
     if (startup === null || task.kind !== 'collect') {
         return { result: await loaded(task), startup };
     }
@@ -124,14 +117,14 @@ async function runCachedStandardTask(
 ): Promise<WorkerCacheSeed> {
     const { task, cache } = input;
     if (cache.startup === null) {
-        const execute = await loadStandardWorker(task);
+        const execute = await loadStandardWorker();
         return { result: await execute(task), startup: null };
     }
     if (cache.startup === 'capture') {
         return await captureWorkerStartup(task, canPrepareStartup);
     }
     const { loadStartupModules, withSdkStartupModules } = await import('./worker-startup-modules.ts');
-    const execute = await loadStartupModules(cache.startup, loadWorkerExecution);
+    const execute = await loadStartupModules(cache.startup, loadWorkerTask);
     const result = await withSdkStartupModules(cache.startup, async function executeWithSdkArchive() {
         return await execute(task);
     });

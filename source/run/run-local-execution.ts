@@ -62,7 +62,7 @@ export async function executeLocalResolvedRun(
         retryPolicy: resolvedRun.facts.execution.retries,
         processBudgets: processUsagePolicy.budgets,
         processUsageTracker: createExecutionProcessUsageTracker(processUsagePolicy, dependencies),
-        runtimePolicy: await createRunResourceRuntimePolicy(
+        runtimePolicy: createRunResourceRuntimePolicy(
             resolvedRun.plan.testPlan.cases,
             options.runtimePolicy,
             resourceTiming

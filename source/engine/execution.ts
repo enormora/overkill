@@ -2,7 +2,7 @@ import { withAssertionSettlement } from './assertion-lifetime.ts';
 import { withLateAssertionDelivery, type LateAssertionDelivery } from './late-assertion-delivery.ts';
 import { withResourceCheckReporting } from './resource-check-reporting.ts';
 import { withPreparedBodyPlan } from './body-reference-plan.ts';
-import { executeFamilyWork, loadRuntimeCaseExecution } from './family-execution.ts';
+import { executeFamilyWork } from './family-execution.ts';
 import {
     disposeFamily,
     rejectFamilyExecution,
@@ -32,10 +32,6 @@ import {
 } from './execution-preparation.ts';
 
 export type ExecuteDependencies = PreparationDependencies;
-
-export async function preloadRuntimeExecution(): Promise<void> {
-    await loadRuntimeCaseExecution();
-}
 
 export type ExecuteExecution = ExecuteExecutionDefinition;
 export type ExecuteOptions = ExecuteOptionsDefinition;

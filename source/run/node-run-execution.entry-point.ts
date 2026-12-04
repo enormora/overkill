@@ -1,5 +1,5 @@
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
-import { createLazyExecution } from '../engine/lazy-execution.ts';
+import { createExecute } from '../engine/execution.ts';
 import { createNodeFileStore } from '../file-store.ts';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { createWorkerPoolWithHostProcess } from './node-worker-pool-factory.ts';
@@ -32,7 +32,7 @@ export function createNodeExecutionDependencies(input: NodeExecutionInput): Node
     function createExecution(
         reporterDispatcher: NodeExecutionInput['reporterDispatcher']
     ): ReturnType<RunOrchestratorDependencies['createExecution']> {
-        return createLazyExecution({
+        return createExecute({
             benchmarkEnvironment: null,
             asyncLeakDiagnostics: 'enabled',
             readActiveResourceTypes,

@@ -1,4 +1,3 @@
-import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import {
     captureErrorHttpTranscript,
     emptyTranscriptView,
@@ -25,7 +24,7 @@ import {
     type ProjectedLocalServiceResourceDefinitionInput,
     type ProjectedLocalServiceScope
 } from './local-service-resource.ts';
-import type { LocalHttpTranscriptObserver } from './local-http-transcript-observer.ts';
+import { observeLocalHttpServer, type LocalHttpTranscriptObserver } from './local-http-transcript-observer.ts';
 
 export type LocalHttpServiceHandle = {
     readonly baseUrl: string;
@@ -287,11 +286,8 @@ type CreateServiceTranscript = (
     scope: ResourceScope
 ) => ServiceTranscript;
 
-async function prepareServiceTranscript(policy: LocalHttpTranscriptPolicy | null): Promise<CreateServiceTranscript> {
+function prepareServiceTranscript(policy: LocalHttpTranscriptPolicy | null): CreateServiceTranscript {
     if (policy === null) {
-        const { observeLocalHttpServer } = await withRunnerInfrastructure(async function loadTranscriptObserver() {
-            return await import('./local-http-transcript-observer.ts');
-        });
         return function createObservedTranscript(server, baseUrl, scope) {
             const observer = observeLocalHttpServer(server, baseUrl, scope === 'per-case' ? 'attempt' : 'lifetime');
             return { view: observer.transcript, observer };
@@ -329,7 +325,7 @@ function localHttpDefinition<
             return input.createServer(context);
         },
         async ready(server: LocalHttpServer, context: LocalServiceCreationContext<Dependencies>) {
-            const createTranscript = await prepareServiceTranscript(policy);
+            const createTranscript = prepareServiceTranscript(policy);
             await listen(server, context.address);
             const endpoint = serverEndpoint(server, context.address.host);
             const { view, observer } = createTranscript(

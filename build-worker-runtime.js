@@ -211,11 +211,9 @@ export * as engine from './source/packages/engine/engine.entry-point.js';
         : `import { runTask } from './source/run/worker-pool-worker.js';
 import { defaultEngine } from './source/engine/standard-engine.js';
 import { builtinTestFamily } from './source/engine/builtin-test-families.js';
-import { loadRuntimeCaseExecution } from './source/engine/family-execution.js';
 export * as authoring from './source/packages/test/test.entry-point.js';
 export * as resources from './source/packages/test/resources.entry-point.js';
 export async function workerStartup() {
-    await loadRuntimeCaseExecution();
     return runTask;
 }
 

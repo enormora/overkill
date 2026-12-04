@@ -1,6 +1,6 @@
 import { createClock } from '@enormora/clock';
 import { createEngineWithOwner, type Engine, type EngineDependencies } from './engine.ts';
-import { createLazyExecution } from './lazy-execution.ts';
+import { createExecute } from './execution.ts';
 import { createReporterDispatcher } from './reporter-dispatcher.ts';
 import { createTestNodeOwner, defaultTestNodeOwner } from './test-node.ts';
 
@@ -20,7 +20,7 @@ function createEngineDependencies(): EngineDependencies {
     const wallClock = createClock();
 
     return {
-        execute: createLazyExecution({
+        execute: createExecute({
             benchmarkEnvironment: null,
             asyncLeakDiagnostics: 'enabled',
             readActiveResourceTypes,

@@ -1,5 +1,5 @@
 import type { Clock } from '@enormora/clock';
-import { preloadRuntimeExecution, type RuntimeExecute } from '../engine/execution.ts';
+import type { RuntimeExecute } from '../engine/execution.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
 import { defineSynchronousEventReporter, type DefinedReporter } from '../engine/reporter.ts';
 import { withAnalysisCollection } from './analysis-deadline.ts';
@@ -52,9 +52,6 @@ export async function createSupervisedChildExecute(
     readActiveResourceTypes: HostExecutionInput['readActiveResourceTypes']
 ): Promise<RuntimeExecute> {
     const { command, assignment } = input;
-    if (command.capabilityRestrictions.mode === 'enabled') {
-        await preloadRuntimeExecution();
-    }
     const execute = await createHostExecutionDriver({
         command,
         processModel: 'supervised-process',

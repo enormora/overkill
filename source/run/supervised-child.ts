@@ -248,7 +248,7 @@ async function executeAssignment(input: SupervisedAssignmentExecution): Promise<
         const resourceTiming = createSupervisedResourceLifecycleTiming(input.wallClock, input.host.send);
         const executionPolicy = input.command.analysis === true
             ? null
-            : await createRunResourceRuntimePolicy(testPlan.cases, runtimePolicy, resourceTiming);
+            : createRunResourceRuntimePolicy(testPlan.cases, runtimePolicy, resourceTiming);
         input.host.dropBodyReadPermission(input.command);
 
         return await execute(
