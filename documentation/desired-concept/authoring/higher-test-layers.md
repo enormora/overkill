@@ -463,7 +463,13 @@ Runtime usage counts cannot establish export visibility or source reuse.
 `no-self-comparison` requires stable operand identity. Identical source text
 alone does not establish that repeated getters or function calls return the
 same value. `no-constant-actual-assert` is a misuse heuristic, not proof that
-the operands are reversed.
+the operands are reversed. It reports when the actual is a fixed source
+expression and the expected cannot be proven fixed within the file. Literals,
+fresh literal data, and primitive expressions traceable through local scalar
+constants qualify. Imports, mutable bindings, property reads, and named
+aggregates are unproven. Only built-ins with one actual and one expected
+operand qualify. Ranges, error callback/matcher checks, and unary checks
+have different operand roles. The rule offers no automatic rewrite.
 
 `prefer-semantic-assertions` includes comparisons, string/regex checks,
 collection checks, and type checks where a built-in expresses the intent.

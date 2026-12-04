@@ -36,3 +36,10 @@ value for both operands. For example, `scope.assert.equal(result, result)` and
 of `result`. This also covers proven local data properties and composite check
 builders. Repeated reads such as `scope.assert.equal(response.status, response.status)`
 are allowed when the rule cannot establish that `status` is a stable data property.
+
+Enable `overkill/no-constant-actual-assert` to catch likely operand reversals
+such as `scope.assert.equal(200, response.status)`. The rule reports a fixed
+actual operand when it cannot establish a fixed expected operand. Fixed inputs
+include literals, fresh literal data, and locally resolvable scalar constants.
+Imported values and named objects are uncertain. The diagnostic asks you to
+check operand order and offers no automatic rewrite.
