@@ -6,6 +6,7 @@ import { z } from 'zod/v4';
 import { writeBenchmarkTemplate, writeConsumer, writeStartupConsumer } from './consumer-fixture.ts';
 import { captureReference, readReference, verifyPerformance } from './performance-evidence.ts';
 import { performanceCases, startupCases } from './performance-cases.ts';
+import { preparePerformancePackages } from './performance-packages.ts';
 
 const argumentOffset = 2;
 const jsonIndent = 4;
@@ -34,7 +35,7 @@ const [ rawMode, outputPath, selection = 'all', baselinePath = '', compiler = 'c
     argumentOffset
 );
 const mode = modeSchema.parse(rawMode);
-const samples = mode === 'capture' ? captureSamples : regularSamples;
+const samples = { runtime: mode === 'capture' ? captureSamples : regularSamples, startup: regularSamples };
 if (outputPath === undefined || mode !== 'run' && baselinePath === '') {
     throw new Error([
         'Usage: run-performance.entry-point.ts <run|capture|compare> <output directory>',
@@ -45,7 +46,6 @@ if (outputPath === undefined || mode !== 'run' && baselinePath === '') {
 if (process.platform !== 'linux' && process.platform !== 'darwin') {
     throw new Error('Performance measurement supports Linux and Darwin.');
 }
-const modules = fileURLToPath(new URL('../../node_modules/', import.meta.url));
 const output = resolvePath(outputPath);
 const selectedCases = performanceCases
     .filter(function (spec) {
@@ -83,10 +83,6 @@ await mkdir(output);
 const workspace = await realpath(output);
 const launcher = join(workspace, 'command-usage');
 const environment = { PATH: [ dirname(process.execPath), '/usr/bin', '/bin' ].join(':'), LANG: 'C', TZ: 'UTC' };
-const rootImport = new URL('../packages/test/test.entry-point.ts', import.meta.url);
-const cli = fileURLToPath(new URL('../packages/test/overkill.entry-point.ts', import.meta.url));
-const startupDirectory = join(workspace, 'startup');
-await writeStartupConsumer(startupDirectory);
 const needsNativeLauncher = selectedCases.some(function usesNativeLauncher(spec) {
     return !spec.terminal;
 });
@@ -102,9 +98,17 @@ if (needsNativeLauncher) {
         launcher
     ], {});
 }
+const needsCompiler = selectedCases.some(function usesCompiler(spec) {
+    return spec.family === 'type-test';
+});
+const { cli, rootImport } = await preparePerformancePackages(workspace, needsCompiler);
+const startupDirectory = join(workspace, 'startup');
+if (startupIds.length > 0) {
+    await writeStartupConsumer(startupDirectory);
+}
 const cases = await Promise.all(selectedCases.map(async function (spec) {
     const directory = join(workspace, spec.id);
-    await writeConsumer(directory, modules, spec);
+    await writeConsumer(directory, spec);
     if (spec.workload === 'straggler') {
         await commandOutput(process.execPath, [ join(directory, 'consumer-driver.mjs') ], {
             cwd: directory,
@@ -124,7 +128,7 @@ await writeFile(
         environment,
         cli,
         startupIds,
-        startup: { directory: startupDirectory, rootImport: rootImport.href }
+        startup: { directory: startupDirectory, rootImport }
     })
 );
 for (const script of [ 'performance-suite.mjs', 'performance-config.mjs' ]) {
@@ -147,7 +151,7 @@ await commandOutput(process.execPath, [
 
 const result: unknown = JSON.parse(await readFile(join(workspace, 'measurements.json'), 'utf8'));
 if (mode === 'compare') {
-    verifyPerformance(result, caseIds, samples);
+    verifyPerformance(result, caseIds, regularSamples);
 } else {
     const captured = captureReference(result, caseIds, samples);
     const destination = mode === 'capture' ? baselinePath : join(workspace, 'reference.json');

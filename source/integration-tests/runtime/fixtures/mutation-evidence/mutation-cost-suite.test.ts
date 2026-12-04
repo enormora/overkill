@@ -24,11 +24,19 @@ import {
     type MutationCostEvidence,
     type MutationCostParameters
 } from './mutation-cost-evidence.test.ts';
-import { sourceMutationModules, writeCostProject, type MutationMode } from './mutation-project.test.ts';
+import { sourceMutationModules, writeCostProject, type MutationMode, type MutationModuleUrls } from './mutation-project.test.ts';
 
 const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
 
-const driverModule = new URL(`./mutation-cost-evidence.test.${extension}`, import.meta.url).href;
+type MutationCostRuntime = {
+    readonly driverModule: string;
+    readonly modules: MutationModuleUrls;
+};
+
+export const checkoutMutationCostRuntime: MutationCostRuntime = {
+    driverModule: new URL(`./mutation-cost-evidence.test.${extension}`, import.meta.url).href,
+    modules: sourceMutationModules
+};
 
 const driver = `
 const { measureMutationCosts } = await import(process.argv[1]);
@@ -37,31 +45,33 @@ process.stdout.write('MUTATION_COST_READY\\n');
 process.stdout.write(JSON.stringify(await measureMutationCosts(modules, parameters)));
 `;
 
-const project = defineResource({
-    name: 'mutation-cost-project',
-    scope: 'per-case',
-    requirements: [],
-    workload(parameters: WorkloadParameters) {
-        return mutationCostParametersSchema.parse(parameters);
-    },
-    async acquire(context): Promise<{ readonly cwd: string; }> {
-        const parameters = mutationCostParametersSchema.parse(context.workload?.parameters);
-        const cwd = await realpath(await mkdtemp(join(tmpdir(), 'overkill-mutation-cost-')));
-        try {
-            await writeCostProject(sourceMutationModules, parameters, parameters.files, parameters.casesPerFile, cwd);
-            if (parameters.tier === 'execution-session') {
-                await writeCostLifecycle(sourceMutationModules, cwd);
+function defineCostProject(runtime: MutationCostRuntime) {
+    return defineResource({
+        name: 'mutation-cost-project',
+        scope: 'per-case',
+        requirements: [],
+        workload(parameters: WorkloadParameters) {
+            return mutationCostParametersSchema.parse(parameters);
+        },
+        async acquire(context): Promise<{ readonly cwd: string; readonly runtime: MutationCostRuntime; }> {
+            const parameters = mutationCostParametersSchema.parse(context.workload?.parameters);
+            const cwd = await realpath(await mkdtemp(join(tmpdir(), 'overkill-mutation-cost-')));
+            try {
+                await writeCostProject(runtime.modules, parameters, parameters.files, parameters.casesPerFile, cwd);
+                if (parameters.tier === 'execution-session') {
+                    await writeCostLifecycle(runtime.modules, cwd);
+                }
+                return { cwd, runtime };
+            } catch (error: unknown) {
+                await rm(cwd, { recursive: true, force: true });
+                throw error;
             }
-            return { cwd };
-        } catch (error: unknown) {
-            await rm(cwd, { recursive: true, force: true });
-            throw error;
+        },
+        async dispose(handle) {
+            await rm(handle.cwd, { recursive: true, force: true });
         }
-    },
-    async dispose(handle) {
-        await rm(handle.cwd, { recursive: true, force: true });
-    }
-});
+    });
+}
 
 const commonMetrics = [ 'durationMicroseconds', 'driverStartupMilliseconds' ];
 
@@ -129,49 +139,53 @@ function phaseMetrics(evidence: MutationCostEvidence): BenchmarkMetrics {
 
 type Context = BenchmarkMeasureContext<MutationCostParameters, ProcessSample>;
 
-const measure = withResource<typeof project, Context, BenchmarkMetrics>(project, async function measureCost(context) {
-    const parameters = mutationCostParametersSchema.parse(context.workload.parameters);
-    const run = await context.sample.process({
-        command: [
-            process.execPath, '--disable-warning=PERM0004',
-            '--input-type=module',
-            '--eval',
-            driver,
-            driverModule,
-            JSON.stringify([ sourceMutationModules, parameters ])
-        ],
-        cwd: context.resources['mutation-cost-project'].cwd,
-        env: null,
-        io: { kind: 'pipes' },
-        completion: {
-            kind: 'exit',
-            readiness: { stream: 'stdout', text: 'MUTATION_COST_READY\n' },
-            steps: [],
-            expectedExitCodes: [ 0 ]
+function measureCostWith(project: ReturnType<typeof defineCostProject>) {
+    return withResource<typeof project, Context, BenchmarkMetrics>(project, async function measureCost(context) {
+        const parameters = mutationCostParametersSchema.parse(context.workload.parameters);
+        const { cwd, runtime } = context.resources['mutation-cost-project'];
+        const run = await context.sample.process({
+            command: [
+                process.execPath, '--disable-warning=PERM0004',
+                '--input-type=module',
+                '--eval',
+                driver,
+                runtime.driverModule,
+                JSON.stringify([ runtime.modules, parameters ])
+            ],
+            cwd,
+            env: null,
+            io: { kind: 'pipes' },
+            completion: {
+                kind: 'exit',
+                readiness: { stream: 'stdout', text: 'MUTATION_COST_READY\n' },
+                steps: [],
+                expectedExitCodes: [ 0 ]
+            }
+        });
+        const output = run.value.output;
+        if (output.kind !== 'pipes' || output.stdout.truncated || output.stderr.bytes !== 0) {
+            throw new Error('Missing, truncated, or failed mutation cost evidence');
         }
+        const marker = 'MUTATION_COST_READY\n';
+        if (!output.stdout.text.startsWith(marker)) {
+            throw new Error('Missing cost driver readiness');
+        }
+        const evidence = mutationCostEvidenceSchema.parse(JSON.parse(output.stdout.text.slice(marker.length)));
+        if (evidence.tier !== parameters.tier) {
+            throw new Error('Cost driver returned another measurement tier');
+        }
+        return {
+            completedInvocations: evidence.completedInvocations,
+            durationMicroseconds: run.metrics.durationMicroseconds,
+            driverStartupMilliseconds: run.metrics.startupMilliseconds,
+            ...phaseMetrics(evidence)
+        };
     });
-    const output = run.value.output;
-    if (output.kind !== 'pipes' || output.stdout.truncated || output.stderr.bytes !== 0) {
-        throw new Error('Missing, truncated, or failed mutation cost evidence');
-    }
-    const marker = 'MUTATION_COST_READY\n';
-    if (!output.stdout.text.startsWith(marker)) {
-        throw new Error('Missing cost driver readiness');
-    }
-    const evidence = mutationCostEvidenceSchema.parse(JSON.parse(output.stdout.text.slice(marker.length)));
-    if (evidence.tier !== parameters.tier) {
-        throw new Error('Cost driver returned another measurement tier');
-    }
-    return {
-        completedInvocations: evidence.completedInvocations,
-        durationMicroseconds: run.metrics.durationMicroseconds,
-        driverStartupMilliseconds: run.metrics.startupMilliseconds,
-        ...phaseMetrics(evidence)
-    };
-});
+}
 
 export const createMutationCostSuite = defineMacro(
-    (samples: number, includeLarge: boolean, modes: readonly MutationMode[]) => {
+    (runtime: MutationCostRuntime, samples: number, includeLarge: boolean, modes: readonly MutationMode[]) => {
+        const measure = measureCostWith(defineCostProject(runtime));
         const sizes = includeLarge ?
             [ { name: 'small', files: 1, casesPerFile: 2 }, { name: 'large', files: 3, casesPerFile: 4 } ]
             : [ { name: 'small', files: 1, casesPerFile: 2 } ];
@@ -196,7 +210,7 @@ export const createMutationCostSuite = defineMacro(
                 })
             ])
         );
-        const build = extension === 'ts' ? 'source' : 'compiled';
+        const build = runtime.driverModule.endsWith('.ts') ? 'source' : 'compiled';
         const caseGroups = sizes.flatMap(function fileCounts(size) {
             return ([ 'campaign', 'execution-session' ] as const).flatMap(function tiers(tier) {
                 if (size.name === 'small') {

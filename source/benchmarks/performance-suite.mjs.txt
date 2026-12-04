@@ -14,15 +14,12 @@ const cpuTimingRule = { calibration: cpuCalibration(), scaling: 'proportional' }
 const budgetStatistic = mode === 'compare' ? { kind: 'quantile', probability: 0.5 } : { kind: 'observed-maximum' };
 const sampling = {
     ...defaultSamplingPolicy,
-    minimumSamples: samples,
-    maximumSamples: samples,
     relativePrecision: 0.25,
     absolutePrecision: { retainedHeapBytes: 65536 }
 };
 const options = {
     annotations: {},
     controls: {},
-    sampling,
     lifecycle: { warmupSamples: 1, cooldown: { mode: 'off' }, garbageCollection: 'off' }
 };
 
@@ -48,7 +45,7 @@ function performanceCase(id, kind, strategy, metrics, diagnosticMetrics, measure
         measure,
         diagnosticMetrics,
         budgets: { [id]: budgets(id, metrics) }
-    }, options);
+    }, { ...options, sampling: { ...sampling, minimumSamples: samples[kind], maximumSamples: samples[kind] } });
 }
 
 function command(sample, args, cwd) {

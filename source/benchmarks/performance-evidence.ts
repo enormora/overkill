@@ -1,7 +1,9 @@
 import { arch, platform } from 'node:os';
 import { z } from 'zod/v4';
+import { startupCases } from './performance-cases.ts';
 
-const referenceVersion = 4;
+const referenceVersion = 5;
+const startupIds: readonly string[] = startupCases;
 const decimalBase = 10;
 const thresholdDigits = 2;
 const hostSchema = z.strictObject({
@@ -43,10 +45,16 @@ const evidenceSchema = z.object({
 const thresholdsSchema = z.record(z.string(), z.record(z.string(), z.number().nonnegative()).readonly()).readonly();
 type PerformanceThresholds = z.infer<typeof thresholdsSchema>;
 
+const sampleCountsSchema = z.strictObject({
+    runtime: z.number().int().positive(),
+    startup: z.number().int().positive()
+});
+type SampleCounts = Readonly<z.infer<typeof sampleCountsSchema>>;
+
 const referenceSchema = z.strictObject({
     version: z.literal(referenceVersion),
     host: hostSchema,
-    samples: z.number().int().positive(),
+    samples: sampleCountsSchema,
     thresholds: thresholdsSchema
 });
 
@@ -58,10 +66,14 @@ type Evidence = Readonly<z.infer<typeof evidenceSchema>>;
 type BenchmarkResult = Readonly<z.infer<typeof benchmark>>;
 type Budget = Readonly<z.infer<typeof budget>>;
 
-function completedResult(entry: Readonly<Evidence['entries'][number]>, samples: number): BenchmarkResult {
+function completedResult(entry: Readonly<Evidence['entries'][number]>, samples: SampleCounts): BenchmarkResult {
     const result = entry.benchmark;
-    if (result === null || entry.verdict !== 'pass' || result.samples !== samples) {
+    if (result === null || entry.verdict !== 'pass') {
         throw new Error(`Incomplete benchmark evidence: ${JSON.stringify(entry)}`);
+    }
+    const expected = startupIds.includes(result.workload.name) ? samples.startup : samples.runtime;
+    if (result.samples !== expected) {
+        throw new Error(`Unexpected sample count for ${result.workload.name}: ${result.samples}, expected ${expected}`);
     }
     return result;
 }
@@ -109,7 +121,7 @@ function roundedCeiling(value: number): number {
 function thresholdsFor(
     input: unknown,
     caseIds: readonly string[],
-    samples: number,
+    samples: SampleCounts,
     compare: boolean
 ): PerformanceThresholds {
     const evidence = evidenceSchema.parse(input);
@@ -138,7 +150,7 @@ function thresholdsFor(
 export function captureReference(
     input: unknown,
     caseIds: readonly string[],
-    samples: number
+    samples: SampleCounts
 ): z.infer<typeof referenceSchema> {
     return {
         version: referenceVersion,
@@ -149,5 +161,5 @@ export function captureReference(
 }
 
 export function verifyPerformance(input: unknown, caseIds: readonly string[], samples: number): void {
-    thresholdsFor(input, caseIds, samples, true);
+    thresholdsFor(input, caseIds, { runtime: samples, startup: samples }, true);
 }

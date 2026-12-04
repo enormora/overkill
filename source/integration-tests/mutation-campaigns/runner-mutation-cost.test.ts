@@ -31,8 +31,8 @@ async function costFixture(
     await writeFile(
         file,
         `
-import { createMutationCostSuite } from ${JSON.stringify(benchmarkUrl.href)};
-export const testNode = createMutationCostSuite(2, false, [${JSON.stringify(mode)}]);
+import { checkoutMutationCostRuntime, createMutationCostSuite } from ${JSON.stringify(benchmarkUrl.href)};
+export const testNode = createMutationCostSuite(checkoutMutationCostRuntime, 2, false, [${JSON.stringify(mode)}]);
 `
     );
     return { file, directory };

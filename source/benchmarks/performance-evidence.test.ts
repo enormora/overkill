@@ -2,7 +2,9 @@ import { suite, test } from '@overkill-dev/test';
 import { captureReference, readReference, verifyPerformance } from './performance-evidence.ts';
 
 const count = 20;
-const caseIds = [ 'startup' ];
+const samples = { runtime: 3, startup: count };
+const startupId = 'root-import';
+const caseIds = [ startupId ];
 const metric = 'durationMicroseconds';
 
 function observation(decision: string, precise: boolean, upper: number, maximum: number): unknown {
@@ -12,7 +14,7 @@ function observation(decision: string, precise: boolean, upper: number, maximum:
         entries: [ {
             verdict: 'pass',
             benchmark: {
-                workload: { name: 'startup' },
+                workload: { name: startupId },
                 status: 'complete',
                 samples: count,
                 metrics: { [metric]: { count, maximum: 50_000 } },
@@ -24,18 +26,31 @@ function observation(decision: string, precise: boolean, upper: number, maximum:
 
 export const testNode = suite('performance reference evidence', [
     test('rounds the calibrated ceiling in the same units as the budget', function (scope) {
-        const reference = captureReference(observation('pass', true, 74_321, 80_000), caseIds, count);
-        scope.assert.deepEqual(reference.thresholds, { startup: { [metric]: 75_000 } });
+        const reference = captureReference(observation('pass', true, 74_321, 80_000), caseIds, samples);
+        scope.assert.deepEqual(reference.thresholds, { [startupId]: { [metric]: 75_000 } });
         return scope.assert.collect();
     }),
     test('shares timing and memory thresholds across platforms and Node versions', function (scope) {
-        const reference = captureReference(observation('pass', true, 50, 80), caseIds, count);
+        const reference = captureReference(observation('pass', true, 50, 80), caseIds, samples);
         const foreignReference = {
             ...reference,
             host: { platform: 'foreign', architecture: 'foreign', node: 'v0.0.0' },
-            thresholds: { startup: { durationMicroseconds: 50, peakResidentBytes: 80 } }
+            thresholds: { [startupId]: { durationMicroseconds: 50, peakResidentBytes: 80 } }
         };
         scope.assert.deepEqual(readReference(foreignReference), foreignReference.thresholds);
+        return scope.assert.collect();
+    }),
+    test('rejects references captured with the source runtime', function (scope) {
+        const reference = captureReference(observation('pass', true, 50, 80), caseIds, samples);
+        scope.assert.throws(function compareSourceReference() {
+            readReference({ ...reference, version: 4 });
+        }, { type: Error, message: /version/ });
+        return scope.assert.collect();
+    }),
+    test('requires the startup sample count in a reference capture', function (scope) {
+        scope.assert.throws(function captureIncompleteStartup() {
+            captureReference(observation('pass', true, 50, 80), caseIds, { runtime: count, startup: count + 1 });
+        }, { type: Error, message: /Unexpected sample count/ });
         return scope.assert.collect();
     }),
     test('blocks an interval that overlaps the ceiling', function (scope) {
