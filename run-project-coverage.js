@@ -34,7 +34,8 @@ async function microtestCoverageDirectory(workspace) {
     return join(directory, run);
 }
 
-function isProductionSource({ url }) {
+function isProductionSource(entry) {
+    const { url } = entry;
     if (!url.startsWith('file:')) {
         return false;
     }
