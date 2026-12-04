@@ -1,4 +1,5 @@
 import asyncHooks, { AsyncLocalStorage } from 'node:async_hooks';
+import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { observeResourceOwnerAllocations } from './resource-owner-observation.ts';
 import { createExecutionObservation, type ExecutionObservation } from './execution-observation.ts';
 import type { CaseId, WorkId } from './identity.ts';
@@ -202,6 +203,10 @@ function observePendingPromises(
 }
 
 export function createAsyncLeakMonitor(): AsyncLeakMonitor {
+    withRunnerInfrastructure(function initializeWebStreams() {
+        // Node initializes a shared, permanently pending promise when Web Streams first load.
+        process.getBuiltinModule('node:stream/web');
+    });
     const activeCaseStorage = new AsyncLocalStorage<ActiveCase>();
     const observation = createExecutionObservation();
     const stopResourceAllocations = observeResourceOwnerAllocations();
