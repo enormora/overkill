@@ -51,15 +51,25 @@ const sampleCountsSchema = z.strictObject({
 });
 type SampleCounts = Readonly<z.infer<typeof sampleCountsSchema>>;
 
+const platformMemorySchema = z.record(
+    z.string(),
+    z.record(z.string(), z.record(z.string().endsWith('Bytes'), z.number().nonnegative()).readonly()).readonly()
+).readonly();
+
 const referenceSchema = z.strictObject({
     version: z.literal(referenceVersion),
     host: hostSchema,
     samples: sampleCountsSchema,
-    thresholds: thresholdsSchema
+    thresholds: thresholdsSchema,
+    platformMemory: platformMemorySchema.default({})
 });
 
-export function readReference(input: unknown): PerformanceThresholds {
-    return referenceSchema.parse(input).thresholds;
+export function readReference(input: unknown, platformName: string): PerformanceThresholds {
+    const { thresholds, platformMemory } = referenceSchema.parse(input);
+    const memory = platformMemory[platformName] ?? {};
+    return Object.fromEntries(Object.entries(thresholds).map(function workload([ id, metrics ]) {
+        return [ id, { ...metrics, ...memory[id] } ];
+    }));
 }
 
 type Evidence = Readonly<z.infer<typeof evidenceSchema>>;
@@ -156,7 +166,8 @@ export function captureReference(
         version: referenceVersion,
         host: performanceHost(),
         samples,
-        thresholds: thresholdsFor(input, caseIds, samples, false)
+        thresholds: thresholdsFor(input, caseIds, samples, false),
+        platformMemory: {}
     };
 }
 

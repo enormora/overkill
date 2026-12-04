@@ -30,20 +30,33 @@ export const testNode = suite('performance reference evidence', [
         scope.assert.deepEqual(reference.thresholds, { [startupId]: { [metric]: 75_000 } });
         return scope.assert.collect();
     }),
-    test('shares timing and memory thresholds across platforms and Node versions', function (scope) {
+    test('uses shared limits when no platform override exists', function (scope) {
         const reference = captureReference(observation('pass', true, 50, 80), caseIds, samples);
         const foreignReference = {
             ...reference,
             host: { platform: 'foreign', architecture: 'foreign', node: 'v0.0.0' },
             thresholds: { [startupId]: { durationMicroseconds: 50, peakResidentBytes: 80 } }
         };
-        scope.assert.deepEqual(readReference(foreignReference), foreignReference.thresholds);
+        scope.assert.deepEqual(readReference(foreignReference, 'darwin'), foreignReference.thresholds);
+        return scope.assert.collect();
+    }),
+    test('uses platform memory limits with shared timing limits', function (scope) {
+        const reference = captureReference(observation('pass', true, 50, 80), caseIds, samples);
+        const reading = {
+            ...reference,
+            thresholds: { [startupId]: { durationMicroseconds: 50, peakResidentBytes: 80 } },
+            platformMemory: { linux: { [startupId]: { peakResidentBytes: 95 } } }
+        };
+        scope.assert.deepEqual(readReference(reading, 'linux'), {
+            [startupId]: { durationMicroseconds: 50, peakResidentBytes: 95 }
+        });
+        scope.assert.deepEqual(readReference(reading, 'darwin'), reading.thresholds);
         return scope.assert.collect();
     }),
     test('rejects references captured with the source runtime', function (scope) {
         const reference = captureReference(observation('pass', true, 50, 80), caseIds, samples);
         scope.assert.throws(function compareSourceReference() {
-            readReference({ ...reference, version: 4 });
+            readReference({ ...reference, version: 4 }, 'darwin');
         }, { type: Error, message: /version/ });
         return scope.assert.collect();
     }),

@@ -68,7 +68,7 @@ if (caseIds.length === 0) {
 }
 
 const baseline = mode === 'compare'
-    ? readReference(JSON.parse(await readFile(baselinePath, 'utf8')))
+    ? readReference(JSON.parse(await readFile(baselinePath, 'utf8')), process.platform)
     : {};
 if (
     mode === 'compare' && caseIds.some(function (id) {

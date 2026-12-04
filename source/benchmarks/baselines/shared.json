@@ -454,5 +454,271 @@
             "cpuMicroseconds": 73,
             "peakResidentBytes": 180000000
         }
+    },
+    "platformMemory": {
+        "linux": {
+            "microtest-engine-one-serial": {
+                "peakResidentBytes": 93000000
+            },
+            "microtest-runner-one-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "microtest-cli-one-serial": {
+                "peakResidentBytes": 130000000
+            },
+            "microtest-engine-many-suites-serial": {
+                "peakResidentBytes": 97000000
+            },
+            "microtest-runner-many-suites-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "microtest-cli-many-suites-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "microtest-engine-many-files-serial": {
+                "peakResidentBytes": 97000000
+            },
+            "microtest-runner-many-files-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "microtest-cli-many-files-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "integration-engine-one-serial": {
+                "peakResidentBytes": 95000000
+            },
+            "integration-runner-one-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "integration-cli-one-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "integration-engine-many-suites-serial": {
+                "peakResidentBytes": 98000000
+            },
+            "integration-runner-many-suites-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "integration-cli-many-suites-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "integration-engine-many-files-serial": {
+                "peakResidentBytes": 100000000
+            },
+            "integration-runner-many-files-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "integration-cli-many-files-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "property-engine-one-serial": {
+                "peakResidentBytes": 99000000
+            },
+            "property-runner-one-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "property-cli-one-serial": {
+                "peakResidentBytes": 130000000
+            },
+            "property-engine-many-suites-serial": {
+                "peakResidentBytes": 130000000
+            },
+            "property-runner-many-suites-serial": {
+                "peakResidentBytes": 160000000
+            },
+            "property-cli-many-suites-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "property-engine-many-files-serial": {
+                "peakResidentBytes": 130000000
+            },
+            "property-runner-many-files-serial": {
+                "peakResidentBytes": 160000000
+            },
+            "property-cli-many-files-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "type-test-engine-one-serial": {
+                "peakResidentBytes": 250000000
+            },
+            "type-test-runner-one-serial": {
+                "peakResidentBytes": 250000000
+            },
+            "type-test-cli-one-serial": {
+                "peakResidentBytes": 270000000
+            },
+            "type-test-engine-many-suites-serial": {
+                "peakResidentBytes": 260000000
+            },
+            "type-test-runner-many-suites-serial": {
+                "peakResidentBytes": 260000000
+            },
+            "type-test-cli-many-suites-serial": {
+                "peakResidentBytes": 270000000
+            },
+            "type-test-engine-many-files-serial": {
+                "peakResidentBytes": 250000000
+            },
+            "type-test-runner-many-files-serial": {
+                "peakResidentBytes": 260000000
+            },
+            "type-test-cli-many-files-serial": {
+                "peakResidentBytes": 270000000
+            },
+            "benchmark-engine-one-serial": {
+                "peakResidentBytes": 110000000
+            },
+            "benchmark-runner-one-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "benchmark-cli-one-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "benchmark-engine-many-suites-serial": {
+                "peakResidentBytes": 130000000
+            },
+            "benchmark-runner-many-suites-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "benchmark-cli-many-suites-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "benchmark-engine-many-files-serial": {
+                "peakResidentBytes": 130000000
+            },
+            "benchmark-runner-many-files-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "benchmark-cli-many-files-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-runner-many-files-in-process-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-runner-many-files-in-process-concurrent": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-runner-many-files-supervised-process-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "microtest-runner-many-files-supervised-process-concurrent": {
+                "peakResidentBytes": 140000000
+            },
+            "microtest-cli-many-files-in-process-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-in-process-concurrent": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-supervised-process-serial": {
+                "peakResidentBytes": 140000000
+            },
+            "microtest-cli-many-files-supervised-process-concurrent": {
+                "peakResidentBytes": 140000000
+            },
+            "property-runner-many-files-in-process-serial": {
+                "peakResidentBytes": 190000000
+            },
+            "property-runner-many-files-in-process-concurrent": {
+                "peakResidentBytes": 190000000
+            },
+            "property-runner-many-files-supervised-process-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "property-runner-many-files-supervised-process-concurrent": {
+                "peakResidentBytes": 150000000
+            },
+            "property-cli-many-files-in-process-serial": {
+                "peakResidentBytes": 190000000
+            },
+            "property-cli-many-files-in-process-concurrent": {
+                "peakResidentBytes": 190000000
+            },
+            "property-cli-many-files-supervised-process-serial": {
+                "peakResidentBytes": 150000000
+            },
+            "property-cli-many-files-supervised-process-concurrent": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-list": {
+                "peakResidentBytes": 130000000
+            },
+            "microtest-cli-many-files-list-filtered": {
+                "peakResidentBytes": 130000000
+            },
+            "microtest-cli-many-files-list-with-locations": {
+                "peakResidentBytes": 130000000
+            },
+            "microtest-cli-many-files-report-quiet": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-report-line": {
+                "peakResidentBytes": 160000000
+            },
+            "microtest-cli-many-files-report-dot": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-report-dot-pty": {
+                "processMaximumResidentSetBytes": 170000000
+            },
+            "microtest-cli-many-files-report-line-progress-pty": {
+                "processMaximumResidentSetBytes": 170000000
+            },
+            "microtest-cli-many-files-report-brief": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-report-line-failure": {
+                "peakResidentBytes": 160000000
+            },
+            "microtest-cli-many-files-report-github-failure": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-run-control": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-run-timings": {
+                "peakResidentBytes": 150000000
+            },
+            "microtest-cli-many-files-run-coverage": {
+                "peakResidentBytes": 190000000
+            },
+            "integration-runner-many-files-concurrent": {
+                "peakResidentBytes": 150000000
+            },
+            "integration-runner-many-files-pool-file-reuse": {
+                "peakResidentBytes": 250000000
+            },
+            "integration-runner-many-files-pool-resident-memory": {
+                "sampledResidentBytes": 440000000
+            },
+            "integration-cli-many-files-pool-file-fresh": {
+                "peakResidentBytes": 230000000
+            },
+            "integration-runner-many-files-pool-case-fresh": {
+                "peakResidentBytes": 230000000
+            },
+            "integration-runner-many-files-hosted-pool-group": {
+                "peakResidentBytes": 170000000
+            },
+            "integration-runner-many-files-pool-history-hedging": {
+                "peakResidentBytes": 240000000
+            },
+            "microtest-engine-many-files-warm-batch": {
+                "peakResidentBytes": 140000000,
+                "retainedHeapBytes": 1200000
+            },
+            "type-test-runner-many-files-in-process": {
+                "peakResidentBytes": 300000000
+            },
+            "type-test-cli-many-files-in-process": {
+                "peakResidentBytes": 310000000
+            },
+            "benchmark-runner-one-hosted-pool": {
+                "peakResidentBytes": 150000000
+            },
+            "benchmark-cli-many-files-pool-artifact": {
+                "peakResidentBytes": 210000000
+            }
+        }
     }
 }

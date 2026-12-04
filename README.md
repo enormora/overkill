@@ -89,7 +89,7 @@ required median confidence interval falls outside or overlaps a threshold.
 CI and local runs use the same `source/benchmarks/baselines/shared.json`
 thresholds. The reference records the original capture host. Timing
 thresholds use Overkill’s CPU reference workload units. Memory thresholds use
-bytes across supported platforms and Node versions.
+bytes, with separate Linux and macOS limits.
 
 Execution matrix measurements include CPU from reaped descendants and report the
 largest single-process peak RSS in bytes. A dedicated workload samples the
