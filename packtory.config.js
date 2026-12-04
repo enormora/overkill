@@ -24,9 +24,12 @@ const runtimeBuild = await readRuntimeBuild(path.join(projectFolder, 'target/pac
 
 const rawPackageFilter = process.env.PACKTORY_INCLUDED_PACKAGES;
 const includedPackages = rawPackageFilter === undefined ? null : new Set(
-    rawPackageFilter.split(',').map(function trimPackageName(name) {
-        return name.trim();
-    }).filter(Boolean)
+    rawPackageFilter
+        .split(',')
+        .map(function trimPackageName(name) {
+            return name.trim();
+        })
+        .filter(Boolean)
 );
 
 function selectPackages(packages) {
