@@ -303,7 +303,7 @@ export const configuration = {
                     'caseHistoryInspection',
                     'runComparison',
                     'runInspection',
-                    'runInspectionRendering',
+                    'runInspectionQuery',
                     'historyMaintenance',
                     'localCoverage',
                     'nodeCommandLineRunner',
