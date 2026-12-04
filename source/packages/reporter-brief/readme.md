@@ -29,3 +29,10 @@ output. It prints final failure causes and runner errors before the summary,
 without run-start, progress, retry, or passing-test lines. Recovered retry
 failures are not printed as final failures. Both factories are also exported
 from `@overkill-dev/test/reporters`.
+
+Both factories print the first detail for each complete repeated diagnostic and
+report exact occurrence counts with up to three work and attempt references.
+The live reporter keeps its retry notices and counts failure details from final
+attempts. Historical previews also group complete diagnostics from recorded
+failed attempts. Group totals report how many member references were omitted.
+Use `inspectRun` to see individual failures when detailed evidence was retained.

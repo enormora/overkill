@@ -8,6 +8,11 @@ import {
 } from '../engine/reporter.ts';
 import type { ReportingContext } from '../engine/reporting-context.ts';
 import {
+    type BriefDiagnosticGrouping,
+    createBriefDiagnosticGrouping
+} from './brief-diagnostic-grouping.ts';
+import {
+    briefDiagnosticSummaryIntents,
     briefReporterSinks,
     type BriefReporterSinks,
     briefSummaryIntents,
@@ -61,7 +66,8 @@ function updateForCompletedTest(state: BriefReporterState, failed: boolean): Bri
 function testEndUpdate(
     state: BriefReporterState,
     event: Extract<ReporterEvent, { readonly kind: 'test-end'; }>,
-    context: ReportingContext
+    context: ReportingContext,
+    groups: BriefDiagnosticGrouping
 ): BriefReporterUpdate {
     if (event.completion === 'retry') {
         return { intents: [ stdout(`retry ${event.attempt + 1}: ${event.case.title}`, null) ], state };
@@ -75,8 +81,12 @@ function testEndUpdate(
         };
     }
 
-    const intents = event.outcome.failures.flatMap(function toFailureIntents(failure) {
-        return failureIntents(event.case, failure, context);
+    const intents = event.outcome.failures.flatMap(function toFailureIntents(failure, position) {
+        const decision = groups.observe(
+            { kind: 'failure', failure },
+            { kind: 'failure', work: event.workId, attempt: event.attempt, position, final: false }
+        );
+        return decision === 'render' ? failureIntents(event.case, failure, context) : [];
     });
 
     return {
@@ -103,8 +113,25 @@ export function createBriefReporter(): DefinedReporter<RealTimeReporter<BriefRep
             planned: null
         };
 
+        let groups: BriefDiagnosticGrouping | null = createBriefDiagnosticGrouping();
+        let runnerErrors = 0;
+
+        function reportRunnerError(
+            error: Extract<ReporterEvent, { readonly kind: 'runner-error'; }>['error']
+        ): readonly OutputLineIntent[] {
+            const position = runnerErrors;
+            runnerErrors += 1;
+            const decision = groups?.observe(
+                { kind: 'runner-error', error },
+                { kind: 'runner-error', error, position }
+            );
+            return decision === 'suppress' ? [] : [ runnerErrorIntent(error) ];
+        }
+
         return {
-            dispose: null,
+            dispose() {
+                groups = null;
+            },
             kind: 'real-time',
             name: 'brief',
             sinks: briefReporterSinks,
@@ -120,22 +147,27 @@ export function createBriefReporter(): DefinedReporter<RealTimeReporter<BriefRep
                     return [ runStartIntent(event) ];
                 }
 
-                if (event.kind === 'test-end') {
-                    const update = testEndUpdate(state, event, context);
+                if (event.kind === 'test-end' && groups !== null) {
+                    const update = testEndUpdate(state, event, context, groups);
                     state = update.state;
 
                     return update.intents;
                 }
 
                 if (event.kind === 'runner-error') {
-                    return [ runnerErrorIntent(event.error) ];
+                    return reportRunnerError(event.error);
                 }
 
                 return [];
             },
 
-            onFinish({ result, failureFollowUp }) {
-                return briefSummaryIntents(result, failureFollowUp);
+            onFinish({ result, failureFollowUp, context: reportContext }) {
+                const completed = groups;
+                groups = null;
+                return [
+                    ...completed === null ? [] : briefDiagnosticSummaryIntents(completed, reportContext.id),
+                    ...briefSummaryIntents(result, failureFollowUp)
+                ];
             }
         };
     });

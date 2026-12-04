@@ -5,7 +5,8 @@ import type { RunResult, PropertyCaseEvidence } from '../engine/run-result.ts';
 import type { CoverageArtifact } from '../engine/coverage-artifact.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
-import { briefSummaryIntents, briefFailureIntents } from './brief-reporter-rendering.ts';
+import { createBriefFinalResultReporter } from './brief-final-result-reporter.ts';
+import { briefSummaryIntents } from './brief-reporter-rendering.ts';
 
 function failedCheck(): FailedCheck {
     const outcome = runResultFactory
@@ -81,7 +82,7 @@ export const testNode = suite('brief final evidence rendering', [
         }));
         return scope.assert.collect();
     }),
-    test('renders every lifetime resource finding with its target', function (scope) {
+    test('renders every lifetime resource finding with its target', async function (scope) {
         const check = failedCheck();
         const result: RunResult = {
             ...runResultFactory.build({}),
@@ -96,11 +97,11 @@ export const testNode = suite('brief final evidence rendering', [
                 status: { kind: 'complete' }
             } ]
         };
-        const lines = briefFailureIntents(result, createReportingContext({ projectRoot: null })).map(
-            function text(intent) {
-                return intent.text;
-            }
-        );
+        const reporter = createBriefFinalResultReporter()(createReportingContext({ projectRoot: null }));
+        const output = await reporter.onResult({ result, context: { id: null, startedAt: null, facts: null } }) ?? [];
+        const lines = output.slice(0, -1).map(function text(intent) {
+            return intent.text;
+        });
         scope.assert.deepEqual(lines, [ 'fail service (primary): unhealthy', 'fail service: unhealthy' ]);
         return scope.assert.collect();
     })
