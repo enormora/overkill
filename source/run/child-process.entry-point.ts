@@ -18,8 +18,8 @@ async function runSupervisedRole(): Promise<void> {
         await startAnalysisOwnerMonitor();
     }
     if (import.meta.url.endsWith('.js')) {
-        const { runPackagedSupervisor } = await import('./packaged-supervisor-runtime.ts');
-        if (await runPackagedSupervisor(process.cwd())) {
+        const { packagedSupervisorRuntime } = await import('./packaged-supervisor-runtime.ts');
+        if (await packagedSupervisorRuntime.runPackagedSupervisor(process.cwd())) {
             return;
         }
     }

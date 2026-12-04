@@ -19,7 +19,7 @@ const sdkEntries = [
 ] as const;
 const activeSupervisor = createStoredValue<Supervisor | null>(null);
 
-export function readPackagedSupervisorExports(): Supervisor {
+function readPackagedSupervisorExports(): Supervisor {
     const supervisor = activeSupervisor.read();
     if (supervisor === null) {
         throw new Error('Packaged supervisor is unavailable.');
@@ -80,7 +80,7 @@ async function tryPackagedSupervisor(cwd: string): Promise<AsyncDisposableStack 
     }
 }
 
-export async function runPackagedSupervisor(cwd: string): Promise<boolean> {
+async function runPackagedSupervisor(cwd: string): Promise<boolean> {
     if (!canActivatePackagedRuntime()) {
         return false;
     }
@@ -91,3 +91,5 @@ export async function runPackagedSupervisor(cwd: string): Promise<boolean> {
     await readPackagedSupervisorExports().runNodeSupervisedChild();
     return true;
 }
+
+export const packagedSupervisorRuntime = { readPackagedSupervisorExports, runPackagedSupervisor };

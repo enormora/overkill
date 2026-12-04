@@ -184,7 +184,7 @@ function isWorkerModule(value: unknown): value is WorkerModule {
 }
 
 async function loadWorkerBytecode(archive: WorkerArchive): Promise<unknown> {
-    const { evaluatePackagedRuntime } = await import('./packaged-runtime-bytecode.ts');
+    const { evaluatePackagedRuntime } = await import('./evaluate-runtime-bytecode.ts');
     return await evaluatePackagedRuntime(archive, workerAssets, 'worker');
 }
 
@@ -210,13 +210,12 @@ function createWorkerRuntime(): WorkerRuntime {
     };
 }
 
-const { readPackagedWorkerExports, initializeWorkerRuntime } = createWorkerRuntime();
-export { readPackagedWorkerExports };
+const workerRuntime = createWorkerRuntime();
 
 async function activatePackagedWorker(assets: PackagedWorkerAssets): Promise<typeof runTask> {
     const hooks = installAssetHooks(assets);
     try {
-        return await initializeWorkerRuntime(assets.bytecodeArchive);
+        return await workerRuntime.initializeWorkerRuntime(assets.bytecodeArchive);
     } catch (error: unknown) {
         hooks.deregister();
         throw error;
@@ -231,10 +230,15 @@ async function readOptionalWorkerAssets(cwd: string): Promise<PackagedWorkerAsse
     }
 }
 
-export async function loadPackagedWorkerRuntime(cwd: string): Promise<typeof runTask | null> {
+async function loadPackagedWorkerRuntime(cwd: string): Promise<typeof runTask | null> {
     if (readProcessEnvironment(process).NODE_V8_COVERAGE !== undefined) {
         return null;
     }
     const assets = await readOptionalWorkerAssets(cwd);
     return assets === null ? null : await activatePackagedWorker(assets);
 }
+
+export const packagedWorkerRuntime = {
+    readPackagedWorkerExports: workerRuntime.readPackagedWorkerExports,
+    loadPackagedWorkerRuntime
+};

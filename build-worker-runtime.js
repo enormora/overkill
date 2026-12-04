@@ -339,14 +339,14 @@ async function emitRuntimeFacades(runtime) {
         await emitFacades(runtime);
     }
     if (worker) {
-        const source = `import { readPackagedWorkerExports } from '../packaged-worker-runtime.js';
-export const { authoring, resources } = readPackagedWorkerExports();
+        const source = `import { packagedWorkerRuntime } from '../packaged-worker-runtime.js';
+export const { authoring, resources } = packagedWorkerRuntime.readPackagedWorkerExports();
 `;
         await writeFile(join(temporary, 'worker.mjs'), source);
     }
     if (supervisor) {
-        const source = `import { readPackagedSupervisorExports } from '../packaged-supervisor-runtime.js';
-export const { authoring, property, engine } = readPackagedSupervisorExports();
+        const source = `import { packagedSupervisorRuntime } from '../packaged-supervisor-runtime.js';
+export const { authoring, property, engine } = packagedSupervisorRuntime.readPackagedSupervisorExports();
 `;
         await writeFile(join(temporary, 'supervisor.mjs'), source);
     }

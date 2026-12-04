@@ -34,8 +34,8 @@ async function startPackagedRuntime(task: WorkerTask): Promise<typeof executeWor
     if (!hasWorkerCommand(task) || !supportsPackagedRuntime(task.command)) {
         return null;
     }
-    const { loadPackagedWorkerRuntime } = await import('./packaged-worker-runtime.ts');
-    return await loadPackagedWorkerRuntime(task.command.cwd);
+    const { packagedWorkerRuntime } = await import('./packaged-worker-runtime.ts');
+    return await packagedWorkerRuntime.loadPackagedWorkerRuntime(task.command.cwd);
 }
 
 async function selectPackagedRuntime(task: WorkerTask): Promise<typeof executeWorkerTask | null> {

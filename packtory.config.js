@@ -22,33 +22,15 @@ const benchmarkHtmlClientAsset = {
 
 const runtimeBuild = await readRuntimeBuild(path.join(projectFolder, 'target/package-build'));
 
-const packageFilterEnvironmentVariable = 'PACKTORY_INCLUDED_PACKAGES';
-
-function packageFilter() {
-    const rawValue = process.env[packageFilterEnvironmentVariable];
-
-    if (rawValue === undefined) {
-        return null;
-    }
-
-    return new Set(
-        rawValue
-            .split(',')
-            .map(function trimPackageName(name) {
-                return name.trim();
-            })
-            .filter(Boolean)
-    );
-}
+const rawPackageFilter = process.env.PACKTORY_INCLUDED_PACKAGES;
+const includedPackages = rawPackageFilter === undefined ? null : new Set(
+    rawPackageFilter.split(',').map(function trimPackageName(name) {
+        return name.trim();
+    }).filter(Boolean)
+);
 
 function selectPackages(packages) {
-    const includedPackages = packageFilter();
-
-    if (includedPackages === null) {
-        return packages;
-    }
-
-    return packages.filter(function includePackage(packageConfig) {
+    return includedPackages === null ? packages : packages.filter(function includePackage(packageConfig) {
         return includedPackages.has(packageConfig.name);
     });
 }
