@@ -99,16 +99,40 @@ const assertRoutedLifecycleRuns = defineCompositeAssertion({
     }
 });
 
+type ObservedWorkerPools = {
+    readonly createdPools: readonly WorkerPoolCreationOptions[];
+    readonly destroyedPools: readonly string[];
+    readonly routedLifecycles: readonly WorkerLifecycle[];
+    readonly routedHostOutputSinks: readonly WorkerLifecycle[];
+    readonly dependencies: WorkerPoolRunRuntime['dependencies'];
+    readonly recordCollectionPoolDestruction: () => void;
+};
+
+function observeWorkerPools(): ObservedWorkerPools {
+    const createdPools: WorkerPoolCreationOptions[] = [];
+    const destroyedPools: string[] = [];
+    const routedLifecycles: WorkerLifecycle[] = [];
+    const routedHostOutputSinks: WorkerLifecycle[] = [];
+    return {
+        createdPools,
+        destroyedPools,
+        routedLifecycles,
+        routedHostOutputSinks,
+        dependencies: fakeDependencies(createdPools, routedLifecycles, routedHostOutputSinks),
+        recordCollectionPoolDestruction() {
+            destroyedPools.push('collection host');
+        }
+    };
+}
+
 export const testNode = suite('Worker pool lifecycle routing', [
     test('worker-pool runtime splits and routes mixed lifecycle pools', async function (scope) {
-        const createdWorkerPools: WorkerPoolCreationOptions[] = [];
-        const routedLifecycles: WorkerLifecycle[] = [];
-        const routedHostOutputSinks: WorkerLifecycle[] = [];
+        const calls = observeWorkerPools();
         const runtime = await createWorkerPoolRuntime({
             attachments: null,
             collectionRunnerErrors: [],
             createdPool: null,
-            dependencies: fakeDependencies(createdWorkerPools, routedLifecycles, routedHostOutputSinks),
+            dependencies: calls.dependencies,
             async finalizeResult(completion) {
                 return completion.result;
             },
@@ -116,8 +140,8 @@ export const testNode = suite('Worker pool lifecycle routing', [
             runState: createSupervisedRunState('first-failure-and-final')
         });
 
-        await scope.assert(assertRoutedLifecycleRuns, runtime, routedLifecycles, routedHostOutputSinks);
-        scope.assert.deepEqual(createdWorkerPools, [
+        await scope.assert(assertRoutedLifecycleRuns, runtime, calls.routedLifecycles, calls.routedHostOutputSinks);
+        scope.assert.deepEqual(calls.createdPools, [
             {
                 cwd: process.cwd(),
                 hostProcess: { kind: 'direct' },
@@ -137,6 +161,43 @@ export const testNode = suite('Worker pool lifecycle routing', [
 
         await runtime.pool.destroy();
 
+        return scope.assert.collect();
+    }),
+    test('reuses the collection host for a lane with the same worker lifecycle', async function (scope) {
+        const calls = observeWorkerPools();
+        const collectionPool: CreatedWorkerPool = {
+            options: { isolateWorkers: false, maxThreads: 1 },
+            async run() {
+                return 'collection host';
+            },
+            async destroy() {
+                calls.recordCollectionPoolDestruction();
+            }
+        };
+        const runtime = await createWorkerPoolRuntime({
+            attachments: null,
+            collectionRunnerErrors: [],
+            createdPool: collectionPool,
+            dependencies: calls.dependencies,
+            async finalizeResult(completion) {
+                return completion.result;
+            },
+            resolvedRun: mixedLifecycleResolvedRun(),
+            runState: createSupervisedRunState('first-failure-and-final')
+        });
+        scope.assert.equal(await runtime.pool.run(lifecycleTask('reuse', 'worker-1'), runOptions()), 'collection host');
+        scope.assert.equal(
+            await runtime.pool.run(lifecycleTask('fresh-worker-per-unit', 'worker-2'), runOptions()),
+            'fresh-worker-per-unit'
+        );
+        scope.assert.deepEqual({
+            maxThreads: runtime.pool.options.maxThreads,
+            created: calls.createdPools.map(function lifecycle(pool) {
+                return pool.workerLifecycle;
+            })
+        }, { maxThreads: 2, created: [ 'fresh-worker-per-unit' ] });
+        await runtime.pool.destroy();
+        scope.assert.deepEqual(calls.destroyedPools, []);
         return scope.assert.collect();
     })
 ]);

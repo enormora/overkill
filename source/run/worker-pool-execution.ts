@@ -150,6 +150,7 @@ function isWorkerPoolRunOutput(value: unknown): value is WorkerPoolRunOutput {
 
 async function runWorkerTask(request: WorkerTaskRunRequest): Promise<WorkerPoolRunOutput> {
     const assignment = createWorkerPoolBatchAssignment(request.runtime, request.taskRun.members);
+    const runWork = assignment.usesAssignedWork ? assignment.assignedWork : request.resourceLifecycle.runWork;
     const output: unknown = await request.runtime.pool.run({
         assignedUnits: request.taskRun.members.map(function toAssignedUnit(member) {
             return { attempt: member.attempt, traceUnit: member.traceUnit, work: member.unit.work };
@@ -172,9 +173,9 @@ async function runWorkerTask(request: WorkerTaskRunRequest): Promise<WorkerPoolR
         port: request.channel.port,
         projectedResources: workerPoolProjectedResourcesForWork(
             request.resourceLifecycle,
-            request.resourceLifecycle.runWork
+            runWork
         ),
-        runWork: request.resourceLifecycle.runWork,
+        runWork,
         startedAtMilliseconds: request.startedAtMilliseconds
     }, {
         name: 'runTask',

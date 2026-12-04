@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { readRuntimeBuild } from './packtory-runtime-assets.js';
 
 const projectFolder = process.cwd();
 const rootPackageJson = JSON.parse(await fs.readFile(path.join(projectFolder, 'package.json'), 'utf8'));
@@ -18,6 +19,8 @@ const benchmarkHtmlClientAsset = {
     inputFilePath: path.join(projectFolder, 'target/benchmark-html/client.txt'),
     targetFilePath: 'reporters/benchmark-html-assets/client.txt'
 };
+
+const runtimeBuild = await readRuntimeBuild(path.join(projectFolder, 'target/package-build'));
 
 const packageFilterEnvironmentVariable = 'PACKTORY_INCLUDED_PACKAGES';
 
@@ -69,10 +72,13 @@ function packageDefinition(packageSettings) {
     return {
         name: `@overkill-dev/${name}`,
         roots: { main: moduleRoot(`packages/${name}/${name}.entry-point`) },
-        additionalFiles: [ {
-            inputFilePath: path.join(projectFolder, `source/packages/${name}/readme.md`),
-            targetFilePath: 'readme.md'
-        } ],
+        additionalFiles: [
+            {
+                inputFilePath: path.join(projectFolder, `source/packages/${name}/readme.md`),
+                targetFilePath: 'readme.md'
+            },
+            ...name === 'run' ? runtimeBuild.assets : []
+        ],
         additionalPackageManifestAttributes: { ...packageMetadata, description },
         ...settings
     };
@@ -250,7 +256,8 @@ export const configuration = {
                 resourceLifecycle: moduleRoot('packages/run/resource-lifecycle.entry-point'),
                 snapshotPreparation: { javaScript: 'run/snapshot-preparation.js' },
                 transcriptStore: moduleRoot('packages/run/transcript-store.entry-point'),
-                workerPoolWorker: { javaScript: 'run/worker-pool-bootstrap.entry-point.js' }
+                workerPoolWorker: { javaScript: 'run/worker-pool-bootstrap.entry-point.js' },
+                ...runtimeBuild.dependencyModules
             },
             packageInterface: {
                 modules: packageModules({
@@ -311,7 +318,8 @@ export const configuration = {
                     'recordedCoverage',
                     'recordedRun',
                     'snapshotPreparation',
-                    'workerPoolWorker'
+                    'workerPoolWorker',
+                    ...Object.keys(runtimeBuild.dependencyModules)
                 ]
             }
         },

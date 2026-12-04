@@ -26,8 +26,6 @@ export type RunRecordStorage = {
     ) => Promise<RunResult>;
 };
 
-const jsonIndentation = 2;
-
 async function preserveFailure(
     storage: RunRecordStorage,
     result: RunResult,
@@ -105,7 +103,7 @@ export function createRunRecordStorage(
                     const stored = detail === 'compact'
                         ? { ...compactRunRecord(value), detailAvailability: 'not-recorded' }
                         : value;
-                    await store.write(filePath, `${JSON.stringify(stored, null, jsonIndentation)}\n`);
+                    await store.write(filePath, `${JSON.stringify(stored)}\n`);
                     await store.committed(stored);
                 });
             } catch (error: unknown) {

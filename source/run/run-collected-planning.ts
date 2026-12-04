@@ -1,5 +1,5 @@
 import { collectImplementationCatalog } from './run-implementation-catalog.ts';
-import { replayExecutionPlan } from './replay-context.ts';
+import { replayExecutionPlan } from './replay-planning.ts';
 import type { RunFacts, RunWorkerCountFacts, RunHostProcessFacts } from './run-types.ts';
 import { createRunShardHasher, shardCollectedRunPlanCases } from './run-sharding.ts';
 import { orderedRunItems } from './run-ordering.ts';

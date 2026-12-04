@@ -5,13 +5,19 @@ import {
 import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { collectedWorkloadInputs } from './collected-run-plan.ts';
-import { workerPoolPlacementPlan, type WorkerPoolTaskRun, type WorkerPoolRunRuntime } from './worker-pool-runtime.ts';
+import {
+    placementLaneLifecycles,
+    workerPoolPlacementPlan,
+    type WorkerPoolTaskRun,
+    type WorkerPoolRunRuntime
+} from './worker-pool-runtime.ts';
 import type { PlacementPlan } from './run-types.ts';
 import {
     createBatchRunCommand,
     createRunCommand,
     firstPlanUnit,
-    placementRunWork
+    placementRunWork,
+    type WorkerPoolBatchCommand
 } from './worker-pool-command.ts';
 import type { WorkerPoolLeaseMember } from './worker-pool-dispatch-state.ts';
 import {
@@ -183,8 +189,7 @@ function recordResourceLifecycleFailure(runtime: WorkerPoolRunRuntime, message: 
     });
 }
 
-type WorkerPoolBatchAssignment = {
-    readonly command: WorkerPoolCommand;
+type WorkerPoolBatchAssignment = WorkerPoolBatchCommand & {
     readonly workloadInputs: ReturnType<typeof collectedWorkloadInputs>;
     readonly assignedWork: readonly WorkId[];
 };
@@ -194,7 +199,7 @@ export function createWorkerPoolBatchAssignment(
     members: readonly [WorkerPoolLeaseMember, ...readonly WorkerPoolLeaseMember[]]
 ): WorkerPoolBatchAssignment {
     return {
-        command: createBatchRunCommand(runtime, members),
+        ...createBatchRunCommand(runtime, members),
         assignedWork: members.flatMap(function memberWork(member) {
             return member.unit.work;
         }),
@@ -314,7 +319,11 @@ async function disposeRunResources(runtime: WorkerPoolRunRuntime, lane: string):
 }
 
 async function disposeLaneLifecycles(runtime: WorkerPoolRunRuntime, plan: PlacementPlan): Promise<void> {
-    await Promise.all(plan.lanes.map(async function disposeLane(lane) {
+    const lifecycles = placementLaneLifecycles(plan);
+    const retainedLanes = plan.lanes.filter(function retainsWorker(lane) {
+        return lifecycles.get(lane.id) === 'reuse';
+    });
+    await Promise.all(retainedLanes.map(async function disposeLane(lane) {
         try {
             await runDisposalTask(runtime, lane.id, 'dispose-lane-lifecycle');
         } catch (error: unknown) {

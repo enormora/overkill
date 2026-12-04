@@ -113,6 +113,18 @@ export function createNodeCommandLineRunner(options: NodeCommandLineRunnerOption
     };
 }
 
+export async function openCommandLineRunner(cwd: string, lifetime: DisposableStack): Promise<CommandLineRunner> {
+    if (import.meta.url.endsWith('.js')) {
+        const { loadPackagedCommandLineRunner } = await import('../../run/packaged-command-line-runtime.ts');
+        const runner = await loadPackagedCommandLineRunner(cwd, lifetime);
+        if (runner !== null) {
+            return runner;
+        }
+    }
+    const { defaultEngine } = await import('../../engine/standard-engine.ts');
+    return createNodeCommandLineRunner({ defaultEngine });
+}
+
 async function loadDefaultRunner(): Promise<CommandLineRunner> {
     const [
         dependenciesModule,

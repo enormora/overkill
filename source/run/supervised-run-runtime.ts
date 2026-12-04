@@ -262,10 +262,15 @@ type HardTimeoutRuntimeSeed = SupervisedRunRuntimeSeed & { readonly analysis: bo
 export const createHardTimeout: (runtime: HardTimeoutRuntimeSeed) => SupervisedHardTimeout =
     createSupervisedHardTimeout;
 
-function childEventWithAttachments(event: ReporterEvent, runtime: SupervisedRunRuntime): ReporterEvent {
+function childEventWithAttachments(
+    event: ReporterEvent,
+    runtime: SupervisedRunRuntime,
+    cases: ReadonlyMap<string, SupervisedCase>
+): ReporterEvent {
     if (event.kind !== 'test-end') {
         return event;
     }
+    runtime.state.assertEvent(event, cases);
     const work = event.workId;
     runtime.attachments?.settleAttempt(
         work,
@@ -296,16 +301,14 @@ function childEventWithAttachments(event: ReporterEvent, runtime: SupervisedRunR
 
 function handleChildEvent(event: ReporterEvent, runtime: SupervisedRunRuntime): void {
     const collectedPlan = runtime.collectedPlan.read();
-    runtime.state.assertEvent(event, collectedPlan === null ? new Map() : collectedCasesByKey(collectedPlan));
-    const reportedEvent = childEventWithAttachments(event, runtime);
+    const cases = collectedPlan === null ? new Map<string, SupervisedCase>() : collectedCasesByKey(collectedPlan);
+    const reportedEvent = childEventWithAttachments(event, runtime, cases);
 
-    if (collectedPlan !== null) {
-        applyEvent(
-            reportedEvent,
-            runtime.state,
-            collectedCasesByKey(collectedPlan),
-            Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds)
-        );
+    if (collectedPlan === null) {
+        runtime.state.assertEvent(reportedEvent, cases);
+    } else {
+        const observedAtMicroseconds = Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds);
+        applyEvent(reportedEvent, runtime.state, cases, observedAtMicroseconds);
     }
 
     if (reportedEvent.kind === 'test-start' || reportedEvent.kind === 'test-end') {

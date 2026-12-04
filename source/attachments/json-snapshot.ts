@@ -2,9 +2,18 @@ import type { JsonValue, ReadonlyDeep } from 'type-fest';
 import { createStoredValue } from '../stored-value.ts';
 
 type JsonSnapshot = { readonly value: ReadonlyDeep<JsonValue>; readonly encoded: string; };
-type JsonContainer = Readonly<Record<PropertyKey, unknown>> | readonly unknown[];
+export type JsonContainer = Readonly<Record<PropertyKey, unknown>> | readonly unknown[];
 type JsonObjectPolicy = 'enumerable' | 'portable';
 type JsonVisit = (value: unknown, depth: number) => ReadonlyDeep<JsonValue>;
+export type RetainedJsonSnapshot = {
+    readonly value: ReadonlyDeep<JsonValue>;
+    readonly depth: number;
+};
+
+export type JsonSnapshotRetention = {
+    readonly find: (value: JsonContainer) => RetainedJsonSnapshot | undefined;
+    readonly includeDepth: (depth: number) => void;
+};
 type JsonSnapshotBudget = {
     readonly reserveValue: (value: boolean | number | string | null, separatorBytes: number) => void;
     readonly reserve: (bytes: number) => void;
@@ -15,6 +24,7 @@ type JsonSnapshotBudget = {
 type JsonTraversal = {
     readonly budget: JsonSnapshotBudget;
     readonly policy: JsonObjectPolicy;
+    readonly retained: JsonSnapshotRetention | null;
     readonly visit: (value: unknown, depth: number, traversal: JsonTraversal) => ReadonlyDeep<JsonValue>;
 };
 
@@ -31,6 +41,9 @@ function createJsonSnapshotBudget(maxBytes: number): JsonSnapshotBudget {
     const remaining = createStoredValue(maxBytes);
     const bounded = maxBytes !== Number.POSITIVE_INFINITY;
     function reserve(bytes: number): void {
+        if (!bounded) {
+            return;
+        }
         if (bytes > remaining.read()) {
             throw new JsonByteLimitError();
         }
@@ -152,10 +165,26 @@ function validateContainer(value: JsonContainer, budget: JsonSnapshotBudget, dep
 function containerSnapshot(value: JsonContainer, traversal: JsonTraversal, depth: number): ReadonlyDeep<JsonValue> {
     return Array.isArray(value) ? arraySnapshot(value, traversal, depth) : objectSnapshot(value, traversal, depth);
 }
+function visitContainer(value: JsonContainer, traversal: JsonTraversal, depth: number): ReadonlyDeep<JsonValue> {
+    const { budget, retained } = traversal;
+    const snapshot = retained?.find(value);
+    if (snapshot !== undefined && depth + snapshot.depth <= maxJsonDepth) {
+        retained?.includeDepth(depth + snapshot.depth);
+        return snapshot.value;
+    }
+    validateContainer(value, budget, depth);
+    retained?.includeDepth(depth);
+    try {
+        return containerSnapshot(value, traversal, depth);
+    } finally {
+        budget.leave(value);
+    }
+}
 function createJsonVisit(
     budget: JsonSnapshotBudget,
     validate: (value: unknown) => void,
-    policy: JsonObjectPolicy
+    policy: JsonObjectPolicy,
+    retained: JsonSnapshotRetention | null
 ): JsonVisit {
     function visit(value: unknown, depth: number, traversal: JsonTraversal): ReadonlyDeep<JsonValue> {
         validate(value);
@@ -166,35 +195,41 @@ function createJsonVisit(
         if (!isContainer(value)) {
             throw new TypeError('Attachments require finite JSON values.');
         }
-        validateContainer(value, budget, depth);
-        try {
-            return containerSnapshot(value, traversal, depth);
-        } finally {
-            budget.leave(value);
-        }
+        return visitContainer(value, traversal, depth);
     }
-    const context = { budget, policy, visit };
+    const context = { budget, policy, retained, visit };
     return function snapshot(value, depth) {
         return visit(value, depth, context);
     };
 }
 function boundedJsonSnapshot(value: unknown, maxBytes: number): JsonSnapshot {
-    const copy = createJsonVisit(createJsonSnapshotBudget(maxBytes), function allowJsonValue() {
-        return undefined;
-    }, 'enumerable')(value, 0);
+    const copy = createJsonVisit(
+        createJsonSnapshotBudget(maxBytes),
+        function allowJsonValue() {
+            return undefined;
+        },
+        'enumerable',
+        null
+    )(value, 0);
     return { value: copy, encoded: JSON.stringify(copy) };
 }
 export function snapshotValidatedJsonValue(
     value: unknown,
     validate: (value: unknown) => void
 ): ReadonlyDeep<JsonValue> {
-    return createJsonVisit(createJsonSnapshotBudget(Number.POSITIVE_INFINITY), validate, 'enumerable')(value, 0);
+    return createJsonVisit(createJsonSnapshotBudget(Number.POSITIVE_INFINITY), validate, 'enumerable', null)(value, 0);
 }
 export function snapshotPortableJsonValue(
     value: unknown,
-    validate: (value: unknown) => void
+    validate: (value: unknown) => void,
+    retained: JsonSnapshotRetention | null
 ): ReadonlyDeep<JsonValue> {
-    return createJsonVisit(createJsonSnapshotBudget(Number.POSITIVE_INFINITY), validate, 'portable')(value, 0);
+    return createJsonVisit(
+        createJsonSnapshotBudget(Number.POSITIVE_INFINITY),
+        validate,
+        'portable',
+        retained
+    )(value, 0);
 }
 
 export function snapshotValidatedJson(value: unknown, validate: (value: unknown) => void): JsonSnapshot {

@@ -2,7 +2,7 @@ import { createClock } from '@enormora/clock';
 import { calibrationCapturePlan as captureCalibrationPlan } from '../engine/benchmark-calibration-plan.ts';
 import type { BenchmarkNormalizationContext } from '../engine/benchmark-result.ts';
 import { createEngineWithOwner, type Engine, type EngineDependencies } from '../engine/engine.ts';
-import { createExecute } from '../engine/execution.ts';
+import { createLazyExecution } from '../engine/lazy-execution.ts';
 import { formatCaseId } from '../engine/identity.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
 import { defaultTestNodeOwner } from '../engine/test-node.ts';
@@ -26,7 +26,7 @@ function createEngineDependencies(): EngineDependencies {
     const wallClock = createClock();
 
     return {
-        execute: createExecute({
+        execute: createLazyExecution({
             benchmarkEnvironment: null,
             asyncLeakDiagnostics: 'enabled',
             readActiveResourceTypes,

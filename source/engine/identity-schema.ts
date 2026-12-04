@@ -1,33 +1,36 @@
 import { z } from 'zod/v4';
 
+const text = z.string();
+const nullableText = text.nullable();
+const nonemptyText = text.min(1);
+const textList = z.array(text);
+const textRecord = z.record(text, text);
+
 export const caseIdSchema = z.strictObject({
-    file: z.string().nullable(),
-    params: z.string().nullable(),
-    suite: z.array(z.string()),
-    title: z.string()
+    file: nullableText,
+    params: nullableText,
+    suite: textList,
+    title: text
 });
 export const runtimeIdSchema = z.strictObject({
-    dimensions: z.record(z.string(), z.string()),
-    name: z.string(),
-    scenarios: z.record(z.string(), z.string()),
-    variantId: z.string().nullable()
+    dimensions: textRecord,
+    name: text,
+    scenarios: textRecord,
+    variantId: nullableText
 });
-export const workloadIdSchema = z.strictObject({ name: z.string(), params: z.record(z.string(), z.string()) });
-export const familyVariantSchema = z.strictObject({ family: z.string().min(1), key: z.string().min(1) }).nullable();
-export const executableWorkIdSchema = z.strictObject({
+export const workloadIdSchema = z.strictObject({ name: text, params: textRecord });
+export const familyVariantSchema = z.strictObject({ family: nonemptyText, key: nonemptyText }).nullable();
+const workIdentity = {
     case: caseIdSchema,
     runtimes: z.array(runtimeIdSchema),
-    workload: workloadIdSchema.nullable(),
-    familyVariant: familyVariantSchema
-});
-export const workIdSchema = z.union([
-    executableWorkIdSchema.extend({ familyVariant: familyVariantSchema.default(null) }),
-    z
+    workload: workloadIdSchema.nullable()
+};
+export const executableWorkIdSchema = z.strictObject({ ...workIdentity, familyVariant: familyVariantSchema });
+const legacyCompilerWorkIdSchema = z.lazy(function loadCompilerIdentity() {
+    return z
         .strictObject({
-            case: caseIdSchema,
-            runtimes: z.array(runtimeIdSchema),
-            workload: workloadIdSchema.nullable(),
-            compiler: z.strictObject({ name: z.literal('typescript'), version: z.string().min(1) })
+            ...workIdentity,
+            compiler: z.strictObject({ name: z.literal('typescript'), version: nonemptyText })
         })
         .transform(function migrateCompilerIdentity(work) {
             const { compiler, ...identity } = work;
@@ -35,25 +38,30 @@ export const workIdSchema = z.union([
                 ...identity,
                 familyVariant: { family: '@overkill-dev/type-test', key: `typescript@${compiler.version}` }
             };
-        })
+        });
+});
+export const workIdSchema = z.union([
+    z.strictObject({ ...workIdentity, familyVariant: familyVariantSchema.default(null) }),
+    legacyCompilerWorkIdSchema
 ]);
 export const attemptIdSchema = z.strictObject({ index: z.number().int().nonnegative() });
+const nullableCoordinate = z.number().nullable();
 export const sourceLocationSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('unknown') }),
     z.strictObject({
-        column: z.number().nullable(),
-        file: z.string(),
+        column: nullableCoordinate,
+        file: text,
         kind: z.literal('known'),
-        line: z.number().nullable()
+        line: nullableCoordinate
     })
 ]);
 export const sourceLocationsSchema = z.tuple([ sourceLocationSchema ]).rest(sourceLocationSchema);
-export const annotationsSchema = z.strictObject({ ownership: z.array(z.string()), tags: z.array(z.string()) });
+export const annotationsSchema = z.strictObject({ ownership: textList, tags: textList });
 export const controlsSchema = z.strictObject({
     capture: z.enum([ 'buffered', 'live' ]).nullable(),
     duplicateExecution: z.enum([ 'forbidden', 'idempotent' ]).nullable(),
     timeoutMilliseconds: z.number().nullable()
 });
 export const suitePathSchema = z.array(
-    z.strictObject({ definitionLocations: sourceLocationsSchema, title: z.string() })
+    z.strictObject({ definitionLocations: sourceLocationsSchema, title: text })
 );

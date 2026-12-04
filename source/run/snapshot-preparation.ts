@@ -1,6 +1,7 @@
 import type { ResolvedRunInput } from './run-input-resolution.ts';
 import { createOrdinaryBaselineStore } from './baseline-store.ts';
 import { runWithSnapshotRun } from './execution-session-context.ts';
+import { createSnapshotExecution } from './snapshot-attempt.ts';
 import { snapshotRunSchema } from './snapshot-wire.ts';
 import { isSupportedSnapshotRecord } from './snapshot-identity.ts';
 
@@ -19,7 +20,7 @@ export async function withSnapshotRun<Value>(input: ResolvedRunInput, run: () =>
     });
     const entries = await store.list();
     return await runWithSnapshotRun(
-        snapshotRunSchema.parse({
+        createSnapshotExecution(snapshotRunSchema.parse({
             profile: input.request.profile,
             mode: input.request.baselineUpdateMode,
             maxBytes: profile.attachments.maxArtifactBytes,
@@ -31,7 +32,7 @@ export async function withSnapshotRun<Value>(input: ResolvedRunInput, run: () =>
                 .map(function record(entry) {
                     return entry.baseline;
                 })
-        }),
+        })),
         run
     );
 }

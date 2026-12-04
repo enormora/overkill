@@ -1,6 +1,7 @@
 import type { ConfigLoader } from '../config/config-loader.ts';
 import { baselineIdentityKey } from '../baselines/baseline-planning.ts';
 import { ordinaryBaselineIdentity } from './baseline-record.ts';
+import { createBaselineOperations } from './baseline-operations.ts';
 import { createCommandLineConfig, type CommandLineConfigDependencies } from './command-line-config.ts';
 import {
     createCommandLineErrorResultFromUnknown,
@@ -11,14 +12,14 @@ import {
     type CommandLineBaselineRequest,
     type CommandLineRunnerResult
 } from './command-line-command.ts';
-import type { BaselineRunResult } from './baseline-types.ts';
-import type { RunOrchestrator } from './run-orchestrator-types.ts';
+import type { BaselineOrchestrator, BaselineRunResult } from './baseline-types.ts';
+import type { RunCommand, RunOperations } from './run-types.ts';
 import { createSystemRunTimingMeasurement } from './run-timing-collection.ts';
 import { selectBaselineProfile } from './test-profile.ts';
 
 export type BaselineDependencies = CommandLineConfigDependencies & {
     readonly loadConfig: ConfigLoader;
-    readonly orchestrator: Pick<RunOrchestrator, 'baseline'>;
+    readonly orchestrator: { readonly baseline: BaselineOrchestrator; };
 };
 type ExecutingBaselineVerb = 'apply' | 'bootstrap' | 'diff' | 'update';
 function baselineCommandResult(result: BaselineRunResult, mode: ExecutingBaselineVerb): CommandLineRunnerResult {
@@ -85,4 +86,14 @@ export function createBaselineCommands(dependencies: BaselineDependencies): Comm
             }
         }
     };
+}
+
+export function createBaselineCommandsForOperations(
+    dependencies: CommandLineConfigDependencies & Pick<BaselineDependencies, 'loadConfig'>,
+    operations: RunOperations<RunCommand>
+): CommandLineBaselineCommands {
+    return createBaselineCommands({
+        ...dependencies,
+        orchestrator: { baseline: createBaselineOperations(operations) }
+    });
 }

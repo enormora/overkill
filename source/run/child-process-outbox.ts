@@ -17,11 +17,28 @@ type ChildProcessIpc = {
 };
 
 export function createChildProcessOutbox(correlationId: string, ipc: ChildProcessIpc): ChildProcessOutbox {
-    const pending = new Set<Promise<null>>();
+    let pending = 0;
+    let drain: PromiseWithResolvers<null> | null = null;
     let failure: Error | null = null;
+
+    async function waitForDrain(): Promise<null> {
+        drain = drain ?? withRunnerInfrastructure(function observePendingDeliveries() {
+            return Promise.withResolvers<null>();
+        });
+        return await drain.promise;
+    }
+
+    function finishDelivery(): void {
+        pending -= 1;
+        if (pending === 0) {
+            drain?.resolve(null);
+            drain = null;
+        }
+    }
+
     async function flush(): Promise<void> {
-        while (pending.size > 0) {
-            await Promise.all(pending);
+        for (let remaining = pending; remaining > 0; remaining = pending) {
+            await waitForDrain();
         }
         if (failure !== null) {
             throw failure;
@@ -31,12 +48,14 @@ export function createChildProcessOutbox(correlationId: string, ipc: ChildProces
     return {
         send(message) {
             withRunnerInfrastructure(function sendInfrastructureMessage() {
-                const delivery = Promise.withResolvers<null>();
-                pending.add(delivery.promise);
+                pending += 1;
+                let delivered = false;
                 function complete(error: Error | null): void {
                     failure = failure ?? error;
-                    pending.delete(delivery.promise);
-                    delivery.resolve(null);
+                    if (!delivered) {
+                        delivered = true;
+                        finishDelivery();
+                    }
                 }
                 if (ipc.send === null) {
                     complete(null);

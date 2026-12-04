@@ -490,11 +490,17 @@ discarded, and conflicting outcomes fail the case with a `hedged-conflict`
 artifact.
 `workerLifecycle: 'reuse'` reuses worker threads between units.
 `workerLifecycle: 'fresh-worker-per-unit'` creates disposable isolation per
-unit. A direct run seeds a private Node compile cache during collection when
-the profile uses fresh workers. Execution workers share it in read-only mode.
+unit. A direct run seeds a private Node compile cache during collection or
+initial execution. Direct runs that start with collection can reuse that cache
+across runs. When collection captures framework startup modules, the
+first execution worker can use them. With the default engine and case-local
+resources, fresh workers load only the test files assigned to them. Imported
+families, runtime bindings, shared resources, and replay retain full-run collection.
 These direct fresh-worker profiles use a smaller young generation to bound
 startup allocations. Node's explicit compile-cache, coverage, and heap
 settings still apply.
+Hosted pool processes reuse a private Node compile cache across runs when
+Node coverage and explicit compile-cache settings are absent.
 `supervised-process` remains available when a single process-isolated
 child boundary is preferred.
 

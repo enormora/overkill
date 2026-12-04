@@ -367,6 +367,31 @@ export const testNode = suite({
         }),
         test({
             ...testCaseMetadata,
+            title: 'fresh worker lanes finish without starting separate disposal workers',
+            async body(scope) {
+                let disposalTaskCount = 0;
+                const runtime = runtimeWithPoolRun(
+                    collectedPlanWithResources([ resource('scratch', 'per-case') ]),
+                    async function countDisposalTask() {
+                        disposalTaskCount += 1;
+                        return { runnerErrors: [] };
+                    }
+                );
+                const placement = placementPlan(runtime);
+                const freshPlacement: PlacementPlan = {
+                    ...placement,
+                    units: placement.units.map(function isolateUnit(unit) {
+                        return { ...unit, workerLifecycle: 'fresh-worker-per-unit' };
+                    })
+                };
+                const lifecycle = await acquireWorkerPoolResourceLifecycle(runtime, freshPlacement);
+                await disposeWorkerPoolResourceLifecycles(runtime, freshPlacement, lifecycle);
+                scope.assert.equal(disposalTaskCount, 0);
+                return scope.assert.collect();
+            }
+        }),
+        test({
+            ...testCaseMetadata,
             title: 'worker-pool run resource disposal records runner errors',
             async body(scope) {
                 await scope.assert(assertRunResourceDisposalFailureRecordsRunnerError);

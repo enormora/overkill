@@ -13,3 +13,14 @@ export function openCompiler(compiler: InstalledCompiler, cwd: string, observati
         }
     }
 }
+
+const permissionAuditOptions = new Set([ '', '--permission-audit', '--allow-inspector' ]);
+
+export function hasCompilerModuleOverrides(): boolean {
+    const options = (process.env.NODE_OPTIONS ?? '').trim().split(/\s+/u);
+    return options.some(function changesModules(option) {
+        return !permissionAuditOptions.has(option);
+    }) || process.execArgv.some(function preloads(argument) {
+        return /^(?:--(?:import|require|(?:experimental-)?loader)(?:=|$)|-r)/u.test(argument);
+    });
+}

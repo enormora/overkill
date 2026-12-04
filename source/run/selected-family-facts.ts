@@ -11,15 +11,17 @@ import {
 } from './run-isolated-command.ts';
 import type { CollectSupervisedAnalysis } from './supervised-protocol.ts';
 import { collectSupervisedRun } from './supervised-run-collection.ts';
-import { collectWorkerPoolRun } from './worker-pool-run.ts';
+import type { collectWorkerPoolRun } from './worker-pool-run.ts';
 
 type FamilyCollectionPolicy = Pick<
     WorkerPoolCommandInput,
     'benchmarkNormalization' | 'files' | 'profile' | 'projectRoot'
 >;
 export type SelectedAnalysisCollector = CollectSupervisedAnalysis | null;
+export type WorkerPoolFamilyCollector = typeof collectWorkerPoolRun;
 type FamilyCollectionInput = FamilyCollectionPolicy & {
     readonly collectAnalysis: SelectedAnalysisCollector;
+    readonly collectWorkerPoolRun: WorkerPoolFamilyCollector | null;
     readonly command: RunCommand;
     readonly dependencies: RunOrchestratorDependencies;
 };
@@ -48,8 +50,26 @@ async function collectSelectedFamily(
 ): Promise<CollectedFamilyMetadata> {
     const source = familySource(metadata, input.command.cwd);
     const family = { ...metadata.definition, selection };
-    const collection = run.plan.kind === 'worker-pool'
-        ? await collectWorkerPoolRun(
+    const { collectWorkerPoolRun: collectWorkers } = input;
+    if (run.plan.kind === 'worker-pool' && collectWorkers === null) {
+        throw new TypeError('Expected a worker-pool family collector.');
+    }
+    const collection = collectWorkers === null
+        ? await collectSupervisedRun(
+            {
+                ...createSupervisedCollectCommand(input.command, input.profile, input.files, {
+                    projectRoot: input.projectRoot,
+                    source,
+                    normalization: input.benchmarkNormalization
+                }),
+                replay: currentReplayWire(),
+                family
+            },
+            input.dependencies,
+            null,
+            input.signal
+        )
+        : await collectWorkers(
             {
                 ...createWorkerPoolCommand({
                     projectRoot: input.projectRoot,
@@ -64,20 +84,6 @@ async function collectSelectedFamily(
             },
             input.dependencies,
             null
-        )
-        : await collectSupervisedRun(
-            {
-                ...createSupervisedCollectCommand(input.command, input.profile, input.files, {
-                    projectRoot: input.projectRoot,
-                    source,
-                    normalization: input.benchmarkNormalization
-                }),
-                replay: currentReplayWire(),
-                family
-            },
-            input.dependencies,
-            null,
-            input.signal
         );
     return validateFrozenFamilyCollection(metadata, collection.collectedPlan.family, collection.runnerErrors);
 }

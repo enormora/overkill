@@ -6,6 +6,8 @@ import {
     type TestPlan,
     type WorkId
 } from '../engine/engine.entry-point.ts';
+import { sourceFingerprint } from './compiler-file-system.ts';
+import type { ProjectInputEvidence } from './project-input-verifier.ts';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import type { SourceAnalysis } from './source-analysis-port.ts';
 import { resolveBodyOrigin, resolveTypeTableRow, namedBodyParameter, type SourceBody } from './source-ownership.ts';
@@ -27,6 +29,12 @@ export type NativeSite = {
     readonly call: TypeScript.CallExpression;
     readonly reference: NativeReference;
 };
+export function identifyOriginalSource(
+    source: OriginalAssertionPlan['modules'][number]
+): ProjectInputEvidence['sources'][number] {
+    return { path: source.path, fingerprint: sourceFingerprint(source.originalText) };
+}
+
 export type OriginalAssertionPlan = {
     readonly modules: readonly {
         readonly path: string;

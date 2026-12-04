@@ -1,9 +1,6 @@
 import type { Clock } from '@enormora/clock';
 import { resolveDebugSelection } from './run-debug.ts';
-import {
-    completeSupervisedExecutionSession,
-    type ExecutionSessionPlanSelection
-} from './execution-session-child.ts';
+import type { ExecutionSessionPlanSelection } from './execution-session-child.ts';
 import type {
     RunResult,
     RunnerError,
@@ -16,12 +13,7 @@ import {
     collectedRunPlanFromTestPlanCases,
     createRunResultFromCollectedPlan
 } from './collected-run-plan.ts';
-import {
-    createPermissionDenialRuntimePolicy,
-    createRuntimeCapabilityPolicy,
-    withRuntimePolicy,
-    type CapabilityPolicyOptions
-} from './capability-policy.ts';
+import { withCapabilityRestrictions, type RuntimeCapabilityPolicyDependencies } from './run-runtime-policy.ts';
 import {
     hasPropertyReplay,
     createRunResourceRuntimePolicy,
@@ -40,11 +32,6 @@ import {
     type SupervisedChildTestPlanDependencies
 } from './supervised-child-test-plan.ts';
 import {
-    createSupervisedChildExecute,
-    createSupervisedResourceLifecycleTiming,
-    createSupervisedChildReporter
-} from './supervised-child-execution.ts';
-import {
     supervisedAssignedPlan,
     assignedPropertyCorpus,
     supervisedAssignedWork,
@@ -55,7 +42,6 @@ import {
     type SupervisedRunCommand
 } from './supervised-protocol.ts';
 
-type RuntimeCapabilityPolicyDependencies = CapabilityPolicyOptions['dependencies'];
 type SupervisedRuntimePolicy = RunRuntimePolicy;
 
 type CollectedTestPlan = {
@@ -142,22 +128,17 @@ function createEmptyAssignmentResult(
     );
 }
 
-function createRuntimePolicy(
+async function withChildRuntimePolicy<Value>(
     command: SupervisedChildCommand,
-    host: SupervisedChildHost
-): SupervisedRuntimePolicy {
-    return command.capabilityRestrictions.mode === 'enabled'
-        ? createRuntimeCapabilityPolicy({
-            dependencies: {
-                observeIpcListeners: host.observeIpcListeners,
-                observeProcessExit: host.observeProcessExit,
-                readEnvironment: host.readEnvironment,
-                readStorage: host.readStorage
-            },
-            observedStderr: false,
-            observedStdout: false
-        })
-        : createPermissionDenialRuntimePolicy();
+    host: SupervisedChildHost,
+    execute: (policy: SupervisedRuntimePolicy) => Promise<Value>
+): Promise<Value> {
+    return await withCapabilityRestrictions(command.capabilityRestrictions.mode, {
+        observeIpcListeners: host.observeIpcListeners,
+        observeProcessExit: host.observeProcessExit,
+        readEnvironment: host.readEnvironment,
+        readStorage: host.readStorage
+    }, execute);
 }
 
 async function createPolicyCheckedTestPlan(
@@ -226,9 +207,7 @@ function sendCollectedPlan(collectedPlan: CollectedTestPlan, host: SupervisedChi
 }
 
 async function collect(command: SupervisedChildCommand, host: SupervisedChildHost): Promise<CollectedTestPlan> {
-    return await withRuntimePolicy(function createChildPolicy() {
-        return createRuntimePolicy(command, host);
-    }, async function observeChildCollection(runtimePolicy) {
+    return await withChildRuntimePolicy(command, host, async function observeChildCollection(runtimePolicy) {
         host.validatePermissionHost(command);
         await validateSupervisedPolicy(command, host);
         const collectedPlan = await createCollectedTestPlan(command, host, runtimePolicy);
@@ -250,20 +229,27 @@ function startedAtIso(startedAtMs: number): string {
 }
 
 async function executeAssignment(input: SupervisedAssignmentExecution): Promise<RunResult> {
-    return await withRuntimePolicy(function createChildPolicy() {
-        return createRuntimePolicy(input.command, input.host);
-    }, async function observeChildAssignment(runtimePolicy) {
+    const { command, host } = input;
+    return await withChildRuntimePolicy(command, host, async function observeChildAssignment(runtimePolicy) {
+        const {
+            createSupervisedChildExecute,
+            createSupervisedResourceLifecycleTiming,
+            createSupervisedChildReporter
+        } = await import('./supervised-child-execution.ts');
         const execute = await createSupervisedChildExecute(
             input.wallClock,
             { command: input.command, assignment: input.assignment },
             input.collectedPlan.familySource,
             input.dependencies.readActiveResourceTypes
         );
-        input.host.dropBodyReadPermission(input.command);
         const testPlan = input.command.kind === 'run-session'
             ? input.collectedPlan.testPlan
             : supervisedAssignedPlan(input.collectedPlan.testPlan, input.assignment);
         const resourceTiming = createSupervisedResourceLifecycleTiming(input.wallClock, input.host.send);
+        const executionPolicy = input.command.analysis === true
+            ? null
+            : await createRunResourceRuntimePolicy(testPlan.cases, runtimePolicy, resourceTiming);
+        input.host.dropBodyReadPermission(input.command);
 
         return await execute(
             resolvedTestPlanDefinitionLocations(testPlan),
@@ -282,7 +268,7 @@ async function executeAssignment(input: SupervisedAssignmentExecution): Promise<
                     input.dependencies,
                     input.wallClock
                 ),
-                runtimePolicy: createRunResourceRuntimePolicy(testPlan.cases, runtimePolicy, resourceTiming),
+                runtimePolicy: executionPolicy,
                 propertyRun: {
                     ...hasPropertyReplay(input.command) ? { replay: input.command.propertyReplay } : {},
                     corpus: assignedPropertyCorpus(input.assignment),
@@ -307,9 +293,7 @@ function selectChildAnalysis(
 ): CollectSupervisedAnalysis {
     const collectSelection = collectChildAnalysis(command, plan);
     return async function selectAnalysis(workIds) {
-        return await withRuntimePolicy(function createChildPolicy() {
-            return createRuntimePolicy(command, host);
-        }, async function collectSelectedAnalysis(policy) {
+        return await withChildRuntimePolicy(command, host, async function collectSelectedAnalysis(policy) {
             try {
                 return await policy.runLoad(async function observeCollection() {
                     return await collectSelection(workIds);
@@ -372,6 +356,25 @@ function sendFailure(error: unknown, host: SupervisedChildHost): void {
     });
 }
 
+async function runSupervisedSession(
+    command: Extract<SupervisedRunCommand, { readonly kind: 'run-session'; }>,
+    host: SupervisedChildHost,
+    dependencies: SupervisedChildDependencies,
+    stopObserving: () => unknown
+): Promise<void> {
+    const { completeSupervisedExecutionSession } = await import('./execution-session-child.ts');
+    const result = await completeSupervisedExecutionSession(command, async function sendSessionData(data, kind) {
+        if (kind === 'execution-data') {
+            stopObserving();
+        }
+        host.send({ kind, data });
+        await host.flush();
+    }, async function executeSession(select) {
+        return await run(command, host, dependencies, select);
+    });
+    sendRunResult(host, result);
+}
+
 async function completeReceivedCommand(
     command: SupervisedChildCommand,
     host: SupervisedChildHost,
@@ -383,16 +386,7 @@ async function completeReceivedCommand(
         stopObserving();
         sendCollectedPlan(collectedPlan, host);
     } else if (command.kind === 'run-session') {
-        const result = await completeSupervisedExecutionSession(command, async function sendSessionData(data, kind) {
-            if (kind === 'execution-data') {
-                stopObserving();
-            }
-            host.send({ kind, data });
-            await host.flush();
-        }, async function executeSession(select) {
-            return await run(command, host, dependencies, select);
-        });
-        sendRunResult(host, result);
+        await runSupervisedSession(command, host, dependencies, stopObserving);
     } else {
         const result = await withChildAnalysisOwnership(command, async function executeRun() {
             return await run(command, host, dependencies, null);

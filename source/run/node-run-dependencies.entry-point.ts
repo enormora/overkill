@@ -1,7 +1,7 @@
 import { glob, realpath, stat } from 'node:fs/promises';
 import { createRunDiscovery } from './run-discovery.ts';
 import { createRunEngineModuleLoader } from './run-engine-selection.ts';
-import { createRunTestModuleLoader } from './run-test-modules.ts';
+import { createRunTestModuleLoader, type RunTestModuleLoader } from './run-test-modules.ts';
 import { resolveTypeScriptBootstrapRead } from './typescript-bootstrap-read.ts';
 
 export const runFileSystem = {
@@ -34,3 +34,10 @@ export const loadRunTestModules = createRunTestModuleLoader({
         return { namespace };
     }
 });
+
+export const loadWorkerTestModules: RunTestModuleLoader = async function loadWorkerFiles(files, engine) {
+    const { loadSdkStartupModules } = await import('./worker-startup-modules.ts');
+    return await loadSdkStartupModules(async function loadTestModuleGraph() {
+        return await loadRunTestModules(files, engine);
+    });
+};

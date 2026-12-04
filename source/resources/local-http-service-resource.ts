@@ -1,3 +1,4 @@
+import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import {
     captureErrorHttpTranscript,
     emptyTranscriptView,
@@ -24,7 +25,7 @@ import {
     type ProjectedLocalServiceResourceDefinitionInput,
     type ProjectedLocalServiceScope
 } from './local-service-resource.ts';
-import { observeLocalHttpServer, type LocalHttpTranscriptObserver } from './local-http-transcript-observer.ts';
+import type { LocalHttpTranscriptObserver } from './local-http-transcript-observer.ts';
 
 export type LocalHttpServiceHandle = {
     readonly baseUrl: string;
@@ -280,17 +281,25 @@ type ServiceTranscript = {
     readonly view: HttpTranscript<unknown>;
     readonly observer: LocalHttpTranscriptObserver | null;
 };
-function serviceTranscript(
+type CreateServiceTranscript = (
     server: LocalHttpServer,
     baseUrl: string,
-    policy: LocalHttpTranscriptPolicy | null,
     scope: ResourceScope
-): ServiceTranscript {
+) => ServiceTranscript;
+
+async function prepareServiceTranscript(policy: LocalHttpTranscriptPolicy | null): Promise<CreateServiceTranscript> {
     if (policy === null) {
-        const observer = observeLocalHttpServer(server, baseUrl, scope === 'per-case' ? 'attempt' : 'lifetime');
-        return { view: observer.transcript, observer };
+        const { observeLocalHttpServer } = await withRunnerInfrastructure(async function loadTranscriptObserver() {
+            return await import('./local-http-transcript-observer.ts');
+        });
+        return function createObservedTranscript(server, baseUrl, scope) {
+            const observer = observeLocalHttpServer(server, baseUrl, scope === 'per-case' ? 'attempt' : 'lifetime');
+            return { view: observer.transcript, observer };
+        };
     }
-    return { view: customTranscript(policy, server), observer: null };
+    return function createCustomTranscript(server) {
+        return { view: customTranscript(policy, server), observer: null };
+    };
 }
 function localHttpDefinition<
     const Name extends string,
@@ -320,12 +329,12 @@ function localHttpDefinition<
             return input.createServer(context);
         },
         async ready(server: LocalHttpServer, context: LocalServiceCreationContext<Dependencies>) {
+            const createTranscript = await prepareServiceTranscript(policy);
             await listen(server, context.address);
             const endpoint = serverEndpoint(server, context.address.host);
-            const { view, observer } = serviceTranscript(
+            const { view, observer } = createTranscript(
                 server,
                 `http://${endpoint.host}:${endpoint.port}`,
-                policy,
                 input.scope
             );
             if (observer !== null) {

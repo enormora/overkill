@@ -12,6 +12,7 @@
         "source/integration-tests/runtime/support/stryker-lifecycle.entry-point.ts",
         "source/reporters/null-reporter.ts",
         "build-benchmark-html.js",
+        "build-worker-runtime.js",
         "source/reporters/benchmark-html-browser.entry-point.ts",
         "dependency-cruiser.config.js",
         "packtory.config.js",

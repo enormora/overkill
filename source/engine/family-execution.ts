@@ -1,9 +1,10 @@
+import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { completeFamilyResults } from './family-evidence-state.ts';
 import { executeFamilyAnalysis } from './family-evidence.ts';
 import type { FamilyExecutionRequest } from './family-run.ts';
 import type { NormalizedExecuteOptions } from './execution-options.ts';
 import type { PreparedExecution } from './execution-preparation.ts';
-import { executeTestPlanCasesAndMeasureProcessUsage } from './execution-test-plan-process-usage.ts';
+import type { executeTestPlanCasesAndMeasureProcessUsage } from './execution-test-plan-process-usage.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import type { RunArtifact } from './run-result.ts';
 import type { TestPlan } from './test-plan.ts';
@@ -23,9 +24,19 @@ type ExecutedWork = RuntimeWork & {
     readonly executedTestPlan: RuntimeWork['executedTestPlan'] & { readonly artifacts: readonly RunArtifact[]; };
 };
 
+export async function loadRuntimeCaseExecution(): Promise<typeof executeTestPlanCasesAndMeasureProcessUsage> {
+    const { executeTestPlanCasesAndMeasureProcessUsage: executeCases } = await withRunnerInfrastructure(
+        async function importRuntimeCaseExecution() {
+            return await import('./execution-test-plan-process-usage.ts');
+        }
+    );
+    return executeCases;
+}
+
 async function executeRuntimeWork(input: ExecutionWorkInput): Promise<ExecutedWork> {
     const { family, testPlan, options, context: { dependencies, reporterDelivery } } = input;
-    const runtime = await executeTestPlanCasesAndMeasureProcessUsage(
+    const executeCases = await loadRuntimeCaseExecution();
+    const runtime = await executeCases(
         testPlan,
         options,
         { dependencies, reporterDelivery, signal: family?.signal ?? null }

@@ -113,16 +113,47 @@ export function createRunCommand(runtime: WorkerPoolRunRuntime, unit: WorkUnit):
     };
 }
 
+function canCollectAssignedFiles(
+    runtime: WorkerPoolRunRuntime,
+    members: readonly WorkerPoolLeaseMember[],
+    command: WorkerPoolCommand
+): boolean {
+    return command.family === null && command.replay === null && command.implementations === null &&
+        command.engine.kind === 'default' &&
+        members.every(function usesFreshWorker(member) {
+            return member.unit.workerLifecycle === 'fresh-worker-per-unit';
+        }) &&
+        runtime.collectedPlan.files.every(function fileUsesCaseResources(file) {
+            return file.cases.every(function caseUsesCaseResources(testCase) {
+                const { resourceGraph, runtimeGraphs } = testCase.resourceAttachments;
+                return runtimeGraphs.length === 0 && resourceGraph.every(function isCaseResource(resource) {
+                    return resource.scope === 'per-case';
+                });
+            });
+        });
+}
+
+export type WorkerPoolBatchCommand = {
+    readonly usesAssignedWork: boolean;
+    readonly command: WorkerPoolCommand;
+};
+
 export function createBatchRunCommand(
     runtime: WorkerPoolRunRuntime,
     members: readonly [WorkerPoolLeaseMember, ...readonly WorkerPoolLeaseMember[]]
-): WorkerPoolCommand {
+): WorkerPoolBatchCommand {
     const [ first ] = members;
-
-    return {
-        ...createRunCommand(runtime, first.unit),
-        paths: runtime.collectedPlan.files.map(function collectedFile(file) {
+    const command = createRunCommand(runtime, first.unit);
+    const usesAssignedWork = canCollectAssignedFiles(runtime, members, command);
+    const paths = usesAssignedWork
+        ? Array.from(
+            new Set(members.flatMap(function assignedFiles(member) {
+                return unitPaths(member.unit);
+            }))
+        )
+        : runtime.collectedPlan.files.map(function collectedFile(file) {
             return file.file;
-        })
-    };
+        });
+
+    return { usesAssignedWork, command: { ...command, paths } };
 }

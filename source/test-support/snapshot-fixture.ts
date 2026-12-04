@@ -5,19 +5,20 @@ import {
     defaultAttachmentLimits,
     runWithAttachmentContext
 } from '../packages/resources/attachment-context.entry-point.ts';
-import { runWithSnapshotRun } from '../run/execution-session-context.ts';
-import { runSnapshotAttempt } from '../run/snapshot-attempt.ts';
+import { runSnapshotAttempt, runWithSnapshotRun } from '../run/execution-session-context.ts';
+import { createSnapshotExecution } from '../run/snapshot-attempt.ts';
 import { snapshotIdentity } from '../run/snapshot-identity.ts';
 import { captureSnapshot } from '../run/snapshot-value.ts';
 import { createTestEngine } from './create-test-engine.ts';
 import { inlineAttachmentFixture, attachmentWork, type AttachmentFixture } from './attachment-fixture.ts';
 
-type SnapshotRun = NonNullable<Parameters<typeof runWithSnapshotRun>[0]>;
+type SnapshotRun = Parameters<typeof createSnapshotExecution>[0];
 type RecordedSnapshot<Value> = {
     readonly value: Value;
     readonly artifacts: ReturnType<AttachmentFixture['store']['artifacts']>;
 };
 export const snapshotWire: SnapshotRun = { profile: 'integration', mode: 'none', maxBytes: 1024, entries: [] };
+export const snapshotExecution = createSnapshotExecution(snapshotWire);
 
 export function storedSnapshot(input: SnapshotInput): SnapshotRun['entries'][number] {
     return {
@@ -42,7 +43,7 @@ export async function runSnapshotInFixture<Value>(
     async function attach(): Promise<Value> {
         return await runWithAttachmentContext(fixture.execution.context, ownAttempt);
     }
-    return await runWithSnapshotRun(wire, attach);
+    return await runWithSnapshotRun(createSnapshotExecution(wire), attach);
 }
 
 export async function recordSnapshotAttempt<Value>(
