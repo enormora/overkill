@@ -34,9 +34,10 @@ use fresh workers. Pools run one case per worker, with capacity following Node's
 available CPU parallelism. Microtests use the same CPU
 limit for concurrent cases in one supervised process.
 
-CI runs microtests once with native coverage using
-`just test-microtests-with-coverage`. Coverage includes production TypeScript and
-excludes tests, executable entry points, integration fixtures, and test support.
+CI collects native coverage from the microtests and the compiler and worker
+integration tests with `just test-coverage`. The combined report includes
+production TypeScript and excludes tests, executable entry points, integration
+fixtures, and test support.
 Type tests run separately with `just test-types`. Compilation, static analysis,
 and ESLint are separate checks: `just compile`, `just lint`, and `just eslint`.
 

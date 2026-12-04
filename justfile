@@ -48,8 +48,10 @@ test-mutation-campaigns-extended: benchmark-html-browser
 test-cli-integration: benchmark-html-browser
     overkill run --profile cli
 
-test-microtests-with-coverage: benchmark-html-browser
-    overkill run --profile microtests --coverage
+test-coverage: benchmark-html-browser
+    node run-project-coverage.js
+
+test-microtests-with-coverage: test-coverage
 
 test-types:
     overkill run --profile types
