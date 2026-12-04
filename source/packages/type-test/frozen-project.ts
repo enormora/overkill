@@ -1,5 +1,6 @@
 import { setTimeout as yieldToTimers } from 'node:timers/promises';
 import { resolve } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import type { API, Project, ParsedCommandLine } from 'typescript-beta/async';
 import {
     closeCompilerConnection,
@@ -8,25 +9,16 @@ import {
 } from './compiler-lifetime.ts';
 import { openCompiler } from './compiler-process.entry-point.ts';
 import type { CompilerSelection } from './profile-settings.ts';
-import {
-    resolveInstalledCompiler,
-    verifyInstalledCompiler,
-    type InstalledCompiler,
-    type InstalledCompilerEvidence
-} from './installed-compiler.ts';
+import { resolveInstalledCompiler, verifyInstalledCompiler, type InstalledCompiler } from './installed-compiler.ts';
 import {
     frozenInputFacts,
     observeProjectInputs,
+    verifyProjectInputs,
+    sourceFingerprint,
     type FrozenInputs,
     type ProjectInputObservation
 } from './frozen-inputs.ts';
-import {
-    readSourceFingerprint,
-    verifyProjectEvidence,
-    verifyProjectInputs,
-    type ProjectInputEvidence
-} from './project-input-verifier.ts';
-import type { SourceAnalysis, TypeAnalysis } from './source-analysis-port.ts';
+import type { TypeAnalysis } from './source-analysis-port.ts';
 
 type CapturedProject = {
     readonly compiler: InstalledCompiler;
@@ -34,11 +26,11 @@ type CapturedProject = {
     readonly projectConfigPath: string;
     readonly project: ParsedCommandLine;
     readonly program: Project['program'];
-    readonly sourceProgram: SourceAnalysis['program'];
+    readonly diagnosticProgram: () => Promise<Project['program']>;
     readonly inputs: FrozenInputs;
     readonly inputFacts: () => ReturnType<typeof frozenInputFacts>;
     readonly observation: ProjectInputObservation;
-    readonly projectFingerprint: string;
+    readonly projectText: string;
 };
 
 export type FrozenProject = CapturedProject & {
@@ -56,49 +48,71 @@ export async function checkCompilerCancellation(signal: AbortSignal): Promise<vo
     await yieldToTimers(0);
     signal.throwIfAborted();
 }
-
-function assertParsedProject(input: ProjectSession, project: ParsedCommandLine): void {
-    if (project.errors.length > 0) {
-        throw new Error(`Cannot parse original project: ${input.projectConfigPath}`, { cause: project.errors });
-    }
-}
-
+export const fingerprint = sourceFingerprint;
 async function openConfiguredProject(input: ProjectSession): Promise<Project> {
     const snapshot = await input.api.createSnapshot({ openProjects: [ input.projectConfigPath ] });
     const project = snapshot.getConfiguredProject(input.projectConfigPath);
     if (project === undefined) {
-        assertParsedProject(input, await input.api.parseConfigFile(input.projectConfigPath));
         throw new Error('Original configured project is unavailable.');
     }
-    assertParsedProject(input, project.parsedCommandLine);
     return project;
 }
 
-async function captureProject(input: ProjectSession): Promise<CapturedProject> {
-    const { program, checker, parsedCommandLine } = await openConfiguredProject(input);
+async function parseProject(input: ProjectSession): Promise<ParsedCommandLine> {
+    const project = await input.api.parseConfigFile(input.projectConfigPath);
+    if (project.errors.length > 0) {
+        throw new Error(`Cannot parse original project: ${input.projectConfigPath}`, { cause: project.errors });
+    }
     input.signal.throwIfAborted();
-    const paths = await program.getSourceFileNames();
-    input.signal.throwIfAborted();
-    const sourceFileNames = Promise.resolve(paths);
-    input.observation.captureRealPaths(paths, input.signal);
+    return project;
+}
+
+async function openAnalysisProject(
+    input: ProjectSession,
+    parsed: ParsedCommandLine
+): Promise<Pick<CapturedProject, 'checker' | 'diagnosticProgram' | 'program'>> {
+    const standalone = (parsed.projectReferences?.length ?? 0) === 0 && parsed.typeAcquisition?.enable !== true;
+    if (standalone) {
+        const program = await input.api.createProgram(parsed.fileNames, parsed.options);
+        return {
+            program,
+            checker: program.getProject().checker,
+            async diagnosticProgram() {
+                const configured = await openConfiguredProject(input);
+                return configured.program;
+            }
+        };
+    }
+    const { program, checker } = await openConfiguredProject(input);
     return {
-        compiler: input.compiler,
         program,
         checker,
+        async diagnosticProgram() {
+            return program;
+        }
+    };
+}
+
+async function captureProject(input: ProjectSession): Promise<CapturedProject> {
+    const project = await parseProject(input);
+    const analysis = await openAnalysisProject(input, project);
+    input.signal.throwIfAborted();
+    const paths = await analysis.program.getSourceFileNames();
+    input.signal.throwIfAborted();
+    for (const path of paths) {
+        input.observation.fs.realpath(path);
+    }
+    return {
+        compiler: input.compiler,
+        ...analysis,
         projectConfigPath: input.projectConfigPath,
-        project: parsedCommandLine,
-        sourceProgram: {
-            getSourceFile: program.getSourceFile.bind(program),
-            async getSourceFileNames() {
-                return sourceFileNames;
-            }
-        },
+        project,
         observation: input.observation,
         inputs: input.observation.snapshot(),
         inputFacts() {
             return frozenInputFacts(input.observation.snapshot());
         },
-        projectFingerprint: await readSourceFingerprint(input.projectConfigPath)
+        projectText: await readFile(input.projectConfigPath, 'utf8')
     };
 }
 
@@ -153,56 +167,38 @@ export async function disposeProject(project: FrozenProject): Promise<void> {
     await project.ownership.disposeAsync();
 }
 
+type AssertionSourceInput = { readonly path: string; readonly originalText: string; };
+
 async function verifyProjectSources(
     project: FrozenProject,
-    sources: ProjectInputEvidence['sources'],
+    modules: readonly AssertionSourceInput[],
     signal: AbortSignal
 ): Promise<void> {
-    await verifyProjectEvidence({
-        projectConfigPath: project.projectConfigPath,
-        projectFingerprint: project.projectFingerprint,
-        sources,
-        readInputs: project.observation.snapshot
-    }, signal);
-}
-
-export async function withVerifiedCompiler<Value>(
-    compiler: InstalledCompilerEvidence,
-    signal: AbortSignal,
-    operation: () => Promise<Value>
-): Promise<Value> {
-    signal.throwIfAborted();
-    const [ verified, result ] = await Promise.allSettled([
-        verifyInstalledCompiler(compiler, signal),
-        operation()
-    ]);
-    if (verified.status === 'rejected') {
-        throw verified.reason;
+    if (await readFile(project.projectConfigPath, 'utf8') !== project.projectText) {
+        throw new Error('Type-test project configuration changed after collection.');
     }
-    if (result.status === 'rejected') {
-        throw result.reason;
+    verifyProjectInputs(project.observation.snapshot(), signal);
+    for (const module of modules) {
+        signal.throwIfAborted();
+        if (fingerprint(await readFile(module.path, 'utf8')) !== fingerprint(module.originalText)) {
+            throw new Error(`Type-test source changed after collection: ${module.path}`);
+        }
     }
-    return result.value;
 }
 
 export async function verifyFrozenProject(
     project: FrozenProject,
-    modules: ProjectInputEvidence['sources'],
+    modules: readonly AssertionSourceInput[],
     signal: AbortSignal
 ): Promise<void> {
-    await withVerifiedCompiler(project.compiler, signal, async function verifySources() {
-        await verifyProjectSources(project, modules, signal);
-    });
-}
-
-export async function collectVerifiedProject<Value>(
-    project: FrozenProject,
-    signal: AbortSignal,
-    collect: () => Promise<Value>
-): Promise<Value> {
-    return await withVerifiedCompiler(project.compiler, signal, async function collectAssertions() {
-        await verifyProjectSources(project, [], signal);
-        signal.throwIfAborted();
-        return await collect();
-    });
+    signal.throwIfAborted();
+    const results = await Promise.allSettled([
+        verifyInstalledCompiler(project.compiler, signal),
+        verifyProjectSources(project, modules, signal)
+    ]);
+    for (const result of results) {
+        if (result.status === 'rejected') {
+            throw result.reason;
+        }
+    }
 }

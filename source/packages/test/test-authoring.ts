@@ -21,15 +21,15 @@ import {
     type TableAuthor,
     type TestAuthor
 } from '../../authoring/test-node-authoring.ts';
-import type {
-    AuthoringControls,
-    FacadeScope,
-    ReadTestFacadeDefinitionResult,
-    RunIfMain,
-    RunIfMainOptions,
-    TestFacadeDefinition
+import {
+    readTestFacadeDefinition,
+    type AuthoringControls,
+    type FacadeScope,
+    type ReadTestFacadeDefinitionResult,
+    type RunIfMain,
+    type RunIfMainOptions,
+    type TestFacadeDefinition
 } from './authoring-test-data.ts';
-import { readTestFacadeDefinition } from './authoring-facade-data.ts';
 import {
     createAuthoredTable,
     type ParameterizedTestScope,

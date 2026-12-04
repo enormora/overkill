@@ -2,7 +2,7 @@ import { table, suite } from '@overkill-dev/test';
 
 import { passingIsolatedWorkerRun } from '../test-support/isolated-worker-run.ts';
 import { attachmentRecording } from '../test-support/attachment-recording.ts';
-import { runIsolatedProcessCommand } from './programmatic-run-isolation.ts';
+import { runIsolatedProcessCommand } from './run-isolated-process.ts';
 import type { RunResultSession } from './run-support.ts';
 
 function baselineSession(

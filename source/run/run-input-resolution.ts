@@ -18,10 +18,6 @@ export type RunInvocation = {
     readonly namespace: 'baseline' | 'bench' | 'bench-calibrate' | 'test';
 };
 
-export type RunExecutionInvocation = RunInvocation & {
-    readonly signal: Readonly<AbortSignal> | null;
-};
-
 export type ResolvedRunInput = {
     readonly benchmarkPurpose: 'capture' | 'compare';
     readonly benchmarkHost: RunFacts['benchmarkHost'];
@@ -35,11 +31,11 @@ export type ResolvedRunInput = {
     readonly request: RunRequest;
 };
 
-export type RunPolicyObserver = (profile: ResolvedRunInput['profile'], request: RunRequest) => void;
-
-function snapshotRunPolicy(
-    invocation: RunInvocation
-): Pick<ResolvedRunInput, 'config' | 'engine' | 'profile' | 'request'> {
+export async function readRunPolicyInput(
+    invocation: RunInvocation,
+    dependencies: Pick<RunInputResolutionDependencies, 'discoverRunFilesWithProjectRoot'>,
+    source: RunCollectionSource
+): Promise<ResolvedRunInput> {
     const { command, namespace } = invocation;
     validateRunInput(command);
     const request = freezeValue(copyRunRequest(command.request));
@@ -50,50 +46,19 @@ function snapshotRunPolicy(
     assertProfileRequestSupported(request, profile, namespace, config.reporters);
     assertSupportedProcessEngine(command, profile);
     const engine = freezeValue(copyRunEngineSelection(command.engine));
-    return { config, engine, profile, request };
-}
-
-async function readObservedRunPolicyInput(
-    invocation: RunInvocation,
-    dependencies: Pick<RunInputResolutionDependencies, 'discoverRunFilesWithProjectRoot'>,
-    source: RunCollectionSource,
-    observePolicy: RunPolicyObserver | null
-): Promise<ResolvedRunInput> {
-    const policy = snapshotRunPolicy(invocation);
-    observePolicy?.(policy.profile, policy.request);
-    const discovery = freezeValue(await readCollectionFiles(invocation.command, policy.profile, dependencies, source));
+    const discovery = freezeValue(await readCollectionFiles(command, profile, dependencies, source));
     return {
-        ...policy,
-        benchmarkPurpose: invocation.namespace === 'bench-calibrate' ? 'capture' : 'compare',
+        benchmarkPurpose: namespace === 'bench-calibrate' ? 'capture' : 'compare',
         benchmarkHost: null,
         benchmarkCalibration: null,
         benchmarkNormalization: null,
+        config,
+        engine,
         files: discovery.files,
-        projectRoot: discovery.projectRoot
+        profile,
+        projectRoot: discovery.projectRoot,
+        request
     };
-}
-
-export async function readRunPolicyInput(
-    invocation: RunInvocation,
-    dependencies: Pick<RunInputResolutionDependencies, 'discoverRunFilesWithProjectRoot'>,
-    source: RunCollectionSource
-): Promise<ResolvedRunInput> {
-    return await readObservedRunPolicyInput(invocation, dependencies, source, null);
-}
-
-export async function readObservedRunInput(
-    invocation: RunInvocation,
-    dependencies: RunInputResolutionDependencies,
-    source: RunCollectionSource,
-    observePolicy: RunPolicyObserver | null
-): Promise<ResolvedRunInput> {
-    const input = await readObservedRunPolicyInput(invocation, dependencies, source, observePolicy);
-    if (!input.request.lastFailed || source.kind === 'frozen-policy') {
-        return input;
-    }
-    const { readLastFailedSelection } = await import('./last-failed-selection.ts');
-    const selection = await readLastFailedSelection(input.request.selection, input, dependencies);
-    return { ...input, request: freezeValue({ ...input.request, selection }) };
 }
 
 export async function readResolvedRunInput(
@@ -101,7 +66,13 @@ export async function readResolvedRunInput(
     dependencies: RunInputResolutionDependencies,
     source: RunCollectionSource
 ): Promise<ResolvedRunInput> {
-    return await readObservedRunInput(invocation, dependencies, source, null);
+    const input = await readRunPolicyInput(invocation, dependencies, source);
+    if (!input.request.lastFailed || source.kind === 'frozen-policy') {
+        return input;
+    }
+    const { readLastFailedSelection } = await import('./last-failed-selection.ts');
+    const selection = await readLastFailedSelection(input.request.selection, input, dependencies);
+    return { ...input, request: freezeValue({ ...input.request, selection }) };
 }
 
 export function resolveRunRequestSeed(request: RunRequest, createSeed: () => bigint): RunRequest {

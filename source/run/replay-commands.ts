@@ -1,6 +1,5 @@
 import type { ConfigLoader } from '../config/config-loader.ts';
 import { parseReplayDebugArguments } from './replay-debug-arguments.ts';
-import { createReplayOperations } from './replay-operations.ts';
 import type { ReplayOperations } from './replay-types.ts';
 import { createDefaultDirectReporter } from './default-direct-reporter.ts';
 import {
@@ -11,7 +10,6 @@ import {
     type CommandLineCommandContext
 } from './command-line-command.ts';
 import { RunResolutionError } from './run-errors.ts';
-import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 
 export type ReplayCommands = {
     readonly replayRun: CommandLineCommand;
@@ -74,11 +72,4 @@ export function createReplayCommands(loadConfig: ConfigLoader, operations: Repla
             return await execute(context, 'witness');
         }
     };
-}
-
-export function createReplayCommandsForRun(
-    loadConfig: ConfigLoader,
-    dependencies: RunOrchestratorDependencies
-): ReplayCommands {
-    return createReplayCommands(loadConfig, createReplayOperations(dependencies));
 }

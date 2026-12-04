@@ -10,8 +10,8 @@ import type {
 } from '../engine/runtime-attachment.ts';
 import type { AttachmentContext } from '../packages/resources/attachment-context.entry-point.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
-import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import { AttachmentOperationError, createAttachmentFailure, type AttachmentRejection } from './attachment-failure.ts';
+import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 import type {
     AttachmentExchange,
     AttachmentOperation,
@@ -27,7 +27,7 @@ type AttachmentAttempt = {
 };
 function createAttachmentAttempt(work: WorkId, attempt: AttemptId): AttachmentAttempt {
     const owner: AttachmentOwner = { attempt, kind: 'case', work };
-    const active = createStoredValue<boolean>(true);
+    const active = createStoredRunValue<boolean>(true);
     function end(): void {
         active.write(false);
     }
@@ -53,7 +53,7 @@ function ownerKey(owner: AttachmentOwner): string {
 const maxFailuresPerOwner = 100;
 
 type AttachmentExecutionSessionState = {
-    readonly closed: StoredValue<boolean>;
+    readonly closed: StoredRunValue<boolean>;
     readonly exchange: AttachmentExchange;
     readonly maxInlineBytes: number;
     readonly maxArtifactBytes: number;
@@ -374,7 +374,7 @@ export function createAttachmentExecution(
     const writers = new Map<symbol, AttachmentStream>();
     const failures = new Map<string, readonly AttachmentOperationError[]>();
     const state: AttachmentExecutionSessionState = {
-        closed: createStoredValue(false),
+        closed: createStoredRunValue(false),
         exchange,
         maxInlineBytes: limits.maxInlineBytes,
         maxArtifactBytes: limits.maxArtifactBytes,

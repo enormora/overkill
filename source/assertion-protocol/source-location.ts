@@ -22,7 +22,6 @@ const internalModulePatterns = [
     /\/property\/(?:property-authoring|property-invocation)\.[cm]?[jt]s$/u,
     /\/authoring\/test-node-authoring\.[cm]?[jt]s$/u,
     /\/assertion-protocol\/source-location\.[cm]?[jt]s$/u,
-    /\/run\/(?:supervisor|command-line)-runtime-assets\/(?:supervisor|command-line|\d+)\.cjs$/u,
     /\/assertion-protocol\/source-location-forwarding\.[cm]?[jt]s$/u,
     /\/assertion-protocol\/assertion-reference\.[cm]?[jt]s$/u,
     /\/engine\/assertion-facade\.[cm]?[jt]s$/u,

@@ -1,12 +1,6 @@
-import { createStoredValue } from '../stored-value.ts';
-import { flushNodeCompileCache } from './node-compile-cache.ts';
-import { parseSupervisedParentMessage, supervisedCancellationSchema } from './supervised-parent-message-schema.ts';
+import { supervisedCancellationSchema, supervisedParentMessageSchema } from './supervised-parent-message-schema.ts';
 import { createChildProcessOutbox } from './child-process-outbox.ts';
-import {
-    encodedAnalysisCollectionFingerprint,
-    envelopeMessage,
-    readChildProcessEnvelope
-} from './child-process-protocol.ts';
+import { analysisCollectionFingerprint, envelopeMessage } from './child-process-protocol.ts';
 import {
     assignedAnalysisCollection,
     supervisedChildCorrelationId,
@@ -19,7 +13,6 @@ import {
 } from './supervised-protocol.ts';
 import type { SupervisedChildHost } from './supervised-child.ts';
 import type { CollectedFamilyMetadata } from './family-catalog.ts';
-import { analysisProcessGroupArgument } from './supervised-process-group.ts';
 
 const cancellation = new AbortController();
 export const cancellationSignal: AbortSignal = cancellation.signal;
@@ -36,8 +29,6 @@ const outbox = createChildProcessOutbox(supervisedChildCorrelationId, {
 });
 
 type ChildMessage = Parameters<SupervisedChildHost['send']>[0];
-const ownsAnalysisGroup = process.argv.includes(analysisProcessGroupArgument);
-const completesDuringCollection = createStoredValue(false);
 
 function sharesPreparation(
     checkpoint: NonNullable<CollectedFamilyMetadata['definition']['checkpoint']>,
@@ -74,12 +65,6 @@ function encodeCollectedPreparation(message: ChildMessage): unknown {
 }
 
 export function send(message: ChildMessage): void {
-    if (
-        ownsAnalysisGroup &&
-        (message.kind === 'result' || message.kind === 'collected' && completesDuringCollection.read())
-    ) {
-        flushNodeCompileCache();
-    }
     outbox.send(encodeCollectedPreparation(message));
 }
 
@@ -87,7 +72,25 @@ export async function disconnect(): Promise<void> {
     await outbox.disconnect();
 }
 
-async function receiveParentPayload(): Promise<unknown> {
+function supervisedParentMessage(message: unknown): SupervisedParentMessage | null {
+    return envelopeMessage(message, supervisedChildCorrelationId, supervisedParentMessageSchema);
+}
+
+function readCommand(message: unknown): SupervisedChildCommand {
+    const decoded = supervisedParentMessage(message);
+    if (decoded !== null && decoded.kind !== 'assign' && decoded.kind !== 'select-analysis') {
+        return decoded;
+    }
+    throw new Error('Expected a supervised child command.');
+}
+function readAssignment(message: unknown): SupervisedWorkCommand {
+    const decoded = supervisedParentMessage(message);
+    if (decoded?.kind === 'assign' || decoded?.kind === 'select-analysis') {
+        return decoded;
+    }
+    throw new Error('Expected a supervised child assignment.');
+}
+async function receiveParentMessage<Message>(read: (message: unknown) => Message): Promise<Message> {
     if (!process.connected) {
         throw new Error('Supervised parent disconnected.');
     }
@@ -105,7 +108,11 @@ async function receiveParentPayload(): Promise<unknown> {
                 }
                 process.off('message', listeners.message);
                 process.off('disconnect', listeners.disconnected);
-                resolve(message);
+                try {
+                    resolve(read(message));
+                } catch (error: unknown) {
+                    reject(error instanceof Error ? error : new Error('Invalid parent IPC payload.'));
+                }
             }
         };
         ownedMessageListeners.add(listeners.message);
@@ -113,58 +120,31 @@ async function receiveParentPayload(): Promise<unknown> {
         process.once('disconnect', listeners.disconnected);
     });
 }
-async function receiveParentMessage(): Promise<SupervisedParentMessage | null> {
-    const envelope = readChildProcessEnvelope(await receiveParentPayload(), supervisedChildCorrelationId);
-    if (envelope === null) {
-        return null;
-    }
-    try {
-        return await parseSupervisedParentMessage(envelope.message);
-    } catch (error: unknown) {
-        throw error instanceof Error ? error : new Error('Invalid parent IPC payload.');
-    }
-}
-
 export async function receiveCommand(): Promise<SupervisedChildCommand> {
-    const decoded = await receiveParentMessage();
-    if (decoded !== null && decoded.kind !== 'assign' && decoded.kind !== 'select-analysis') {
-        completesDuringCollection.write(decoded.kind === 'collect' || decoded.kind === 'collect-frozen');
-        return decoded;
-    }
-    throw new Error('Expected a supervised child command.');
-}
-
-async function receiveParentAssignment(): Promise<SupervisedWorkCommand> {
-    const decoded = await receiveParentMessage();
-    if (decoded?.kind === 'assign' || decoded?.kind === 'select-analysis') {
-        return decoded;
-    }
-    throw new Error('Expected a supervised child assignment.');
+    return receiveParentMessage(readCommand);
 }
 function acknowledgeAnalysisCollection(
     assignment: SupervisedWorkCommand,
-    collection: Awaited<ReturnType<CollectSupervisedAnalysis>>,
-    encoded: string
+    collection: Awaited<ReturnType<CollectSupervisedAnalysis>>
 ): SupervisedAssignmentCommand {
     if (assignment.kind !== 'assign') {
         throw new Error('Expected an assignment after collecting analysis.');
     }
-    if (assignedAnalysisCollection(assignment) !== encodedAnalysisCollectionFingerprint(encoded)) {
+    if (assignedAnalysisCollection(assignment) !== analysisCollectionFingerprint(collection)) {
         throw new TypeError('Frozen analysis assignment changed; collect a new run.');
     }
     return { ...assignment, analysisCollection: collection };
 }
 
 export async function receiveAssignment(collect: CollectSupervisedAnalysis): Promise<SupervisedAssignmentCommand> {
-    const message = await receiveParentAssignment();
+    const message = await receiveParentMessage(readAssignment);
     if (message.kind === 'assign') {
         return message;
     }
     const collection = await collect(message.workIds);
-    const encoded = JSON.stringify(collection);
-    outbox.send({ kind: 'analysis-collected-json', collection: encoded });
-    const assignment = await receiveParentAssignment();
-    return acknowledgeAnalysisCollection(assignment, collection, encoded);
+    send({ kind: 'analysis-collected', collection });
+    const assignment = await receiveParentMessage(readAssignment);
+    return acknowledgeAnalysisCollection(assignment, collection);
 }
 
 export const flushSupervisedMessages = outbox.flush;

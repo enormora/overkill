@@ -12,7 +12,6 @@ import type { ExecutionSessionCall, ExecutionSessionEnvironment } from './execut
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import type { RunExecutionSessionOptions } from './run-types.ts';
 import { runExecutionFailure } from './execution-failure.ts';
-import { programmaticRunIsolation } from './programmatic-run-isolation.ts';
 
 type RunExecutionReply = Awaited<ReturnType<ExecutionSessionEnvironment['execute']>>;
 function observedDependencies(
@@ -38,11 +37,7 @@ export async function runSupervisedExecutionSession(
 ): Promise<RunExecutionReply> {
     const observation = createExecutionDataObservation();
     const ownership = createExecutionHostOwnership(dependencies.startSupervisedChild, call.signal);
-    const operations = createRunOperations(
-        observedDependencies(dependencies, observation, ownership.start),
-        'test',
-        programmaticRunIsolation
-    );
+    const operations = createRunOperations(observedDependencies(dependencies, observation, ownership.start), 'test');
     const signal = AbortSignal.any([ call.signal, observation.invalid.signal ]);
     const artifacts = function (): Extract<RunExecutionReply, { readonly kind: 'result'; }>['result']['artifacts'] {
         return observation.result.read()?.artifacts ?? [];

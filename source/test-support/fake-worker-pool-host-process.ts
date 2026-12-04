@@ -1,6 +1,6 @@
 import type { SupervisedChildProcess } from '../run/supervised-child-process.ts';
 import { childProcessEnvelope, envelopeMessage } from '../run/child-process-protocol.ts';
-import { workerPoolHostCommandSchema } from '../run/worker-pool-host-command-schema.ts';
+import { workerPoolHostCommandSchema } from '../run/worker-pool-host-protocol-schema.ts';
 import {
     workerPoolHostCorrelationId,
     type WorkerPoolHostCommand,

@@ -182,16 +182,11 @@ function createRoutedProcessUsageTracker(
     };
 }
 
-export function createRoutedPool(
-    routes: readonly WorkerPoolRoute[],
-    collectionPool: CreatedWorkerPool | null
-): CreatedWorkerPool {
+export function createRoutedPool(routes: readonly WorkerPoolRoute[]): CreatedWorkerPool {
     const basePool: CreatedWorkerPool = {
         async destroy() {
             await Promise.all(routes.map(async function destroyRoute(route) {
-                if (route.pool !== collectionPool) {
-                    await route.pool.destroy();
-                }
+                await route.pool.destroy();
             }));
         },
         options: {

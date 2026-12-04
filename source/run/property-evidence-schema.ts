@@ -19,65 +19,6 @@ const propertyPhaseSchema = z.enum([
 const trialPositionSchema = z.strictObject({ phase: propertyPhaseSchema, index: z.number().int().positive() });
 const unsignedSeedSchema = z.string().regex(/^\d+$/u);
 
-const propertySummarySchema = z.lazy(function compilePropertySummary() {
-    return z.compile(z.strictObject({
-        status: z.enum([
-            'in-progress',
-            'completed',
-            'failed',
-            'coverage-unmet',
-            'generation-exhausted',
-            'work-exhausted',
-            'execution-error',
-            'interrupted'
-        ]),
-        trial: trialPositionSchema
-            .nullable(),
-        runSeed: unsignedSeedSchema,
-        propertySeed: unsignedSeedSchema,
-        witnessSeed: unsignedSeedSchema.nullable(),
-        seedVersion: z.literal('property-v1'),
-        accounting: z.strictObject({
-            phases: z.record(
-                propertyPhaseSchema,
-                z.strictObject({
-                    executed: z
-                        .number()
-                        .int()
-                        .nonnegative(),
-                    rejected: z
-                        .number()
-                        .int()
-                        .nonnegative()
-                })
-            ),
-            workConsumed: z.number().int().nonnegative()
-        }),
-        coverage: z.strictObject({
-            eligibleHits: z.record(z.string(), z.number().int().nonnegative()),
-            phaseDenominators: z.record(z.string(), z.number().int().nonnegative()),
-            denominator: z.number().int().nonnegative(),
-            requirements: z.array(
-                z.strictObject({
-                    label: z.string(),
-                    minimumPercent: z.number().min(0).max(percentScale)
-                })
-            ),
-            phases: z.record(z.string(), z.record(z.string(), z.number().int().nonnegative()))
-        }),
-        exhaustive: z
-            .strictObject({
-                domainSize: z.number().int().nonnegative(),
-                executed: z
-                    .number()
-                    .int()
-                    .nonnegative(),
-                traversal: z.enum([ 'incomplete', 'complete' ])
-            })
-            .nullable()
-    }));
-});
-
 const observationSchema = z.strictObject({
     trial: trialPositionSchema
         .nullable()
@@ -100,7 +41,65 @@ export const propertyEvidenceSchema: z.ZodType<PropertyCaseEvidence> = z.strictO
     invocations: z.array(
         z
             .strictObject({
-                summary: propertySummarySchema.nullable().default(null),
+                summary: z
+                    .strictObject({
+                        status: z.enum([
+                            'in-progress',
+                            'completed',
+                            'failed',
+                            'coverage-unmet',
+                            'generation-exhausted',
+                            'work-exhausted',
+                            'execution-error',
+                            'interrupted'
+                        ]),
+                        trial: trialPositionSchema
+                            .nullable(),
+                        runSeed: unsignedSeedSchema,
+                        propertySeed: unsignedSeedSchema,
+                        witnessSeed: unsignedSeedSchema.nullable(),
+                        seedVersion: z.literal('property-v1'),
+                        accounting: z.strictObject({
+                            phases: z.record(
+                                propertyPhaseSchema,
+                                z.strictObject({
+                                    executed: z
+                                        .number()
+                                        .int()
+                                        .nonnegative(),
+                                    rejected: z
+                                        .number()
+                                        .int()
+                                        .nonnegative()
+                                })
+                            ),
+                            workConsumed: z.number().int().nonnegative()
+                        }),
+                        coverage: z.strictObject({
+                            eligibleHits: z.record(z.string(), z.number().int().nonnegative()),
+                            phaseDenominators: z.record(z.string(), z.number().int().nonnegative()),
+                            denominator: z.number().int().nonnegative(),
+                            requirements: z.array(
+                                z.strictObject({
+                                    label: z.string(),
+                                    minimumPercent: z.number().min(0).max(percentScale)
+                                })
+                            ),
+                            phases: z.record(z.string(), z.record(z.string(), z.number().int().nonnegative()))
+                        }),
+                        exhaustive: z
+                            .strictObject({
+                                domainSize: z.number().int().nonnegative(),
+                                executed: z
+                                    .number()
+                                    .int()
+                                    .nonnegative(),
+                                traversal: z.enum([ 'incomplete', 'complete' ])
+                            })
+                            .nullable()
+                    })
+                    .nullable()
+                    .default(null),
                 confirmedWitness: propertyWitnessSchema.nullable().default(null),
                 shrinkStatus: z
                     .enum([

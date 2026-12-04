@@ -228,7 +228,7 @@ export function assertPerCaseResourceGraph(resources: ResourceDependencies): voi
     );
 }
 
-export function createScopedResourceGraph(resources: ResourceDependencies): ResourceGraph {
+export function assertResourceDependencyScopes(resources: ResourceDependencies): void {
     const graph = createResourceGraph(resources);
 
     for (const node of graph.order) {
@@ -252,9 +252,4 @@ export function createScopedResourceGraph(resources: ResourceDependencies): Reso
             }
         }
     }
-    return graph;
-}
-
-export function assertResourceDependencyScopes(resources: ResourceDependencies): void {
-    createScopedResourceGraph(resources);
 }

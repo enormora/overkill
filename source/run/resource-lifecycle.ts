@@ -4,7 +4,8 @@ import type {
     ResourceScope
 } from '../resources/resources.ts';
 import {
-    createScopedResourceGraph,
+    assertResourceDependencyScopes,
+    createResourceGraph,
     type ResourceGraph
 } from '../resources/resource-graph.ts';
 import {
@@ -166,15 +167,8 @@ async function managedResourceHandles(
     testCase: TestPlanCase,
     signal: AbortSignal
 ): Promise<ReadonlyMap<AnyResourceDefinition, unknown>> {
-    const descriptor = graph.order[0]?.descriptor;
-    if (descriptor !== undefined && graph.order.length === 1) {
-        const record = await acquirer.acquire(descriptor, testCase, signal);
-        return new Map([ [ descriptor, managedResourceHandle(record, descriptor) ] ]);
-    }
-
     const handles = new Map<AnyResourceDefinition, unknown>();
 
-    await acquireTopLevelResources(acquirer, graph, testCase, signal);
     for (const node of graph.order) {
         const record = await acquirer.acquire(node.descriptor, testCase, signal);
 
@@ -194,9 +188,11 @@ async function acquireComposedResourcesWithLifecycle(
     const directResources = resourceMapFromEntries(directResourceEntries(steps));
     const runtimes = stepRuntimeGraphs(steps);
     const combinedResources = combinedResourceEntries(steps, testCase.workId);
-    const graph = createScopedResourceGraph(combinedResources);
+    const graph = createResourceGraph(combinedResources);
     const acquirer = createManagedResourceAcquirer(stores, options);
 
+    assertResourceDependencyScopes(combinedResources);
+    await acquireTopLevelResources(acquirer, graph, testCase, signal);
     const handles = await managedResourceHandles(acquirer, graph, testCase, signal);
 
     return composedResourceSession(
@@ -226,8 +222,10 @@ async function acquireManagedResourceScopes(
     request: ManagedResourceScopesRequest
 ): Promise<void> {
     const combinedResources = combinedResourceEntries(request.steps, request.testCase.workId);
-    const graph = createScopedResourceGraph(combinedResources);
+    const graph = createResourceGraph(combinedResources);
     const acquirer = createManagedResourceAcquirer(request.stores, request.options);
+
+    assertResourceDependencyScopes(combinedResources);
 
     for (const node of graph.order) {
         if (

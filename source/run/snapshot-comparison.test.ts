@@ -4,8 +4,8 @@ import { table, suite, test } from '@overkill-dev/test';
 import { evaluateSnapshot, type SnapshotInput } from '../baselines/snapshot-context.ts';
 import { executeSnapshot, storedSnapshot, snapshotWire as wire } from '../test-support/snapshot-fixture.ts';
 import { attachmentWork } from '../test-support/attachment-fixture.ts';
-import { runSnapshotAttempt, runWithSnapshotRun } from './execution-session-context.ts';
-import { createSnapshotExecution } from './snapshot-attempt.ts';
+import { runWithSnapshotRun } from './execution-session-context.ts';
+import { runSnapshotAttempt } from './snapshot-attempt.ts';
 
 const textInput: SnapshotInput = { kind: 'text', name: 'response', actual: 'hello' };
 
@@ -88,7 +88,7 @@ export const testNode = suite('snapshot comparison and proposals', [
         await scope.assert.rejects(async function blankName() {
             await executeSnapshot(wire, { ...textInput, name: '  ' });
         }, { message: 'Snapshot names must be nonblank and unique within each attempt.' });
-        const late = await runWithSnapshotRun(createSnapshotExecution(wire), async function retainAttempt() {
+        const late = await runWithSnapshotRun(wire, async function retainAttempt() {
             return await runSnapshotAttempt(attachmentWork, async function bindSnapshot() {
                 return AsyncResource.bind(async function lateSnapshot() {
                     return await evaluateSnapshot(textInput);

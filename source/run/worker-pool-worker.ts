@@ -15,10 +15,10 @@ import { withReplayWire, wirePropertyCorpus } from './replay-wire.ts';
 import { createWorkerExecute, createWorkerProcessUsageTracker } from './worker-execution-engine.ts';
 import {
     composeRunRuntimePolicies,
+    createRunPermissionRuntimePolicy,
     engineExecution,
     runWithWorkerAttachments
 } from './run-support.ts';
-import { createRunPermissionRuntimePolicy } from './permission-denial-runtime-policy.ts';
 import { withWorkerImplementations } from './worker-implementation-plan.ts';
 import {
     captureOutput,

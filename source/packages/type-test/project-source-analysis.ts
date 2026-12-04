@@ -30,14 +30,12 @@ async function relationEntries(project: FrozenProject): Promise<readonly string[
 
 async function relationModuleExports(project: FrozenProject): Promise<readonly CompilerSymbol[]> {
     const { checker } = project;
-    const entries = new Set(await relationEntries(project));
-    const paths = new Set(entries.values().map(compilerFileSystem.realpath));
-    const basenames = new Set(
-        entries.values().map(function entryName(path) {
-            return basename(path);
-        })
-    );
-    const names = await project.sourceProgram.getSourceFileNames();
+    const entries = await relationEntries(project);
+    const paths = new Set(entries.map(compilerFileSystem.realpath));
+    const basenames = new Set(entries.map(function entryName(path) {
+        return basename(path);
+    }));
+    const names = await project.program.getSourceFileNames();
     const matchingFiles = names.filter(function sameEntry(name) {
         return basenames.has(basename(name)) && paths.has(compilerFileSystem.realpath(name));
     });
@@ -57,7 +55,7 @@ export function projectSourceAnalysis(project: FrozenProject): SourceAnalysis {
         },
         realpath: compilerFileSystem.realpath,
         compiler: project.compiler.syntax,
-        program: project.sourceProgram,
+        program: project.program,
         checker: {
             getSymbolAtLocation: checker.getSymbolAtLocation.bind(checker),
             getAliasedSymbol: checker.getAliasedSymbol.bind(checker),

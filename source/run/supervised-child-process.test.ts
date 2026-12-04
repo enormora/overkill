@@ -269,6 +269,7 @@ export const testNode = suite('Supervised child processes', [
             scope.assert.deepEqual(forkCall.options.execArgv, [
                 '--permission',
                 '--trace-env',
+                '--trace-env-js-stack',
                 '--allow-fs-read=/project/sub',
                 '--allow-fs-read=/package/root',
                 '--allow-fs-read=/node_modules',
@@ -310,9 +311,10 @@ export const testNode = suite('Supervised child processes', [
                 NODE_DISABLE_COMPILE_CACHE: '1',
                 NODE_V8_COVERAGE: '/coverage/raw'
             });
-            scope.assert.deepEqual(forkCall.options.execArgv.slice(0, 5), [
+            scope.assert.deepEqual(forkCall.options.execArgv.slice(0, 6), [
                 '--permission',
                 '--trace-env',
+                '--trace-env-js-stack',
                 '--allow-inspector',
                 '--disable-warning=PERM0004',
                 '--allow-fs-write=/coverage/raw/*'

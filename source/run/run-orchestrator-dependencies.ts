@@ -115,7 +115,7 @@ export type RunOrchestratorDependencies = RunHostObservations & {
             readonly write: (chunk: Uint8Array) => void;
         };
     };
-    readonly runtimeCapabilityPolicy: RuntimeCapabilityPolicyDependencies<RuntimeCapabilityPolicyEnvironment>;
+    readonly runtimeCapabilityPolicy: RuntimeCapabilityPolicyDependencies;
     readonly reporterDispatcher: ReporterDispatcher;
     readonly startSupervisedChild: SupervisedChildProcessStarter;
     readonly startWorkerPoolHost: WorkerPoolHostProcessStarter;

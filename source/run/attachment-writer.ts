@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
-import { createStoredValue, type StoredValue } from '../stored-value.ts';
+import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 import {
     attachmentChunkBytes,
     type AttachmentCloseReason,
@@ -29,9 +29,9 @@ type AttachmentStreamState = {
     readonly writer: number;
     readonly kind: 'binary' | 'json' | 'text';
     readonly owner: AttachmentOwner;
-    readonly pending: StoredValue<Promise<void> | null>;
-    readonly closing: StoredValue<Promise<RuntimeAttachmentArtifact> | null>;
-    readonly failure: StoredValue<Error | null>;
+    readonly pending: StoredRunValue<Promise<void> | null>;
+    readonly closing: StoredRunValue<Promise<RuntimeAttachmentArtifact> | null>;
+    readonly failure: StoredRunValue<Error | null>;
 };
 function assertWritableAttachmentStream(state: AttachmentStreamState): void {
     const { operations, closing, pending, failure } = state;
@@ -145,9 +145,9 @@ export function createAttachmentStream(
     kind: 'binary' | 'json' | 'text'
 ): AttachmentStream {
     const owner: AttachmentOwner = operations.owner;
-    const pending = createStoredValue<Promise<void> | null>(null);
-    const closing = createStoredValue<Promise<RuntimeAttachmentArtifact> | null>(null);
-    const failure = createStoredValue<Error | null>(null);
+    const pending = createStoredRunValue<Promise<void> | null>(null);
+    const closing = createStoredRunValue<Promise<RuntimeAttachmentArtifact> | null>(null);
+    const failure = createStoredRunValue<Error | null>(null);
     const state: AttachmentStreamState = { operations, writer, kind, owner, pending, closing, failure };
     return {
         owner: state.owner,

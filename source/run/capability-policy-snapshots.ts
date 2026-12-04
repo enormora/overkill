@@ -4,7 +4,7 @@ export type RuntimeCapabilityPolicyEnvironment = Readonly<Record<string, string 
 
 type EnvironmentSnapshot = {
     readonly entries: readonly (readonly [string, string])[];
-    readonly object: unknown;
+    readonly object: RuntimeCapabilityPolicyEnvironment;
 };
 
 type StorageSnapshot = {
@@ -18,10 +18,10 @@ export type WebStorageLike = {
     readonly key: (index: number) => string | null;
 };
 
-export type RuntimeCapabilityPolicyDependencies<Environment = unknown> = {
+export type RuntimeCapabilityPolicyDependencies = {
     readonly observeIpcListeners: (record: (message: string) => void) => () => void;
     readonly observeProcessExit: (record: (message: string) => RunnerError) => () => void;
-    readonly readEnvironment: () => Environment;
+    readonly readEnvironment: () => RuntimeCapabilityPolicyEnvironment;
     readonly readStorage: (name: 'localStorage' | 'sessionStorage') => WebStorageLike | null;
 };
 
@@ -31,32 +31,24 @@ type RuntimeSnapshots = {
     readonly sessionStorage: StorageSnapshot;
 };
 
-function isPopulatedEnvironmentEntry(entry: readonly [string, unknown]): entry is [string, string] {
-    return typeof entry[1] === 'string';
-}
-
-function environmentEntries(environment: unknown): readonly [string, string][] | null {
-    if (typeof environment !== 'object' || environment === null) {
-        return null;
-    }
-
-    const entries: readonly [string, unknown][] = Object.entries(environment);
-    const populated: [string, string][] = [];
-    for (const entry of entries) {
-        if (isPopulatedEnvironmentEntry(entry)) {
-            populated.push(entry);
-        } else if (entry[1] !== undefined) {
-            return null;
-        }
-    }
-
-    return populated;
+function sortedEnvironmentEntries(environment: RuntimeCapabilityPolicyEnvironment): readonly [string, string][] {
+    return Object
+        .entries(environment)
+        .filter(function hasValue(entry): entry is [string, string] {
+            return entry[1] !== undefined;
+        })
+        .toSorted(function compareEnvironmentEntries(first, second) {
+            return first[0].localeCompare(second[0]);
+        });
 }
 
 function environmentSnapshot(dependencies: RuntimeCapabilityPolicyDependencies): EnvironmentSnapshot {
     const environment = dependencies.readEnvironment();
-    const entries = environmentEntries(environment);
-    return entries === null ? { entries: [], object: {} } : { entries, object: environment };
+
+    return {
+        entries: sortedEnvironmentEntries(environment),
+        object: environment
+    };
 }
 
 export function isRuntimeCapabilityPolicyEnvironment(
@@ -83,9 +75,6 @@ export function isWebStorageLike(value: unknown): value is WebStorageLike {
         typeof key === 'function';
 }
 
-const emptyStorageEntries: StorageSnapshot['entries'] = [];
-const missingStorage: StorageSnapshot = { entries: emptyStorageEntries, object: null };
-
 function storageSnapshot(
     dependencies: RuntimeCapabilityPolicyDependencies,
     name: 'localStorage' | 'sessionStorage'
@@ -93,15 +82,14 @@ function storageSnapshot(
     const storage = dependencies.readStorage(name);
 
     if (!isWebStorageLike(storage)) {
-        return missingStorage;
-    }
-    const { length } = storage;
-    if (length === 0) {
-        return { entries: emptyStorageEntries, object: storage };
+        return {
+            entries: [],
+            object: null
+        };
     }
 
     const entries: readonly [string, string][] = Array
-        .from({ length }, function toStorageEntry(
+        .from({ length: storage.length }, function toStorageEntry(
             _unusedValue,
             index
         ): [string, string] | null {
@@ -137,21 +125,9 @@ function entriesChanged(
     });
 }
 
-function compareEnvironmentKeys(first: readonly [string, string], second: readonly [string, string]): number {
-    return first[0].localeCompare(second[0]);
-}
-
 function environmentChanged(before: RuntimeSnapshots, after: RuntimeSnapshots): boolean {
-    if (before.environment.object !== after.environment.object) {
-        return true;
-    }
-    const previous = before.environment.entries;
-    const current = after.environment.entries;
-    if (previous.length !== current.length) {
-        return true;
-    }
-    return entriesChanged(previous, current) &&
-        entriesChanged(previous.toSorted(compareEnvironmentKeys), current.toSorted(compareEnvironmentKeys));
+    return before.environment.object !== after.environment.object ||
+        entriesChanged(before.environment.entries, after.environment.entries);
 }
 
 function localStorageChanged(before: RuntimeSnapshots, after: RuntimeSnapshots): boolean {

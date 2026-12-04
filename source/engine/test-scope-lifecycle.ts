@@ -32,7 +32,8 @@ export type TestScopeLifecycle = {
     ) => Promise<AssertionResult>;
 };
 
-function createSeededTestScopeLifecycle(recorder: AssertionRecorder, seed: bigint): TestScopeLifecycle {
+export function createTestScopeLifecycle(recorder: AssertionRecorder, context: CaseRandomContext): TestScopeLifecycle {
+    const seed = deriveCaseSeed(context.seed, context.work);
     const state = createAsyncControlState();
     let finishing: Promise<FinishedScopeLifecycle> | null = null;
     async function finish(controller: AbortController): Promise<FinishedScopeLifecycle> {
@@ -85,10 +86,6 @@ function createSeededTestScopeLifecycle(recorder: AssertionRecorder, seed: bigin
     };
 }
 
-export function createTestScopeLifecycle(recorder: AssertionRecorder, context: CaseRandomContext): TestScopeLifecycle {
-    return createSeededTestScopeLifecycle(recorder, deriveCaseSeed(context.seed, context.work));
-}
-
 type ReturnedScopeBody = { readonly kind: 'returned'; readonly value: AssertionResult; };
 type ThrownScopeBody = { readonly kind: 'threw'; readonly error: unknown; };
 type ScopeBodyCompletion = ReturnedScopeBody | ThrownScopeBody;
@@ -134,8 +131,12 @@ function observeScopeInterruption(boundaries: ScopeBodyBoundaries, recorder: Ass
     };
 }
 
-async function scopeBodyCompletion(run: () => Promise<AssertionResult>): Promise<ScopeBodyCompletion> {
+async function scopeBodyCompletion(
+    run: () => Promise<AssertionResult>,
+    signal: AbortSignal
+): Promise<ScopeBodyCompletion> {
     try {
+        signal.throwIfAborted();
         return { kind: 'returned', value: await run() };
     } catch (error: unknown) {
         return { kind: 'threw', error };
@@ -154,36 +155,26 @@ type FinishedScopeBody = {
     readonly completion: ScopeBodyCompletion;
 };
 
-async function runScopeBodyWithInterruption(
+export async function runScopeBodyWithInterruption(
     recorder: AssertionRecorder,
-    seed: bigint,
+    context: CaseRandomContext,
     body: TestBody,
     boundaries: ScopeBodyBoundaries
 ): Promise<FinishedScopeBody> {
-    const lifecycle = createSeededTestScopeLifecycle(recorder, seed);
+    const lifecycle = createTestScopeLifecycle(recorder, context);
     const controller = new AbortController();
     const signal = AbortSignal.any([ boundaries.parent, boundaries.cancellation, controller.signal ]);
     const interrupted = observeScopeInterruption(boundaries, recorder);
     const completion = await Promise.race([
         scopeBodyCompletion(async function executeBody() {
-            signal.throwIfAborted();
-            boundaries.ownerInterruption.throwIfAborted();
             return await lifecycle.runBody(signal, body);
-        }),
+        }, AbortSignal.any([ signal, boundaries.ownerInterruption ])),
         interrupted.completion
     ]);
     interrupted.finish(completion);
     const cleanup = await lifecycle.finish(controller);
     await boundaries.afterCleanup();
     return { cleanup, completion };
-}
-
-export function createPropertyTrialScope(context: CaseRandomContext) {
-    let seed: bigint | null = null;
-    return async function runTrialScope(recorder: AssertionRecorder, body: TestBody, boundaries: ScopeBodyBoundaries) {
-        seed = seed ?? deriveCaseSeed(context.seed, context.work);
-        return await runScopeBodyWithInterruption(recorder, seed, body, boundaries);
-    };
 }
 
 function createThrowingTestScope(

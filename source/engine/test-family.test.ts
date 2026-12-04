@@ -7,8 +7,6 @@ import {
     type FamilyValue,
     type TestFamilyDefinition
 } from '../packages/engine/engine.entry-point.ts';
-import { maxJsonDepth } from '../attachments/json-snapshot.ts';
-import { snapshotReusablePortableValue } from '../portable-value.ts';
 import { bindFamilySettings } from './test-family.ts';
 
 function settingsDefinition<Settings extends FamilyValue>(
@@ -82,27 +80,6 @@ const invalidDefinitions = [
 ];
 
 export const testNode = suite('executable family definitions', [
-    test('validates the total depth of reused family facts', function (scope) {
-        const source = { config: { version: 1 } };
-        const facts = snapshotReusablePortableValue(source);
-        source.config.version = 2;
-        function parseNestedSettings(depth: number): FamilyValue {
-            const family = defineTestFamily(settingsDefinition(function () {
-                let nested = facts;
-                for (let index = 0; index < depth; index += 1) {
-                    nested = { nested };
-                }
-                return nested;
-            }));
-            return family.parseSettings(null);
-        }
-        scope.assert.deepEqual<unknown, unknown>(parseNestedSettings(0), { config: { version: 1 } });
-        scope.assert.true(Object.isFrozen(parseNestedSettings(maxJsonDepth - 1)));
-        scope.assert.throws(function rejectDeepSettings() {
-            parseNestedSettings(maxJsonDepth);
-        }, { message: 'Family settings require lossless, acyclic JSON.' });
-        return scope.assert.collect();
-    }),
     test('rejects copied definitions when binding settings', function (scope) {
         const family = defineTestFamily(settingsDefinition(function () {
             return null;

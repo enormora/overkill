@@ -44,18 +44,17 @@ function runtimeFamily(id: BuiltinFamilyId): TestFamily<null> {
     });
 }
 
-const builtins = new Map<BuiltinFamilyId, TestFamily<null>>();
+const builtins = {
+    benchmark: runtimeFamily('benchmark'),
+    integration: runtimeFamily('integration'),
+    microtest: runtimeFamily('microtest'),
+    property: runtimeFamily('property')
+};
 
 export function builtinTestFamily(id: BuiltinFamilyId): TestFamily<null> {
-    const existing = builtins.get(id);
-    if (existing !== undefined) {
-        return existing;
-    }
-    const family = runtimeFamily(id);
-    builtins.set(id, family);
-    return family;
+    return builtins[id];
 }
 
 export function isBuiltinFamilyId(value: string): value is BuiltinFamilyId {
-    return Object.hasOwn(familyOptions, value);
+    return Object.hasOwn(builtins, value);
 }

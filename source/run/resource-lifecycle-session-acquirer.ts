@@ -3,7 +3,7 @@ import {
     createResourceCheckSession,
     type ResourceCheckSession
 } from '../resources/resource-checks.ts';
-import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type AttemptId } from '../engine/identity.ts';
 import type {
     AnyResourceDefinition,
     ResourceContext,
@@ -266,11 +266,6 @@ async function installManagedObservation(
 }
 
 export async function awaitResourceAcquisitions(acquisitions: readonly Promise<unknown>[]): Promise<void> {
-    if (acquisitions.length <= 1) {
-        await acquisitions[0];
-        return;
-    }
-
     const results = await Promise.allSettled(acquisitions);
     const failure = results.find(function rejected(result) {
         return result.status === 'rejected';
@@ -286,21 +281,6 @@ type ResourceAcquisitionRequest = {
     readonly testCase: TestPlanCase;
     readonly signal: AbortSignal;
 };
-
-function resourceConsumers(
-    testCases: readonly TestPlanCase[],
-    request: ResourceAcquisitionRequest
-): readonly WorkId[] {
-    const { resource, boundary } = request;
-    const scopes = new Set([ resource.scope ]);
-    return testCases
-        .filter(function consumesBoundary(candidate) {
-            return caseResourceBoundaryKeys(candidate, scopes).includes(boundary.key);
-        })
-        .map(function consumerWork(candidate) {
-            return candidate.workId;
-        });
-}
 
 async function recordFailedAcquisition(
     stores: ManagedLifecycleStores,
@@ -343,15 +323,14 @@ export function createManagedResourceAcquirer(
         signal: AbortSignal
     ): Promise<ResourceContext<ResourceMap>> {
         const context = mutableDependencyContext();
-        const dependencies = Object.entries(resource.dependencies);
 
-        if (dependencies.length > 0) {
-            await awaitResourceAcquisitions(dependencies.map(async function acquireDependency([ key, dependency ]) {
+        await awaitResourceAcquisitions(
+            Object.entries(resource.dependencies).map(async function acquireDependency([ key, dependency ]) {
                 const record = await acquireResource(dependency, testCase, signal);
 
                 context[key] = managedResourceHandle(record, dependency);
-            }));
-        }
+            })
+        );
 
         return Object.freeze(context);
     }
@@ -382,10 +361,16 @@ export function createManagedResourceAcquirer(
     async function startResource(request: ResourceAcquisitionRequest): Promise<ManagedResourceRecord> {
         const { resource, boundary, testCase, signal } = request;
         const dependencyContext = await acquireDependencyContext(resource, testCase, signal);
-        const attachments = resource.scope === 'per-case' ? null : currentAttachmentExecution();
-        const consumers = attachments === null ? [] : resourceConsumers(options.testCases, request);
-        if (attachments !== null) {
-            await attachments.registerResourceConsumers(boundary.key, consumers);
+        const consumers = options
+            .testCases
+            .filter(function consumesBoundary(candidate) {
+                return caseResourceBoundaryKeys(candidate, new Set([ resource.scope ])).includes(boundary.key);
+            })
+            .map(function consumerWork(candidate) {
+                return candidate.workId;
+            });
+        if (resource.scope !== 'per-case') {
+            await currentAttachmentExecution()?.registerResourceConsumers(boundary.key, consumers);
         }
         const acquisition = await acquireManagedResourceHandle({
             resource,
@@ -398,10 +383,7 @@ export function createManagedResourceAcquirer(
         const record = {
             checks: resourceCheckInstallers(resource).length === 0
                 ? null
-                : createResourceCheckSession(resource, acquisition.value, {
-                    kind: 'managed',
-                    consumers: attachments === null ? resourceConsumers(options.testCases, request) : consumers
-                }),
+                : createResourceCheckSession(resource, acquisition.value, { kind: 'managed', consumers }),
             releaseOwner: acquisition.releaseOwner,
             boundary,
             dependencyContext,
@@ -413,7 +395,8 @@ export function createManagedResourceAcquirer(
         };
 
         stores.rememberRecord(record.boundary.key, record);
-        return await restoreAcquiredResource(await installManagedObservation(record, signal), signal, testCase);
+        const observed = await installManagedObservation(record, signal);
+        return await restoreAcquiredResource(observed, signal, testCase);
     }
 
     async function startExternalResource(

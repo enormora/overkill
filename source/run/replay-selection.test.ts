@@ -6,8 +6,7 @@ import { propertyCorpusEntry } from '../test-support/property-corpus.ts';
 import { workerReplayRecord } from '../test-support/replay-record-fixture.ts';
 import { createCollectedPlan, fakeWorkerRuntime } from '../test-support/worker-pool-execution-state.ts';
 import type { CollectedRunPlan } from './run-types.ts';
-import { withReplay, currentReplaySignal } from './replay-context.ts';
-import { replayExecutionPlan, replayPlacementPlan } from './replay-planning.ts';
+import { replayExecutionPlan, withReplay, replayPlacementPlan, currentReplaySignal } from './replay-context.ts';
 import { wirePropertyCorpus, withReplayWire } from './replay-wire.ts';
 
 const simulation: WitnessFile = {

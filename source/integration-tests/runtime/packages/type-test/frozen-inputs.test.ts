@@ -3,20 +3,9 @@ import { join } from 'node:path';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import { frozenTypeProject } from '../../../../test-support/frozen-type-project.ts';
-import { observeProjectInputs, type FrozenInputs } from '../../../../packages/type-test/frozen-inputs.ts';
-import {
-    createProjectInputVerifier,
-    readSourceFingerprint,
-    verifyProjectEvidence,
-    verifyProjectInputs
-} from '../../../../packages/type-test/project-input-verifier.ts';
-import {
-    loadProject,
-    disposeProject,
-    type FrozenProject
-} from '../../../../packages/type-test/frozen-project.ts';
+import { observeProjectInputs, verifyProjectInputs } from '../../../../packages/type-test/frozen-inputs.ts';
+import { loadProject, disposeProject, type FrozenProject } from '../../../../packages/type-test/frozen-project.ts';
 import { projectSourceAnalysis } from '../../../../packages/type-test/project-source-analysis.ts';
-import { openProjectVerification } from '../../../../packages/type-test/project-verification-worker.ts';
 import { originalSourceFile } from '../../../../packages/type-test/source-analysis.ts';
 
 const projectFiles = {
@@ -56,38 +45,6 @@ async function linkedProject(cleanup: TestScope['cleanup'], signal: AbortSignal)
     return { directory, alias, frozen };
 }
 
-type LargeObservation = {
-    readonly directory: string;
-    readonly paths: readonly string[];
-    readonly inputs: FrozenInputs;
-};
-
-const sourcePadding = ' '.repeat(4096);
-
-function observeSourceFiles(paths: readonly string[], signal: AbortSignal): FrozenInputs {
-    const observed = observeProjectInputs();
-    for (const path of paths) {
-        observed.fs.readFile(path);
-    }
-    observed.captureRealPaths(paths, signal);
-    return observed.snapshot();
-}
-
-async function observeLargeProject(cleanup: TestScope['cleanup'], signal: AbortSignal): Promise<LargeObservation> {
-    const original = `${sourcePadding}export type Value = string;`;
-    const filenames = Array.from({ length: 528 }, function sourceFile(_item, index) {
-        return `${index % 2 === 0 ? 'even' : 'odd'}/source-${index}.ts`;
-    });
-    const files = Object.fromEntries(filenames.map(function fixture(name) {
-        return [ name, original ];
-    }));
-    const directory = await frozenTypeProject(cleanup, files);
-    const paths = filenames.map(function sourcePath(name) {
-        return join(directory, name);
-    });
-    return { directory, paths, inputs: observeSourceFiles(paths, signal) };
-}
-
 export const testNode = suite('frozen compiler inputs', [
     test('invalidates inputs when an observed read changes and then reverts', async function (scope) {
         const directory = await frozenTypeProject(scope.cleanup, { 'case.ts': 'export type Value = string;' });
@@ -98,59 +55,6 @@ export const testNode = suite('frozen compiler inputs', [
         observed.fs.readFile(path);
         await writeFile(path, 'export type Value = string;');
         scope.assert.throws(observed.snapshot, { message: /input changed/u });
-        return scope.assert.collect();
-    }),
-    test('verifies the compiler text when invalid UTF-8 bytes decode identically', async function (scope) {
-        const path = join(await frozenTypeProject(scope.cleanup, { 'case.ts': '' }), 'case.ts');
-        const observed = observeProjectInputs();
-        await writeFile(path, Buffer.concat([ Buffer.from(sourcePadding), Buffer.from([ 0xFF ]) ]));
-        observed.fs.readFile(path);
-        const verifyInputs = createProjectInputVerifier(observed.snapshot());
-        const expected = verifyInputs(scope.signal).get(path);
-        await writeFile(path, Buffer.concat([ Buffer.from(sourcePadding), Buffer.from([ 0xFE ]) ]));
-        scope.assert.equal(verifyInputs(scope.signal).get(path), expected);
-        scope.assert.equal(await readSourceFingerprint(path), expected);
-        return scope.assert.collect();
-    }),
-    test('detects an observed path replaced by a symlink to identical bytes', async function (scope) {
-        const directory = await frozenTypeProject(scope.cleanup, {
-            'case.ts': projectFiles['value.d.ts'],
-            'copy.ts': projectFiles['value.d.ts'],
-            'first.ts': projectFiles['value.d.ts'],
-            'second.ts': projectFiles['value.d.ts']
-        });
-        const path = join(directory, 'case.ts');
-        const observed = observeProjectInputs();
-        observed.captureRealPaths([
-            path,
-            join(directory, 'copy.ts'),
-            join(directory, 'first.ts'),
-            join(directory, 'second.ts')
-        ], scope.signal);
-        const verifyInputs = createProjectInputVerifier(observed.snapshot());
-        verifyInputs(scope.signal);
-        await unlink(path);
-        await symlink(join(directory, 'copy.ts'), path, 'file');
-        scope.assert.throws(function rejectChangedLink() {
-            verifyInputs(scope.signal);
-        }, { message: /input changed.*case\.ts/u });
-        return scope.assert.collect();
-    }),
-    test('rechecks every observed input when cached project verification runs again', async function (scope) {
-        const { directory, paths, inputs } = await observeLargeProject(scope.cleanup, scope.signal);
-        const verification = await openProjectVerification(inputs);
-        scope.cleanup(verification.close);
-        const fingerprints = await verification.verify(scope.signal);
-        const first = join(directory, 'even/source-0.ts');
-        const second = join(directory, 'odd/source-1.ts');
-        scope.assert.deepEqual([ fingerprints.size, fingerprints.get(first) ], [
-            paths.length,
-            fingerprints.get(second)
-        ]);
-        await writeFile(second, `${sourcePadding}export type Value = number;`);
-        await scope.assert.rejects(async function detectChangedBytes() {
-            return await verification.verify(scope.signal);
-        }, { message: /input changed.*source-1\.ts/u });
         return scope.assert.collect();
     }),
     test('matches canonical callback paths and detects changed project links', async function (scope) {
@@ -175,6 +79,8 @@ export const testNode = suite('frozen compiler inputs', [
             return file;
         },
         async test(scope) {
+            const file = scope.parameters;
+
             const directory = await frozenTypeProject(scope.cleanup, projectFiles);
             const frozen = await loadProject(
                 join(directory, 'tsconfig.json'),
@@ -189,22 +95,13 @@ export const testNode = suite('frozen compiler inputs', [
             scope.cleanup(async function () {
                 await disposeProject(frozen);
             });
-            const recorded = structuredClone(frozen.inputs);
-            const evidence = {
-                projectConfigPath: frozen.projectConfigPath,
-                projectFingerprint: frozen.projectFingerprint,
-                sources: [],
-                readInputs() {
-                    return recorded;
-                }
-            };
-            await verifyProjectEvidence(evidence, scope.signal);
-            scope.assert.true(recorded.files.some(function isObserved(input) {
-                return input.path === join(directory, scope.parameters);
+            verifyProjectInputs(frozen.inputs, scope.signal);
+            scope.assert.true(frozen.inputs.files.some(function (input) {
+                return input.path === join(directory, file);
             }));
-            await writeFile(join(directory, scope.parameters), `${projectFiles[scope.parameters]}\n`);
-            await scope.assert.rejects(async function verifyChangedInputs() {
-                await verifyProjectEvidence(evidence, scope.signal);
+            await writeFile(join(directory, file), `${projectFiles[file]}\n`);
+            scope.assert.throws(function () {
+                verifyProjectInputs(frozen.inputs, scope.signal);
             }, { message: /input changed/u });
             return scope.assert.collect();
         }
@@ -255,7 +152,8 @@ export const testNode = suite('frozen compiler inputs', [
         scope.cleanup(async function () {
             await disposeProject(frozen);
         });
-        const diagnostics = await frozen.program.getProgramDiagnostics();
+        const program = await frozen.diagnosticProgram();
+        const diagnostics = await program.getProgramDiagnostics();
         const removedOption = diagnostics.find(function isRemovedOption(diagnostic) {
             return diagnostic.code === 5102;
         });

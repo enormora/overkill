@@ -5,7 +5,7 @@ import { runWithTranscriptScope } from '../transcript/transcript-store.ts';
 import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
 import { observeResourceOwnerAcquisition, releaseResourceOwner } from '../engine/resource-owner-observation.ts';
 import type { RunnerError, TestPlanCase, TestRuntimePolicy } from './run-engine-primitives.ts';
-import { runSnapshotAttempt } from './execution-session-context.ts';
+import { runSnapshotAttempt } from './snapshot-attempt.ts';
 import type { AttachmentExecution } from './attachment-execution.ts';
 import type {
     ComposedResourceSession,

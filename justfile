@@ -10,10 +10,6 @@ compile: _build-packages
 
 _build-packages: benchmark-html-browser
     tsc --project source/tsconfig.sources.json --outDir target/package-build --tsBuildInfoFile target/buildcache/package-sources.tsbuildinfo
-    node build-worker-runtime.js
-    node build-worker-runtime.js target/package-build worker-host
-    node build-worker-runtime.js target/package-build supervisor
-    node build-worker-runtime.js target/package-build command-line
 
 benchmark-html-browser:
     node build-benchmark-html.js

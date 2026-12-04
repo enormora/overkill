@@ -1,49 +1,27 @@
+import { hash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { APIOptions } from 'typescript-beta/async';
-import { z } from 'zod/v4';
-import { snapshotAdapterInputs } from '../../config/adapter-facts.ts';
-import {
-    compilerFileSystem,
-    readStatObservation,
-    sourceFingerprint,
-    type DirectoryEntries
-} from './compiler-file-system.ts';
+import { parseAdapterFacts } from '../../config/adapter-facts.ts';
+import { compilerFileSystem } from './compiler-file-system.ts';
 
 type PathObservation<Value> = {
     readonly path: string;
     readonly value: Value;
 };
-const statSchema = z.strictObject({ mode: z.number(), size: z.number(), mtime: z.number() }).readonly();
-type StatObservation = z.output<typeof statSchema>;
+type StatObservation = { readonly mode: number; readonly size: number; readonly mtime: number; };
+type DirectoryEntries = { readonly files: readonly string[]; readonly directories: readonly string[]; };
 
-const observationPath = z.strictObject({ path: z.string() });
-const fileObservation = observationPath.extend({ value: z.string().nullable() }).readonly();
-const presenceObservation = observationPath.extend({ value: z.boolean() }).readonly();
-const directoryEntriesObservation = observationPath
-    .extend({
-        value: z
-            .strictObject({
-                files: z.array(z.string()).readonly(),
-                directories: z.array(z.string()).readonly()
-            })
-            .readonly()
-    })
-    .readonly();
-const fileStatObservation = observationPath.extend({ value: statSchema.nullable() }).readonly();
-const realPathObservation = observationPath.extend({ value: z.string() }).readonly();
-
-export const frozenInputsSchema = z
-    .strictObject({
-        files: z.array(fileObservation).readonly(),
-        directories: z.array(presenceObservation).readonly(),
-        probes: z.array(presenceObservation).readonly(),
-        directoryEntries: z.array(directoryEntriesObservation).readonly(),
-        stats: z.array(fileStatObservation).readonly(),
-        realPaths: z.array(realPathObservation).readonly()
-    })
-    .readonly();
-
-export type FrozenInputs = z.output<typeof frozenInputsSchema>;
+export type FrozenInputs = {
+    readonly files: readonly PathObservation<string | null>[];
+    readonly directories: readonly PathObservation<boolean>[];
+    readonly probes: readonly PathObservation<boolean>[];
+    readonly directoryEntries: readonly PathObservation<DirectoryEntries>[];
+    readonly stats: readonly PathObservation<StatObservation | null>[];
+    readonly realPaths: readonly PathObservation<string>[];
+};
+export function sourceFingerprint(text: string): string {
+    return hash('sha256', text);
+}
 
 function observations<Value>(values: ReadonlyMap<string, Value>): readonly PathObservation<Value>[] {
     const entries = Array.from(values, function observation([ path, value ]) {
@@ -55,45 +33,27 @@ function observations<Value>(values: ReadonlyMap<string, Value>): readonly PathO
     return Object.freeze(sorted);
 }
 
-function addedPaths<Value>(
-    before: readonly PathObservation<Value>[],
-    after: readonly PathObservation<Value>[]
-): readonly PathObservation<Value>[] {
-    if (before === after) {
-        return [];
-    }
-    const knownPaths = new Set(before.map(function observedPath(observation) {
-        return observation.path;
-    }));
-    return after.filter(function additionalPath(observation) {
-        return !knownPaths.has(observation.path);
-    });
-}
-
-export function additionalProjectInputs(before: FrozenInputs, after: FrozenInputs): FrozenInputs | null {
-    if (before === after) {
-        return null;
-    }
-    return {
-        files: addedPaths(before.files, after.files),
-        directories: addedPaths(before.directories, after.directories),
-        probes: addedPaths(before.probes, after.probes),
-        directoryEntries: addedPaths(before.directoryEntries, after.directoryEntries),
-        stats: addedPaths(before.stats, after.stats),
-        realPaths: addedPaths(before.realPaths, after.realPaths)
-    };
-}
-
 export type ProjectInputObservation = {
     readonly fs: NonNullable<APIOptions['fs']> & Pick<typeof compilerFileSystem, 'readFile' | 'realpath'>;
-    readonly captureRealPaths: (paths: readonly string[], signal: AbortSignal) => void;
-    readonly retain: (inputs: FrozenInputs) => void;
     readonly snapshot: () => FrozenInputs;
 };
+function accessibleEntries(path: string): DirectoryEntries {
+    const files: string[] = [];
+    const directories: string[] = [];
+    for (const name of compilerFileSystem.entries(path)) {
+        (compilerFileSystem.directoryExists(`${path}/${name}`) ? directories : files).push(name);
+    }
+    return Object.freeze({ files: Object.freeze(files), directories: Object.freeze(directories) });
+}
+
+function statObservation(stat: ReturnType<typeof compilerFileSystem.stat>): StatObservation | null {
+    return stat === undefined
+        ? null
+        : Object.freeze({ mode: stat.mode, size: stat.size, mtime: stat.mtime.getTime() });
+}
 
 type ObservedValues<Value> = {
     readonly record: (path: string, value: Value) => void;
-    readonly retain: (entries: readonly PathObservation<Value>[]) => void;
     readonly snapshot: () => readonly PathObservation<Value>[];
 };
 
@@ -103,20 +63,14 @@ export function observeProjectInputs(): ProjectInputObservation {
     function observe<Value>(): ObservedValues<Value> {
         const values = new Map<string, Value>();
         let captured: readonly PathObservation<Value>[] | null = null;
-        function record(path: string, value: Value): void {
-            if (!values.has(path)) {
-                values.set(path, value);
-                captured = null;
-                inputs = null;
-            } else if (!isDeepStrictEqual(values.get(path), value)) {
-                drift = drift ?? new Error(`Type-test input changed after collection: ${path}`);
-            }
-        }
         return {
-            record,
-            retain(entries) {
-                for (const { path, value } of entries) {
-                    record(path, value);
+            record(path: string, value: Value) {
+                if (!values.has(path)) {
+                    values.set(path, value);
+                    captured = null;
+                    inputs = null;
+                } else if (!isDeepStrictEqual(values.get(path), value)) {
+                    drift = drift ?? new Error(`Type-test input changed after collection: ${path}`);
                 }
             },
             snapshot() {
@@ -134,13 +88,6 @@ export function observeProjectInputs(): ProjectInputObservation {
         realPaths: observe<string>()
     };
     return {
-        captureRealPaths(paths, signal) {
-            const resolvePath = compilerFileSystem.createRealPathLookup(paths);
-            for (const path of paths) {
-                signal.throwIfAborted();
-                observed.realPaths.record(path, resolvePath(path));
-            }
-        },
         fs: {
             readFile(path: string) {
                 const text = compilerFileSystem.readFile(path);
@@ -158,7 +105,7 @@ export function observeProjectInputs(): ProjectInputObservation {
                 return value;
             },
             getAccessibleEntries(path) {
-                const entries = compilerFileSystem.accessibleEntries(path);
+                const entries = accessibleEntries(path);
                 observed.directoryEntries.record(path, entries);
                 return {
                     files: Array.from(entries.files),
@@ -173,7 +120,7 @@ export function observeProjectInputs(): ProjectInputObservation {
             },
             stat(path) {
                 const value = compilerFileSystem.stat(path);
-                observed.stats.record(path, readStatObservation(value));
+                observed.stats.record(path, statObservation(value));
                 return value;
             },
             writeFile() {
@@ -182,14 +129,6 @@ export function observeProjectInputs(): ProjectInputObservation {
             removeFile() {
                 throw new Error('Type-test analysis cannot remove files.');
             }
-        },
-        retain(retained) {
-            observed.files.retain(retained.files);
-            observed.directories.retain(retained.directories);
-            observed.probes.retain(retained.probes);
-            observed.directoryEntries.retain(retained.directoryEntries);
-            observed.stats.retain(retained.stats);
-            observed.realPaths.retain(retained.realPaths);
         },
         snapshot() {
             if (drift !== null) {
@@ -208,14 +147,49 @@ export function observeProjectInputs(): ProjectInputObservation {
     };
 }
 
-const recordedInputs = new WeakMap<FrozenInputs, ReturnType<typeof snapshotAdapterInputs>>();
+const recordedInputs = new WeakMap<FrozenInputs, ReturnType<typeof parseAdapterFacts>>();
 
-export function frozenInputFacts(inputs: FrozenInputs): ReturnType<typeof snapshotAdapterInputs> {
+export function frozenInputFacts(inputs: FrozenInputs): ReturnType<typeof parseAdapterFacts> {
     const existing = recordedInputs.get(inputs);
     if (existing !== undefined) {
         return existing;
     }
-    const facts = snapshotAdapterInputs(inputs);
+    const facts = parseAdapterFacts(inputs);
     recordedInputs.set(inputs, facts);
     return facts;
+}
+
+export function verifyProjectInputs(inputs: FrozenInputs, signal: AbortSignal): void {
+    const verifiedFiles = new Set<string>();
+    const current = {
+        files(path: string) {
+            const text = compilerFileSystem.readFile(path);
+            if (text === undefined) {
+                return null;
+            }
+            verifiedFiles.add(path);
+            return sourceFingerprint(text);
+        },
+        directories: compilerFileSystem.directoryExists,
+        probes(path: string) {
+            return verifiedFiles.has(path) || compilerFileSystem.fileExists(path);
+        },
+        directoryEntries: accessibleEntries,
+        stats(path: string) {
+            return statObservation(compilerFileSystem.stat(path));
+        },
+        realPaths(path: string) {
+            return compilerFileSystem.realpath(path);
+        }
+    };
+    const names = [ 'files', 'directories', 'probes', 'directoryEntries', 'stats', 'realPaths' ] as const;
+    for (const name of names) {
+        const values = inputs[name];
+        for (const observation of values) {
+            signal.throwIfAborted();
+            if (!isDeepStrictEqual(current[name](observation.path), observation.value)) {
+                throw new Error(`Type-test input changed after collection: ${observation.path}`);
+            }
+        }
+    }
 }

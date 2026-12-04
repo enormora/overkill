@@ -156,24 +156,6 @@ function inspectGraph(root: unknown, consume: () => void): readonly RegexState[]
     return expressions;
 }
 
-function isJsonGraphLiteral(value: unknown): value is boolean | number | string | null {
-    if (typeof value === 'number') {
-        return Number.isFinite(value) && !Object.is(value, -0);
-    }
-    return value === null || typeof value === 'boolean' || typeof value === 'string';
-}
-
-export function captureGraphLiteral(value: unknown, consume: () => void): JsonValue | undefined {
-    if (!isJsonGraphLiteral(value)) {
-        return undefined;
-    }
-    const valueIndex = 1;
-    const expressionsIndex = 2;
-    consume();
-    consume();
-    return [ { $value: valueIndex, $expressions: expressionsIndex }, value, [] ];
-}
-
 export function encodeGraph(value: unknown, consume: () => void): JsonValue {
     const expressions = inspectGraph(value, consume);
     const document = { value, expressions };

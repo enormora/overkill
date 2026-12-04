@@ -1,6 +1,6 @@
 import type { Clock } from '@enormora/clock';
 import {
-    defineSynchronousEventReporter,
+    defineReporter,
     type DefinedReporter
 } from '../engine/reporter.ts';
 import type {
@@ -142,12 +142,20 @@ export const { captureOutput, suppressOutput } = createWorkerOutputCapture({
 });
 
 export function createWorkerPoolReporter(task: WorkerOutputTask): DefinedReporter {
-    return defineSynchronousEventReporter('worker-pool-thread', function sendEvent(event) {
-        if (event.kind !== 'run-start' && event.kind !== 'run-end') {
-            const message: WorkerPoolMessage = { event, kind: 'event' };
-            task.port.postMessage(message, []);
-        }
-        return undefined;
+    return defineReporter(function createWorkerPoolRuntimeReporter() {
+        return {
+            dispose: null,
+            kind: 'real-time',
+            name: 'worker-pool-thread',
+            onEvent(event) {
+                if (event.kind !== 'run-start' && event.kind !== 'run-end') {
+                    const message: WorkerPoolMessage = { event, kind: 'event' };
+                    task.port.postMessage(message, []);
+                }
+            },
+            onFinish: null,
+            sinks: [ { kind: 'memory' } ]
+        };
     });
 }
 

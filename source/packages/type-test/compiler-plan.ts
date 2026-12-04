@@ -14,9 +14,9 @@ import {
     checkCompilerCancellation,
     loadProject,
     disposeProject,
-    collectVerifiedProject,
     verifyFrozenProject,
     originalProjectFacts,
+    fingerprint,
     type FrozenProject
 } from './frozen-project.ts';
 import { collectProject, type CompilerCheck } from './native-execution.ts';
@@ -200,36 +200,26 @@ type CompilerMatrixExecution = {
     readonly signal: AbortSignal;
 };
 
-type CompilerValidationFailure = Pick<CompilerMatrixExecution, 'plan' | 'planning' | 'signal'> & {
-    readonly error: unknown;
-    readonly started: number;
-};
-
-export function failedCompilerExecution(input: CompilerValidationFailure): CheckerExecution {
-    const { error, plan, planning, signal, started } = input;
-    signal.throwIfAborted();
-    const failure = error instanceof Error
-        ? error
-        : new Error('Type-test input validation failed.', { cause: error });
-    return {
-        result: nativeCheckResult({
-            plan,
-            assertionPlan: { modules: [], sites: [], issues: [] },
-            checked: null,
-            error: failure,
-            started
-        }),
-        facts: parseAdapterFacts(planning)
-    };
-}
-
 export async function executeCompilerMatrix(input: CompilerMatrixExecution): Promise<CheckerExecution> {
     const { plan, groups, verifyInputs, planning, signal } = input;
     const started = performance.now();
     try {
         return completeCompilerMatrix(plan, await checkCompilerGroups(groups, verifyInputs, signal), planning, started);
     } catch (error: unknown) {
-        return failedCompilerExecution({ plan, planning, signal, error, started });
+        signal.throwIfAborted();
+        const failure = error instanceof Error
+            ? error
+            : new Error('Type-test input validation failed.', { cause: error });
+        return {
+            result: nativeCheckResult({
+                plan,
+                assertionPlan: { modules: [], sites: [], issues: [] },
+                checked: null,
+                error: failure,
+                started
+            }),
+            facts: parseAdapterFacts(planning)
+        };
     }
 }
 
@@ -240,20 +230,16 @@ async function collectCompilerGroups(input: CompilerPlan, selected: TestPlan, si
     const groups: CompilerCheck[] = [];
     const unselected: FrozenProject[] = [];
     for (const [ version, project ] of input.projects) {
+        await verifyFrozenProject(project, [], signal);
         const cases = selected.cases.filter(function (entry) {
             const variant = entry.workId.familyVariant;
             return variant?.family === '@overkill-dev/type-test' && variant.key === `typescript@${version}`;
         });
         const first = cases[0];
         if (first === undefined) {
-            await verifyFrozenProject(project, [], signal);
             unselected.push(project);
         } else {
-            groups.push(
-                await collectVerifiedProject(project, signal, async function collectAssertions() {
-                    return await collectProject({ ...selected, cases: [ first, ...cases.slice(1) ] }, project, signal);
-                })
-            );
+            groups.push(await collectProject({ ...selected, cases: [ first, ...cases.slice(1) ] }, project, signal));
         }
     }
     return {
@@ -422,7 +408,7 @@ function compilerPreparationFacts(
                 files: project.compiler.files,
                 resolutions: project.compiler.resolutions,
                 projectConfigPath: project.projectConfigPath,
-                projectFingerprint: project.projectFingerprint,
+                projectFingerprint: fingerprint(project.projectText),
                 configuration: originalProjectFacts(project),
                 inputs: project.inputFacts()
             };

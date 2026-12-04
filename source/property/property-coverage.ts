@@ -8,8 +8,6 @@ import type { PropertyCoverageRequirement } from './property-definition.ts';
 
 const percentScale = 100;
 const decimalBase = 10n;
-const coverageConditionSchema = z.boolean();
-const noCoverageLabels: ReadonlySet<string> = new Set();
 const labelSchema = z.string().refine(function nonblank(label) {
     return label.trim().length > 0;
 });
@@ -46,11 +44,12 @@ export function coverageRequirements(value: unknown): readonly PropertyCoverageR
     return requirementsSchema.parse(value);
 }
 
-function assertCoverageCondition(condition: boolean): void {
-    const parsed = coverageConditionSchema.safeParse(condition);
-    if (!parsed.success) {
-        propertyObservationContractFailure(parsed.error.message);
+function countHits(previous: ReadonlyMap<string, number>, hits: ReadonlySet<string>): Map<string, number> {
+    const counts = new Map(previous);
+    for (const label of hits) {
+        counts.set(label, (counts.get(label) ?? 0) + 1);
     }
+    return counts;
 }
 
 function trialCoverage(
@@ -58,25 +57,26 @@ function trialCoverage(
     commit: (hits: ReadonlySet<string>, passed: boolean, labels: ReadonlySet<string>) => void
 ): CoverageTrial {
     let active = true;
-    let hits: Set<string> | null = null;
-    let labels: Set<string> | null = null;
+    const hits = new Set<string>();
+    const labels = new Set<string>();
     return {
         cover(label, condition) {
             if (!active) {
                 propertyObservationContractFailure('Property coverage observation outlived its trial.');
             }
             observe(label);
-            labels = labels ?? new Set();
             labels.add(label);
-            assertCoverageCondition(condition);
+            const parsed = z.boolean().safeParse(condition);
+            if (!parsed.success) {
+                propertyObservationContractFailure(parsed.error.message);
+            }
             if (condition) {
-                hits = hits ?? new Set();
                 hits.add(label);
             }
         },
         finish(passed) {
             active = false;
-            commit(hits ?? noCoverageLabels, passed, labels ?? noCoverageLabels);
+            commit(hits, passed, labels);
         }
     };
 }
@@ -105,7 +105,9 @@ export function createCoverage(
     });
     return {
         trial(phase) {
-            return trialCoverage(observeLabel, function commit(hits, passed, labels) {
+            return trialCoverage(function observe(label) {
+                observeLabel(label);
+            }, function commit(hits, passed, labels) {
                 phaseDenominators.set(phase, (phaseDenominators.get(phase) ?? 0) + 1);
                 if (passed && [ 'exploration', 'exhaustive' ].includes(phase)) {
                     hits.forEach(function countEligible(label) {
@@ -119,10 +121,7 @@ export function createCoverage(
                         counts.set(label, 0);
                     }
                 });
-                hits.forEach(function countHit(label) {
-                    counts.set(label, (counts.get(label) ?? 0) + 1);
-                });
-                phases.set(phase, counts);
+                phases.set(phase, countHits(counts, hits));
             });
         },
         snapshot() {

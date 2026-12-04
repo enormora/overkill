@@ -284,27 +284,6 @@ export const testNode = suite('Worker pool execution', [
             return scope.assert.collect();
         }
     ),
-    test('enforces heap and active resource budgets inside worker threads', async function (scope) {
-        const fixture = 'source/integration-tests/runtime/fixtures/delayed-pass.test.ts';
-        const limits = [ 'activeResourceCount', 'javaScriptEngineHeapBytes' ] as const;
-        for (const metric of limits) {
-            const result = await orchestrator.run(integrationCommand(
-                defaultIntegrationProfile({
-                    files: { exclude: [], include: [ fixture ] },
-                    processUsage: { budgets: { [metric]: 1 }, measure: true, samplingIntervalMilliseconds: 5 }
-                }),
-                fixture
-            ));
-            const exhaustion = result.runnerErrors.find(function isProcessExhaustion(error) {
-                return error.subtype === 'process-exhaustion';
-            });
-
-            scope.assert.equal(result.status, 'failed');
-            scope.assert.partialDeepEqual<unknown, unknown>(exhaustion, { cause: { metric } });
-        }
-
-        return scope.assert.collect();
-    }),
     test('requeues pending cases after a worker-pool crash', async function (scope: TestScope) {
         const result = await orchestrator.run(integrationCommand(
             defaultIntegrationProfile({
@@ -316,7 +295,10 @@ export const testNode = suite('Worker pool execution', [
                     exclude: [],
                     include: [ workerPoolCrashFixturePath ]
                 },
-                timeouts: { collectionMilliseconds: 20_000, hardMilliseconds: 20_000, softMilliseconds: 10_000 }
+                timeouts: {
+                    hardMilliseconds: 200,
+                    softMilliseconds: 100
+                }
             }),
             workerPoolCrashFixturePath
         ));
@@ -326,7 +308,7 @@ export const testNode = suite('Worker pool execution', [
 
         scope.assert.equal(result.summary.passed, 2);
         scope.assert.equal(result.summary.crashed, 1);
-        scope.assert.equal(crash?.message, 'Worker thread exited with code 9.');
+        scope.require.defined(crash);
 
         return scope.assert.collect();
     })

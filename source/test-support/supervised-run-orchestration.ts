@@ -1,6 +1,6 @@
 import type { SupervisedChildProcess } from '../run/supervised-child-process.ts';
 import { supervisedAssignedWork } from '../run/supervised-protocol.ts';
-import { runIsolatedProcessCommand } from '../run/programmatic-run-isolation.ts';
+import { runIsolatedProcessCommand } from '../run/run-isolated-process.ts';
 import type { RunnerError, RunResult } from '../engine/run-result.ts';
 import { createCollectedPlan } from './worker-pool-execution-state.ts';
 import { processUsageSample } from './deterministic-run-fixtures.ts';

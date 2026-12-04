@@ -17,7 +17,7 @@ import {
     createWorkerPoolHostProcessStarter
 } from './worker-pool-host-process-starter.ts';
 
-import { analysisOwnerPipe, signalAnalysisGroup } from './analysis-owner-monitor.entry-point.ts';
+import { analysisOwnerPipe, signalAnalysisGroup } from './supervised-process-group.ts';
 
 const childProcessEntryPoint = fileURLToPath(childProcessEntryPointUrl);
 const childPackage = await packageMetadata(childProcessEntryPointUrl);

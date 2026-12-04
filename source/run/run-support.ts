@@ -10,10 +10,18 @@ import type {
     ReporterDispatcher,
     PropertyCorpusSnapshot
 } from './run-engine-primitives.ts';
-import { observeConfiguredRunPolicy } from './run-runtime-policy.ts';
-import type { RunCommand, RunEngineFacts, ResolvedRun } from './run-types.ts';
+import {
+    createResourceLifecycleRuntimePolicy,
+    type ManagedResourceLifecycleTiming
+} from './resource-lifecycle.ts';
+import {
+    createPermissionDenialRuntimePolicy,
+    createRuntimeCapabilityPolicy,
+    withRuntimePolicy
+} from './capability-policy.ts';
+import type { RunCommand, RunEngineFacts, RunRequest, ResolvedRun } from './run-types.ts';
+import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import { withBenchmarkErrorMetadata } from './benchmark-report-metadata.ts';
-import { createResourceLifecycleRuntimePolicy } from './resource-lifecycle.ts';
 
 export type RunResultSession = {
     readonly prepareResult: (result: RunResult) => RunResult;
@@ -41,6 +49,8 @@ export function engineExecution(
 }
 
 export type ResolvedRunResultFinalizer = (resolvedRun: ResolvedRun, result: RunResult) => Promise<RunResult>;
+
+export const createRunPermissionRuntimePolicy: () => TestRuntimePolicy = createPermissionDenialRuntimePolicy;
 
 export function composeRunRuntimePolicies(
     firstPolicy: TestRuntimePolicy | null,
@@ -103,9 +113,10 @@ export function composeRunRuntimePolicies(
 export function createRunResourceRuntimePolicy(
     testCases: readonly TestPlanCase[],
     runtimePolicy: TestRuntimePolicy | null,
-    timing: Parameters<typeof createResourceLifecycleRuntimePolicy>[1]
+    timing: ManagedResourceLifecycleTiming
 ): TestRuntimePolicy {
     const resourcePolicy = createResourceLifecycleRuntimePolicy(testCases, timing);
+
     return composeRunRuntimePolicies(runtimePolicy, resourcePolicy) ?? resourcePolicy;
 }
 
@@ -178,7 +189,21 @@ export function runEngineFacts(engine: RunEngineSelection): RunEngineFacts {
     return { kind: 'default' };
 }
 
-export const observeRunRuntimePolicy: typeof observeConfiguredRunPolicy = observeConfiguredRunPolicy;
+export async function observeRunRuntimePolicy<Value>(
+    request: RunRequest,
+    dependencies: RunOrchestratorDependencies,
+    execute: (policy: RunRuntimePolicy) => Promise<Value>
+): Promise<Value> {
+    return await withRuntimePolicy(function createConfiguredPolicy() {
+        return request.capabilityRestrictions.mode === 'enabled'
+            ? createRuntimeCapabilityPolicy({
+                dependencies: dependencies.runtimeCapabilityPolicy,
+                observedStderr: false,
+                observedStdout: false
+            })
+            : createPermissionDenialRuntimePolicy();
+    }, execute);
+}
 
 export const runWithWorkerAttachments: typeof executeWorkerAttachments = executeWorkerAttachments;
 

@@ -3,11 +3,10 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import { completedHistoryRecord, historyWork } from '../test-support/history-record-fixture.ts';
 import { benchmarkHtmlFixture } from '../test-support/benchmark-html-fixture.ts';
 import { canonicalJson } from '../canonical-identity.ts';
-import { snapshotPortableValue } from '../portable-value.ts';
 import type { BenchmarkExecutionResult } from '../engine/benchmark-result.ts';
 import type { CompactRunRecord } from './run-record-types.ts';
 import { compactRunRecord } from './compact-run-record.ts';
-import { historyRecordSchema, parseStoredHistoryRecord } from './history-record.ts';
+import { historyRecordSchema } from './history-record.ts';
 
 const baseline = {
     version: 1,
@@ -103,56 +102,7 @@ function benchmarkEvidence(): BenchmarkExecutionResult {
     };
 }
 
-function familyHistoryRecord(settings: unknown): unknown {
-    const record = completedHistoryRecord('family-evidence');
-    return {
-        ...record,
-        facts: {
-            ...record.facts,
-            family: { id: 'types', version: '1', settings, preparation: { files: [ 'test.ts' ] }, collection: [] }
-        }
-    };
-}
-
-function familyHistoryInput(settings: unknown): string {
-    return JSON.stringify(familyHistoryRecord(settings));
-}
-
 export const testNode = suite('compact run evidence', [
-    test('retains portable family snapshots during compaction', function (scope) {
-        const input = { files: [ { path: 'test.ts' } ] };
-        const capturedSettings = snapshotPortableValue(input);
-        input.files[0] = { path: 'changed.ts' };
-        const retained = compactRunRecord(familyHistoryRecord(capturedSettings)).facts?.family?.settings;
-        scope.assert.true(Object.is(retained, capturedSettings));
-        scope.assert.deepEqual<unknown, unknown>(retained, { files: [ { path: 'test.ts' } ] });
-        return scope.assert.collect();
-    }),
-    test('normalizes prototype keys in portable family snapshots during compaction', function (scope) {
-        const prototype = snapshotPortableValue({
-            entry: Object.fromEntries([ [ '__proto__', 'ignored' ], [ 'own', 'value' ] ])
-        });
-        const normalized = compactRunRecord(familyHistoryRecord(prototype)).facts?.family?.settings;
-        scope.assert.deepEqual<unknown, unknown>(normalized, { entry: { own: 'value' } });
-        scope.assert.true(Object.hasOwn(prototype.entry, '__proto__'));
-        return scope.assert.collect();
-    }),
-    test('retains the validated family evidence when parsing stored history', function (scope) {
-        const settings: unknown = JSON.parse('{"compiler":{"version":"1"},"__proto__":{"unexpected":true}}');
-        const source = familyHistoryInput(settings);
-        const record = parseStoredHistoryRecord(source);
-        scope.assert.deepEqual(record, historyRecordSchema.parse(JSON.parse(source)));
-        scope.assert.true(Object.isFrozen(record.facts?.family?.preparation));
-        scope.assert.true(Object.isFrozen(record.facts?.family?.settings));
-        return scope.assert.collect();
-    }),
-    test('rejects invalid nested family evidence in stored history', function (scope) {
-        const source = familyHistoryInput({ invalid: null }).replace('"invalid":null', '"invalid":1e400');
-        scope.assert.throws(function parseInvalidHistory() {
-            return parseStoredHistoryRecord(source);
-        }, { message: /Invalid|Family settings/u });
-        return scope.assert.collect();
-    }),
     test('retains compiler preparation and assertion ownership', function (scope) {
         const original = completedHistoryRecord('original-source');
         const id = '@overkill-dev/type-test';

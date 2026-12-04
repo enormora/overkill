@@ -1,7 +1,6 @@
 import { z } from 'zod/v4';
 import { benchmarkProfilingRequest } from './benchmark-profiling-context.ts';
 import { createRunOperations } from './run-operations.ts';
-import type { RunIsolation } from './run-isolation-types.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import type {
     BenchmarkBaselineCommand,
@@ -15,12 +14,9 @@ function isProfiledInvocation(options: BenchmarkInvocationOptions): options is B
     return Object.hasOwn(options, 'profiling');
 }
 
-export function createBenchmarkOrchestrator(
-    dependencies: RunOrchestratorDependencies,
-    isolation: RunIsolation
-): BenchmarkOrchestrator {
-    const benchmark = createRunOperations(dependencies, 'bench', isolation);
-    const calibration = createRunOperations(dependencies, 'bench-calibrate', isolation);
+export function createBenchmarkOrchestrator(dependencies: RunOrchestratorDependencies): BenchmarkOrchestrator {
+    const benchmark = createRunOperations(dependencies, 'bench');
+    const calibration = createRunOperations(dependencies, 'bench-calibrate');
     function baselineVerb(verb: 'apply' | 'bootstrap' | 'diff' | 'update') {
         return async function executeBaselineVerb(
             command: BenchmarkBaselineCommand,

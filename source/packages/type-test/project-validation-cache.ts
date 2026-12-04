@@ -1,101 +1,56 @@
 import { join } from 'node:path';
-import { z } from 'zod/v4';
 import { withRunnerInfrastructure } from '../../execution-ownership.ts';
 import { createNodeFileStore } from '../../file-store.ts';
 import { privateCacheDirectory } from '../../private-cache-directory.ts';
-import { originalProjectFacts, type FrozenProject } from './frozen-project.ts';
-import {
-    additionalProjectInputs,
-    frozenInputsSchema,
-    type FrozenInputs
-} from './frozen-inputs.ts';
-import { sourceFingerprint } from './compiler-file-system.ts';
-import { verifyProjectInputs } from './project-input-verifier.ts';
+import { fingerprint, originalProjectFacts, type FrozenProject } from './frozen-project.ts';
 
 export type RememberProjectValidation = (save: () => Promise<void>) => void;
 
 const files = createNodeFileStore();
-const cacheFormatVersion = 3;
-const validationSchema = z.strictObject({ key: z.string(), inputs: frozenInputsSchema.nullable() });
+const cacheFormatVersion = 1;
 
-function projectValidationKey(project: FrozenProject, inputs: FrozenInputs): string {
-    return sourceFingerprint(JSON.stringify([
+function projectValidationKey(project: FrozenProject): string {
+    return fingerprint(JSON.stringify([
         cacheFormatVersion,
         project.compiler.version,
         project.compiler.files,
         project.compiler.resolutions,
         project.projectConfigPath,
-        project.projectFingerprint,
+        project.projectText,
         originalProjectFacts(project),
-        inputs
+        project.observation.snapshot()
     ]));
 }
 
-type ValidationEntry = { readonly path: string; readonly key: string; };
+type ValidationEntry = {
+    readonly path: string;
+    readonly key: string;
+    readonly valid: boolean;
+};
 
-async function validationDirectory(): Promise<string | null> {
-    try {
-        return await privateCacheDirectory('overkill-type-test-validation');
-    } catch {
-        return null;
-    }
-}
-
-async function validationEntry(project: FrozenProject, inputs: FrozenInputs): Promise<ValidationEntry | null> {
-    const directory = await validationDirectory();
+async function validationEntry(project: FrozenProject): Promise<ValidationEntry | null> {
+    const directory = await privateCacheDirectory('overkill-type-test-validation');
     if (directory === null) {
         return null;
     }
-    const slot = sourceFingerprint(JSON.stringify([ project.projectConfigPath, project.compiler.packageUrl ]));
-    return { path: join(directory, slot), key: projectValidationKey(project, inputs) };
+    const slot = fingerprint(JSON.stringify([ project.projectConfigPath, project.compiler.packageUrl ]));
+    const path = join(directory, slot);
+    const key = projectValidationKey(project);
+    return { path, key, valid: await files.read(path) === key };
 }
 
-function parseValidation(contents: string | null): z.output<typeof validationSchema> | null {
-    return contents === null ? null : validationSchema.parse(JSON.parse(contents));
-}
-
-async function readValidation(path: string): Promise<z.output<typeof validationSchema> | null> {
+async function readValidation(project: FrozenProject): Promise<ValidationEntry | null> {
     try {
-        return parseValidation(await files.read(path));
+        return await validationEntry(project);
     } catch {
         return null;
     }
 }
 
-function validationInputsMatch(inputs: FrozenInputs, signal: AbortSignal): boolean {
-    try {
-        verifyProjectInputs(inputs, signal);
-        return true;
-    } catch {
-        signal.throwIfAborted();
-        return false;
-    }
-}
-
-async function restoreValidation(
-    entry: ValidationEntry,
-    project: FrozenProject,
-    signal: AbortSignal
-): Promise<boolean> {
-    const stored = await readValidation(entry.path);
-    signal.throwIfAborted();
-    if (stored?.key !== entry.key) {
-        return false;
-    }
-    if (stored.inputs === null) {
-        return true;
-    }
-    if (!validationInputsMatch(stored.inputs, signal)) {
-        return false;
-    }
-    project.observation.retain(stored.inputs);
-    return true;
-}
-
-async function saveValidation(entry: ValidationEntry, inputs: FrozenInputs | null): Promise<void> {
+async function saveValidation(entry: ValidationEntry): Promise<void> {
     try {
         await withRunnerInfrastructure(async function writeValidation() {
-            await files.write(entry.path, JSON.stringify({ key: entry.key, inputs }));
+            await files.write(entry.path, entry.key);
         });
     } catch {}
 }
@@ -107,17 +62,15 @@ export async function validateCompilerProject(
     remember: RememberProjectValidation
 ): Promise<void> {
     signal.throwIfAborted();
-    const before = project.observation.snapshot();
-    const entry = await validationEntry(project, before);
-    if (entry !== null && await restoreValidation(entry, project, signal)) {
+    const entry = await readValidation(project);
+    signal.throwIfAborted();
+    if (entry?.valid === true) {
         return;
     }
-    signal.throwIfAborted();
     await validate();
-    if (entry !== null) {
-        const inputs = additionalProjectInputs(before, project.observation.snapshot());
+    if (entry !== null && entry.key === projectValidationKey(project)) {
         remember(async function persist() {
-            await saveValidation(entry, inputs);
+            await saveValidation(entry);
         });
     }
 }

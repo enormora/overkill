@@ -20,7 +20,7 @@ function requireCleanProject(diagnostics: readonly Diagnostic[]): void {
 }
 
 async function structuralDiagnostics(
-    program: Readonly<FrozenProject['program']>,
+    program: Awaited<ReturnType<FrozenProject['diagnosticProgram']>>,
     signal: AbortSignal
 ): Promise<readonly Diagnostic[]> {
     const diagnostics: Diagnostic[] = [];
@@ -46,7 +46,7 @@ export async function projectDiagnostics(
     if (probes.length > 0 && project.project.options.noCheck === true) {
         throw new Error('Call assertions require semantic diagnostics. Disable noCheck in the type-test project.');
     }
-    const { program } = project;
+    const program = await project.diagnosticProgram();
     const diagnostics = await structuralDiagnostics(program, signal);
     signal.throwIfAborted();
     const semantic = await program.getSemanticDiagnostics();

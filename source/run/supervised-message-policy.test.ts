@@ -153,26 +153,6 @@ export const testNode = suite('supervised child message policy', [
         scope.assert.deepEqual(fixture.runtime.state.runnerErrors(), errors);
         return scope.assert.collect();
     }),
-    test('validates work against the newly collected plan', function (scope) {
-        const fixture = supervisedMessageRuntime(scope.cleanup, false, true);
-        fixture.receive({ kind: 'collected', collectedPlan: { ...fixture.plan, files: [] }, runnerErrors: [] });
-        scope.assert.throws(function startUnselectedWork() {
-            fixture.receive({
-                kind: 'event',
-                event: {
-                    kind: 'test-start',
-                    case: fixture.work.case,
-                    workId: fixture.work,
-                    attempt: 0,
-                    definitionLocations: [ { kind: 'unknown' } ],
-                    suitePath: []
-                }
-            });
-        }, { message: 'Runtime evidence does not identify selected work.' });
-        scope.assert.equal(fixture.runtime.state.activeCases.size, 0);
-        scope.assert.deepEqual(fixture.reported, []);
-        return scope.assert.collect();
-    }),
     table({
         title: 'retains reporter errors across collection outcomes',
         cases: [ false, true ],

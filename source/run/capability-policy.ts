@@ -4,14 +4,15 @@ import { isDeliveredModuleImport } from '../module-loading-scope.ts';
 import { workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
 import {
     createExecutionObservation,
+    withExecutionObservation,
     type ExecutionObservation
 } from '../engine/execution-observation.ts';
 import { recordReporterConsoleDiagnostic } from '../engine/reporter-output-scope.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
 import {
+    createPermissionDenialRuntimePolicy as createPermissionDenialRuntimePolicyCore,
     createPermissionDiagnosticsSubscriptions,
-    createRunPermissionRuntimePolicy,
     readPermissionAuditEnabled
 } from './permission-denial-runtime-policy.ts';
 import { createSnapshotCheckpoints, type RuntimeCapabilityPolicyDependencies } from './capability-policy-snapshots.ts';
@@ -125,9 +126,9 @@ const diagnosticsCapabilities: Readonly<Record<string, RuntimePolicyCapability>>
 
 function asyncResourceReport(
     type: string,
-    observation: ExecutionObservation
+    hasActiveCase: boolean
 ): RuntimePolicyReport | null {
-    if (type === 'Timeout' && observation.hasActiveAttempt()) {
+    if (type === 'Timeout' && hasActiveCase) {
         return {
             capability: runtimePolicyCapabilities.timer,
             message: 'Runtime policy violation: setTimeout/setInterval created a timer.',
@@ -155,7 +156,7 @@ function createAsyncResourceHook(
 
     return createHook({
         init(_asyncId, type) {
-            const report = asyncResourceReport(type, observation);
+            const report = asyncResourceReport(type, observation.hasActiveAttempt());
 
             if (report !== null) {
                 recordViolation(report);
@@ -324,7 +325,26 @@ function permissionDiagnosticsPhase(loadComplete: boolean): RuntimePolicyPhase {
     return loadComplete ? 'out-of-test' : 'load';
 }
 
-export const createPermissionDenialRuntimePolicy: () => TestRuntimePolicy = createRunPermissionRuntimePolicy;
+export function createPermissionDenialRuntimePolicy(): TestRuntimePolicy {
+    return createPermissionDenialRuntimePolicyCore({
+        auditDiagnostics: 'ignore',
+        auditEnabled: readPermissionAuditEnabled()
+    });
+}
+
+export async function withRuntimePolicy<Value>(
+    create: () => TestRuntimePolicy,
+    execute: (policy: TestRuntimePolicy) => Promise<Value>
+): Promise<Value> {
+    return await withExecutionObservation(async function observeRuntimePolicy() {
+        const policy = create();
+        try {
+            return await execute(policy);
+        } finally {
+            policy.takeRunErrors();
+        }
+    });
+}
 
 export function createRuntimeCapabilityPolicy(options: CapabilityPolicyOptions): RuntimeCapabilityPolicy {
     const observation = createExecutionObservation();

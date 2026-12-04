@@ -3,7 +3,7 @@ import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { isolatedWorkerRun, passingIsolatedWorkerRun } from '../test-support/isolated-worker-run.ts';
 import { workerOrchestrationFaults } from '../test-support/worker-pool-orchestration.ts';
 
-import { createIsolatedResolvedRun, runIsolatedProcessCommand } from './programmatic-run-isolation.ts';
+import { createIsolatedResolvedRun, runIsolatedProcessCommand } from './run-isolated-process.ts';
 
 export const testNode = suite('isolated worker run planning and execution', [
     table({

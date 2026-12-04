@@ -280,22 +280,17 @@ type ServiceTranscript = {
     readonly view: HttpTranscript<unknown>;
     readonly observer: LocalHttpTranscriptObserver | null;
 };
-type CreateServiceTranscript = (
+function serviceTranscript(
     server: LocalHttpServer,
     baseUrl: string,
+    policy: LocalHttpTranscriptPolicy | null,
     scope: ResourceScope
-) => ServiceTranscript;
-
-function prepareServiceTranscript(policy: LocalHttpTranscriptPolicy | null): CreateServiceTranscript {
+): ServiceTranscript {
     if (policy === null) {
-        return function createObservedTranscript(server, baseUrl, scope) {
-            const observer = observeLocalHttpServer(server, baseUrl, scope === 'per-case' ? 'attempt' : 'lifetime');
-            return { view: observer.transcript, observer };
-        };
+        const observer = observeLocalHttpServer(server, baseUrl, scope === 'per-case' ? 'attempt' : 'lifetime');
+        return { view: observer.transcript, observer };
     }
-    return function createCustomTranscript(server) {
-        return { view: customTranscript(policy, server), observer: null };
-    };
+    return { view: customTranscript(policy, server), observer: null };
 }
 function localHttpDefinition<
     const Name extends string,
@@ -325,12 +320,12 @@ function localHttpDefinition<
             return input.createServer(context);
         },
         async ready(server: LocalHttpServer, context: LocalServiceCreationContext<Dependencies>) {
-            const createTranscript = prepareServiceTranscript(policy);
             await listen(server, context.address);
             const endpoint = serverEndpoint(server, context.address.host);
-            const { view, observer } = createTranscript(
+            const { view, observer } = serviceTranscript(
                 server,
                 `http://${endpoint.host}:${endpoint.port}`,
+                policy,
                 input.scope
             );
             if (observer !== null) {

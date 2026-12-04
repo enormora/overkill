@@ -28,15 +28,13 @@ type SyntaxAliases = {
     readonly isFunctionLike: typeof Ast.isFunctionLikeDeclaration;
 };
 export type CompilerSyntax = Readonly<NativeSyntax & SyntaxAliases & typeof Ast>;
-export type InstalledCompilerEvidence = {
+export type InstalledCompiler = {
+    readonly syntax: CompilerSyntax;
+    readonly native: NativeModule;
     readonly version: string;
     readonly packageUrl: string;
     readonly files: readonly CompilerFile[];
     readonly resolutions: readonly CompilerResolution[];
-};
-export type InstalledCompiler = InstalledCompilerEvidence & {
-    readonly syntax: CompilerSyntax;
-    readonly native: NativeModule;
 };
 type Installation = {
     readonly root: string;
@@ -47,9 +45,7 @@ type Installation = {
     readonly specifier: string;
 };
 const compilerReadConcurrency = 8;
-const maximumRetainedExecutableBytes = 33_554_432;
 const readCompilerFile = pLimit(compilerReadConcurrency);
-const retainedExecutables = new WeakMap<CompilerFile, { readonly contents: Buffer; readonly fingerprint: string; }>();
 const manifestSchema = z.object({ name: z.literal('typescript'), version: z.string() });
 const loadedImplementations = new Map<string, string>();
 const nativeSchema = z.custom<NativeModule>(function nativeModule(value) {
@@ -68,23 +64,12 @@ const syntaxSchema = z.custom<typeof Ast>(function syntaxModule(value) {
             }
         );
 });
-async function compilerFile(path: string, isExecutable: boolean): Promise<CompilerFile> {
-    const canonicalPath = await realpath(path);
+async function fingerprint(path: string): Promise<string> {
     const contents = await readFile(path);
-    const fingerprint = hash('sha256', contents);
-    const file = { path: canonicalPath, fingerprint };
-    if (isExecutable && contents.byteLength <= maximumRetainedExecutableBytes) {
-        retainedExecutables.set(file, { contents, fingerprint });
-    }
-    return file;
+    return hash('sha256', contents);
 }
-
-async function matchesCompilerFingerprint(file: CompilerFile): Promise<boolean> {
-    const retained = retainedExecutables.get(file);
-    const contents = await readFile(file.path);
-    return retained?.fingerprint === file.fingerprint
-        ? contents.equals(retained.contents)
-        : hash('sha256', contents) === file.fingerprint;
+async function compilerFile(path: string): Promise<CompilerFile> {
+    return { path: await realpath(path), fingerprint: await fingerprint(path) };
 }
 async function compilerFiles(
     root: string,
@@ -109,7 +94,7 @@ async function compilerFiles(
     return await Promise.all(unique.map(async function readImplementation(path) {
         return readCompilerFile(async function () {
             signal.throwIfAborted();
-            return compilerFile(path, path === executable);
+            return compilerFile(path);
         });
     }));
 }
@@ -189,7 +174,7 @@ function verifyLoadedImplementation(input: Installation): void {
     }
 }
 async function verifyCompilerResolution(
-    compiler: InstalledCompilerEvidence,
+    compiler: InstalledCompiler,
     signal: AbortSignal
 ): Promise<void> {
     for (const entry of compiler.resolutions) {
@@ -200,17 +185,17 @@ async function verifyCompilerResolution(
     }
 }
 
-async function verifyCompilerContents(compiler: InstalledCompilerEvidence, signal: AbortSignal): Promise<void> {
+async function verifyCompilerContents(compiler: InstalledCompiler, signal: AbortSignal): Promise<void> {
     await Promise.all(compiler.files.map(async function verify(file) {
         return readCompilerFile(async function verifyFingerprint() {
             signal.throwIfAborted();
-            if (!await matchesCompilerFingerprint(file)) {
+            if (await fingerprint(file.path) !== file.fingerprint) {
                 throw new Error('Compiler implementation changed after preparation.');
             }
         });
     }));
 }
-export async function verifyInstalledCompiler(compiler: InstalledCompilerEvidence, signal: AbortSignal): Promise<void> {
+export async function verifyInstalledCompiler(compiler: InstalledCompiler, signal: AbortSignal): Promise<void> {
     const results = await Promise.allSettled([
         verifyCompilerResolution(compiler, signal),
         verifyCompilerContents(compiler, signal)
@@ -220,15 +205,6 @@ export async function verifyInstalledCompiler(compiler: InstalledCompilerEvidenc
             throw result.reason;
         }
     }
-}
-
-function installationEvidence(input: Installation): InstalledCompilerEvidence {
-    return {
-        version: '7.1.0-beta',
-        packageUrl: input.packageUrl,
-        files: input.files,
-        resolutions: input.resolutions
-    };
 }
 
 async function loadCompiler(input: Installation): Promise<InstalledCompiler> {
@@ -249,17 +225,14 @@ async function loadCompiler(input: Installation): Promise<InstalledCompiler> {
         isStringLiteralLike: ast.isStringLiteralLikeNode,
         isFunctionLike: ast.isFunctionLikeDeclaration
     };
-    return { ...installationEvidence(input), syntax, native };
-}
-
-export async function resolveCompilerEvidence(
-    projectRoot: string,
-    selection: CompilerSelection,
-    signal: AbortSignal
-): Promise<InstalledCompilerEvidence> {
-    const input = await installation(projectRoot, selection, signal);
-    verifyLoadedImplementation(input);
-    return installationEvidence(input);
+    return {
+        syntax,
+        native,
+        version: '7.1.0-beta',
+        packageUrl: input.packageUrl,
+        files: input.files,
+        resolutions: input.resolutions
+    };
 }
 export async function resolveInstalledCompiler(
     projectRoot: string,

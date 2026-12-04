@@ -81,42 +81,6 @@ async function ownerChannel(cleanup: TestScope['cleanup']): Promise<OwnerChannel
 function ownerFor(token: string): ResourceCheckSnapshot['owner'] {
     return { run: token, id: 'owner', scope: 'per-run' };
 }
-const pendingFrameLimit = 1024;
-type HeldFinalizations = {
-    readonly owner: ResourceCheckSnapshot['owner'];
-    readonly full: Promise<undefined>;
-    readonly closed: Promise<unknown>;
-    readonly count: () => number;
-};
-function fillOwnerFinalizations(peer: OwnerChannel, cleanup: TestScope['cleanup']): HeldFinalizations {
-    const owner = ownerFor(peer.endpoint.token);
-    const full = Promise.withResolvers<undefined>();
-    const release = Promise.withResolvers<undefined>();
-    let received = 0;
-    cleanup(function releaseFinalizations() {
-        release.resolve(undefined);
-    });
-    peer.client.delivery.register(owner, 'service', [ work ], async function finalize() {
-        received += 1;
-        if (received === pendingFrameLimit) {
-            full.resolve(undefined);
-        }
-        await release.promise;
-    });
-
-    const closed = once(peer.client.socket, 'close');
-    for (let index = 0; index < pendingFrameLimit; index += 1) {
-        peer.send({ kind: 'finalize-owner', request: String(index), owner, interval });
-    }
-    return {
-        owner,
-        full: full.promise,
-        closed,
-        count() {
-            return received;
-        }
-    };
-}
 const assertFinalizationError = defineMacro(function (title: string, failure: unknown, message: string) {
     return test(title, async function (scope) {
         const peer = await ownerChannel(scope.cleanup);
@@ -253,17 +217,6 @@ export const testNode = suite('resource check transport client', [
         );
         await closed;
         scope.assert.true(peer.client.socket.destroyed);
-        return scope.assert.collect();
-    }),
-    test('closes a channel when the pending frame limit is exceeded', async function (scope) {
-        const peer = await ownerChannel(scope.cleanup);
-        const pending = fillOwnerFinalizations(peer, scope.cleanup);
-        await Promise.race([ pending.full, pending.closed ]);
-        scope.assert.false(peer.client.socket.destroyed);
-        peer.send({ kind: 'finalize-owner', request: 'overflow', owner: pending.owner, interval });
-        await pending.closed;
-
-        scope.assert.equal(pending.count(), pendingFrameLimit);
         return scope.assert.collect();
     }),
     test('closes channels that receive an oversized frame', async function (scope) {

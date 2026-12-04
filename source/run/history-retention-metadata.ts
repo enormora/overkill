@@ -4,7 +4,7 @@ import type { HistoryOptions } from './history-types.ts';
 import type { CompactHistory } from './compact-history-schema.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 import { historyStateError } from './history-state-error.ts';
-import { parseStoredHistoryRecord, type HistoryRecord } from './history-record.ts';
+import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 import { historyRunStatus } from './history-outcomes.ts';
 
 const millisecondsPerDay = 86_400_000;
@@ -60,7 +60,7 @@ function assertRecordCommitted(record: HistoryRecord, input: RecordCatalogInput)
 }
 export async function recordMetadata(input: RecordCatalogInput, recordPath: string): Promise<Metadata> {
     const { store } = input;
-    const record = parseStoredHistoryRecord(await store.read(recordPath) ?? 'null');
+    const record = historyRecordSchema.parse(JSON.parse(await store.read(recordPath) ?? 'null'));
     if (path.basename(recordPath) !== `${record.id}.json`) {
         throw new Error(`Record identity does not match path: ${recordPath}`);
     }

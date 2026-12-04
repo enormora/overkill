@@ -29,10 +29,7 @@ type TinypoolOptions = {
     readonly useAtomics: boolean;
 };
 
-type TinypoolWorker = {
-    readonly emit: (event: 'error', error: Error) => boolean;
-    readonly once: (event: 'exit', listener: (code: unknown) => void) => unknown;
-};
+type TinypoolWorker = { readonly once: (event: 'exit', listener: () => void) => unknown; };
 
 export type TinypoolInstance = {
     readonly threads: readonly TinypoolWorker[];

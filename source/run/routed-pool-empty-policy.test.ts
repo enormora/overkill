@@ -4,7 +4,7 @@ import { createRoutedPool } from './worker-pool-routing.ts';
 
 export const testNode = suite('empty routed pool observations', [
     test('rejects a usage summary without any routed process samples', async function (scope: TestScope) {
-        const pool = createRoutedPool([], null);
+        const pool = createRoutedPool([]);
         const createTracker = pool.createProcessUsageTracker;
         scope.require.defined(createTracker);
         const tracker = createTracker({ samplingIntervalMilliseconds: 1 });

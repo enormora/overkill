@@ -1,4 +1,4 @@
-import type { Server } from 'node:http';
+import http from 'node:http';
 import { isIPv6 } from 'node:net';
 import {
     createHttpTranscriptRecorder,
@@ -406,8 +406,7 @@ function startGuardedRoute(routePromise: Promise<void>): void {
 
 function createServer<Scenario extends string | null>(
     options: SimulationServerOptions<Scenario>
-): Server {
-    const http = process.getBuiltinModule('node:http');
+): http.Server {
     const server = http.createServer(function handleRequest(request, response) {
         startGuardedRoute(
             serveSimulatedHttpRequest({

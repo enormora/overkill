@@ -11,7 +11,7 @@ import {
     send
 } from './supervised-child-ipc.ts';
 import { withAnalysisSignal } from './analysis-deadline.ts';
-import { readWebStorage } from './node-host-readers.ts';
+import { readProcessEnvironment, readWebStorage } from './node-host-readers.ts';
 import {
     loadRunEngineModule,
     loadRunTestModules,
@@ -47,49 +47,46 @@ function dropBodyReadPermission(command: SupervisedRunCommand): void {
     }
 }
 
-export async function runNodeSupervisedChild(): Promise<void> {
-    const stopObservingCancellation = observeAnalysisCancellation();
-    try {
-        await withAnalysisSignal(cancellationSignal, async function runChild() {
-            await runSupervisedChild(
-                {
-                    disconnect,
-                    flush: flushSupervisedMessages,
-                    discoverRunFiles: runDiscovery.discoverRunFiles,
-                    dropBodyReadPermission,
-                    observeIpcListeners(record) {
-                        return observeProcessIpcListeners(process, record, ownedMessageListeners);
-                    },
-                    observeProcessExit() {
-                        return function stopObservingChildExit() {
-                            return undefined;
-                        };
-                    },
-                    readEnvironment() {
-                        const environment: unknown = Reflect.get(process, 'env');
-                        return environment;
-                    },
-                    readStorage(name) {
-                        return readWebStorage(globalThis, name);
-                    },
-                    loadRunEngineModule,
-                    loadRunTestModules,
-                    receiveAssignment,
-                    receiveCommand,
-                    send,
-                    setExitCode(code) {
-                        process.exitCode = code;
-                    },
-                    validatePermissionHost
+const stopObservingCancellation = observeAnalysisCancellation();
+try {
+    await withAnalysisSignal(cancellationSignal, async function runChild() {
+        await runSupervisedChild(
+            {
+                disconnect,
+                flush: flushSupervisedMessages,
+                discoverRunFiles: runDiscovery.discoverRunFiles,
+                dropBodyReadPermission,
+                observeIpcListeners(record) {
+                    return observeProcessIpcListeners(process, record, ownedMessageListeners);
                 },
-                {
-                    createProcessUsageTracker: createNodeProcessUsageTracker,
-                    createClock,
-                    readActiveResourceTypes: process.getActiveResourcesInfo
-                }
-            );
-        });
-    } finally {
-        stopObservingCancellation();
-    }
+                observeProcessExit() {
+                    return function stopObservingChildExit() {
+                        return undefined;
+                    };
+                },
+                readEnvironment() {
+                    return readProcessEnvironment(process);
+                },
+                readStorage(name) {
+                    return readWebStorage(globalThis, name);
+                },
+                loadRunEngineModule,
+                loadRunTestModules,
+                receiveAssignment,
+                receiveCommand,
+                send,
+                setExitCode(code) {
+                    process.exitCode = code;
+                },
+                validatePermissionHost
+            },
+            {
+                createProcessUsageTracker: createNodeProcessUsageTracker,
+                createClock,
+                readActiveResourceTypes: process.getActiveResourcesInfo
+            }
+        );
+    });
+} finally {
+    stopObservingCancellation();
 }

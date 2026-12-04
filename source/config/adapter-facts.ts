@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import type { JsonValue, ReadonlyDeep } from 'type-fest';
-import { snapshotReusablePortableValue } from '../portable-value.ts';
 
 const parsedContainers = new WeakSet();
 
@@ -18,17 +17,10 @@ const adapterFactsSchema: z.ZodType<ReadonlyDeep<JsonValue>> = z.lazy(function (
     ]);
 });
 
-function retainAdapterFacts(facts: ReadonlyDeep<JsonValue>): ReadonlyDeep<JsonValue> {
+export function parseAdapterFacts(value: unknown): ReadonlyDeep<JsonValue> {
+    const facts = adapterFactsSchema.parse(value);
     if (typeof facts === 'object' && facts !== null) {
         parsedContainers.add(facts);
     }
     return facts;
-}
-
-export function parseAdapterFacts(value: unknown): ReadonlyDeep<JsonValue> {
-    return retainAdapterFacts(adapterFactsSchema.parse(value));
-}
-
-export function snapshotAdapterInputs(value: unknown): ReadonlyDeep<JsonValue> {
-    return retainAdapterFacts(snapshotReusablePortableValue(value));
 }

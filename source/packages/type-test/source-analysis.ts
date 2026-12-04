@@ -76,9 +76,7 @@ export async function loadSourceSymbols(
     await Promise.all(queries);
 }
 
-const analyzedSources = new WeakMap<SourceAnalysis, Map<string, Promise<TypeScript.SourceFile | undefined>>>();
-
-async function readOriginalSource(
+export async function originalSourceFile(
     analysis: SourceAnalysis,
     path: string
 ): Promise<TypeScript.SourceFile | undefined> {
@@ -87,17 +85,6 @@ async function readOriginalSource(
         await loadSourceSymbols(analysis, sourceIdentifiers(analysis, file));
     }
     return file;
-}
-
-export async function originalSourceFile(
-    analysis: SourceAnalysis,
-    path: string
-): Promise<TypeScript.SourceFile | undefined> {
-    const paths = analyzedSources.get(analysis) ?? new Map<string, Promise<TypeScript.SourceFile | undefined>>();
-    analyzedSources.set(analysis, paths);
-    const lookup = paths.get(path) ?? readOriginalSource(analysis, path);
-    paths.set(path, lookup);
-    return await lookup;
 }
 
 async function referencedSymbol(

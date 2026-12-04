@@ -4,7 +4,7 @@ import { suite, test } from '@overkill-dev/test';
 import type { AttemptId, RunnerError, TestPlanCase, WorkId } from '../packages/engine/engine.entry-point.ts';
 import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
-import { snapshotExecution, snapshotWire } from '../test-support/snapshot-fixture.ts';
+import { snapshotWire } from '../test-support/snapshot-fixture.ts';
 import { createResourceLifecycleRuntimePolicy } from './resource-lifecycle.ts';
 import { snapshotRuntimePolicy } from './snapshot-runtime.ts';
 import { markSnapshotExecutionError, isSnapshotExecutionError } from './snapshot-error.ts';
@@ -30,7 +30,7 @@ function createPolicyFixture(): PolicyFixture {
         }) ]
     }));
     const testCase = plan.cases[0];
-    const policy = snapshotRuntimePolicy(createResourceLifecycleRuntimePolicy(plan.cases, null), snapshotExecution);
+    const policy = snapshotRuntimePolicy(createResourceLifecycleRuntimePolicy(plan.cases, null), snapshotWire);
     if (policy === null) {
         throw new Error('Expected policy to satisfy notNull.');
     }
@@ -101,7 +101,7 @@ export const testNode = suite('snapshot runtime error ownership', [
     }),
     test('preserves disabled policies and non-error causes', function (scope) {
         const fixture = createPolicyFixture();
-        scope.assert.equal(snapshotRuntimePolicy(null, snapshotExecution), null);
+        scope.assert.equal(snapshotRuntimePolicy(null, snapshotWire), null);
         scope.assert.equal(snapshotRuntimePolicy(fixture.policy, null), fixture.policy);
         const error = markSnapshotExecutionError('invalid');
         scope.assert.equal(error.message, 'invalid');

@@ -10,7 +10,7 @@ import { propertyPolicySchema } from '../engine/property-policy.ts';
 import { frozenFamilyDefinitionSchema } from './family-transport-schema.ts';
 import { runDebugRequestSchema } from './run-debug.ts';
 import { snapshotRunSchema } from './snapshot-wire.ts';
-import { replayWireSchema } from './replay-wire-schema.ts';
+import { replayWireSchema } from './replay-wire.ts';
 
 export const hostProcessSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('direct') }),

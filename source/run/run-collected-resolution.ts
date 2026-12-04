@@ -1,8 +1,4 @@
-import {
-    resolveSelectedFamilyFacts,
-    type SelectedAnalysisCollector,
-    type WorkerPoolFamilyCollector
-} from './selected-family-facts.ts';
+import { resolveSelectedFamilyFacts, type SelectedAnalysisCollector } from './selected-family-facts.ts';
 import {
     assertReplaySelection,
     propertyReplayContext,
@@ -54,7 +50,6 @@ export type CollectionResolvedRunInput = ResolvedRunInput & {
     readonly allowEmptySelection: boolean;
     readonly collection: RunCollection;
     readonly collectAnalysis: SelectedAnalysisCollector;
-    readonly collectWorkerPoolRun: WorkerPoolFamilyCollector | null;
     readonly command: RunCommand;
     readonly dependencies: RunOrchestratorDependencies;
     readonly durationHistoryIndex: CollectionDurationHistoryIndex;
@@ -174,8 +169,5 @@ export async function createResolvedRunFromCollection(
         collectionRunnerErrors: freezeValue(Array.from(input.collection.runnerErrors)),
         collectedPlan: freezeValue(collectedPlan)
     });
-    if (collectedPlan.family === null) {
-        return run;
-    }
     return freezeValue(await resolveSelectedFamilyFacts(run, input, signal));
 }

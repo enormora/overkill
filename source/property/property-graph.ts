@@ -2,7 +2,7 @@ import { types } from 'node:util';
 import { z } from 'zod/v4';
 import type { EncodedPropertyInput } from '../packages/engine/engine.entry-point.ts';
 import { defineCodec, type PropertyCodecDecoder, type PropertyInputCodec } from './property-codec.ts';
-import { captureGraphLiteral, decodeGraph, encodeGraph } from './property-graph-v1.ts';
+import { decodeGraph, encodeGraph } from './property-graph-v1.ts';
 
 const format = Object.freeze({ name: 'overkill-property-graph', version: 1 });
 const standard = Object.freeze({ name: 'overkill-standard-input', version: 1 });
@@ -99,10 +99,6 @@ export function capturePropertyInput<Value>(
     codec: PropertyInputCodec<Value> | null,
     consume: () => void
 ): EncodedPropertyInput {
-    const literal = codec === null ? captureGraphLiteral(value, consume) : undefined;
-    if (literal !== undefined) {
-        return { format, codec: standard, payload: literal };
-    }
     return codecOperation('capture', consume, function captureCurrentInput(visit) {
         const selected = codec === null ? null : defineCodec(codec);
         const encoded = {

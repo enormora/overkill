@@ -1,7 +1,6 @@
 import type {
     ConfiguredRunCommand,
     RunnerResult,
-    RunCollectionSource,
     ResolvedRun,
     RunCommand,
     RunCommandInput,
@@ -9,19 +8,14 @@ import type {
     RunReporterDeliveryResult,
     RunOperations as CommandOperations
 } from './run-types.ts';
-import {
-    readResolvedRunInput,
-    resolveRunRequestSeed,
-    type RunExecutionInvocation,
-    type RunInvocation
-} from './run-input-resolution.ts';
-import type { RunInvocationRouting, RunIsolation } from './run-isolation-types.ts';
-import { executeRunCommand } from './run-execution.ts';
+import { readResolvedRunInput, resolveRunRequestSeed, type RunInvocation } from './run-input-resolution.ts';
+import { createIsolatedResolvedRun } from './run-isolated-process.ts';
+import { executeRunCommand, type RunExecutionInvocation } from './run-execution.ts';
 import { prepareRunCommand, withRunCommandModuleBoundary } from './frozen-run-command.ts';
 import { readRunCancellation } from './run-cancellation.ts';
 import { inspectLocalResolvedRun } from './run-local-resolution.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
-import { withRunFailureFollowUp } from './run-failure-follow-up.ts';
+import type { CollectionSource, DirectEntrypointCollectionSource } from './run-collection-source.ts';
 import {
     createRunTimingMeasurement,
     emptyTimingSpanMetadata,
@@ -29,7 +23,8 @@ import {
     type RunTimingMeasurement
 } from './run-timing-collection.ts';
 
-type DirectEntrypointRunCollectionSource = Extract<RunCollectionSource, { readonly kind: 'direct-entrypoint'; }>;
+type RunCollectionSource = CollectionSource;
+type DirectEntrypointRunCollectionSource = DirectEntrypointCollectionSource;
 
 export type DirectEntrypointRunner = (
     command: RunCommand,
@@ -41,9 +36,8 @@ async function createResolvedRun(
     invocation: RunInvocation,
     dependencies: RunOrchestratorDependencies,
     timing: RunTimingMeasurement | null,
-    routing: RunInvocationRouting
+    source: RunCollectionSource
 ): Promise<ResolvedRun> {
-    const { source, isolation } = routing;
     const seededCommand = {
         ...invocation.command,
         request: resolveRunRequestSeed(invocation.command.request, dependencies.createSeed)
@@ -56,7 +50,7 @@ async function createResolvedRun(
         }
     ) ?? readResolvedRunInput({ ...invocation, command: seededCommand }, dependencies, source));
     const resolvedCommand = { ...seededCommand, config: input.config, engine: input.engine, request: input.request };
-    const isolatedRun = isolation.resolve(resolvedCommand, dependencies, input, {
+    const isolatedRun = createIsolatedResolvedRun(resolvedCommand, dependencies, input, {
         baseline: null,
         record: null,
         source,
@@ -88,30 +82,27 @@ async function runCommand(
     invocation: RunExecutionInvocation,
     dependencies: RunOrchestratorDependencies,
     timing: RunTimingMeasurement,
-    routing: RunInvocationRouting
+    source: RunCollectionSource
 ): Promise<RunnerResult> {
-    return await withRunFailureFollowUp(invocation.namespace, routing.source, async function executeInvocation() {
-        return await executeRunCommand(
-            {
-                ...invocation,
-                command: {
-                    ...invocation.command,
-                    request: resolveRunRequestSeed(invocation.command.request, dependencies.createSeed)
-                }
-            },
-            dependencies,
-            timing,
-            routing
-        );
-    });
+    return await executeRunCommand(
+        {
+            ...invocation,
+            command: {
+                ...invocation.command,
+                request: resolveRunRequestSeed(invocation.command.request, dependencies.createSeed)
+            }
+        },
+        dependencies,
+        timing,
+        source
+    );
 }
 
-export type RunOperations = CommandOperations<ConfiguredRunCommand | FrozenRunCommand | RunCommandInput>;
+type RunOperations = CommandOperations<ConfiguredRunCommand | FrozenRunCommand | RunCommandInput>;
 
 export function createRunOperations(
     dependencies: RunOrchestratorDependencies,
-    namespace: RunInvocation['namespace'],
-    isolation: RunIsolation
+    namespace: RunInvocation['namespace']
 ): RunOperations {
     return {
         async resolve(command, options) {
@@ -121,7 +112,7 @@ export function createRunOperations(
                     { command: prepared.command, namespace },
                     dependencies,
                     invocationTiming(options, dependencies),
-                    { source: prepared.source, isolation }
+                    prepared.source
                 );
             });
         },
@@ -134,7 +125,7 @@ export function createRunOperations(
                     { command: prepared.command, namespace, signal },
                     dependencies,
                     invocationTiming(options, dependencies),
-                    { source: prepared.source, isolation }
+                    prepared.source
                 );
             });
         },
@@ -150,7 +141,7 @@ export function createRunOperations(
                             { command: prepared.command, namespace, signal },
                             dependencies,
                             timing,
-                            { source: prepared.source, isolation }
+                            prepared.source
                         );
                     }
                 );
@@ -165,20 +156,12 @@ export function createRunOperations(
     };
 }
 
-export function createDirectEntrypointRunner(
-    dependencies: RunOrchestratorDependencies,
-    isolation: RunIsolation
-): DirectEntrypointRunner {
+export function createDirectEntrypointRunner(dependencies: RunOrchestratorDependencies): DirectEntrypointRunner {
     return async function runDirectEntrypoint(command, source, options) {
         const timing = invocationTiming(options, dependencies);
         const delivery = await dependencies.reporterDispatcher.trackRunnerErrorDelivery(
             async function runAndTrackReporterDelivery() {
-                return await runCommand(
-                    { command, namespace: 'test', signal: null },
-                    dependencies,
-                    timing,
-                    { source, isolation }
-                );
+                return await runCommand({ command, namespace: 'test', signal: null }, dependencies, timing, source);
             }
         );
 

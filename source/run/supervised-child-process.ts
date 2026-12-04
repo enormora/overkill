@@ -269,13 +269,17 @@ async function existingPermissionRoots(
     paths: readonly string[],
     dependencies: SupervisedChildProcessStarterDependencies
 ): Promise<readonly string[]> {
-    const roots = await Promise.all(Array.from(new Set(paths), async function canonicalRoots(candidatePath) {
+    const roots: string[] = [];
+
+    for (const candidatePath of paths) {
         const realPath = await existingRealPath(candidatePath, dependencies);
 
-        return realPath === null ? [] : [ candidatePath, realPath ];
-    }));
+        if (realPath !== null) {
+            roots.push(candidatePath, realPath);
+        }
+    }
 
-    return roots.flat();
+    return roots;
 }
 
 async function readPermissionRoots(
@@ -313,6 +317,7 @@ async function supervisedChildExecArgv(
     return [
         '--permission',
         '--trace-env',
+        '--trace-env-js-stack',
         ...options.coverage === null
             ? []
             : [

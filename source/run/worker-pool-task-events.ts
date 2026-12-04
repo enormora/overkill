@@ -76,13 +76,12 @@ function casesByKey(
     return new Map(
         memberUnits(taskRun).flatMap(function toUnitCases(unit) {
             return unit.work.map(function toCaseEntry(work) {
-                const key = workIdentityKey(work);
-                const collected = collectedCases.get(key);
+                const collected = collectedCases.get(workIdentityKey(work));
                 if (collected === undefined) {
                     throw new TypeError('Worker assignment does not belong to the frozen catalog.');
                 }
 
-                return [ key, {
+                return [ workIdentityKey(work), {
                     capture: collected.capture,
                     id: work.case,
                     workId: work

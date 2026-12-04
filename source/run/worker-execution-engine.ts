@@ -4,7 +4,7 @@ import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
 import type { RunProcessUsageTracker } from './run-engine-primitives.ts';
 import { createNodeProcessUsageTracker } from './process-usage.ts';
 import { createHostExecutionDriver, type HostExecutionInput } from './host-family-execution.ts';
-import { prepareSnapshotExecution, snapshotRuntimePolicy } from './snapshot-runtime.ts';
+import { snapshotRuntimePolicy } from './snapshot-runtime.ts';
 import { withReplayWire, wirePropertyCorpus } from './replay-wire.ts';
 import type { WorkerPoolCommand } from './worker-pool-protocol.ts';
 import { silentOutputSinks } from './worker-pool-output.ts';
@@ -22,7 +22,6 @@ export async function createWorkerExecute(
         wallClock,
         reporterDispatcher: createReporterDispatcher({ ...silentOutputSinks, wallClock })
     });
-    const snapshot = command.snapshots === null ? null : await prepareSnapshotExecution(command.snapshots);
     return async function executeInReplayContext(plan, options) {
         if (options === undefined) {
             return await execute(plan);
@@ -30,7 +29,7 @@ export async function createWorkerExecute(
         return await withReplayWire(command.replay, async function executeAssignment() {
             return await execute(plan, {
                 ...options,
-                runtimePolicy: snapshotRuntimePolicy(options.runtimePolicy ?? null, snapshot),
+                runtimePolicy: snapshotRuntimePolicy(options.runtimePolicy ?? null, command.snapshots),
                 propertyRun: {
                     corpus: wirePropertyCorpus(command.replay),
                     seed: BigInt(command.seed),
@@ -41,11 +40,7 @@ export async function createWorkerExecute(
     };
 }
 
-export function createWorkerProcessUsageTracker(command: WorkerPoolCommand): RunProcessUsageTracker | null {
-    const { activeResourceCount, javaScriptEngineHeapBytes } = command.processBudgets;
-    if (activeResourceCount === null && javaScriptEngineHeapBytes === null) {
-        return null;
-    }
+export function createWorkerProcessUsageTracker(command: WorkerPoolCommand): RunProcessUsageTracker {
     return createNodeProcessUsageTracker(createClock(), {
         samplingIntervalMilliseconds: command.processUsageSamplingIntervalMilliseconds
     });

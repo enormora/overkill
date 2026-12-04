@@ -31,7 +31,7 @@ type SupervisedExecution = RunResultSessions & {
     readonly timing: RunTimingMeasurement | null;
     readonly signal: Readonly<AbortSignal> | null;
 };
-type StartedSupervisedExecution = {
+export type StartedSupervisedExecution = {
     readonly record: RunResultSessions['record'];
     readonly baseline: RunResultSessions['baseline'];
     readonly command: RunCommand;
@@ -86,7 +86,6 @@ async function resolvedSupervisedExecution(
         allowEmptySelection,
         collection,
         collectAnalysis,
-        collectWorkerPoolRun: null,
         command,
         config: input.config,
         dependencies,

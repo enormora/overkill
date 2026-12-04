@@ -2,7 +2,7 @@ import type { ReadonlyDeep } from 'type-fest';
 import { z } from 'zod';
 import { benchmarkRunFactsSchema } from '../bench/benchmark-run-report.ts';
 import { workIdSchema } from '../engine/identity-schema.ts';
-import { familyRunFactsSchema, retainDecodedFamilyValue } from './family-transport-schema.ts';
+import { familyRunFactsSchema } from './family-transport-schema.ts';
 import { runObservationFields, runOutcomeObservationSchema } from './run-result-schema.ts';
 import { baselineReportSummariesSchema } from './baseline-report-schema.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
@@ -100,29 +100,3 @@ export const historyRecordSchema = z.unknown().superRefine(validateImplementatio
     z.union([ singleHistoryRecordSchema, mergedHistoryRecordSchema ])
 );
 export type HistoryRecord = ReadonlyDeep<z.output<typeof historyRecordSchema>>;
-
-function ownHistoryField(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null && Object.hasOwn(value, key)
-        ? Reflect.get(value, key)
-        : undefined;
-}
-
-function retainStoredFamilyFacts(record: unknown): void {
-    const storedFamily = ownHistoryField(ownHistoryField(record, 'facts'), 'family');
-    for (const key of [ 'settings', 'preparation', 'collection' ]) {
-        const value = ownHistoryField(storedFamily, key);
-        if (typeof value === 'object' && value !== null) {
-            retainDecodedFamilyValue(value);
-        }
-    }
-}
-
-export function parseStoredHistoryRecord(source: string): HistoryRecord {
-    const record: unknown = JSON.parse(source);
-    try {
-        retainStoredFamilyFacts(record);
-    } catch {
-        return historyRecordSchema.parse(JSON.parse(source));
-    }
-    return historyRecordSchema.parse(record);
-}
