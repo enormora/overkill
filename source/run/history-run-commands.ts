@@ -5,7 +5,8 @@ export async function showHistoryRun(
     directory: string,
     request: HistoryShowRequest
 ): Promise<CommandLineRunnerResult> {
-    const { page, lines } = await inspectHistoryPage(directory, request.runId, 'query' in request ? request.query : null);
+    const query: unknown = Reflect.get(request, 'query');
+    const { page, lines } = await inspectHistoryPage(directory, request.runId, query);
     if (page.kind === 'unavailable') {
         return {
             exitCode: commandLineExitCodes.runnerError,

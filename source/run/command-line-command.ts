@@ -4,6 +4,7 @@ import type { RunResult, RunnerError } from '../engine/run-result.ts';
 import { ReporterSinkConflictError } from '../engine/reporter.ts';
 import { ConfigError } from '../config/config-error.ts';
 import type { ConfigLoadRequest } from '../config/config-loader.ts';
+import type { HistoryInspectionQuery } from './run-inspection-types.ts';
 import type { ProfileRunRequest, RunRequest } from './run-types.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
 
@@ -291,9 +292,8 @@ export function createCommandLineErrorResultFromUnknown(error: unknown): Command
 export type HistoryCommandRequest = ConfigLoadRequest & { readonly dryRun: boolean; readonly yes: boolean; };
 export type HistoryCompareRequest = ConfigLoadRequest & { readonly beforeId: string; readonly afterId: string; };
 type HistoryShowTarget = ConfigLoadRequest & { readonly runId: string; };
-export type HistoryShowRequest = HistoryShowTarget | (HistoryShowTarget & {
-    readonly query: import('./run-inspection-query.ts').HistoryInspectionQuery;
-});
+type HistoryShowQuery = HistoryShowTarget & { readonly query: HistoryInspectionQuery; };
+export type HistoryShowRequest = HistoryShowQuery | HistoryShowTarget;
 export type HistoryCaseRequest = ConfigLoadRequest & { readonly file: string; readonly title: string; };
 type HistoryManagementCommand = (request: HistoryCommandRequest) => Promise<CommandLineRunnerResult>;
 

@@ -20,15 +20,25 @@ async function executeHistory(cwd: string, command: readonly string[]): Promise<
 
 async function assertRetainedRetry(assert: TestScope['assert'], runtimeStateDir: string): Promise<void> {
     const retained = await inspectRun({
-        runtimeStateDir, runId: 'after',
-        query: { work: [ comparisonWork.recovery ], attempts: [], failures: [], sections: [ 'diagnostics' ],
-            limit: 100, maxBytes: 32_768, cursor: null }
+        runtimeStateDir,
+        runId: 'after',
+        query: {
+            work: [ comparisonWork.recovery ],
+            attempts: [],
+            failures: [],
+            sections: [ 'diagnostics' ],
+            limit: 100,
+            maxBytes: 32_768,
+            cursor: null
+        }
     });
     if (retained.kind !== 'detailed') {
         throw new Error('Expected interrupted evidence with a result.');
     }
     const attempts = retained.entries.flatMap(function observation(entry) {
-        return entry.kind === 'attempt' && entry.owner.kind === 'work' ? [ [ entry.owner.attempt, entry.verdict ] ] : [];
+        return entry.kind === 'attempt' && entry.owner.kind === 'work'
+            ? [ [ entry.owner.attempt, entry.verdict ] ]
+            : [];
     });
     assert.deepEqual(
         attempts,

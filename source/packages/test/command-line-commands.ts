@@ -1,4 +1,17 @@
-import { array, command, flag, multioption, oneOf, option, optional, positional, restPositionals, runSafely, string, subcommands } from 'cmd-ts';
+import {
+    array,
+    command,
+    flag,
+    multioption,
+    oneOf,
+    option,
+    optional,
+    positional,
+    restPositionals,
+    runSafely,
+    string,
+    subcommands
+} from 'cmd-ts';
 import type { CommandLineRunner, CommandLineRunnerResult } from '../run/command-line.entry-point.ts';
 import { debugRequestArguments, parseDebugRequest } from '../../run/run-debug.ts';
 import { createWitnessReplayCommand } from './witness-replay-command.ts';
@@ -237,23 +250,72 @@ export async function dispatchOverkillCommand(
                 args: {
                     configPath: configPathArgument,
                     runId: positional({ type: string, displayName: 'run-id' }),
-                    work: multioption({ long: 'work', type: array(string), defaultValue: () => [] }),
-                    attempts: multioption({ long: 'attempt', type: array(string), defaultValue: () => [] }),
-                    failures: multioption({ long: 'failure', type: array(string), defaultValue: () => [] }),
-                    sections: multioption({ long: 'section', type: array(oneOf([
-                        'summary', 'facts', 'diagnostics', 'diffs', 'output', 'artifacts'
-                    ] as const)), defaultValue: () => [] }),
-                    limit: option({ long: 'limit', type: string, defaultValue: () => '100' }),
-                    maxBytes: option({ long: 'max-bytes', type: string, defaultValue: () => '32768' }),
+                    work: multioption({
+                        long: 'work',
+                        type: array(string),
+                        defaultValue() {
+                            return [];
+                        }
+                    }),
+                    attempts: multioption({
+                        long: 'attempt',
+                        type: array(string),
+                        defaultValue() {
+                            return [];
+                        }
+                    }),
+                    failures: multioption({
+                        long: 'failure',
+                        type: array(string),
+                        defaultValue() {
+                            return [];
+                        }
+                    }),
+                    sections: multioption({
+                        long: 'section',
+                        type: array(oneOf(
+                            [
+                                'summary',
+                                'facts',
+                                'diagnostics',
+                                'diffs',
+                                'output',
+                                'artifacts'
+                            ] as const
+                        )),
+                        defaultValue() {
+                            return [];
+                        }
+                    }),
+                    limit: option({
+                        long: 'limit',
+                        type: string,
+                        defaultValue() {
+                            return '100';
+                        }
+                    }),
+                    maxBytes: option({
+                        long: 'max-bytes',
+                        type: string,
+                        defaultValue() {
+                            return '32768';
+                        }
+                    }),
                     cursor: option({ long: 'cursor', type: optional(string) })
                 },
                 async handler(args) {
                     const runner = await loadRunner();
                     return await runner.history.show({
-                        cwd, configPath: args.configPath, runId: args.runId,
+                        cwd,
+                        configPath: args.configPath,
+                        runId: args.runId,
                         query: {
-                            work: args.work, attempts: args.attempts.map(parseHistoryInteger), failures: args.failures,
-                            sections: args.sections, limit: parseHistoryInteger(args.limit), maxBytes: parseHistoryInteger(args.maxBytes),
+                            work: args.work,
+                            attempts: args.attempts.map(parseHistoryInteger),
+                            failures: args.failures,
+                            sections: args.sections,
+                            limit: parseHistoryInteger(args.limit),
+                            maxBytes: parseHistoryInteger(args.maxBytes),
                             cursor: args.cursor ?? null
                         }
                     });

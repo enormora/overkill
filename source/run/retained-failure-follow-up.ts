@@ -37,6 +37,20 @@ async function isMatchingWitness(
 }
 
 type WitnessValidation = 'content' | 'metadata';
+type FollowUpReader = { readonly files: FollowUpFiles; readonly validation: WitnessValidation; };
+
+async function matchesWitness(
+    reader: FollowUpReader,
+    file: string,
+    bytes: number,
+    entry: FailureFollowUp
+): Promise<boolean> {
+    if (reader.validation === 'metadata') {
+        const metadata = await reader.files.stat(file);
+        return metadata?.size === bytes;
+    }
+    return await isMatchingWitness(reader.files, file, bytes, entry);
+}
 
 type WitnessReplay = Extract<FailureFollowUpAction, { readonly kind: 'replay-witness'; }>;
 
@@ -49,8 +63,7 @@ async function canReplayArtifact(
     entry: FailureFollowUp,
     action: WitnessReplay,
     artifact: RunInspectionArtifact,
-    files: FollowUpFiles,
-    validation: WitnessValidation
+    reader: FollowUpReader
 ): Promise<boolean> {
     const { payload } = artifact.artifact;
     if (payload.kind !== 'runtime-attachment' || payload.content.kind !== 'file') {
@@ -58,22 +71,19 @@ async function canReplayArtifact(
     }
     const { content } = payload;
     return content.completion.kind === 'complete' && path.resolve(action.cwd, content.path) === action.path &&
-        (validation === 'metadata'
-            ? (await files.stat(action.path))?.size === content.byteLength
-            : await isMatchingWitness(files, action.path, content.byteLength, entry));
+        await matchesWitness(reader, action.path, content.byteLength, entry);
 }
 
 async function canReplay(
     entry: FailureFollowUp,
     action: WitnessReplay,
     artifacts: readonly RunInspectionArtifact[],
-    files: FollowUpFiles,
-    validation: WitnessValidation
+    reader: FollowUpReader
 ): Promise<boolean> {
     const artifact = artifacts.find(function matchingArtifact(candidate) {
         return isRetainedWitness(entry, action, candidate);
     });
-    return artifact !== undefined && await canReplayArtifact(entry, action, artifact, files, validation);
+    return artifact !== undefined && await canReplayArtifact(entry, action, artifact, reader);
 }
 
 async function canRun(files: FollowUpFiles, action: FailureRerun | WitnessReplay): Promise<boolean> {
@@ -90,27 +100,26 @@ async function validatedRerun(files: FollowUpFiles, action: FailureRerun | null)
 async function currentAction(
     entry: FailureFollowUp,
     artifacts: readonly RunInspectionArtifact[],
-    files: FollowUpFiles,
-    validation: WitnessValidation
+    reader: FollowUpReader
 ): Promise<FailureFollowUpAction> {
     const { action } = entry;
+    const { files } = reader;
     if (action.kind === 'unavailable') {
         return action;
     }
     if (action.kind === 'replay-witness') {
-        return await canRun(files, action) && await canReplay(entry, action, artifacts, files, validation)
+        return await canRun(files, action) && await canReplay(entry, action, artifacts, reader)
             ? action
             : await validatedRerun(files, action.fallback);
     }
     return await validatedRerun(files, action);
 }
 
-export async function resolveRetainedFollowUp(
+async function resolveWithReader(
     entries: readonly FailureFollowUp[],
     result: Pick<RunRecordResult, 'perTest'>,
     artifacts: readonly RunInspectionArtifact[],
-    files: FollowUpFiles,
-    validation: WitnessValidation = 'content'
+    reader: FollowUpReader
 ): Promise<readonly FailureFollowUp[]> {
     const failed = new Map(
         result
@@ -128,9 +137,18 @@ export async function resolveRetainedFollowUp(
                 return failed.get(workIdentityKey(entry.workId)) === entry.attempt.index;
             })
             .map(async function resolve(entry) {
-                return { ...entry, action: await currentAction(entry, artifacts, files, validation) };
+                return { ...entry, action: await currentAction(entry, artifacts, reader) };
             })
     );
+}
+
+export async function resolveRetainedFollowUp(
+    entries: readonly FailureFollowUp[],
+    result: Pick<RunRecordResult, 'perTest'>,
+    artifacts: readonly RunInspectionArtifact[],
+    files: FollowUpFiles
+): Promise<readonly FailureFollowUp[]> {
+    return await resolveWithReader(entries, result, artifacts, { files, validation: 'content' });
 }
 
 export async function inspectFailureFollowUp(
@@ -139,5 +157,5 @@ export async function inspectFailureFollowUp(
     artifacts: readonly RunInspectionArtifact[],
     validation: WitnessValidation
 ): Promise<readonly FailureFollowUp[]> {
-    return await resolveRetainedFollowUp(entries, result, artifacts, nodeFollowUpFiles, validation);
+    return await resolveWithReader(entries, result, artifacts, { files: nodeFollowUpFiles, validation });
 }

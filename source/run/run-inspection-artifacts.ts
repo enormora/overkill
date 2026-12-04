@@ -7,7 +7,20 @@ import type { RunRecordArtifact } from './run-record-outcomes.ts';
 import type { RunInspectionArtifact } from './run-inspection-types.ts';
 
 type ArtifactTarget = { readonly path: string; readonly kind: 'directory' | 'file'; };
-type StoreLocation = { readonly directory: string; readonly canonical: string; };
+type ArtifactFileAccess = {
+    readonly realpath: (file: string) => Promise<string>;
+    readonly stat: (file: string) => Promise<{ readonly isDirectory: () => boolean; readonly isFile: () => boolean; }>;
+};
+type StoreLocation = {
+    readonly directory: string;
+    readonly canonical: string;
+    readonly files: ArtifactFileAccess;
+};
+type ArtifactInspection = {
+    readonly directory: string;
+    readonly record: DetailedInspectionRecord;
+    readonly artifacts: readonly { readonly artifact: RunRecordArtifact; readonly ordinal: number; }[];
+};
 
 function referenceExternalFile(file: string | null): readonly ArtifactTarget[] {
     return file === null ? [] : [ { path: file, kind: 'file' } ];
@@ -37,8 +50,12 @@ export function listArtifactTargets(artifact: RunRecordArtifact): readonly Artif
     return [];
 }
 
-async function matchesArtifactKind(file: string, kind: ArtifactTarget['kind']): Promise<boolean> {
-    const metadata = await stat(file);
+async function matchesArtifactKind(
+    files: ArtifactFileAccess,
+    file: string,
+    kind: ArtifactTarget['kind']
+): Promise<boolean> {
+    const metadata = await files.stat(file);
     return kind === 'directory' ? metadata.isDirectory() : metadata.isFile();
 }
 
@@ -47,8 +64,8 @@ async function isAvailableTarget(
     candidate: string,
     kind: ArtifactTarget['kind']
 ): Promise<boolean> {
-    const canonical = await realpath(candidate);
-    return isPathInside(store.canonical, canonical) && await matchesArtifactKind(canonical, kind);
+    const canonical = await store.files.realpath(candidate);
+    return isPathInside(store.canonical, canonical) && await matchesArtifactKind(store.files, canonical, kind);
 }
 
 async function canInspectTarget(
@@ -123,28 +140,36 @@ function readRecordedProjectRoot(record: DetailedInspectionRecord): string | nul
     return record.facts?.environment.projectRoot ?? null;
 }
 
-async function resolveArtifactRoot(directory: string, runId: string): Promise<string> {
+async function resolveArtifactRoot(files: ArtifactFileAccess, directory: string, runId: string): Promise<string> {
     try {
-        return await realpath(directory);
+        return await files.realpath(directory);
     } catch (error: unknown) {
         throw new HistoryReadError(`Cannot read artifacts for run ${runId}.`, { cause: error }, 'unreadable');
     }
 }
 
-export async function inspectRunArtifacts(
-    directory: string,
-    record: DetailedInspectionRecord,
-    artifacts: readonly { readonly artifact: RunRecordArtifact; readonly ordinal: number; }[]
+export async function inspectStoredArtifacts(
+    input: ArtifactInspection,
+    files: ArtifactFileAccess
 ): Promise<readonly RunInspectionArtifact[]> {
+    const { directory, record, artifacts } = input;
     if (artifacts.length === 0) {
         return [];
     }
-    const canonical = await resolveArtifactRoot(directory, record.id);
+    const canonical = await resolveArtifactRoot(files, directory, record.id);
     const roots = readArtifactRoots(record);
     const fallback = readRecordedProjectRoot(record);
     const inspected: RunInspectionArtifact[] = [];
     for (const { artifact, ordinal } of artifacts) {
-        inspected.push(await inspectArtifact({ directory, canonical }, roots.at(ordinal) ?? fallback, artifact));
+        inspected.push(await inspectArtifact({ directory, canonical, files }, roots.at(ordinal) ?? fallback, artifact));
     }
     return inspected;
+}
+
+export async function inspectRunArtifacts(
+    directory: string,
+    record: DetailedInspectionRecord,
+    artifacts: ArtifactInspection['artifacts']
+): Promise<readonly RunInspectionArtifact[]> {
+    return await inspectStoredArtifacts({ directory, record, artifacts }, { realpath, stat });
 }

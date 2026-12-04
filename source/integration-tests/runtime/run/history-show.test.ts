@@ -13,8 +13,13 @@ import {
 import { prepareInspection, readRecordedRunId, writeFailingTest } from '../../../test-support/history-show-fixture.ts';
 
 const inspectionQuery: RunInspectionQuery = {
-    work: [], attempts: [], failures: [], sections: [ 'summary', 'diagnostics', 'diffs', 'output', 'artifacts' ],
-    limit: 100, maxBytes: 32_768, cursor: null
+    work: [],
+    attempts: [],
+    failures: [],
+    sections: [ 'summary', 'diagnostics', 'diffs', 'output', 'artifacts' ],
+    limit: 100,
+    maxBytes: 32_768,
+    cursor: null
 };
 
 function assertHistoricalFailureOutput(
@@ -45,7 +50,11 @@ async function assertRecordedFailure(
     runId: string
 ): Promise<void> {
     const inspection = await inspectRun({ runtimeStateDir, runId, query: inspectionQuery });
-    const diff = inspection.kind === 'detailed' ? inspection.entries.find(entry => entry.kind === 'diff') : undefined;
+    const diff = inspection.kind === 'detailed'
+        ? inspection.entries.find(function select(entry) {
+            return entry.kind === 'diff';
+        })
+        : undefined;
     if (diff === undefined) {
         throw new Error('Expected the projected structured diff.');
     }
@@ -65,31 +74,59 @@ async function assertRecordedFailure(
     });
 }
 
-async function assertPresentInspection(
+function assertTypedEvidence(
     assert: TestScope['assert'],
-    cwd: string,
-    fixture: Awaited<ReturnType<typeof prepareInspection>>,
     inspection: Exclude<RunInspection, { readonly kind: 'unavailable'; }>
-): Promise<void> {
-    const { file, index, source } = fixture;
-    assert.partialDeepEqual(inspection.entries.filter(entry => entry.kind === 'artifact'), [ {
-        omission: 'interrupted', availability: 'available',
-        files: [ { path: '.overkill/attachment.bin', availability: 'available' } ]
-    }, { omission: 'byte-limit', availability: 'not-recorded', files: [] } ]);
-    const output = inspection.entries.find(entry => entry.kind === 'output');
-    const error = inspection.entries.find(entry => entry.kind === 'runner-error');
+): void {
+    const first = inspection.entries[0];
+    if (first?.kind !== 'summary') {
+        throw new Error('Expected the run summary first.');
+    }
+    assert.partialDeepEqual(first, { kind: 'summary', value: { passed: 2 } });
+    assert.partialDeepEqual(
+        inspection.entries.filter(function select(entry) {
+            return entry.kind === 'artifact';
+        }),
+        [ {
+            omission: 'interrupted',
+            availability: 'available',
+            files: [ { path: '.overkill/attachment.bin', availability: 'available' } ]
+        }, { omission: 'byte-limit', availability: 'not-recorded', files: [] } ]
+    );
+    const output = inspection.entries.find(function select(entry) {
+        return entry.kind === 'output';
+    });
+    const error = inspection.entries.find(function select(entry) {
+        return entry.kind === 'runner-error';
+    });
     if (output === undefined || error === undefined) {
         throw new Error('Expected retained output and the run-scoped error.');
     }
-    assert.partialDeepEqual(output, {
-        value: { text: 'retained text', truncated: true }
+    assert.partialDeepEqual({ output, error }, {
+        output: { value: { text: 'retained text', truncated: true } },
+        error: { error: { message: 'retained run error' } }
     });
-    assert.partialDeepEqual(error, {
-        error: { message: 'retained run error' }
-    });
+}
+
+async function assertPresentInspection(
+    assert: TestScope['assert'],
+    cwd: string,
+    fixture: Awaited<ReturnType<typeof prepareInspection>>
+): Promise<void> {
+    const { file, index, source } = fixture;
     const show = await execute(process.execPath, [
-        binary, 'history', 'show', 'retained', '--section', 'summary', '--section', 'diagnostics',
-        '--section', 'output', '--section', 'artifacts'
+        binary,
+        'history',
+        'show',
+        'retained',
+        '--section',
+        'summary',
+        '--section',
+        'diagnostics',
+        '--section',
+        'output',
+        '--section',
+        'artifacts'
     ], { cwd });
     assert.deepEqual(
         {
@@ -132,18 +169,134 @@ async function assertMissingAttachment(
     await rm(path.join(runtimeStateDir, 'attachment.bin'));
     const before = await snapshotRuntimeState(runtimeStateDir);
     const page = await inspectRun({
-        runtimeStateDir, runId: 'retained', query: { ...inspectionQuery, sections: [ 'artifacts' ] }
+        runtimeStateDir,
+        runId: 'retained',
+        query: { ...inspectionQuery, sections: [ 'artifacts' ] }
     });
-    assert.partialDeepEqual(page, { kind: 'detailed', entries: [ {
-        availability: 'unavailable',
-        files: [ { path: '.overkill/attachment.bin', availability: 'unavailable' } ]
-    }, { availability: 'not-recorded' } ] });
+    assert.partialDeepEqual(page, {
+        kind: 'detailed',
+        entries: [ {
+            availability: 'unavailable',
+            files: [ { path: '.overkill/attachment.bin', availability: 'unavailable' } ]
+        }, { availability: 'not-recorded' } ]
+    });
     const missing = await execute(
-        process.execPath, [ binary, 'history', 'show', 'retained', '--section', 'artifacts' ], { cwd }
+        process.execPath,
+        [ binary, 'history', 'show', 'retained', '--section', 'artifacts' ],
+        { cwd }
     );
     assert.deepEqual([ missing.code, missing.stderr ], [ 0, '' ]);
     assert.includes(missing.stdout, 'attachment.bin (unavailable)');
     assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
+}
+
+async function assertSelectedFailureOutput(
+    assert: TestScope['assert'],
+    cwd: string,
+    runId: string,
+    key: string
+): Promise<void> {
+    const projected = await execute(process.execPath, [
+        binary,
+        'history',
+        'show',
+        runId,
+        '--attempt',
+        '0',
+        '--failure',
+        key,
+        '--section',
+        'diagnostics'
+    ], { cwd });
+    assert.equal(projected.code, 0);
+    assert.includes(projected.stdout, key);
+    assert.false(projected.stdout.includes('occurrences=2'));
+}
+
+type InspectionTarget = { readonly runtimeStateDir: string; readonly runId: string; };
+type InspectionProject = InspectionTarget & { readonly cwd: string; };
+
+async function assertSelectedFailure(
+    assert: TestScope['assert'],
+    project: InspectionProject,
+    inspection: RunInspection
+): Promise<void> {
+    const { cwd, runtimeStateDir, runId } = project;
+    const outcomes = inspection.kind === 'detailed'
+        ? inspection.entries.filter(function select(entry) {
+            return entry.kind === 'failure';
+        })
+        : [];
+    assert.deepEqual(
+        outcomes.map(function readKind(entry) {
+            return entry.failureKind;
+        }),
+        [ 'assertion', 'assertion' ]
+    );
+    const selected = outcomes[0];
+    if (selected?.owner.kind !== 'work') {
+        throw new Error('Expected a selectable recorded work failure.');
+    }
+    const query: RunInspectionQuery = {
+        ...inspectionQuery,
+        work: [ selected.owner.work ],
+        attempts: [ 0 ],
+        failures: [ selected.key ],
+        sections: [ 'diagnostics', 'diffs' ]
+    };
+    const page = await inspectRun({ runtimeStateDir, runId, query });
+    assert.partialDeepEqual(page, {
+        entries: [ { kind: 'failure', key: selected.key }, { kind: 'diff', key: selected.key } ]
+    });
+    await assertSelectedFailureOutput(assert, cwd, runId, selected.key);
+}
+
+async function assertCliContinuation(
+    assert: TestScope['assert'],
+    cwd: string,
+    args: readonly string[],
+    fixture: Awaited<ReturnType<typeof prepareInspection>>
+): Promise<void> {
+    const second = await execute(process.execPath, args, { cwd });
+    assert.equal(second.code, 0);
+    assert.includes(second.stdout, 'stdout [run] (capture truncated) retained text');
+    assert.false(second.stdout.includes('Continue with'));
+    const mismatch = await execute(process.execPath, [ ...args, '--attempt', '0' ], { cwd });
+    assert.equal(mismatch.code, 3);
+    await writeFile(fixture.file, `${fixture.source}\n`);
+    const stale = await execute(process.execPath, args, { cwd });
+    assert.equal(stale.code, 3);
+    assert.includes(stale.stderr, 'cursor is stale');
+}
+
+async function assertTypedContinuation(
+    assert: TestScope['assert'],
+    request: InspectionTarget,
+    query: RunInspectionQuery
+): Promise<void> {
+    const next = await inspectRun({ ...request, query });
+    assert.partialDeepEqual(next, {
+        entries: [ { kind: 'output' } ],
+        omittedMatches: 0,
+        nextCursor: null
+    });
+}
+
+async function assertCliBudget(assert: TestScope['assert'], cwd: string, maxBytes: number): Promise<void> {
+    const shown = await execute(
+        process.execPath,
+        [ binary, 'history', 'show', 'retained', '--section', 'output', '--max-bytes', '640' ],
+        { cwd }
+    );
+    assert.equal(shown.code, 0);
+    assert.includes(shown.stdout, 'omitted by the response byte limit');
+    assert.true(Buffer.byteLength(shown.stdout) <= maxBytes);
+    const tiny = await execute(
+        process.execPath,
+        [ binary, 'history', 'show', 'retained', '--max-bytes', '1' ],
+        { cwd }
+    );
+    assert.equal(tiny.code, 3);
 }
 
 export const testNode = suite('history show', [
@@ -180,33 +333,8 @@ export const testNode = suite('history show', [
                 0,
                 true
             ]);
-            const outcomes = inspection.kind === 'detailed' ? inspection.entries.filter(entry => entry.kind === 'failure') : [];
-            const selected = outcomes[0];
-            if (selected === undefined || selected.owner.kind !== 'work') {
-                throw new Error('Expected a selectable recorded work failure.');
-            }
-            const query: RunInspectionQuery = {
-                ...inspectionQuery, work: [ selected.owner.work ], attempts: [ 0 ],
-                failures: [ selected.key ], sections: [ 'diagnostics', 'diffs' ]
-            };
-            const page = await inspectRun({ runtimeStateDir, runId, query });
-            scope.assert.partialDeepEqual(page, {
-                entries: [ { kind: 'failure', key: selected.key }, { kind: 'diff', key: selected.key } ]
-            });
-            const projected = await execute(process.execPath, [
-                binary, 'history', 'show', runId, '--attempt', '0', '--failure', selected.key,
-                '--section', 'diagnostics'
-            ], { cwd });
-            scope.assert.equal(projected.code, 0);
-            scope.assert.includes(projected.stdout, selected.key);
-            scope.assert.false(projected.stdout.includes('occurrences=2'));
+            await assertSelectedFailure(scope.assert, { cwd, runtimeStateDir, runId }, inspection);
             const entries = await readdir(cwd);
-            scope.assert.deepEqual(
-                outcomes.map(function (entry) {
-                    return entry.failureKind;
-                }),
-                [ 'assertion', 'assertion' ]
-            );
             scope.assert.false(entries.includes('test-imported'));
             scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
         });
@@ -220,67 +348,65 @@ export const testNode = suite('history show', [
             if (inspection.kind !== 'detailed') {
                 throw new Error('Expected detailed evidence.');
             }
-            const first = inspection.entries[0];
-            if (first?.kind !== 'summary') {
-                throw new Error('Expected the run summary first.');
-            }
-            scope.assert.partialDeepEqual(first, { kind: 'summary', value: { passed: 2 } });
-            await assertPresentInspection(scope.assert, cwd, fixture, inspection);
+            assertTypedEvidence(scope.assert, inspection);
+            await assertPresentInspection(scope.assert, cwd, fixture);
             await assertMissingAttachment(scope.assert, cwd, runtimeStateDir);
         });
         return scope.assert.collect();
     }),
     test('continues the same projected snapshot through the API and CLI', async function (scope) {
         await inHistoryProject(async function continueInspection(cwd) {
-            const { runtimeStateDir, file, source } = await prepareInspection(cwd);
+            const fixture = await prepareInspection(cwd);
             const query: RunInspectionQuery = { ...inspectionQuery, sections: [ 'summary', 'output' ], limit: 1 };
-            const request = { runtimeStateDir, runId: 'retained' };
+            const request = { runtimeStateDir: fixture.runtimeStateDir, runId: 'retained' };
             const first = await inspectRun({ ...request, query });
             if (first.kind === 'unavailable' || first.nextCursor === null) {
                 throw new Error('Expected a continuation for the retained output.');
             }
-            scope.assert.deepEqual(first.entries.map(entry => entry.kind), [ 'summary' ]);
-            scope.assert.deepEqual([ first.omittedMatches, first.sections.artifacts ], [ 1, 'query-excluded' ]);
-            const args = [ binary, 'history', 'show', 'retained', '--section', 'output', '--section', 'summary',
-                '--limit', '1', '--cursor', first.nextCursor ];
-            const second = await execute(process.execPath, args, { cwd });
-            scope.assert.equal(second.code, 0);
-            scope.assert.includes(second.stdout, 'stdout [run] (capture truncated) retained text');
-            scope.assert.false(second.stdout.includes('Continue with'));
-            const next = await inspectRun({ ...request, query: { ...query, cursor: first.nextCursor } });
-            scope.assert.partialDeepEqual(next, { entries: [ { kind: 'output' } ], omittedMatches: 0, nextCursor: null });
-            const mismatch = await execute(process.execPath, [ ...args, '--attempt', '0' ], { cwd });
-            scope.assert.equal(mismatch.code, 3);
-            await writeFile(file, source + '\n');
-            const stale = await execute(process.execPath, args, { cwd });
-            scope.assert.equal(stale.code, 3);
-            scope.assert.includes(stale.stderr, 'cursor is stale');
+            scope.assert.partialDeepEqual(first, {
+                entries: [ { kind: 'summary' } ],
+                omittedMatches: 1,
+                sections: { artifacts: 'query-excluded' }
+            });
+            const args = [
+                binary,
+                'history',
+                'show',
+                'retained',
+                '--section',
+                'output',
+                '--section',
+                'summary',
+                '--limit',
+                '1',
+                '--cursor',
+                first.nextCursor
+            ];
+            await assertTypedContinuation(scope.assert, request, { ...query, cursor: first.nextCursor });
+            await assertCliContinuation(scope.assert, cwd, args, fixture);
         });
         return scope.assert.collect();
     }),
     test('advances past output too large for the response budget', async function (scope) {
         await inHistoryProject(async function showOversizedOutput(cwd) {
             const { runtimeStateDir, file, source } = await prepareInspection(cwd);
-            const largeOutput = '🧪\u001b'.repeat(1_024);
-            await writeFile(file, source.replace('retained text', JSON.stringify(largeOutput).slice(1, -1)));
+            const largeOutput = '🧪\u{1B}'.repeat(1024);
+            await writeFile(
+                file,
+                source.replace('retained text', function () {
+                    return JSON.stringify(largeOutput).slice(1, -1);
+                })
+            );
             const request = { runtimeStateDir, runId: 'retained' };
             const query: RunInspectionQuery = { ...inspectionQuery, sections: [ 'output' ], maxBytes: 640 };
             const result = await inspectRun({ ...request, query });
             scope.assert.partialDeepEqual(result, {
-                entries: [ { kind: 'response-truncated', section: 'output' } ], omittedMatches: 0, nextCursor: null
+                entries: [ { kind: 'response-truncated', section: 'output' } ],
+                omittedMatches: 0,
+                nextCursor: null
             });
             scope.assert.true(Buffer.byteLength(JSON.stringify(result)) <= query.maxBytes);
-            const shown = await execute(
-                process.execPath, [ binary, 'history', 'show', 'retained', '--section', 'output', '--max-bytes', '640' ],
-                { cwd }
-            );
-            scope.assert.equal(shown.code, 0);
-            scope.assert.includes(shown.stdout, 'omitted by the response byte limit');
-            scope.assert.true(Buffer.byteLength(shown.stdout) <= query.maxBytes);
-            const tiny = await execute(
-                process.execPath, [ binary, 'history', 'show', 'retained', '--max-bytes', '1' ], { cwd }
-            );
-            scope.assert.equal(tiny.code, 3);
+            await assertCliBudget(scope.assert, cwd, query.maxBytes);
         });
         return scope.assert.collect();
     }),

@@ -291,8 +291,14 @@ export async function inspectRun(request: InspectRunRequest): Promise<RunInspect
 }
 
 export type {
-    InspectRunRequest, RunInspection, RunInspectionArtifact, RunInspectionEntry, RunInspectionEvidenceState,
-    RunInspectionOwner, RunInspectionQuery, RunInspectionSection
+    InspectRunRequest,
+    RunInspection,
+    RunInspectionArtifact,
+    RunInspectionEntry,
+    RunInspectionEvidenceState,
+    RunInspectionOwner,
+    RunInspectionQuery,
+    RunInspectionSection
 } from '../../run/run-inspection-types.ts';
 
 export async function inspectCaseHistory(request: InspectCaseHistoryRequest): Promise<CaseHistoryInspection> {

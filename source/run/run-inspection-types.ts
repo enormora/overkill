@@ -1,13 +1,12 @@
-import type { Except } from 'type-fest';
 import type { FailureFollowUp } from '../engine/run-result.ts';
 import type { WorkId } from '../engine/identity.ts';
 import type { FailedCheck, SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import type { RunRecordArtifact, RunRecordTestFailure } from './run-record-outcomes.ts';
-import type { MergedRunRecord, MergeRunFacts, RunRecord, RunRecordResult } from './run-record-types.ts';
+import type { RunRecord, RunRecordResult } from './run-record-types.ts';
 import type { HistoryRecord } from './history-record.ts';
 import type { HistoryRunSummary } from './compact-history-schema.ts';
 
-export type RunInspectionTarget = {
+type RunInspectionTarget = {
     readonly runtimeStateDir: string;
     readonly runId: string;
 };
@@ -28,34 +27,6 @@ export type RecordedInspection = {
     readonly startedAt: string;
 };
 
-type SummaryInspection = {
-    readonly kind: 'summary';
-    readonly runId: string;
-    readonly summary: HistoryRunSummary;
-    readonly detailAvailability: MissingEvidence;
-};
-
-type UnavailableInspection = { readonly kind: 'unavailable'; readonly runId: string; };
-
-type CompactInspection = RecordedInspection & {
-    readonly kind: 'compact';
-    readonly facts: HistoryRecord['facts'];
-    readonly result: HistoryRecord['result'];
-    readonly detailAvailability: MissingEvidence;
-};
-
-type DetailedInspection = RecordedInspection & {
-    readonly kind: 'detailed';
-    readonly failureFollowUp: readonly FailureFollowUp[];
-    readonly facts: MergeRunFacts | null;
-    readonly identities: readonly WorkId[];
-    readonly lineage: MergedRunRecord['lineage'] | null;
-    readonly result: Except<RunRecordResult, 'artifacts'> | null;
-    readonly artifacts: readonly RunInspectionArtifact[];
-};
-
-export type WholeRunInspection = CompactInspection | DetailedInspection | SummaryInspection | UnavailableInspection;
-
 export const runInspectionSections = [ 'summary', 'facts', 'diagnostics', 'diffs', 'output', 'artifacts' ] as const;
 export type RunInspectionSection = typeof runInspectionSections[number];
 
@@ -69,56 +40,88 @@ export type RunInspectionQuery = {
     readonly cursor: string | null;
 };
 
-export type InspectRunRequest = RunInspectionTarget | (RunInspectionTarget & { readonly query: RunInspectionQuery; });
-export type RunInspectionEvidenceState = 'available' | 'empty' | 'query-excluded' | MissingEvidence;
-export type RunInspectionOwner =
-    | { readonly kind: 'work'; readonly work: WorkId; readonly attempt: number | null; }
-    | { readonly kind: 'case'; readonly case: WorkId['case']; readonly attempt: number | null; }
-    | { readonly kind: 'run'; };
+export type InspectRunRequest = RunInspectionTarget | RunInspectionTarget & { readonly query: RunInspectionQuery; };
+export type HistoryInspectionQuery = {
+    readonly work: readonly string[];
+    readonly attempts: readonly number[];
+    readonly failures: readonly string[];
+    readonly sections: readonly RunInspectionSection[];
+    readonly limit: number;
+    readonly maxBytes: number;
+    readonly cursor: string | null;
+};
+export type RunInspectionEvidenceState = MissingEvidence | 'available' | 'empty' | 'query-excluded';
+type CaseOwner = { readonly kind: 'case'; readonly case: WorkId['case']; readonly attempt: number | null; };
+type RunOwner = { readonly kind: 'run'; };
+type WorkOwner = { readonly kind: 'work'; readonly work: WorkId; readonly attempt: number | null; };
+export type RunInspectionOwner = CaseOwner | RunOwner | WorkOwner;
 
-type CheckEvidence = Pick<FailedCheck, 'actual' | 'expected' | 'diff' | 'path' | 'summary'>;
+type CheckEvidence = Pick<FailedCheck, 'actual' | 'diff' | 'expected' | 'path' | 'summary'>;
 type FailureEvidence = Exclude<RunRecordTestFailure, { readonly kind: 'assertion' | 'resource-check'; }>;
 
-export type RunInspectionEntry =
-    | { readonly kind: 'summary'; readonly value: RunRecordResult['summary'] | HistoryRunSummary | null; }
-    | { readonly kind: 'facts'; readonly name: string; readonly value: unknown; }
-    | { readonly kind: 'work'; readonly owner: RunInspectionOwner; readonly verdict: string | null; }
-    | { readonly kind: 'attempt'; readonly owner: RunInspectionOwner; readonly verdict: string; }
-    | {
-        readonly kind: 'failure';
-        readonly key: string;
-        readonly owner: RunInspectionOwner;
-        readonly failureKind: RunRecordTestFailure['kind'];
-        readonly summary: string;
-        readonly location: SourceLocation | null;
-        readonly evidence: FailureEvidence | null;
-    }
-    | { readonly kind: 'runner-error'; readonly owner: RunInspectionOwner; readonly error: NonNullable<HistoryRecord['result']>['runnerErrors'][number]; }
-    | { readonly kind: 'resource-finding'; readonly resource: string; readonly finding: { readonly target: string | null; readonly summary: string; }; }
-    | {
-        readonly kind: 'diff';
-        readonly key: string;
-        readonly owner: RunInspectionOwner;
-        readonly check: CheckEvidence;
-    }
-    | { readonly kind: 'output'; readonly owner: RunInspectionOwner; readonly value: Extract<RunRecordArtifact['payload'], { readonly kind: 'captured-output'; }>; }
-    | {
-        readonly kind: 'artifact';
-        readonly owner: RunInspectionOwner;
-        readonly id: RunRecordArtifact['id'];
-        readonly availability: ArtifactAvailability;
-        readonly files: RunInspectionArtifact['files'];
-        readonly omission: string | null;
-    }
-    | { readonly kind: 'follow-up'; readonly value: FailureFollowUp; }
-    | { readonly kind: 'response-truncated'; readonly section: RunInspectionSection; readonly key: string | null; };
+type ArtifactEntry = {
+    readonly kind: 'artifact';
+    readonly owner: RunInspectionOwner;
+    readonly id: RunRecordArtifact['id'];
+    readonly availability: ArtifactAvailability;
+    readonly files: RunInspectionArtifact['files'];
+    readonly omission: string | null;
+};
+type AttemptEntry = { readonly kind: 'attempt'; readonly owner: RunInspectionOwner; readonly verdict: string; };
+type DifferenceEntry = {
+    readonly kind: 'diff';
+    readonly key: string;
+    readonly owner: RunInspectionOwner;
+    readonly check: CheckEvidence;
+};
+type FactEntry = { readonly kind: 'facts'; readonly name: string; readonly value: unknown; };
+type FailureEntry = {
+    readonly kind: 'failure';
+    readonly key: string;
+    readonly owner: RunInspectionOwner;
+    readonly failureKind: RunRecordTestFailure['kind'];
+    readonly summary: string;
+    readonly location: SourceLocation | null;
+    readonly evidence: FailureEvidence | null;
+};
+type FollowUpEntry = { readonly kind: 'follow-up'; readonly value: FailureFollowUp; };
+type OutputEntry = {
+    readonly kind: 'output';
+    readonly owner: RunInspectionOwner;
+    readonly value: Extract<RunRecordArtifact['payload'], { readonly kind: 'captured-output'; }>;
+};
+type ResourceEntry = {
+    readonly kind: 'resource-finding';
+    readonly resource: string;
+    readonly finding: { readonly target: string | null; readonly summary: string; };
+};
+type OmissionEntry = {
+    readonly kind: 'response-truncated';
+    readonly section: RunInspectionSection;
+    readonly key: string | null;
+};
+type ErrorEntry = {
+    readonly kind: 'runner-error';
+    readonly owner: RunInspectionOwner;
+    readonly error: NonNullable<HistoryRecord['result']>['runnerErrors'][number];
+};
+type SummaryEntry = {
+    readonly kind: 'summary';
+    readonly value: HistoryRunSummary | RunRecordResult['summary'] | null;
+};
+type WorkEntry = { readonly kind: 'work'; readonly owner: RunInspectionOwner; readonly verdict: string | null; };
+
+type DiagnosticEntry = AttemptEntry | ErrorEntry | FailureEntry | ResourceEntry | WorkEntry;
+type ReferenceEntry = ArtifactEntry | FollowUpEntry | OutputEntry;
+type RunFactEntry = FactEntry | SummaryEntry;
+export type RunInspectionEntry = DiagnosticEntry | DifferenceEntry | OmissionEntry | ReferenceEntry | RunFactEntry;
 
 export type RunInspection = {
-    readonly kind: 'detailed' | 'compact' | 'summary';
+    readonly kind: 'compact' | 'detailed' | 'summary';
     readonly runId: string;
-    readonly recordKind: 'single' | 'merged' | null;
+    readonly recordKind: 'merged' | 'single' | null;
     readonly detailAvailability: ArtifactAvailability;
-    readonly status: RunRecord['status'] | HistoryRunSummary['status'];
+    readonly status: HistoryRunSummary['status'] | RunRecord['status'];
     readonly startedAt: string;
     readonly sections: Readonly<Record<RunInspectionSection, RunInspectionEvidenceState>>;
     readonly entries: readonly RunInspectionEntry[];

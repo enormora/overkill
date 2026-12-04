@@ -71,14 +71,26 @@ type DetailedInspection = {
 async function inspectDetailed(request: InspectRunRequest): Promise<DetailedInspection> {
     const inspected = await inspectRun({
         ...request,
-        query: { work: [], attempts: [], failures: [], sections: [ 'artifacts' ], limit: 100, maxBytes: 32_768, cursor: null }
+        query: {
+            work: [],
+            attempts: [],
+            failures: [],
+            sections: [ 'artifacts' ],
+            limit: 100,
+            maxBytes: 32_768,
+            cursor: null
+        }
     });
     if (inspected.kind !== 'detailed') {
         throw new Error('Expected detailed evidence for the recorded failure.');
     }
     return {
-        failureFollowUp: inspected.entries.flatMap(entry => entry.kind === 'follow-up' ? [ entry.value ] : []),
-        artifacts: inspected.entries.filter(entry => entry.kind === 'artifact')
+        failureFollowUp: inspected.entries.flatMap(function select(entry) {
+            return entry.kind === 'follow-up' ? [ entry.value ] : [];
+        }),
+        artifacts: inspected.entries.filter(function select(entry) {
+            return entry.kind === 'artifact';
+        })
     };
 }
 
@@ -97,7 +109,15 @@ async function exerciseRerun(project: ReplayProject): Promise<RerunEvidence> {
     const command = rerunCommand(original.output);
     const request = await recordedRequest(project);
     const inspected = await inspectDetailed(request);
-    const history = await executeReplayCli(project, [ 'history', 'show', request.runId, '--section', 'diffs', '--section', 'artifacts' ]);
+    const history = await executeReplayCli(project, [
+        'history',
+        'show',
+        request.runId,
+        '--section',
+        'diffs',
+        '--section',
+        'artifacts'
+    ]);
     const replayed = await replayShellCommand(command);
     return { original, inspected, history, command, replayed };
 }

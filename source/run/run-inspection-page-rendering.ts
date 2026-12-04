@@ -1,12 +1,17 @@
+import { match, P } from 'ts-pattern';
 import { formatCaseId, workIdentityKey } from '../engine/identity.ts';
 import { failureFollowUpLines } from '../reporters/failure-follow-up-rendering.ts';
 import { formatDiff } from '../reporters/line-failure-rendering.ts';
 import { formatSerializedValue } from '../reporters/serialized-value-rendering.ts';
 import type { RunInspection, RunInspectionEntry, RunInspectionOwner } from './run-inspection-types.ts';
 
-function safeText(value: string): string {
-    return value.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, function escape(character) {
-        return character === '\n' ? character : `\\u{${character.codePointAt(0)?.toString(16)}}`;
+type ReadablePage = Exclude<RunInspection, { readonly kind: 'unavailable'; }>;
+type Entry<Kind extends RunInspectionEntry['kind']> = Extract<RunInspectionEntry, { readonly kind: Kind; }>;
+const hexadecimal = 16;
+
+function escapeTerminalText(value: string): string {
+    return value.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, function escapeControl(character) {
+        return character === '\n' ? character : `\\u{${character.codePointAt(0)?.toString(hexadecimal)}}`;
     });
 }
 
@@ -18,102 +23,150 @@ function formatOwner(owner: RunInspectionOwner): string {
     return owner.attempt === null ? identity : `${identity} attempt ${owner.attempt}`;
 }
 
-export function renderInspectionMetadata(page: Exclude<RunInspection, { readonly kind: 'unavailable'; }>): readonly string[] {
-    const kind = page.recordKind === null ? '' : ` (${page.recordKind})`;
-    const lines = [ `Historical run ${page.runId}${kind} ${page.status} ${page.startedAt}` ];
-    if (page.detailAvailability !== 'available') {
-        lines.push(`Detailed evidence: ${page.detailAvailability}.`);
-    }
-    const excluded: string[] = [];
-    for (const [ section, state ] of Object.entries(page.sections)) {
-        if (state === 'query-excluded') {
-            excluded.push(section);
-        } else if (state === 'empty') {
-            lines.push(`${section}: no retained matches.`);
-        } else if (state !== 'available') {
-            lines.push(`${section}: ${state}.`);
-        }
-    }
-    if (excluded.length > 0) {
-        lines.push(`Sections excluded by query: ${excluded.join(', ')}.`);
-    }
+function describeSections(page: ReadablePage): readonly string[] {
+    const excluded = Object.entries(page.sections).flatMap(function projectExcluded([ section, state ]) {
+        return state === 'query-excluded' ? [ section ] : [];
+    });
+    const details = Object.entries(page.sections).flatMap(function projectAvailability([ section, state ]) {
+        return match(state)
+            .with('empty', function () {
+                return [ `${section}: no retained matches.` ];
+            })
+            .with('available', 'query-excluded', function () {
+                return [];
+            })
+            .otherwise(function () {
+                return [ `${section}: ${state}.` ];
+            });
+    });
+    return excluded.length === 0 ? details : [ ...details, `Sections excluded by query: ${excluded.join(', ')}.` ];
+}
+
+function describePageSelection(page: ReadablePage): readonly string[] {
     if (page.selectionApplied) {
-        lines.push('Evidence outside the requested selection is excluded.');
+        return [ 'Evidence outside the requested selection is excluded.' ];
     }
-    if (page.diagnosticPreview && !page.selectionApplied) {
-        lines.push('Diagnostic preview omits passing and skipped work and attempt rows.');
-    }
-    if (page.entries.length === 0 && page.nextCursor === null) {
-        lines.push('No retained entries matched the query.');
-    }
+    return page.diagnosticPreview ? [ 'Diagnostic preview omits passing and skipped work and attempt rows.' ] : [];
+}
+
+function describeContinuation(page: ReadablePage): readonly string[] {
     if (page.nextCursor !== null) {
-        lines.push(`${page.omittedMatches} more matching entries. Continue with --cursor ${page.nextCursor}`);
+        return [ `${page.omittedMatches} more matching entries. Continue with --cursor ${page.nextCursor}` ];
     }
-    return lines.map(safeText);
+    return page.entries.length === 0 ? [ 'No retained entries matched the query.' ] : [];
 }
 
-function* renderEntry(entry: RunInspectionEntry, preview: (() => readonly string[]) | null): Iterable<string> {
-    switch (entry.kind) {
-        case 'summary':
-            if (entry.value === null) {
-                yield 'No result was recorded.';
-            } else if ('planned' in entry.value) {
-                const { planned, passed, failed, inconclusive, skipped, crashed, processExhausted, runtimePolicy } = entry.value;
-                yield `Result planned=${planned} passed=${passed} failed=${failed} inconclusive=${inconclusive} ` +
-                    `skipped=${skipped} crashed=${crashed} process-exhausted=${processExhausted} runtime-policy=${runtimePolicy}`;
-            } else {
-                yield `Profile ${entry.value.profile} (${entry.value.testFamily})`;
-            }
-            break;
-        case 'facts':
-            yield `${entry.name}: ${JSON.stringify(entry.value)}`;
-            break;
-        case 'work':
-        case 'attempt':
-            yield `${entry.verdict ?? 'no recorded result'} ${formatOwner(entry.owner)}`;
-            break;
-        case 'failure': {
-            const details = preview?.() ?? [];
-            const repeated = details.includes('Repeated diagnostic member');
-            const location = entry.location?.kind === 'known' ? `${entry.location.file}:${entry.location.line ?? '?'} ` : '';
-            yield `failure ${entry.key} [${formatOwner(entry.owner)}] ${location}${repeated ? 'repeated diagnostic' : entry.summary}`;
-            yield* details.filter(line => line !== 'Repeated diagnostic member');
-            return;
-        }
-        case 'runner-error':
-            yield `runner error [${formatOwner(entry.owner)}] ${entry.error.message}`;
-            break;
-        case 'resource-finding':
-            yield `resource failure [run] ${entry.resource}: ${entry.finding.summary}`;
-            break;
-        case 'diff':
-            yield `diff ${entry.key} [${formatOwner(entry.owner)}] ${entry.check.summary}`;
-            if (entry.check.diff !== null) {
-                yield* formatDiff(entry.check.diff);
-            } else {
-                yield `expected: ${formatSerializedValue(entry.check.expected)}`;
-                yield `actual: ${formatSerializedValue(entry.check.actual)}`;
-            }
-            break;
-        case 'output':
-            yield `${entry.value.stream} [${formatOwner(entry.owner)}]${entry.value.truncated ? ' (capture truncated)' : ''} ${entry.value.text}`;
-            break;
-        case 'artifact':
-            yield `artifact ${entry.id.subtype} [${formatOwner(entry.owner)}] ${entry.availability}${entry.omission === null ? '' : ` (${entry.omission})`}`;
-            for (const file of entry.files) {
-                yield `  ${file.path} (${file.availability})`;
-            }
-            break;
-        case 'follow-up':
-            yield* failureFollowUpLines([ entry.value ]);
-            break;
-        case 'response-truncated':
-            yield `${entry.section} entry${entry.key === null ? '' : ` ${entry.key}`} omitted by the response byte limit.`;
-            break;
-    }
-    yield* preview?.() ?? [];
+export function renderInspectionMetadata(page: ReadablePage): readonly string[] {
+    const kind = page.recordKind === null ? '' : ` (${page.recordKind})`;
+    const detail = page.detailAvailability === 'available' ? [] : [ `Detailed evidence: ${page.detailAvailability}.` ];
+    return [
+        `Historical run ${page.runId}${kind} ${page.status} ${page.startedAt}`,
+        ...detail,
+        ...describeSections(page),
+        ...describePageSelection(page),
+        ...describeContinuation(page)
+    ]
+        .map(escapeTerminalText);
 }
 
-export function renderInspectionEntry(entry: RunInspectionEntry, preview: (() => readonly string[]) | null): readonly string[] {
-    return Array.from(renderEntry(entry, preview), safeText);
+function renderSummary(value: Entry<'summary'>['value']): readonly string[] {
+    return match(value)
+        .with(null, function () {
+            return [ 'No result was recorded.' ];
+        })
+        .with({ profile: P.string }, function ({ profile, testFamily }) {
+            return [ `Profile ${profile} (${testFamily})` ];
+        })
+        .otherwise(function renderCounts(summary) {
+            const { planned, passed, failed, inconclusive, skipped, crashed, processExhausted, runtimePolicy } =
+                summary;
+            return [
+                `Result planned=${planned} passed=${passed} failed=${failed} inconclusive=${inconclusive} ` +
+                `skipped=${skipped} crashed=${crashed} process-exhausted=${processExhausted} ` +
+                `runtime-policy=${runtimePolicy}`
+            ];
+        });
+}
+
+function renderFailure(entry: Entry<'failure'>, preview: readonly string[]): readonly string[] {
+    const marker = 'Repeated diagnostic member';
+    const details = preview.filter(function isDetail(line) {
+        return line !== marker;
+    });
+    const summary = preview.includes(marker) ? 'repeated diagnostic' : entry.summary;
+    const source = entry.location;
+    const location = source?.kind === 'known' ? `${source.file}:${source.line ?? '?'} ` : '';
+    return [ `failure ${entry.key} [${formatOwner(entry.owner)}] ${location}${summary}`, ...details ];
+}
+
+function renderDifference(entry: Entry<'diff'>): readonly string[] {
+    const { check } = entry;
+    const values = check.diff === null
+        ? [ `expected: ${formatSerializedValue(check.expected)}`, `actual: ${formatSerializedValue(check.actual)}` ]
+        : formatDiff(check.diff);
+    return [ `diff ${entry.key} [${formatOwner(entry.owner)}] ${check.summary}`, ...values ];
+}
+
+function renderArtifact(entry: Entry<'artifact'>): readonly string[] {
+    const omission = entry.omission === null ? '' : ` (${entry.omission})`;
+    return [
+        `artifact ${entry.id.subtype} [${formatOwner(entry.owner)}] ${entry.availability}${omission}`,
+        ...entry.files.map(function renderFile(file) {
+            return `  ${file.path} (${file.availability})`;
+        })
+    ];
+}
+
+function renderOutput(entry: Entry<'output'>): readonly string[] {
+    const { stream, truncated, text } = entry.value;
+    const completeness = truncated ? ' (capture truncated)' : '';
+    return [ `${stream} [${formatOwner(entry.owner)}]${completeness} ${text}` ];
+}
+
+function renderOmission(entry: Entry<'response-truncated'>): readonly string[] {
+    const key = entry.key === null ? '' : ` ${entry.key}`;
+    return [ `${entry.section} entry${key} omitted by the response byte limit.` ];
+}
+
+export function renderInspectionEntry(
+    entry: RunInspectionEntry,
+    preview: (() => readonly string[]) | null
+): readonly string[] {
+    const lines = match(entry)
+        .with({ kind: 'summary' }, function ({ value }) {
+            return renderSummary(value);
+        })
+        .with({ kind: 'facts' }, function ({ name, value }) {
+            return [ `${name}: ${JSON.stringify(value)}` ];
+        })
+        .with(
+            { kind: P.union('work', 'attempt') },
+            function ({ verdict, owner }) {
+                return [ `${verdict ?? 'no recorded result'} ${formatOwner(owner)}` ];
+            }
+        )
+        .with({ kind: 'failure' }, function (failure) {
+            return renderFailure(failure, preview?.() ?? []);
+        })
+        .with(
+            { kind: 'runner-error' },
+            function ({ owner, error }) {
+                return [ `runner error [${formatOwner(owner)}] ${error.message}` ];
+            }
+        )
+        .with(
+            { kind: 'resource-finding' },
+            function ({ resource, finding }) {
+                return [ `resource failure [run] ${resource}: ${finding.summary}` ];
+            }
+        )
+        .with({ kind: 'diff' }, renderDifference)
+        .with({ kind: 'output' }, renderOutput)
+        .with({ kind: 'artifact' }, renderArtifact)
+        .with({ kind: 'follow-up' }, function ({ value }) {
+            return Array.from(failureFollowUpLines([ value ]));
+        })
+        .with({ kind: 'response-truncated' }, renderOmission)
+        .exhaustive();
+    return lines.map(escapeTerminalText);
 }
