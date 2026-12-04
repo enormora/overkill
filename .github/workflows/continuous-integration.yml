@@ -88,9 +88,9 @@ jobs:
                   node-version-file: package.json
             - name: Install dependencies
               run: npm ci
-            - name: Run microtests and collect project coverage
-              run: npx just test-coverage
-            - name: Retain project coverage report
+            - name: Run microtests with coverage
+              run: npx just test-microtests-with-coverage
+            - name: Retain microtest coverage report
               if: ${{ !cancelled() }}
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
