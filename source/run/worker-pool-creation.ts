@@ -111,7 +111,7 @@ async function runCacheSeed(run: () => Promise<unknown>, cache: WorkerCompileCac
     }
 }
 
-function withCompileCache(
+export function withWorkerPoolCompileCache(
     pool: TinypoolInstance,
     cache: WorkerCompileCache,
     owned: WorkerCompileCache | null
@@ -153,7 +153,7 @@ function automaticCompileCache(options: TinypoolWorkerPoolOptions): boolean {
 
 function withOwnedCompileCache(pool: TinypoolInstance): TinypoolInstance {
     const cache = createWorkerCompileCache('run');
-    return withCompileCache(pool, cache, cache);
+    return withWorkerPoolCompileCache(pool, cache, cache);
 }
 
 function freshWorkerResourceLimits(cache: WorkerCompileCache | null): ResourceLimits {
@@ -183,7 +183,7 @@ export function createTinypoolWorkerPool(options: TinypoolWorkerPoolOptions): Ti
     }
     return shared === null
         ? withOwnedCompileCache(pool)
-        : withCompileCache(pool, shared, null);
+        : withWorkerPoolCompileCache(pool, shared, null);
 }
 
 export function createPool(options: WorkerPoolCreationOptions): TinypoolInstance {

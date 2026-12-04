@@ -35,7 +35,6 @@ type SourceLayout = {
     readonly sources: ReadonlyMap<string, SourceRegion>;
 };
 export const maximumStartupBytes = 4_194_304;
-const sdkArchives = new AsyncLocalStorage<StartupModuleArchive>();
 const sdkRoots = [
     'assert',
     'authoring',
@@ -189,8 +188,15 @@ export function shareStartupSources(
     return { bytes, resolutions, sources: layout.sources };
 }
 
-async function withStartupHooks<Result>(hooks: RegisterHooksOptions, load: () => Promise<Result>): Promise<Result> {
-    const registration = registerHooks(hooks);
+type StartupHookRegistration = { readonly deregister: () => void; };
+type RegisterStartupHooks = (hooks: RegisterHooksOptions) => StartupHookRegistration;
+
+async function withStartupHooks<Result>(
+    register: RegisterStartupHooks,
+    hooks: RegisterHooksOptions,
+    load: () => Promise<Result>
+): Promise<Result> {
+    const registration = register(hooks);
     try {
         return await load();
     } finally {
@@ -210,6 +216,7 @@ function isCacheableModule(url: string, parent: string | undefined, scope: 'runt
 }
 
 async function recordStartupSources<Result>(
+    register: RegisterStartupHooks,
     load: () => Promise<Result>,
     scope: 'runtime' | 'sdk',
     maximumBytes: number
@@ -219,7 +226,7 @@ async function recordStartupSources<Result>(
 }> {
     const resolutions = new Map<string, ResolveFnOutput>();
     const sources = new Map<string, StartupModuleSource>();
-    const loaded = await withStartupHooks({
+    const loaded = await withStartupHooks(register, {
         resolve(specifier, context, next) {
             const result = next(specifier, context);
             if (
@@ -245,22 +252,6 @@ async function recordStartupSources<Result>(
     return { loaded, archive: shareStartupSources(resolutions, sources, maximumBytes) };
 }
 
-export async function collectStartupModules<Result>(load: () => Promise<Result>): Promise<{
-    readonly loaded: Result;
-    readonly startup: WorkerStartupModules | null;
-}> {
-    const { loaded, archive } = await recordStartupSources(load, 'runtime', maximumStartupBytes);
-    return { loaded, startup: archive === null ? null : { ...archive, sdk: null } };
-}
-
-export async function collectSdkStartupModules<Result>(
-    startup: WorkerStartupModules,
-    load: () => Promise<Result>
-): Promise<{ readonly loaded: Result; readonly startup: WorkerStartupModules; }> {
-    const { loaded, archive } = await recordStartupSources(load, 'sdk', maximumStartupBytes - startup.bytes.byteLength);
-    return { loaded, startup: { ...startup, sdk: archive } };
-}
-
 function startupBytes(archive: StartupModuleArchive, match: SourceRegion, scope: 'runtime' | 'sdk'): Buffer {
     const { bytes } = archive;
     const { offset, length } = match;
@@ -270,11 +261,12 @@ function startupBytes(archive: StartupModuleArchive, match: SourceRegion, scope:
 }
 
 async function loadRecordedModules<Result>(
+    register: RegisterStartupHooks,
     archive: StartupModuleArchive,
     load: () => Promise<Result>,
     scope: 'runtime' | 'sdk'
 ): Promise<Result> {
-    return await withStartupHooks({
+    return await withStartupHooks(register, {
         resolve(specifier, context, next) {
             const match = archive.resolutions.get(resolutionKey(specifier, context));
             return match === undefined ? next(specifier, context) : { ...match, shortCircuit: true };
@@ -290,21 +282,64 @@ async function loadRecordedModules<Result>(
     }, load);
 }
 
-export async function loadStartupModules<Result>(
-    startup: WorkerStartupModules,
-    load: () => Promise<Result>
-): Promise<Result> {
-    return await loadRecordedModules(startup, load, 'runtime');
+export type WorkerStartupLoader = {
+    readonly collectStartupModules: <Result>(load: () => Promise<Result>) => Promise<{
+        readonly loaded: Result;
+        readonly startup: WorkerStartupModules | null;
+    }>;
+    readonly collectSdkStartupModules: <Result>(startup: WorkerStartupModules, load: () => Promise<Result>) => Promise<{
+        readonly loaded: Result;
+        readonly startup: WorkerStartupModules;
+    }>;
+    readonly loadStartupModules: <Result>(
+        startup: WorkerStartupModules,
+        load: () => Promise<Result>
+    ) => Promise<Result>;
+    readonly withSdkStartupModules: <Result>(
+        startup: WorkerStartupModules,
+        run: () => Promise<Result>
+    ) => Promise<Result>;
+    readonly loadSdkStartupModules: <Result>(load: () => Promise<Result>) => Promise<Result>;
+};
+
+export function createWorkerStartupLoader(register: RegisterStartupHooks): WorkerStartupLoader {
+    const sdkArchives = new AsyncLocalStorage<StartupModuleArchive>();
+    return {
+        async collectStartupModules<Result>(load: () => Promise<Result>): Promise<{
+            readonly loaded: Result;
+            readonly startup: WorkerStartupModules | null;
+        }> {
+            const { loaded, archive } = await recordStartupSources(register, load, 'runtime', maximumStartupBytes);
+            return { loaded, startup: archive === null ? null : { ...archive, sdk: null } };
+        },
+        async collectSdkStartupModules<Result>(
+            startup: WorkerStartupModules,
+            load: () => Promise<Result>
+        ): Promise<{ readonly loaded: Result; readonly startup: WorkerStartupModules; }> {
+            const availableBytes = maximumStartupBytes - startup.bytes.byteLength;
+            const { loaded, archive } = await recordStartupSources(register, load, 'sdk', availableBytes);
+            return { loaded, startup: { ...startup, sdk: archive } };
+        },
+        async loadStartupModules<Result>(startup: WorkerStartupModules, load: () => Promise<Result>): Promise<Result> {
+            return await loadRecordedModules(register, startup, load, 'runtime');
+        },
+        async withSdkStartupModules<Result>(
+            startup: WorkerStartupModules,
+            run: () => Promise<Result>
+        ): Promise<Result> {
+            return await (startup.sdk === null ? run() : sdkArchives.run(startup.sdk, run));
+        },
+        async loadSdkStartupModules<Result>(load: () => Promise<Result>): Promise<Result> {
+            const archive = sdkArchives.getStore();
+            return await (archive === undefined ? load() : loadRecordedModules(register, archive, load, 'sdk'));
+        }
+    };
 }
 
-export async function withSdkStartupModules<Result>(
-    startup: WorkerStartupModules,
-    run: () => Promise<Result>
-): Promise<Result> {
-    return await (startup.sdk === null ? run() : sdkArchives.run(startup.sdk, run));
-}
-
-export async function loadSdkStartupModules<Result>(load: () => Promise<Result>): Promise<Result> {
-    const archive = sdkArchives.getStore();
-    return await (archive === undefined ? load() : loadRecordedModules(archive, load, 'sdk'));
-}
+export const {
+    collectStartupModules,
+    collectSdkStartupModules,
+    loadStartupModules,
+    withSdkStartupModules,
+    loadSdkStartupModules
+} = createWorkerStartupLoader(registerHooks);
