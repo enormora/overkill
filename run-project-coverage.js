@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { join, matchesGlob, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { config } from './overkill.config.ts';
 import { generateCoverageReports } from './source/run/coverage-reporting.ts';
 import { readProcessEnvironment } from './source/run/node-host-readers.ts';
@@ -33,6 +34,18 @@ async function microtestCoverageDirectory(workspace) {
     return join(directory, run);
 }
 
+function isProductionSource({ url }) {
+    if (!url.startsWith('file:')) {
+        return false;
+    }
+    const path = relative(projectRoot, fileURLToPath(url)).split(sep).join('/');
+    return coverage.sources.include.some(function isIncluded(pattern) {
+        return matchesGlob(path, pattern);
+    }) && coverage.sources.exclude.every(function isAllowed(pattern) {
+        return !matchesGlob(path, pattern);
+    });
+}
+
 async function collectRawCoverage(source, profile, destination) {
     const entries = await readdir(source);
     const files = entries.filter(function isCoverageFile(file) {
@@ -41,9 +54,11 @@ async function collectRawCoverage(source, profile, destination) {
     if (files.length === 0) {
         throw new Error(`Missing V8 coverage data for ${profile}.`);
     }
-    await Promise.all(files.map(async function moveCoverage(file) {
-        await rename(join(source, file), join(destination, file));
-    }));
+    for (const file of files) {
+        const batch = JSON.parse(await readFile(join(source, file), 'utf8'));
+        const result = batch.result.filter(isProductionSource);
+        await writeFile(join(destination, file), JSON.stringify({ ...batch, result }));
+    }
 }
 
 async function checkCoverage(rawDataDirectory) {
