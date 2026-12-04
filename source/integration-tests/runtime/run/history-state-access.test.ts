@@ -48,7 +48,8 @@ export const testNode = suite('retained history access', [
         }
         scope.assert.deepEqual(await inspectRun({ runtimeStateDir: directory, runId: 'missing' }), {
             kind: 'unavailable',
-            runId: 'missing'
+            runId: 'missing',
+            reason: 'unavailable'
         });
         return scope.assert.collect();
     }),

@@ -290,7 +290,10 @@ export function createCommandLineErrorResultFromUnknown(error: unknown): Command
 
 export type HistoryCommandRequest = ConfigLoadRequest & { readonly dryRun: boolean; readonly yes: boolean; };
 export type HistoryCompareRequest = ConfigLoadRequest & { readonly beforeId: string; readonly afterId: string; };
-export type HistoryShowRequest = ConfigLoadRequest & { readonly runId: string; };
+type HistoryShowTarget = ConfigLoadRequest & { readonly runId: string; };
+export type HistoryShowRequest = HistoryShowTarget | (HistoryShowTarget & {
+    readonly query: import('./run-inspection-query.ts').HistoryInspectionQuery;
+});
 export type HistoryCaseRequest = ConfigLoadRequest & { readonly file: string; readonly title: string; };
 type HistoryManagementCommand = (request: HistoryCommandRequest) => Promise<CommandLineRunnerResult>;
 

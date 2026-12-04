@@ -802,15 +802,24 @@ quietly defer maintenance. Use `parseRunnerResult` for the extended result;
 whose detailed records have been pruned. `overkill history compact` rebuilds
 history from retained records and reports potential recovery losses.
 
-Use `overkill history show <run-id>` to preview a recorded run’s failures,
-diffs, captured output, and artifact availability. The command succeeds when
-evidence can be read, even if the run failed. A retained summary can still be
-shown after its details expire.
+Use `overkill history show <run-id>` for a summary and diagnostic preview.
+Repeat `--section facts|diagnostics|diffs|output|artifacts|summary` to choose
+sections. Copy work and failure keys from inspection into `--work` and
+`--failure`. Use `--attempt` with the recorded attempt index. A failure query
+can also return output and artifact references from its attempt.
 
-From code, call `await inspectRun({ runtimeStateDir, runId })` with the store
-directory. The typed result distinguishes detailed records, compact records,
-summary-only evidence, and unknown IDs. Inspection checks artifact availability
-without reading external payloads, and leaves history untouched.
+From code, call `inspectRun({ runtimeStateDir, runId })` for the first default
+page. Pass a `query` with `work`, `attempts`, `failures`, `sections`, `limit`,
+`maxBytes`, and `cursor` to select evidence. Work selectors are full `WorkId`
+values. Empty selector arrays match all retained evidence. Read the ordered
+`entries`, section availability, and `omittedMatches` from the returned page.
+
+Pages default to 100 entries and 32 KiB. Override them with `--limit` and
+`--max-bytes`. Repeat the query and pass `nextCursor` as `cursor` or
+`--cursor`. If the snapshot changes, start again. A byte budget too small for
+an advancing page is an argument error. Query exclusions and response limits
+are reported separately from recorded capture limits, missing or pruned
+evidence, and storage omissions with known provenance.
 
 Use `overkill history case --file example.test.ts --title 'handles retry'` to
 find every matching stored case. File matching uses the recorded path and title

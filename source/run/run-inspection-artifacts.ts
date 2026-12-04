@@ -13,7 +13,7 @@ function referenceExternalFile(file: string | null): readonly ArtifactTarget[] {
     return file === null ? [] : [ { path: file, kind: 'file' } ];
 }
 
-function listArtifactTargets(artifact: RunRecordArtifact): readonly ArtifactTarget[] {
+export function listArtifactTargets(artifact: RunRecordArtifact): readonly ArtifactTarget[] {
     const { payload } = artifact;
     if (payload.kind === 'runtime-attachment') {
         return referenceExternalFile(payload.content.kind === 'file' ? payload.content.path : null);
@@ -134,7 +134,7 @@ async function resolveArtifactRoot(directory: string, runId: string): Promise<st
 export async function inspectRunArtifacts(
     directory: string,
     record: DetailedInspectionRecord,
-    artifacts: readonly RunRecordArtifact[]
+    artifacts: readonly { readonly artifact: RunRecordArtifact; readonly ordinal: number; }[]
 ): Promise<readonly RunInspectionArtifact[]> {
     if (artifacts.length === 0) {
         return [];
@@ -143,8 +143,8 @@ export async function inspectRunArtifacts(
     const roots = readArtifactRoots(record);
     const fallback = readRecordedProjectRoot(record);
     const inspected: RunInspectionArtifact[] = [];
-    for (const [ index, artifact ] of artifacts.entries()) {
-        inspected.push(await inspectArtifact({ directory, canonical }, roots.at(index) ?? fallback, artifact));
+    for (const { artifact, ordinal } of artifacts) {
+        inspected.push(await inspectArtifact({ directory, canonical }, roots.at(ordinal) ?? fallback, artifact));
     }
     return inspected;
 }

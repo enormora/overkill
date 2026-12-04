@@ -7,7 +7,7 @@ import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { recordedRunResult } from './run-record-result.ts';
 import { renderRunInspection } from './run-inspection-rendering.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
-import type { RunInspection, RunInspectionArtifact } from './run-inspection-types.ts';
+import type { WholeRunInspection as RunInspection, RunInspectionArtifact } from './run-inspection-types.ts';
 
 type DetailedInspection = Extract<RunInspection, { readonly kind: 'detailed'; }>;
 

@@ -1805,17 +1805,10 @@ type RunOrigin = {
 
 type HistoryScope = 'checkout' | 'project';
 
-type RunInspectionQuery = {
-    readonly work: ReadonlyArray<WorkId>;
-    readonly attempts: ReadonlyArray<number>;
-    readonly failures: ReadonlyArray<string>;
-    readonly sections: ReadonlyArray<
-        'summary' | 'facts' | 'diagnostics' | 'diffs' | 'output' | 'artifacts'
-    >;
-    readonly limit: number;
-    readonly maxBytes: number;
-    readonly cursor: string | null;
-};
+type RunInspectionQuery = import('@overkill-dev/run').RunInspectionQuery;
+type RunInspectionEntry = import('@overkill-dev/run').RunInspectionEntry;
+type RunInspectionSection = import('@overkill-dev/run').RunInspectionSection;
+type RunInspectionEvidenceState = import('@overkill-dev/run').RunInspectionEvidenceState;
 
 type RunRecordRequest = Omit<RunRequest, 'seed'> & {
     readonly seed: { readonly value: string; };

@@ -7,7 +7,7 @@ import { RunResolutionError } from './run-errors.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import { inspectRunArtifacts } from './run-inspection-artifacts.ts';
 import { createNodeRetainedRecordStore, isRetainedRunId, readRetainedRunRecord } from './run-inspection-record.ts';
-import type { InspectRunRequest, RecordedInspection, RunInspection } from './run-inspection-types.ts';
+import type { RunInspectionTarget, RecordedInspection, WholeRunInspection } from './run-inspection-types.ts';
 
 function describeRecordedRun(
     record: Pick<DetailedInspectionRecord, 'id' | 'kind' | 'startedAt' | 'status'>
@@ -18,7 +18,7 @@ function describeRecordedRun(
 async function inspectDetailedRecord(
     record: DetailedInspectionRecord,
     directory: string
-): Promise<RunInspection> {
+): Promise<WholeRunInspection> {
     const identity = describeRecordedRun(record);
     const { facts, identities, result } = record;
     const lineage = record.kind === 'merged' ? record.lineage : null;
@@ -28,12 +28,12 @@ async function inspectDetailedRecord(
     }
 
     const { artifacts, ...observations } = result;
-    const inspectedArtifacts = await inspectRunArtifacts(directory, record, artifacts);
+    const inspectedArtifacts = await inspectRunArtifacts(directory, record, artifacts.map((artifact, ordinal) => ({ artifact, ordinal })));
     return {
         ...detail,
         result: observations,
         artifacts: inspectedArtifacts,
-        failureFollowUp: await inspectFailureFollowUp(record.failureFollowUp, result, inspectedArtifacts)
+        failureFollowUp: await inspectFailureFollowUp(record.failureFollowUp, result, inspectedArtifacts, 'content')
     };
 }
 
@@ -41,7 +41,7 @@ async function inspectRunSummary(
     store: Pick<FileStore, 'read'>,
     directory: string,
     runId: string
-): Promise<RunInspection> {
+): Promise<WholeRunInspection> {
     const index = await readHistoryIndex(store, directory);
     const summary = index?.summaries.find(function matchesId(entry) {
         return entry.id === runId;
@@ -51,7 +51,7 @@ async function inspectRunSummary(
         : { kind: 'summary', runId, summary, detailAvailability: 'unavailable' };
 }
 
-async function readInspection(runId: string, directory: string): Promise<RunInspection> {
+async function readInspection(runId: string, directory: string): Promise<WholeRunInspection> {
     const store = createNodeRetainedRecordStore();
     const evidence = await readRetainedRunRecord(store, directory, runId);
     if (evidence === null) {
@@ -70,7 +70,7 @@ async function readInspection(runId: string, directory: string): Promise<RunInsp
     };
 }
 
-export async function inspectRun(input: InspectRunRequest): Promise<RunInspection> {
+export async function inspectWholeRun(input: RunInspectionTarget): Promise<WholeRunInspection> {
     if (!isRetainedRunId(input.runId)) {
         throw new RunResolutionError('Inspection requires an explicit retained run ID.', undefined, 'invalid-request');
     }
@@ -84,9 +84,9 @@ type FollowUpRecord = {
 };
 type InspectionCommand = { readonly cwd: string; readonly config: { readonly runtimeStateDir: string; }; };
 
-async function inspectExistingRun(request: InspectRunRequest): Promise<RunInspection | null> {
+async function inspectExistingRun(request: RunInspectionTarget): Promise<WholeRunInspection | null> {
     try {
-        return await inspectRun(request);
+        return await inspectWholeRun(request);
     } catch {
         return null;
     }

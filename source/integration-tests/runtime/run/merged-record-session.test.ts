@@ -53,13 +53,15 @@ export const testNode = suite('merged record sessions', [
         await scope.assert(retainedMergedRecord, command, merged);
         const inspection = await inspectRun({
             runtimeStateDir: resolve(command.cwd, command.config.runtimeStateDir),
-            runId: merged.id
+            runId: merged.id,
+            query: { work: [], attempts: [], failures: [], sections: [ 'summary', 'facts' ],
+                limit: 2, maxBytes: 32_768, cursor: null }
         });
         scope.assert.deepEqual(
             inspection.kind === 'detailed'
-                ? [ inspection.recordKind, inspection.lineage, inspection.result?.summary.passed ]
+                ? [ inspection.recordKind, inspection.entries[1], inspection.entries[0] ]
                 : [ inspection.kind ],
-            [ 'merged', merged.lineage, merged.result.summary.passed ]
+            [ 'merged', { kind: 'facts', name: 'lineage', value: merged.lineage }, { kind: 'summary', value: merged.result.summary } ]
         );
         await scope.assert(assertDiscovery, command, merged);
         return scope.assert.collect();

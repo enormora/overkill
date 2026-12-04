@@ -36,6 +36,8 @@ async function isMatchingWitness(
     return workIdentityKey(witnessedWork) === workIdentityKey(entry.workId);
 }
 
+type WitnessValidation = 'content' | 'metadata';
+
 type WitnessReplay = Extract<FailureFollowUpAction, { readonly kind: 'replay-witness'; }>;
 
 function isRetainedWitness(entry: FailureFollowUp, action: WitnessReplay, artifact: RunInspectionArtifact): boolean {
@@ -47,7 +49,8 @@ async function canReplayArtifact(
     entry: FailureFollowUp,
     action: WitnessReplay,
     artifact: RunInspectionArtifact,
-    files: FollowUpFiles
+    files: FollowUpFiles,
+    validation: WitnessValidation
 ): Promise<boolean> {
     const { payload } = artifact.artifact;
     if (payload.kind !== 'runtime-attachment' || payload.content.kind !== 'file') {
@@ -55,19 +58,22 @@ async function canReplayArtifact(
     }
     const { content } = payload;
     return content.completion.kind === 'complete' && path.resolve(action.cwd, content.path) === action.path &&
-        await isMatchingWitness(files, action.path, content.byteLength, entry);
+        (validation === 'metadata'
+            ? (await files.stat(action.path))?.size === content.byteLength
+            : await isMatchingWitness(files, action.path, content.byteLength, entry));
 }
 
 async function canReplay(
     entry: FailureFollowUp,
     action: WitnessReplay,
     artifacts: readonly RunInspectionArtifact[],
-    files: FollowUpFiles
+    files: FollowUpFiles,
+    validation: WitnessValidation
 ): Promise<boolean> {
     const artifact = artifacts.find(function matchingArtifact(candidate) {
         return isRetainedWitness(entry, action, candidate);
     });
-    return artifact !== undefined && await canReplayArtifact(entry, action, artifact, files);
+    return artifact !== undefined && await canReplayArtifact(entry, action, artifact, files, validation);
 }
 
 async function canRun(files: FollowUpFiles, action: FailureRerun | WitnessReplay): Promise<boolean> {
@@ -84,14 +90,15 @@ async function validatedRerun(files: FollowUpFiles, action: FailureRerun | null)
 async function currentAction(
     entry: FailureFollowUp,
     artifacts: readonly RunInspectionArtifact[],
-    files: FollowUpFiles
+    files: FollowUpFiles,
+    validation: WitnessValidation
 ): Promise<FailureFollowUpAction> {
     const { action } = entry;
     if (action.kind === 'unavailable') {
         return action;
     }
     if (action.kind === 'replay-witness') {
-        return await canRun(files, action) && await canReplay(entry, action, artifacts, files)
+        return await canRun(files, action) && await canReplay(entry, action, artifacts, files, validation)
             ? action
             : await validatedRerun(files, action.fallback);
     }
@@ -102,7 +109,8 @@ export async function resolveRetainedFollowUp(
     entries: readonly FailureFollowUp[],
     result: Pick<RunRecordResult, 'perTest'>,
     artifacts: readonly RunInspectionArtifact[],
-    files: FollowUpFiles
+    files: FollowUpFiles,
+    validation: WitnessValidation = 'content'
 ): Promise<readonly FailureFollowUp[]> {
     const failed = new Map(
         result
@@ -120,7 +128,7 @@ export async function resolveRetainedFollowUp(
                 return failed.get(workIdentityKey(entry.workId)) === entry.attempt.index;
             })
             .map(async function resolve(entry) {
-                return { ...entry, action: await currentAction(entry, artifacts, files) };
+                return { ...entry, action: await currentAction(entry, artifacts, files, validation) };
             })
     );
 }
@@ -128,7 +136,8 @@ export async function resolveRetainedFollowUp(
 export async function inspectFailureFollowUp(
     entries: readonly FailureFollowUp[],
     result: Pick<RunRecordResult, 'perTest'>,
-    artifacts: readonly RunInspectionArtifact[]
+    artifacts: readonly RunInspectionArtifact[],
+    validation: WitnessValidation
 ): Promise<readonly FailureFollowUp[]> {
-    return await resolveRetainedFollowUp(entries, result, artifacts, nodeFollowUpFiles);
+    return await resolveRetainedFollowUp(entries, result, artifacts, nodeFollowUpFiles, validation);
 }

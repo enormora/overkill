@@ -1,19 +1,15 @@
 import { commandLineExitCodes, type CommandLineRunnerResult, type HistoryShowRequest } from './command-line-command.ts';
-import { inspectRun } from './run-inspection.ts';
-import { renderRunInspection } from './run-inspection-rendering.ts';
+import { inspectHistoryPage } from './run-inspection-query.ts';
 
 export async function showHistoryRun(
     directory: string,
-    request: Pick<HistoryShowRequest, 'runId'>
+    request: HistoryShowRequest
 ): Promise<CommandLineRunnerResult> {
-    const inspection = await inspectRun({
-        runtimeStateDir: directory,
-        runId: request.runId
-    });
-    if (inspection.kind === 'unavailable') {
+    const { page, lines } = await inspectHistoryPage(directory, request.runId, 'query' in request ? request.query : null);
+    if (page.kind === 'unavailable') {
         return {
             exitCode: commandLineExitCodes.runnerError,
-            fallbackDiagnostics: [ `Run ${request.runId} is unavailable.` ],
+            fallbackDiagnostics: [ `Run ${request.runId} is ${page.reason}.` ],
             stdoutLines: [],
             runResult: null
         };
@@ -21,7 +17,7 @@ export async function showHistoryRun(
     return {
         exitCode: commandLineExitCodes.pass,
         fallbackDiagnostics: [],
-        stdoutLines: renderRunInspection(inspection),
+        stdoutLines: lines,
         runResult: null
     };
 }

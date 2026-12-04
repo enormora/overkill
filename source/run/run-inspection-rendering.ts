@@ -10,7 +10,7 @@ import { failureIntents } from '../reporters/brief-reporter-rendering.ts';
 import { failureFollowUpLines } from '../reporters/failure-follow-up-rendering.ts';
 import { benchmarkProfilingAdapter, formatBenchmarkProfileReport } from './benchmark-profile-report.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
-import type { RunInspection } from './run-inspection-types.ts';
+import type { WholeRunInspection as RunInspection } from './run-inspection-types.ts';
 
 import { limitHistoryPreview, previewWithDiagnosticTotals } from './history-preview.ts';
 
