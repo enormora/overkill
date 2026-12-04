@@ -3,18 +3,24 @@ import { parseAdapterFacts } from '../../config/adapter-facts.ts';
 import type { CheckerExecution } from './checker-plan.ts';
 import {
     verifyFrozenProject,
-    fingerprint,
     originalProjectFacts,
     typeAnalysis,
     type FrozenProject
 } from './frozen-project.ts';
-import { collectOriginalAssertions, type OriginalAssertionPlan, type NativeSite } from './original-assertions.ts';
+import {
+    collectOriginalAssertions,
+    identifyOriginalSource,
+    type OriginalAssertionPlan,
+    type NativeSite
+} from './original-assertions.ts';
 import { nativeCheckResult, type SiteEvidence } from './native-results.ts';
 import { projectDiagnostics } from './project-diagnostics.ts';
 import { evaluateSite } from './original-evidence.ts';
 
 import { projectSourceAnalysis } from './project-source-analysis.ts';
 import { validateCompilerProject, type RememberProjectValidation } from './project-validation-cache.ts';
+
+const assertionsPerBatch = 16;
 
 async function checkOriginalAssertions(
     project: FrozenProject,
@@ -24,10 +30,20 @@ async function checkOriginalAssertions(
 ): Promise<readonly SiteEvidence[]> {
     const checked: SiteEvidence[] = [];
     const analysis = typeAnalysis(project);
-    for (const site of assertionPlan.sites) {
+    const { sites } = assertionPlan;
+    for (let start = 0; start < sites.length; start += assertionsPerBatch) {
         signal.throwIfAborted();
-        const owned = site.reference.kind === 'call' ? diagnostics.get(site.reference.probe) ?? [] : [];
-        checked.push(await evaluateSite(analysis, site, project.compiler.version, owned));
+        const batch = sites.slice(start, start + assertionsPerBatch);
+        const evidence = await Promise.allSettled(batch.map(async function checkSite(site) {
+            const owned = site.reference.kind === 'call' ? diagnostics.get(site.reference.probe) ?? [] : [];
+            return await evaluateSite(analysis, site, project.compiler.version, owned);
+        }));
+        checked.push(...evidence.map(function checkedSite(result) {
+            if (result.status === 'rejected') {
+                throw result.reason;
+            }
+            return result.value;
+        }));
     }
     return checked;
 }
@@ -96,10 +112,8 @@ export async function collectProject(
         compilerVersion: project.compiler.version,
         projectConfigPath: project.projectConfigPath,
         configuration: originalProjectFacts(project),
-        projectFingerprint: fingerprint(project.projectText),
-        sources: assertionPlan.modules.map(function original(module) {
-            return { path: module.path, fingerprint: fingerprint(module.originalText) };
-        }),
+        projectFingerprint: project.projectFingerprint,
+        sources: assertionPlan.modules.map(identifyOriginalSource),
         inputs: project.inputFacts(),
         issues: assertionPlan.issues,
         assertions: assertionPlan.sites.map(assertionFacts)
@@ -121,7 +135,7 @@ export async function collectProject(
     return {
         facts,
         async verify(signal) {
-            await verifyFrozenProject(project, assertionPlan.modules, signal);
+            await verifyFrozenProject(project, sourceFacts.sources, signal);
         },
         async check(signal, remember) {
             const started = performance.now();

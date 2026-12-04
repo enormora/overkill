@@ -1,6 +1,6 @@
 import type { ResolvedRunInput } from '../run/run-input-resolution.ts';
 import type { RunCommand } from '../run/run-types.ts';
-import type { IsolatedRunOptions } from '../run/run-isolated-process.ts';
+import type { IsolatedRunOptions } from '../run/run-isolation-types.ts';
 import type { RunOrchestratorDependencies } from '../run/run-orchestrator-dependencies.ts';
 import { deterministicDiscoveredFile } from './deterministic-run-fixtures.ts';
 import { defaultIntegrationProfile, defaultRunConfig, defaultRunRequest } from './run-command-factory.ts';

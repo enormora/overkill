@@ -148,8 +148,10 @@ async function evaluateRelation(
     const result = await hasAuthoredRecoveryType(analysis, [ reference.actual, reference.expected ])
         ? { kind: 'inconclusive' as const, reason: recoveryTypeReason }
         : await compareRelation(analysis, reference.relation, actual, expected);
-    const actualText = await analysis.checker.typeToString(actual);
-    const expectedText = await analysis.checker.typeToString(expected);
+    const [ actualText, expectedText ] = await Promise.all([
+        analysis.checker.typeToString(actual),
+        analysis.checker.typeToString(expected)
+    ]);
     const failure = result.kind === 'established' && result.holds === reference.negated;
     const showSources = actualText === expectedText && failure;
     return {

@@ -1,13 +1,24 @@
-// eslint-disable-next-line node/no-unsupported-features/node-builtins -- Node stabilized these APIs in v25.4.0.
-import { enableCompileCache, flushCompileCache } from 'node:module';
+import {
+    enableNodeCompileCache,
+    flushNodeCompileCache,
+    nodeCompileCacheDisabled,
+    nodeCompileCacheFailed
+} from './node-compile-cache.ts';
+import { readProcessEnvironment } from './node-host-readers.ts';
+import type { WorkerStartupModules } from './worker-startup-modules.ts';
 import type { WorkerCompileCacheAccess } from './worker-compile-cache.ts';
-import type { WorkerTask } from './worker-pool-protocol.ts';
+import type { WorkerPoolCollection, WorkerPoolCommand, WorkerTask } from './worker-pool-protocol.ts';
 import type { runTask as executeWorkerTask } from './worker-pool-worker.ts';
 
 export const workerPoolEntryPointUrl = import.meta.url;
 
-export async function runTask(task: WorkerTask): ReturnType<typeof executeWorkerTask> {
+async function loadWorkerTask(): Promise<typeof executeWorkerTask> {
     const { runTask: execute } = await import('./worker-pool-worker.ts');
+    return execute;
+}
+
+export async function runTask(task: WorkerTask): ReturnType<typeof executeWorkerTask> {
+    const execute = await loadWorkerTask();
     return await execute(task);
 }
 
@@ -16,15 +27,104 @@ type CachedWorkerTask = {
     readonly cache: WorkerCompileCacheAccess;
 };
 
-export async function runWithCompileCache(input: CachedWorkerTask): ReturnType<typeof executeWorkerTask> {
+type WorkerCacheSeed = {
+    readonly result: Awaited<ReturnType<typeof executeWorkerTask>>;
+    readonly startup: WorkerStartupModules | null;
+};
+
+async function prepareFreshWorkerStartup(startup: WorkerStartupModules): Promise<WorkerStartupModules> {
+    const { prepareSharedWorkerStartup } = await import('./worker-startup-transform.ts');
+    return await prepareSharedWorkerStartup(startup);
+}
+
+function isWorkerPoolCollection(result: WorkerCacheSeed['result']): result is WorkerPoolCollection {
+    return Object.hasOwn(result, 'collectedPlan');
+}
+
+function canStripWorkerStartup(command: WorkerPoolCommand): boolean {
+    return command.workerLifecycle === 'fresh-worker-per-unit' &&
+        readProcessEnvironment(process).NODE_V8_COVERAGE === undefined;
+}
+
+function shouldStripSharedStartup(
+    canPrepareStartup: boolean,
+    command: WorkerPoolCommand,
+    result: WorkerCacheSeed['result']
+): boolean {
+    return canPrepareStartup && isWorkerPoolCollection(result) && result.collectedPlan.defined > 1 &&
+        canStripWorkerStartup(command);
+}
+
+async function captureWorkerStartup(task: WorkerTask, canPrepareStartup: boolean): Promise<WorkerCacheSeed> {
+    const { collectSdkStartupModules, collectStartupModules } = await import('./worker-startup-modules.ts');
+    const { loaded, startup } = await collectStartupModules(loadWorkerTask);
+    if (startup === null || task.kind !== 'collect') {
+        return { result: await loaded(task), startup };
+    }
+    const collected = await collectSdkStartupModules(startup, async function collectTestModules() {
+        return await loaded(task);
+    });
+    const sharedStartup = shouldStripSharedStartup(canPrepareStartup, task.command, collected.loaded)
+        ? await prepareFreshWorkerStartup(collected.startup)
+        : collected.startup;
+    return { result: collected.loaded, startup: sharedStartup };
+}
+
+async function runCachedTask(
+    input: CachedWorkerTask,
+    canPrepareStartup: boolean
+): Promise<WorkerCacheSeed> {
     const { task, cache } = input;
-    const cacheOptions = { directory: cache.directory, readOnly: cache.mode === 'read-only' };
-    enableCompileCache(cacheOptions);
+    if (cache.startup === null) {
+        const execute = await loadWorkerTask();
+        return { result: await execute(task), startup: null };
+    }
+    if (cache.startup === 'capture') {
+        return await captureWorkerStartup(task, canPrepareStartup);
+    }
+    const { loadStartupModules, withSdkStartupModules } = await import('./worker-startup-modules.ts');
+    const execute = await loadStartupModules(cache.startup, loadWorkerTask);
+    const result = await withSdkStartupModules(cache.startup, async function executeWithSdkArchive() {
+        return await execute(task);
+    });
+    return { result, startup: null };
+}
+
+function shouldStripDuringCollection(input: CachedWorkerTask, canPrepareStartup: boolean): boolean {
+    if (!canPrepareStartup || input.task.kind !== 'collect' || !canStripWorkerStartup(input.task.command)) {
+        return false;
+    }
+    return process.execArgv.includes('--permission-audit') ||
+        readProcessEnvironment(process).NODE_OPTIONS?.includes('--permission-audit') === true;
+}
+
+async function seedWorkerCompileCache(
+    input: CachedWorkerTask,
+    status: ReturnType<typeof enableNodeCompileCache>['status'],
+    canPrepareStartup: boolean
+): Promise<WorkerCacheSeed> {
+    if (status === nodeCompileCacheFailed && shouldStripDuringCollection(input, canPrepareStartup)) {
+        const { withStrippedWorkerStartupSources } = await import('./worker-startup-transform.ts');
+        return await withStrippedWorkerStartupSources(async function captureStrippedStartup() {
+            return await runCachedTask(input, canPrepareStartup);
+        });
+    }
+    return await runCachedTask(input, canPrepareStartup);
+}
+
+export async function runWithCompileCache(
+    input: CachedWorkerTask
+): Promise<WorkerCacheSeed | WorkerCacheSeed['result']> {
+    const { cache } = input;
+    const { status } = enableNodeCompileCache(cache.directory, cache.mode === 'read-only');
+    const canPrepareStartup = status !== nodeCompileCacheDisabled && cache.startup === 'capture';
+    if (cache.mode === 'read-only') {
+        const { result } = await runCachedTask(input, canPrepareStartup);
+        return result;
+    }
     try {
-        return await runTask(task);
+        return await seedWorkerCompileCache(input, status, canPrepareStartup);
     } finally {
-        if (cache.mode === 'seed') {
-            flushCompileCache();
-        }
+        flushNodeCompileCache();
     }
 }

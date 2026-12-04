@@ -1,7 +1,7 @@
 import { currentResourceCheckBroker } from './resource-check-broker.ts';
 import type { WorkerPoolLifecycleIdentity } from './worker-pool-protocol.ts';
 import { workUnitIdentityKey } from './work-unit-identity.ts';
-import { replayPlacementPlan } from './replay-context.ts';
+import { replayPlacementPlan } from './replay-planning.ts';
 import type {
     ReporterEvent,
     ProcessUsageSnapshot,
@@ -371,6 +371,40 @@ function placementNeedsInfrastructureOwner(placementPlan: PlacementPlan): boolea
     });
 }
 
+function reusableCollectionPool(
+    pool: CreatedWorkerPool | null,
+    lifecycle: WorkerPoolCreationOptions['workerLifecycle']
+): CreatedWorkerPool | null {
+    const requiresFreshWorker = lifecycle === 'fresh-worker-per-unit';
+    return pool?.options.isolateWorkers === requiresFreshWorker ? pool : null;
+}
+
+function executionRoutes(
+    input: WorkerPoolRuntimeInput,
+    execution: WorkerPoolExecutionFacts,
+    placementPlan: PlacementPlan,
+    laneLifecycles: ReadonlyMap<string, WorkerPoolCreationOptions['workerLifecycle']>
+): readonly WorkerPoolRoute[] {
+    let collectionPool = input.createdPool;
+    return placementPlan.lanes.map(function toRoute(lane) {
+        const workerLifecycle = laneLifecycles.get(lane.id);
+
+        if (workerLifecycle === undefined) {
+            throw new Error('Placement lane has no assigned worker lifecycle.');
+        }
+
+        const shared = reusableCollectionPool(collectionPool, workerLifecycle);
+        if (shared !== null) {
+            collectionPool = null;
+        }
+        return {
+            lane: lane.id,
+            pool: shared ?? createExecutionWorkerPool(input, execution, 1, workerLifecycle),
+            workerLifecycle
+        };
+    });
+}
+
 function createLaneExecutionPool(
     input: WorkerPoolRuntimeInput,
     execution: WorkerPoolExecutionFacts,
@@ -385,30 +419,19 @@ function createLaneExecutionPool(
     );
 
     if (singleLaneLifecycle !== null) {
+        const shared = reusableCollectionPool(input.createdPool, singleLaneLifecycle);
         return {
-            destroyPool: input.createdPool === null,
-            pool: input.createdPool ?? createExecutionWorkerPool(input, execution, 1, singleLaneLifecycle)
+            destroyPool: shared === null,
+            pool: shared ?? createExecutionWorkerPool(input, execution, 1, singleLaneLifecycle)
         };
     }
 
-    const routes = placementPlan.lanes.map(function toRoute(lane) {
-        const workerLifecycle = laneLifecycles.get(lane.id);
-
-        if (workerLifecycle === undefined) {
-            throw new Error('Placement lane has no assigned worker lifecycle.');
-        }
-
-        return {
-            lane: lane.id,
-            pool: createExecutionWorkerPool(input, execution, 1, workerLifecycle),
-            workerLifecycle
-        };
-    });
+    const routes = executionRoutes(input, execution, placementPlan, laneLifecycles);
     const ownerRoutes = runResourceOwnerRoutes(input, execution, needsInfrastructureOwner);
 
     return {
         destroyPool: true,
-        pool: createRoutedPool([ ...routes, ...ownerRoutes ])
+        pool: createRoutedPool([ ...routes, ...ownerRoutes ], input.createdPool)
     };
 }
 

@@ -93,6 +93,19 @@ const selectedSite = defineCompositeAssertion({
     }
 });
 
+const rejectsEditedDependency = defineCompositeAssertion({
+    name: 'rejects a dependency edit during execution and when rerun',
+    assert(check, drift: NativeProjectResult, rerun: NativeProjectResult) {
+        return check.group([
+            check.equal(drift.status, 'failed'),
+            check.equal(drift.phase, 'execute'),
+            check.equal(drift.summary.passed, 0),
+            check.includes(drift.errors.join('\n'), 'changed after collection'),
+            check.includes(rerun.errors.join('\n'), 'TS2322')
+        ]);
+    }
+});
+
 export const testNode = suite('native type-test adapter', [
     test('checks original assertion sources behind compiled callbacks', async function (scope) {
         const result = await runCompiledTypeProject(scope.cleanup, basicCases, null);
@@ -188,7 +201,9 @@ export const testNode = suite('native type-test adapter', [
         const result = await runNativeProject(scope.cleanup, definitions, null);
         scope.assert.equal(result.status, 'failed');
         scope.assert.equal(result.summary.passed, 0);
-        scope.assert.includes(result.errors.join('\n'), 'escape static source ownership');
+        scope.assert.includes(result.errors.join('\n'), 'escape static source ownership', {
+            message: result.errors.join('\n')
+        });
         return scope.assert.collect();
     }),
     test('rejects named options mutated before construction', async function (scope) {
@@ -315,13 +330,17 @@ test('excluded',scope=>{
         scope.assert.equal(result.checkerFacts?.compilers[0]?.evidence, undefined);
         return scope.assert.collect();
     }),
-    test('rechecks project diagnostics when unselected inputs change across runs', async function (scope) {
-        const [ initial, repeat, changed ] = await recheckNativeProject(scope.cleanup, repeatedChecks);
+    test('reuses unchanged compiler evidence and rechecks an edited dependency', async function (scope) {
+        const [ initial, repeat, drift, changed ] = await recheckNativeProject(scope.cleanup, repeatedChecks);
         scope.assert.equal(initial.status, 'passed', { message: initial.errors.join('\n') });
         scope.assert.equal(repeat.status, 'passed', { message: repeat.errors.join('\n') });
         scope.assert.true(initial.events.includes('project-diagnostics'));
         scope.assert.equal(repeat.events.includes('project-diagnostics'), !Object.hasOwn(process, 'getuid'));
-        scope.assert.includes(changed.errors.join('\n'), 'TS2322');
+        scope.assert.deepEqual<unknown, unknown>(repeat.checkerFacts, initial.checkerFacts);
+        if (Object.hasOwn(process, 'getuid')) {
+            scope.assert.deepEqual(repeat.durations, [ 0 ]);
+        }
+        scope.assert(rejectsEditedDependency, drift, changed);
         return scope.assert.collect();
     }),
     test('excludes unselected failing bodies', async function (scope) {

@@ -8,7 +8,7 @@ import { baselineIdentityKey } from '../baselines/baseline-planning.ts';
 import type { WorkId } from '../engine/identity.ts';
 import { markSnapshotExecutionError } from './snapshot-error.ts';
 import { ordinaryBaselineIdentity } from './baseline-record.ts';
-import { currentSnapshotRun } from './execution-session-context.ts';
+import type { SnapshotExecution } from './execution-session-context.ts';
 import type { SnapshotRun } from './snapshot-wire.ts';
 import { snapshotIdentity, snapshotMediaType } from './snapshot-identity.ts';
 import { captureSnapshot, snapshotComparisonValue } from './snapshot-value.ts';
@@ -99,7 +99,11 @@ async function executeSnapshotAttempt<Value>(
     }
 }
 
-export async function runSnapshotAttempt<Value>(work: WorkId, run: () => Promise<Value>): Promise<Value> {
-    const wire = currentSnapshotRun();
-    return wire === null ? await run() : await executeSnapshotAttempt(work, wire, run);
+export function createSnapshotExecution(wire: SnapshotRun): SnapshotExecution {
+    return {
+        wire,
+        async runAttempt(work, run) {
+            return await executeSnapshotAttempt(work, wire, run);
+        }
+    };
 }

@@ -281,12 +281,13 @@ original project again.
 Only selected cases contribute assertion evidence. TypeScript can still report
 diagnostics anywhere in the original project, including unselected source.
 Case-start events mark entry to the compiler check. Each case's duration
-includes its share of assertion evaluation. Shared project validation is
-recorded in run timings. On systems with Unix user IDs, repeated runs can
-reuse successful project diagnostics from a private temporary cache when
-the compiler, configuration, and observed inputs match. Each run verifies
-those inputs and evaluates its selected assertions. Supervised analysis can
-also reuse compiled Node.js modules when coverage collection is disabled.
+includes its share of assertion evaluation. Run timings include shared project
+validation. On systems with Unix user IDs, successful single-compiler runs
+can reuse assertion evidence from a private temporary cache. Reuse requires
+matching work, compiler, configuration, and observed inputs. Changed inputs
+between runs or a different selection trigger fresh checks. Reused cases
+report zero assertion evaluation time. Successful project diagnostics and
+compiled Node.js modules can also be reused.
 
 The type-test adapter artifact retains site evidence and diagnostics, including
 inconclusive sites in a case that already failed.

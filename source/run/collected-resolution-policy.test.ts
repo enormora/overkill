@@ -24,6 +24,7 @@ function collectionInput(empty: boolean): CollectionResolvedRunInput {
         durationHistoryIndex: null,
         planKind: 'supervised',
         collectAnalysis: null,
+        collectWorkerPoolRun: null,
         collection: { collectedPlan: plan, runnerErrors: [] }
     };
 }

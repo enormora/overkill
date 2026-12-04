@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Transform } from 'node:stream';
 import { createInterface, type Interface } from 'node:readline';
 import type { Socket } from 'node:net';
@@ -63,40 +62,37 @@ function decodeFrame(line: string, token: string): ResourceCheckFrame {
     return envelope.frame;
 }
 type Receive = (frame: ResourceCheckFrame) => Promise<void> | void;
-type PendingFrames = {
-    readonly size: number;
-    readonly set: (key: string, operation: Promise<void>) => void;
-    readonly delete: (key: string) => boolean;
-};
-type FrameDelivery = { readonly socket: Socket; readonly receive: Receive; readonly pending: PendingFrames; };
 const pendingFrameLimit = 1024;
-async function deliverFrame(delivery: FrameDelivery, frame: ResourceCheckFrame, key: string): Promise<void> {
-    try {
-        await delivery.receive(frame);
-    } catch {
-        delivery.socket.destroy();
-    } finally {
-        delivery.pending.delete(key);
-    }
-}
-function enqueueFrame(delivery: FrameDelivery, line: string, token: string): void {
-    if (delivery.pending.size >= pendingFrameLimit) {
-        throw new Error('Resource observation queue exceeded its limit.');
-    }
-    const frame = decodeFrame(line, token);
-    const key = randomUUID();
-    delivery.pending.set(key, deliverFrame(delivery, frame, key));
-}
 function observeFrames(socket: Socket, lines: Interface, token: string, receive: Receive): void {
-    const delivery: FrameDelivery = { socket, receive, pending: new Map() };
-    lines.on('line', function receiveFrame(line) {
+    const pending = new Map<number, Promise<void>>();
+    let nextFrameId = 0;
+
+    async function deliverFrame(frame: ResourceCheckFrame, frameId: number): Promise<void> {
         try {
-            enqueueFrame(delivery, line, token);
+            await receive(frame);
+        } catch {
+            socket.destroy();
+        } finally {
+            pending.delete(frameId);
+        }
+    }
+
+    lines.on('line', function receiveFrame(line) {
+        if (pending.size >= pendingFrameLimit) {
+            socket.destroy();
+            return;
+        }
+        try {
+            const frame = decodeFrame(line, token);
+            const frameId = nextFrameId;
+            nextFrameId += 1;
+            pending.set(frameId, deliverFrame(frame, frameId));
         } catch {
             socket.destroy();
         }
     });
 }
+
 export function resourceCheckChannel(
     socket: Socket,
     token: string,

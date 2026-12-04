@@ -103,7 +103,8 @@ const direct=await engine.execute(collected,{signal,debug:{mode:'off'},retryPoli
     runFacts:{},startedAt:new Date().toISOString()});
 const directEvents=events.splice(0);
 const directFinal=results.pop();
-assert.ok(parsed>0 && snapshots>0,'Expected the direct run to build the original program');
+assert.equal(snapshots,1,'Expected the direct run to build one original program');
+assert.equal(parsed,0,'Expected the direct run to reuse the configured project parsing');
 assert.deepEqual(await projectFiles(),before);
 
 const request=${request};
@@ -119,7 +120,8 @@ const reply=await run({...request,selection:{kind:'filter',filter:{
 }}});
 assert.ok(reply.runResult,diagnostics(reply));
 assert.equal(reply.exitCode,1,diagnostics(reply));
-assert.ok(parsed>0 && snapshots>0,'Expected the runner to build the original program');
+assert.equal(snapshots,1,'Expected the runner to build one original program');
+assert.equal(parsed,0,'Expected the runner to reuse the configured project parsing');
 assert.deepEqual(direct.perTest.map(item=>item.workId),workIds);
 assert.deepEqual(direct.perTest.map(item=>item.verdict),['pass','fail','skip']);
 assert.deepEqual(direct.runnerErrors,[]);

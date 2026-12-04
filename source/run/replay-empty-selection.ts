@@ -1,7 +1,6 @@
 import { runStatusFromPlan } from '../engine/run-result.ts';
 import type { RecordedCoverageExecution } from './recorded-coverage-types.ts';
 import { currentReplay } from './replay-context.ts';
-import { createResolvedRunFromCollection } from './run-collected-resolution.ts';
 import { executeEmptyShardRun } from './run-empty-shard.ts';
 import { finalizeRunEvidence } from './run-state-finalization.ts';
 import type { ResolvedRunInput } from './run-input-resolution.ts';
@@ -22,10 +21,12 @@ async function executeEmptyReplay(
     if (replay?.kind !== 'record') {
         throw new TypeError('Expected recorded replay.');
     }
+    const { createResolvedRunFromCollection } = await import('./run-collected-resolution.ts');
     const collected = await createResolvedRunFromCollection({
         ...options.input,
         ...options,
         collectAnalysis: null,
+        collectWorkerPoolRun: null,
         collection: { collectedPlan: replay.record.replayPlan, runnerErrors: [] },
         durationHistoryIndex: null,
         allowEmptySelection: true,

@@ -19,11 +19,8 @@ function isWorkEvent(event: ReporterEvent): event is WorkEvent {
     return Object.hasOwn(event, 'workId');
 }
 
-function assertSelectedEvent(event: WorkEvent, selected: ReadonlyMap<string, SelectedWork>): void {
-    if (
-        !selected.has(workIdentityKey(event.workId)) ||
-        caseIdentityKey(event.case) !== caseIdentityKey(event.workId.case)
-    ) {
+function assertSelectedEvent(event: WorkEvent, selected: ReadonlyMap<string, SelectedWork>, key: string): void {
+    if (!selected.has(key) || caseIdentityKey(event.case) !== caseIdentityKey(event.workId.case)) {
         throw new TypeError('Runtime evidence does not identify selected work.');
     }
     if (!Number.isSafeInteger(event.attempt) || event.attempt < 0) {
@@ -61,8 +58,8 @@ export function assertRuntimeEvent(
         return;
     }
     const { active, attempts, completed } = evidence;
-    assertSelectedEvent(event, selected);
     const key = workIdentityKey(event.workId);
+    assertSelectedEvent(event, selected, key);
     if (event.kind === 'test-start') {
         assertStart(event, active.get(key), attempts.get(key) ?? [], completed.has(key));
     } else if (active.get(key)?.attempt.index !== event.attempt) {

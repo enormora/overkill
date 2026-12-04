@@ -59,6 +59,7 @@ export const testNode = suite('memory worker-pool orchestration', [
             const result = await runWorkerPoolCommand(
                 {
                     ...fixture.command,
+                    workerLifecycle: 'reuse',
                     hostProcess: host === 'direct' ? { kind: 'direct' } : { kind: 'child', nodeArguments: [] }
                 },
                 fixture.dependencies,
@@ -66,7 +67,7 @@ export const testNode = suite('memory worker-pool orchestration', [
                     scope.assert.equal(collection.collectedPlan.defined, 1);
                     return fixture.resolved;
                 },
-                fixture.options
+                { ...fixture.options, prepareAdditionalHost: false }
             );
             scope.assert.equal(result.status, 'passed');
             scope.assert.equal(fixture.created.length, host === 'child' ? 1 : 2);

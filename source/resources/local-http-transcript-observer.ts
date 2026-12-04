@@ -1,5 +1,5 @@
 import diagnosticsChannel from 'node:diagnostics_channel';
-import { IncomingMessage, STATUS_CODES, type IncomingHttpHeaders, type OutgoingHttpHeaders } from 'node:http';
+import type { IncomingHttpHeaders, IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import {
     createHttpTranscriptRecorder,
     httpTranscriptBodyByteLimit,
@@ -160,6 +160,7 @@ function isObservedServerResponse(value: unknown): value is ObservedServerRespon
 }
 
 function serverMessage(message: unknown, server: unknown): ServerDiagnostic | null {
+    const { IncomingMessage } = process.getBuiltinModule('node:http');
     if (
         !isRecord(message) || message.server !== server || !(message.request instanceof IncomingMessage) ||
         !isObservedServerResponse(message.response)
@@ -242,7 +243,7 @@ function responseHeaders(value: unknown): HttpHeadersSnapshot {
 }
 
 function responseStatusText(status: number, statusText: string | undefined): string {
-    return statusText ?? STATUS_CODES[status] ?? '';
+    return statusText ?? process.getBuiltinModule('node:http').STATUS_CODES[status] ?? '';
 }
 
 function responseSnapshot(response: UndiciResponse, body: RecordedHttpBody): HttpResponseSnapshot {

@@ -1,10 +1,10 @@
 import type { Clock } from '@enormora/clock';
 import type { RuntimeExecute } from '../engine/execution.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
-import { defineReporter, type DefinedReporter } from '../engine/reporter.ts';
+import { defineSynchronousEventReporter, type DefinedReporter } from '../engine/reporter.ts';
 import { withAnalysisCollection } from './analysis-deadline.ts';
 import { createHostExecutionDriver, type HostExecutionInput } from './host-family-execution.ts';
-import { snapshotRuntimePolicy } from './snapshot-runtime.ts';
+import { prepareSnapshotExecution, snapshotRuntimePolicy } from './snapshot-runtime.ts';
 import { withReplayWire } from './replay-wire.ts';
 import {
     assignedAnalysisCollection,
@@ -39,11 +39,9 @@ function ignoreLine(): void {
     return undefined;
 }
 
+type SupervisedRunSettings = Pick<SupervisedRunCommand, 'capabilityRestrictions' | 'replay' | 'snapshots'>;
 type SupervisedExecutionCommand = {
-    readonly command: Pick<
-        SupervisedRunCommand,
-        'benchmarkGarbageCollection' | 'benchmarkNormalization' | 'replay' | 'snapshots' | 'testFamily'
-    >;
+    readonly command: HostExecutionInput['command'] & SupervisedRunSettings;
     readonly assignment: SupervisedAssignmentCommand;
 };
 
@@ -66,6 +64,7 @@ export async function createSupervisedChildExecute(
         }),
         wallClock
     });
+    const snapshot = command.snapshots === null ? null : await prepareSnapshotExecution(command.snapshots);
     return async function executeInReplayContext(plan, options) {
         return await withReplayWire(command.replay, async function executeAssignment() {
             return await withAnalysisCollection(
@@ -73,7 +72,7 @@ export async function createSupervisedChildExecute(
                 async function runAssignment() {
                     return options === undefined ? await execute(plan) : await execute(plan, {
                         ...options,
-                        runtimePolicy: snapshotRuntimePolicy(options.runtimePolicy ?? null, command.snapshots)
+                        runtimePolicy: snapshotRuntimePolicy(options.runtimePolicy ?? null, snapshot)
                     });
                 }
             );
@@ -82,18 +81,10 @@ export async function createSupervisedChildExecute(
 }
 
 export function createSupervisedChildReporter(host: SupervisedChildReporterHost): DefinedReporter {
-    return defineReporter(function createIpcRuntimeReporter() {
-        return {
-            dispose: null,
-            kind: 'real-time',
-            name: 'supervised-child-ipc',
-            onEvent(event) {
-                if (event.kind !== 'run-start' && event.kind !== 'run-end') {
-                    host.send({ event, kind: 'event' });
-                }
-            },
-            onFinish: null,
-            sinks: [ { kind: 'memory' } ]
-        };
+    return defineSynchronousEventReporter('supervised-child-ipc', function sendEvent(event) {
+        if (event.kind !== 'run-start' && event.kind !== 'run-end') {
+            host.send({ event, kind: 'event' });
+        }
+        return undefined;
     });
 }

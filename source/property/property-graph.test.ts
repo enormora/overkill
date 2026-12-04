@@ -107,6 +107,16 @@ export const testNode = suite('property graph codecs', [
         }
         return scope.assert.collect();
     }),
+    test('captures numeric literals in the version one graph format within the same work budget', function (scope) {
+        let visits = 0;
+        const captured = capturePropertyInput(42, null, function countVisit() {
+            visits += 1;
+        });
+        scope.assert.equal(visits, 2);
+        scope.assert.deepEqual<unknown, unknown>(captured.payload, [ { $value: 1, $expressions: 2 }, 42, [] ]);
+        scope.assert.equal(decodePropertyInput(captured, null, consume), 42);
+        return scope.assert.collect();
+    }),
     test('rejects malformed references and unsupported native tags', function (scope) {
         const encoded = capturePropertyInput(null, null, consume);
         for (const payload of [ [ { $value: 99 } ], [ [ 'URL', 'https://example.com' ] ], [ [ 'Map', 0 ] ] ]) {

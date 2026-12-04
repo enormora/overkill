@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 import { implementationCatalogSchema } from '../implementation-catalog.ts';
 import { caseIdSchema, workIdSchema } from '../engine/identity-schema.ts';
-import { frozenSupervisedCommandSchema, sessionSupervisedCommandSchema } from './frozen-supervised-command-schema.ts';
+import { parseChildProcessMessage } from './child-process-protocol.ts';
 import type {
     SupervisedChildCommand,
     SupervisedAssignmentCommand,
@@ -21,9 +21,7 @@ import { attachmentEndpointSchema } from './attachment-wire-schema.ts';
 const commandSchema: z.ZodType<SupervisedChildCommand> = z.union([
     witnessReplayCommandSchema,
     z.strictObject({ ...supervisedCommandFields, kind: z.literal('collect') }),
-    z.strictObject({ ...supervisedCommandFields, kind: z.literal('run') }),
-    frozenSupervisedCommandSchema,
-    sessionSupervisedCommandSchema
+    z.strictObject({ ...supervisedCommandFields, kind: z.literal('run') })
 ]);
 const assignmentSchema: z.ZodType<SupervisedAssignmentCommand> = z.union([
     z.strictObject({
@@ -45,8 +43,24 @@ const assignmentSchema: z.ZodType<SupervisedAssignmentCommand> = z.union([
 ]);
 export const supervisedCancellationSchema = z.strictObject({ kind: z.literal('cancel') });
 
-export const supervisedParentMessageSchema: z.ZodType<SupervisedParentMessage> = z.union([
+export const ordinarySupervisedParentMessageSchema: z.ZodType<SupervisedParentMessage> = z.union([
     commandSchema,
     assignmentSchema,
     z.strictObject({ kind: z.literal('select-analysis'), workIds: z.array(workIdSchema).min(1) })
 ]);
+
+const frozenCommandKinds = new Set([ 'collect-frozen', 'run-frozen', 'run-session' ]);
+
+export async function parseSupervisedParentMessage(message: unknown): Promise<SupervisedParentMessage> {
+    const kind: unknown = typeof message === 'object' && message !== null ? Reflect.get(message, 'kind') : null;
+    if (typeof kind === 'string' && frozenCommandKinds.has(kind)) {
+        const { frozenSupervisedCommandSchema, sessionSupervisedCommandSchema } = await import(
+            './frozen-supervised-command-schema.ts'
+        );
+        return parseChildProcessMessage<SupervisedChildCommand>(
+            message,
+            kind === 'run-session' ? sessionSupervisedCommandSchema : frozenSupervisedCommandSchema
+        );
+    }
+    return parseChildProcessMessage(message, ordinarySupervisedParentMessageSchema);
+}

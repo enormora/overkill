@@ -7,6 +7,7 @@ import type {
 } from './run-orchestrator-dependencies.ts';
 import { createHostedWorkerPool } from './worker-pool-host-process.ts';
 import { createPool } from './worker-pool-creation.ts';
+import { startPreparedWorkerHost } from './prepared-worker-host.ts';
 
 export function createWorkerPoolWithHostProcess(
     options: WorkerPoolCreationOptions,
@@ -22,6 +23,8 @@ export function createWorkerPoolWithHostProcess(
         wallClock,
         environmentVariables,
         options,
-        startWorkerPoolHost
+        startWorkerPoolHost(hostOptions) {
+            return startPreparedWorkerHost({ start: startWorkerPoolHost, clock: wallClock, options: hostOptions });
+        }
     });
 }

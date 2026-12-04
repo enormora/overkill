@@ -4,10 +4,9 @@ import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createDefaultWorkId } from '../engine/identity.ts';
 import { reporterEventSchema } from './reporter-event-schema.ts';
 import { executionCommandFields } from './run-command-schema.ts';
-import { collectedFamilyMetadataSchema } from './family-transport-schema.ts';
+import { collectedFamilyMetadataSchema, familyValueSchema } from './family-transport-schema.ts';
 import { childProcessEnvelope, envelopeMessage } from './child-process-protocol.ts';
 import { supervisedChildMessageSchema } from './supervised-child-message-schema.ts';
-import { workerPoolHostCommandSchema, workerPoolHostMessageSchema } from './worker-pool-host-protocol-schema.ts';
 
 import type { SupervisedChildMessage } from './supervised-protocol.ts';
 
@@ -18,6 +17,43 @@ function decode(
     return envelopeMessage(childProcessEnvelope('run', message), 'run', supervisedChildMessageSchema);
 }
 export const testNode = suite('child process payload schemas', [
+    test('preserves legacy family transport normalization', function (scope) {
+        const array = Object.assign([ 1 ], { extra: true });
+        const input = {
+            entry: Object.fromEntries<unknown>([ [ '__proto__', { ignored: true } ], [ 'own', 1 ] ]),
+            array
+        };
+        scope.assert.deepEqual<unknown, unknown>(familyValueSchema.parse(input), {
+            entry: { own: 1 },
+            array: [ 1 ]
+        });
+        scope.assert.throws(function rejectNegativeZero() {
+            familyValueSchema.parse({ value: -0 });
+        }, { message: 'Family settings require lossless, acyclic JSON.' });
+        return scope.assert.collect();
+    }),
+
+    test('decodes an encoded analysis collection with the same frozen facts', function (scope) {
+        const collection = '{"inputs":[{"__proto__":{"ignored":true},"value":42}]}';
+        const decoded = decode({ kind: 'analysis-collected-json', collection });
+        const expected = { inputs: [ { value: 42 } ] };
+        scope.assert.deepEqual<unknown, unknown>(decoded, decode({ kind: 'analysis-collected', collection: expected }));
+        scope.assert.deepEqual<unknown, unknown>(decoded, { kind: 'analysis-collected', collection: expected });
+        const facts = decoded?.kind === 'analysis-collected' ? decoded.collection : null;
+        scope.assert.true(Object.isFrozen(facts));
+        return scope.assert.collect();
+    }),
+
+    test('rejects invalid numbers and excessive depth in encoded analysis collections', function (scope) {
+        const nested = `${'['.repeat(66)}0${']'.repeat(66)}`;
+        for (const collection of [ '1e1000', '[-0]', nested, '{' ]) {
+            scope.assert.throws(function rejectCollection() {
+                decode({ kind: 'analysis-collected-json', collection });
+            }, { message: 'Invalid child-process IPC payload.' });
+        }
+        return scope.assert.collect();
+    }),
+
     test('known envelopes reject unrecognized fields before payload validation', function (scope) {
         scope.assert.throws(function invalidEnvelope() {
             envelopeMessage(
@@ -240,40 +276,5 @@ export const testNode = suite('child process payload schemas', [
             }, { message: 'Invalid child-process IPC payload.' });
             return scope.assert.collect();
         }
-    ),
-    test('host task payloads cannot claim an unchecked work identity', function (scope) {
-        const parsed = workerPoolHostCommandSchema.safeParse({
-            kind: 'run-task',
-            taskId: 'task',
-            task: { workloadInputs: [], kind: 'run', assignedWork: [ { file: 'case.ts', index: 0 } ] }
-        });
-        scope.assert.false(parsed.success);
-        return scope.assert.collect();
-    }),
-    test('host diagnostics are validated while task results remain explicitly opaque', function (scope) {
-        scope.assert.false(
-            workerPoolHostMessageSchema
-                .safeParse({
-                    kind: 'task-message',
-                    taskId: 'task',
-                    message: {
-                        kind: 'event',
-                        event: {
-                            kind: 'test-start',
-                            case: createDefaultWorkId({ file: null, params: null, suite: [], title: 'case' })
-                                .case
-                        }
-                    }
-                })
-                .success
-        );
-        const result = { deliberatelyOpaque: [ 'value' ] };
-        scope.assert.deepEqual(
-            workerPoolHostMessageSchema.parse({ kind: 'task-result', taskId: 'task', result }),
-            { kind: 'task-result', taskId: 'task', result }
-        );
-        return scope
-            .assert
-            .collect();
-    })
+    )
 ]);

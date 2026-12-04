@@ -16,8 +16,12 @@ export type ChildProcessEnvelope<Message> = {
     readonly message: Message;
 };
 
+export function encodedAnalysisCollectionFingerprint(encoded: string): string {
+    return hash('sha256', encoded);
+}
+
 export function analysisCollectionFingerprint(value: FamilyValue): string {
-    return hash('sha256', JSON.stringify(value));
+    return encodedAnalysisCollectionFingerprint(JSON.stringify(value));
 }
 
 function isRecord(value: unknown): value is Readonly<Record<PropertyKey, unknown>> {
@@ -35,11 +39,10 @@ export function childProcessEnvelope<Message>(
     };
 }
 
-export function envelopeMessage<Message>(
+export function readChildProcessEnvelope(
     value: unknown,
-    correlationId: string,
-    messageSchema: Readonly<z.ZodType<Message>>
-): Message | null {
+    correlationId: string
+): ChildProcessEnvelope<unknown> | null {
     if (!isRecord(value) || value.kind !== childProcessMessageKind || value.correlationId !== correlationId) {
         return null;
     }
@@ -50,11 +53,27 @@ export function envelopeMessage<Message>(
         throw new TypeError('Invalid child-process IPC payload.', { cause: parsed.error });
     }
 
-    const payload = messageSchema.safeParse(parsed.data.message);
+    return parsed.data;
+}
+
+export function parseChildProcessMessage<Message>(
+    message: unknown,
+    schema: Readonly<z.ZodType<Message>>
+): Message {
+    const payload = schema.safeParse(message);
 
     if (!payload.success) {
         throw new TypeError('Invalid child-process IPC payload.', { cause: payload.error });
     }
 
     return payload.data;
+}
+
+export function envelopeMessage<Message>(
+    value: unknown,
+    correlationId: string,
+    messageSchema: Readonly<z.ZodType<Message>>
+): Message | null {
+    const envelope = readChildProcessEnvelope(value, correlationId);
+    return envelope === null ? null : parseChildProcessMessage(envelope.message, messageSchema);
 }

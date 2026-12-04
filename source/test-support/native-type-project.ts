@@ -71,6 +71,10 @@ await using prepared = await engine.prepareFamily({testPlan:engine.createTestPla
 const workIds=${caseSelection};
 phase='collect';
 const collected=await prepared.collect({workIds,signal});
+if(process.argv[2]==='edit-after-collection') {
+    const {appendFile}=await import('node:fs/promises');
+    await appendFile(import.meta.dirname+'/dependency.ts','\\nexport const invalid: number = "wrong";');
+}
 phase='execute';
 result=await engine.execute(collected,{signal,debug:{mode:'off'},retryPolicy:null,reporters:[reporter],
     execution:{mode:'serial-in-process'},runFacts:{},startedAt:new Date().toISOString()});
@@ -161,11 +165,11 @@ console.log(JSON.stringify({
 }));`;
 }
 
-async function executeProject(path: string, temporaryDirectory: string): Promise<string> {
+async function executeProject(path: string, temporaryDirectory: string, args: readonly string[]): Promise<string> {
     return new Promise(function execute(resolve, reject) {
         execFile(
             process.execPath,
-            [ '--disable-warning=PERM0004', '--enable-source-maps', path ],
+            [ '--disable-warning=PERM0004', '--enable-source-maps', path, ...args ],
             { timeout: 90_000, env: { ...readProcessEnvironment(process), TMPDIR: temporaryDirectory } },
             function completed(error, stdout, stderr) {
                 if (error !== null) {
@@ -264,12 +268,12 @@ async function createProject(cleanup: TestScope['cleanup'], request: ProjectRequ
     return { directory, path, temporaryDirectory };
 }
 
-async function projectResult(project: NativeProject): Promise<NativeProjectResult> {
-    return resultSchema.parse(JSON.parse(await executeProject(project.path, project.temporaryDirectory)));
+async function projectResult(project: NativeProject, args: readonly string[]): Promise<NativeProjectResult> {
+    return resultSchema.parse(JSON.parse(await executeProject(project.path, project.temporaryDirectory, args)));
 }
 
 async function runProject(cleanup: TestScope['cleanup'], request: ProjectRequest): Promise<NativeProjectResult> {
-    return await projectResult(await createProject(cleanup, request));
+    return await projectResult(await createProject(cleanup, request), []);
 }
 
 export async function runNativeProject(
@@ -290,7 +294,7 @@ export async function runNativeProject(
 export async function recheckNativeProject(
     cleanup: TestScope['cleanup'],
     definitions: string
-): Promise<readonly [NativeProjectResult, NativeProjectResult, NativeProjectResult]> {
+): Promise<readonly [NativeProjectResult, NativeProjectResult, NativeProjectResult, NativeProjectResult]> {
     const project = await createProject(cleanup, {
         compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
         definitions,
@@ -299,13 +303,10 @@ export async function recheckNativeProject(
         change: null,
         prefix: ''
     });
-    const initial = await projectResult(project);
-    const repeat = await projectResult(project);
-    await writeFile(
-        join(project.directory, 'dependency.ts'),
-        "export type Value = { readonly value: string }; export const invalid: number = 'wrong';"
-    );
-    return [ initial, repeat, await projectResult(project) ];
+    const initial = await projectResult(project, []);
+    const repeat = await projectResult(project, []);
+    const drift = await projectResult(project, [ 'edit-after-collection' ]);
+    return [ initial, repeat, drift, await projectResult(project, []) ];
 }
 
 export async function runCompiledTypeProject(

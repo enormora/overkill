@@ -9,7 +9,7 @@ import { assertFrozenWorkloadInputs } from './workload-input-validation.ts';
 import { collectedRunPlanFromTestPlan, resolvedTestPlanDefinitionLocations } from './collected-run-plan.ts';
 import {
     loadRunEngineModule,
-    loadRunTestModules,
+    loadWorkerTestModules,
     runDiscovery
 } from './node-run-dependencies.entry-point.ts';
 import { createRunTestPlan } from './run-test-plan.ts';
@@ -86,7 +86,7 @@ async function createWorkerPoolTestPlan(command: WorkerPoolCommand): Promise<Tes
                     command.definitionLocationCapture,
                 discoverRunFiles: runDiscovery.discoverRunFiles,
                 engine,
-                loadRunTestModules,
+                loadRunTestModules: loadWorkerTestModules,
                 paths: command.paths,
                 root: command.root,
                 testFamily: command.testFamily

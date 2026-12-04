@@ -249,8 +249,8 @@ export const testNode = suite('Run capability policy', [
 
         return scope.assert.collect();
     }),
-    test('runtime capability policy reports process.env identity drift', async function (scope) {
-        let environment: RuntimeCapabilityPolicyEnvironment = {};
+    test('runtime capability policy reports process.env identity drift and invalid values', async function (scope) {
+        let environment: Record<string, unknown> = {};
         const policy = createRuntimeCapabilityPolicy({
             dependencies: {
                 observeIpcListeners: installNoPolicyRestriction,
@@ -269,10 +269,16 @@ export const testNode = suite('Run capability policy', [
         await policy.runAttempt(policyTestCase, { index: 0 }, async function replaceEnvironmentObject() {
             environment = {};
         });
-        const caseErrors = policy.takeAttemptErrors(policyTestCase, { index: 0 });
+        const replacementErrors = policy.takeAttemptErrors(policyTestCase, { index: 0 });
+
+        await policy.runAttempt(policyTestCase, { index: 1 }, async function setInvalidEnvironmentValue() {
+            environment.INVALID = 1;
+        });
+        const valueErrors = policy.takeAttemptErrors(policyTestCase, { index: 1 });
         policy.takeRunErrors();
 
-        scope.assert.deepEqual(caseErrors.map(errorCapability), [ 'process-env' ]);
+        scope.assert.deepEqual(replacementErrors.map(errorCapability), [ 'process-env' ]);
+        scope.assert.deepEqual(valueErrors.map(errorCapability), [ 'process-env' ]);
 
         return scope.assert.collect();
     }),
