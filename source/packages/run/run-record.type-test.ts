@@ -17,6 +17,7 @@ import type {
     RunRecordResult,
     InspectRunRequest,
     RunInspection,
+    RunInspectionEntry,
     inspectRun,
     CaseHistoryInspection,
     InspectCaseHistoryRequest,
@@ -89,8 +90,8 @@ export const testNode = types.table({
                 types.equal<IsEqual<typeof inspectRun, (request: InspectRunRequest) => Promise<RunInspection>>, true>(),
                 types.equal<
                     IsEqual<
-                        NonNullable<Extract<RunInspection, { readonly kind: 'detailed'; }>['result']>['perTest'],
-                        RunRecordResult['perTest']
+                        Exclude<RunInspection, { readonly kind: 'unavailable'; }>['entries'],
+                        readonly RunInspectionEntry[]
                     >,
                     true
                 >()

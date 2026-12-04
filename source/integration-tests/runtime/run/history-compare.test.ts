@@ -19,18 +19,29 @@ async function executeHistory(cwd: string, command: readonly string[]): Promise<
 }
 
 async function assertRetainedRetry(assert: TestScope['assert'], runtimeStateDir: string): Promise<void> {
-    const retained = await inspectRun({ runtimeStateDir, runId: 'after' });
-    if (retained.kind !== 'detailed' || retained.result === null) {
+    const retained = await inspectRun({
+        runtimeStateDir,
+        runId: 'after',
+        query: {
+            work: [ comparisonWork.recovery ],
+            attempts: [],
+            failures: [],
+            sections: [ 'diagnostics' ],
+            limit: 100,
+            maxBytes: 32_768,
+            cursor: null
+        }
+    });
+    if (retained.kind !== 'detailed') {
         throw new Error('Expected interrupted evidence with a result.');
     }
-    const { recovery } = comparisonWork;
-    const retried = retained.result.perTest.find(function matchesRetry(entry) {
-        return entry.workId.case.title === recovery.case.title;
+    const attempts = retained.entries.flatMap(function observation(entry) {
+        return entry.kind === 'attempt' && entry.owner.kind === 'work'
+            ? [ [ entry.owner.attempt, entry.verdict ] ]
+            : [];
     });
     assert.deepEqual(
-        retried?.attempts.map(function attemptVerdict(entry) {
-            return [ entry.attempt.index, entry.verdict ];
-        }) ?? [],
+        attempts,
         [
             [ 0, 'fail' ],
             [ 1, 'pass' ]
@@ -79,8 +90,7 @@ async function assertInterruptedInspection(
     assert.partialDeepEqual(await inspectRun({ runtimeStateDir, runId: 'interrupted' }), {
         kind: 'detailed',
         recordKind: 'single',
-        status: 'interrupted',
-        result: null
+        status: 'interrupted'
     });
     const shown = await executeHistory(cwd, [ 'show', 'interrupted' ]);
     assert.deepEqual([ shown.code, shown.stderr ], [ 0, '' ]);

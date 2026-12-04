@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { createNodeFileStore, type FileStore } from '../file-store.ts';
@@ -49,10 +50,13 @@ function decodeHistoryRecord(value: unknown, header: InspectionRecordHeader): Hi
     return { record: historyRecordSchema.parse(value), detailAvailability: header.detailAvailability };
 }
 
-function decodeRetainedRunRecord(value: unknown, header: InspectionRecordHeader): RetainedRunRecord {
+type RetainedSnapshot = RetainedRunRecord & { readonly fingerprint: string; };
+
+function decodeRetainedRunRecord(value: unknown, header: InspectionRecordHeader, raw: string): RetainedSnapshot {
+    const fingerprint = createHash('sha256').update(raw).digest('hex');
     return header.detail === 'compact'
-        ? { kind: 'compact', ...decodeHistoryRecord(value, header) }
-        : { kind: 'detailed', record: detailedInspectionRecordSchema.parse(value) };
+        ? { kind: 'compact', ...decodeHistoryRecord(value, header), fingerprint }
+        : { kind: 'detailed', record: detailedInspectionRecordSchema.parse(value), fingerprint };
 }
 
 async function readRegularRecord(store: RetainedRecordStore, file: string, runId: string): Promise<string | null> {
@@ -85,14 +89,14 @@ function assertReadableRecordVersion(value: unknown, runId: string): void {
     }
 }
 
-type RecordDecoder<Evidence> = (value: unknown, header: InspectionRecordHeader) => Evidence;
+type RecordDecoder<Evidence> = (value: unknown, header: InspectionRecordHeader, raw: string) => Evidence;
 
 function decodeRecord<Evidence>(raw: string, runId: string, decode: RecordDecoder<Evidence>): Evidence {
     const diagnostic = `Cannot read run ${runId}: Corrupt run record.`;
     const value = parseHistoryJson(raw, diagnostic);
     assertReadableRecordVersion(value, runId);
     try {
-        return decode(value, inspectionRecordHeader.parse(value));
+        return decode(value, inspectionRecordHeader.parse(value), raw);
     } catch (error: unknown) {
         throw new HistoryReadError(diagnostic, { cause: error }, 'corrupt');
     }
@@ -126,7 +130,7 @@ export async function readRetainedRunRecord(
     store: RetainedRecordStore,
     directory: string,
     runId: string
-): Promise<RetainedRunRecord | null> {
+): Promise<RetainedSnapshot | null> {
     return await readDecodedRecord(store, directory, runId, decodeRetainedRunRecord);
 }
 

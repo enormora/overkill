@@ -286,11 +286,20 @@ export type {
 } from '../../config/types.ts';
 
 export async function inspectRun(request: InspectRunRequest): Promise<RunInspection> {
-    const inspection = await import('../../run/run-inspection.ts');
+    const inspection = await import('../../run/run-inspection-query.ts');
     return await inspection.inspectRun(request);
 }
 
-export type { InspectRunRequest, RunInspection, RunInspectionArtifact } from '../../run/run-inspection-types.ts';
+export type {
+    InspectRunRequest,
+    RunInspection,
+    RunInspectionArtifact,
+    RunInspectionEntry,
+    RunInspectionEvidenceState,
+    RunInspectionOwner,
+    RunInspectionQuery,
+    RunInspectionSection
+} from '../../run/run-inspection-types.ts';
 
 export async function inspectCaseHistory(request: InspectCaseHistoryRequest): Promise<CaseHistoryInspection> {
     const inspection = await import('../../run/case-history-inspection.ts');

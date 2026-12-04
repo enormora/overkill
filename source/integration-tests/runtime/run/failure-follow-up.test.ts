@@ -3,7 +3,7 @@ import { unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { suite, table, test } from '@overkill-dev/test';
-import { inspectRun, type InspectRunRequest, type RunInspection } from '../../../packages/run/run.entry-point.ts';
+import { inspectRun, type InspectRunRequest, type RunInspectionEntry } from '../../../packages/run/run.entry-point.ts';
 import {
     executeReplayCli,
     replayAuthoringUrl,
@@ -63,14 +63,35 @@ async function recordedRequest(project: ReplayProject): Promise<InspectRunReques
     return { runId: record.id, runtimeStateDir: path.join(project.cwd, '.overkill') };
 }
 
-type DetailedInspection = Extract<RunInspection, { readonly kind: 'detailed'; }>;
+type DetailedInspection = {
+    readonly failureFollowUp: readonly Extract<RunInspectionEntry, { readonly kind: 'follow-up'; }>['value'][];
+    readonly artifacts: readonly Extract<RunInspectionEntry, { readonly kind: 'artifact'; }>[];
+};
 
 async function inspectDetailed(request: InspectRunRequest): Promise<DetailedInspection> {
-    const inspected = await inspectRun(request);
+    const inspected = await inspectRun({
+        ...request,
+        query: {
+            work: [],
+            attempts: [],
+            failures: [],
+            sections: [ 'artifacts' ],
+            limit: 100,
+            maxBytes: 32_768,
+            cursor: null
+        }
+    });
     if (inspected.kind !== 'detailed') {
         throw new Error('Expected detailed evidence for the recorded failure.');
     }
-    return inspected;
+    return {
+        failureFollowUp: inspected.entries.flatMap(function select(entry) {
+            return entry.kind === 'follow-up' ? [ entry.value ] : [];
+        }),
+        artifacts: inspected.entries.filter(function select(entry) {
+            return entry.kind === 'artifact';
+        })
+    };
 }
 
 type CommandOutput = { readonly code: number; readonly output: string; };
@@ -88,7 +109,15 @@ async function exerciseRerun(project: ReplayProject): Promise<RerunEvidence> {
     const command = rerunCommand(original.output);
     const request = await recordedRequest(project);
     const inspected = await inspectDetailed(request);
-    const history = await executeReplayCli(project, [ 'history', 'show', request.runId ]);
+    const history = await executeReplayCli(project, [
+        'history',
+        'show',
+        request.runId,
+        '--section',
+        'diffs',
+        '--section',
+        'artifacts'
+    ]);
     const replayed = await replayShellCommand(command);
     return { original, inspected, history, command, replayed };
 }
@@ -146,7 +175,7 @@ export const testNode = suite('failure follow-up', [
         const after = await removeRetainedWitness(project);
         scope.assert.equal(after.failureFollowUp[0]?.action.kind, 'rerun');
         scope.assert.true(after.artifacts.some(function unavailable(entry) {
-            return entry.artifact.id.subtype === 'witness' && entry.availability === 'unavailable';
+            return entry.id.subtype === 'witness' && entry.availability === 'unavailable';
         }));
         return scope.assert.collect();
     }),

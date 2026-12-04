@@ -180,7 +180,9 @@ selects summary, facts, diagnostics, diffs, output, or artifacts and may repeat.
 `--limit`, `--max-bytes`, and `--cursor` bound and continue evidence queries.
 Omitted selectors inspect the whole run; omitted sections use a compact summary
 and diagnostic preview. Default pages contain at most 100 entries and 32 KiB of
-rendered text, including continuation metadata. Typed inspection uses the same
+rendered text, including continuation metadata. Repeat the same query and
+limits with the returned cursor. Start again if the record changes. A byte
+limit too small to return an advancing page is an argument error. Typed inspection uses the same
 selection/projection model with structured work identities. Query omissions and
 unavailable evidence remain explicit. These options never execute tests or
 rewrite records. See [Selective Evidence Queries](../architecture/reproducibility.md#selective-evidence-queries).

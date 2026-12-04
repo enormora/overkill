@@ -144,7 +144,7 @@ async function assertRetainedSummary(
     assert.partialDeepEqual(await inspectRun({ runtimeStateDir, runId: 'completed' }), {
         kind: 'summary',
         detailAvailability: 'unavailable',
-        summary: { id: 'completed', status: 'passed' }
+        entries: [ { kind: 'summary', value: { id: 'completed', status: 'passed' } } ]
     });
     const [ summary, unavailable, unknown ] = await Promise.all([
         execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
@@ -170,11 +170,15 @@ async function assertMergedInspection(
     cwd: string,
     runtimeStateDir: string
 ): Promise<void> {
-    const merged = await inspectRun({ runtimeStateDir, runId: 'merged' });
+    const merged = await inspectRun({
+        runtimeStateDir,
+        runId: 'merged',
+        query: { work: [], attempts: [], failures: [], sections: [ 'facts' ], limit: 1, maxBytes: 32_768, cursor: null }
+    });
     assert.partialDeepEqual(merged, {
         kind: 'detailed',
         recordKind: 'merged',
-        lineage: [ { id: 'shard', path: 'shard.json' } ]
+        entries: [ { kind: 'facts', name: 'lineage', value: [ { id: 'shard', path: 'shard.json' } ] } ]
     });
     const shown = await execute(process.execPath, [ binary, 'history', 'show', 'merged' ], { cwd });
     assert.equal(shown.code, 0);
@@ -374,8 +378,8 @@ export const testNode = suite('history CLI', [
         await inHistoryProject(async function showAfterPrune(cwd) {
             await prepareRuns(cwd);
             await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
-            await execute(process.execPath, [ binary, 'history', 'prune' ], { cwd });
             const runtimeStateDir = path.join(cwd, '.overkill');
+            await execute(process.execPath, [ binary, 'history', 'prune' ], { cwd });
             const before = await snapshotRuntimeState(runtimeStateDir);
             await assertPrunedDetails(scope.assert, cwd, runtimeStateDir);
             await assertPrunedComparison(scope.assert, cwd, runtimeStateDir);

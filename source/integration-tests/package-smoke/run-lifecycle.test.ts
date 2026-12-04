@@ -23,6 +23,7 @@ const {
     orchestrator, normalizeConfig, RunCollectionError, createHistory, inspectRun, inspectCaseHistory, compareRuns
 } = await import('@overkill-dev/run');
 assert.equal(loaded.some(url => url.endsWith('/run-inspection.js')), false);
+assert.equal(loaded.some(url => url.endsWith('/run-inspection-query.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/case-history-inspection.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/run-comparison.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), false);
@@ -107,7 +108,7 @@ try {
         assert.deepEqual(record.facts.execution.runRecords, {persist: true, reasons: ['profile']});
         const inspection = await inspectRun({runtimeStateDir: join(cwd, '.overkill'), runId: record.id});
         assert.equal(inspection.kind, 'detailed');
-        assert.equal(inspection.result.summary.passed, 1);
+        assert.equal(inspection.entries.find(entry => entry.kind === 'summary').value.passed, 1);
     }
     assert.equal(globalThis.importCount, 1);
     assert.equal(globalThis.scopes.length, 2);
