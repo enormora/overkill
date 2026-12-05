@@ -1,5 +1,5 @@
 import type { IsEqual } from 'type-fest';
-import { suite, test as typeTest } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type {
     DefinedOutputRenderer,
@@ -23,7 +23,7 @@ import {
     skippedTest,
     type InFlightTask as RootInFlightTask,
     type Suite as RootSuite,
-    test,
+    test as testUnderTest,
     type Table as RootTable,
     type TestBody as RootTestBody,
     type TestCase as RootTestCase,
@@ -42,14 +42,14 @@ declare const reporter: DefinedReporter;
 declare const createTestFacadeUnderTest: typeof createTestFacade;
 
 export const testNode = suite('Test capture and direct execution', [
-    typeTest('types capture controls as selected-profile policy', function (scope) {
+    test('types capture controls as selected-profile policy', function (scope) {
         scope.assert(types.acceptsCall, function () {
             return createTestFacadeUnderTest({
                 controls: authoringControls
             });
         });
         scope.assert(types.acceptsCall, function () {
-            return test({
+            return testUnderTest({
                 body,
                 controls: { capture: 'live' },
                 title: 'passes'
@@ -65,7 +65,7 @@ export const testNode = suite('Test capture and direct execution', [
         return scope.assert.collect();
     }),
     suite('re-exports high-level authoring types from the engine', [
-        typeTest('re-exports engine node and body types', function (scope) {
+        test('re-exports engine node and body types', function (scope) {
             scope.assert(types.equal<
                 IsEqual<RootRunIfMainOptions, {
                     readonly outputRenderer?: DefinedOutputRenderer;
@@ -87,7 +87,7 @@ export const testNode = suite('Test capture and direct execution', [
             scope.assert(types.equal<IsEqual<RootTable, Table>, true>());
             return scope.assert.collect();
         }),
-        typeTest('re-exports engine annotation and planning types', function (scope) {
+        test('re-exports engine annotation and planning types', function (scope) {
             scope.assert(types.equal<IsEqual<RootTestBody, TestBody>, true>());
             scope.assert(types.equal<IsEqual<RootTestCase, TestCase>, true>());
             scope.assert(types.equal<IsEqual<RootTestNode, TestNode>, true>());
@@ -96,7 +96,7 @@ export const testNode = suite('Test capture and direct execution', [
             return scope.assert.collect();
         })
     ]),
-    typeTest('runs direct entrypoints with runner-owned options', function (scope) {
+    test('runs direct entrypoints with runner-owned options', function (scope) {
         scope.assert(types.acceptsCall, async function () {
             return runIfMain(import.meta, node);
         });

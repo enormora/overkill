@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import type { Readable } from 'node:stream';
 import { setImmediate as scheduleImmediate } from 'node:timers';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
-import { suite, test } from '@overkill-dev/test';
+import { defineMacro, type Suite, suite, test } from '@overkill-dev/test';
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import {
     createDisabledExecutionGlobalErrorObserver,
@@ -230,304 +230,317 @@ function parseJson(text: string): unknown {
     return JSON.parse(text) as unknown;
 }
 
-export const globalErrorObserverTestNode = suite({
-    title: 'Execution global error observer',
-    children: [
-        test({
-            ...testCaseMetadata,
-            title: 'late errors from a previous attempt are not attributed to its replacement',
-            async body(
-                scope
-            ) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
-                const testCase = createPlanCase('retried case');
-                await observer.runBoundary(async function runRetriedBoundary() {
-                    await observer.runCase(testCase, { index: 0 }, async function failedAttempt() {
-                        scheduleImmediate(function lateRejection() {
-                            emitUnhandledRejection('old attempt');
+function scheduleUnhandledRejection(reason: string): void {
+    scheduleImmediate(function () {
+        emitUnhandledRejection(reason);
+    });
+}
+
+const globalErrorObserverTitle = 'Execution global error observer';
+
+function authorGlobalErrorObserverSuite(): Suite {
+    return suite({
+        title: globalErrorObserverTitle,
+        children: [
+            test({
+                ...testCaseMetadata,
+                title: 'late errors from a previous attempt are not attributed to its replacement',
+                async body(
+                    scope
+                ) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+                    const testCase = createPlanCase('retried case');
+                    await observer.runBoundary(async function runRetriedBoundary() {
+                        await observer.runCase(testCase, { index: 0 }, async function failedAttempt() {
+                            scheduleUnhandledRejection('old attempt');
+                        });
+                        await observer.runCase(testCase, { index: 1 }, yieldToImmediate);
+                    });
+                    const error = firstError(observer.takeErrors());
+                    scope.assert.equal(error.subtype, 'attribution-drift');
+                    scope.assert.equal(error.attributedTo, null);
+                    scope.assert.equal(error.attributedToAttempt, null);
+                    scope.assert.partialDeepEqual(error.cause, {
+                        origin: {
+                            attempt: { index: 0 },
+                            case: testCase.id,
+                            work: testCase.workId
+                        }
+                    });
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'observer attributes unhandled rejections to the active case',
+                async body(scope) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+                    const testCase = createPlanCase('rejects globally');
+
+                    await observer.runBoundary(async function runObservedBoundary() {
+                        await observer.runCase(testCase, { index: 0 }, async function runObservedCase() {
+                            emitUnhandledRejection('background rejected');
                         });
                     });
-                    await observer.runCase(testCase, { index: 1 }, yieldToImmediate);
-                });
-                const error = firstError(observer.takeErrors());
-                scope.assert.equal(error.subtype, 'attribution-drift');
-                scope.assert.equal(error.attributedTo, null);
-                scope.assert.equal(error.attributedToAttempt, null);
-                scope.assert.partialDeepEqual(error.cause, {
-                    origin: {
-                        attempt: { index: 0 },
-                        case: testCase.id,
-                        work: testCase.workId
+
+                    const error = firstError(observer.takeErrors());
+
+                    scope.assert.equal(error.subtype, 'unhandled-rejection');
+                    scope.assert.equal(error.attributedTo?.title, 'rejects globally');
+                    scope.assert.equal(observer.hasFatalError(), true);
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'observer attributes uncaught exceptions to the active case',
+                async body(scope) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+                    const testCase = createPlanCase('throws globally');
+
+                    await observer.runBoundary(async function runObservedBoundary() {
+                        await observer.runCase(testCase, { index: 0 }, async function runObservedCase() {
+                            emitUncaughtException('timer exploded');
+                        });
+                    });
+
+                    const error = firstError(observer.takeErrors());
+
+                    scope.assert.equal(error.subtype, 'uncaught-exception');
+                    scope.assert.equal(error.attributedTo?.title, 'throws globally');
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'observer reports ended-case async failures as attribution drift',
+                async body(scope) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+                    const testCase = createPlanCase('finished before rejection');
+
+                    await observer.runBoundary(async function runObservedBoundary() {
+                        await observer.runCase(testCase, { index: 0 }, async function runObservedCase() {
+                            scheduleUnhandledRejection('late rejection');
+                        });
+                        await yieldToImmediate();
+                    });
+
+                    const error = firstError(observer.takeErrors());
+
+                    scope.assert.equal(error.subtype, 'attribution-drift');
+                    scope.assert.equal(error.attributedTo, null);
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'observer records run-level failures with phase and reason details',
+                async body(scope) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+
+                    await observer.runBoundary(async function runObservedBoundary() {
+                        await observer.runPhase('collection', async function collectObservedBoundary() {
+                            emitUnhandledRejectionReason('plain rejection');
+                        });
+                    });
+
+                    const error = firstError(observer.takeErrors());
+
+                    scope.assert.equal(error.subtype, 'unhandled-rejection');
+                    scope.assert.equal(error.attributedTo, null);
+                    scope.assert.equal(error.attributedToWork, null);
+                    scope.assert(assertPlainRejectionCause, error);
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'observer classifies permission hook failures as permission errors',
+                async body(
+                    scope
+                ) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+                    const testCase = createPlanCase('denies fs access');
+
+                    await observer.runBoundary(async function runObservedBoundary() {
+                        await observer.runCase(testCase, { index: 0 }, async function runObservedCase() {
+                            emitUnhandledRejectionReason(createPermissionError('FileSystemRead', '/project/input.txt'));
+                        });
+                    });
+
+                    const error = firstError(observer.takeErrors());
+
+                    scope.assert.equal(error.subtype, 'permission');
+                    scope.assert.equal(error.attributedTo?.title, 'denies fs access');
+                    scope.assert.equal(error.message, 'Permission denied: FileSystemRead for /project/input.txt.');
+                    scope.assert.partialDeepEqual(error.cause, {
+                        hook: 'unhandledRejection',
+                        permission: 'FileSystemRead',
+                        resource: '/project/input.txt',
+                        source: 'throw'
+                    });
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'observer serializes errors without stack traces',
+                async body(scope) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+
+                    await observer.runBoundary(async function runObservedBoundary() {
+                        emitUnhandledRejectionReason(createStacklessError('stackless rejection'));
+                    });
+
+                    const error = firstError(observer.takeErrors());
+
+                    scope.assert.partialDeepEqual(error.cause, {
+                        reason: {
+                            message: 'stackless rejection',
+                            name: 'Error',
+                            stack: null
+                        }
+                    });
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'observer reports ambiguous boundary ownership in isolated processes',
+                async body(scope) {
+                    const output = await runObserverScript(ambiguousBoundaryScript());
+
+                    scope.assert.equal(output.code, 0);
+                    scope.assert.equal(output.stderr, '');
+                    scope.assert.deepEqual(parseJson(output.stdout), [ 'attribution-drift', 'attribution-drift' ]);
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'worker-pool host entrypoint reports fatal global hook failures',
+                async body(scope) {
+                    const output = await runObserverScript(hostFatalScript());
+
+                    scope.assert.equal(output.code, 0);
+                    scope.assert.equal(output.stderr, '');
+                    scope.assert.deepEqual(parseJson(output.stdout), [ 'runner-error', 'destroyed' ]);
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'observer resolves fatal signals and unregisters fatal handlers',
+                async body(scope) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+                    const fatalSignal = fatalSignalLabel(observer);
+                    const deliveryCount = await fatalHandlerDeliveryCount(observer);
+
+                    scope.assert.equal(await fatalSignal, 'fatal');
+                    scope.assert.equal(deliveryCount, 1);
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'stopped observer ignores later hook failures',
+                async body(scope) {
+                    const observer = createExecutionGlobalErrorObserver('in-process');
+
+                    observer.stop();
+
+                    await observer.runBoundary(async function runStoppedBoundary() {
+                        emitUnhandledRejection('ignored failure');
+                    });
+
+                    scope.assert.deepEqual(observer.takeErrors(), []);
+                    scope.assert.equal(observer.hasFatalError(), false);
+
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'disabled observer preserves boundary calls without recording failures',
+                async body(scope) {
+                    const observer = createDisabledExecutionGlobalErrorObserver();
+                    const testCase = createPlanCase('disabled case');
+                    const removeFatalHandler = observer.onFatalError(function failOnFatalError() {
+                        throw new Error('Disabled observer must not report fatal errors.');
+                    });
+
+                    async function completeDisabledCase(): Promise<string> {
+                        return 'complete';
                     }
-                });
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'observer attributes unhandled rejections to the active case',
-            async body(scope) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
-                const testCase = createPlanCase('rejects globally');
 
-                await observer.runBoundary(async function runObservedBoundary() {
-                    await observer.runCase(testCase, { index: 0 }, async function runObservedCase() {
-                        emitUnhandledRejection('background rejected');
-                    });
-                });
-
-                const error = firstError(observer.takeErrors());
-
-                scope.assert.equal(error.subtype, 'unhandled-rejection');
-                scope.assert.equal(error.attributedTo?.title, 'rejects globally');
-                scope.assert.equal(observer.hasFatalError(), true);
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'observer attributes uncaught exceptions to the active case',
-            async body(scope) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
-                const testCase = createPlanCase('throws globally');
-
-                await observer.runBoundary(async function runObservedBoundary() {
-                    await observer.runCase(testCase, { index: 0 }, async function runObservedCase() {
-                        emitUncaughtException('timer exploded');
-                    });
-                });
-
-                const error = firstError(observer.takeErrors());
-
-                scope.assert.equal(error.subtype, 'uncaught-exception');
-                scope.assert.equal(error.attributedTo?.title, 'throws globally');
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'observer reports ended-case async failures as attribution drift',
-            async body(scope) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
-                const testCase = createPlanCase('finished before rejection');
-
-                await observer.runBoundary(async function runObservedBoundary() {
-                    await observer.runCase(testCase, { index: 0 }, async function runObservedCase() {
-                        scheduleImmediate(function rejectAfterCase() {
-                            emitUnhandledRejection('late rejection');
+                    const value = await observer.runBoundary(async function runDisabledBoundary() {
+                        return await observer.runPhase('collection', async function runDisabledCollection() {
+                            return await observer.runCase(testCase, { index: 0 }, completeDisabledCase);
                         });
                     });
-                    await yieldToImmediate();
-                });
 
-                const error = firstError(observer.takeErrors());
+                    removeFatalHandler();
+                    observer.stop();
 
-                scope.assert.equal(error.subtype, 'attribution-drift');
-                scope.assert.equal(error.attributedTo, null);
+                    scope.assert.equal(value, 'complete');
+                    scope.assert.equal(observer.hasFatalError(), false);
+                    scope.assert.deepEqual(observer.takeErrors(), []);
 
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'observer records run-level failures with phase and reason details',
-            async body(scope) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
+                    return scope.assert.collect();
+                }
+            }),
+            test({
+                ...testCaseMetadata,
+                title: 'execute() surfaces global hook failures as runner errors',
+                async body(scope) {
+                    const engine = createTestEngine();
+                    const testPlan = engine.createTestPlan(engine.createRoot({
+                        annotations: {},
+                        children: [
+                            engine.createTestCase({
+                                annotations: {},
+                                body(testScope) {
+                                    emitUnhandledRejection('case hook failure');
+                                    testScope.assert.true(true);
 
-                await observer.runBoundary(async function runObservedBoundary() {
-                    await observer.runPhase('collection', async function collectObservedBoundary() {
-                        emitUnhandledRejectionReason('plain rejection');
-                    });
-                });
+                                    return testScope.assert.collect();
+                                },
+                                controls: {},
+                                definitionLocations: [ { kind: 'unknown' } ],
+                                title: 'emits hook failure'
+                            })
+                        ],
+                        controls: {},
+                        title: 'root'
+                    }));
+                    const result = await engine.execute(testPlan);
+                    const error = firstError(result.runnerErrors);
 
-                const error = firstError(observer.takeErrors());
+                    scope.assert.equal(error.subtype, 'unhandled-rejection');
+                    scope.assert.equal(error.attributedTo?.title, 'emits hook failure');
+                    scope.assert.deepEqual(
+                        result.perTest.map(function toVerdict(testResult) {
+                            return testResult.verdict;
+                        }),
+                        [ 'crashed' ]
+                    );
 
-                scope.assert.equal(error.subtype, 'unhandled-rejection');
-                scope.assert.equal(error.attributedTo, null);
-                scope.assert.equal(error.attributedToWork, null);
-                scope.assert(assertPlainRejectionCause, error);
+                    return scope.assert.collect();
+                }
+            })
+        ]
+    });
+}
 
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'observer classifies permission hook failures as permission errors',
-            async body(
-                scope
-            ) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
-                const testCase = createPlanCase('denies fs access');
-
-                await observer.runBoundary(async function runObservedBoundary() {
-                    await observer.runCase(testCase, { index: 0 }, async function runObservedCase() {
-                        emitUnhandledRejectionReason(createPermissionError('FileSystemRead', '/project/input.txt'));
-                    });
-                });
-
-                const error = firstError(observer.takeErrors());
-
-                scope.assert.equal(error.subtype, 'permission');
-                scope.assert.equal(error.attributedTo?.title, 'denies fs access');
-                scope.assert.equal(error.message, 'Permission denied: FileSystemRead for /project/input.txt.');
-                scope.assert.partialDeepEqual(error.cause, {
-                    hook: 'unhandledRejection',
-                    permission: 'FileSystemRead',
-                    resource: '/project/input.txt',
-                    source: 'throw'
-                });
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'observer serializes errors without stack traces',
-            async body(scope) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
-
-                await observer.runBoundary(async function runObservedBoundary() {
-                    emitUnhandledRejectionReason(createStacklessError('stackless rejection'));
-                });
-
-                const error = firstError(observer.takeErrors());
-
-                scope.assert.partialDeepEqual(error.cause, {
-                    reason: {
-                        message: 'stackless rejection',
-                        name: 'Error',
-                        stack: null
-                    }
-                });
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'observer reports ambiguous boundary ownership in isolated processes',
-            async body(scope) {
-                const output = await runObserverScript(ambiguousBoundaryScript());
-
-                scope.assert.equal(output.code, 0);
-                scope.assert.equal(output.stderr, '');
-                scope.assert.deepEqual(parseJson(output.stdout), [ 'attribution-drift', 'attribution-drift' ]);
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'worker-pool host entrypoint reports fatal global hook failures',
-            async body(scope) {
-                const output = await runObserverScript(hostFatalScript());
-
-                scope.assert.equal(output.code, 0);
-                scope.assert.equal(output.stderr, '');
-                scope.assert.deepEqual(parseJson(output.stdout), [ 'runner-error', 'destroyed' ]);
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'observer resolves fatal signals and unregisters fatal handlers',
-            async body(scope) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
-                const fatalSignal = fatalSignalLabel(observer);
-                const deliveryCount = await fatalHandlerDeliveryCount(observer);
-
-                scope.assert.equal(await fatalSignal, 'fatal');
-                scope.assert.equal(deliveryCount, 1);
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'stopped observer ignores later hook failures',
-            async body(scope) {
-                const observer = createExecutionGlobalErrorObserver('in-process');
-
-                observer.stop();
-
-                await observer.runBoundary(async function runStoppedBoundary() {
-                    emitUnhandledRejection('ignored failure');
-                });
-
-                scope.assert.deepEqual(observer.takeErrors(), []);
-                scope.assert.equal(observer.hasFatalError(), false);
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'disabled observer preserves boundary calls without recording failures',
-            async body(scope) {
-                const observer = createDisabledExecutionGlobalErrorObserver();
-                const testCase = createPlanCase('disabled case');
-                const removeFatalHandler = observer.onFatalError(function failOnFatalError() {
-                    throw new Error('Disabled observer must not report fatal errors.');
-                });
-
-                const value = await observer.runBoundary(async function runDisabledBoundary() {
-                    return await observer.runPhase('collection', async function runDisabledCollection() {
-                        return await observer.runCase(testCase, { index: 0 }, async function runDisabledCase() {
-                            return 'complete';
-                        });
-                    });
-                });
-
-                removeFatalHandler();
-                observer.stop();
-
-                scope.assert.equal(value, 'complete');
-                scope.assert.equal(observer.hasFatalError(), false);
-                scope.assert.deepEqual(observer.takeErrors(), []);
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'execute() surfaces global hook failures as runner errors',
-            async body(scope) {
-                const engine = createTestEngine();
-                const testPlan = engine.createTestPlan(engine.createRoot({
-                    annotations: {},
-                    children: [
-                        engine.createTestCase({
-                            annotations: {},
-                            body(testScope) {
-                                emitUnhandledRejection('case hook failure');
-                                testScope.assert.true(true);
-
-                                return testScope.assert.collect();
-                            },
-                            controls: {},
-                            definitionLocations: [ { kind: 'unknown' } ],
-                            title: 'emits hook failure'
-                        })
-                    ],
-                    controls: {},
-                    title: 'root'
-                }));
-                const result = await engine.execute(testPlan);
-                const error = firstError(result.runnerErrors);
-
-                scope.assert.equal(error.subtype, 'unhandled-rejection');
-                scope.assert.equal(error.attributedTo?.title, 'emits hook failure');
-                scope.assert.deepEqual(
-                    result.perTest.map(function toVerdict(testResult) {
-                        return testResult.verdict;
-                    }),
-                    [ 'crashed' ]
-                );
-
-                return scope.assert.collect();
-            }
-        })
-    ]
-});
+export const globalErrorObserverProbe = {
+    title: globalErrorObserverTitle,
+    createSuite: defineMacro(authorGlobalErrorObserverSuite)
+};

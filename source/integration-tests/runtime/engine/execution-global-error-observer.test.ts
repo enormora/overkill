@@ -2,14 +2,14 @@ import { extname } from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 import { sourceErrorObserverProbe } from '../../../test-support/source-error-observer-probe.ts';
 import {
-    globalErrorObserverTestNode,
+    globalErrorObserverProbe,
     testCaseMetadata,
     runObserverScript
 } from '../support/execution-global-error-observer-cases.ts';
 
 export const testNode = suite({
     ...testCaseMetadata,
-    title: globalErrorObserverTestNode.title,
+    title: globalErrorObserverProbe.title,
     children: [ test({
         ...testCaseMetadata,
         title: 'isolates source process hooks from the published runner',

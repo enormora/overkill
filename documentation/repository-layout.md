@@ -56,6 +56,9 @@ block fallback when supervised children clear their Node options. Smoke children
 retain system executable paths while excluding ancestor dependency bins. Add
 environment inputs explicitly when a consumer needs them.
 
+`just benchmark-eslint` checks the median ESLint time spent in
+`overkill/published-author-names` on a representative test suite.
+
 ## Mutation validation
 
 The standard integration gate compares representative real Stryker runs across
@@ -71,6 +74,7 @@ worker replacement behavior; timings remain diagnostic. CI does not enforce a
 mutation-score or mutation-cost gate for this repository.
 
 Shared fixtures in `source/test-support` use the test-support lint preset,
-which permits fixture casts and literal sample data. Child fixtures with exact
+which permits fixture casts and literal sample data. Author suites and cases
+in test files. Use macros for reusable authoring in test support files. Child fixtures with exact
 output assertions retain permission auditing and disable Node's `PERM0004`
 startup warning.
