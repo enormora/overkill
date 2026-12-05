@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { suite, test, type TestScope } from '@overkill-dev/test';
+import { workIdentityKey } from '../../../engine/identity.ts';
 import { inspectRun, type RunInspection, type RunInspectionQuery } from '../../../packages/run/run.entry-point.ts';
 import {
     type CommandOutput,
@@ -10,7 +11,13 @@ import {
     markUnexpectedTestImport,
     snapshotRuntimeState
 } from '../../../test-support/history-cli-fixture.ts';
-import { prepareInspection, readRecordedRunId, writeFailingTest } from '../../../test-support/history-show-fixture.ts';
+import { historyWork } from '../../../test-support/history-record-fixture.ts';
+import {
+    prepareInspection,
+    prepareProfileInspection,
+    readRecordedRunId,
+    writeFailingTest
+} from '../../../test-support/history-show-fixture.ts';
 
 const inspectionQuery: RunInspectionQuery = {
     work: [],
@@ -384,6 +391,63 @@ export const testNode = suite('history show', [
             ];
             await assertTypedContinuation(scope.assert, request, { ...query, cursor: first.nextCursor });
             await assertCliContinuation(scope.assert, cwd, args, fixture);
+        });
+        return scope.assert.collect();
+    }),
+    test('pages recorded profile omissions for the selected work', async function (scope) {
+        await inHistoryProject(async function inspectProfileOmissions(cwd) {
+            const { runtimeStateDir } = await prepareProfileInspection(cwd);
+            await markUnexpectedTestImport(cwd, historyWork.case.file);
+            const before = await snapshotRuntimeState(runtimeStateDir);
+            const request = { runtimeStateDir, runId: 'retained' };
+            const query: RunInspectionQuery = {
+                ...inspectionQuery, work: [ historyWork ], sections: [ 'artifacts' ], limit: 1
+            };
+            const first = await inspectRun({ ...request, query });
+            if (first.kind === 'unavailable' || first.nextCursor === null) {
+                throw new Error('Expected a continuation for the second profile omission.');
+            }
+            scope.assert.partialDeepEqual(first, {
+                entries: [ {
+                    kind: 'benchmark-profile-omission',
+                    work: historyWork,
+                    profile: 'cpu',
+                    status: 'incomplete',
+                    cause: 'storage-limit',
+                    reason: 'Profile exceeded the remaining artifact storage limit.'
+                } ],
+                recordKind: 'merged',
+                omittedMatches: 1
+            });
+            const cursor = first.nextCursor;
+            const args = [
+                binary, 'history', 'show', 'retained', '--work', workIdentityKey(historyWork),
+                '--section', 'artifacts', '--limit', '1'
+            ];
+            const [ shown, continued, second, attempted, failed ] = await Promise.all([
+                execute(process.execPath, args, { cwd }),
+                execute(process.execPath, [ ...args, '--cursor', cursor ], { cwd }),
+                inspectRun({ ...request, query: { ...query, cursor } }),
+                inspectRun({ ...request, query: { ...query, attempts: [ 0 ] } }),
+                inspectRun({ ...request, query: { ...query, failures: [ 'a'.repeat(64) ] } })
+            ]);
+            scope.assert.deepEqual([ shown.code, continued.code ], [ 0, 0 ]);
+            scope.assert.includes(shown.stdout, 'incomplete (storage limit)');
+            scope.assert.includes(continued.stdout, 'unavailable: Profiler unsupported.');
+            scope.assert.partialDeepEqual(second, {
+                entries: [ {
+                    kind: 'benchmark-profile-omission',
+                    profile: 'heap',
+                    status: 'unavailable',
+                    cause: 'other'
+                } ],
+                nextCursor: null
+            });
+            for (const excluded of [ attempted, failed ]) {
+                scope.assert.partialDeepEqual(excluded, { entries: [], sections: { artifacts: 'empty' } });
+            }
+            scope.assert.false((await readdir(cwd)).includes('test-imported'));
+            scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
         });
         return scope.assert.collect();
     }),

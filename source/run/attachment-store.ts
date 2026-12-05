@@ -1,6 +1,7 @@
 import { rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
+import { profileArtifactStorageLimitReason } from '../engine/benchmark-profiling.ts';
 import type { TestVerdict, RunResult } from '../engine/run-result.ts';
 import type { RuntimeAttachmentArtifact, AttachmentLimits } from '../engine/runtime-attachment.ts';
 import { createFailureArtifactRetention, type FailureArtifactRetention } from './failure-artifact-retention.ts';
@@ -402,7 +403,7 @@ async function boundedProfileSize(
     const { size } = await stat(source);
     const limit = Math.min(creation.limit, creation.budget.available(state.options.limits));
     if (size > limit) {
-        throw new Error('Profile exceeded the remaining artifact storage limit.');
+        throw new Error(profileArtifactStorageLimitReason);
     }
     return limit;
 }

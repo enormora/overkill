@@ -825,7 +825,11 @@ Pages default to 100 entries and 32 KiB. Override them with `--limit` and
 `--cursor`. If the snapshot changes, start again. A byte budget too small for
 an advancing page is an argument error. Query exclusions and response limits
 are reported separately from recorded capture limits, missing or pruned
-evidence, and storage omissions with known provenance.
+evidence, and storage omissions with known provenance. The artifacts section
+includes individual `benchmark-profile-omission` entries for recorded incomplete
+or unavailable CPU and heap profiles. They match work selectors and carry the
+recorded reason. Restart artifact queries if a cursor from an earlier version
+is rejected.
 
 Use `overkill history case --file example.test.ts --title 'handles retry'` to
 find every matching stored case. File matching uses the recorded path and title

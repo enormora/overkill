@@ -59,5 +59,7 @@ export async function resolveStoreIdentity(directory: string): Promise<string> {
 }
 
 export function identifyInspectionQuery(store: string, runId: string, query: HistoryInspectionQuery): string {
-    return inspectionDigest(JSON.stringify([ store, runId, { ...query, cursor: null } ]));
+    const identity = [ store, runId, { ...query, cursor: null } ];
+    const projectionRevision = query.sections.includes('artifacts') ? [ 'artifact-projection-v2' ] : [];
+    return inspectionDigest(JSON.stringify([ ...identity, ...projectionRevision ]));
 }

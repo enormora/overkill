@@ -41,7 +41,7 @@ const queryFields = {
 const typedRequest = z.object({
     runtimeStateDir: z.string(),
     runId: z.string(),
-    query: z.object({ ...queryFields, work: z.array(workIdSchema) }).default(defaultQuery)
+    query: z.object({ ...queryFields, work: z.array(workIdSchema) }).prefault(defaultQuery)
 });
 const cliQuery = z.object({ ...queryFields, work: z.array(z.string().min(1)) });
 
@@ -125,6 +125,17 @@ type InspectionSource = {
 };
 const nodeInspection: InspectionSource = { canonical: resolveStoreIdentity, read: readNodeInspectionSnapshot };
 
+function matchesPreviousDefaultQuery(
+    cursor: InspectionCursor,
+    canonical: string,
+    runId: string,
+    query: HistoryInspectionQuery
+): boolean {
+    return query.sections.length === 0 && !hasSelection(query) &&
+        query.limit === defaultQuery.limit && query.maxBytes === defaultQuery.maxBytes &&
+        cursor.query === identifyInspectionQuery(canonical, runId, defaultQuery);
+}
+
 async function inspectSnapshot(
     runtimeStateDir: string,
     runId: string,
@@ -135,7 +146,9 @@ async function inspectSnapshot(
     const cursor = decodeInspectionCursor(query.cursor);
     const canonical = await source.canonical(directory);
     const queryIdentity = identifyInspectionQuery(canonical, runId, query);
-    if (cursor !== null && cursor.query !== queryIdentity) {
+    if (
+        cursor !== null && cursor.query !== queryIdentity && !matchesPreviousDefaultQuery(cursor, canonical, runId, query)
+    ) {
         return rejectInspectionRequest('Inspection cursor does not match the query.');
     }
     const snapshot = await source.read(directory, runId);
@@ -146,8 +159,9 @@ async function inspectSnapshot(
         directory,
         runId,
         query,
-        cursor: cursor ??
-            { version: 1, kind: snapshot.kind, fingerprint: snapshot.fingerprint, query: queryIdentity, offset: 0 }
+        cursor: cursor === null
+            ? { version: 1, kind: snapshot.kind, fingerprint: snapshot.fingerprint, query: queryIdentity, offset: 0 }
+            : { ...cursor, query: queryIdentity }
     }, snapshot);
 }
 

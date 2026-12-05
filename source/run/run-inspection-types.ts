@@ -1,4 +1,5 @@
 import type { FailureFollowUp } from '../engine/run-result.ts';
+import type { BenchmarkProfileKind, BenchmarkProfileOutcome } from '../engine/benchmark-profiling.ts';
 import type { WorkId } from '../engine/identity.ts';
 import type { FailedCheck, SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import type { RunRecordArtifact, RunRecordTestFailure } from './run-record-outcomes.ts';
@@ -67,6 +68,14 @@ type ArtifactEntry = {
     readonly files: RunInspectionArtifact['files'];
     readonly omission: string | null;
 };
+type BenchmarkProfileOmissionEntry = {
+    readonly kind: 'benchmark-profile-omission';
+    readonly work: WorkId;
+    readonly profile: BenchmarkProfileKind;
+    readonly status: Exclude<BenchmarkProfileOutcome['status'], 'captured'>;
+    readonly cause: 'storage-limit' | 'other';
+    readonly reason: string;
+};
 type AttemptEntry = { readonly kind: 'attempt'; readonly owner: RunInspectionOwner; readonly verdict: string; };
 type DifferenceEntry = {
     readonly kind: 'diff';
@@ -112,7 +121,7 @@ type SummaryEntry = {
 type WorkEntry = { readonly kind: 'work'; readonly owner: RunInspectionOwner; readonly verdict: string | null; };
 
 type DiagnosticEntry = AttemptEntry | ErrorEntry | FailureEntry | ResourceEntry | WorkEntry;
-type ReferenceEntry = ArtifactEntry | FollowUpEntry | OutputEntry;
+type ReferenceEntry = ArtifactEntry | BenchmarkProfileOmissionEntry | FollowUpEntry | OutputEntry;
 type RunFactEntry = FactEntry | SummaryEntry;
 export type RunInspectionEntry = DiagnosticEntry | DifferenceEntry | OmissionEntry | ReferenceEntry | RunFactEntry;
 

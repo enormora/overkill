@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
+import { profileArtifactStorageLimitReason } from '../engine/benchmark-profiling.ts';
 import type { FailureFollowUp } from '../engine/run-result.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
+import { decodeBenchmarkProfileReport } from './benchmark-profile-report.ts';
 import { inspectFailureFollowUp } from './retained-failure-follow-up.ts';
 import { inspectRunArtifacts, listArtifactTargets } from './run-inspection-artifacts.ts';
 import {
@@ -95,6 +97,28 @@ function selectArtifact(
     return matchesOwner(owner, query);
 }
 
+function selectProfileOmissions(
+    payload: RunRecordArtifact['payload'],
+    query: HistoryInspectionQuery
+): readonly InspectionCandidate[] {
+    const report = decodeBenchmarkProfileReport(payload);
+    return (report?.profiles ?? []).flatMap(function projectOmission({ work, kind, outcome }) {
+        if (outcome.status === 'captured' || !matchesOwner(assignWorkOwner(work, null), query)) {
+            return [];
+        }
+        const storageLimited = outcome.status === 'incomplete' && outcome.path === null &&
+            outcome.reason === profileArtifactStorageLimitReason;
+        return [ describeEntry('artifacts', {
+            kind: 'benchmark-profile-omission',
+            work,
+            profile: kind,
+            status: outcome.status,
+            cause: storageLimited ? 'storage-limit' : 'other',
+            reason: outcome.reason
+        }) ];
+    });
+}
+
 function describeReference(
     context: ArtifactContext,
     sections: ReadonlySet<RunInspectionSection>,
@@ -154,9 +178,12 @@ export function selectAttachments(
     failures: ReadonlySet<string>
 ): readonly InspectionCandidate[] {
     const artifacts = (context.record.result?.artifacts ?? []).flatMap(function projectArtifact(artifact, ordinal) {
-        return selectArtifact(identifyArtifactOwner(artifact), query, failures)
+        const references = selectArtifact(identifyArtifactOwner(artifact), query, failures)
             ? describeReference(context, sections, artifact, ordinal)
             : [];
+        return sections.has('artifacts') && query.attempts.length === 0 && query.failures.length === 0
+            ? [ ...references, ...selectProfileOmissions(artifact.payload, query) ]
+            : references;
     });
     if (!sections.has('artifacts')) {
         return artifacts;

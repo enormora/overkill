@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
-import type { ProfileAttachment as ProfileAttachmentDefinition } from '../engine/benchmark-profiling.ts';
+import {
+    type ProfileAttachment as ProfileAttachmentDefinition,
+    profileArtifactStorageLimitReason
+} from '../engine/benchmark-profiling.ts';
 import type { AttachmentLimits, RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
 import {
     attachmentScopeKey,
@@ -230,7 +233,7 @@ export async function copyCompleteProfile(
     await retained.close('complete');
     const { content } = retained.artifact().payload;
     if (content.kind !== 'file' || content.completion.kind !== 'complete') {
-        throw new Error('Profile exceeded the remaining artifact storage limit.');
+        throw new Error(profileArtifactStorageLimitReason);
     }
     return content.path;
 }

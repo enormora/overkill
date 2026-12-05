@@ -19,19 +19,32 @@ const benchmarkProfileReportSchema = z.strictObject({
 });
 
 type ProfileEvidence = Pick<RunResult, 'artifacts'> | { readonly artifacts: readonly RunRecordArtifact[]; };
+type ArtifactPayload = ProfileEvidence['artifacts'][number]['payload'];
 
 export function parseBenchmarkProfileOutcome(value: unknown): BenchmarkProfileOutcome {
     return benchmarkProfileOutcomeSchema.parse(value);
 }
 
-export function readBenchmarkProfileReport(result: ProfileEvidence): BenchmarkProfileReport | null {
-    const artifact = result.artifacts.find(function isProfileReport(entry) {
-        return entry.payload.kind === 'adapter' && entry.payload.adapter === benchmarkProfilingAdapter;
-    });
-    const parsed = benchmarkProfileReportSchema.safeParse(
-        artifact?.payload.kind === 'adapter' ? artifact.payload.facts : null
-    );
+function isProfileReport(payload: ArtifactPayload): payload is Extract<
+    ArtifactPayload,
+    { readonly kind: 'adapter' }
+> {
+    return payload.kind === 'adapter' && payload.adapter === benchmarkProfilingAdapter;
+}
+
+export function decodeBenchmarkProfileReport(payload: ArtifactPayload): BenchmarkProfileReport | null {
+    if (!isProfileReport(payload)) {
+        return null;
+    }
+    const parsed = benchmarkProfileReportSchema.safeParse(payload.facts);
     return parsed.success ? parsed.data : null;
+}
+
+export function readBenchmarkProfileReport(result: ProfileEvidence): BenchmarkProfileReport | null {
+    const artifact = result.artifacts.find(function isBenchmarkReport(entry) {
+        return isProfileReport(entry.payload);
+    });
+    return artifact === undefined ? null : decodeBenchmarkProfileReport(artifact.payload);
 }
 
 function describeOutcome(outcome: BenchmarkProfileOutcome): string {

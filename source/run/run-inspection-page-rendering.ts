@@ -163,6 +163,10 @@ export function renderInspectionEntry(
         .with({ kind: 'diff' }, renderDifference)
         .with({ kind: 'output' }, renderOutput)
         .with({ kind: 'artifact' }, renderArtifact)
+        .with({ kind: 'benchmark-profile-omission' }, function ({ work, profile, status, cause, reason }) {
+            const limit = cause === 'storage-limit' ? ' (storage limit)' : '';
+            return [ `benchmark profile ${profile} [${workIdentityKey(work)}] ${status}${limit}: ${reason}` ];
+        })
         .with({ kind: 'follow-up' }, function ({ value }) {
             return Array.from(failureFollowUpLines([ value ]));
         })
