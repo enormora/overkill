@@ -1,13 +1,14 @@
-import { suite, test, type TestScope } from '@overkill-dev/test';
+import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createDefaultWorkId } from '../engine/identity.ts';
 import { reporterEventSchema } from './reporter-event-schema.ts';
 import { executionCommandFields } from './run-command-schema.ts';
-import { collectedFamilyMetadataSchema, familyValueSchema } from './family-transport-schema.ts';
+import { familyValueSchema } from './family-transport-schema.ts';
 import { childProcessEnvelope, envelopeMessage } from './child-process-protocol.ts';
 import { supervisedChildMessageSchema } from './supervised-child-message-schema.ts';
 
+import { encodeCollectedPreparation } from './supervised-child-ipc.ts';
 import type { SupervisedChildMessage } from './supervised-protocol.ts';
 
 const definitionLocations = [ { kind: 'unknown' } ] as const;
@@ -16,6 +17,47 @@ function decode(
 ): SupervisedChildMessage | null {
     return envelopeMessage(childProcessEnvelope('run', message), 'run', supervisedChildMessageSchema);
 }
+const compilerPreparation = {
+    id: 'analysis',
+    version: '1',
+    settings: { project: 'tsconfig.json' },
+    preparation: [ 'source.ts' ]
+};
+const compilerFacts = { ...compilerPreparation, collection: null };
+const compilerDefinition = {
+    id: compilerPreparation.id,
+    version: compilerPreparation.version,
+    settings: compilerPreparation.settings,
+    definitionLocationCapture: 'enabled',
+    processModel: 'supervised-process',
+    projectRoot: '/project',
+    selection: null,
+    source: { kind: 'config-file', configPath: '/project/overkill.config.ts', profile: 'analysis' }
+} as const;
+const checkpoint = { catalog: [ 'selected' ], preparation: compilerPreparation };
+
+type CollectedMessage = Extract<SupervisedChildMessage, { readonly kind: 'collected'; }>;
+
+function collectedMessage(family: CollectedMessage['collectedPlan']['family']): CollectedMessage {
+    return {
+        kind: 'collected',
+        runnerErrors: [],
+        collectedPlan: {
+            implementations: null,
+            family,
+            defined: 0,
+            discoveredFiles: [],
+            files: [],
+            orphans: [],
+            root: {
+                title: 'root',
+                annotations: { ownership: [], tags: [] },
+                controls: { capture: null, duplicateExecution: null, timeoutMilliseconds: null }
+            }
+        }
+    };
+}
+
 export const testNode = suite('child process payload schemas', [
     test('preserves legacy family transport normalization', function (scope) {
         const array = Object.assign([ 1 ], { extra: true });
@@ -112,31 +154,51 @@ export const testNode = suite('child process payload schemas', [
         }
     ),
 
-    test('restores shared compiler preparation in collected family evidence', function (scope) {
-        const preparation = {
-            id: 'analysis',
-            version: '1',
-            settings: { project: 'tsconfig.json' },
-            preparation: [ 'source.ts' ]
-        };
-        const facts = { ...preparation, collection: null };
-        const definition = {
-            id: preparation.id,
-            version: preparation.version,
-            settings: preparation.settings,
-            checkpoint: { catalog: [ 'selected' ], preparation: 'family-facts' },
-            definitionLocationCapture: 'enabled',
-            processModel: 'supervised-process',
-            projectRoot: '/project',
-            selection: null,
-            source: { kind: 'config-file', configPath: '/project/overkill.config.ts', profile: 'analysis' }
-        };
-        const restored = collectedFamilyMetadataSchema.parse({ definition, facts });
-        scope.assert.deepEqual<unknown, unknown>(restored.definition.checkpoint, {
-            catalog: [ 'selected' ],
-            preparation
+    test('round trips shared compiler preparation without duplicating it in the IPC payload', function (scope) {
+        const definition = { ...compilerDefinition, checkpoint };
+        const message = collectedMessage({ definition, facts: compilerFacts });
+        const encoded = encodeCollectedPreparation(message);
+        const wire = JSON.stringify(encoded);
+        scope.assert.includes(wire, '"preparation":"family-facts"');
+        const decoded = decode(encoded);
+        const family = decoded?.kind === 'collected' ? decoded.collectedPlan.family : null;
+        scope.assert.deepEqual<unknown, unknown>(family?.definition.checkpoint, checkpoint);
+        scope.assert.deepEqual<unknown, unknown>(family?.facts, compilerFacts);
+        return scope.assert.collect();
+    }),
+
+    table({
+        title: 'preserves compiler checkpoints with different preparation evidence',
+        cases: [
+            { field: 'family', preparation: { ...compilerPreparation, id: 'other' } },
+            { field: 'version', preparation: { ...compilerPreparation, version: '2' } },
+            { field: 'settings', preparation: { ...compilerPreparation, settings: { project: 'other.json' } } },
+            { field: 'inputs', preparation: { ...compilerPreparation, preparation: [ 'other.ts' ] } }
+        ],
+        caseTitle({ field }) {
+            return field;
+        },
+        test(scope) {
+            const definition = {
+                ...compilerDefinition,
+                checkpoint: { ...checkpoint, preparation: scope.parameters.preparation }
+            };
+            const message = collectedMessage({ definition, facts: compilerFacts });
+            scope.assert.equal(encodeCollectedPreparation(message), message);
+            return scope.assert.collect();
+        }
+    }),
+
+    test('leaves messages without a compiler checkpoint intact', function (scope) {
+        const collection = collectedMessage(null);
+        const withoutCheckpoint = collectedMessage({
+            definition: { ...compilerDefinition, checkpoint: null },
+            facts: compilerFacts
         });
-        scope.assert.deepEqual(restored.facts, facts);
+        const progress = { kind: 'execution-data', data: null } as const;
+        scope.assert.equal(encodeCollectedPreparation(collection), collection);
+        scope.assert.equal(encodeCollectedPreparation(withoutCheckpoint), withoutCheckpoint);
+        scope.assert.equal(encodeCollectedPreparation(progress), progress);
         return scope.assert.collect();
     }),
 

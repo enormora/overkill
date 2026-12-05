@@ -48,7 +48,7 @@ function sharesPreparation(
         Object.is(preparation.settings, facts.settings) && Object.is(preparation.preparation, facts.preparation);
 }
 
-function encodeCollectedPreparation(message: ChildMessage): unknown {
+export function encodeCollectedPreparation(message: ChildMessage): unknown {
     if (message.kind !== 'collected') {
         return message;
     }
