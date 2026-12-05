@@ -57,7 +57,7 @@ retain system executable paths while excluding ancestor dependency bins. Add
 environment inputs explicitly when a consumer needs them.
 
 `just benchmark-eslint` checks the median ESLint time spent in
-`overkill/published-author-names` on a representative test suite.
+`overkill/published-author-names` on direct suite calls and macro factories.
 
 ## Mutation validation
 

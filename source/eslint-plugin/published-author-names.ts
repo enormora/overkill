@@ -1,4 +1,4 @@
-import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
+import { AST_NODE_TYPES as NodeType, ASTUtils, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import { type BindingAnalysis, bindingAnalysis } from './binding-analysis.ts';
 import { type BindingOrigin, type FunctionNode, isFunction } from './binding-origin.ts';
 
@@ -6,6 +6,11 @@ type Author = 'suite' | 'test';
 type Options = readonly ['support'] | readonly [];
 type Message = 'alias' | 'outsideMacro';
 type Call = Readonly<Tree.CallExpression>;
+type AuthorCall = { readonly author: Author; readonly call: Call; };
+type DirectSupportAuthoring = {
+    readonly authors: readonly AuthorCall[];
+    readonly factories: ReadonlySet<FunctionNode>;
+};
 type RuleContext = Readonly<TSESLint.RuleContext<Message, Options>>;
 
 const authoringModule = '@overkill-dev/test';
@@ -25,6 +30,11 @@ function isAuthoringImport(node: Readonly<Tree.ProgramStatement>): node is Reado
     return node.type === NodeType.ImportDeclaration && node.source.value === authoringModule;
 }
 
+function directCallOf(identifier: Readonly<Tree.Identifier | Tree.JSXIdentifier>): Call | null {
+    const { parent } = identifier;
+    return parent.type === NodeType.CallExpression && Object.is(parent.callee, identifier) ? parent : null;
+}
+
 function couldBeAliased(sourceCode: Readonly<TSESLint.SourceCode>, specifier: Readonly<Tree.ImportSpecifier>): boolean {
     const { imported, local } = specifier;
     if (imported.type === NodeType.Literal && local.name !== imported.value) {
@@ -32,16 +42,14 @@ function couldBeAliased(sourceCode: Readonly<TSESLint.SourceCode>, specifier: Re
     }
     return sourceCode.getDeclaredVariables(specifier).some(function mayEscape(variable) {
         return variable.references.some(function isUsedAsValue({ identifier }) {
-            const { parent } = identifier;
-            return parent.type !== NodeType.CallExpression || !Object.is(parent.callee, identifier);
+            return directCallOf(identifier) === null;
         });
     });
 }
 
 function needsBindingAnalysis(
     sourceCode: Readonly<TSESLint.SourceCode>,
-    specifier: Readonly<Tree.ImportClause>,
-    isSupport: boolean
+    specifier: Readonly<Tree.ImportClause>
 ): boolean {
     if (specifier.type === NodeType.ImportNamespaceSpecifier) {
         return true;
@@ -51,7 +59,7 @@ function needsBindingAnalysis(
     }
     const { imported } = specifier;
     const name = imported.type === NodeType.Identifier ? imported.name : imported.value;
-    return isAuthor(name) && (isSupport || couldBeAliased(sourceCode, specifier));
+    return isAuthor(name) && couldBeAliased(sourceCode, specifier);
 }
 
 function renamedAuthor(specifier: Readonly<Tree.ImportClause>): Author | null {
@@ -79,6 +87,96 @@ function reportRenamedImports(
         }
     }
     return references;
+}
+
+function directImportCalls(
+    sourceCode: Readonly<TSESLint.SourceCode>,
+    specifier: Readonly<Tree.ImportSpecifier>
+): readonly Call[] | null {
+    const calls: Call[] = [];
+    for (const variable of sourceCode.getDeclaredVariables(specifier)) {
+        for (const reference of variable.references) {
+            const call = directCallOf(reference.identifier);
+            if (call === null) {
+                return null;
+            }
+            calls.push(call);
+        }
+    }
+    return calls;
+}
+
+function immutableFunction(
+    sourceCode: Readonly<TSESLint.SourceCode>,
+    identifier: Readonly<Tree.Identifier>
+): FunctionNode | null {
+    const variable = ASTUtils.findVariable(sourceCode.getScope(identifier), identifier.name);
+    if (
+        variable?.defs.length !== 1 || variable.references.some(function isReassigned(reference) {
+            return reference.isWrite();
+        })
+    ) {
+        return null;
+    }
+    const [ definition ] = variable.defs;
+    return definition !== undefined && isFunction(definition.node) ? definition.node : null;
+}
+
+function directMacroFactory(sourceCode: Readonly<TSESLint.SourceCode>, call: Call): FunctionNode | null {
+    const [ factory ] = call.arguments;
+    if (factory === undefined) {
+        return null;
+    }
+    if (isFunction(factory)) {
+        return factory;
+    }
+    return factory.type === NodeType.Identifier ? immutableFunction(sourceCode, factory) : null;
+}
+
+function isRuntimeImport(specifier: Readonly<Tree.ImportClause>): specifier is Readonly<Tree.ImportSpecifier> {
+    return specifier.type === NodeType.ImportSpecifier && specifier.importKind !== 'type' &&
+        specifier.parent.importKind !== 'type';
+}
+
+function readDirectSupportAuthoring(
+    sourceCode: Readonly<TSESLint.SourceCode>,
+    specifiers: readonly Readonly<Tree.ImportClause>[]
+): DirectSupportAuthoring | null {
+    const authors: AuthorCall[] = [];
+    const factories = new Set<FunctionNode>();
+
+    function addCalls(specifier: Readonly<Tree.ImportSpecifier>): boolean {
+        const { imported } = specifier;
+        const name = imported.type === NodeType.Identifier ? imported.name : imported.value;
+        if (!isAuthor(name) && name !== 'defineMacro') {
+            return true;
+        }
+        const calls = directImportCalls(sourceCode, specifier);
+        if (calls === null) {
+            return false;
+        }
+        return calls.every(function addAuthoringCall(call) {
+            if (isAuthor(name)) {
+                authors.push({ author: name, call });
+                return true;
+            }
+            const factory = directMacroFactory(sourceCode, call);
+            if (factory === null) {
+                return false;
+            }
+            factories.add(factory);
+            return true;
+        });
+    }
+
+    for (const specifier of specifiers) {
+        if (
+            specifier.type === NodeType.ImportNamespaceSpecifier || isRuntimeImport(specifier) && !addCalls(specifier)
+        ) {
+            return null;
+        }
+    }
+    return { authors, factories };
 }
 
 function findMacroFactories(analysis: BindingAnalysis, calls: readonly Call[]): ReadonlySet<FunctionNode> {
@@ -109,6 +207,22 @@ function isAlias(callee: Readonly<Tree.CallExpression['callee']>, author: Author
     return callee.type === NodeType.Identifier && callee.name !== author;
 }
 
+function reportAuthorCall(
+    context: RuleContext,
+    reportedImports: Readonly<WeakSet<Readonly<Tree.Node>>>,
+    factories: ReadonlySet<FunctionNode> | null,
+    authorCall: Readonly<AuthorCall>
+): void {
+    const { author, call } = authorCall;
+    const { callee } = call;
+    if (isAlias(callee, author) && !reportedImports.has(callee)) {
+        context.report({ node: callee, messageId: 'alias', data: { author } });
+    }
+    if (factories !== null && !isInsideMacro(factories, context.sourceCode, call)) {
+        context.report({ node: callee, messageId: 'outsideMacro', data: { author } });
+    }
+}
+
 function analyzeCalls(
     context: RuleContext,
     isSupport: boolean,
@@ -118,16 +232,9 @@ function analyzeCalls(
     const calls: Call[] = [];
 
     function reportAuthor(analysis: BindingAnalysis, factories: ReadonlySet<FunctionNode> | null, call: Call): void {
-        const { callee } = call;
-        const author = authoringExport(analysis.originOf(callee));
-        if (!isAuthor(author)) {
-            return;
-        }
-        if (isAlias(callee, author) && !reportedImports.has(callee)) {
-            context.report({ node: callee, messageId: 'alias', data: { author } });
-        }
-        if (factories !== null && !isInsideMacro(factories, sourceCode, call)) {
-            context.report({ node: callee, messageId: 'outsideMacro', data: { author } });
+        const author = authoringExport(analysis.originOf(call.callee));
+        if (isAuthor(author)) {
+            reportAuthorCall(context, reportedImports, factories, { author, call });
         }
     }
 
@@ -144,6 +251,21 @@ function analyzeCalls(
             }
         }
     };
+}
+
+function checkSupportAuthoring(
+    context: RuleContext,
+    specifiers: readonly Readonly<Tree.ImportClause>[],
+    reportedImports: Readonly<WeakSet<Readonly<Tree.Node>>>
+): TSESLint.RuleListener {
+    const direct = readDirectSupportAuthoring(context.sourceCode, specifiers);
+    if (direct === null) {
+        return analyzeCalls(context, true, reportedImports);
+    }
+    for (const author of direct.authors) {
+        reportAuthorCall(context, reportedImports, direct.factories, author);
+    }
+    return {};
 }
 
 export const publishedAuthorNames: TSESLint.RuleModule<Message, Options> = {
@@ -163,11 +285,13 @@ export const publishedAuthorNames: TSESLint.RuleModule<Message, Options> = {
         if (specifiers.length === 0) {
             return {};
         }
-        const isSupport = context.options[0] === 'support';
         const reportedImports = reportRenamedImports(context, specifiers);
+        if (context.options[0] === 'support') {
+            return checkSupportAuthoring(context, specifiers, reportedImports);
+        }
         const requiresAnalysis = specifiers.some(function requiresTracking(specifier) {
-            return needsBindingAnalysis(sourceCode, specifier, isSupport);
+            return needsBindingAnalysis(sourceCode, specifier);
         });
-        return requiresAnalysis ? analyzeCalls(context, isSupport, reportedImports) : {};
+        return requiresAnalysis ? analyzeCalls(context, false, reportedImports) : {};
     }
 };
