@@ -8,6 +8,8 @@ type CacheFixture = {
     readonly observed: readonly unknown[];
 };
 
+const seed: WorkerCompileCacheAccess = { directory: '/cache', mode: 'seed', startup: 'capture' };
+
 function createPoolFixture(
     output: unknown,
     ownsCache: boolean
@@ -44,7 +46,6 @@ function createPoolFixture(
 }
 
 const collect = { kind: 'collect' };
-const seed: WorkerCompileCacheAccess = { directory: '/cache', mode: 'seed', startup: 'capture' };
 
 function taskOptions(signal: AbortSignal): Parameters<TinypoolInstance['run']>[1] {
     return { signal, name: 'runTask', transferList: [] };

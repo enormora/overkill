@@ -79,7 +79,7 @@ export type ProcessCompletion = ReadonlyDeep<z.infer<typeof pipeCompletionSchema
 export function validateInteractionNames(completed: ProcessCompletion): void {
     const steps = completed.kind === 'ready' ? [] : completed.steps;
     const names = steps.flatMap(function interactionNameForStep(step) {
-        return step.kind === 'interaction' ? [ step.name ] : [];
+        return step.kind === 'interaction' ? step.name : [];
     });
     const unique = new Set(names);
     if (unique.size !== names.length) {

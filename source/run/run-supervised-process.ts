@@ -125,8 +125,7 @@ export async function createSupervisedResolvedRun(
             source,
             normalization: input.benchmarkNormalization
         }),
-        dependencies,
-        null
+        dependencies
     ));
 
     return await resolvedSupervisedExecution({

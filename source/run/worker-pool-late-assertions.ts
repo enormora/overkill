@@ -14,7 +14,6 @@ function openLateAssertionChannel(token: string): NodeBroadcastChannel {
 export function sendWorkerLateAssertion(token: string, error: RunnerError): void {
     const channel = openLateAssertionChannel(token);
     try {
-        // eslint-disable-next-line unicorn/require-post-message-target-origin -- Node BroadcastChannel only accepts the message.
         channel.postMessage(error);
     } finally {
         channel.close();

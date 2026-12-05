@@ -50,7 +50,7 @@ function isStartupBudgetRequirement(requirement: unknown): requirement is Startu
 
 function startupBudgetMilliseconds(resource: AnyResourceDefinition): number | null {
     const budgets = resource.requirements.flatMap(function toBudget(requirement) {
-        return isStartupBudgetRequirement(requirement) ? [ requirement.minimumMilliseconds ] : [];
+        return isStartupBudgetRequirement(requirement) ? requirement.minimumMilliseconds : [];
     });
 
     return budgets.length === 0 ? null : Math.max(...budgets);

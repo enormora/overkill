@@ -277,7 +277,7 @@ function runtimeDiagnosticKeys(errors: readonly RunnerError[]): ReadonlySet<stri
     return new Set(errors.flatMap(function toPolicyKey(error) {
         const key = runtimeDiagnosticKey(error);
 
-        return key === null ? [] : key;
+        return key ?? [];
     }));
 }
 

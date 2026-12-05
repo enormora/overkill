@@ -23,7 +23,7 @@ async function relationEntries(project: FrozenProject): Promise<readonly string[
     return [
         relationEntry,
         ...resolutions.flatMap(function publishedEntry(resolution) {
-            return resolution?.packageId?.name === relationPackage ? [ resolution.resolvedFileName ] : [];
+            return resolution?.packageId?.name === relationPackage ? resolution.resolvedFileName : [];
         })
     ];
 }

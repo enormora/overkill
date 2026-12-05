@@ -159,7 +159,7 @@ async function selectLoadedEntry(
             })
         ),
         sources: originals.flatMap(function executableOriginal(original) {
-            return original.filePath === null ? [] : [ original.filePath ];
+            return original.filePath ?? [];
         }),
         url: entry.url
     };

@@ -53,7 +53,7 @@ export const testNode = suite('runner managed runtime composition', [
     test('requires runner selection before composing runtime matrix resources', function (scope) {
         scope.assert.equal(
             captureThrownError(function () {
-                return combinedResourceEntries(steps, null);
+                return combinedResourceEntries(steps);
             })
                 ?.message,
             'Runtime matrix "transport-matrix" requires runner-managed execution.'

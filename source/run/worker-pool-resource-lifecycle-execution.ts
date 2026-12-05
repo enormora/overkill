@@ -125,7 +125,7 @@ function ownerCommand(
         ...command,
         paths: Array.from(
             new Set(work.flatMap(function ownerWorkPath(item) {
-                return item.case.file === null ? [] : [ item.case.file ];
+                return item.case.file ?? [];
             }))
         ),
         workerLifecycle: 'reuse' as const

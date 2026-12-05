@@ -170,7 +170,7 @@ async function createEventChild(): Promise<SupervisedChildProcess> {
     };
 }
 
-function missingTimeoutCallback() {
+function missingTimeoutCallback(): never {
     throw new Error('Expected timeout callback.');
 }
 

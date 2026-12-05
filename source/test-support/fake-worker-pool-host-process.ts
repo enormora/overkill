@@ -20,7 +20,7 @@ export type FakeHostChild = SupervisedChildProcess & {
     readonly stdout: ChildOutput;
 };
 
-function ignoreOutput() {
+function ignoreOutput(): undefined {
     return undefined;
 }
 

@@ -33,7 +33,7 @@ type StarterFixture = {
     readonly startSupervisedChild: SupervisedChildProcessStarter;
 };
 
-function ignoreOutput() {
+function ignoreOutput(): undefined {
     return undefined;
 }
 

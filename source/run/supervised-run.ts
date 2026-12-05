@@ -108,7 +108,7 @@ type SupervisedLiveRun = {
     readonly timing: RunTimingMeasurement | null;
 };
 
-function missingSignalResolver() {
+function missingSignalResolver(): undefined {
     return undefined;
 }
 

@@ -285,11 +285,7 @@ export function resultWithTimingCollection(
     result: RunResult,
     timing: RunTimingMeasurement | null = null
 ): RunResult {
-    if (timingCollection !== 'precise') {
-        return result;
-    }
-
-    if (result.timings.precise !== null) {
+    if (timingCollection !== 'precise' || result.timings.precise !== null) {
         return result;
     }
 

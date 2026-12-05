@@ -187,7 +187,7 @@ async function collectInvalidOwnedPool(timing: RunTimingMeasurement): Promise<In
     return { destroyed, options, thrownError };
 }
 
-function missingTimeoutCallback() {
+function missingTimeoutCallback(): never {
     throw new Error('Expected collection timeout.');
 }
 

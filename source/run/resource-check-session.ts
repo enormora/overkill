@@ -59,9 +59,10 @@ async function acknowledgeOwner(
 ): Promise<void> {
     const results = await Promise.allSettled([ finalize(state, frame) ]);
     const errors = results.flatMap(function error(result) {
-        return result.status === 'rejected'
-            ? [ result.reason instanceof Error ? result.reason.message : String(result.reason) ]
-            : [];
+        if (result.status !== 'rejected') {
+            return [];
+        }
+        return result.reason instanceof Error ? result.reason.message : String(result.reason);
     });
     state.send.read()({ kind: 'finalized', request: frame.request, errors });
 }

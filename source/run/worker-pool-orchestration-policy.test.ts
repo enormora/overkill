@@ -90,7 +90,7 @@ export const testNode = suite('memory worker-pool orchestration', [
             collection: new Error('import failed')
         }, false);
         await scope.assert.rejects(async function () {
-            await collectWorkerPoolRun(fixture.command, fixture.dependencies, null);
+            await collectWorkerPoolRun(fixture.command, fixture.dependencies);
         }, { message: 'Worker-pool collection failed.' });
         scope.assert.deepEqual(fixture.events, [ 'output:observe', 'collect', 'output:clear', 'destroy' ]);
         return scope.assert.collect();

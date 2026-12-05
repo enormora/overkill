@@ -1,4 +1,3 @@
-// eslint-disable-next-line node/no-unsupported-features/node-builtins -- Node stabilized these APIs in v25.4.0.
 import { constants, enableCompileCache, flushCompileCache } from 'node:module';
 import { privateCacheDirectory } from '../private-cache-directory.ts';
 
@@ -29,7 +28,6 @@ export async function preparePrivateCompileCacheDirectory(
     return await preparePrivateCompileCacheDirectoryUsing(name, environment, privateCacheDirectory);
 }
 
-// eslint-disable-next-line node/no-unsupported-features/node-builtins -- Use Node's named compile-cache failure status.
 export const { DISABLED: nodeCompileCacheDisabled, FAILED: nodeCompileCacheFailed } = constants.compileCacheStatus;
 
 export function enableNodeCompileCache(directory: string, readOnly: boolean): ReturnType<typeof enableCompileCache> {

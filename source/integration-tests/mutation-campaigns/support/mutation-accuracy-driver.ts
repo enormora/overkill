@@ -42,10 +42,9 @@ export async function verifyMutationAccuracy(
     seed: string,
     coverageModes: readonly MutationCoverageMode[]
 ): Promise<readonly CampaignEvidence[]> {
-    const evidence: CampaignEvidence[] = [];
-    for (const coverage of coverageModes) {
-        evidence.push(await captureMutationCampaign(modules, mode, seed, coverage));
-    }
+    const evidence = await Array.fromAsync(coverageModes, async function captureEvidence(coverage) {
+        return await captureMutationCampaign(modules, mode, seed, coverage);
+    });
     compareMutationCampaigns(evidence);
     return evidence;
 }

@@ -31,7 +31,7 @@ async function nominalDeclarations(compiler: CompilerSyntax, symbol: CompilerSym
     const declarations = await sourceDeclarations(symbol);
     return declarations.flatMap(function origin(declaration) {
         return isNominalDeclaration(compiler, declaration)
-            ? [ JSON.stringify([ declaration.getSourceFile().fileName, declaration.pos, declaration.end ]) ]
+            ? JSON.stringify([ declaration.getSourceFile().fileName, declaration.pos, declaration.end ])
             : [];
     });
 }

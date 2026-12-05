@@ -18,7 +18,7 @@ function inferentialTargetCount(input: SamplingSessionInput): number {
         const key = metricNormalizationEvidence(input.normalization, budget.metric) === null
             ? inferentialTargetKey(budget)
             : JSON.stringify([ budget.metric, budget.statistic ]);
-        return key === null ? [] : [ key ];
+        return key ?? [];
     }));
     return Math.max(1, targets.size);
 }

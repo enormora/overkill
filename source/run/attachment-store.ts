@@ -499,6 +499,6 @@ export function createAttachmentStore(options: AttachmentStoreOptions): Attachme
     };
 }
 
-type RetainedAttachmentRegistry = Pick<Map<number, StoredAttachment>, 'get' | 'set' | 'delete' | 'values'>;
-type AttachmentBranchRegistry = Pick<Map<string, () => boolean>, 'get' | 'set' | 'has'>;
+type RetainedAttachmentRegistry = Pick<Map<number, StoredAttachment>, 'delete' | 'get' | 'set' | 'values'>;
+type AttachmentBranchRegistry = Pick<Map<string, () => boolean>, 'get' | 'has' | 'set'>;
 type AttachmentBudgetRegistry = Pick<Map<string, AttachmentScopeBudget>, 'get' | 'set'>;
