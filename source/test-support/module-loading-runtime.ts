@@ -1,4 +1,3 @@
-import namespace from 'node:path';
 import type {
     RegisterHooksOptions,
     ResolveHookContext,
@@ -7,6 +6,8 @@ import type {
     LoadFnOutput
 } from 'node:module';
 import type { ModuleLoadingRuntime } from '../module-delivery.ts';
+
+const namespace = await import('node:path');
 
 export type ModuleLoadingFixture = {
     readonly runtime: ModuleLoadingRuntime;
