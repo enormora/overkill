@@ -1,5 +1,5 @@
 import type { IsEqual } from 'type-fest';
-import { suite as typeSuite, test as typeTest } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type {
     Suite,
@@ -25,8 +25,8 @@ import {
     type TableDefinition,
     type TableTestBody,
     type TestFacade,
-    suite,
-    test
+    suite as suiteUnderTest,
+    test as testUnderTest
 } from './test.entry-point.ts';
 
 declare const body: TestBody;
@@ -39,14 +39,14 @@ declare const tableBody: TableTestBody<{ readonly value: number; }>;
 
 declare const createTestFacadeUnderTest: typeof createTestFacade;
 
-export const testNode = typeSuite('Test authoring and facade contracts', [
-    typeSuite('Reusable bodies and facade nodes', [
-        typeTest('defines reusable source-aware macros and parameterized bodies', function (scope) {
+export const testNode = suite('Test authoring and facade contracts', [
+    suite('Reusable bodies and facade nodes', [
+        test('defines reusable source-aware macros and parameterized bodies', function (scope) {
             const macro = defineMacro(function reusableCase(title: string, value: number) {
                 scope.assert(types.equal<typeof title, string>());
                 scope.assert(types.equal<typeof value, number>());
 
-                return test(title, body);
+                return testUnderTest(title, body);
             });
             const parameterizedBody = defineParameterizedTestBody<{ readonly value: number; }>(function bodyForData(
                 callbackScope,
@@ -64,7 +64,7 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
             scope.assert(types.equal<typeof inferredResult2, true>());
             return scope.assert.collect();
         }),
-        typeTest('creates neutral test facade nodes', function (scope) {
+        test('creates neutral test facade nodes', function (scope) {
             const facade = createTestFacade({
                 controls: authoringControls
             });
@@ -103,7 +103,7 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
             }>());
             return scope.assert.collect();
         }),
-        typeTest('creates neutral facade macro forms', function (scope) {
+        test('creates neutral facade macro forms', function (scope) {
             const facade = createTestFacade({
                 annotations
             });
@@ -128,7 +128,7 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
             scope.assert(types.equal<typeof inferredResult11, true>());
             return scope.assert.collect();
         }),
-        typeTest('keeps neutral facades narrow', function (scope) {
+        test('keeps neutral facades narrow', function (scope) {
             const facade = createTestFacade({
                 annotations
             });
@@ -139,8 +139,8 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
             scope.assert(types.lacksKey<typeof facade, 'defineCompositeAssertion'>());
             return scope.assert.collect();
         }),
-        typeSuite('guards facade scope mapping against core scope keys', [
-            typeTest('preserves explicit mapped scopes', function (scope) {
+        suite('guards facade scope mapping against core scope keys', [
+            test('preserves explicit mapped scopes', function (scope) {
                 const assertScopeOptions = {
                     mapScope(callbackScope: TestScope) {
                         return { assert: callbackScope.assert };
@@ -167,7 +167,7 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
                 });
                 return scope.assert.collect();
             }),
-            typeTest('rejects shadowing core scope keys', function (scope) {
+            test('rejects shadowing core scope keys', function (scope) {
                 const resourcesScopeOptions = {
                     mapScope() {
                         return { resources: {} };
@@ -194,12 +194,12 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
                 return scope.assert.collect();
             })
         ]),
-        typeSuite('creates test, suite, and table nodes from default root authoring forms', [
-            typeTest('exposes default test and suite forms', function (scope) {
+        suite('creates test, suite, and table nodes from default root authoring forms', [
+            test('exposes default test and suite forms', function (scope) {
                 const comparisons2 = {
-                    test: isEqualTo<TestCase>()(test('passes', body)),
+                    test: isEqualTo<TestCase>()(testUnderTest('passes', body)),
                     test2: isEqualTo<TestCase>()(
-                        test({ annotations, body, controls: authoringControls, title: 'passes' })
+                        testUnderTest({ annotations, body, controls: authoringControls, title: 'passes' })
                     ),
                     skippedTest: isEqualTo<TestCase>()(skippedTest('skips', 'unsupported platform')),
                     skippedTest2: isEqualTo<TestCase>()(skippedTest({
@@ -208,7 +208,7 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
                         reason: 'unsupported platform',
                         title: 'skips'
                     })),
-                    suite: isEqualTo<Suite>()(suite('group', [ node ]))
+                    suite: isEqualTo<Suite>()(suiteUnderTest('group', [ node ]))
                 } as const;
                 scope.assert(types.equal<typeof comparisons2, {
                     readonly test: true;
@@ -219,9 +219,9 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
                 }>());
                 return scope.assert.collect();
             }),
-            typeTest('exposes default table forms', function (scope) {
+            test('exposes default table forms', function (scope) {
                 const inferredResult21 = isEqualTo<Suite>()(
-                    suite({ annotations, children: [ node ], controls: authoringControls, title: 'group' })
+                    suiteUnderTest({ annotations, children: [ node ], controls: authoringControls, title: 'group' })
                 );
                 scope.assert(types.equal<typeof inferredResult21, true>());
                 const authoredTable = table({
@@ -255,12 +255,12 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
                 return scope.assert.collect();
             })
         ]),
-        typeTest('rejects unstaged root authoring forms', function (scope) {
+        test('rejects unstaged root authoring forms', function (scope) {
             scope.assert(types.rejectsCall('argument-count'), function () {
-                return test('passes', annotations, body);
+                return testUnderTest('passes', annotations, body);
             });
             scope.assert(types.rejectsCall('argument-type'), function () {
-                return test({ body, name: 'passes' });
+                return testUnderTest({ body, name: 'passes' });
             });
             scope.assert(
                 types.rejectsCall('argument-count'),
@@ -275,13 +275,13 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
                 }
             );
             scope.assert(types.rejectsCall('argument-count'), function () {
-                return suite('group', annotations, [ node ]);
+                return suiteUnderTest('group', annotations, [ node ]);
             });
             scope.assert(types.rejectsCall('argument-type'), function () {
-                return suite({ children: [ node ], name: 'group' });
+                return suiteUnderTest({ children: [ node ], name: 'group' });
             });
             scope.assert(types.rejectsCall('argument-type'), function () {
-                return suite('group', [ {
+                return suiteUnderTest('group', [ {
                     annotations: {},
                     controls: {},
                     kind: 'test',
@@ -296,7 +296,7 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
             );
             return scope.assert.collect();
         }),
-        typeTest('defines narrow high-level authoring test data', function (scope) {
+        test('defines narrow high-level authoring test data', function (scope) {
             scope.assert(types.equal<
                 IsEqual<AuthoringAnnotations, {
                     readonly ownership?: readonly string[];
@@ -316,7 +316,7 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
             scope.assert(types.equal<IsAssignable<AuthoringControls, TestControlsInput>, true>());
             return scope.assert.collect();
         }),
-        typeTest('rejects removed high-level authoring metadata', function (scope) {
+        test('rejects removed high-level authoring metadata', function (scope) {
             scope.assert(types.rejectsCall('no-matching-overload'), function () {
                 return createTestFacade({ metadata: annotations });
             });
@@ -328,11 +328,11 @@ export const testNode = typeSuite('Test authoring and facade contracts', [
             scope.assert(
                 types.rejectsCall('argument-type'),
                 function () {
-                    return test({ body, metadata: { kind: 'microtest' }, title: 'passes' });
+                    return testUnderTest({ body, metadata: { kind: 'microtest' }, title: 'passes' });
                 }
             );
             scope.assert(types.rejectsCall('argument-type'), function () {
-                return suite({
+                return suiteUnderTest({
                     children: [ node ],
                     metadata: { ownership: [ '@runtime' ] },
                     title: 'group'

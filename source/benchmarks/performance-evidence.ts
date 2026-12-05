@@ -58,9 +58,19 @@ type Evidence = Readonly<z.infer<typeof evidenceSchema>>;
 type BenchmarkResult = Readonly<z.infer<typeof benchmark>>;
 type Budget = Readonly<z.infer<typeof budget>>;
 
-function completedResult(entry: Readonly<Evidence['entries'][number]>, samples: number): BenchmarkResult {
+type PerformanceInventory = {
+    readonly caseIds: readonly string[];
+    readonly samples: number;
+    readonly fixedCases: readonly string[];
+};
+
+function completedResult(
+    entry: Readonly<Evidence['entries'][number]>,
+    samples: number,
+    fixed: ReadonlySet<string>
+): BenchmarkResult {
     const result = entry.benchmark;
-    if (result === null || entry.verdict !== 'pass' || result.samples !== samples) {
+    if (result === null || entry.verdict !== 'pass' || !fixed.has(result.workload.name) && result.samples !== samples) {
         throw new Error(`Incomplete benchmark evidence: ${JSON.stringify(entry)}`);
     }
     return result;
@@ -84,16 +94,11 @@ function verifyBudget(id: string, item: Budget): void {
     }
 }
 
-function verifyInventory(
-    evidence: Evidence,
-    caseIds: readonly string[],
-    thresholds: ReadonlyMap<string, Readonly<Record<string, number>>>
-): void {
-    if (evidence.status !== 'passed' || evidence.errors.length > 0 || thresholds.size !== caseIds.length) {
-        const missing = caseIds.filter(function missingWorkload(id) {
-            return !thresholds.has(id);
-        });
-        throw new Error(`Benchmark inventory failed: ${JSON.stringify({ errors: evidence.errors, missing })}`);
+function verifyInventory(evidence: Evidence, missing: ReadonlySet<string>): void {
+    if (evidence.status !== 'passed' || evidence.errors.length > 0 || missing.size > 0) {
+        throw new Error(
+            `Benchmark inventory failed: ${JSON.stringify({ errors: evidence.errors, missing: Array.from(missing) })}`
+        );
     }
 }
 
@@ -106,48 +111,50 @@ function roundedCeiling(value: number): number {
     return Number((Math.ceil(value / step) * step).toPrecision(thresholdDigits));
 }
 
+function readThresholds(result: BenchmarkResult, verify: boolean): Readonly<Record<string, number>> {
+    return Object.fromEntries(result.budgets.map(function readBudget(item) {
+        if (verify) {
+            verifyBudget(result.workload.name, item);
+        }
+        const ceiling = metricCeiling(result, item);
+        return [ item.metric, verify ? ceiling : roundedCeiling(ceiling) ] as const;
+    }));
+}
+
 function thresholdsFor(
     input: unknown,
-    caseIds: readonly string[],
-    samples: number,
+    inventory: PerformanceInventory,
     compare: boolean
 ): PerformanceThresholds {
     const evidence = evidenceSchema.parse(input);
-    const thresholds = new Map<string, Readonly<Record<string, number>>>();
-    for (const entry of evidence.entries) {
-        const result = completedResult(entry, samples);
+    const pending = new Set([ ...inventory.caseIds, ...inventory.fixedCases ]);
+    const fixed = new Set(inventory.fixedCases);
+    const thresholds = evidence.entries.flatMap(function readWorkload(entry) {
+        const result = completedResult(entry, inventory.samples, fixed);
         const id = result.workload.name;
-        if (thresholds.has(id) || !caseIds.includes(id)) {
+        if (!pending.delete(id)) {
             throw new Error(`Unexpected or duplicate benchmark case ${id}`);
         }
-        thresholds.set(
-            id,
-            Object.fromEntries(result.budgets.map(function (item) {
-                if (compare) {
-                    verifyBudget(id, item);
-                }
-                const ceiling = metricCeiling(result, item);
-                return [ item.metric, compare ? ceiling : roundedCeiling(ceiling) ];
-            }))
-        );
-    }
-    verifyInventory(evidence, caseIds, thresholds);
+        const isFixed = fixed.has(id);
+        const metrics = readThresholds(result, compare || isFixed);
+        return isFixed ? [] : [ [ id, metrics ] as const ];
+    });
+    verifyInventory(evidence, pending);
     return Object.fromEntries(thresholds);
 }
 
 export function captureReference(
     input: unknown,
-    caseIds: readonly string[],
-    samples: number
+    inventory: PerformanceInventory
 ): z.infer<typeof referenceSchema> {
     return {
         version: referenceVersion,
         host: performanceHost(),
-        samples,
-        thresholds: thresholdsFor(input, caseIds, samples, false)
+        samples: inventory.samples,
+        thresholds: thresholdsFor(input, inventory, false)
     };
 }
 
-export function verifyPerformance(input: unknown, caseIds: readonly string[], samples: number): void {
-    thresholdsFor(input, caseIds, samples, true);
+export function verifyPerformance(input: unknown, inventory: PerformanceInventory): void {
+    thresholdsFor(input, inventory, true);
 }

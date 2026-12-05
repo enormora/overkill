@@ -1,5 +1,5 @@
 import type { IsEqual } from 'type-fest';
-import { suite as typeSuite, test as typeTest } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type {
     TestFamilyId as EngineTestFamily
@@ -112,8 +112,8 @@ import type {
     TestIterator as RootTestIterator,
     TestIteratorFactory as RootTestIteratorFactory,
     transcriptUsage,
-    suite,
-    test
+    suite as suiteUnderTest,
+    test as testUnderTest
 } from './test.entry-point.ts';
 
 type RootRuntimeExport = keyof {
@@ -128,9 +128,9 @@ type RootRuntimeExport = keyof {
     readonly rule: typeof rule;
     readonly runIfMain: typeof runIfMain;
     readonly skippedTest: typeof skippedTest;
-    readonly suite: typeof suite;
+    readonly suite: typeof suiteUnderTest;
     readonly table: typeof table;
-    readonly test: typeof test;
+    readonly test: typeof testUnderTest;
     readonly testAsyncDisposable: typeof testAsyncDisposable;
     readonly testAsyncIterable: typeof testAsyncIterable;
     readonly testAsyncIterator: typeof testAsyncIterator;
@@ -221,8 +221,8 @@ type LeafDoublesTypes = {
 
 declare const createTestFacadeUnderTest: typeof createTestFacade;
 
-export const testNode = typeSuite('Root test authoring exports', [
-    typeTest('exposes root authoring names', function (scope) {
+export const testNode = suite('Root test authoring exports', [
+    test('exposes root authoring names', function (scope) {
         scope.assert(types.equal<
             RootRuntimeExport,
             keyof {
@@ -260,7 +260,7 @@ export const testNode = typeSuite('Root test authoring exports', [
         scope.assert(types.equal<IsEqual<TestFamilyId, EngineTestFamily>, true>());
         return scope.assert.collect();
     }),
-    typeTest('re-exports doubles values from the root facade', function (scope) {
+    test('re-exports doubles values from the root facade', function (scope) {
         scope.assert(types.equal<IsEqual<typeof doubleUsage, typeof leafDoubleUsage>, true>());
         scope.assert(types.equal<IsEqual<typeof rule, typeof leafRule>, true>());
         scope.assert(types.equal<IsEqual<typeof testAsyncDisposable, typeof leafTestAsyncDisposable>, true>());
@@ -272,7 +272,7 @@ export const testNode = typeSuite('Root test authoring exports', [
         scope.assert(types.equal<IsEqual<typeof testIterator, typeof leafTestIterator>, true>());
         return scope.assert.collect();
     }),
-    typeTest('re-exports doubles types from the root facade', function (scope) {
+    test('re-exports doubles types from the root facade', function (scope) {
         scope.assert(types.equal<IsEqual<RootDoublesTypes, LeafDoublesTypes>, true>());
         return scope.assert.collect();
     })

@@ -71,6 +71,7 @@ worker replacement behavior; timings remain diagnostic. CI does not enforce a
 mutation-score or mutation-cost gate for this repository.
 
 Shared fixtures in `source/test-support` use the test-support lint preset,
-which permits fixture casts and literal sample data. Child fixtures with exact
+which permits fixture casts and literal sample data. Author suites and cases
+in test files. Use macros for reusable authoring in test support files. Child fixtures with exact
 output assertions retain permission auditing and disable Node's `PERM0004`
 startup warning.
