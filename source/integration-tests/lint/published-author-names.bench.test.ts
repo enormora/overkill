@@ -76,8 +76,8 @@ export const testNode = benchmark('published author names', {
     },
     diagnosticMetrics: [],
     budgets: {
-        'canonical names': { ruleMilliseconds: { maximum: 65 } },
-        'macro factory': { ruleMilliseconds: { maximum: 68 } }
+        'canonical names': { ruleMilliseconds: { maximum: 0.1 } },
+        'macro factory': { ruleMilliseconds: { maximum: 0.2 } }
     }
 }, {
     annotations: {},
