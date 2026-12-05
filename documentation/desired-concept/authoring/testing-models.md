@@ -497,15 +497,9 @@ for the shared contract, built-in aliases, settings, and process boundaries.
 
 TypeScript owns parsing, module resolution, inference, and language diagnostics.
 Overkill owns assertion interpretation, source ownership, and case attribution.
-Reuse TSTyche or another focused dependency when its supported public API can
-operate on the original program or its types. Retaining or removing TSTyche is
-not a product goal. Its runner and full matcher catalog do not define Overkill's
-public assertion contract.
-
-If no suitable public dependency interface exists, implement the necessary
-assertion comparison against public TypeScript APIs. Do not reimplement the
-TypeScript checker. Equality requires its own semantic validation and is not
-assumed to be a trivial wrapper around assignability.
+Implement assertion comparison against public TypeScript APIs. Equality
+requires its own semantic validation beyond checking assignability in both
+directions.
 
 Design compiler integration against the TypeScript 7.1 API as well as the
 supported stable compiler APIs. A pinned 7.1 prerelease can validate the design

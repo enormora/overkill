@@ -2,9 +2,9 @@ import { extname } from 'node:path';
 import { execFile } from 'node:child_process';
 import { suite, test } from '@overkill-dev/test';
 
-import { guardOwnershipTestNode, nativeGuardProbeUrl } from '../../../test-support/native-guard-probe.ts';
+import { guardOwnershipProbe, nativeGuardProbeUrl } from '../../../test-support/native-guard-probe.ts';
 
-export const testNode = suite(guardOwnershipTestNode.title, [
+export const testNode = suite(guardOwnershipProbe.title, [
     test('isolates native diagnostic probes from the runner', async function (scope) {
         const engineUrl = new URL(
             `../../../packages/engine/engine.entry-point${extname(import.meta.url)}`,
@@ -13,9 +13,10 @@ export const testNode = suite(guardOwnershipTestNode.title, [
         const script = `
             import assert from 'node:assert/strict';
             const { createRoot, createTestPlan, execute } = await import(${JSON.stringify(engineUrl.href)});
-            const { guardOwnershipTestNode } = await import(${JSON.stringify(nativeGuardProbeUrl)});
+            const { guardOwnershipProbe } = await import(${JSON.stringify(nativeGuardProbeUrl)});
             const plan = createTestPlan(createRoot({
-                title: 'native guard probe', annotations: {}, controls: {}, children: [guardOwnershipTestNode]
+                title: 'native guard probe', annotations: {}, controls: {},
+                children: [guardOwnershipProbe.createSuite()]
             }));
             const result = await execute(plan);
             assert.equal(result.summary.passed, 9);

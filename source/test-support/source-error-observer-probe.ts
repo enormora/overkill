@@ -9,13 +9,14 @@ export function sourceErrorObserverProbe(testModuleUrl: string): string {
     return `
         import assert from 'node:assert/strict';
         const { createRoot, createTestPlan, execute } = await import(${JSON.stringify(engineUrl.href)});
-        const { globalErrorObserverTestNode } = await import(${JSON.stringify(testModuleUrl)});
+        const { globalErrorObserverProbe } = await import(${JSON.stringify(testModuleUrl)});
         const { createExecutionGlobalErrorObserver } = await import(${JSON.stringify(observerUrl.href)});
+        const testNode = globalErrorObserverProbe.createSuite();
         const observer = createExecutionGlobalErrorObserver('in-process');
         try {
             const result = await observer.runBoundary(async () => execute(createTestPlan(createRoot({
                 title: 'source error observer probe', annotations: {}, controls: {},
-                children: [globalErrorObserverTestNode]
+                children: [testNode]
             }))));
             const failures = result.perTest.filter(test => test.verdict !== 'pass');
             assert.equal(result.summary.failed, 0, JSON.stringify(failures));

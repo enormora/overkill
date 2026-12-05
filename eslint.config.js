@@ -69,7 +69,10 @@ export default [
     },
     {
         files: [ 'source/**/*.test.ts', 'source/**/*.type-test.ts' ],
-        rules: { 'overkill/published-test-root': 'error' }
+        rules: {
+            'overkill/published-test-root': 'error',
+            'overkill/published-author-names': 'error'
+        }
     },
     {
         files: [ 'source/**/*.type-test.ts' ],
@@ -86,10 +89,14 @@ export default [
         }
     },
     {
+        files: [ 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ],
+        ignores: [ '**/*.test.ts', '**/*.type-test.ts' ],
+        rules: { 'overkill/published-author-names': [ 'error', 'support' ] }
+    },
+    {
         files: [ 'source/**/*.test.ts', 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ],
         ignores: [ '**/*.type-test.ts' ],
         rules: {
-            'overkill/published-author-names': 'error',
             'no-restricted-syntax': [ 'error', {
                 selector: [
                     'ImportDeclaration[source.value=/^[.]/]',

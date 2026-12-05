@@ -371,5 +371,68 @@ export const testNode = suite('static authoring binding analysis', [
             ]
         );
         return scope.assert.collect();
+    }),
+    test('allows support files to author cases inside macros', function (scope) {
+        const linter = new TSESLint.Linter();
+        const messages = linter.verify(
+            `
+            import { defineMacro, test } from '@overkill-dev/test';
+            import * as authoring from '@overkill-dev/test';
+            test('standalone', callback);
+            authoring.suite('standalone', []);
+            defineMacro(() => test('inline factory', callback));
+            function createCase() { return test('named factory', callback); }
+            authoring.defineMacro(createCase);
+            { const test = unrelated; test(); }
+        `,
+            [ {
+                files: [ '**/*.ts' ],
+                languageOptions: { parser },
+                plugins: { fixture: { rules: { names: publishedAuthorNames } } },
+                rules: { 'fixture/names': [ 'error', 'support' ] }
+            } ],
+            { filename: 'fixture.ts' }
+        );
+        scope.assert.deepEqual(
+            messages.map(function (message) {
+                return [ message.line, message.message ];
+            }),
+            [
+                [ 4, 'Use test inside a macro or move the call to a test file.' ],
+                [ 5, 'Use suite inside a macro or move the call to a test file.' ]
+            ]
+        );
+        return scope.assert.collect();
+    }),
+    test('checks direct support calls against lexical macro factories', function (scope) {
+        const linter = new TSESLint.Linter();
+        const messages = linter.verify(
+            `
+            import { defineMacro, suite, test } from '@overkill-dev/test';
+            function createGroup() { return suite('named factory', [test('child', callback)]); }
+            defineMacro(createGroup);
+            defineMacro(function () { return test('inline factory', callback); });
+            { const test = unrelated; test(); }
+            suite('standalone group', []);
+            test('standalone case', callback);
+        `,
+            [ {
+                files: [ '**/*.ts' ],
+                languageOptions: { parser },
+                plugins: { fixture: { rules: { names: publishedAuthorNames } } },
+                rules: { 'fixture/names': [ 'error', 'support' ] }
+            } ],
+            { filename: 'fixture.ts' }
+        );
+        scope.assert.deepEqual(
+            messages.map(function (message) {
+                return [ message.line, message.message ];
+            }),
+            [
+                [ 7, 'Use suite inside a macro or move the call to a test file.' ],
+                [ 8, 'Use test inside a macro or move the call to a test file.' ]
+            ]
+        );
+        return scope.assert.collect();
     })
 ]);

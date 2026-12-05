@@ -3,11 +3,11 @@ import { execFile } from 'node:child_process';
 import { suite, test } from '@overkill-dev/test';
 
 import {
-    nativeWriteOwnershipTestNode,
+    nativeWriteOwnershipProbe,
     nativeWriteOwnershipProbeUrl
 } from '../../../test-support/native-write-ownership-probe.ts';
 
-export const testNode = suite(nativeWriteOwnershipTestNode.title, [
+export const testNode = suite(nativeWriteOwnershipProbe.title, [
     test('isolates native write probes from runner writes', async function (scope) {
         const engineUrl = new URL(
             `../../../packages/engine/engine.entry-point${extname(import.meta.url)}`,
@@ -16,9 +16,10 @@ export const testNode = suite(nativeWriteOwnershipTestNode.title, [
         const script = `
             import assert from 'node:assert/strict';
             const { createRoot, createTestPlan, execute } = await import(${JSON.stringify(engineUrl.href)});
-            const { nativeWriteOwnershipTestNode } = await import(${JSON.stringify(nativeWriteOwnershipProbeUrl)});
+            const { nativeWriteOwnershipProbe } = await import(${JSON.stringify(nativeWriteOwnershipProbeUrl)});
             const plan = createTestPlan(createRoot({
-                title: 'native write probe', annotations: {}, controls: {}, children: [nativeWriteOwnershipTestNode]
+                title: 'native write probe', annotations: {}, controls: {},
+                children: [nativeWriteOwnershipProbe.createSuite()]
             }));
             const result = await execute(plan);
             assert.equal(result.summary.passed, 8);
