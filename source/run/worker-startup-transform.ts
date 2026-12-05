@@ -13,6 +13,12 @@ import {
 } from './worker-startup-modules.ts';
 
 const frameworkRoot = new URL('../', import.meta.url);
+type StripSourceTypes = (source: string, url: string) => string;
+type TransformStartup = (startup: WorkerStartupModules) => Promise<WorkerStartupModules>;
+
+function stripSourceTypes(source: string, sourceUrl: string): string {
+    return stripTypeScriptTypes(source, { mode: 'strip', sourceUrl });
+}
 
 function frameworkTypeScriptUrl(key: string, format: StartupModuleSource['format']): string | null {
     const separator = key.indexOf(':');
@@ -32,11 +38,15 @@ function hasFrameworkTypeScript(archive: StartupModuleArchive): boolean {
     return false;
 }
 
-function stripArchivedSource(source: StartupModuleSource, sourceUrl: string): StartupModuleSource {
+function stripArchivedSource(
+    source: StartupModuleSource,
+    sourceUrl: string,
+    strip: StripSourceTypes
+): StartupModuleSource {
     try {
         const { bytes } = source;
         const original = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        const stripped = stripTypeScriptTypes(original.toString('utf8'), { mode: 'strip', sourceUrl });
+        const stripped = strip(original.toString('utf8'), sourceUrl);
         return { format: 'module', bytes: Buffer.from(stripped) };
     } catch {
         return source;
@@ -54,7 +64,7 @@ export async function withStrippedWorkerStartupSources<Result>(load: () => Promi
             if (source === null) {
                 return result;
             }
-            const stripped = stripArchivedSource(source, url);
+            const stripped = stripArchivedSource(source, url, stripSourceTypes);
             return stripped === source ? result : { ...result, format: stripped.format, source: stripped.bytes };
         }
     });
@@ -65,7 +75,11 @@ export async function withStrippedWorkerStartupSources<Result>(load: () => Promi
     }
 }
 
-function stripArchive(archive: StartupModuleArchive, maximumBytes: number): StartupModuleArchive {
+function stripArchive(
+    archive: StartupModuleArchive,
+    maximumBytes: number,
+    strip: StripSourceTypes
+): StartupModuleArchive {
     const replacements = new Map<string, StartupModuleSource>();
     const sources = Array.from(archive.sources, function convert([ key, { format, offset, length } ]) {
         const source = { format, bytes: new Uint8Array(archive.bytes, offset, length) };
@@ -74,23 +88,25 @@ function stripArchive(archive: StartupModuleArchive, maximumBytes: number): Star
             return [ key, source ] as const;
         }
         const region = `${offset}:${length}:${url}`;
-        const stripped = replacements.get(region) ?? stripArchivedSource(source, url);
+        const stripped = replacements.get(region) ?? stripArchivedSource(source, url, strip);
         replacements.set(region, stripped);
         return [ key, stripped ] as const;
     });
     return shareStartupSources(archive.resolutions, new Map(sources), maximumBytes) ?? archive;
 }
 
-function stripStartupModules(startup: WorkerStartupModules): WorkerStartupModules {
+export function stripStartupModulesWith(startup: WorkerStartupModules, strip: StripSourceTypes): WorkerStartupModules {
     const sdkBytes = startup.sdk?.bytes.byteLength ?? 0;
-    const runtime = stripArchive(startup, maximumStartupBytes - sdkBytes);
-    const sdk = startup.sdk === null ? null : stripArchive(startup.sdk, maximumStartupBytes - runtime.bytes.byteLength);
+    const runtime = stripArchive(startup, maximumStartupBytes - sdkBytes, strip);
+    const sdk = startup.sdk === null
+        ? null
+        : stripArchive(startup.sdk, maximumStartupBytes - runtime.bytes.byteLength, strip);
     return { ...runtime, sdk };
 }
 
 function serveStartupTransform(port: WorkerMessagePort): void {
     port.once('message', function transformStartup(startup: WorkerStartupModules) {
-        port.postMessage(stripStartupModules(startup), []);
+        port.postMessage(stripStartupModulesWith(startup, stripSourceTypes), []);
     });
 }
 
@@ -120,13 +136,20 @@ async function transformInWorker(startup: WorkerStartupModules): Promise<WorkerS
     return await result;
 }
 
-export async function prepareSharedWorkerStartup(startup: WorkerStartupModules): Promise<WorkerStartupModules> {
+export async function prepareSharedWorkerStartupWith(
+    startup: WorkerStartupModules,
+    transform: TransformStartup
+): Promise<WorkerStartupModules> {
     if (!hasFrameworkTypeScript(startup) && (startup.sdk === null || !hasFrameworkTypeScript(startup.sdk))) {
         return startup;
     }
     try {
-        return await transformInWorker(startup);
+        return await transform(startup);
     } catch {
         return startup;
     }
+}
+
+export async function prepareSharedWorkerStartup(startup: WorkerStartupModules): Promise<WorkerStartupModules> {
+    return await prepareSharedWorkerStartupWith(startup, transformInWorker);
 }

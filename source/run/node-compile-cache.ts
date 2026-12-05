@@ -4,9 +4,10 @@ import { privateCacheDirectory } from '../private-cache-directory.ts';
 
 type CompileCacheEnvironment = Readonly<Record<string, string | undefined>>;
 
-export async function preparePrivateCompileCacheDirectory(
+export async function preparePrivateCompileCacheDirectoryUsing(
     name: string,
-    environment: CompileCacheEnvironment
+    environment: CompileCacheEnvironment,
+    openDirectory: typeof privateCacheDirectory
 ): Promise<string | null> {
     if (
         environment.NODE_COMPILE_CACHE !== undefined || environment.NODE_DISABLE_COMPILE_CACHE === '1' ||
@@ -15,10 +16,17 @@ export async function preparePrivateCompileCacheDirectory(
         return null;
     }
     try {
-        return await privateCacheDirectory(name);
+        return await openDirectory(name);
     } catch {
         return null;
     }
+}
+
+export async function preparePrivateCompileCacheDirectory(
+    name: string,
+    environment: CompileCacheEnvironment
+): Promise<string | null> {
+    return await preparePrivateCompileCacheDirectoryUsing(name, environment, privateCacheDirectory);
 }
 
 // eslint-disable-next-line node/no-unsupported-features/node-builtins -- Use Node's named compile-cache failure status.

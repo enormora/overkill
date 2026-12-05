@@ -39,9 +39,8 @@ async function createDirectory(lifetime: AsyncDisposableStack, reuseDirectory: b
     }
 }
 
-export function canShareStartupModules(): boolean {
-    const { NODE_OPTIONS: nodeOptions } = readProcessEnvironment(process);
-    const hasModulePreload = process.execArgv.some(function preloads(argument) {
+export function allowsStartupSharing(argumentsList: readonly string[], nodeOptions: string | undefined): boolean {
+    const hasModulePreload = argumentsList.some(function preloads(argument) {
         return /^(?:--(?:import|require|(?:experimental-)?loader)(?:=|$)|-r)/u.test(argument);
     });
     const startupOptions = nodeOptions?.trim() ?? '';
@@ -49,8 +48,19 @@ export function canShareStartupModules(): boolean {
         (startupOptions === '' || /^--permission-audit\s+--allow-inspector$/u.test(startupOptions));
 }
 
-export function createWorkerCompileCache(seedTask: CacheTask): WorkerCompileCache {
-    const captureStartup = canShareStartupModules() ? 'capture' : null;
+export function canShareStartupModules(): boolean {
+    const { NODE_OPTIONS: nodeOptions } = readProcessEnvironment(process);
+    return allowsStartupSharing(process.execArgv, nodeOptions);
+}
+
+type OpenCacheDirectory = (lifetime: AsyncDisposableStack, reuseDirectory: boolean) => Promise<string | null>;
+
+export function createWorkerCompileCacheUsing(
+    seedTask: CacheTask,
+    canCapture: boolean,
+    openDirectory: OpenCacheDirectory
+): WorkerCompileCache {
+    const captureStartup = canCapture ? 'capture' : null;
     const lifetime = new AsyncDisposableStack();
     const reuseDirectory = seedTask === 'collect' && captureStartup === 'capture';
     let directory: Promise<string | null> | null = null;
@@ -80,7 +90,7 @@ export function createWorkerCompileCache(seedTask: CacheTask): WorkerCompileCach
             if (task !== seedTask && task !== 'run') {
                 return null;
             }
-            directory = directory ?? createDirectory(lifetime, reuseDirectory);
+            directory = directory ?? openDirectory(lifetime, reuseDirectory);
             return claimDirectory(await directory, task);
         },
         seedCompleted(startup) {
@@ -100,6 +110,10 @@ export function createWorkerCompileCache(seedTask: CacheTask): WorkerCompileCach
             await lifetime.disposeAsync();
         }
     };
+}
+
+export function createWorkerCompileCache(seedTask: CacheTask): WorkerCompileCache {
+    return createWorkerCompileCacheUsing(seedTask, canShareStartupModules(), createDirectory);
 }
 
 const runs = new AsyncLocalStorage<WorkerCompileCache>();
