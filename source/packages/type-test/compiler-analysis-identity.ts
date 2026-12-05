@@ -1,4 +1,5 @@
 import { createHash, hash } from 'node:crypto';
+import type { Dirent } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import {
     resolveSourceLocation,
@@ -12,13 +13,18 @@ import { ownsTypeTableBody } from './type-table.ts';
 import type { TypeTestSettings } from './profile-settings.ts';
 
 const formatVersion = 2;
+export type BackendModuleEntry = Pick<Dirent, 'isFile' | 'name'>;
+export type CompilerIdentityRuntime = {
+    readonly metadata: typeof packageMetadata;
+    readonly entries: (root: URL) => Promise<readonly BackendModuleEntry[]>;
+    readonly read: (source: URL) => Promise<Buffer>;
+};
 
 function isBackendModule(name: string): boolean {
     return /\.(?:js|ts)$/u.test(name) && !/\.(?:test|type-test|d)\.ts$/u.test(name);
 }
 
-async function backendModules(root: URL): Promise<readonly string[]> {
-    const entries = await readdir(root, { withFileTypes: true });
+function backendModules(entries: readonly BackendModuleEntry[]): readonly string[] {
     const modules = entries.filter(function backendModule(entry) {
         return isBackendModule(entry.name);
     });
@@ -49,15 +55,15 @@ function fingerprintBackend(metadata: string, contents: readonly Buffer[]): stri
     return digest.digest('hex');
 }
 
-async function backendIdentity(): Promise<string | null> {
-    const metadata = await packageMetadata(import.meta.url);
+async function backendIdentity(runtime: CompilerIdentityRuntime): Promise<string | null> {
+    const metadata = await runtime.metadata(import.meta.url);
     if (metadata === null) {
         return null;
     }
     const root = new URL('./', import.meta.url);
-    const names = await backendModules(root);
+    const names = backendModules(await runtime.entries(root));
     const contents = await Promise.all(names.map(async function source(name) {
-        return await readFile(new URL(name, root));
+        return await runtime.read(new URL(name, root));
     }));
     return fingerprintBackend(
         JSON.stringify([ formatVersion, process.versions.node, process.versions.v8, metadata, names ]),
@@ -65,12 +71,24 @@ async function backendIdentity(): Promise<string | null> {
     );
 }
 
-export async function compilerAnalysisIdentity(): Promise<string | null> {
+export async function compilerAnalysisIdentityUsing(runtime: CompilerIdentityRuntime): Promise<string | null> {
     try {
-        return await backendIdentity();
+        return await backendIdentity(runtime);
     } catch {
         return null;
     }
+}
+
+const compilerIdentityRuntime: CompilerIdentityRuntime = {
+    metadata: packageMetadata,
+    async entries(root) {
+        return await readdir(root, { withFileTypes: true });
+    },
+    read: readFile
+};
+
+export async function compilerAnalysisIdentity(): Promise<string | null> {
+    return await compilerAnalysisIdentityUsing(compilerIdentityRuntime);
 }
 
 function originIdentity(origin: TestBodyOrigin): readonly unknown[] {

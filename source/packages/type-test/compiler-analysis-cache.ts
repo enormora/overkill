@@ -21,6 +21,7 @@ import {
 import { compilerAnalysisIdentity, compilerAnalysisKey } from './compiler-analysis-identity.ts';
 import { hasCompilerModuleOverrides } from './compiler-process.entry-point.ts';
 import { checkCompilerCancellation } from './frozen-project.ts';
+import type { CompilerValidationFailure } from './compiler-plan.ts';
 import type { TypeTestSettings } from './profile-settings.ts';
 
 const microsecondsPerMillisecond = 1000;
@@ -32,19 +33,34 @@ type AnalysisCache = {
     readonly key: string;
     readonly identity: string;
 };
+export type CompilerAnalysisRuntime = {
+    readonly path: typeof compilerAnalysisPath;
+    readonly identity: typeof compilerAnalysisIdentity;
+    readonly hasOverrides: typeof hasCompilerModuleOverrides;
+    readonly read: typeof readCompilerAnalysis;
+    readonly save: typeof saveCompilerAnalysis;
+    readonly restore: typeof restoreCachedCompilerProject;
+    readonly verify: typeof verifyCachedCompilerProject;
+    readonly checkCancellation: typeof checkCompilerCancellation;
+    readonly failedExecution: (input: CompilerValidationFailure) => CheckerExecution | Promise<CheckerExecution>;
+};
 function selectedWork(plan: TestPlan): readonly string[] {
     return plan.cases.map(function work(testCase) {
         return workIdentityKey(testCase.workId);
     });
 }
 
-async function cacheFor(input: CompilerPreparationInput, settings: TypeTestSettings): Promise<AnalysisCache | null> {
-    if (settings.compiler.kind === 'matrix' || hasCompilerModuleOverrides()) {
+async function cacheFor(
+    input: CompilerPreparationInput,
+    settings: TypeTestSettings,
+    runtime: CompilerAnalysisRuntime
+): Promise<AnalysisCache | null> {
+    if (settings.compiler.kind === 'matrix' || runtime.hasOverrides()) {
         return null;
     }
     const [ path, identity ] = await Promise.all([
-        compilerAnalysisPath(input.projectRoot, settings.projectConfigPath),
-        compilerAnalysisIdentity()
+        runtime.path(input.projectRoot, settings.projectConfigPath),
+        runtime.identity()
     ]);
     if (path === null || identity === null) {
         return null;
@@ -55,13 +71,14 @@ async function cacheFor(input: CompilerPreparationInput, settings: TypeTestSetti
 async function restoreVerifiedAnalysis(
     input: CompilerPreparationInput,
     settings: TypeTestSettings,
-    cache: AnalysisCache
+    cache: AnalysisCache,
+    runtime: CompilerAnalysisRuntime
 ): Promise<CachedCompilerProject | null> {
-    const analysis = await readCompilerAnalysis(cache.path, cache.key);
+    const analysis = await runtime.read(cache.path, cache.key);
     if (analysis === null || settings.compiler.kind === 'matrix') {
         return null;
     }
-    return await restoreCachedCompilerProject({
+    return await runtime.restore({
         analysis,
         compilerSelection: settings.compiler,
         projectRoot: input.projectRoot,
@@ -72,10 +89,11 @@ async function restoreVerifiedAnalysis(
 async function restoreCachedProject(
     input: CompilerPreparationInput,
     settings: TypeTestSettings,
-    cache: AnalysisCache
+    cache: AnalysisCache,
+    runtime: CompilerAnalysisRuntime
 ): Promise<CachedCompilerProject | null> {
     try {
-        return await restoreVerifiedAnalysis(input, settings, cache);
+        return await restoreVerifiedAnalysis(input, settings, cache, runtime);
     } catch {
         input.signal.throwIfAborted();
         return null;
@@ -109,7 +127,11 @@ function createRestoredRunResult(
     });
 }
 
-function restoredCollection(project: CachedCompilerProject, plan: TestPlan): CollectedCheckerRun {
+function restoredCollection(
+    project: CachedCompilerProject,
+    plan: TestPlan,
+    runtime: CompilerAnalysisRuntime
+): CollectedCheckerRun {
     const { analysis } = project;
     return {
         facts: analysis.collection,
@@ -118,16 +140,15 @@ function restoredCollection(project: CachedCompilerProject, plan: TestPlan): Col
             try {
                 signal.throwIfAborted();
                 const cases = plan.cases.map(restoredCase);
-                await checkCompilerCancellation(signal);
-                await verifyCachedCompilerProject(project, signal);
+                await runtime.checkCancellation(signal);
+                await runtime.verify(project, signal);
                 signal.throwIfAborted();
                 return {
                     facts: analysis.execution,
                     result: createRestoredRunResult(plan, cases, started)
                 };
             } catch (error: unknown) {
-                const { failedCompilerExecution } = await import('./compiler-plan.ts');
-                return failedCompilerExecution({ plan, planning: analysis.collection, signal, error, started });
+                return await runtime.failedExecution({ plan, planning: analysis.collection, signal, error, started });
             }
         }
     };
@@ -153,7 +174,8 @@ function selectFreshCases(fresh: CheckerPreparation, selected: TestPlan): TestPl
 function restoredPreparation(
     input: CompilerPreparationInput,
     project: CachedCompilerProject,
-    prepareFresh: PrepareCompilerPlan
+    prepareFresh: PrepareCompilerPlan,
+    runtime: CompilerAnalysisRuntime
 ): CheckerPreparation {
     const { analysis, compiler } = project;
     const testPlan = input.expandVariants([ {
@@ -171,9 +193,9 @@ function restoredPreparation(
             }
         },
         async collect(plan, signal) {
-            await verifyCachedCompilerProject(project, signal);
+            await runtime.verify(project, signal);
             if (isDeepStrictEqual(selectedWork(plan), analysis.work)) {
-                return restoredCollection(project, plan);
+                return restoredCollection(project, plan, runtime);
             }
             fresh = fresh ?? prepareFresh(signal);
             const preparation = await fresh;
@@ -185,12 +207,19 @@ function restoredPreparation(
     };
 }
 
+type CompletedCollection = {
+    readonly preparation: CheckerPreparation;
+    readonly collection: CollectedCheckerRun;
+    readonly execution: CheckerExecution;
+};
+
 async function saveSuccessfulAnalysis(
     cache: AnalysisCache,
     plan: TestPlan,
-    collected: Readonly<Pick<CheckerPreparation, 'facts'>> & { readonly collection: CollectedCheckerRun; },
-    execution: CheckerExecution
+    run: CompletedCollection,
+    runtime: CompilerAnalysisRuntime
 ): Promise<void> {
+    const { preparation, collection, execution } = run;
     const { result } = execution;
     if (
         result.status !== 'passed' || result.perTest.length !== plan.cases.length ||
@@ -200,19 +229,23 @@ async function saveSuccessfulAnalysis(
     ) {
         return;
     }
-    if (await compilerAnalysisIdentity() !== cache.identity) {
+    if (await runtime.identity() !== cache.identity) {
         return;
     }
-    await saveCompilerAnalysis(cache.path, {
+    await runtime.save(cache.path, {
         key: cache.key,
         work: selectedWork(plan),
-        preparation: collected.facts,
-        collection: collected.collection.facts,
+        preparation: preparation.facts,
+        collection: collection.facts,
         execution: execution.facts
     });
 }
 
-function recordingPreparation(cache: AnalysisCache, preparation: CheckerPreparation): CheckerPreparation {
+function recordingPreparation(
+    cache: AnalysisCache,
+    preparation: CheckerPreparation,
+    runtime: CompilerAnalysisRuntime
+): CheckerPreparation {
     return {
         ...preparation,
         async collect(plan, signal) {
@@ -222,7 +255,12 @@ function recordingPreparation(cache: AnalysisCache, preparation: CheckerPreparat
                 async execute(checkSignal) {
                     const execution = await collection.execute(checkSignal);
                     checkSignal.throwIfAborted();
-                    await saveSuccessfulAnalysis(cache, plan, { facts: preparation.facts, collection }, execution);
+                    await saveSuccessfulAnalysis(
+                        cache,
+                        plan,
+                        { preparation, collection, execution },
+                        runtime
+                    );
                     checkSignal.throwIfAborted();
                     return execution;
                 }
@@ -234,28 +272,53 @@ function recordingPreparation(cache: AnalysisCache, preparation: CheckerPreparat
 async function restorePreparation(
     input: CompilerPreparationInput,
     cached: CachedCompilerProject,
-    prepareFresh: PrepareCompilerPlan
+    prepareFresh: PrepareCompilerPlan,
+    runtime: CompilerAnalysisRuntime
 ): Promise<CheckerPreparation> {
     try {
-        return restoredPreparation(input, cached, prepareFresh);
+        return restoredPreparation(input, cached, prepareFresh, runtime);
     } catch (error: unknown) {
         await cached.close();
         throw error;
     }
 }
 
+export async function prepareWithCompilerAnalysisUsing(
+    input: CompilerPreparationInput,
+    settings: TypeTestSettings,
+    prepareFresh: PrepareCompilerPlan,
+    runtime: CompilerAnalysisRuntime
+): Promise<CheckerPreparation> {
+    const cache = await cacheFor(input, settings, runtime);
+    input.signal.throwIfAborted();
+    if (cache === null) {
+        return await prepareFresh(input.signal);
+    }
+    const cached = await restoreCachedProject(input, settings, cache, runtime);
+    return cached === null
+        ? recordingPreparation(cache, await prepareFresh(input.signal), runtime)
+        : await restorePreparation(input, cached, prepareFresh, runtime);
+}
+
+const compilerAnalysisRuntime: CompilerAnalysisRuntime = {
+    path: compilerAnalysisPath,
+    identity: compilerAnalysisIdentity,
+    hasOverrides: hasCompilerModuleOverrides,
+    read: readCompilerAnalysis,
+    save: saveCompilerAnalysis,
+    restore: restoreCachedCompilerProject,
+    verify: verifyCachedCompilerProject,
+    checkCancellation: checkCompilerCancellation,
+    async failedExecution(input) {
+        const { failedCompilerExecution } = await import('./compiler-plan.ts');
+        return failedCompilerExecution(input);
+    }
+};
+
 export async function prepareWithCompilerAnalysis(
     input: CompilerPreparationInput,
     settings: TypeTestSettings,
     prepareFresh: PrepareCompilerPlan
 ): Promise<CheckerPreparation> {
-    const cache = await cacheFor(input, settings);
-    input.signal.throwIfAborted();
-    if (cache === null) {
-        return await prepareFresh(input.signal);
-    }
-    const cached = await restoreCachedProject(input, settings, cache);
-    return cached === null
-        ? recordingPreparation(cache, await prepareFresh(input.signal))
-        : await restorePreparation(input, cached, prepareFresh);
+    return await prepareWithCompilerAnalysisUsing(input, settings, prepareFresh, compilerAnalysisRuntime);
 }

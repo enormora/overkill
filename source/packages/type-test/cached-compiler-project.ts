@@ -4,6 +4,7 @@ import { withVerifiedCompiler } from './frozen-project.ts';
 import { resolveCompilerEvidence, type InstalledCompilerEvidence } from './installed-compiler.ts';
 import type { CompilerSelection } from './profile-settings.ts';
 import { verifyProjectEvidenceWith } from './project-input-verifier.ts';
+import type { FrozenInputs } from './frozen-inputs.ts';
 import { openProjectVerification, type ProjectVerification } from './project-verification-worker.ts';
 
 type Candidate = {
@@ -36,14 +37,21 @@ async function verifyCachedInputs(
     );
 }
 
+export type CachedProjectRuntime = {
+    readonly open: (inputs: FrozenInputs) => Promise<ProjectVerification>;
+    readonly resolve: typeof resolveCompilerEvidence;
+    readonly verify: typeof verifyCachedInputs;
+};
+
 async function resolveVerifiedCompiler(
     input: Candidate,
-    verification: ProjectVerification
+    verification: ProjectVerification,
+    runtime: CachedProjectRuntime
 ): Promise<InstalledCompilerEvidence | null> {
     const { analysis, compilerSelection, projectRoot, signal } = input;
     const [ compiler, verified ] = await Promise.allSettled([
-        resolveCompilerEvidence(projectRoot, compilerSelection, signal),
-        verifyCachedInputs(analysis.project, verification, signal)
+        runtime.resolve(projectRoot, compilerSelection, signal),
+        runtime.verify(analysis.project, verification, signal)
     ]);
     if (compiler.status === 'rejected') {
         throw compiler.reason;
@@ -57,11 +65,14 @@ async function resolveVerifiedCompiler(
     return compiler.value;
 }
 
-export async function restoreCachedCompilerProject(input: Candidate): Promise<CachedCompilerProject | null> {
+export async function restoreCachedCompilerProjectUsing(
+    input: Candidate,
+    runtime: CachedProjectRuntime
+): Promise<CachedCompilerProject | null> {
     await using ownership = new AsyncDisposableStack();
-    const verification = await openProjectVerification(input.analysis.project.inputs);
+    const verification = await runtime.open(input.analysis.project.inputs);
     ownership.defer(verification.close);
-    const compiler = await resolveVerifiedCompiler(input, verification);
+    const compiler = await resolveVerifiedCompiler(input, verification, runtime);
     if (compiler === null) {
         return null;
     }
@@ -74,6 +85,16 @@ export async function restoreCachedCompilerProject(input: Candidate): Promise<Ca
             await lifetime.disposeAsync();
         }
     };
+}
+
+const cachedProjectRuntime: CachedProjectRuntime = {
+    open: openProjectVerification,
+    resolve: resolveCompilerEvidence,
+    verify: verifyCachedInputs
+};
+
+export async function restoreCachedCompilerProject(input: Candidate): Promise<CachedCompilerProject | null> {
+    return await restoreCachedCompilerProjectUsing(input, cachedProjectRuntime);
 }
 
 export async function verifyCachedCompilerProject(project: CachedCompilerProject, signal: AbortSignal): Promise<void> {

@@ -13,28 +13,36 @@ import type { FrozenInputs } from './frozen-inputs.ts';
 
 const observedInputKinds = [ 'files', 'directories', 'probes', 'directoryEntries', 'stats', 'realPaths' ] as const;
 
-function verifyObservedInputs(
+export type ProjectInputAccess = {
+    readonly directoryExists: typeof compilerFileSystem.directoryExists;
+    readonly fileExists: typeof compilerFileSystem.fileExists;
+    readonly accessibleEntries: typeof compilerFileSystem.accessibleEntries;
+    readonly stat: typeof compilerFileSystem.stat;
+    readonly readFingerprint: typeof readCompilerFileFingerprint;
+};
+
+export function verifyObservedInputs(
     inputs: FrozenInputs,
     signal: AbortSignal,
-    readFingerprint: typeof readCompilerFileFingerprint,
+    access: ProjectInputAccess,
     resolveRealPath: RealPathLookup
 ): ReadonlyMap<string, string> {
     const verifiedFiles = new Map<string, string>();
     const current = {
         files(path: string) {
-            const fingerprint = readFingerprint(path);
+            const fingerprint = access.readFingerprint(path);
             if (fingerprint !== null) {
                 verifiedFiles.set(path, fingerprint);
             }
             return fingerprint;
         },
-        directories: compilerFileSystem.directoryExists,
+        directories: access.directoryExists,
         probes(path: string) {
-            return verifiedFiles.has(path) || compilerFileSystem.fileExists(path);
+            return verifiedFiles.has(path) || access.fileExists(path);
         },
-        directoryEntries: compilerFileSystem.accessibleEntries,
+        directoryEntries: access.accessibleEntries,
         stats(path: string) {
-            return readStatObservation(compilerFileSystem.stat(path));
+            return readStatObservation(access.stat(path));
         },
         realPaths: resolveRealPath
     };
@@ -57,15 +65,20 @@ function planObservedRealPaths(inputs: FrozenInputs): ReturnType<typeof planReal
     }));
 }
 
+const projectInputAccess: ProjectInputAccess = {
+    ...compilerFileSystem,
+    readFingerprint: readCompilerFileFingerprint
+};
+
 export function verifyProjectInputs(inputs: FrozenInputs, signal: AbortSignal): ReadonlyMap<string, string> {
-    return verifyObservedInputs(inputs, signal, readCompilerFileFingerprint, planObservedRealPaths(inputs)());
+    return verifyObservedInputs(inputs, signal, projectInputAccess, planObservedRealPaths(inputs)());
 }
 
 export function createProjectInputVerifier(inputs: FrozenInputs): (signal: AbortSignal) => ReadonlyMap<string, string> {
-    const readFingerprint = createCompilerFileFingerprinter();
+    const access = { ...projectInputAccess, readFingerprint: createCompilerFileFingerprinter() };
     const beginRealPathLookup = planObservedRealPaths(inputs);
     return function verifyProject(signal) {
-        return verifyObservedInputs(inputs, signal, readFingerprint, beginRealPathLookup());
+        return verifyObservedInputs(inputs, signal, access, beginRealPathLookup());
     };
 }
 
@@ -84,24 +97,33 @@ export type ProjectInputEvidence = {
 
 type VerifyFrozenInputs = (signal: AbortSignal) => Promise<ReadonlyMap<string, string>> | ReadonlyMap<string, string>;
 
-export async function verifyProjectEvidenceWith(
+export async function verifyKnownProjectEvidence(
     evidence: ProjectInputEvidence,
     signal: AbortSignal,
-    verify: VerifyFrozenInputs
+    verify: VerifyFrozenInputs,
+    readFingerprint: typeof readSourceFingerprint
 ): Promise<void> {
     const { projectConfigPath, projectFingerprint, sources } = evidence;
     signal.throwIfAborted();
-    if (await readSourceFingerprint(projectConfigPath) !== projectFingerprint) {
+    if (await readFingerprint(projectConfigPath) !== projectFingerprint) {
         throw new Error('Type-test project configuration changed after collection.');
     }
     const verifiedFiles = await verify(signal);
     for (const source of sources) {
         signal.throwIfAborted();
         const { path, fingerprint: expected } = source;
-        if (verifiedFiles.get(path) !== expected && await readSourceFingerprint(path) !== expected) {
+        if (verifiedFiles.get(path) !== expected && await readFingerprint(path) !== expected) {
             throw new Error(`Type-test source changed after collection: ${path}`);
         }
     }
+}
+
+export async function verifyProjectEvidenceWith(
+    evidence: ProjectInputEvidence,
+    signal: AbortSignal,
+    verify: VerifyFrozenInputs
+): Promise<void> {
+    await verifyKnownProjectEvidence(evidence, signal, verify, readSourceFingerprint);
 }
 
 export async function verifyProjectEvidence(evidence: ProjectInputEvidence, signal: AbortSignal): Promise<void> {

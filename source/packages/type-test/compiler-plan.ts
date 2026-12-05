@@ -200,7 +200,7 @@ type CompilerMatrixExecution = {
     readonly signal: AbortSignal;
 };
 
-type CompilerValidationFailure = Pick<CompilerMatrixExecution, 'plan' | 'planning' | 'signal'> & {
+export type CompilerValidationFailure = Pick<CompilerMatrixExecution, 'plan' | 'planning' | 'signal'> & {
     readonly error: unknown;
     readonly started: number;
 };

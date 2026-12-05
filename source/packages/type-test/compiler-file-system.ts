@@ -82,20 +82,25 @@ type CanonicalDirectory = {
     readonly directEntries: ReadonlySet<string>;
 };
 
-function captureCanonicalDirectory(directory: string): CanonicalDirectory | null {
-    const path = realpath(directory);
+export type RealPathAccess = {
+    readonly realpath: RealPathLookup;
+    readonly listDirectory: (path: string) => readonly Pick<Dirent, 'isSymbolicLink' | 'name'>[];
+};
+
+function captureCanonicalDirectory(directory: string, access: RealPathAccess): CanonicalDirectory | null {
+    const path = access.realpath(directory);
     const directEntries = new Set<string>();
-    for (const entry of listDirectory(directory)) {
+    for (const entry of access.listDirectory(directory)) {
         if (!entry.isSymbolicLink()) {
             directEntries.add(entry.name);
         }
     }
-    return path === realpath(directory) ? { path, directEntries } : null;
+    return path === access.realpath(directory) ? { path, directEntries } : null;
 }
 
-function indexCanonicalDirectory(directory: string): CanonicalDirectory | null {
+function indexCanonicalDirectory(directory: string, access: RealPathAccess): CanonicalDirectory | null {
     try {
-        return captureCanonicalDirectory(directory);
+        return captureCanonicalDirectory(directory, access);
     } catch {
         return null;
     }
@@ -120,23 +125,29 @@ function indexRealPaths(paths: readonly string[]): ReadonlyMap<string, IndexedRe
     return indexedPaths;
 }
 
-export function planRealPathLookups(paths: readonly string[]): () => RealPathLookup {
+export function planRealPathLookupsUsing(paths: readonly string[], access: RealPathAccess): () => RealPathLookup {
     const indexedPaths = indexRealPaths(paths);
     return function beginLookup() {
         const directories = new Map<string, CanonicalDirectory | null>();
         return function resolvePath(path) {
             const indexed = indexedPaths.get(path);
             if (indexed === undefined) {
-                return realpath(path);
+                return access.realpath(path);
             }
             const { parent, entry } = indexed;
             if (!directories.has(parent)) {
-                directories.set(parent, indexCanonicalDirectory(parent));
+                directories.set(parent, indexCanonicalDirectory(parent, access));
             }
             const directory = directories.get(parent);
-            return directory?.directEntries.has(entry) === true ? join(directory.path, entry) : realpath(path);
+            return directory?.directEntries.has(entry) === true ? join(directory.path, entry) : access.realpath(path);
         };
     };
+}
+
+const realPathAccess = { realpath, listDirectory };
+
+export function planRealPathLookups(paths: readonly string[]): () => RealPathLookup {
+    return planRealPathLookupsUsing(paths, realPathAccess);
 }
 
 function stat(path: string): FileSystemStat | undefined {

@@ -6,6 +6,21 @@ import type { FrozenInputs } from './frozen-inputs.ts';
 import { createProjectInputVerifier } from './project-input-verifier.ts';
 
 type Fingerprints = ReadonlyMap<string, string>;
+type VerifyInputs = (signal: AbortSignal) => Fingerprints;
+export type ProjectWorker = {
+    readonly on: (event: 'message', receive: (reply: WorkerReply) => void) => void;
+    readonly once: (event: 'error' | 'exit', disconnect: () => void) => void;
+    readonly postMessage: (message: Readonly<FrozenInputs> | null, transfer: readonly []) => void;
+    readonly ref: () => void;
+    readonly unref: () => void;
+    readonly terminate: () => Promise<number>;
+};
+type CreateProjectWorker = () => ProjectWorker;
+export type ProjectVerificationRuntime = {
+    readonly createWorker: CreateProjectWorker;
+    readonly createVerifier: (inputs: FrozenInputs) => VerifyInputs;
+    readonly availableParallelism: () => number;
+};
 type WorkerReply = { readonly kind: 'invalid'; readonly error: unknown; } | { readonly kind: 'verified'; };
 type ShardReply = WorkerReply | { readonly kind: 'unavailable'; };
 export type ProjectVerification = {
@@ -121,7 +136,7 @@ function partitionInputs(inputs: FrozenInputs): readonly FrozenInputs[] {
     });
 }
 
-function sendShardMessage(worker: Worker, message: FrozenInputs | null): boolean {
+function sendShardMessage(worker: ProjectWorker, message: Readonly<FrozenInputs> | null): boolean {
     try {
         worker.postMessage(message, []);
         return true;
@@ -133,7 +148,7 @@ function sendShardMessage(worker: Worker, message: FrozenInputs | null): boolean
 type WorkerRequest = { readonly result: Promise<ShardReply>; readonly release: () => void; };
 
 function initializeShard(
-    worker: Worker,
+    worker: ProjectWorker,
     inputs: FrozenInputs,
     receive: (reply: WorkerReply) => void,
     disconnect: () => void
@@ -147,8 +162,8 @@ function initializeShard(
     }
 }
 
-function startShard(inputs: FrozenInputs): Shard {
-    const worker = new Worker(new URL(import.meta.url));
+function startShard(inputs: FrozenInputs, createWorker: CreateProjectWorker): Shard {
+    const worker = createWorker();
     let available = true;
     let pending: ShardRequest | null = null;
     function disconnect(): void {
@@ -205,12 +220,12 @@ function startShard(inputs: FrozenInputs): Shard {
     };
 }
 
-function createInlineVerification(inputs: FrozenInputs): ProjectVerification {
-    let verifyInputs: ReturnType<typeof createProjectInputVerifier> | null = null;
+function createInlineVerification(inputs: FrozenInputs, runtime: ProjectVerificationRuntime): ProjectVerification {
+    let verifyInputs: VerifyInputs | null = null;
     return {
         async verify(signal) {
             signal.throwIfAborted();
-            verifyInputs = verifyInputs ?? createProjectInputVerifier(inputs);
+            verifyInputs = verifyInputs ?? runtime.createVerifier(inputs);
             return verifyInputs(signal);
         },
         close() {
@@ -229,16 +244,21 @@ function verifiedFingerprints(inputs: FrozenInputs): Fingerprints {
     return fingerprints;
 }
 
-function tryStartShard(inputs: FrozenInputs): Shard | null {
+function tryStartShard(inputs: FrozenInputs, createWorker: CreateProjectWorker): Shard | null {
     try {
-        return startShard(inputs);
+        return startShard(inputs, createWorker);
     } catch {
         return null;
     }
 }
 
-async function startProjectShards(inputs: FrozenInputs): Promise<readonly Shard[] | null> {
-    const starters = partitionInputs(inputs).map(tryStartShard);
+async function startProjectShards(
+    inputs: FrozenInputs,
+    createWorker: CreateProjectWorker
+): Promise<readonly Shard[] | null> {
+    const starters = partitionInputs(inputs).map(function start(inputsForShard) {
+        return tryStartShard(inputsForShard, createWorker);
+    });
     const shards = starters.filter(function started(shard) {
         return shard !== null;
     });
@@ -251,15 +271,18 @@ async function startProjectShards(inputs: FrozenInputs): Promise<readonly Shard[
     return null;
 }
 
-export async function openProjectVerification(inputs: FrozenInputs): Promise<ProjectVerification> {
-    const inline = createInlineVerification(inputs);
+export async function openProjectVerificationWith(
+    inputs: FrozenInputs,
+    runtime: ProjectVerificationRuntime
+): Promise<ProjectVerification> {
+    const inline = createInlineVerification(inputs, runtime);
     if (
         inputs.files.length < minimumFilesForParallelVerification ||
-        availableParallelism() < projectShardCount
+        runtime.availableParallelism() < projectShardCount
     ) {
         return inline;
     }
-    const shards = await startProjectShards(inputs);
+    const shards = await startProjectShards(inputs, runtime.createWorker);
     if (shards === null) {
         return inline;
     }
@@ -286,4 +309,16 @@ export async function openProjectVerification(inputs: FrozenInputs): Promise<Pro
             }));
         }
     };
+}
+
+const nodeVerification: ProjectVerificationRuntime = {
+    availableParallelism,
+    createVerifier: createProjectInputVerifier,
+    createWorker() {
+        return new Worker(new URL(import.meta.url));
+    }
+};
+
+export async function openProjectVerification(inputs: FrozenInputs): Promise<ProjectVerification> {
+    return await openProjectVerificationWith(inputs, nodeVerification);
 }
