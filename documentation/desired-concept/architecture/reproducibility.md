@@ -21,29 +21,29 @@ A reproducible run captures, at minimum:
 
 - the run seed
 - the resolved selection (filter expression and the resulting set of
-  `WorkId`s after runtime/workload expansion)
+    `WorkId`s after runtime/workload expansion)
 - the resolved runtime identities (each `RuntimeId` actually used)
 - the resolved execution strategy (process model, worker count,
-  worker lifecycle, work distribution, assignment policy, dispatch policy,
-  serialisation rules)
+    worker lifecycle, work distribution, assignment policy, dispatch policy,
+    serialisation rules)
 - the resolved work units, shard partition, and initial placement plan
 - the resolved capability profile per worker
 - duration-history inputs used for placement, when history-aware assignment
-  is enabled
+    is enabled
 - dynamic scheduling trace inputs when runtime dispatch used leasing,
-  reprioritization, pending-unit splitting, compatible batching, warm-lane
-  affinity, or hedging
+    reprioritization, pending-unit splitting, compatible batching, warm-lane
+    affinity, or hedging
 - the baseline verb invoked, if any (`update`, `apply`, `bootstrap`,
-  `diff`)
+    `diff`)
 - the benchmark workload identity and calibration inputs where
-  relevant
+    relevant
 - resolved annotations and controls per case
 - the loader configuration (TS strip mode, source-map flag, registered
-  hooks)
+    hooks)
 - the Overkill engine and package versions
 - family identity and implementation version, validated settings, and preparation
-  facts; type tests include exact compiler variants, original source and
-  configuration fingerprints, resolution inputs, and assertion ownership
+    facts; type tests include exact compiler variants, original source and
+    configuration fingerprints, resolution inputs, and assertion ownership
 
 Together these form a `RunFacts` value preserved as part of the run record.
 
@@ -519,9 +519,9 @@ Automatic maintenance:
 - is lock-protected
 - is best-effort
 - has a default 100 ms cooperative budget, including lock waiting and scanning;
-  zero disables automatic maintenance
+    zero disables automatic maintenance
 - stops starting operations at the deadline and awaits in-flight operations
-  before releasing the lock
+    before releasing the lock
 - may leave retention temporarily exceeded
 - reports pruning failures as diagnostics without changing the test verdict
 
@@ -569,7 +569,7 @@ If ordering is randomized, the ordering must be replayable.
 That implies:
 
 - reproducible seed handling (single run seed; per-test seeds derived
-  deterministically from `(runSeed, WorkId)`)
+    deterministically from `(runSeed, WorkId)`)
 - stable test identities ([Artifact Identity](./artifact-identity.md))
 - deterministic expansion of parameterized and runtime-driven cases
 - deterministic work-unit construction and initial placement
@@ -592,11 +592,11 @@ identity; attempt, worker, scheduling, and selection do not change the stream.
 Every attempt starts a fresh stream. This means:
 
 - reproducing a single failed test requires only the run seed and the
-  test identity, not the full run record
+    test identity, not the full run record
 - parallel execution does not perturb per-test randomness (each test
-  has its own splittable child)
+    has its own splittable child)
 - rerunning one test under an integration retry policy produces identical inputs to the
-  failing run
+    failing run
 
 Case-seed version `case-seed-v1` hashes the JSON tuple of that version, the
 decimal run seed, and the canonical work identity key with SHA-256, taking the
@@ -620,30 +620,30 @@ Artifact-related operations should also be reproducible where practical:
 
 - baseline lookup (deterministic given `ArtifactId`)
 - stale-baseline detection (deterministic given the collected identity
-  set and the on-disk artifact set)
+    set and the on-disk artifact set)
 - benchmark budget resolution (deterministic given workload and environment)
 - failure artifact association (artifacts attach to a single
-  `CaseId + AttemptId`)
+    `CaseId + AttemptId`)
 
 ## Machine-Dependent Reproducibility
 
 Some metrics inherently vary across machines. Overkill's policy:
 
 - **Content snapshots** require exact reproducibility. A content
-  snapshot that differs across machines is a real failure (unless
-  explicit normalisation is configured).
+    snapshot that differs across machines is a real failure (unless
+    explicit normalisation is configured).
 - **Visual snapshots** require near-exact reproducibility within
-  declared tolerances (anti-aliasing variations, font rendering). The
-  baseline subtype's adapter declares the tolerance; differences within
-  tolerance pass.
+    declared tolerances (anti-aliasing variations, font rendering). The
+    baseline subtype's adapter declares the tolerance; differences within
+    tolerance pass.
 - **Performance baselines** explicitly do _not_ require exact
-  reproducibility. Calibration records a reference workload on the current machine. Adapters
-  receive automatically normalized benchmark samples. Normalized expectations
-  match by calibration workload identity across machine classes; raw and legacy
-  expectations remain machine scoped. Custom domains select representative
-  calibration workloads. See [Benchmarking § Calibration And Normalization](../authoring/benchmarking.md#calibration-and-normalization).
+    reproducibility. Calibration records a reference workload on the current machine. Adapters
+    receive automatically normalized benchmark samples. Normalized expectations
+    match by calibration workload identity across machine classes; raw and legacy
+    expectations remain machine scoped. Custom domains select representative
+    calibration workloads. See [Benchmarking § Calibration And Normalization](../authoring/benchmarking.md#calibration-and-normalization).
 - **Witnesses from deterministic-simulation tests** require exact
-  reproducibility (the whole point of DST).
+    reproducibility (the whole point of DST).
 
 When machine-class stratification is in effect, the run record includes
 the resolved machine class so reports can show "this baseline was set on
@@ -659,15 +659,15 @@ executes the same plan:
 
 - restores the seed
 - imports only recorded source modules to bind current bodies to saved work
-  identities; current discovery patterns, filters, shards, and placement
-  planning do not select new work
+    identities; current discovery patterns, filters, shards, and placement
+    planning do not select new work
 - restores runtime identities where local runtimes are
-  available; reports inconclusive for runtimes not available
+    available; reports inconclusive for runtimes not available
 - restores the execution strategy
 - restores the loader configuration
 - restores the recorded placement trace when replaying a run that used dynamic
-  leasing, runtime reprioritization, pending-unit splitting, compatible
-  batching, warm-lane affinity, or straggler hedging
+    leasing, runtime reprioritization, pending-unit splitting, compatible
+    batching, warm-lane affinity, or straggler hedging
 
 Replay of dynamic scheduling is trace-led. It does not try to reproduce the
 same wall-clock straggler timing and then hope the scheduler makes the same
@@ -690,10 +690,10 @@ Reporter callbacks use current config.
 Limitations:
 
 - replay cannot reproduce wall-clock-dependent behavior outside
-  deterministic-simulation tests
+    deterministic-simulation tests
 - replay cannot reproduce external services that have changed state
 - replay across different Node major versions warns and may refuse if
-  the loader behavior diverges materially
+    the loader behavior diverges materially
 
 ## Replay Witnesses For Properties And Simulations
 
@@ -740,11 +740,11 @@ It promises:
 - reproducible run intent (the same inputs produce the same plan)
 - reproducible run planning (the same plan executes the same identities)
 - reproducible per-test randomness (the same seed produces the same
-  inputs)
+    inputs)
 - reproducible content baselines (cross-machine for non-rendered
-  artifacts)
+    artifacts)
 - reproducible deterministic-simulation outcomes (cross-machine, by
-  design)
+    design)
 - reproducible performance baselines within machine class
 
 That is enough to make:
@@ -758,14 +758,14 @@ That is enough to make:
 ## Cross-References
 
 - [Artifact Identity](./artifact-identity.md) - provides the stable `CaseId` and `ArtifactId`
-  used here
+    used here
 - [Capability Handles](../authoring/capability-handles.md) - splittable PRNG; recording handles for
-  deterministic effect logs
+    deterministic effect logs
 - [Deterministic Simulation Testing](../authoring/deterministic-simulation.md) - the strongest form of reproducibility
-  in Overkill
+    in Overkill
 - [Failure Artifacts](../authoring/failure-artifacts.md) - witnesses are first-class artifacts
 - [Test Data And Selection](./test-data-and-selection.md) - resolved test data is part of the
-  plan
+    plan
 - [Benchmarking](../authoring/benchmarking.md) - calibration and portable normalized budgets
 
 Declared calibration resources retain workload identity, version, units, sampling

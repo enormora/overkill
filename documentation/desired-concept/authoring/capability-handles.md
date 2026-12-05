@@ -88,7 +88,7 @@ Key properties:
 - handles are typed values, not modules patched at runtime
 - the recording is structured data, asserted with normal equality
 - determinism is built in: `virtualClock` and `seededRandom` reproduce
-  bit-for-bit
+    bit-for-bit
 - the test reads as a transcript: input + runtime → output + effect log
 - no `jest.mock`, no `vi.spyOn`, no patching, no restore registry
 
@@ -178,11 +178,11 @@ A recording handle does two things:
 
 ```ts
 type RecordedEvent =
-    | { kind: 'clock.now'; at: bigint; }
-    | { kind: 'random.uuid'; produced: string; }
-    | { kind: 'fs.write'; path: string; bytes: number; contentHash: string; }
-    | { kind: 'log.info'; msg: string; fields?: Fields; }
-    | { kind: 'http.request'; method: string; url: string; bodyHash?: string; };
+    { kind: 'clock.now'; at: bigint; } |
+    { kind: 'random.uuid'; produced: string; } |
+    { kind: 'fs.write'; path: string; bytes: number; contentHash: string; } |
+    { kind: 'log.info'; msg: string; fields?: Fields; } |
+    { kind: 'http.request'; method: string; url: string; bodyHash?: string; };
 
 type RecordingRuntime = AppRuntime & {
     recorded(): ReadonlyArray<RecordedEvent>;
@@ -235,14 +235,14 @@ links here rather than restating it.
 The two concepts serve different shapes:
 
 - capability handles model **collaborators with multiple methods** — full
-  effect interfaces such as `Clock` with `now`/`sleep`/`monotonic`,
-  `HttpClient` with `request`/`fetch`, `Logger` with `info`/`warn`. A
-  recording handle covers the whole interface; a test asserts on the
-  structured event log.
+    effect interfaces such as `Clock` with `now`/`sleep`/`monotonic`,
+    `HttpClient` with `request`/`fetch`, `Logger` with `info`/`warn`. A
+    recording handle covers the whole interface; a test asserts on the
+    structured event log.
 - `testDouble()` models **single-function doubles** passed explicitly —
-  application-specific service interfaces, callback parameters,
-  higher-order function arguments. Not part of the standard handle set,
-  and not worth a whole interface.
+    application-specific service interfaces, callback parameters,
+    higher-order function arguments. Not part of the standard handle set,
+    and not worth a whole interface.
 
 They compose. A handle's method can be a `testDouble()` for fine-grained
 per-call control: a test might use an injected runtime object for standard
@@ -306,11 +306,11 @@ reproducible.
 Capability handles are not a religion. The following are _not_ required:
 
 - you do not need to wrap pure data structures in handles — `lodash`-like
-  utilities should remain ordinary functions
+    utilities should remain ordinary functions
 - you do not need to pass a runtime object through every function — most internals
-  can stay pure and only the effect-performing edges take a handle
+    can stay pure and only the effect-performing edges take a handle
 - you do not need a global "register a capability" container — that is
-  exactly the service-locator pattern this doc rejects
+    exactly the service-locator pattern this doc rejects
 
 A reasonable rule of thumb: any function that, in production, performs I/O,
 reads time, generates randomness, or writes a log takes a handle. Functions
@@ -332,15 +332,15 @@ strictly cheaper at runtime. They also keep the loader hooks discussed in
 The current concept is intentionally narrow:
 
 - Overkill documents capability handles as a valid and often good
-  architecture pattern.
+    architecture pattern.
 - The concept excludes a first-class `@overkill-dev/world`
-  package or first-party production-facing handle helpers.
+    package or first-party production-facing handle helpers.
 - `testDouble()` remains the main official first-party tool for
-  dependency replacement in tests.
+    dependency replacement in tests.
 - Explicit parameter passing is the preferred integration shape for
-  microtests and deterministic simulation.
+    microtests and deterministic simulation.
 - `AsyncLocalStorage` may still be useful for legacy adapters or
-  attribution, but it is not the primary capability-handle story.
+    attribution, but it is not the primary capability-handle story.
 
 Questions such as eager versus lazy recording, reusable scheduler handles,
 or first-party helper packages are not part of the settled concept unless
@@ -353,7 +353,7 @@ the “no Overkill in consumer production code” rule is explicitly reopened.
 - PureScript `Effect` / `Aff` — sync vs async effect distinction
 - Elm `Cmd` / `Sub` — programs return effect descriptions
 - `effect-ts` (TypeScript) — current state of the art for TS effect
-  systems; useful idea donor even if Overkill prefers a lighter shape
+    systems; useful idea donor even if Overkill prefers a lighter shape
 - `splitmix` (Haskell) — splittable PRNGs
 
 ## Sources

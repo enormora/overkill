@@ -10,7 +10,7 @@ The timing model answers three different questions:
 - how long did the whole run take?
 - how much of that time was test execution versus runner overhead?
 - when precise timings are requested, which runner phase, process boundary,
-  worker, or resource lifecycle consumed the overhead?
+    worker, or resource lifecycle consumed the overhead?
 
 Timings are diagnostic data. They never affect test verdicts, timeout policy,
 process budget policy, or benchmark pass/fail decisions.
@@ -100,10 +100,10 @@ Execution-time phases:
 - supervised process spawn, ready, execution, teardown, and exit
 - worker-pool start, ready, shutdown, and cleanup
 - individual worker create, ready, coarse import startup, work assignment,
-  teardown, and exit
+    teardown, and exit
 - resource acquire and dispose
 - retry, cancellation, crash recovery, reassignment, and cleanup phases where
-  those features apply
+    those features apply
 
 Random ordering and other small planning steps are still timing phases. They
 are often cheap, but measuring them makes a slow sort, unstable seed path, or
@@ -265,14 +265,14 @@ Runner timings explain orchestration overhead for a concrete run.
 ## Cross-References
 
 - [Runtime Behavior](./runtime-behavior.md) - process models, process budgets,
-  timeouts, worker pools
+    timeouts, worker pools
 - [Composition Order](./composition-order.md) - where timing wraps resolve-time
-  and execution-time phases
+    and execution-time phases
 - [Reporters](./reporters.md) - human and machine timing presentation
 - [Test Debug Mode](../authoring/debug-mode.md) - per-test debug artifacts and
-  module-load detail
+    module-load detail
 - [Benchmarking](../authoring/benchmarking.md) - measurement-quality
-  performance workflows
+    performance workflows
 
 ## Merged Results
 

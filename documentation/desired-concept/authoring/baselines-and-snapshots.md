@@ -106,29 +106,29 @@ the benchmark selection and output flags from `overkill bench run`.
 Day-to-day choice:
 
 - `overkill baseline update` is the safe default. It creates new
-  baselines for newly added tests and overwrites baselines whose
-  content changed. It **does not delete anything**, so an in-progress
-  rename or a temporarily-skipped test cannot lose its baseline by
-  accident.
+    baselines for newly added tests and overwrites baselines whose
+    content changed. It **does not delete anything**, so an in-progress
+    rename or a temporarily-skipped test cannot lose its baseline by
+    accident.
 - `overkill baseline apply` is the deliberate cleanup verb. It does
-  everything `update` does **and** removes stale orphans. Use it
-  when committing a rename or a deletion: the diff in
-  `test-baselines/` will include the removals, making the cleanup
-  reviewable in the same change.
+    everything `update` does **and** removes stale orphans. Use it
+    when committing a rename or a deletion: the diff in
+    `test-baselines/` will include the removals, making the cleanup
+    reviewable in the same change.
 - `overkill baseline bootstrap` is for the very first time you adopt
-  Overkill in a project. It only creates baselines that don't exist
-  yet; existing baselines are left alone (so a partial bootstrap
-  doesn't trample a baseline that was authored by hand). After the
-  suite has baselines, you stop using `bootstrap` and switch to
-  `update` / `apply`.
+    Overkill in a project. It only creates baselines that don't exist
+    yet; existing baselines are left alone (so a partial bootstrap
+    doesn't trample a baseline that was authored by hand). After the
+    suite has baselines, you stop using `bootstrap` and switch to
+    `update` / `apply`.
 
 Read-only and disk-only verbs:
 
 - `overkill baseline list` prints every baseline currently on disk
-  with its resolved identity. No test execution. Useful for
-  auditing what the suite has accumulated.
+    with its resolved identity. No test execution. Useful for
+    auditing what the suite has accumulated.
 - `overkill baseline diff` shows what `apply` would change. It runs
-  tests but writes nothing — a dry-run for review pipelines.
+    tests without writing anything, for review pipelines.
 
 When `overkill run` is invoked instead, no baseline writes happen —
 comparison-only is the default mode. The runner does not gate baseline
@@ -152,23 +152,23 @@ acquisition, reporters, or calibration.
 The intended developer loop:
 
 1. Run normally with `overkill run`; baselines compare. Mismatches
-   fail the run with a diff appropriate to the baseline subtype:
-   structured for content snapshots (text, JSON, objects), size and
-   hash for opaque binary artifacts, and adapter-specific
-   representations for visual or performance baselines (see
-   [Assertions And Results § Diff And Diagnostic Shape](./assertions-and-results.md#diff-and-diagnostic-shape)).
+    fail the run with a diff appropriate to the baseline subtype:
+    structured for content snapshots (text, JSON, objects), size and
+    hash for opaque binary artifacts, and adapter-specific
+    representations for visual or performance baselines (see
+    [Assertions And Results § Diff And Diagnostic Shape](./assertions-and-results.md#diff-and-diagnostic-shape)).
 2. Inspect the diff in the reporter or in the JSON event stream.
-   Decide whether the change is intended.
+    Decide whether the change is intended.
 3. For day-to-day intentional changes: run `overkill baseline update`
-   to create new baselines and overwrite changed ones. Stale orphans
-   stay on disk for now.
+    to create new baselines and overwrite changed ones. Stale orphans
+    stay on disk for now.
 4. When committing a rename or deletion that should also clean up
-   stale baselines: run `overkill baseline apply` instead. The diff
-   in `test-baselines/` will include both the updates and the
-   removals.
+    stale baselines: run `overkill baseline apply` instead. The diff
+    in `test-baselines/` will include both the updates and the
+    removals.
 5. `git diff test-baselines/` shows everything that changed. Review
-   and commit those files together with the production change that
-   caused the update.
+    and commit those files together with the production change that
+    caused the update.
 
 The baselines live under version control precisely so step 5 makes
 the update reviewable. A baseline change that doesn't fit on a code-
@@ -182,13 +182,13 @@ the run by comparing the on-disk baseline files against the resolved
 case identities. Default policy:
 
 - ordinary `overkill run`: stale baselines **fail the run**. The
-  suite is honest about its on-disk state. (Configurable to a
-  warning in `overkill.config.ts` if a project needs a softer
-  policy during a transition.)
+    suite is honest about its on-disk state. (Configurable to a
+    warning in `overkill.config.ts` if a project needs a softer
+    policy during a transition.)
 - `overkill baseline update`: stale orphans are reported but **left
-  on disk** — `update` is non-destructive
+    on disk** because `update` is non-destructive
 - `overkill baseline apply`: stale orphans are removed after the run
-  completes; this is the verb's reason for existing
+    completes; this is the verb's reason for existing
 
 Renames are detected as a stale orphan plus a missing new baseline
 (see [Non-Goals § No automatic rename inference for renamed tests](../decisions/non-goals.md#no-automatic-rename-inference-for-renamed-tests)); the developer
@@ -197,13 +197,13 @@ accepts both deliberately by running `apply`.
 ### What The Runner Will Not Do
 
 - silently write to baseline files. Every baseline change requires
-  the user to type a write verb explicitly (`update`, `apply`,
-  or `bootstrap`); `overkill run` never modifies
-  baselines, regardless of the host environment or who triggered
-  the run.
+    the user to type a write verb explicitly (`update`, `apply`,
+    or `bootstrap`); `overkill run` never modifies
+    baselines, regardless of the host environment or who triggered
+    the run.
 - delete baselines without a complete, successful profile inventory. Filtered,
-  path-selected, sharded, incomplete, and failed runs cannot establish staleness.
-  Cleanup preserves skipped cases and foreign profile, subtype, and comparison scopes.
+    path-selected, sharded, incomplete, and failed runs cannot establish staleness.
+    Cleanup preserves skipped cases and foreign profile, subtype, and comparison scopes.
 
 ## Package Position
 

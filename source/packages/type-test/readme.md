@@ -89,13 +89,13 @@ references, and module resolution.
 
 - `{ kind: 'local' }` resolves the project's installed `typescript`.
 - `{ kind: 'package', specifier, version }` resolves an installed specifier from
-  the same root and checks the reported version exactly. An npm alias lets the
-  checker use a different installation from the project's build.
+    the same root and checks the reported version exactly. An npm alias lets the
+    checker use a different installation from the project's build.
 - `{ kind: 'matrix', compilers: [...] }` takes a nonempty list of local or package
-  selections. It preserves first occurrence order and deduplicates only when
-  canonical installation and fingerprints agree. Distinct implementations
-  claiming the same version are rejected. Each compiler variant has its own
-  executable work ID and shares the logical case ID.
+    selections. It preserves first occurrence order and deduplicates only when
+    canonical installation and fingerprints agree. Distinct implementations
+    claiming the same version are rejected. Each compiler variant has its own
+    executable work ID and shares the logical case ID.
 
 Only `7.1.0-beta` is supported. Missing packages, version mismatches, and
 unsupported versions fail preparation. Install the compiler before running

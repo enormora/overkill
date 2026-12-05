@@ -43,18 +43,18 @@ a universal policy DSL, event-processing framework, or new DI container.
 Observed implementation gaps:
 
 - Engine/resource observation uses Node `AsyncLocalStorage`; browser execution
-  needs platform-specific dependencies behind the shared semantics.
+    needs platform-specific dependencies behind the shared semantics.
 - Resource wrappers import runner lifecycle machinery; descriptor serialization
-  alone does not make their import graph browser-compatible.
+    alone does not make their import graph browser-compatible.
 - Resource acquisition/disposal, projections, scenarios, and failure collectors
-  exist, but there is no durable asynchronous resource-check sink.
+    exist, but there is no durable asynchronous resource-check sink.
 - Body assertion plans, requirement short-circuiting, and builder-return checks
-  make that recorder unsuitable for asynchronous observer findings.
+    make that recorder unsuitable for asynchronous observer findings.
 - `measurement-region.ts` uses Node timing and `node:util`; benchmark GC and
-  cooldown are Node-oriented. Strategy unions are closed and collector start/
-  stop are synchronous even for asynchronous preparation/completion.
+    cooldown are Node-oriented. Strategy unions are closed and collector start/
+    stop are synchronous even for asynchronous preparation/completion.
 - Metric provenance only contains collector/unit/coarse scope, insufficient
-  for different browser targets, endpoints, and measurement methods.
+    for different browser targets, endpoints, and measurement methods.
 
 ## Browser Placements And Collection
 
@@ -437,15 +437,15 @@ Recommended matching semantics:
 
 - Fields within one matcher are AND; entries in a matcher list are OR.
 - Authorization uses positive allowed destinations within project permissions;
-  explicit deny wins and independent policies intersect.
+    explicit deny wins and independent policies intersect.
 - Nested composition cannot silently widen permissions.
 - Observation exclusions only affect their named check/evidence, never request
-  authorization. Console exclusions do not disable unrelated browser rules.
+    authorization. Console exclusions do not disable unrelated browser rules.
 - Console matchers can use normalized level, text, source URL, and supported
-  target identity. Preserve unmatched findings and matching rule identity.
+    target identity. Preserve unmatched findings and matching rule identity.
 - Avoid undocumented glob precedence/stateful regular expressions. Callable
-  local predicates need a supported import/bootstrap for remote execution;
-  do not serialize functions into frozen facts.
+    local predicates need a supported import/bootstrap for remote execution;
+    do not serialize functions into frozen facts.
 
 Authorize against original data, then redact sensitive URLs/headers/bodies
 before persistence. Harness/control connections have separate declared roles,
@@ -647,12 +647,12 @@ window boundaries are claimed. A protocol callback time is not that endpoint.
 Separate stable comparison identity from per-observation facts and quality:
 
 - Comparison identity: semantic/algorithm version, target scope, endpoint/clock
-  method, thresholds, sampling method, material collector/runtime versions,
-  environment/reset/cache policy, and instrumentation definition.
+    method, thresholds, sampling method, material collector/runtime versions,
+    environment/reset/cache policy, and instrumentation definition.
 - Run/sample facts: concrete document/worker/process/session identities,
-  observed environment and timestamps.
+    observed environment and timestamps.
 - Quality evidence: availability, completeness, truncation, attribution
-  confidence, clock-conversion uncertainty, and missing-data reasons.
+    confidence, clock-conversion uncertainty, and missing-data reasons.
 
 Quality may vary between samples without changing what metric is being measured.
 Do not put concrete target IDs or changing availability into baseline keys.
@@ -741,21 +741,21 @@ groups are now defined in the canonical audit catalog under D19D.
 ## Acceptance Scenarios
 
 1. Default listing and matrix expansion launch no browser. Default collection
-   rejects imports requiring browser APIs; the explicit single-browser opt-in
-   collects those modules without Node executing their browser-only graph.
+    rejects imports requiring browser APIs; the explicit single-browser opt-in
+    collects those modules without Node executing their browser-only graph.
 2. Both placements retain ordinary authoring, exact selection, scenario/workload
-   identity and direct/runner API parity.
+    identity and direct/runner API parity.
 3. Supported denied analytics requests never dispatch; findings survive caught
-   action errors and trigger bounded fail-fast.
+    action errors and trigger bounded fail-fast.
 4. An allowed app redirect to production is independently denied.
 5. Popup/worker startup is guarded before exposure or unsupported coverage fails
-   before app startup.
+    before app startup.
 6. Cache-sensitive work rejects incompatible routing without silently disabling
-   caches, service workers, or requested protection.
+    caches, service workers, or requested protection.
 7. Expected denied analytics stays denied; missing/extra warnings fail bounded
-   expectations, without broad global exceptions.
+    expectations, without broad global exceptions.
 8. Supported cleanup-time beacons/warnings are retained; failed finalization
-   cannot publish a passing attempt.
+    cannot publish a passing attempt.
 9. Late/shared events cannot contaminate a sibling or retry.
 10. Resource checks survive failed requirements, plans, builder returns,
     transcript reset, interruption, and early return.

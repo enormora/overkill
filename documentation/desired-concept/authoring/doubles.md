@@ -376,8 +376,8 @@ The minimal shape worth exploring is:
 
 - `testDouble()` for an untyped callable double
 - `testDouble.returns<Fn>(value)`, `testDouble.constructs<Ctor>(instance)`,
-  `testDouble.resolves<Fn>(value)`, `testDouble.rejects<Fn>(reason)`, and
-  `testDouble.throws<Fn>(thrown)` for fixed behavior at creation time
+    `testDouble.resolves<Fn>(value)`, `testDouble.rejects<Fn>(reason)`, and
+    `testDouble.throws<Fn>(thrown)` for fixed behavior at creation time
 - `testDouble<Fn>(config)` for advanced rule-driven behavior
 - `rule.when(...args)` for arg-specific rules, with a fluent terminator that attaches behavior
 - `rule.whenConstructedWith(...args)` for constructor-specific argument rules
@@ -602,10 +602,10 @@ Recommended direction:
 - constructor behavior: `.constructs(instance)`, `rule.constructs(instance)`, and `rule.whenConstructedWith(...)`
 - no returned-value, thrown-value, or constructed-instance assertion references
 - common-case sugar: static fixed-behavior factories on `testDouble`
-  (`testDouble.returns`, `testDouble.constructs`, `testDouble.resolves`,
-  `testDouble.rejects`, `testDouble.throws`); `rule.returns`,
-  `rule.constructs`, `rule.resolves`, `rule.rejects`, `rule.throws`,
-  `rule.sequence` for advanced rules
+    (`testDouble.returns`, `testDouble.constructs`, `testDouble.resolves`,
+    `testDouble.rejects`, `testDouble.throws`); `rule.returns`,
+    `rule.constructs`, `rule.resolves`, `rule.rejects`, `rule.throws`,
+    `rule.sequence` for advanced rules
 - advanced-path behavior still configured through `rules`, `fallback`, and `answer` on the configuration object, with rules built via the `rule.*` namespace
 - no object-method replacement API in the first-party concept
 - no module replacement API in the first-party concept

@@ -14,8 +14,8 @@ continue through their normal cleanup and disposal.
 
 - `--debug` records every test in the resolved executable work set.
 - `--debug-scope <selector>` records matching tests without narrowing execution.
-  It works independently of `--debug`, uses the `--filter` grammar, and may be
-  repeated. Repeated scopes are combined with OR.
+    It works independently of `--debug`, uses the `--filter` grammar, and may be
+    repeated. Repeated scopes are combined with OR.
 - Supplying both forms is a usage error.
 
 Programmatic callers use `RunRequest.debug`. Omitting the field on a run or
@@ -23,8 +23,8 @@ replay command leaves debug mode off.
 
 ```ts
 type RunDebugRequest =
-    | { readonly mode: 'off' | 'all'; readonly selectors: readonly []; }
-    | { readonly mode: 'selected'; readonly selectors: NonEmptyReadonlyArray<string>; };
+    { readonly mode: 'off' | 'all'; readonly selectors: readonly []; } |
+    { readonly mode: 'selected'; readonly selectors: NonEmptyReadonlyArray<string>; };
 ```
 
 Activation does not change profile, capabilities, process model, scheduling,
@@ -44,12 +44,12 @@ identity. The payload has `schemaVersion: 1` and contains:
 
 - authoritative verdict, nullable outcome, and attempt duration in microseconds
 - a timeline of body start, assertion calls, requirements, `plan`, body completion,
-  and rejection; entries include assertion labels and source locations when available
+    and rejection; entries include assertion labels and source locations when available
 - named snapshots of application-owned recording providers
 - observed module resolution and load operations with durations
 - CPU, heap, sampled heap maximum, and active-resource deltas
 - assertion, requirement, recording-event, and observed-load counts; plan counts,
-  heap growth, active-resource growth, and effective soft-timeout headroom
+    heap growth, active-resource growth, and effective soft-timeout headroom
 - completeness and dropped-entry metadata
 
 Timeline timestamps are decimal strings containing monotonic nanoseconds relative

@@ -59,11 +59,11 @@ using the sum of attempt durations.
 Run counts cover two related questions:
 
 - **Reachability-bounded counts** - how many cases are reachable
-  from the exported test roots, and how many of those the runner
-  attempted.
+    from the exported test roots, and how many of those the runner
+    attempted.
 - **Orphan detection** - which test nodes were constructed during
-  collection but reach no run root. See
-  [Orphan Detection](#orphan-detection).
+    collection but reach no run root. See
+    [Orphan Detection](#orphan-detection).
 
 Orphan detection is **exact** for everything constructed during
 collection, and it reports node identities, not just a count. It does
@@ -201,12 +201,12 @@ joins the path with a stable separator for readability:
 Each entry has three integers:
 
 - `discovered` - count of `WorkId`s reachable from this suite
-  (pre-filter, pre-shard, post-expansion).
+    (pre-filter, pre-shard, post-expansion).
 - `planned`: count of those work ids selected into this run's executable
-  plan.
+    plan.
 - `executed` - count of those cases that received any `TestOutcome`
-  or crashed mid-run, on this record's scope (this shard's slice in
-  sharded runs).
+    or crashed mid-run, on this record's scope (this shard's slice in
+    sharded runs).
 
 Suite-scope `executed` is stored explicitly because the per-outcome
 breakdown (pass/fail/skip/inconclusive) is **not** denormalised
@@ -290,10 +290,10 @@ Orphan detection is a set difference between two collections of
 authored nodes the runner already has:
 
 - **`Constructed`** - every node the constructors built during collection, as
-  defined in [Definition Of "Defined"](#definition-of-defined).
+    defined in [Definition Of "Defined"](#definition-of-defined).
 - **`Reached`** - every node reachable from the exported run roots.
-  The runner already performs this walk; it is the basis of
-  `discovered`.
+    The runner already performs this walk; it is the basis of
+    `discovered`.
 
 ```text
 orphans = Constructed - Reached    (by node identity)
@@ -321,25 +321,25 @@ taken at different pipeline stages. That is what makes it exact where
 a bare construction _counter_ is not:
 
 - **Node reuse.** A node constructed once and placed in two suites
-  is one identity in `Constructed` and is in `Reached`, so it is correctly not
-  an orphan. A counter would see one construction against two
-  reachable cases and underflow.
+    is one identity in `Constructed` and is in `Reached`, so it is correctly not
+    an orphan. A counter would see one construction against two
+    reachable cases and underflow.
 - **Matrix expansion.** A `table(...)` that fans out across runtimes
-  is one authored node in both `Constructed` and `Reached`. Expansion into many
-  `CaseId`s is a planning concern that orphan detection never
-  touches, so it cannot distort the result.
+    is one authored node in both `Constructed` and `Reached`. Expansion into many
+    `CaseId`s is a planning concern that orphan detection never
+    touches, so it cannot distort the result.
 - **Imported-but-unused fragments.** A suite or case imported from a
-  helper module and never wired into a root is in `Constructed` but not
-  `Reached`, so it is reported as an orphan - correctly. This is real
-  information, not noise: "you imported this and used it nowhere" is
-  a true fact worth surfacing. The `file` field on each entry says
-  where the node was constructed, so an unused import and a
-  forgotten local test are distinguishable in the report without
-  either being suppressed.
+    helper module and never wired into a root is in `Constructed` but not
+    `Reached`, so it is reported as an orphan - correctly. This is real
+    information, not noise: "you imported this and used it nowhere" is
+    a true fact worth surfacing. The `file` field on each entry says
+    where the node was constructed, so an unused import and a
+    forgotten local test are distinguishable in the report without
+    either being suppressed.
 - **Uncalled macros.** A macro that is defined but never applied
-  constructs nothing, so it contributes to neither set - correct,
-  there is no node. A macro that is applied but whose result is
-  never wired in contributes orphaned nodes - also correct.
+    constructs nothing, so it contributes to neither set - correct,
+    there is no node. A macro that is applied but whose result is
+    never wired in contributes orphaned nodes - also correct.
 
 Every entry in `Constructed - Reached` is a node that genuinely exists and
 genuinely reaches no root. There is no case where the figure is
@@ -358,14 +358,14 @@ significant, and parallel collection races over shared state.
 `Constructed` has none of those properties:
 
 - Discovery does not consult it. The runner still learns the test
-  set by walking the exported `testNode` value; `Constructed` is never read to
-  decide what runs.
+    set by walking the exported `testNode` value; `Constructed` is never read to
+    decide what runs.
 - It is a set, not a sequence. Insertion order does not affect `Constructed`,
-  and `Constructed - Reached` is order-independent.
+    and `Constructed - Reached` is order-independent.
 - It is not the source of truth. The exported `testNode` value is
-  byte-for-byte identical whether or not `Constructed` exists.
+    byte-for-byte identical whether or not `Constructed` exists.
 - Collection runs once, single-threaded, in the orchestrator, so
-  nothing races over it.
+    nothing races over it.
 
 `Constructed` is runtime-internal engine bookkeeping - recording which
 engine-branded nodes were built - used only for diagnostics. It is
@@ -381,18 +381,18 @@ single-threaded orchestrator collection.
 ### Requirements And Edges
 
 - **Re-evaluation per run.** A constructor records into `Constructed` only
-  when it runs, which is on first module evaluation. For `defined`
-  and `orphans` to stay accurate across repeated runs in one process
-  (watch mode), the runner must use a fresh engine instance and re-evaluate
-  test modules each run rather than serve them from the module cache.
+    when it runs, which is on first module evaluation. For `defined`
+    and `orphans` to stay accurate across repeated runs in one process
+    (watch mode), the runner must use a fresh engine instance and re-evaluate
+    test modules each run rather than serve them from the module cache.
 - **Collection scope.** `Constructed` is an engine-instance ledger used
-  when a plan is created. A `test(...)` call made from inside a running test
-  body is not reachable from the collected root and does not become
-  a discovered or planned case.
+    when a plan is created. A `test(...)` call made from inside a running test
+    body is not reachable from the collected root and does not become
+    a discovered or planned case.
 - **Retention.** `Constructed` holds references to constructed nodes -
-  including ones that would otherwise be unreachable garbage - for
-  the duration of the engine instance. The cost is bounded by the size of the
-  authored test set for that instance.
+    including ones that would otherwise be unreachable garbage - for
+    the duration of the engine instance. The cost is bounded by the size of the
+    authored test set for that instance.
 
 ## Surfacing
 
@@ -445,20 +445,20 @@ plan because TAP test points represent the cases planned for this record.
 Examples of situations the counts make visible:
 
 - A CI selection filter that accidentally matched a smaller set than
-  intended - `discovered` shows the project's full count, `executed`
-  shows the smaller actual.
+    intended - `discovered` shows the project's full count, `executed`
+    shows the smaller actual.
 - A sharded CI run on the wrong shard count - per-shard records show
-  the expected division, merged record shows the total.
+    the expected division, merged record shows the total.
 - A suite with conditional `skippedTest` where the condition
-  accidentally elided more cases than expected - `bySuite[suite]`
-  shows the gap localised to one subtree.
+    accidentally elided more cases than expected - `bySuite[suite]`
+    shows the gap localised to one subtree.
 - A test defined but never added to a `testNode`: the refactor that
-  split one suite into two left a case wired to neither; it appears
-  in `orphans` with its file and name.
+    split one suite into two left a case wired to neither; it appears
+    in `orphans` with its file and name.
 - A reusable suite fragment imported but never used - `orphans`
-  shows it, with the helper file as its origin, so "how much of this
-  catalog is this project actually consuming?" is legible at a
-  glance.
+    shows it, with the helper file as its origin, so "how much of this
+    catalog is this project actually consuming?" is legible at a
+    glance.
 
 The runner never says any of these are _wrong_; it reports the
 numbers and identities, and the developer or CI gate interprets.
@@ -466,18 +466,18 @@ numbers and identities, and the developer or CI gate interprets.
 ## Cross-References
 
 - [Reproducibility § Run Record Shape](./reproducibility.md#run-record-shape)
-  - where `RunResult` lives, persistence policy
+    - where `RunResult` lives, persistence policy
 - [Tests As Values](../authoring/tests-as-values.md) - the
-  reachability rule `Reached` is built on, and the no-side-effects
-  rule `Constructed` is reconciled against
+    reachability rule `Reached` is built on, and the no-side-effects
+    rule `Constructed` is reconciled against
 - [Composition Order](./composition-order.md) - the pipeline that
-  produces filter and shard narrowing
+    produces filter and shard narrowing
 - [Runtime Behavior § Sharding](./runtime-behavior.md#sharding) -
-  how `discovered` behaves under `--shard`
+    how `discovered` behaves under `--shard`
 - [Reporters](./reporters.md) - reporter contract and event scope
-  precedent
+    precedent
 - [Higher Test Layers § Static Authoring Rules](../authoring/higher-test-layers.md#static-authoring-rules):
-  enforcement ownership; the plugin does not duplicate runtime orphan
-  reporting
+    enforcement ownership; the plugin does not duplicate runtime orphan
+    reporting
 - [Test Debug Mode](../authoring/debug-mode.md) - explicitly _not_
-  the home for this concept
+    the home for this concept

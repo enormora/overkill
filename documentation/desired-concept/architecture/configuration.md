@@ -40,10 +40,10 @@ That means:
 
 - configuration loading belongs above the engine, in `@overkill-dev/run`
 - higher layers may contribute configuration domains even when they do not
-  own file discovery
+    own file discovery
 - direct programmatic composition stays first-class
 - programmatic callers never get file loading unless they call a loading API
-  themselves
+    themselves
 - no project should be forced to adopt a configuration file for small setups
 
 The first-party default should be JavaScript or TypeScript configuration
@@ -57,23 +57,23 @@ Configuration should mainly cover orchestration and package wiring:
 - named profile definitions
 - reporter selection
 - baseline policy (paths, write directory, explicit update behavior,
-  no environment-based write gate)
+    no environment-based write gate)
 - microtest coverage policy (outputs, source scope, thresholds, output path)
 - process usage policy and process-budget thresholds (Node-first JavaScript
-  engine heap, resident set, resident-set growth, and active Node resource limits by
-  profile)
+    engine heap, resident set, resident-set growth, and active Node resource limits by
+    profile)
 - timing collection policy (`summary` by default, `precise` for detailed
-  runner diagnostics)
+    runner diagnostics)
 - run-record persistence defaults per profile
 - shared-store byte budgets, compact-history retention, and maintenance policy
 - profile-scoped `failureArtifacts` limits for captured output, assertion
-  serialization, and human diff rendering
+    serialization, and human diff rendering
 - mutation integration
 - type-test integration
 - browser or benchmark package wiring
 - runtime-state directory (`runtimeStateDir`) - optional explicit project-local
-  or custom location; persisted evidence otherwise uses repository-shared
-  storage in Git projects and project-local `.overkill` outside Git
+    or custom location; persisted evidence otherwise uses repository-shared
+    storage in Git projects and project-local `.overkill` outside Git
 
 Configuration should avoid becoming the place where test logic lives.
 
@@ -98,9 +98,9 @@ Overkill should avoid:
 - deeply nested option forests
 - dozens of one-off booleans
 - configuration-only features that cannot also be expressed
-  programmatically
+    programmatically
 - CLI-only features that cannot also be expressed through the public
-  programmatic API on the owning package
+    programmatic API on the owning package
 - opaque framework behavior hidden behind configuration
 
 ## Executable Test Families
@@ -270,9 +270,9 @@ Important ownership split:
 - configuration defines persistent project policy
 - CLI chooses per-run intent and may discover the project configuration file
 - programmatic `RunRequest` values choose the same per-run intent without
-  going through CLI parsing
+    going through CLI parsing
 - programmatic APIs require an explicit `NormalizedConfig` value; loading a file is a
-  separate `loadConfig(...)` call
+    separate `loadConfig(...)` call
 
 Coverage policy is available only on `testFamily: 'microtest'` profiles. The
 configuration type rejects it on other profile families. `outputs` defaults to
@@ -298,25 +298,25 @@ So, for example:
 
 - `--profile <name>` chooses which runner profile to use for this run
 - `--coverage` requests coverage for this run and is valid only with a
-  microtest profile
+    microtest profile
 - `--timings` requests precise runner timing collection for this run
 - `--record` requests a detailed run record and compact-history update for
-  this run
+    this run
 - `--record-for-merge` requests a shard record and defers compact history to
-  the merge, including when the profile sets `runRecords.persist: 'always'`
+    the merge, including when the profile sets `runRecords.persist: 'always'`
 - `run({ profile: 'unit', coverage: true })` expresses the same coverage
-  intent through `@overkill-dev/run`
+    intent through `@overkill-dev/run`
 - an optional global assertion budget policy lives in configuration because
-  it is centrally enforced suite policy rather than per-test authoring
+    it is centrally enforced suite policy rather than per-test authoring
 - CLI process usage measurement and budgets live in profile configuration
-  because they describe suite policy; programmatic requests can override them
-  for one run
+    because they describe suite policy; programmatic requests can override them
+    for one run
 - microtest `coverage` policy lives on the selected profile because source
-  scope, outputs, thresholds, and output are persistent project policy;
-  presence of that policy does not activate coverage
+    scope, outputs, thresholds, and output are persistent project policy;
+    presence of that policy does not activate coverage
 - programmatic microtest `execution: { mode: 'serial' }` strengthens scheduling
-  for one invocation without changing configured process model or other policy;
-  `mode: 'profile-default'` retains profile scheduling
+    for one invocation without changing configured process model or other policy;
+    `mode: 'profile-default'` retains profile scheduling
 
 Timing policy follows the same split. `profiles.<name>.timings.collection`
 sets the project default for that profile. `--timings` and programmatic
@@ -362,14 +362,14 @@ Canonical shape:
 
 - one root `overkill.config.ts` defines project policy
 - in a monorepo, package-level configuration files may extend that root
-  policy where the workspace concept genuinely needs per-package differences
+    policy where the workspace concept genuinely needs per-package differences
 - built-in defaults fill gaps, but there is no second user-level
-  configuration layer and no parallel environment-variable configuration
-  surface
+    configuration layer and no parallel environment-variable configuration
+    surface
 - unit, integration, browser, and type-test differences normally live as
-  named profiles in that one policy file, not as separate convention files
+    named profiles in that one policy file, not as separate convention files
 - benchmark configuration uses named profiles with `testFamily: 'benchmark'`;
-  benchmark commands select those profiles through `overkill bench`
+    benchmark commands select those profiles through `overkill bench`
 
 The only configuration-oriented CLI flag should be `--config <path>` to pick
 the configuration file location explicitly when discovery is not enough.
@@ -520,9 +520,9 @@ Important distinction:
 
 - configuration files define project policy
 - ordinary CLI selection and run-intent flags such as `--file`, `--title`,
-  `--id`, `--seed`, or `--shard` are still valid because they are not a
-  second configuration channel; they are one run request against that
-  policy
+    `--id`, `--seed`, or `--shard` are still valid because they are not a
+    second configuration channel; they are one run request against that
+    policy
 
 Configuration files are TS modules exporting a named `config` value. CLI
 discovery and explicit `loadConfig(...)` calls import them via the same
@@ -574,7 +574,7 @@ The concept should favor:
 - stable package contracts
 - shallow registration objects
 - typed factories for optional-package profiles, runtimes, reporters, and
-  adapters
+    adapters
 
 That is enough for:
 
@@ -609,11 +609,11 @@ magical for configuration too.
 - standard users import `defineConfig(...)` from `@overkill-dev/test/config`
 - programmatic configuration loading is explicit through `loadConfig(...)`
 - programmatic `run(...)` and `resolveRun(...)` accept an already resolved
-  configuration value and do not auto-load files
+    configuration value and do not auto-load files
 - suite-family differences are runner profiles in one project policy, not
-  separate fixed-path config files
+    separate fixed-path config files
 - higher layers may contribute configuration domains even when the runner
-  owns the top-level loading step
+    owns the top-level loading step
 - the surface should stay small and orchestration-focused
 - custom assertion references are imported values, not root configuration
 

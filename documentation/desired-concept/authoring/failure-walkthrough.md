@@ -298,15 +298,15 @@ Reading the stages in sequence, the boundary contracts that have to
 hold for the path to work:
 
 - `FailedCheck` shape is the same in [Assertions And Results](./assertions-and-results.md)
-  and [Types Index](../reference/types-index.md)
+    and [Types Index](../reference/types-index.md)
 - `TestOutcome` is the engine ADT (4 cases); the verdict is the
-  derivation
+    derivation
 - `CaseId` is the only key threading test → outcome → artifact →
-  witness → run record → reporter
+    witness → run record → reporter
 - `WitnessFile` schema is the source of truth for replay; the
-  glossary and reproducibility documents cross-link it
+    glossary and reproducibility documents cross-link it
 - `--debug` adds a parallel artifact stream without altering any
-  of the contracts above
+    of the contracts above
 
 If a later change breaks one of those contracts (renaming
 `FailedCheck`, splitting `TestOutcome`, dropping a required
@@ -318,7 +318,7 @@ visible first.
 This document is a reading aid; the canonical specifications live in:
 
 - [Assertions And Results](./assertions-and-results.md) - assertion API, `FailedCheck`,
-  diff shape, plan, `TestOutcome` ADT
+    diff shape, plan, `TestOutcome` ADT
 - [Glossary](../reference/glossary.md) - outcome / verdict layering
 - [Artifact Identity](../architecture/artifact-identity.md) - identity types, path derivation
 - [Failure Artifacts](./failure-artifacts.md) - witnesses, run-record artifact list

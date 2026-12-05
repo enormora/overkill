@@ -157,8 +157,8 @@ type FamilyProfileBinding<Family extends DefinedTestFamily> = {
 };
 
 type ProjectFamilyProfileConfig<Family extends DefinedTestFamily> =
-    & FamilyProfileBinding<Family>
-    & CommonFamilyProfileConfig;
+    FamilyProfileBinding<Family> &
+    CommonFamilyProfileConfig;
 ```
 
 `CommonFamilyProfileConfig` owns the established profile fields `files`,
@@ -274,15 +274,15 @@ the backend does not return or reorder it.
 
 ```ts
 type FamilyEvent =
-    | { readonly kind: 'case-start'; readonly workId: WorkId; }
-    | { readonly kind: 'case-progress'; readonly workId: WorkId; readonly note: string; }
-    | {
+    { readonly kind: 'case-start'; readonly workId: WorkId; } |
+    { readonly kind: 'case-progress'; readonly workId: WorkId; readonly note: string; } |
+    {
         readonly kind: 'case-end';
         readonly result: PerTestResult;
         readonly artifacts: readonly RunArtifact[];
-    }
-    | { readonly kind: 'run-error'; readonly error: RunnerError; }
-    | { readonly kind: 'artifact'; readonly artifact: RunArtifact; };
+    } |
+    { readonly kind: 'run-error'; readonly error: RunnerError; } |
+    { readonly kind: 'artifact'; readonly artifact: RunArtifact; };
 
 type FamilyAnalysisContext = {
     readonly signal: AbortSignal;

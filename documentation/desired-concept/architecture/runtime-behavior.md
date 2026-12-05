@@ -138,29 +138,29 @@ The runner must decide what happens to that output.
 Default policy:
 
 - owned-boundary runs may capture stdout and stderr writes from inside a
-  test body and attribute them to the running test
+    test body and attribute them to the running test
 - same-process runs should not promise universal transparent capture of
-  every stdout/stderr write path
+    every stdout/stderr write path
 - captured output is preserved as a structured failure artifact (see
-  [Failure Artifacts](../authoring/failure-artifacts.md)); the current
-  runner-facing payload uses JSON-safe UTF-8 text with byte length,
-  capture time, stream, and truncation metadata
+    [Failure Artifacts](../authoring/failure-artifacts.md)); the current
+    runner-facing payload uses JSON-safe UTF-8 text with byte length,
+    capture time, stream, and truncation metadata
 - in the default reporter, captured output is **suppressed** for passing
-  tests and **printed** for failing tests immediately after the failure
-  summary
+    tests and **printed** for failing tests immediately after the failure
+    summary
 - capture has a default cap (e.g. 1 MiB per test) beyond which output is
-  truncated with a marker; the cap is configurable
+    truncated with a marker; the cap is configurable
 
 Override surfaces:
 
 - `--no-capture` - pass stdout and stderr through live for capture-capable
-  profiles instead of creating captured-output artifacts
+    profiles instead of creating captured-output artifacts
 - instrumented profiles may observe `console.*` through Node diagnostics
-  channels even in same-process runs
+    channels even in same-process runs
 - per-test control `{ capture: 'live' }` - opt out for one capture-capable
-  test or subtree
+    test or subtree
 - reporter-level configuration, such as `createLineReporter({ verbose: true })`,
-  chooses to print captured output for passing tests as well
+    chooses to print captured output for passing tests as well
 
 There is no first-party project config field for capture mode. Capture is
 either run-level intent or authored controls on capture-capable tests.
@@ -181,11 +181,11 @@ events.
 Important distinction:
 
 - boundary capture is the preferred default when the runner owns the worker
-  or subprocess
+    or subprocess
 - same-process console observability may use Node diagnostics channels in
-  modern Node
+    modern Node
 - arbitrary raw `process.stdout.write(...)` observation still requires
-  stronger interception if a profile wants it
+    stronger interception if a profile wants it
 
 ## CLI Surface
 
@@ -290,9 +290,9 @@ Default policy:
 - tests may read `process.env`
 - microtests must not assign to or delete from `process.env` during execution
 - supervised collection permits deleting only keys that were absent at child
-  launch and have never been assigned in that child
+    launch and have never been assigned in that child
 - integration-style tests that need environment changes should use an
-  environment resource or per-worker process configuration
+    environment resource or per-worker process configuration
 - environment resources must restore previous values when their scope ends
 
 This is intentionally separate from the capability enumeration. Node's
@@ -316,14 +316,14 @@ See [Run Counts](./run-counts.md#summaryplanned) and
 Async failures are messy. The runner's policy:
 
 - any unhandled rejection or uncaught exception emitted **during** a
-  test's `run` is attributed to that test as a **runner error** (see
-  [Failure Artifacts](../authoring/failure-artifacts.md)) and aborts the
-  current execution boundary
+    test's `run` is attributed to that test as a **runner error** (see
+    [Failure Artifacts](../authoring/failure-artifacts.md)) and aborts the
+    current execution boundary
 - any such error after the last test has finished but before the run
-  completes is attributed to the run itself
+    completes is attributed to the run itself
 - async work that was created by a finished test but fires after that test
-  ended is reported as `attribution-drift`, with the original test identity
-  preserved in the cause rather than blamed as an active failure
+    ended is reported as `attribution-drift`, with the original test identity
+    preserved in the cause rather than blamed as an active failure
 - any such error from the runner's own machinery is a runner crash
 
 Detection uses `process.on('unhandledRejection')` and
@@ -345,12 +345,12 @@ rather than relying on the global hooks.
 `SIGINT` (Ctrl-C) and `SIGTERM` policy:
 
 - first signal: graceful cancellation. The runner emits an `AbortSignal`
-  at the run scope. Each running test sees its `AbortSignal` flip; tests
-  are expected to respect it. Reporters flush partial results.
-  Resources are disposed in reverse acquisition order.
+    at the run scope. Each running test sees its `AbortSignal` flip; tests
+    are expected to respect it. Reporters flush partial results.
+    Resources are disposed in reverse acquisition order.
 - second signal within 5 seconds: hard termination. Workers are killed.
-  Partial results are flushed if reachable, otherwise the run exits
-  with a runner-error result.
+    Partial results are flushed if reachable, otherwise the run exits
+    with a runner-error result.
 - third signal: immediate `process.exit(130)`.
 
 Cancellation propagates via `AbortController` chains, in keeping with
@@ -374,11 +374,11 @@ serialized requests, policy, facts, and IPC data.
 When a worker process dies mid-test (segfault, OOM, native-addon crash):
 
 - the test that was running is recorded as a runner error with an
-  explicit `crash` cause
+    explicit `crash` cause
 - tests already enqueued to that worker are reassigned to other workers
 - the worker is replaced from the pool
 - if crashes exceed a budget (default 3 within a run), the run aborts
-  with a runner error to prevent infinite-replay loops
+    with a runner error to prevent infinite-replay loops
 
 The crash report includes the captured output, the worker's exit signal,
 core-dump pointer where available, and the test identity that was active.
@@ -409,12 +409,12 @@ management. Useful built-ins include:
 - `process.memoryUsage.rss()` for cheap resident-memory samples
 - `process.resourceUsage()` for completion-time process usage
 - `process.constrainedMemory()` to derive defaults from host or container
-  constraints when Node can see them
+    constraints when Node can see them
 - `process.getActiveResourcesInfo()` for active-resource diagnostics
 - `node:v8` heap statistics for JavaScript heap context
 - `process.report` and `--report-on-fatalerror` for fatal diagnostic reports
 - V8 memory flags such as `--max-old-space-size` for child process heap
-  ceilings
+    ceilings
 
 ### Metrics
 
@@ -422,13 +422,13 @@ First-party process budgets should start with metrics Node can observe or
 influence portably:
 
 - `javaScriptEngineHeapBytes` checked by a child process heap ceiling and
-  telemetry
+    telemetry
 - `residentSetBytes` sampled with `process.memoryUsage.rss()` while the worker
-  event loop can run
+    event loop can run
 - `residentSetGrowthBytesPerSecond` derived from consecutive resident-set
-  samples
+    samples
 - `activeResourceCount` and `activeResourceTypes` from
-  `process.getActiveResourcesInfo()`
+    `process.getActiveResourcesInfo()`
 - `libuvHandleCount` from diagnostic reports when available
 
 Avoid calling any of these `allocationRate`. With Node APIs alone, Overkill
@@ -449,11 +449,11 @@ outlive the test body. Therefore:
 - assertion value serialization and diff construction are always bounded
 - active test identity is emitted before the body starts
 - run-level process usage may be sampled between turns of the event loop when
-  explicitly enabled
+    explicitly enabled
 - post-test heap, resident set, and active-resource deltas may be reported in
-  verbose or debug output
+    verbose or debug output
 - configured process budgets are enforced on a best-effort basis when
-  measurement is enabled
+    measurement is enabled
 
 Single-process microtests do not produce a hard `process-exhausted` kill
 for a CPU-bound loop or a synchronous allocation that prevents the event loop
@@ -477,9 +477,9 @@ child processes:
 - the worker streams process usage samples while its event loop can run
 - the parent records the latest active `CaseId`, file, and display name
 - the parent kills the child with `process.kill(pid, 'SIGKILL')` when a
-  streamed sample breaches policy
+    streamed sample breaches policy
 - the parent replaces the worker and records the active case with verdict
-  `process-exhausted`
+    `process-exhausted`
 
 For JavaScript heap pressure, the worker is also spawned with a V8 heap limit
 derived from the budget. This helps catch cases where allocation outruns the
@@ -503,7 +503,7 @@ reported as:
 - test verdict `process-exhausted`
 - runner error subtype `process-exhaustion`
 - a `ProcessExhaustion` artifact containing the metric, budget, observed
-  value, enforcement mode, sampling interval, worker id, and active case
+    value, enforcement mode, sampling interval, worker id, and active case
 
 The default human message names the test file, test title, metric, budget,
 observed peak, and enforcement mode. Verbose mode may report peak process
@@ -515,13 +515,13 @@ a ceiling.
 Detection:
 
 - single-process execution can compare active resource type snapshots before
-  and after a test, using supported Node runtime introspection
+    and after a test, using supported Node runtime introspection
 - AsyncLocalStorage-instrumented Promise tracking flags unconsumed pending
-  Promises whose parent test has completed
+    Promises whose parent test has completed
 - serial execution can attribute active-resource growth to the current case
 - concurrent execution can still attribute Promise leaks to a case, but
-  active-resource growth is reported at run level because multiple cases may
-  overlap
+    active-resource growth is reported at run level because multiple cases may
+    overlap
 
 Exclude infrastructure resources only with positive ownership evidence. Native
 timer reference state can establish an active infrastructure timer; its allowance
@@ -583,39 +583,39 @@ the worker.
 Override surfaces:
 
 - per-test control: `{ timeoutMilliseconds: 500 }` shortens the soft
-  timeout for one test (cannot extend past the profile's soft timeout)
+    timeout for one test (cannot extend past the profile's soft timeout)
 - profile configuration overrides set the soft and hard defaults for the
-  whole run
+    whole run
 
 Soft-timeout mechanics:
 
 - the timeout starts after the executor admits the case and reports its start,
-  immediately before the body attempt; time spent waiting for a concurrency
-  slot is excluded from both timeout and duration
+    immediately before the body attempt; time spent waiting for a concurrency
+    slot is excluded from both timeout and duration
 - the test receives an `AbortSignal` linked to the run scope plus a
-  per-test deadline; firing the signal is the runner's first
-  cancellation step
+    per-test deadline; firing the signal is the runner's first
+    cancellation step
 - elapsed monotonic time is checked after the body settles, so a synchronous
-  body that blocks timer delivery still fails when it reaches its deadline
+    body that blocks timer delivery still fails when it reaches its deadline
 - a test body that does not respect the signal continues running
-  until the hard timeout fires (when available) or the worker is
-  abandoned at run completion
+    until the hard timeout fires (when available) or the worker is
+    abandoned at run completion
 - a test that exceeds the soft deadline is a **test failure**, not a
-  runner error: the outcome is `fail` with a synthetic `FailedCheck`
-  summarising `"exceeded soft timeout <deadline>"`. CI gates
-  uniformly on test failures (exit code 1). The runner is never the
-  culprit for a slow test - using a slow endpoint or doing extensive
-  I/O in a profile that should not is a test-author error.
+    runner error: the outcome is `fail` with a synthetic `FailedCheck`
+    summarising `"exceeded soft timeout <deadline>"`. CI gates
+    uniformly on test failures (exit code 1). The runner is never the
+    culprit for a slow test - using a slow endpoint or doing extensive
+    I/O in a profile that should not is a test-author error.
 
 Hard-timeout mechanics:
 
 - only available in profiles that own a worker or subprocess
-  boundary (supervised microtests, integration runs with workers,
-  benchmark execution, or resource-backed simulation runs)
+    boundary (supervised microtests, integration runs with workers,
+    benchmark execution, or resource-backed simulation runs)
 - the boundary watchdog tracks the earliest deadline among active cases and
-  is rescheduled as cases start and finish
+    is rescheduled as cases start and finish
 - the watchdog terminates the worker when that deadline is reached; active
-  tests are recorded as `crashed`
+    tests are recorded as `crashed`
 - crash-budget rules (`Process Crash Handling`) apply
 
 In-process modes intentionally lack hard termination - see
@@ -748,10 +748,10 @@ Execution requirements add scheduling pressure:
 
 - `serial` and `exclusive-resource` pin matching work to one logical lane
 - `single-worker` pins matching work to one logical lane without implying
-  serial in-case execution
+    serial in-case execution
 - `capacity-weight` contributes to lane load balancing
 - `affinity-key` is a soft placement preference after required spreading and
-  load balancing
+    load balancing
 - `fault-domain` spreads matching work across lanes where possible
 - `startup-budget-milliseconds` is budget metadata for acquisition policy
 
@@ -788,30 +788,30 @@ profiles.
 Rationale for the microtest default:
 
 - microtests should surface accidental coupling early; a concurrent
-  default is better at exposing hidden dependence on ambient global state,
-  fake timers, console ordering assumptions, and resource ownership leaks
+    default is better at exposing hidden dependence on ambient global state,
+    fake timers, console ordering assumptions, and resource ownership leaks
 - supervised execution gives crash and hard-timeout attribution while
-  concurrent scheduling still allows unrelated async work to overlap
+    concurrent scheduling still allows unrelated async work to overlap
 - strict serialization remains useful, but it is a debugging and
-  determinism tool rather than the default shape for the suite
+    determinism tool rather than the default shape for the suite
 - tests that genuinely require serialization should declare it through
-  resources or a serial profile, rather than relying on an implicitly
-  serialized suite
+    resources or a serial profile, rather than relying on an implicitly
+    serialized suite
 
 Selection rules:
 
 - the runner profile names default process model and scheduling
 - resource execution requirements ([Higher Test Layers § Resource Factories](../authoring/higher-test-layers.md#1-resource-factories-as-the-main-higher-layer-primitive)) can
-  upgrade the execution plan, for example exclusive resource forces serialization within
-  its scope)
+    upgrade the execution plan, for example exclusive resource forces serialization within
+    its scope)
 - programmatic microtest requests may strengthen scheduling with
-  `execution: { mode: 'serial' }`; `mode: 'profile-default'` retains the
-  configured scheduling
+    `execution: { mode: 'serial' }`; `mode: 'profile-default'` retains the
+    configured scheduling
 - the serial override preserves the configured process model, capabilities,
-  process usage policy, and timeouts; it is rejected for other test families before
-  discovery
+    process usage policy, and timeouts; it is rejected for other test families before
+    discovery
 - resolved request intent records the override separately from the unchanged
-  profile; `RunFacts.execution.scheduling` records the effective scheduling
+    profile; `RunFacts.execution.scheduling` records the effective scheduling
 
 Grouped distribution requires named profile file sets (see
 [Configuration § Recommended File Story](./configuration.md#recommended-file-story)).
@@ -821,16 +821,16 @@ granularity, scheduling, order, and worker lifecycle for that group.
 Default group behavior is intentionally conservative:
 
 - `granularity: 'group'` makes one indivisible unit per group within each
-  compatible body-placement/runtime/workload/family-variant partition;
-  mandatory sharing/ordering requirements that prevent this partitioning fail
-  compatibility rather than merge incompatible targets
+    compatible body-placement/runtime/workload/family-variant partition;
+    mandatory sharing/ordering requirements that prevent this partitioning fail
+    compatibility rather than merge incompatible targets
 - `scheduling: 'profile-default'` means concurrent profiles still run cases
-  concurrently inside the group unless the group opts into serial execution
+    concurrently inside the group unless the group opts into serial execution
 - `order: 'profile-default'` means the profile's run order still applies
 - `workerLifecycle: 'profile-default'` means sensitive groups can opt into
-  fresh workers without forcing that lifecycle onto unrelated work
+    fresh workers without forcing that lifecycle onto unrelated work
 - `unmatched: 'reject'` means a grouped distribution must account for every
-  selected file set unless it explicitly opts into `unmatched: 'file'`
+    selected file set unless it explicitly opts into `unmatched: 'file'`
 
 Groups affect placement only. They do not create a new test identity and do
 not add a selection/filter dimension. Resolved `WorkUnit`s record the concrete
@@ -844,35 +844,35 @@ Execution order is a scheduling concern, not a property of source-file
 layout. The default scheduler is **seeded random order**:
 
 - after collection, annotation and control propagation, filtering, work-unit construction,
-  and sharding, selected work units are ordered by a recorded seed
+    and sharding, selected work units are ordered by a recorded seed
 - if the user does not pass `--seed <value>`, the runner chooses one,
-  prints it through first-party human reporters, and writes it into
-  `RunFacts` and the final `RunRecord`
+    prints it through first-party human reporters, and writes it into
+    `RunFacts` and the final `RunRecord`
 - rerunning with the same seed and the same selected work-unit set reproduces
-  the same order
+    the same order
 - resources or execution constraints may force local serialization, but
-  they do not silently disable seeded ordering for unrelated tests
+    they do not silently disable seeded ordering for unrelated tests
 
 Why randomize by default:
 
 - fixed lexical order hides order-dependent tests for too long
 - a seed gives reproducibility without giving up the ability to shake out
-  unwanted coupling
+    unwanted coupling
 - the randomization happens at plan time, so IDEs, replay, and failure
-  artifacts can all report the exact realized order
+    artifacts can all report the exact realized order
 
 Override surfaces:
 
 - programmatic `RunRequest.order: 'plan'` preserves the already resolved
-  `TestPlan` order
+    `TestPlan` order
 - `--seed <value>` selects a specific shuffle seed
 - `--order seeded` explicitly requests seeded order
 - `--order lexical` disables shuffling and uses deterministic source-stable
-  collection order
+    collection order
 - direct `runIfMain(...)` uses seeded order with a generated seed and exposes
-  both through `RunFacts`
+    both through `RunFacts`
 - runner profiles may choose stricter scheduling only where the test
-  family actually requires it (for example benchmarks)
+    family actually requires it (for example benchmarks)
 
 Default worker count is `Math.min(Math.max(availableParallelism() - 1, 1), 8)`
 for worker-pool modes. An explicit `--workers N` replaces that automatic
@@ -914,7 +914,7 @@ performs deterministic self-planning:
 
 - every shard imports and collects the same candidate test set
 - every shard applies the same filters, seed handling, ordering, and
-  planning rules
+    planning rules
 - every shard executes only its own partition from `--shard <i>/<n>`
 
 This works with ordinary matrix/parallel-job features in systems such as
@@ -924,16 +924,16 @@ shard identity, not a CI-native planner.
 Result collection then happens in two layers:
 
 - **baseline shard mode**
-  - each shard is one independent Overkill run
-  - each shard produces its own exit code and local reports/artifacts
-  - any failing shard fails its CI job, so the overall workflow fails
+    - each shard is one independent Overkill run
+    - each shard produces its own exit code and local reports/artifacts
+    - any failing shard fails its CI job, so the overall workflow fails
 - **optional merge-results mode**
-  - each shard runs with `--record-for-merge` and a shared explicit seed
-  - each shard persists a completed `RunRecord` with populated `result` and
-    defers compact-history contributions to the merge
-  - a later `overkill merge-results ...` step validates those records,
-    writes a non-replayable merged `RunRecord`, and delivers that merged
-    result to final-result reporters
+    - each shard runs with `--record-for-merge` and a shared explicit seed
+    - each shard persists a completed `RunRecord` with populated `result` and
+        defers compact-history contributions to the merge
+    - a later `overkill merge-results ...` step validates those records,
+        writes a non-replayable merged `RunRecord`, and delivers that merged
+        result to final-result reporters
 
 The merged overall result is complete only when every expected shard record is
 present, readable, compatible, and contains disjoint executed work identities.
@@ -960,15 +960,15 @@ test body runs.
 The process that imports user modules depends on the boundary:
 
 - local and compatible worker strategies may import files in the
-  coordinator during collection
+    coordinator during collection
 - supervised strategies that must avoid parent-side user-module execution
-  collect inside a supervised child and send the coordinator a minimal
-  bodyless collected plan
+    collect inside a supervised child and send the coordinator a minimal
+    bodyless collected plan
 - hosted worker-pool strategies import user modules inside the host process and
-  its workers, not inside the coordinator
+    its workers, not inside the coordinator
 - the coordinator maps that collected plan into assignments by stable
-  `WorkId`, then the child reuses executable references inside its own
-  process
+    `WorkId`, then the child reuses executable references inside its own
+    process
 
 For `runIfMain(...)`, Node performs one unavoidable bootstrap evaluation of
 the entrypoint before the helper can start the coordinator. Isolated
@@ -981,27 +981,27 @@ This has two important consequences:
 
 - workers never "register more tests later"
 - sharding is over the coordinator's frozen work-unit set, not over
-  whatever a worker happens to discover locally
+    whatever a worker happens to discover locally
 
 Assignment depends on execution strategy:
 
 - `concurrent-in-process`
-  - one process owns the whole frozen plan
-  - cases launch inside that process subject to resource constraints
+    - one process owns the whole frozen plan
+    - cases launch inside that process subject to resource constraints
 - `worker-pool`
-  - the orchestrator assigns `WorkUnit`s to N executor slots
-  - `workerLifecycle` decides whether a worker is reused or replaced after
-    each unit
-  - `workDistribution` decides whether units are built by file, case, or
-    group
+    - the orchestrator assigns `WorkUnit`s to N executor slots
+    - `workerLifecycle` decides whether a worker is reused or replaced after
+        each unit
+    - `workDistribution` decides whether units are built by file, case, or
+        group
 - `hostProcess`
-  - the coordinator starts one supervised host process for the worker pool
-  - the host owns worker-thread creation, worker-pool flags, and host-local
-    metadata collection
-  - the coordinator still owns collection authority, `RunFacts`, placement,
-    reporter routing, and final result assembly
+    - the coordinator starts one supervised host process for the worker pool
+    - the host owns worker-thread creation, worker-pool flags, and host-local
+        metadata collection
+    - the coordinator still owns collection authority, `RunFacts`, placement,
+        reporter routing, and final result assembly
 - `single-worker-serial`
-  - one dedicated worker/process executes the whole frozen plan in order
+    - one dedicated worker/process executes the whole frozen plan in order
 
 The worker input is therefore not "go discover tests." It is:
 
@@ -1009,7 +1009,7 @@ The worker input is therefore not "go discover tests." It is:
 - assigned work-unit and work identities
 - runtime / capability / timeout requirements
 - resolved host-process facts and Node/V8 arguments when the worker pool is
-  hosted
+    hosted
 - reporter and artifact routing metadata
 
 Workers re-import code to obtain executable test-body references, but that
@@ -1038,16 +1038,16 @@ Advanced policies are concepted now but not required for the first worker
 pool implementation:
 
 - `duration-history-balanced` is a plan-time assignment policy that uses
-  compact `WorkId` duration history as explicit placement input, falling back
-  to case counts when history is missing, stale, or inapplicable and failing
-  with a repair hint when history is corrupt
+    compact `WorkId` duration history as explicit placement input, falling back
+    to case counts when history is missing, stale, or inapplicable and failing
+    with a repair hint when history is corrupt
 - `dynamic-lease` is an execution-time dispatch policy layered on top of the
-  frozen initial placement plan
+    frozen initial placement plan
 - resource-aware placement lowers resource scopes into serial keys,
-  capacity weights, affinity keys, and fault domains before assignment
+    capacity weights, affinity keys, and fault domains before assignment
 - host-process placement may require that all worker-pool lanes for a run share
-  one host process so Node/V8 arguments, host metadata, and host-level cleanup
-  stay coherent
+    one host process so Node/V8 arguments, host metadata, and host-level cleanup
+    stay coherent
 
 `assignmentPolicy` and `dispatchPolicy` should stay separate concepts in the
 future public model. Assignment decides the initial lane plan before execution.
@@ -1069,14 +1069,14 @@ Dynamic scheduling is an advanced worker-pool execution concept. It must not
 weaken the frozen-plan model:
 
 - collection, runtime/workload expansion, filtering, sharding, work-unit
-  construction, and initial placement still finish before test bodies run
+    construction, and initial placement still finish before test bodies run
 - the frozen `PlacementPlan` remains the authority for selected work,
-  sharding, reproducibility, and initial lane eligibility
+    sharding, reproducibility, and initial lane eligibility
 - dynamic decisions apply only to not-started work or to explicit hedged
-  duplicate execution
+    duplicate execution
 - hard constraints always win: serial keys, `single-worker`, exclusive
-  resources, fault-domain spread, worker lifecycle, runtime and workload
-  compatibility, host-process coherence, and capability requirements
+    resources, fault-domain spread, worker lifecycle, runtime and workload
+    compatibility, host-process coherence, and capability requirements
 - every dynamic decision is written to `PlacementTrace`
 
 ### Duration History
@@ -1232,7 +1232,7 @@ The trace needs enough information to restore:
 - split parent and child identities
 - batch envelopes and member units
 - hedged duplicate starts, cancellations, authoritative completions, and
-  conflicts
+    conflicts
 - lane assignment, reassignment, duration, and recovery decisions
 
 Recorded attempts govern dispatch and authoritative outcomes even when current
@@ -1250,34 +1250,34 @@ The core rule is the same as for local multi-process runs:
 - collection authority belongs to the coordinator
 - the coordinator freezes `RunFacts`
 - remote workers execute assigned plan items without independent discovery or
-  plan mutation; execution re-import/recollection only validates frozen work
-  and implementation identities, never adds or removes selected cases
+    plan mutation; execution re-import/recollection only validates frozen work
+    and implementation identities, never adds or removes selected cases
 
 Minimal remote-execution sketch:
 
 1. The coordinator resolves the full plan locally.
 2. The plan is partitioned into remote work units.
 3. Each work unit contains:
-   - work identities
-   - ordering / seed data
-   - required runtime adapters and capability envelope
-   - artifact upload policy
+    - work identities
+    - ordering / seed data
+    - required runtime adapters and capability envelope
+    - artifact upload policy
 4. A remote worker checks that it can satisfy the requested environment.
 5. The worker imports the assigned test code, executes only the assigned
-   plan items, and streams structured events/results back.
+    plan items, and streams structured events/results back.
 6. The coordinator merges remote results into the same final `RunRecord`
-   shape used for local runs.
+    shape used for local runs.
 
 The important architectural consequences are:
 
 - remote execution belongs above `@overkill-dev/engine`, in orchestration /
-  coordinator packages
+    coordinator packages
 - stable `CaseId`, serializable `RunFacts`, and structured events are what
-  make remote work possible, with `WorkId` and `WorkUnitId` describing the
-  executable assignment; terminal output alone is not enough
+    make remote work possible, with `WorkId` and `WorkUnitId` describing the
+    executable assignment; terminal output alone is not enough
 - artifact identity cannot depend on which machine executed the case
 - capability and runtime requirements must be declarative enough for a
-  coordinator to decide placement before execution starts
+    coordinator to decide placement before execution starts
 
 Remote execution should therefore be thought of as "another executor behind
 the same frozen-plan protocol," not as a separate discovery model.
@@ -1336,9 +1336,9 @@ By profile ([Microtests And Capabilities](../authoring/microtests-and-capabiliti
 
 - microtest: deny FS write, deny net, deny child process, deny worker
 - integration: no microtest capability restrictions; filesystem, process, and
-  local service use are modeled through explicit resources and runtimes
+    local service use are modeled through explicit resources and runtimes
 - benchmark: no microtest capability restrictions, with single-worker
-  serialization where the benchmark profile requires it
+    serialization where the benchmark profile requires it
 
 Temporary directories are explicit resources, not automatic integration
 defaults. A test or runtime that needs scratch space attaches a temporary
@@ -1351,35 +1351,35 @@ and failure artifact retention are separate runner policies.
 This document is the runtime counterpart to several others. Cross-links:
 
 - [Microtests And Capabilities](../authoring/microtests-and-capabilities.md) - capability profiles, hang
-  detection, supervision
+    detection, supervision
 - [Failure Artifacts](../authoring/failure-artifacts.md) - output capture, runner-error vs test-failure
-  distinction
+    distinction
 - [Test Data And Selection](./test-data-and-selection.md) - selection rules sharding composes with
 - [Fast Feedback Loops](./fast-feedback-loops.md) - watch mode and cache behavior
 - [Run Timings](./run-timings.md) - runner overhead and execution-boundary
-  timing diagnostics
+    timing diagnostics
 - [Platform-First Implementation Notes](./platform-first-implementation-notes.md) - `AbortSignal`, source maps,
-  `AsyncLocalStorage`
+    `AsyncLocalStorage`
 - [Package Architecture](./package-architecture.md) - execution strategy decisions live in
-  `@overkill-dev/run`; this doc names the resulting runtime defaults
+    `@overkill-dev/run`; this doc names the resulting runtime defaults
 
 ## Resolved Edge Policies
 
 - unhandled async errors are attributed to the originating test when the
-  runner can correlate them through owned task or async-resource context;
-  otherwise they are run-level runner errors labeled as unattributed async
-  leaks. The runner should not guess and blame a sibling test by timing
-  alone.
+    runner can correlate them through owned task or async-resource context;
+    otherwise they are run-level runner errors labeled as unattributed async
+    leaks. The runner should not guess and blame a sibling test by timing
+    alone.
 - strict microtest profiles elevate leaked resources to failures by
-  default. Integration profiles and benchmark runs report leaks as runner
-  diagnostics by default, with policy able to escalate them.
+    default. Integration profiles and benchmark runs report leaks as runner
+    diagnostics by default, with policy able to escalate them.
 - monorepo cross-package fixture sharing is only valid through explicit
-  run-scope or shared resource definitions. It is never inferred from
-  package layout or discovery.
+    run-scope or shared resource definitions. It is never inferred from
+    package layout or discovery.
 - sharding for dynamic test generation works by collecting once, freezing
-  the resolved identities, and partitioning that collected set. Overkill
-  should not independently recollect dynamic test trees on each shard and
-  hope they match.
+    the resolved identities, and partitioning that collected set. Overkill
+    should not independently recollect dynamic test trees on each shard and
+    hope they match.
 
 ## Benchmark Runner Integration
 

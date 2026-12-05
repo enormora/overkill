@@ -41,21 +41,21 @@ The layer split should stay explicit:
 
 - `@overkill-dev/engine` owns execution of an already-resolved plan
 - `@overkill-dev/run` owns turning human or programmatic run intent into that
-  plan
+    plan
 - `@overkill-dev/test` owns the standard user-facing distribution and ships
-  the thin `overkill` binary wrapper
+    the thin `overkill` binary wrapper
 
 The CLI must not become a privileged control surface. Any meaningful
 run-intent flag should also exist as a typed programmatic field on the
 semantic owner package. In practice that means:
 
 - CLI flags that shape planning or orchestration map to `@overkill-dev/run`
-  request fields
+    request fields
 - the public `overkill` binary is packaged by `@overkill-dev/test`, but its
-  command semantics are implemented by `@overkill-dev/run`
+    command semantics are implemented by `@overkill-dev/run`
 - engine consumers can still bypass CLI, configuration loading, discovery,
-  and `@overkill-dev/run` entirely by constructing a `TestPlan` and calling
-  `execute(testPlan)` directly
+    and `@overkill-dev/run` entirely by constructing a `TestPlan` and calling
+    `execute(testPlan)` directly
 
 Recommended public split:
 
@@ -79,23 +79,23 @@ import {
 Conceptually:
 
 - `defineConfig(config)` preserves typed project policy without requiring a
-  file. Standard users import it from `@overkill-dev/test/config`; custom
-  orchestrators may import the same underlying capability from
-  `@overkill-dev/run`
+    file. Standard users import it from `@overkill-dev/test/config`; custom
+    orchestrators may import the same underlying capability from
+    `@overkill-dev/run`
 - `loadConfig(request)` loads project policy from a file when a caller asks
-  for that explicitly
+    for that explicitly
 - `resolveRun(command)` returns a frozen `ResolvedRun`
 - `run(command)` is shorthand for planning plus execution
 - `RunCommand` carries explicit run inputs plus configuration and the engine
-  selection used to validate imported test nodes. Module engine selections are
-  loaded inside the process that imports user modules; supervised runs do not
-  import custom engine modules in the parent process
+    selection used to validate imported test nodes. Module engine selections are
+    loaded inside the process that imports user modules; supervised runs do not
+    import custom engine modules in the parent process
 - `execute(testPlan)` is the lower-level engine entrypoint once planning is
-  already done, and it returns a `RunResult`
+    already done, and it returns a `RunResult`
 - `runIfMain(import.meta, testNode, options?)` is the runner-owned self-running
-  entrypoint for one already-authored `TestNode`; it wraps the node in an
-  execution root, loads config from `process.cwd()`, selects the direct file's
-  profile, and uses default reporters when none are configured
+    entrypoint for one already-authored `TestNode`; it wraps the node in an
+    execution root, loads config from `process.cwd()`, selects the direct file's
+    profile, and uses default reporters when none are configured
 
 ## Default Test Authoring
 
@@ -104,7 +104,7 @@ authoring layer and the standard package most users install. It should favor:
 
 - exported suite values
 - direct-file execution through `overkill run path/to/file.test.ts`
-  without requiring a mandatory self-run helper in the common case
+    without requiring a mandatory self-run helper in the common case
 - flat tests
 - explicit grouping only where needed
 - test macros as the primary reuse model
@@ -113,9 +113,9 @@ authoring layer and the standard package most users install. It should favor:
 - async support
 - no hook-centric lifecycle model
 - a small advanced ergonomics layer for harnesses, interaction recording,
-  reusable multi-case macros, and async queue helpers
+    reusable multi-case macros, and async queue helpers
 - explicit resource and runtime wrappers for tests that need typed context
-  beyond the base test scope
+    beyond the base test scope
 
 The root import is the ordinary test-file hot path:
 
@@ -134,8 +134,8 @@ It should expose authoring helpers plus lightweight doubles:
 - `defineParameterizedTestBody`
 - `runIfMain`
 - current lightweight doubles APIs and doubles assertion references:
-  `testDouble`, `rule`, `matches`, protocol double factories, `doubleUsage`, and their
-  public types
+    `testDouble`, `rule`, `matches`, protocol double factories, `doubleUsage`, and their
+    public types
 
 It should not expose configuration loading, reporters, resources, benchmark
 APIs, baseline APIs, custom assertion builder APIs, or command implementation
@@ -157,11 +157,11 @@ The preferred DX should be:
 - a test file exports a conventional value such as `testNode`
 - the canonical direct-file command is `overkill run path/to/file.test.ts`
 - `runIfMain(import.meta, testNode, options?)` is a fully supported companion path for
-  users who want bare `node path/to/file.test.ts`
+    users who want bare `node path/to/file.test.ts`
 - bare `node` execution should not be promised to auto-discover a
-  conventional exported suite value without that explicit helper unless
-  Overkill deliberately adopts a loader or import-hook mechanism, which
-  the current concept rejects
+    conventional exported suite value without that explicit helper unless
+    Overkill deliberately adopts a loader or import-hook mechanism, which
+    the current concept rejects
 
 The root authoring helpers should not bake in a suite family. Runner
 profiles own family selection, capability policy, process model, capture
@@ -254,14 +254,14 @@ import for ordinary tests and does not select a runner profile.
 Valid facade use cases are concrete:
 
 - compatibility adapters that intentionally expose a familiar test surface
-  while lowering to Overkill nodes, such as a Vitest-like or Playwright-like
-  migration package
+    while lowering to Overkill nodes, such as a Vitest-like or Playwright-like
+    migration package
 - domain presets that give a named import a consistent typed surface, such as
-  an ESLint rule-test preset that bundles rule-case helpers, parser-service
-  resources, and rule-specific assertions
+    an ESLint rule-test preset that bundles rule-case helpers, parser-service
+    resources, and rule-specific assertions
 - adapter-owned auto behavior where the import itself is the policy boundary,
-  such as `apiTest` always attaching an HTTP transcript recorder and rollback
-  transaction resource
+    such as `apiTest` always attaching an HTTP transcript recorder and rollback
+    transaction resource
 
 Facades should not become the profile-selection mechanism, a global assertion
 method registry, or a general hidden-fixture container. They exist to package a
@@ -316,22 +316,22 @@ The first-party assertion layer should live in `@overkill-dev/engine`, not in
 - serializer hooks for baseline systems
 - built-in assertion vocabulary
 - imported assertion references for domain-specific assertion vocabularies
-  such as `Result` / `Maybe`
+    such as `Result` / `Maybe`
 
 Overkill should not expose a broad “mount any third-party matcher library
 into `scope.assert`” surface. The extension boundary should stay narrower:
 
 - `@overkill-dev/engine` owns the assertion model, built-ins, counting rules,
-  public low-level `AssertionNode` protocol, injected `scope.assert` /
-  `scope.require`, and assertion reference execution
+    public low-level `AssertionNode` protocol, injected `scope.assert` /
+    `scope.require`, and assertion reference execution
 - `@overkill-dev/assert` owns reusable helpers for defining assertion
-  extensions, such as composite-assertion builders and foreign-assertion
-  bridges
+    extensions, such as composite-assertion builders and foreign-assertion
+    bridges
 - `@overkill-dev/test` may re-export selected assertion references, but it
-  does not own assertion semantics or custom assertion availability
+    does not own assertion semantics or custom assertion availability
 - adapter packages may wrap foreign throwable-style assertion libraries
-  through the normalized bridge described in
-  [Assertions And Results](../authoring/assertions-and-results.md)
+    through the normalized bridge described in
+    [Assertions And Results](../authoring/assertions-and-results.md)
 
 This is the right place for focused adapter packages such as:
 
@@ -365,13 +365,13 @@ The conceptual split is:
 
 - `@overkill-dev/doubles` owns programmable function doubles
 - `@overkill-dev/engine` owns built-in assertions and the injected assertion
-  context
+    context
 - `@overkill-dev/assert` owns reusable assertion-extension helpers
 - `@overkill-dev/doubles` owns doubles-specific assertion references under
-  `doubleUsage`
+    `doubleUsage`
 - `@overkill-dev/test` owns default authoring composition only
 - doubles-specific assertions may be contributed by `@overkill-dev/doubles`
-  when an engine-backed assertion context explicitly opts into them
+    when an engine-backed assertion context explicitly opts into them
 
 This keeps the creation of doubles separate from how tests assert on them.
 
@@ -421,11 +421,11 @@ needs a named variant before scheduling:
 
 - `node-runtime` with dimensions such as `{ node: '26', module: 'esm' }`
 - `browser-engine` with `{ engine: 'chromium', headless: 'true' }` before a
-  later browser resource is attached by a package
+    later browser resource is attached by a package
 - `contract-target` with `{ provider: 'payments', version: 'v2' }` to feed
-  identity, selection, baselines, and replay metadata
+    identity, selection, baselines, and replay metadata
 - `benchmark-workload` with `{ workload: 'cold-start' }` plus a
-  `single-worker` requirement but no acquired handle
+    `single-worker` requirement but no acquired handle
 
 In that shape, the runtime contributes identity and planning data. It does
 not itself imply side effects. Side effects enter through resources and their
@@ -525,11 +525,11 @@ This package family is the main place for supporting:
 - temporary registries and external-process harnesses
 - browser-executed test runtimes
 - page-object-oriented browser fixtures where an adapter layer chooses that
-  shape
+    shape
 - accessibility or compliance helpers that attach artifacts
 - runtime scenarios and dimensions
 - simulated HTTP server resources created from `@overkill-dev/simulation`
-  definitions
+    definitions
 
 Both browser modes are first-party integration/benchmark workflows through
 provider adapters, with no attempt to replace Playwright's native action API.
@@ -607,16 +607,16 @@ For attempt-owned resources the lifecycle is:
 
 1. Allocate/acquire and install observation before consumer activity.
 2. Record findings durably; on fail-fast record the cause before requesting
-   cancellation and bounded retirement of affected work.
+    cancellation and bounded retirement of affected work.
 3. After the body settles or supervision closes the attempt, prepare available
-   provisional evidence needing live handles. If termination made required
-   finalization impossible, retain incomplete evidence rather than claim success.
+    provisional evidence needing live handles. If termination made required
+    finalization impossible, retain incomplete evidence rather than claim success.
 4. Run consumer cleanup and dispose the observed resource while observation
-   remains active for supported close-time activity.
+    remains active for supported close-time activity.
 5. Drain documented delivery/fence boundaries, verify expected counts, finalize
-   completeness, and preserve body/cleanup/transport/capture errors together.
+    completeness, and preserve body/cleanup/transport/capture errors together.
 6. Dispose observers exactly once, then choose retry eligibility, promote
-   required evidence, and publish the final attempt outcome.
+    required evidence, and publish the final attempt outcome.
 
 Use a fresh bounded cleanup signal when the body signal has aborted. Never
 detach listeners merely because cancellation was requested. Required lost or
@@ -707,19 +707,19 @@ verbs too:
 - `replay(runId, options?)` - mirror of `overkill replay`
 - `replayWitness(path, options?)` - mirror of `overkill replay-witness`
 - `history.list(options?)`, `history.prune(options?)`,
-  `history.compact(options?)`, and `history.clear(options?)` - mirrors of the
-  history subcommands
+    `history.compact(options?)`, and `history.clear(options?)` - mirrors of the
+    history subcommands
 - `mergeResults(command)` - validate completed shard `RunRecord`s,
-  write a non-replayable merged `RunRecord`, and deliver final-result
-  reporters
+    write a non-replayable merged `RunRecord`, and deliver final-result
+    reporters
 - `baseline.update(request)`, `baseline.apply(request)`,
-  `baseline.bootstrap(request)`, `baseline.diff(request)`,
-  `baseline.list(request)` - mirrors of the baseline subcommands
+    `baseline.bootstrap(request)`, `baseline.diff(request)`,
+    `baseline.list(request)` - mirrors of the baseline subcommands
 - `bench.run(request)`, `bench.list(request)`,
-  `bench.baseline.update(request)`, `bench.baseline.apply(request)`,
-  `bench.baseline.bootstrap(request)`, `bench.baseline.diff(request)`,
-  and `bench.baseline.list(request)` - mirrors of benchmark-specific
-  commands
+    `bench.baseline.update(request)`, `bench.baseline.apply(request)`,
+    `bench.baseline.bootstrap(request)`, `bench.baseline.diff(request)`,
+    and `bench.baseline.list(request)` - mirrors of benchmark-specific
+    commands
 
 This is also the logical layer for choosing ordinary runner profiles.
 Ordinary `run` and `list` reject the benchmark family regardless of profile name:
@@ -791,13 +791,13 @@ The current first-party reporter set should be treated as settled:
 - `dot` for minimal real-time progress output
 - `brief` for sparse managed stdout output suitable for AI-agent and CI logs
 - `brief` final-result output for merged results and other final-only
-  summaries
+    summaries
 - `line` as the default human terminal reporter
 - `tap` for TAP-oriented integrations
 - `json` as the canonical machine-readable result dump
 - `html` as the generic artifact/failure report
 - `benchmark-html` as the benchmark-specific final report with
-  metric-oriented presentation
+    metric-oriented presentation
 
 The benchmark-specific HTML reporter is justified because benchmark suites
 need presentation that generic test reporters do not: workload comparisons,
@@ -822,9 +822,9 @@ Reporter loading should stay explicit and JS/TS-native:
 
 - configuration imports reporter factories/instances directly
 - `@overkill-dev/test/reporters` may re-export built-in reporter factories
-  for the standard distribution
+    for the standard distribution
 - there is no implicit package-name discovery or naming-convention scan for
-  third-party reporters
+    third-party reporters
 - reporter selection is configuration-only, not a duplicate CLI surface
 
 Reporter compatibility should also be explicit. A reporter may declare that
@@ -881,7 +881,7 @@ runner patch points. That means:
 - reporters consume structured events or finished results
 - resource packages contribute explicit runtime or execution constraints
 - baselines contribute identity, collection, comparison, and update
-  semantics
+    semantics
 - benchmark packages contribute workloads, measurements, and budgets
 
 Overkill does not need a giant global plugin container to be extensible.
@@ -908,7 +908,7 @@ build:
 - browser-runtime adapters
 - accessibility or compliance fixtures
 - interaction-transcript collectors for transports such as HTTP or
-  browser requests
+    browser requests
 
 ## Configuration
 
@@ -917,11 +917,11 @@ Configuration belongs above the engine.
 The conceptual split is:
 
 - `@overkill-dev/engine`
-  - programmatic options only
+    - programmatic options only
 - `@overkill-dev/run`
-  - optional configuration files, discovery, orchestration defaults
+    - optional configuration files, discovery, orchestration defaults
 - high-level packages
-  - package-specific programmatic registration surfaces
+    - package-specific programmatic registration surfaces
 
 Config should stay low-surface and orchestration-focused. It should be
 able to wire in:
@@ -944,23 +944,23 @@ implementation; the engine does not advertise an unavailable optional executor.
 The clearest current example is:
 
 - `@overkill-dev/type-test`, an optional native assertion and compiler-analysis
-  package supplying an executable family through the public engine contract;
-  the runner consumes the same definition. No compiler dependency belongs in
-  the engine or ordinary authoring imports. See
-  [Native Type-Test Integration](../authoring/testing-models.md#package-and-family-selection)
+    package supplying an executable family through the public engine contract;
+    the runner consumes the same definition. No compiler dependency belongs in
+    the engine or ordinary authoring imports. See
+    [Native Type-Test Integration](../authoring/testing-models.md#package-and-family-selection)
 - `@overkill-dev/stryker-runner`, a first-party Stryker `TestRunner` plugin
-  above the runner; see [Mutation Runner Contract](../authoring/higher-test-layers.md#mutation-runner-contract)
+    above the runner; see [Mutation Runner Contract](../authoring/higher-test-layers.md#mutation-runner-contract)
 - a first-party ESLint rule-testing adapter package rather than baking
-  `RuleTester` compatibility into the core authoring layer; bound definitions
-  share configuration matrices and examples between ordinary example suites
-  and generated properties
+    `RuleTester` compatibility into the core authoring layer; bound definitions
+    share configuration matrices and examples between ordinary example suites
+    and generated properties
 - a separate `@overkill-dev/eslint-plugin` for static enforcement of
-  Overkill-specific authoring conventions
+    Overkill-specific authoring conventions
 - an easy-to-enable coverage story based on explicit tooling rather than built-in default behavior
 - watch-mode support that reuses Node's built-in behavior where possible
 - easy third-party IDE or MCP integration through stable machine-readable APIs
 - remote execution as an architectural consideration for browser and
-  integration-heavy workloads
+    integration-heavy workloads
 
 What this means conceptually:
 
@@ -969,15 +969,15 @@ What this means conceptually:
 - orchestration should make coverage enablement explicit rather than silently always-on
 - the architecture should allow external type-checking engines to participate in selection and reporting
 - adapter packages should be able to compile external test-case DSLs into
-  ordinary Overkill suites and cases rather than forcing those DSLs into
-  the engine or default authoring surface
+    ordinary Overkill suites and cases rather than forcing those DSLs into
+    the engine or default authoring surface
 - static tooling packages should be able to trace Overkill bindings across
-  re-exports, helper presets, and package families rather than only matching
-  one hard-coded import form
+    re-exports, helper presets, and package families rather than only matching
+    one hard-coded import form
 - Node's built-in watch behavior should be reused instead of reinvented by default
 - machine-consumable APIs should be stable enough for editors, MCP servers, and remote workers
 - remote workers should consume frozen work units rather than recollecting
-  tests independently
+    tests independently
 - the integration should live above the engine rather than turning mutation testing into a core runner concern
 
 ## Benchmarking

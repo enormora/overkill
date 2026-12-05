@@ -79,15 +79,15 @@ new Client('https://api.example.test');
 - `testDouble.throws(thrown)`: throws `thrown` from every call.
 - `testDouble.constructs(instance)`: returns `instance` from `new Double(...)`.
 - `testDouble.yields(values, returnValue?)`: returns a fresh tracked sync
-  iterator from a finite value array.
+    iterator from a finite value array.
 - `testDouble.yieldsFrom(factory)`: returns a fresh tracked sync iterator that
-  delegates with `yield*`. The factory receives the double call arguments and
-  runs lazily on first iterator consumption.
+    delegates with `yield*`. The factory receives the double call arguments and
+    runs lazily on first iterator consumption.
 - `testDouble.yieldsAsync(values, returnValue?)`: returns a fresh tracked async
-  iterator from a finite value array.
+    iterator from a finite value array.
 - `testDouble.yieldsAsyncFrom(factory)`: returns a fresh tracked async iterator
-  that delegates with async `yield*`. The factory receives the double call
-  arguments and may return a sync or async iterable.
+    that delegates with async `yield*`. The factory receives the double call
+    arguments and may return a sync or async iterable.
 
 ## Rules
 
@@ -122,16 +122,16 @@ Rule terminators:
 - `.constructs(instance)`: returns an instance from construction rules.
 - `.calls(fn)`: calls `fn` for custom behavior.
 - `.callsCallback(index, arguments, returnValue, receiver?)`: calls a callback
-  argument synchronously, then returns `returnValue`.
+    argument synchronously, then returns `returnValue`.
 - `.callsCallbackAsync(index, arguments, returnValue, receiver?)`: returns
-  `returnValue`, then calls a callback argument in a microtask.
+    `returnValue`, then calls a callback argument in a microtask.
 - `.sequence(entries)`: uses entries in order for repeated matches.
 - `.yields(values, returnValue?)`: returns a fresh tracked sync iterator.
 - `.yieldsFrom(factory)`: returns a fresh tracked sync iterator delegated from
-  the call arguments.
+    the call arguments.
 - `.yieldsAsync(values, returnValue?)`: returns a fresh tracked async iterator.
 - `.yieldsAsyncFrom(factory)`: returns a fresh tracked async iterator delegated
-  from the call arguments.
+    from the call arguments.
 
 Behavior factories can also be used directly in `fallback`:
 
@@ -190,7 +190,7 @@ Every double records usage. History properties are non-enumerable.
 - `iteratorEventCount`: tracked iterator protocol events.
 - `iteratorEvents`: tracked `next`, `return`, and `throw` outcomes in order.
 - `firstIteratorEvent`, `lastIteratorEvent`, `nthIteratorEvent(index)`:
-  selected iterator event records.
+    selected iterator event records.
 - `reset()`: clears this double's public history and rewinds double-owned ordered behavior.
 
 Records include:
@@ -213,7 +213,7 @@ Iterator records are created only for iterators produced by `yields`,
 - `value`: yielded or returned values.
 - `thrown`: thrown values.
 - `callIndex`, `iteratorIndex`, and `index`: related call and iterator event
-  positions.
+    positions.
 
 ## Protocol Doubles
 
@@ -321,10 +321,10 @@ scope.assert(doubleUsage.calledWith, ping, []);
 - `doubleUsage.iterated(double)`: at least one tracked iterator event.
 - `doubleUsage.notIterated(double)`: no tracked iterator events.
 - `doubleUsage.iteratorEventCount(double, count)`: exact tracked iterator event
-  count.
+    count.
 - `doubleUsage.yieldCount(double, count)`: exact yielded value count.
 - `doubleUsage.yieldedExactly(double, values)`: exact yielded values across all
-  tracked iterators in event order.
+    tracked iterators in event order.
 
 ### Any Matching Usage
 

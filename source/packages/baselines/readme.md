@@ -32,10 +32,10 @@ execution do not provide the required snapshot context.
 A `PerformanceBaselineAdapter` has a unique `id` and three synchronous methods:
 
 - `observe({ artifacts, calibration, work })` returns `observed` with a JSON value,
-  `not-applicable`, or `missing` with a failure reason.
+    `not-applicable`, or `missing` with a failure reason.
 - `propose({ actual, expected })` returns the expected JSON value to persist.
 - `compare({ actual, expected })` returns `match` or `mismatch` with nonempty
-  diagnostics containing JSON `actual`, JSON `expected`, and `summary`.
+    diagnostics containing JSON `actual`, JSON `expected`, and `summary`.
 
 `actual` and `expected` contain `value` and recorded `calibration`. Adapters own
 metric extraction, tolerance, and transformations of custom artifacts. Benchmark

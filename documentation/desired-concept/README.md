@@ -7,38 +7,38 @@ Implementation milestones are tracked in [issue #194](https://github.com/enormor
 The documentation is organised into folders that mirror their role:
 
 - [`decisions/`](./decisions/) - settled principles and rejected
-  directions
+    directions
 - [`architecture/`](./architecture/) - how the system is shaped: packages,
-  composition, runtime behaviour, identity, configuration
+    composition, runtime behaviour, identity, configuration
 - [`authoring/`](./authoring/) - how tests are written and what each test
-  kind needs: microtests, assertions, doubles, fixtures, baselines,
-  benchmarks
+    kind needs: microtests, assertions, doubles, fixtures, baselines,
+    benchmarks
 - [`reference/`](./reference/) - lookup material: glossary, types index,
-  CLI reference
+    CLI reference
 - [`research/`](./research/) - supporting background: comparisons, audits,
-  and prior-art notes that inform but do not define the settled concept
+    and prior-art notes that inform but do not define the settled concept
 - top-level maintainer documentation such as
-  [Documentation Strategy](./documentation-strategy.md) - how user-facing
-  Overkill documentation should be written
+    [Documentation Strategy](./documentation-strategy.md) - how user-facing
+    Overkill documentation should be written
 
 ## Recommended Reading Order
 
 For a first read, follow this path:
 
 1. [Overview](./overview.md) - what Overkill is, who it's for, product
-   shape
+    shape
 2. [Principles](./decisions/principles.md) - the design rules that drive
-   every decision
+    every decision
 3. [Glossary](./reference/glossary.md) - canonical definitions of
-   microtest, macro, profile, sink, baseline subtype, verdict, witness,
-   etc.
+    microtest, macro, profile, sink, baseline subtype, verdict, witness,
+    etc.
 4. [Testing Models](./authoring/testing-models.md) - the test categories
-   Overkill recognises
+    Overkill recognises
 5. [Microtests And Capabilities](./authoring/microtests-and-capabilities.md) -
-   the capability-restricted default
+    the capability-restricted default
 6. [Tests As Values](./authoring/tests-as-values.md) - first-class
-   value-oriented authoring mode with explicit runner-owned direct-file
-   execution
+    value-oriented authoring mode with explicit runner-owned direct-file
+    execution
 
 After the first pass, the per-section catalogues below cover everything
 else.
@@ -56,10 +56,10 @@ How the system is shaped.
 
 - [Package Architecture](./architecture/package-architecture.md)
 - [Composition Order](./architecture/composition-order.md) - reading aid
-  threading plan-time and execution-time stages
+    threading plan-time and execution-time stages
 - [Configuration](./architecture/configuration.md)
 - [Executable Test Families](./architecture/test-families.md) - public family,
-  direct engine execution, evidence, and lifetime contracts
+    direct engine execution, evidence, and lifetime contracts
 - [Platform-First Implementation Notes](./architecture/platform-first-implementation-notes.md)
 - [Fast Feedback Loops](./architecture/fast-feedback-loops.md)
 - [Runtime Behavior](./architecture/runtime-behavior.md)
@@ -85,7 +85,7 @@ How tests are written and what each test kind needs.
 - [Higher Test Layers](./authoring/higher-test-layers.md)
 - [Failure Artifacts](./authoring/failure-artifacts.md)
 - [Failure Walkthrough](./authoring/failure-walkthrough.md) - reading aid
-  threading a property-test failure end-to-end
+    threading a property-test failure end-to-end
 - [Test Debug Mode](./authoring/debug-mode.md)
 - [Baselines And Snapshots](./authoring/baselines-and-snapshots.md)
 - [Benchmarking](./authoring/benchmarking.md)
@@ -109,16 +109,16 @@ surface.
 - [Unified Browser Integration Proposal](./research/browser-integration-proposal.md)
 - [Candidate Libraries](./research/candidate-libraries.md)
 - [Static Authoring Research](./research/static-authoring-rules.md) - plugin
-  comparisons, additional rule candidates, and runtime implementation audit notes
+    comparisons, additional rule candidates, and runtime implementation audit notes
 
 ## How To Contribute To This Documentation
 
 The documentation aims to be:
 
 - normative where decisions are settled (the canonical documents and their
-  owning topic documents are the source of truth)
+    owning topic documents are the source of truth)
 - cross-linked rather than redundant (each concept has one canonical
-  home; other documents reference it)
+    home; other documents reference it)
 
 Research and candidate exploration should live outside the settled concept
 surface in [`research/`](./research/) or external notes, not as mixed-status
