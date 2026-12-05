@@ -236,6 +236,10 @@ function scheduleUnhandledRejection(reason: string): void {
     });
 }
 
+async function completeDisabledCase(): Promise<string> {
+    return 'complete';
+}
+
 const globalErrorObserverTitle = 'Execution global error observer';
 
 function authorGlobalErrorObserverSuite(): Suite {
@@ -476,10 +480,6 @@ function authorGlobalErrorObserverSuite(): Suite {
                     const removeFatalHandler = observer.onFatalError(function failOnFatalError() {
                         throw new Error('Disabled observer must not report fatal errors.');
                     });
-
-                    async function completeDisabledCase(): Promise<string> {
-                        return 'complete';
-                    }
 
                     const value = await observer.runBoundary(async function runDisabledBoundary() {
                         return await observer.runPhase('collection', async function runDisabledCollection() {
