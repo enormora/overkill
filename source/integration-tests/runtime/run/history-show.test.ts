@@ -19,8 +19,6 @@ import {
     writeFailingTest
 } from '../../../test-support/history-show-fixture.ts';
 
-type InspectionTarget = { readonly runtimeStateDir: string; readonly runId: string; };
-
 const inspectionQuery: RunInspectionQuery = {
     work: [],
     attempts: [],
