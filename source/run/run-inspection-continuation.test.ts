@@ -2,7 +2,7 @@ import { suite, table, test } from '@overkill-dev/test';
 import { completedHistoryRecord } from '../test-support/history-record-fixture.ts';
 import { recordsWithRetry } from '../test-support/run-comparison-fixture.ts';
 import { historyRecordSchema } from './history-record.ts';
-import { decodeInspectionCursor, encodeInspectionCursor, inspectionDigest } from './run-inspection-cursor.ts';
+import { encodeInspectionCursor, inspectionDigest } from './run-inspection-cursor.ts';
 import { detailedInspectionRecordSchema } from './merge-results-schema.ts';
 import type { RenderedInspection } from './run-inspection-pagination.ts';
 import { readInspectionPage } from './run-inspection-query.ts';
@@ -48,6 +48,16 @@ async function startContinuation(snapshot: InspectionSnapshot): Promise<HistoryI
     return { ...request, cursor: page.nextCursor };
 }
 
+function encodePreviousCursor(snapshot: InspectionSnapshot, query: HistoryInspectionQuery): string {
+    return encodeInspectionCursor({
+        version: 1,
+        kind: snapshot.kind,
+        fingerprint: snapshot.fingerprint,
+        query: inspectionDigest(JSON.stringify([ directory, runId, query ])),
+        offset: 1
+    });
+}
+
 function compactSnapshot(): InspectionSnapshot {
     return {
         kind: 'compact',
@@ -72,37 +82,37 @@ export const testNode = suite('retained inspection continuations', [
         scope.assert.deepEqual(absent.page, { kind: 'unavailable', runId, reason: 'unavailable' });
         return scope.assert.collect();
     }),
-    test('expires earlier artifact cursors while preserving other continuations', async function (scope) {
+    test('expires earlier artifact cursors', async function (scope) {
         const snapshot = initialSnapshot();
         const projected: HistoryInspectionQuery = { ...request, sections: [ ...request.sections, 'artifacts' ] };
-        const { page } = await readPage(snapshot, projected);
-        const cursor = page.kind === 'unavailable' ? null : decodeInspectionCursor(page.nextCursor);
-        if (cursor === null) {
-            throw new Error('Expected a cursor for the artifact projection.');
-        }
-        const earlierCursor = encodeInspectionCursor({
-            ...cursor,
-            query: inspectionDigest(JSON.stringify([ directory, runId, projected ]))
-        });
+        const cursor = encodePreviousCursor(snapshot, projected);
         await scope.assert.rejects(async function resumeOldArtifactProjection() {
-            return await readPage(snapshot, { ...projected, cursor: earlierCursor });
+            return await readPage(snapshot, { ...projected, cursor });
         }, { message: 'Inspection cursor does not match the query.' });
-        const earlierSummaryCursor = encodeInspectionCursor({
-            ...cursor,
-            query: inspectionDigest(JSON.stringify([ directory, runId, request ]))
-        });
-        const resumed = await readPage(snapshot, { ...request, cursor: earlierSummaryCursor });
-        scope.assert.partialDeepEqual(resumed.page, { entries: [ { kind: 'work' } ] });
-        const previousDefaultQuery = {
-            work: [], attempts: [], failures: [], sections: [], cursor: null, limit: 100, maxBytes: 32_768
-        };
-        const earlierDefaultCursor = encodeInspectionCursor({
-            ...cursor,
-            query: inspectionDigest(JSON.stringify([ directory, runId, previousDefaultQuery ]))
-        });
-        const resumedDefault = await readPage(snapshot, { ...previousDefaultQuery, cursor: earlierDefaultCursor });
-        scope.assert.partialDeepEqual(resumedDefault.page, { entries: [ { kind: 'work' } ] });
         return scope.assert.collect();
+    }),
+    table({
+        title: 'continues cursors for earlier diagnostic and default queries',
+        cases: [
+            request,
+            {
+                work: [],
+                attempts: [],
+                failures: [],
+                sections: [],
+                cursor: null,
+                limit: 100,
+                maxBytes: 32_768
+            }
+        ],
+        async test(scope) {
+            const snapshot = initialSnapshot();
+            const query = scope.parameters;
+            const cursor = encodePreviousCursor(snapshot, query);
+            const resumed = await readPage(snapshot, { ...query, cursor });
+            scope.assert.partialDeepEqual(resumed.page, { entries: [ { kind: 'work' } ] });
+            return scope.assert.collect();
+        }
     }),
     table({
         title: 'rejects changed snapshots and changed queries',

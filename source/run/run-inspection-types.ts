@@ -73,7 +73,7 @@ type BenchmarkProfileOmissionEntry = {
     readonly work: WorkId;
     readonly profile: BenchmarkProfileKind;
     readonly status: Exclude<BenchmarkProfileOutcome['status'], 'captured'>;
-    readonly cause: 'storage-limit' | 'other';
+    readonly cause: 'other' | 'storage-limit';
     readonly reason: string;
 };
 type AttemptEntry = { readonly kind: 'attempt'; readonly owner: RunInspectionOwner; readonly verdict: string; };

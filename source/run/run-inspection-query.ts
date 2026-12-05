@@ -147,7 +147,8 @@ async function inspectSnapshot(
     const canonical = await source.canonical(directory);
     const queryIdentity = identifyInspectionQuery(canonical, runId, query);
     if (
-        cursor !== null && cursor.query !== queryIdentity && !matchesPreviousDefaultQuery(cursor, canonical, runId, query)
+        cursor !== null && cursor.query !== queryIdentity &&
+        !matchesPreviousDefaultQuery(cursor, canonical, runId, query)
     ) {
         return rejectInspectionRequest('Inspection cursor does not match the query.');
     }

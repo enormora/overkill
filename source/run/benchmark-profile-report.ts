@@ -20,15 +20,13 @@ const benchmarkProfileReportSchema = z.strictObject({
 
 type ProfileEvidence = Pick<RunResult, 'artifacts'> | { readonly artifacts: readonly RunRecordArtifact[]; };
 type ArtifactPayload = ProfileEvidence['artifacts'][number]['payload'];
+type AdapterPayload = Extract<ArtifactPayload, { readonly kind: 'adapter'; }>;
 
 export function parseBenchmarkProfileOutcome(value: unknown): BenchmarkProfileOutcome {
     return benchmarkProfileOutcomeSchema.parse(value);
 }
 
-function isProfileReport(payload: ArtifactPayload): payload is Extract<
-    ArtifactPayload,
-    { readonly kind: 'adapter' }
-> {
+function isProfileReport(payload: ArtifactPayload): payload is AdapterPayload {
     return payload.kind === 'adapter' && payload.adapter === benchmarkProfilingAdapter;
 }
 

@@ -222,6 +222,10 @@ export function profileAttachmentOperation(profile: ProfileAttachment, extension
     };
 }
 
+export function createProfileStorageLimitError(): Error {
+    return new Error(profileArtifactStorageLimitReason);
+}
+
 export async function copyCompleteProfile(
     source: string,
     retained: StoredAttachment,
@@ -233,7 +237,7 @@ export async function copyCompleteProfile(
     await retained.close('complete');
     const { content } = retained.artifact().payload;
     if (content.kind !== 'file' || content.completion.kind !== 'complete') {
-        throw new Error(profileArtifactStorageLimitReason);
+        throw createProfileStorageLimitError();
     }
     return content.path;
 }

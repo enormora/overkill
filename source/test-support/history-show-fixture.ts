@@ -139,7 +139,7 @@ export async function prepareProfileInspection(cwd: string): Promise<InspectionF
         versions: { engine: null, packages: {} },
         result: {
             ...record.result,
-            artifacts: [ ...(record.result?.artifacts ?? []), storageLimited, unavailable ]
+            artifacts: [ ...record.result?.artifacts ?? [], storageLimited, unavailable ]
         }
     });
     await writeFile(fixture.file, source);
