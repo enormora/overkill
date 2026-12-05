@@ -42,7 +42,7 @@ const freshProcessChecks = function (
         };
     });
     const identifiers = observed.flatMap(function recordedPids(entry) {
-        return entry.pid === null ? [] : entry.pid;
+        return entry.pid ?? [];
     });
     const processes = new Set(identifiers);
     return check.group([

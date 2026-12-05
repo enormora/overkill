@@ -53,8 +53,8 @@ async function fixture<Value>(
         [
             "import {appendFile} from 'node:fs/promises';",
             "export const owner={version:'1',implementation:{",
-            String
-                .raw`async acquire(context,input){await appendFile(input.events,'acquire\n');return new URL(input.url)},`,
+            String.raw`async acquire(context,input){await appendFile(input.events,'acquire\n');`,
+            'return new URL(input.url)},',
             "async dispose(handle,context,input){const {close}=await import('./dispose.mjs');await close(input.events)},",
             'exposeHandle:null,serializeHandle(handle){return {url:handle.href}}}};',
             "export const exposed={version:'1',implementation:{acquire(context,input){return new URL(input.url)},",

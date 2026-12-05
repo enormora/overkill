@@ -40,7 +40,7 @@ function compilerHistory(): CompilerHistory {
     return {
         candidates: compilerVariants,
         async selectedWork() {
-            const historyEpoch = BigInt(Date.parse(compilerHistoryTime)) * 1000n;
+            const compilerHistoryEpoch = BigInt(Date.parse(compilerHistoryTime)) * 1000n;
             const selection = await readLastFailedSelection(
                 { kind: 'all' },
                 { projectRoot: '/project', config },
@@ -49,7 +49,7 @@ function compilerHistory(): CompilerHistory {
                         return store;
                     },
                     wallClock: createDeterministicClock({
-                        initialUnixEpochMicroseconds: historyEpoch
+                        initialUnixEpochMicroseconds: compilerHistoryEpoch
                     })
                 }
             );

@@ -3,7 +3,7 @@ import { z } from 'zod/v4';
 import { serializeValue } from '../compare/serialized-value.ts';
 import { propertyWitnessSchema } from '../engine/witness-file.ts';
 import { decodePropertyInput, migratePropertyInput } from '../property/property-graph.ts';
-import { defineCodec, type PropertyCodecPayload } from '../property/property-codec.ts';
+import { defineCodec, type PropertyCodecPayload, type PropertyInputCodec } from '../property/property-codec.ts';
 
 process.stdin.setEncoding('utf8');
 let input = '';
@@ -54,9 +54,12 @@ const codecDefinition = z.strictObject({
 });
 async function loadCodec(
     definition: Extract<typeof request.codec, { readonly kind: 'module'; }>
-): Promise<ReturnType<typeof defineCodec>> {
+): Promise<PropertyInputCodec<unknown>> {
     const moduleUrl = pathToFileURL(definition.path);
-    const codecModule = await import(moduleUrl.href);
+    const codecModule: unknown = await import(moduleUrl.href);
+    if (typeof codecModule !== 'object' || codecModule === null) {
+        throw new TypeError('Expected a codec module namespace.');
+    }
     return defineCodec(codecDefinition.parse(Reflect.get(codecModule, definition.exportName)));
 }
 

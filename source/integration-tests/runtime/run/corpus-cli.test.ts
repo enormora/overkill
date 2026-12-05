@@ -10,7 +10,7 @@ import { capturePropertyInput } from '../../../property/property-graph.ts';
 import { propertyCorpusEntry } from '../../../test-support/property-corpus.ts';
 import { readFixtureJson } from '../../../test-support/read-fixture-json.ts';
 
-async function directory(cleanup: TestScope['cleanup']): Promise<string> {
+async function createCorpusProject(cleanup: TestScope['cleanup']): Promise<string> {
     const cwd = await mkdtemp(path.join(tmpdir(), 'overkill-corpus-cli-'));
     cleanup(async function remove() {
         await rm(cwd, { recursive: true, force: true });
@@ -32,7 +32,7 @@ async function readWitness(directory: string, file: string): Promise<PropertyWit
 
 export const testNode = suite('corpus CLI', [
     test('promotion delivers its preview before publishing the named destination', async function (scope) {
-        const cwd = await directory(scope.cleanup);
+        const cwd = await createCorpusProject(scope.cleanup);
         const result = await dispatchOverkillCommand(
             [ 'corpus', 'promote', 'witness.json', '--to', 'output.json' ],
             async function () {
@@ -56,7 +56,7 @@ export const testNode = suite('corpus CLI', [
     test(
         'inspection and migration expose their results through the corpus namespace',
         async function (scope) {
-            const cwd = await directory(scope.cleanup);
+            const cwd = await createCorpusProject(scope.cleanup);
             for (const verb of [ 'inspect', 'migrate' ]) {
                 const args = [
                     'corpus',
@@ -85,7 +85,7 @@ export const testNode = suite('corpus CLI', [
         }
     ),
     test('preview delivery failures return runner errors without publishing files', async function (scope) {
-        const cwd = await directory(scope.cleanup);
+        const cwd = await createCorpusProject(scope.cleanup);
         const result = await dispatchOverkillCommand(
             [ 'corpus', 'promote', 'witness.json', '--to', 'failed.json' ],
             async function () {
@@ -106,7 +106,7 @@ export const testNode = suite('corpus CLI', [
         return scope.assert.collect();
     }),
     test('missing destinations and codec modules produce argument errors', async function (scope) {
-        const cwd = await directory(scope.cleanup);
+        const cwd = await createCorpusProject(scope.cleanup);
         const results = await Promise.all([
             dispatchOverkillCommand(
                 [ 'corpus', 'promote', 'witness.json' ],

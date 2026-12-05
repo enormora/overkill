@@ -281,6 +281,16 @@ async function conflictingHedgedResult(
     return runtime;
 }
 
+async function recordDifferentDebugArtifacts(
+    authority: WorkerPoolTaskRun,
+    conflicting: WorkerPoolTaskRun
+): Promise<void> {
+    const { artifact } = await debugArtifactFixture('first');
+    const id = { ...artifact.id, scope: { ...artifact.id.scope, case: firstCaseId() } };
+    authority.state.recordArtifact({ ...artifact, id: { ...id, sequence: 1 } });
+    conflicting.state.recordArtifact({ ...artifact, id: { ...id, sequence: 2 } });
+}
+
 async function conflictingDebugEvidence(): Promise<WorkerPoolRunRuntime> {
     const base = hedgedRuntime();
     const runtime: WorkerPoolRunRuntime = {
@@ -292,12 +302,10 @@ async function conflictingDebugEvidence(): Promise<WorkerPoolRunRuntime> {
     };
     const authority = taskRunWithLane('worker-1', runtime);
     const conflicting = taskRunWithLane('worker-2', runtime);
-    const { artifact } = await debugArtifactFixture('first');
-    const id = { ...artifact.id, scope: { ...artifact.id.scope, case: firstCaseId() } };
-    authority.state.recordArtifact({ ...artifact, id: { ...id, sequence: 1 } });
-    conflicting.state.recordArtifact({ ...artifact, id: { ...id, sequence: 2 } });
+    await recordDifferentDebugArtifacts(authority, conflicting);
+    const passingAuthority = authorityMap(authority, runResult(passResult()));
     await recordCompletedHedgedTaskRun(
-        authorityMap(authority, runResult(passResult())),
+        passingAuthority,
         runResult(failResult()),
         conflicting,
         runtime

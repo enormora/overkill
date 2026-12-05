@@ -117,19 +117,6 @@ export async function dispatchOverkillCommand(
             return await runner.runTests(request);
         }
     });
-    const listCommand = command({
-        name: 'list',
-        args: {
-            ...sharedCommandArguments,
-            ...listDisplayArguments
-        },
-        async handler(args: ListCommandArguments<string>) {
-            const runner = await loadRunner();
-
-            return await runner.listTests(createListTestsRequest(args, cwd));
-        }
-    });
-
     const baselineCommands = Object.fromEntries(
         ([ 'apply', 'bootstrap', 'diff', 'update' ] as const).map(function baselineVerb(verb) {
             return [
@@ -405,12 +392,24 @@ export async function dispatchOverkillCommand(
             history: historyCommand,
             baseline: createBaselineCommand(loadRunner, cwd),
             bench: benchmarkCommand,
-            list: listCommand,
+            list: command({
+                name: 'list',
+                args: {
+                    ...sharedCommandArguments,
+                    ...listDisplayArguments
+                },
+                async handler(args: ListCommandArguments<string>) {
+                    const runner = await loadRunner();
+
+                    return await runner.listTests(createListTestsRequest(args, cwd));
+                }
+            }),
             run: runCommand
         }
     });
     const result = await runSafely(commandLine, Array.from(commandArguments));
-    if (result._tag === 'error') {
+    const { _tag: parserStatus } = result;
+    if (parserStatus === 'error') {
         return { kind: 'parser-exit', exit: result.error.config };
     }
     return { kind: 'command-result', result: await resolvedCommandResult(result.value) };

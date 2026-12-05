@@ -147,10 +147,10 @@ export async function assertCliContinuation(
     args: readonly string[],
     fixture: HistoryContinuationSource
 ): Promise<void> {
-    const second = await execute(process.execPath, args, { cwd });
-    assert.equal(second.code, 0);
-    assert.includes(second.stdout, 'stdout [run] (capture truncated) retained text');
-    assert.false(second.stdout.includes('Continue with'));
+    const nextPage = await execute(process.execPath, args, { cwd });
+    assert.equal(nextPage.code, 0);
+    assert.includes(nextPage.stdout, 'stdout [run] (capture truncated) retained text');
+    assert.false(nextPage.stdout.includes('Continue with'));
     const mismatch = await execute(process.execPath, [ ...args, '--attempt', '0' ], { cwd });
     assert.equal(mismatch.code, 3);
     await writeFile(fixture.file, `${fixture.source}\n`);

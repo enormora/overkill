@@ -40,7 +40,7 @@ function unexpectedBody(): never {
     throw new Error('Property bodies must not execute during collection.');
 }
 
-function lawPlan(): ReturnType<typeof planFor> {
+function lawPlan(): TestPlan {
     return planFor(property({ title: 'law', generator: unexecutedGenerator<number>(), test: unexpectedBody }));
 }
 

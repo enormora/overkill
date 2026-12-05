@@ -13,7 +13,11 @@ import {
     type ReplayProject
 } from '../../../test-support/replay-project-fixture.ts';
 
-import { parseSerializedRunDiagnostics, serializeRunDiagnostics } from '../../../run/run-record-result.ts';
+import {
+    parseSerializedRunDiagnostics,
+    serializeRunDiagnostics,
+    type SerializedRunDiagnostics
+} from '../../../run/run-record-result.ts';
 import { type RunReporterDeliveryResult, orchestrator } from '../../../packages/run/run.entry-point.ts';
 import {
     defineReporter,
@@ -79,7 +83,7 @@ const assertWitnessInput = defineCompositeAssertion({
 async function readPersistedArtifacts(
     cwd: string,
     id: string
-): Promise<ReturnType<typeof parseSerializedRunDiagnostics>['artifacts']> {
+): Promise<SerializedRunDiagnostics['artifacts']> {
     const saved = await readFixtureJson(path.join(cwd, '.overkill', 'runs', `${id}.json`));
     if (typeof saved !== 'object' || saved === null) {
         throw new Error('Expected a persisted run record.');

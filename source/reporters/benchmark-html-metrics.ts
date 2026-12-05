@@ -55,7 +55,7 @@ function rawMetricRow(
 }
 function normalizedMetricRow(row: MetricRow): MetricRow | null {
     const normalized = metricNormalizationEvidence(row.test.benchmark.normalization ?? null, row.name);
-    if (normalized?.summary == null || normalized.factor === null) {
+    if (normalized?.summary === undefined || normalized.summary === null || normalized.factor === null) {
         return null;
     }
     const scale = [

@@ -74,8 +74,9 @@ function allowedScopeUse(
     scope: Identifier | null
 ): boolean {
     const { compiler } = analysis;
+    const isIdentifier = compiler.isIdentifier(node);
     if (
-        node === scope && compiler.isIdentifier(node) || compiler.isTypeQueryNode(node.parent) ||
+        isIdentifier && node === scope || compiler.isTypeQueryNode(node.parent) ||
         compiler.isQualifiedName(node.parent)
     ) {
         return true;
