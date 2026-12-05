@@ -1,7 +1,11 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { BenchmarkProfileReport } from '../engine/benchmark-profiling.ts';
+import { benchmarkProfilingAdapter } from '../run/benchmark-profile-report.ts';
+import { detailedInspectionRecordSchema } from '../run/merge-results-schema.ts';
 import type { RunRecordArtifact } from '../run/run-record-outcomes.ts';
 import { recordedRunResult } from '../run/run-record-result.ts';
+import { historyWork } from './history-record-fixture.ts';
 import { mergeRecordFixture } from './merge-record-fixture.ts';
 import { runResultFactory } from './run-result-factory.ts';
 
@@ -93,6 +97,53 @@ export async function prepareInspection(cwd: string): Promise<InspectionFixture>
     const source = serializeInspectionRecord(cwd);
     await writeFile(file, source);
     return { runtimeStateDir, file, index, source };
+}
+
+function profileReport(sequence: number, profiles: BenchmarkProfileReport['profiles']): RunRecordArtifact {
+    return {
+        id: { ...retainedArtifact.id, subtype: 'adapter', sequence },
+        source: 'native',
+        payload: { kind: 'adapter', adapter: benchmarkProfilingAdapter, facts: { version: 1, profiles } }
+    };
+}
+
+export async function prepareProfileInspection(cwd: string): Promise<InspectionFixture> {
+    const fixture = await prepareInspection(cwd);
+    const record = detailedInspectionRecordSchema.parse(JSON.parse(fixture.source));
+    const reason = 'Profile exceeded the remaining artifact storage limit.';
+    const storageLimited = profileReport(3, [ {
+        work: historyWork,
+        kind: 'cpu',
+        outcome: {
+            status: 'incomplete',
+            target: { kind: 'worker', pid: 1, threadId: 1, nodeVersion: '26' },
+            window: { elapsedMilliseconds: 10, limitMilliseconds: 100 },
+            path: null,
+            reason
+        }
+    }, {
+        work: { ...historyWork, case: { ...historyWork.case, title: 'other workload' } },
+        kind: 'heap',
+        outcome: { status: 'unavailable', reason: 'Other workload was not measured.' }
+    } ]);
+    const unavailable = profileReport(4, [ {
+        work: historyWork,
+        kind: 'heap',
+        outcome: { status: 'unavailable', reason: 'Profiler unsupported.' }
+    } ]);
+    const source = JSON.stringify({
+        ...record,
+        kind: 'merged',
+        lineage: [ { id: 'first', path: 'first.json' }, { id: 'second', path: 'second.json' } ],
+        runtime: [ null, null ],
+        versions: { engine: null, packages: {} },
+        result: {
+            ...record.result,
+            artifacts: [ ...record.result?.artifacts ?? [], storageLimited, unavailable ]
+        }
+    });
+    await writeFile(fixture.file, source);
+    return { ...fixture, source };
 }
 
 export async function readRecordedRunId(cwd: string): Promise<string> {

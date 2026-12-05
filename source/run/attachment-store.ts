@@ -6,6 +6,7 @@ import type { RuntimeAttachmentArtifact, AttachmentLimits } from '../engine/runt
 import { createFailureArtifactRetention, type FailureArtifactRetention } from './failure-artifact-retention.ts';
 import {
     copyCompleteProfile,
+    createProfileStorageLimitError,
     profileAttachmentOperation,
     retainedAttachmentPath,
     createAttachmentScopeBudget,
@@ -402,7 +403,7 @@ async function boundedProfileSize(
     const { size } = await stat(source);
     const limit = Math.min(creation.limit, creation.budget.available(state.options.limits));
     if (size > limit) {
-        throw new Error('Profile exceeded the remaining artifact storage limit.');
+        throw createProfileStorageLimitError();
     }
     return limit;
 }
