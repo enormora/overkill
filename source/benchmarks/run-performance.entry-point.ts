@@ -12,6 +12,7 @@ const argumentOffset = 2;
 const jsonIndent = 4;
 const regularSamples = 20;
 const captureSamples = 3;
+const eslintRuleBenchmark = new URL('../integration-tests/lint/published-author-names.bench.test.ts', import.meta.url);
 
 async function commandOutput(executable: string, args: readonly string[], options: ExecFileOptions): Promise<string> {
     return await new Promise(function collectOutput(resolve, reject) {
@@ -39,7 +40,7 @@ const samples = mode === 'capture' ? captureSamples : regularSamples;
 if (outputPath === undefined || mode !== 'run' && baselinePath === '') {
     throw new Error([
         'Usage: run-performance.entry-point.ts <run|capture|compare> <output directory>',
-        '[all|startup|case-id] [reference file] [compiler]'
+        '[all|startup|eslint|case-id] [reference file] [compiler]'
     ]
         .join(' '));
 }
@@ -63,7 +64,8 @@ const caseIds = [
         return spec.id;
     })
 ];
-if (caseIds.length === 0) {
+const eslintCases = [ 'all', 'eslint' ].includes(selection) ? [ 'canonical names', 'macro factory' ] : [];
+if (caseIds.length === 0 && eslintCases.length === 0) {
     throw new Error(`Unknown performance selection: ${selection}`);
 }
 
@@ -101,7 +103,9 @@ if (needsNativeLauncher) {
 const needsCompiler = selectedCases.some(function usesCompiler(spec) {
     return spec.family === 'type-test';
 });
-const { cli, rootImport } = await preparePerformancePackages(workspace, needsCompiler);
+const { cli, rootImport } = caseIds.length === 0
+    ? { cli: fileURLToPath(new URL('../packages/test/overkill.entry-point.ts', import.meta.url)), rootImport: '' }
+    : await preparePerformancePackages(workspace, needsCompiler);
 const startupDirectory = join(workspace, 'startup');
 if (startupIds.length > 0) {
     await writeStartupConsumer(startupDirectory);
@@ -128,6 +132,7 @@ await writeFile(
         environment,
         cli,
         startupIds,
+        eslintBenchmark: eslintCases.length > 0 ? eslintRuleBenchmark.href : null,
         startup: { directory: startupDirectory, rootImport }
     })
 );
@@ -151,12 +156,14 @@ await commandOutput(process.execPath, [
 
 const result: unknown = JSON.parse(await readFile(join(workspace, 'measurements.json'), 'utf8'));
 if (mode === 'compare') {
-    verifyPerformance(result, caseIds, samples);
+    verifyPerformance(result, { caseIds, samples, fixedCases: eslintCases });
 } else {
-    const captured = captureReference(result, caseIds, samples);
+    const captured = captureReference(result, { caseIds, samples, fixedCases: eslintCases });
     const destination = mode === 'capture' ? baselinePath : join(workspace, 'reference.json');
     await writeFile(destination, `${JSON.stringify(captured, null, jsonIndent)}\n`, { flag: 'wx' });
 }
 process.stdout.write(
-    `Verified ${caseIds.length} performance workloads (${mode}). Report: ${join(workspace, 'report.html')}\n`
+    `Verified ${caseIds.length + eslintCases.length} performance workloads (${mode}). Report: ${
+        join(workspace, 'report.html')
+    }\n`
 );

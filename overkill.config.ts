@@ -43,10 +43,6 @@ const types: ProjectFamilyProfileConfig<typeof typeTestFamily> = {
 const runtimeConfig = defineConfig({
     runtimeStateDir: 'target/overkill',
     profiles: {
-        'eslint-performance': {
-            testFamily: 'benchmark',
-            files: { include: [ 'source/integration-tests/lint/*.bench.test.ts' ] }
-        },
         'mutation-cost': {
             testFamily: 'benchmark',
             files: {

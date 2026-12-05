@@ -61,9 +61,11 @@ CLI startup checks. It builds the current checkout before timing.
 The harness imports Overkill from source before measurement. The measured
 commands and fresh workers load the local JavaScript build, and the type-test
 workloads still check TypeScript fixtures. Use a fresh output directory for each
-run. Each workload takes 20 samples. Linux and macOS use the same commands.
+run. Each reference workload takes 20 samples. Linux and macOS use the same commands.
 The full matrix needs a C compiler and saves measurements and an HTML report
-under `target/performance`.
+under `target/performance`. The report also includes direct author calls and
+macro factories for `overkill/published-author-names`, measured against fixed
+median budgets of 0.10 ms and 0.20 ms.
 
 `npx just benchmark-mutation-cost` measures mutation campaigns and execution
 sessions with the checkout's compiled JavaScript.
@@ -81,8 +83,8 @@ in the HTML report. The checkpoints track terminal output, before any emulator
 paints it.
 
 Use `npx just benchmark capture target/performance/capture target/performance/reference.json`
-to collect three samples per workload and round each ceiling up to two
-significant digits. The default command compares 20 samples per workload
+to collect three samples per reference workload and round each ceiling up to two
+significant digits. The default command compares 20 samples per reference workload
 against the shared reference and fails when a required median confidence
 interval falls outside or overlaps a threshold.
 

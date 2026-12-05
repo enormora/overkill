@@ -61,9 +61,6 @@ test-package-smoke: _build-packages
 publish-dry-run: _build-packages
     NODE_OPTIONS="${NODE_OPTIONS:-} {{packtory-node-options}}" packtory publish
 
-benchmark-eslint:
-    overkill bench run --profile eslint-performance
-
 benchmark-mutation-cost: benchmark-html-browser
     tsc --build source/tsconfig.tests.json
     overkill bench run --profile mutation-cost --seed 42 --order lexical

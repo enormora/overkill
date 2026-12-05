@@ -54,8 +54,6 @@ jobs:
               env:
                   TIMING: "25"
               run: npx just eslint
-            - name: Check ESLint rule performance
-              run: npx just benchmark-eslint
 
     compile:
         runs-on: ubuntu-latest
