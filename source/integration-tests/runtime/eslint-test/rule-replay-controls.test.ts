@@ -1,13 +1,12 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import type { Rule } from 'eslint';
-import { inconclusivePropertyTrial } from '../../../packages/engine/engine.entry-point.ts';
 
-import { gen } from '../../../packages/property/property.entry-point.ts';
-
-import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import type { RuleInput } from '../../../eslint-test/rule-definition.ts';
+import { inconclusivePropertyTrial } from '../../../packages/engine/engine.entry-point.ts';
+import { gen } from '../../../packages/property/property.entry-point.ts';
+import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 const input = gen.constant(null).map(function source(): RuleInput {
     return { code: 'const first = 1;', options: [] };

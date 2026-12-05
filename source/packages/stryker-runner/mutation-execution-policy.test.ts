@@ -2,9 +2,9 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import { defaultFailureArtifactPolicy } from '../../engine/failure-artifact-policy.ts';
 
-import { normalizeConfig } from '../run/run.entry-point.ts';
 import { createUnitRunOrchestrator } from '../../test-support/create-deterministic-run-orchestrator.ts';
 
+import { normalizeConfig } from '../run/run.entry-point.ts';
 import { createMutationRunCommand } from './mutation-execution-policy.ts';
 import { selectMicrotestProfile } from './microtest-profile.ts';
 

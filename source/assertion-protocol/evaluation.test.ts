@@ -331,7 +331,8 @@ export const testNode = suite('Assertion evaluation', [
             null
         );
         scope.assert.equal(invalidDeepAssertionOperand(check.equal(1, 1)), null);
-        scope.assert.equal(invalidDeepAssertionOperand(compositeAssertion([ check.true(true) ])), null);
+        const actual2 = invalidDeepAssertionOperand(compositeAssertion([ check.true(true) ]));
+        scope.assert.equal(actual2, null);
 
         return scope.assert.collect();
     }),

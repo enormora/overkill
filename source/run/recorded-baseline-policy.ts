@@ -3,16 +3,18 @@ import { z } from 'zod/v4';
 import type { OrdinaryBaselinePolicy } from '../baselines/baseline-policy.ts';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 
+const adaptersVariantSchema = z.strictObject({
+    id: z.string(),
+    subtype: z.enum([ 'content-snapshot', 'terminal-snapshot', 'visual-snapshot' ]),
+    comparisonContext: z.record(z.string(), z.string())
+});
+const adaptersSchema = z.array(adaptersVariantSchema);
 export const recordedBaselinePolicySchema = z
     .strictObject({
         snapshots: z.boolean().default(false),
         directory: z.string(),
         stale: z.enum([ 'fail', 'warn' ]),
-        adapters: z.array(z.strictObject({
-            id: z.string(),
-            subtype: z.enum([ 'content-snapshot', 'terminal-snapshot', 'visual-snapshot' ]),
-            comparisonContext: z.record(z.string(), z.string())
-        }))
+        adapters: adaptersSchema
     })
     .default({ directory: 'test-baselines', snapshots: false, stale: 'fail', adapters: [] });
 type RecordedBaselinePolicy = ReadonlyDeep<z.infer<typeof recordedBaselinePolicySchema>>;

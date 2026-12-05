@@ -2,7 +2,6 @@ import { readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite } from '@overkill-dev/test';
-import type { RunnerResult } from '../../packages/run/run.entry-point.ts';
 
 import type { ReplayRunRecord } from '../../run/replay-record-types.ts';
 import {
@@ -12,6 +11,7 @@ import {
     replayRecords,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
+import type { RunnerResult } from '../../packages/run/run.entry-point.ts';
 import { coverageSubject } from './support/coverage-subject.ts';
 
 type CoveredProject = {
@@ -63,13 +63,14 @@ const assertCoverageRecords = defineCompositeAssertion({
             return check.defined(replayed);
         }
         const raw = await readdir(path.join(project.cwd, '.overkill', 'runs', replayed.id, 'coverage', 'raw'));
-        return check.group([
+        const checks = [
             check.true(raw.length > 0),
             check.equal(
                 await readFile(path.join(project.cwd, '.overkill', 'runs', `${source.id}.json`), 'utf8'),
                 retained
             )
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

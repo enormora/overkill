@@ -37,7 +37,8 @@ function unboundedBenchmarkHtml(): string {
 function lifecycleModel(): BenchmarkHtmlReport {
     const result = benchmarkHtmlFixture('lifecycle');
     const measuredTest = result.perTest[0];
-    if (measuredTest?.benchmark === null || measuredTest === undefined) {
+    const isMissingBenchmark = measuredTest?.benchmark === null;
+    if (isMissingBenchmark || measuredTest === undefined) {
         throw new Error('Missing benchmark fixture.');
     }
     const target = {

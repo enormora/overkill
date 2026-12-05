@@ -20,16 +20,19 @@ export function completeAnalysisResults(
             return result;
         }
         const { skipReason, definitionLocations } = entry.testCase;
-        return singleAttemptResult({
-            id: entry.workId.case,
-            workId: entry.workId,
-            definitionLocations,
-            outcome: skipReason === null
-                ? { kind: 'inconclusive', reason: 'Analysis ended without complete evidence.' }
-                : { kind: 'skip', reason: skipReason },
-            verdict: skipReason === null ? 'inconclusive' : 'skip',
-            durationMicroseconds: 0
-        }, { index: 0 });
+        return singleAttemptResult(
+            {
+                id: entry.workId.case,
+                workId: entry.workId,
+                definitionLocations,
+                outcome: skipReason === null
+                    ? { kind: 'inconclusive', reason: 'Analysis ended without complete evidence.' }
+                    : { kind: 'skip', reason: skipReason },
+                verdict: skipReason === null ? 'inconclusive' : 'skip',
+                durationMicroseconds: 0
+            },
+            { index: 0 }
+        );
     });
 }
 

@@ -225,10 +225,7 @@ export const testNode = suite('Serialized values', [
             truncation: { budget: 1, reason: 'object-entries' }
         });
         scope.assert.deepEqual(
-            serializeValueWithBudget({ a: { b: { c: 1 } } }, {
-                ...budget,
-                visitedNodes: 10
-            }),
+            serializeValueWithBudget({ a: { b: { c: 1 } } }, { ...budget, visitedNodes: 10 }),
             {
                 constructorName: 'Object',
                 entries: [
@@ -252,18 +249,12 @@ export const testNode = suite('Serialized values', [
             }
         );
         scope.assert.equal(
-            serializeValueWithBudget({ a: { b: { c: 1 } } }, {
-                ...budget,
-                visitedNodes: 1
-            })
+            serializeValueWithBudget({ a: { b: { c: 1 } } }, { ...budget, visitedNodes: 1 })
                 .kind,
             'unavailable'
         );
         scope.assert.equal(
-            serializeValueWithBudget({ long: 'x'.repeat(500) }, {
-                ...budget,
-                operandBytes: 20
-            })
+            serializeValueWithBudget({ long: 'x'.repeat(500) }, { ...budget, operandBytes: 20 })
                 .kind,
             'unavailable'
         );
@@ -271,11 +262,14 @@ export const testNode = suite('Serialized values', [
         return scope.assert.collect();
     }),
     test('catches unavailable proxy introspection', function (scope) {
-        const proxy = new Proxy({}, {
-            ownKeys() {
-                throw new Error('no keys');
+        const proxy = new Proxy(
+            {},
+            {
+                ownKeys() {
+                    throw new Error('no keys');
+                }
             }
-        });
+        );
 
         scope.assert.deepEqual(serializeValue(proxy), {
             constructorName: 'Object',

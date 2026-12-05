@@ -13,6 +13,10 @@ const mapDiff = defineNarrowingCompositeAssertion<Diff, Extract<Diff, { readonly
     }
 });
 
+const namedFunctionFixture = function namedFunction(): number {
+    return 1;
+};
+
 export const testNode = suite('Value comparison', [
     test('compareEqualValues() uses Object.is primitive semantics', function (scope) {
         scope.assert.equal(compareEqualValues(Number.NaN, Number.NaN).passed, true);
@@ -23,9 +27,7 @@ export const testNode = suite('Value comparison', [
         scope.assert.equal(compareEqualValues(symbol, symbol).passed, true);
         scope.assert.equal(compareEqualValues(Symbol('same'), Symbol('same')).passed, false);
 
-        const functionValue = function namedFunction(): number {
-            return 1;
-        };
+        const functionValue = namedFunctionFixture;
         scope.assert.equal(compareEqualValues(functionValue, functionValue).passed, true);
         scope.assert.equal(
             compareEqualValues(function namedFunction() {

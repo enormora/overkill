@@ -3,27 +3,26 @@ import { table, suite, test, type TestScope } from '@overkill-dev/test';
 import type { EngineCaseBody } from '../../../test-support/create-test-engine.ts';
 
 import {
-    createEngine,
-    defineReporter,
-    defaultFailureArtifactPolicy,
-    type FailedCheck,
-    type ReporterEvent,
-    type RealTimeReporter,
-    type RunResult,
-    type TestFailure
-} from '../../../packages/engine/engine.entry-point.ts';
-
-import {
     defineResource,
     withResourceChecks,
+    type ResourceCheckObserver,
     type AnyResourceDefinition,
     startResources,
-    ResourceCheckError,
-    type ResourceCheckObserver
+    ResourceCheckError
 } from '../../../packages/resources/resources.entry-point.ts';
 
 import { withResource } from '../../../packages/test/resources.entry-point.ts';
 import { createResourceLifecycleRuntimePolicy } from '../../../run/resource-lifecycle.ts';
+import {
+    createEngine,
+    defineReporter,
+    type ReporterEvent,
+    type RealTimeReporter,
+    defaultFailureArtifactPolicy,
+    type FailedCheck,
+    type RunResult,
+    type TestFailure
+} from '../../../packages/engine/engine.entry-point.ts';
 
 const failureCheck: FailedCheck = {
     kind: 'leaf',
@@ -38,7 +37,7 @@ const failureCheck: FailedCheck = {
 };
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 const modes = [ 'pass', 'plan', 'missing', 'require', 'throw', 'cleanup' ] as const;
-type Mode = (typeof modes)[number];
+type Mode = typeof modes[number];
 const expectedFailures = {
     pass: 'resource-check',
     plan: 'test-contract',
@@ -180,10 +179,13 @@ const assertObservedOutcome = defineCompositeAssertion({
         const failures = outcomeFailures(result);
         return check.group([
             check.equal(result.status, 'failed'),
-            check.deepEqual({
-                verdict: result.perTest[0]?.attempts[0].verdict,
-                attempt: result.perTest[0]?.attempts[0].attempt.index
-            }, { verdict: 'fail', attempt: 0 }),
+            check.deepEqual(
+                {
+                    verdict: result.perTest[0]?.attempts[0].verdict,
+                    attempt: result.perTest[0]?.attempts[0].attempt.index
+                },
+                { verdict: 'fail', attempt: 0 }
+            ),
             check.true(
                 failures.some(function resourceFailure(failure) {
                     return failure.kind === 'resource-check' && failure.failures[0].target === 'service';

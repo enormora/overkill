@@ -1,8 +1,8 @@
 import { z } from 'zod/v4';
-import { metricReadingSchema } from '../packages/run/benchmark-calibration.entry-point.ts';
 import type { BenchmarkMetricSummary } from '../engine/benchmark-result.ts';
 import type { MetricReading } from '../engine/benchmark-metrics.ts';
 import type { ReadingAttribution } from '../engine/measurement-evidence.ts';
+import { metricReadingSchema } from '../packages/run/benchmark-calibration.entry-point.ts';
 import { attributeReading } from './measurement-attribution.ts';
 import { observationMean, observationMedian } from './statistical-primitives.ts';
 import { availableMetric } from './metric-reading.ts';
@@ -108,7 +108,7 @@ export function observationSummary(observations: MetricObservations): BenchmarkM
         unavailableReasons: Array.from(
             new Set(
                 observations.readings().flatMap(function unavailableReason(reading) {
-                    return reading.availability === 'unavailable' ? [ reading.reason ] : [];
+                    return reading.availability === 'unavailable' ? reading.reason : [];
                 })
             )
         )

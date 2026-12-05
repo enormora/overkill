@@ -1,14 +1,14 @@
 import { createHash, hash } from 'node:crypto';
 import type { Dirent } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
+import { isTableBodyOrigin } from '../../engine/test-body.ts';
+import { packageMetadata } from '../../package-version.ts';
 import {
     resolveSourceLocation,
     workIdentityKey,
     type FamilyPreparationInput,
     type TestBodyOrigin
 } from '../engine/engine.entry-point.ts';
-import { isTableBodyOrigin } from '../../engine/test-body.ts';
-import { packageMetadata } from '../../package-version.ts';
 import { ownsTypeTableBody } from './type-table.ts';
 import type { TypeTestSettings } from './profile-settings.ts';
 

@@ -12,10 +12,10 @@ type MergeInputStorage = {
 };
 const secondShard = 2;
 export function mergeInputStorage(): MergeInputStorage {
-    const files = new Map<string, string>([ [
-        '/records/first.json',
-        JSON.stringify(mergeRecordFixture('first', 1, 1))
-    ], [ '/records/second.json', JSON.stringify(mergeRecordFixture('second', secondShard, secondShard)) ] ]);
+    const files = new Map<string, string>([
+        [ '/records/first.json', JSON.stringify(mergeRecordFixture('first', 1, 1)) ],
+        [ '/records/second.json', JSON.stringify(mergeRecordFixture('second', secondShard, secondShard)) ]
+    ]);
     const aliases = new Map<string, string>();
     return {
         command: { cwd: '/', config: defaultRunConfig({}), inputs: [ { kind: 'directory', path: 'records' } ] },

@@ -1,10 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { executeMutationScript as executeNodeScript } from '../support/stryker-script.ts';
-import type * as SerializationModule from '../../../compare/serialization-context.ts';
-import { defaultFailureArtifactPolicy, serializeValue } from '../../../packages/engine/engine.entry-point.ts';
 
-import type * as ObservationModule from '../../../engine/execution-observation.ts';
 import { currentFailureArtifactPolicy } from '../../../engine/execution-observation.ts';
 import { createDefaultWorkId } from '../../../engine/identity.ts';
 import {
@@ -12,9 +9,10 @@ import {
     type ActiveBoundaryWork,
     type BoundaryFailureArtifact
 } from '../../../engine/run-artifact.ts';
+import { defaultFailureArtifactPolicy, serializeValue } from '../../../packages/engine/engine.entry-point.ts';
 
-type ExecutionObservation = Readonly<typeof ObservationModule>;
-type SerializationContext = Readonly<typeof SerializationModule>;
+type ExecutionObservation = Readonly<typeof import('../../../engine/execution-observation.ts')>;
+type SerializationContext = Readonly<typeof import('../../../compare/serialization-context.ts')>;
 
 const work = createDefaultWorkId({ file: 'example.test.ts', suite: [], title: 'owned', params: null });
 const attempt = { index: 0 };

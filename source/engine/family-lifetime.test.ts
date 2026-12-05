@@ -3,12 +3,12 @@ import { suite, test, table } from '@overkill-dev/test';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import {
     defineTestFamily,
-    defineReporter,
-    type Engine,
-    type FamilyExecuteOptions,
     type FamilyCollectionInput,
     type FamilyPreparation,
     type FamilyPreparationInput,
+    defineReporter,
+    type Engine,
+    type FamilyExecuteOptions,
     type PreparedFamilyRun,
     type RunResult
 } from '../packages/engine/engine.entry-point.ts';
@@ -325,11 +325,10 @@ export const testNode = suite('family lifetime', [
                 await createTestEngine().execute(collected, options);
             }, { message: /from this engine/u });
             const result = await engine.execute(collected, options);
-            scope.assert.deepEqual([ result.status, result.summary.inconclusive, result.runnerErrors.length ], [
-                'failed',
-                1,
-                1
-            ]);
+            scope.assert.deepEqual(
+                [ result.status, result.summary.inconclusive, result.runnerErrors.length ],
+                [ 'failed', 1, 1 ]
+            );
             await scope.assert.rejects(async function () {
                 await engine.execute(collected, options);
             }, {

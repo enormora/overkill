@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
-import { normalizeConfig, orchestrator } from '../../packages/run/run.entry-point.ts';
 import { createMutationRunCommand } from '../../packages/stryker-runner/mutation-execution-policy.ts';
+import { normalizeConfig, orchestrator } from '../../packages/run/run.entry-point.ts';
 import { createMutationExecution, type MutationExecution } from './support/mutation-execution.ts';
 
 const engineModule = new URL(`../../packages/engine/engine.entry-point${extname(import.meta.url)}`, import.meta.url);
@@ -19,16 +19,7 @@ const executionModes = processModels.flatMap(function processModes(processModel)
 type ProcessModel = typeof processModels[number];
 type ExecutionProject = { readonly cwd: string; readonly execution: MutationExecution; };
 
-async function createExecutionProject(
-    cleanup: TestScope['cleanup'],
-    processModel: ProcessModel,
-    freshState: boolean,
-    source: string
-): Promise<ExecutionProject> {
-    const cwd = await realpath(await mkdtemp(join(tmpdir(), 'overkill-mutation-execution-')));
-    cleanup(async function removeProject() {
-        await rm(cwd, { recursive: true, force: true });
-    });
+async function writeExecutionModules(cwd: string, source: string): Promise<void> {
     await writeFile(join(cwd, 'case.test.mjs'), source);
     await writeFile(
         join(cwd, 'state.mjs'),
@@ -42,6 +33,20 @@ export function nextExecution() { return ++executions; }
     );
     await writeFile(join(cwd, 'mutable.cjs'), 'exports.next = () => ++exports.count; exports.count = 0;');
     await writeFile(join(cwd, 'nested.mjs'), "import state from './mutable.cjs'; export const next = state.next;");
+}
+
+async function createExecutionProject(
+    cleanup: TestScope['cleanup'],
+    processModel: ProcessModel,
+    freshState: boolean,
+    source: string
+): Promise<ExecutionProject> {
+    const createdDirectory = await mkdtemp(join(tmpdir(), 'overkill-mutation-execution-'));
+    const cwd = await realpath(createdDirectory);
+    cleanup(async function removeProject() {
+        await rm(cwd, { recursive: true, force: true });
+    });
+    await writeExecutionModules(cwd, source);
     const policy = await orchestrator.freezePolicy({
         moduleBoundary: null,
         source: { kind: 'memory' },
@@ -123,21 +128,25 @@ export const testNode = suite('configured mutation process models', [
                 filter: { kind: 'case-id', id: selected.id }
             });
             const repeated = await execution.run(all);
-            scope.assert.deepEqual({
-                statuses: [ first.status, narrowed.status, repeated.status ],
-                executed: [ first.perTest.length, narrowed.perTest.length, repeated.perTest.length ],
-                errors: [ first.runnerErrors, narrowed.runnerErrors, repeated.runnerErrors ],
-                repeatedFailures: repeated.summary.failed
-            }, {
-                statuses: [
-                    'passed',
-                    'passed',
-                    processModel === 'in-process' && !freshState ? 'failed' : 'passed'
-                ],
-                executed: [ 3, 1, 3 ],
-                errors: [ [], [], [] ],
-                repeatedFailures: processModel === 'in-process' && !freshState ? 1 : 0
-            }, { message: JSON.stringify({ first, repeated }) });
+            scope.assert.deepEqual(
+                {
+                    statuses: [ first.status, narrowed.status, repeated.status ],
+                    executed: [ first.perTest.length, narrowed.perTest.length, repeated.perTest.length ],
+                    errors: [ first.runnerErrors, narrowed.runnerErrors, repeated.runnerErrors ],
+                    repeatedFailures: repeated.summary.failed
+                },
+                {
+                    statuses: [
+                        'passed',
+                        'passed',
+                        processModel === 'in-process' && !freshState ? 'failed' : 'passed'
+                    ],
+                    executed: [ 3, 1, 3 ],
+                    errors: [ [], [], [] ],
+                    repeatedFailures: processModel === 'in-process' && !freshState ? 1 : 0
+                },
+                { message: JSON.stringify({ first, repeated }) }
+            );
             return scope.assert.collect();
         }
     }),

@@ -1,8 +1,8 @@
+import { snapshotRunCommand } from '../run/frozen-run-command.ts';
+import { selectTestProfile } from '../run/test-profile.ts';
 import type { LoadedConfig, RunCommand } from '../packages/run/run.entry-point.ts';
 import type { CommandLineRunnerDependencies } from '../packages/run/command-line.entry-point.ts';
 import type { TestPlan } from '../packages/engine/engine.entry-point.ts';
-import { snapshotRunCommand } from '../run/frozen-run-command.ts';
-import { selectTestProfile } from '../run/test-profile.ts';
 import { createTestEngine } from './create-test-engine.ts';
 import { defineFixedOutputRenderer, defineFixedReporter } from './reporter-definition.ts';
 import {

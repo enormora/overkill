@@ -74,11 +74,14 @@ export const testNode = suite('Runtime attachment failure', [
     }),
     test('JSON reflection failures become attributed attachment errors', async function (scope) {
         const { execution } = inlineAttachmentFixture(defaultAttachmentLimits, [ work ]);
-        const value = new Proxy({}, {
-            ownKeys() {
-                return rejectJsonReflection(null);
+        const value = new Proxy(
+            {},
+            {
+                ownKeys() {
+                    return rejectJsonReflection(null);
+                }
             }
-        });
+        );
         const failure = await captureRejectedError(async function rejectHostileJson() {
             await execution.context.forProducer({ kind: 'case' }).json(metadata, value);
         });

@@ -71,11 +71,10 @@ function recordSources(records: readonly AssertAssertionNode[]): readonly Assert
 }
 
 function expectedRecordSources(
-    records: readonly AssertAssertionNode[],
-    source: AssertionSource
+    records: readonly AssertAssertionNode[]
 ): readonly AssertionSource[] {
     return records.map(function expectedSource() {
-        return source;
+        return 'assert';
     });
 }
 
@@ -121,10 +120,12 @@ function assertPayloadSamples(records: readonly AssertAssertionNode[]): AssertPa
         instanceOf: records.at(16)
     };
 }
+function value(): void {
+    return undefined;
+}
+
 function recordAssertNodes(facade: AssertAssertionFacade): void {
-    const actualFunction = function value(): void {
-        return undefined;
-    };
+    const actualFunction = value;
     const calls: readonly (() => void)[] = [
         function () {
             facade.array([ 1 ], { message: 'array' });
@@ -289,7 +290,7 @@ export const testNode = suite('Recorded assertion facade', [
         ]);
         scope.assert.deepEqual(
             recordSources(recording.records),
-            expectedRecordSources(recording.records, 'assert')
+            expectedRecordSources(recording.records)
         );
         scope.assert.deepEqual(recordLocations(recording.records), expectedRecordLocations(recording.records));
 
@@ -353,7 +354,7 @@ export const testNode = suite('Recorded assertion facade', [
             scope.assert.deepEqual(assertionChecks(recording.records), [ 'composite' ]);
             scope.assert.deepEqual(
                 recordSources(recording.records),
-                expectedRecordSources(recording.records, 'assert')
+                expectedRecordSources(recording.records)
             );
             scope.assert.deepEqual(recordLocations(recording.records), expectedRecordLocations(recording.records));
 

@@ -3,13 +3,13 @@ import { suite, test } from '@overkill-dev/test';
 
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
 import { memoryPerformanceBaselines } from '../../../test-support/memory-performance-baselines.ts';
-import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 
 import { recordedMachine, type MachineRecording } from '../../../test-support/normalized-machine.ts';
 import { normalizationBaselineAdapter } from '../../../test-support/normalization-baseline-adapter.ts';
 import type { PerformanceBaselineStore } from '../../../baselines/performance-store.ts';
 import { createPerformanceWorkflow, type PerformanceWorkflow } from '../../../baselines/performance-workflow.ts';
 import type { BenchmarkCaseEnd } from '../../../baselines/performance-check.ts';
+import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 
 function completedBenchmark(result: RunResult): BenchmarkCaseEnd {
     const measured = result.perTest[0];

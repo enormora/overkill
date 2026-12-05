@@ -184,7 +184,7 @@ export function lateAssertionDiagnostic(activity: LateAssertionActivity, message
 
 export function lateAssertionDiagnosticId(error: RunnerError): string | null {
     const { cause } = error;
-    if (error.subtype !== 'attribution-drift' || typeof cause !== 'object' || cause === null) {
+    if (cause === null || typeof cause !== 'object' || error.subtype !== 'attribution-drift') {
         return null;
     }
     const kind: unknown = Reflect.get(cause, 'kind');

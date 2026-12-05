@@ -17,6 +17,10 @@ const identity: BaselineIdentity = {
     comparisonContext: {},
     work: createDefaultWorkId(createCaseId('output.test.ts', [], 'output', null))
 };
+const identifyCallback = function identify(baseline: BaselineIdentity): BaselineIdentity {
+    return baseline;
+};
+
 export const testNode = suite('baseline contracts', [
     test('preserves expectations without calling proposal callbacks', function (scope) {
         for (const mode of [ 'none', 'bootstrap' ] as const) {
@@ -103,9 +107,7 @@ export const testNode = suite('baseline contracts', [
     }),
     test('requires complete inventory and preserves participating and skipped cases', function (scope) {
         const stale = { ...identity, adapter: 'retired' };
-        const identify = function (baseline: BaselineIdentity): BaselineIdentity {
-            return baseline;
-        };
+        const identify = identifyCallback;
         scope.assert.deepEqual(findStaleBaselines([ identity, stale ], { kind: 'incomplete' }, identify), []);
         scope.assert.deepEqual(
             findStaleBaselines([ identity, stale ], {

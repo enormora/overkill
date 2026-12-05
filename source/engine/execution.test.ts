@@ -5,7 +5,7 @@ import { type EngineCaseBody, createTestEngine as createEngine } from '../test-s
 import { unknownSourceLocation } from '../assertion-protocol/source-location.ts';
 import type { KnownSourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import type { Engine } from './engine.ts';
-import type { FailOutcome, RunResult, RunnerError, TestOutcome } from './run-result.ts';
+import type { RunResult, RunnerError, FailOutcome, TestOutcome } from './run-result.ts';
 
 type RequirementCaseAssertions = {
     readonly assert: Pick<TestScope['assert'], 'collect' | 'true'>;
@@ -50,23 +50,24 @@ function createPermissionError(permission: string, resource: string): Error {
 async function executeSingleBody(body: EngineCaseBody): Promise<RunResult> {
     const engine = createEngine();
 
+    const plan2 = engine.createTestPlan(
+        engine.createRoot({
+            children: [
+                engine.createTestCase({
+                    definitionLocations: [ { kind: 'unknown' as const } ],
+                    body,
+                    annotations: {},
+                    controls: {},
+                    title: 'case'
+                })
+            ],
+            annotations: {},
+            controls: {},
+            title: 'root'
+        })
+    );
     return await engine.execute(
-        engine.createTestPlan(
-            engine.createRoot({
-                children: [
-                    engine.createTestCase({
-                        definitionLocations: [ { kind: 'unknown' as const } ],
-                        body,
-                        annotations: {},
-                        controls: {},
-                        title: 'case'
-                    })
-                ],
-                annotations: {},
-                controls: {},
-                title: 'root'
-            })
-        )
+        plan2
     );
 }
 

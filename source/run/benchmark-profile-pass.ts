@@ -75,7 +75,8 @@ function selectCompletedWork(completed: readonly MeasuredWork[]): RunSelection {
 async function retainProfile(measured: MeasuredWork, kind: BenchmarkProfileKind, source: string): Promise<string> {
     const coordinator = currentAttachmentCoordinator();
     const attempt = measured.attempts.at(-1)?.attempt;
-    if (coordinator?.retainBenchmarkProfile === undefined || attempt === undefined) {
+    const isMissingRetainBenchmarkProfile = coordinator?.retainBenchmarkProfile === undefined;
+    if (isMissingRetainBenchmarkProfile || attempt === undefined) {
         throw new Error('Profile artifact storage is unavailable.');
     }
     return await coordinator.retainBenchmarkProfile({ work: measured.workId, attempt, kind, source });

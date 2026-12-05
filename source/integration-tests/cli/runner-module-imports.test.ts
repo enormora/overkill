@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import {
     normalizeConfig,
     orchestrator,
@@ -10,7 +11,6 @@ import {
     type RunCommand,
     type BenchmarkGarbageCollectionPolicy
 } from '../../packages/run/run.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { assertModuleBenchmark, assertFailedTimeline } from './support/module-import-assertions.ts';
 
 function hostedModuleCommand(command: RunCommand): RunCommand {

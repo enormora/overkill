@@ -6,17 +6,17 @@ import {
 } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import type { CalibrationReferenceStore } from '../../baselines/calibration-store.ts';
-import {
-    type ResolvedRun,
-    orchestrator,
-    parseRunnerResult,
-    type RunCommand
-} from '../../packages/run/run.entry-point.ts';
 
 import type { RunResult } from '../../engine/run-result.ts';
 import { normalizationCommand, normalizationReferences } from '../../test-support/benchmark-normalization-fixture.ts';
 
 import { createBenchmarkHtmlReport } from '../../reporters/benchmark-html-model.ts';
+import {
+    type ResolvedRun,
+    type RunCommand,
+    orchestrator,
+    parseRunnerResult
+} from '../../packages/run/run.entry-point.ts';
 import type { BenchmarkNormalizationEvidence } from '../../packages/bench/bench.entry-point.ts';
 
 const chartScalesChecks = function (

@@ -8,13 +8,13 @@ import {
     passingFiles
 } from '../support/execution-session.ts';
 
+import { nativeChildDependencies } from '../../../test-support/supervised-child-fixture.ts';
+import { runSupervisedChild } from '../../../run/supervised-child.ts';
 import {
     orchestrator,
     type RunExecutionSession,
     type RunExecutionReply
 } from '../../../packages/run/run.entry-point.ts';
-import { nativeChildDependencies } from '../../../test-support/supervised-child-fixture.ts';
-import { runSupervisedChild } from '../../../run/supervised-child.ts';
 
 const lifecycleCases = [ 'source/integration-tests/runtime/fixtures/execution-session-lifecycle.test.ts' ] as const;
 
@@ -40,10 +40,10 @@ async function sessionAtBoundary(
 
 function combinedFailureDetails(reply: RunExecutionReply): unknown {
     if (reply.kind === 'failure') {
-        assert.deepEqual({ name: reply.failure.name, message: reply.failure.message }, {
-            name: 'AggregateError',
-            message: 'Execution and lifecycle disposal failed.'
-        });
+        assert.deepEqual(
+            { name: reply.failure.name, message: reply.failure.message },
+            { name: 'AggregateError', message: 'Execution and lifecycle disposal failed.' }
+        );
         return reply.failure.cause;
     }
     assert.ok(reply.kind === 'result', JSON.stringify(reply));
@@ -69,10 +69,11 @@ const assertCombinedLifecycleFailure = defineCompositeAssertion({
         assert.ok(typeof details === 'object' && details !== null);
         const errors: unknown = Reflect.get(details, 'errors');
         assert.ok(Array.isArray(errors));
-        return check.group([
+        const checks = [
             check.deepEqual(errors.map(diagnosticMessage), [ executionMessage, 'Lifecycle dispose failed.' ]),
             check.equal(diagnosticMessage(Reflect.get(details, 'cause')), executionMessage)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

@@ -1,12 +1,12 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import type { BaselineUpdateMode } from '../baselines/baseline-model.ts';
 import {
     defineBaselineAdapter,
     type BaselineAdapterDefinition,
     type BaselinePayload
 } from '../packages/run/run.entry-point.ts';
-import type { BaselineUpdateMode } from '../baselines/baseline-model.ts';
 
 type CountObservation = { readonly count: number; };
 type CountComparison = { readonly actual: number; readonly expected: number; };

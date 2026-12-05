@@ -41,9 +41,6 @@ async function runChildProcessRole(role: string | null): Promise<void> {
     }
 }
 
-runChildProcessRole(
+await runChildProcessRole(
     process.argv[1] === fileURLToPath(childProcessEntryPointUrl) ? childRole(process.argv) : null
-)
-    .catch(function throwChildProcessRoleError(error: unknown) {
-        throw error;
-    });
+);

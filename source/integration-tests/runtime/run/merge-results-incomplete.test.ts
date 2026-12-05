@@ -4,10 +4,10 @@ import { join } from 'node:path';
 
 import { suite, test } from '@overkill-dev/test';
 
-import { mergeResults } from '../../../packages/run/run.entry-point.ts';
 import { isolatedRunStateDirectory, defaultRunConfig } from '../../../test-support/run-command-factory.ts';
 import { mergeRecordFixture } from '../../../test-support/merge-record-fixture.ts';
 import { mergeResultsCommand } from '../../../run/merge-results-command.ts';
+import { mergeResults } from '../../../packages/run/run.entry-point.ts';
 
 export const testNode = suite('incomplete merge results', [
     test('retains readable outcomes alongside every input failure', async function (scope) {
@@ -21,10 +21,10 @@ export const testNode = suite('incomplete merge results', [
             cwd: directory.path,
             inputs: [ { kind: 'path', path: '.' }, { kind: 'path', path: 'absent.json' } ]
         });
-        scope.assert.deepEqual({ status: merged.result.status, passed: merged.result.summary.passed }, {
-            status: 'failed',
-            passed: 3
-        });
+        scope.assert.deepEqual(
+            { status: merged.result.status, passed: merged.result.summary.passed },
+            { status: 'failed', passed: 3 }
+        );
         scope.assert.deepEqual(
             merged.lineage.map(function id(source) {
                 return source.id;
@@ -66,12 +66,15 @@ export const testNode = suite('incomplete merge results', [
             JSON.stringify(mergeRecordFixture('duplicate', 1, 0))
         );
         const merged = await mergeResults(command);
-        scope.assert.deepEqual({
-            status: merged.result.status,
-            duplicate: merged.result.runnerErrors.some(function duplicate(error) {
-                return error.message.includes('Duplicate shard 1');
-            })
-        }, { status: 'failed', duplicate: true });
+        scope.assert.deepEqual(
+            {
+                status: merged.result.status,
+                duplicate: merged.result.runnerErrors.some(function duplicate(error) {
+                    return error.message.includes('Duplicate shard 1');
+                })
+            },
+            { status: 'failed', duplicate: true }
+        );
         return scope.assert.collect();
     }),
     test('gives merge errors priority over process exhaustion', async function (scope) {

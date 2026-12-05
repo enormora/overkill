@@ -1,9 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import {
-    rule,
-    testDouble
-} from './doubles.entry-point.ts';
+import { rule, testDouble } from './doubles.entry-point.ts';
 
 type User = {
     readonly id: string;

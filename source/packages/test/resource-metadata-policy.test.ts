@@ -60,10 +60,10 @@ export const testNode = suite('resource wrapper attachment metadata', [
             kind: 'runtime-matrix',
             name: 'api',
             resources: [ { key: 'owner', resourceName: 'owner' } ],
-            variants: [ { id: 'first', runtime: { dimensions: { version: '1' } } }, {
-                id: 'second',
-                runtime: { dimensions: { version: '2' } }
-            } ]
+            variants: [
+                { id: 'first', runtime: { dimensions: { version: '1' } } },
+                { id: 'second', runtime: { dimensions: { version: '2' } } }
+            ]
         } ]);
         return scope.assert.collect();
     })

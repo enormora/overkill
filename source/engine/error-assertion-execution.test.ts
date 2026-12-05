@@ -4,28 +4,29 @@ import { type EngineCaseBody, createTestEngine as createEngine } from '../test-s
 import { defineCompositeAssertion } from '../assert/assertion-extension.ts';
 import type { FailedCompositeCheck } from '../assertion-protocol/assertion-node-shape.ts';
 
-import type { BodyErrorTestFailure, FailOutcome, RunResult } from './run-result.ts';
+import type { RunResult, BodyErrorTestFailure, FailOutcome } from './run-result.ts';
 
 async function executeSingleBody(body: EngineCaseBody): Promise<RunResult> {
     const engine = createEngine();
 
+    const plan2 = engine.createTestPlan(
+        engine.createRoot({
+            children: [
+                engine.createTestCase({
+                    definitionLocations: [ { kind: 'unknown' as const } ],
+                    body,
+                    annotations: {},
+                    controls: {},
+                    title: 'case'
+                })
+            ],
+            annotations: {},
+            controls: {},
+            title: 'root'
+        })
+    );
     return await engine.execute(
-        engine.createTestPlan(
-            engine.createRoot({
-                children: [
-                    engine.createTestCase({
-                        definitionLocations: [ { kind: 'unknown' as const } ],
-                        body,
-                        annotations: {},
-                        controls: {},
-                        title: 'case'
-                    })
-                ],
-                annotations: {},
-                controls: {},
-                title: 'root'
-            })
-        )
+        plan2
     );
 }
 
@@ -76,7 +77,7 @@ const compositeRejects = defineCompositeAssertion({
     name: 'compositeRejects',
     async assert(check, control: Error) {
         return await check.rejects(async function () {
-            return await Promise.reject(control);
+            throw control;
         }, { exact: control });
     }
 });
@@ -113,7 +114,7 @@ const invalidAsyncComposite = defineCompositeAssertion({
     async assert(check) {
         const child = check.true(true);
         Reflect.deleteProperty(child, 'check');
-        return await Promise.resolve(child);
+        return child;
     }
 });
 
@@ -166,6 +167,10 @@ function failureKinds(outcome: FailOutcome): readonly string[] {
     return outcome.failures.map(function failureKind(failure) {
         return failure.kind === 'test-contract' ? failure.code : failure.kind;
     });
+}
+
+function throwBeforePromise(): never {
+    throw new TypeError('sync boom');
 }
 
 export const testNode = suite('Error assertion execution', [
@@ -255,7 +260,7 @@ export const testNode = suite('Error assertion execution', [
                 },
                 async function () {
                     await testScope.assert.rejects(async function () {
-                        return await Promise.reject(control);
+                        throw control;
                     }, { exact: control });
                 },
                 function () {
@@ -292,7 +297,7 @@ export const testNode = suite('Error assertion execution', [
         const denied = Object.assign(new Error('Permission denied.'), { code: 'ERR_ACCESS_DENIED' });
         const result = await executeSingleBody(async function testBody(testScope) {
             await testScope.assert.rejects(async function () {
-                return await Promise.reject(denied);
+                throw denied;
             }, { exact: denied });
             return testScope.assert.collect();
         });
@@ -370,10 +375,6 @@ export const testNode = suite('Error assertion execution', [
         return scope.assert.collect();
     }),
     test('treats sync throws from rejects thunks as body errors', async function (scope: TestScope) {
-        function throwBeforePromise(): never {
-            throw new TypeError('sync boom');
-        }
-
         const result = await executeSingleBody(async function testBody(testScope) {
             await testScope.assert.rejects(throwBeforePromise, { message: 'sync boom' });
 

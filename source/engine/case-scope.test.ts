@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { table, suite, test } from '@overkill-dev/test';
 
-import type { ExecuteOptions } from '../packages/engine/engine.entry-point.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
+import type { ExecuteOptions } from '../packages/engine/engine.entry-point.ts';
 
 const options: ExecuteOptions = {
     debug: { mode: 'off' },
@@ -18,23 +18,24 @@ type ScopeSample = { readonly seed: string; readonly bytes: Uint8Array; };
 async function sampleScope(input: ExecuteOptions | undefined): Promise<ScopeSample> {
     const engine = createTestEngine();
     const observations: ScopeSample[] = [];
-    const result = await engine.execute(
-        engine.createTestPlan(engine.createRoot({
-            title: 'scope defaults',
+    const plan = engine.createTestPlan(engine.createRoot({
+        title: 'scope defaults',
+        annotations: {},
+        controls: {},
+        children: [ engine.createTestCase({
+            title: 'case',
             annotations: {},
             controls: {},
-            children: [ engine.createTestCase({
-                title: 'case',
-                annotations: {},
-                controls: {},
-                definitionLocations: [ { kind: 'unknown' } ],
-                body(scope) {
-                    observations.push({ seed: scope.seed.toString(), bytes: scope.random.bytes(16) });
-                    scope.assert.true(true);
-                    return scope.assert.collect();
-                }
-            }) ]
-        })),
+            definitionLocations: [ { kind: 'unknown' } ],
+            body(scope) {
+                observations.push({ seed: scope.seed.toString(), bytes: scope.random.bytes(16) });
+                scope.assert.true(true);
+                return scope.assert.collect();
+            }
+        }) ]
+    }));
+    const result = await engine.execute(
+        plan,
         input
     );
     assert.equal(result.status, 'passed');
@@ -89,23 +90,24 @@ export const testNode = suite('case scope compatibility', [
             const method = scope.parameters;
 
             const engine = createTestEngine();
-            const result = await engine.execute(
-                engine.createTestPlan(engine.createRoot({
-                    title: 'throwing contract',
+            const plan2 = engine.createTestPlan(engine.createRoot({
+                title: 'throwing contract',
+                annotations: {},
+                controls: {},
+                children: [ engine.createThrowingTestCase({
+                    title: 'case',
                     annotations: {},
                     controls: {},
-                    children: [ engine.createThrowingTestCase({
-                        title: 'case',
-                        annotations: {},
-                        controls: {},
-                        definitionLocations: [ { kind: 'unknown' } ],
-                        body(testScope) {
-                            const facade: unknown = testScope[method];
-                            assert.ok(typeof facade === 'function');
-                            Reflect.apply(facade, undefined, [ null ]);
-                        }
-                    }) ]
-                })),
+                    definitionLocations: [ { kind: 'unknown' } ],
+                    body(testScope) {
+                        const facade: unknown = testScope[method];
+                        assert.ok(typeof facade === 'function');
+                        Reflect.apply(facade, undefined, [ null ]);
+                    }
+                }) ]
+            }));
+            const result = await engine.execute(
+                plan2,
                 options
             );
             scope.assert.equal(result.summary.failed, 1);

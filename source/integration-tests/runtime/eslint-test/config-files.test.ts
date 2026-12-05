@@ -1,10 +1,10 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { configDefinition, executeConfigNode } from '../../../test-support/eslint-config.ts';
 import {
     defineConfigTests,
     type ConfigFileExpectation
 } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
-import { configDefinition, executeConfigNode } from '../../../test-support/eslint-config.ts';
 
 const included: ConfigFileExpectation = {
     kind: 'included',

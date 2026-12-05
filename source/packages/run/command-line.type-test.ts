@@ -3,13 +3,9 @@ import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type { ProjectDefinedFamilyProfile } from '../../config/schema.ts';
 import type { TestProfileConfig } from '../../config/types.ts';
-import type {
-    DefinedOutputRenderer,
-    DefinedReporter
-} from '../engine/engine.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
+import type { DefinedOutputRenderer, DefinedReporter } from '../engine/engine.entry-point.ts';
 import {
-    ConfigError,
     type commandLineExitCodes,
     type commandLineRunner,
     type createNodeCommandLineRunner,
@@ -20,14 +16,14 @@ import {
     type ProfiledCommandLineBenchmarkRunRequest,
     type CommandLineBenchmarkListRequest,
     type CommandLineCommand,
-    type CommandLineWitnessReplayRequest,
     type CommandLineCommandContext,
     type CommandLineExitCode,
     type CommandLineListTestsRequest,
-    type NodeCommandLineRunnerOptions,
-    type CommandLineRunner,
     type CommandLineRunnerResult,
     type CommandLineRunTestsRequest,
+    type CommandLineWitnessReplayRequest,
+    type NodeCommandLineRunnerOptions,
+    type CommandLineRunner,
     type LoadedConfig,
     type Config,
     type ProjectIntegrationProfileConfig,
@@ -35,14 +31,15 @@ import {
     type ProjectPropertyProfileConfig,
     type ProjectProfileFiles,
     type ProjectProfileConfig,
-    type ProjectBenchmarkProfileConfig,
     type ProjectProfilesConfig,
-    type ProjectProcessBudgets
+    type ProjectProcessBudgets,
+    type ProjectBenchmarkProfileConfig,
+    ConfigError
 } from './command-line.entry-point.ts';
 import type { RunRequest } from './run.entry-point.ts';
 
 type CommandLineRunnerResultKeys = keyof CommandLineRunnerResult;
-type ExpectedCommandLineExitCode = (typeof commandLineExitCodes)[keyof typeof commandLineExitCodes];
+type ExpectedCommandLineExitCode = typeof commandLineExitCodes[keyof typeof commandLineExitCodes];
 type ProjectProfileFilePatterns = {
     readonly exclude?: readonly string[];
     readonly include: readonly [string, ...readonly string[]];

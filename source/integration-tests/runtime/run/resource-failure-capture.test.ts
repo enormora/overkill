@@ -3,9 +3,9 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import { runWithAttachmentContext } from '../../../attachments/attachment-context.ts';
 
 import {
+    withResources,
     defineResource,
     withFailureArtifacts,
-    withResources,
     type FailureArtifactAttachments
 } from '../../../packages/test/resources.entry-point.ts';
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';

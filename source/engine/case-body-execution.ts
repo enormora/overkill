@@ -6,10 +6,10 @@ import { isTestContractFailure, type AssertionRecorder } from './assertion-recor
 import { isNodeAssertionError, nodeAssertionErrorFailure } from './node-assertion-error.ts';
 import {
     CaseRunnerError,
-    type TestContractFailure,
     isCaseRunnerError,
     permissionDeniedRunnerErrorFromThrown,
-    type RunnerError
+    type RunnerError,
+    type TestContractFailure
 } from './run-result.ts';
 import type { ExecutedBody } from './body-result.ts';
 import { isPropertyTermination } from './property-control-error.ts';

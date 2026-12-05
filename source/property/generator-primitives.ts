@@ -1,4 +1,11 @@
-import * as backend from 'fast-check';
+import {
+    boolean as backendBoolean,
+    integer as backendInteger,
+    double,
+    bigInt,
+    constant as backendConstant,
+    array
+} from 'fast-check';
 import { scalarDomain, integerDomain, doubleDomain, productDomain } from './generator-enumeration.ts';
 import { stringEdges, byteEdges } from './generator-container-edges.ts';
 import { scalarEdges } from './generator-edges.ts';
@@ -43,9 +50,7 @@ export function sequenceDomain<Component, Value>(
 
 export function boolean(): PropertyGenerator<boolean> {
     return createGenerator(
-        function () {
-            return backend.boolean();
-        },
+        backendBoolean,
         null,
         scalarEdges([ false, true ]),
         scalarDomain(function () {
@@ -58,7 +63,7 @@ export function integer(bounds: NumberBounds): PropertyGenerator<number> {
     const constraints = numberBounds(bounds, true);
     return createGenerator(
         function () {
-            return backend.integer(constraints);
+            return backendInteger(constraints);
         },
         null,
         scalarEdges([ constraints.min, constraints.max, 0, -1, 1 ].filter(function inDomain(value) {
@@ -79,7 +84,7 @@ export function number(...bounds: readonly [] | readonly [NumberBounds]): Proper
         : { ...limits, noNaN: true, noDefaultInfinity: true };
     return createGenerator(
         function () {
-            return backend.double(constraints);
+            return double(constraints);
         },
         null,
         scalarEdges(
@@ -114,7 +119,7 @@ export function bigint(bounds: BigintBounds): PropertyGenerator<bigint> {
     const constraints = bigintBounds(bounds);
     return createGenerator(
         function () {
-            return backend.bigInt(constraints);
+            return bigInt(constraints);
         },
         null,
         scalarEdges(
@@ -141,7 +146,7 @@ export function constant<const Value extends GeneratorConstant>(value: Value): P
     ensureScalar(value);
     return createGenerator(
         function () {
-            return backend.constant(value);
+            return backendConstant(value);
         },
         null,
         scalarEdges([ value ]),
@@ -156,11 +161,10 @@ export function string(...bounds: readonly [] | readonly [LengthBounds]): Proper
     const unit = integer({ min: 0, max: 65_535 });
     return createGenerator(
         function (context) {
-            return backend
-                .array(
-                    prepareGenerator(unit, context),
-                    { ...effectiveLength(constraints, context), size: 'small' }
-                )
+            return array(
+                prepareGenerator(unit, context),
+                { ...effectiveLength(constraints, context), size: 'small' }
+            )
                 .map(
                     function stringFromUnits(units) {
                         context.consumeWork();
@@ -176,6 +180,7 @@ export function string(...bounds: readonly [] | readonly [LengthBounds]): Proper
                         }
                         return Array.from({ length: value.length }, function codeUnitAt(_value, index) {
                             context.consumeWork();
+
                             // eslint-disable-next-line unicorn/prefer-code-point -- String bounds count UTF-16 code units, including lone surrogates.
                             return value.charCodeAt(index);
                         });
@@ -205,11 +210,10 @@ export function bytes(...bounds: readonly [] | readonly [LengthBounds]): Propert
     const byte = integer({ min: 0, max: 255 });
     return createGenerator<Uint8Array>(
         function (context) {
-            return backend
-                .array(
-                    prepareGenerator(byte, context),
-                    { ...effectiveLength(constraints, context), size: 'small' }
-                )
+            return array(
+                prepareGenerator(byte, context),
+                { ...effectiveLength(constraints, context), size: 'small' }
+            )
                 .map(function ownedBytes(values) {
                     context.consumeWork();
                     return Uint8Array.from(values);

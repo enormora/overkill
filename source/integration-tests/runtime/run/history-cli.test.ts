@@ -315,15 +315,14 @@ export const testNode = suite('history CLI', [
                 const before = await readFile(index, 'utf8');
                 await writeFile(record, source);
                 const failed = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
-                scope.assert.deepEqual([ failed.code, failed.stdout, failed.stderr.includes(message) ], [
-                    2,
-                    '',
-                    true
-                ]);
-                scope.assert.deepEqual([ await readFile(record, 'utf8'), await readFile(index, 'utf8') ], [
-                    source,
-                    before
-                ]);
+                scope.assert.deepEqual(
+                    [ failed.code, failed.stdout, failed.stderr.includes(message) ],
+                    [ 2, '', true ]
+                );
+                scope.assert.deepEqual(
+                    [ await readFile(record, 'utf8'), await readFile(index, 'utf8') ],
+                    [ source, before ]
+                );
             });
             return scope.assert.collect();
         }

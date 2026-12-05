@@ -13,12 +13,15 @@ export const testNode = suite('yielding double argument rules', [
         });
         const selected = load('selected');
         const fallback = load('other');
-        scope.assert.deepEqual([ selected.next(), selected.next(), fallback.next(), fallback.next() ], [
-            { done: false, value: 'chosen' },
-            { done: true, value: 'complete' },
-            { done: false, value: 'fallback' },
-            { done: true, value: 'missing' }
-        ]);
+        scope.assert.deepEqual(
+            [ selected.next(), selected.next(), fallback.next(), fallback.next() ],
+            [
+                { done: false, value: 'chosen' },
+                { done: true, value: 'complete' },
+                { done: false, value: 'fallback' },
+                { done: true, value: 'missing' }
+            ]
+        );
         scope.assert.equal(load.callCount, 2);
         return scope.assert.collect();
     }),
@@ -34,11 +37,14 @@ export const testNode = suite('yielding double argument rules', [
         });
         const selected = load('selected');
         const fallback = load('other');
-        scope.assert.deepEqual([ selected.next(), selected.next(), fallback.next() ], [
-            { done: false, value: 'selected:value' },
-            { done: true, value: 'selected:complete' },
-            { done: true, value: 'missing' }
-        ]);
+        scope.assert.deepEqual(
+            [ selected.next(), selected.next(), fallback.next() ],
+            [
+                { done: false, value: 'selected:value' },
+                { done: true, value: 'selected:complete' },
+                { done: true, value: 'missing' }
+            ]
+        );
         return scope.assert.collect();
     }),
     test('selects asynchronous yielded values by invocation arguments', async function (scope) {
@@ -48,11 +54,10 @@ export const testNode = suite('yielding double argument rules', [
         });
         const selected = load('selected');
         const fallback = load('other');
-        scope.assert.deepEqual([ await selected.next(), await selected.next(), await fallback.next() ], [
-            { done: false, value: 'chosen' },
-            { done: true, value: 'complete' },
-            { done: true, value: 'missing' }
-        ]);
+        scope.assert.deepEqual(
+            [ await selected.next(), await selected.next(), await fallback.next() ],
+            [ { done: false, value: 'chosen' }, { done: true, value: 'complete' }, { done: true, value: 'missing' } ]
+        );
         return scope.assert.collect();
     }),
     test(
@@ -71,11 +76,14 @@ export const testNode = suite('yielding double argument rules', [
             });
             const selected = load('selected');
             const fallback = load('other');
-            scope.assert.deepEqual([ await selected.next(), await selected.next(), await fallback.next() ], [
-                { done: false, value: 'selected:value' },
-                { done: true, value: 'selected:complete' },
-                { done: true, value: 'missing' }
-            ]);
+            scope.assert.deepEqual(
+                [ await selected.next(), await selected.next(), await fallback.next() ],
+                [
+                    { done: false, value: 'selected:value' },
+                    { done: true, value: 'selected:complete' },
+                    { done: true, value: 'missing' }
+                ]
+            );
             return scope.assert.collect();
         }
     )

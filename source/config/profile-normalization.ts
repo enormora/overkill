@@ -118,18 +118,11 @@ function normalizeCoverageSources(
     };
 }
 
-function thresholdValue(value: number | undefined): number | null {
-    return value ?? null;
-}
-
 function normalizeCoverageThresholds(
     thresholds: ProjectCoverageThresholds | undefined
 ): CoverageThresholds {
-    return {
-        branches: thresholdValue(thresholds?.branches),
-        functions: thresholdValue(thresholds?.functions),
-        lines: thresholdValue(thresholds?.lines)
-    };
+    const { branches = null, functions = null, lines = null } = thresholds ?? {};
+    return { branches, functions, lines };
 }
 
 function normalizeCoverageOutputDirectory(
@@ -283,17 +276,14 @@ function normalizeTimeouts(
     return policy;
 }
 
-function normalizeBudgetValue(value: number | null | undefined): number | null {
-    return value ?? null;
-}
-
 function normalizeProcessBudgets(processBudgets: ProjectProcessBudgets | undefined): ProcessBudgets {
-    return {
-        activeResourceCount: normalizeBudgetValue(processBudgets?.activeResourceCount),
-        javaScriptEngineHeapBytes: normalizeBudgetValue(processBudgets?.javaScriptEngineHeapBytes),
-        residentSetBytes: normalizeBudgetValue(processBudgets?.residentSetBytes),
-        residentSetGrowthBytesPerSecond: normalizeBudgetValue(processBudgets?.residentSetGrowthBytesPerSecond)
-    };
+    const {
+        activeResourceCount = null,
+        javaScriptEngineHeapBytes = null,
+        residentSetBytes = null,
+        residentSetGrowthBytesPerSecond = null
+    } = processBudgets ?? {};
+    return { activeResourceCount, javaScriptEngineHeapBytes, residentSetBytes, residentSetGrowthBytesPerSecond };
 }
 
 function disabledProcessBudgets(): ProcessBudgets {

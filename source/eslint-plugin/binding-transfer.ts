@@ -318,7 +318,8 @@ function boundMethod(state: State, origin: BindingOrigin, call: Readonly<Tree.Ca
 function derivedMethod(state: State, origin: BindingOrigin, call: Readonly<Tree.CallExpression>): BindingOrigin | null {
     const { path } = origin;
     const builderAnnotation = path.length === 1 && path[0] === 'annotated';
-    if (state.operands !== null && builderAnnotation) {
+    const hasOperands = state.operands !== null;
+    if (hasOperands && builderAnnotation) {
         return { ...origin, builderOnly: true, path: [] };
     }
     if (derivesFacade(path)) {
@@ -334,7 +335,7 @@ function callResult(state: State, call: Tree.CallExpression): Value | undefined 
             return [];
         }
         const origin = derivedMethod(state, value.origin, call);
-        return origin === null ? [] : [ { kind: 'origin' as const, origin } ];
+        return origin === null ? [] : { kind: 'origin' as const, origin };
     });
     return callee?.kind === 'alternatives'
         ? possibleValues(derived)

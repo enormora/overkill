@@ -3,30 +3,30 @@ import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import { type IsAssignable, isAssignableTo } from '../../test-support/type-relations.ts';
 import {
-    defineOutputRenderer,
-    defineReporter,
+    type isOutputRenderer,
+    type isReporter,
+    type DefinedOutputRenderer,
+    type OutputLineIntent,
+    type OutputRenderer,
+    type ReporterOutput,
+    type DefinedReporter,
+    type FinalResultReporter,
+    type RealTimeReporter,
+    type ReporterEvent,
+    type RunFacts,
+    type SinkDeclaration,
     type ExecuteExecution,
     type ExecuteOptions,
     type ExecuteResultFinalizer,
-    type DefinedOutputRenderer,
-    type DefinedReporter,
-    type FinalResultReporter,
     type FailureArtifactPolicy,
     type NonEmptyReadonlyArray,
-    type OutputLineIntent,
-    type OutputRenderer,
-    type RealTimeReporter,
     type ReportingContext,
-    type ReporterOutput,
-    type ReporterEvent,
-    type RunFacts,
     type RunReport,
-    type SinkDeclaration,
     type TestPlan,
     type TestPlanCase,
     type TestPlanCaseExecution,
-    type isOutputRenderer,
-    type isReporter
+    defineOutputRenderer,
+    defineReporter
 } from './engine.entry-point.ts';
 
 type ExecuteOptionKeyByName = {

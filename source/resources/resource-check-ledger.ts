@@ -17,6 +17,12 @@ export type ResourceCheckLedger = {
         completeness: ResourceCheckCompleteness
     ) => ResourceCheckCompleteness;
 };
+function key(interval: ResourceCheckInterval): string {
+    return interval.kind === 'lifetime'
+        ? 'lifetime'
+        : `${workIdentityKey(interval.work)}:${interval.attempt.index}`;
+}
+
 export function createResourceCheckLedger(
     resource: string,
     stop: (cause: unknown, interval: ResourceCheckInterval) => void,
@@ -24,11 +30,6 @@ export function createResourceCheckLedger(
     publish: (snapshot: ResourceCheckSnapshot) => void
 ): ResourceCheckLedger {
     const slices = new Map<string, ResourceCheckSnapshot>();
-    function key(interval: ResourceCheckInterval): string {
-        return interval.kind === 'lifetime'
-            ? 'lifetime'
-            : `${workIdentityKey(interval.work)}:${interval.attempt.index}`;
-    }
     function retain(interval: ResourceCheckInterval, snapshot: ResourceCheckSnapshot): void {
         slices.set(key(interval), snapshot);
         publish(snapshot);
@@ -55,15 +56,13 @@ export function createResourceCheckLedger(
     function error(interval: ResourceCheckInterval, target: string | null, cause: unknown): void {
         const current = slice(interval);
         const destination = current.status.kind === 'open' ? current : slice({ kind: 'lifetime' });
+        const finding = Object.freeze({ interval: structuredClone(interval), target, cause });
         retain(
             destination.interval,
             Object.freeze({
                 ...destination,
                 revision: destination.revision + 1,
-                errors: Object.freeze([
-                    ...destination.errors,
-                    Object.freeze({ interval: structuredClone(interval), target, cause })
-                ]),
+                errors: Object.freeze([ ...destination.errors, finding ]),
                 status: destination.status.kind === 'open'
                     ? destination.status
                     : {
@@ -78,6 +77,7 @@ export function createResourceCheckLedger(
         finding: Extract<ResourceCheckFinding, { readonly kind: 'fail'; }>
     ): void {
         const destination = slice({ kind: 'lifetime' });
+        const failure = Object.freeze({ target, check: structuredClone(finding.check) });
         retain(
             destination.interval,
             Object.freeze({
@@ -85,7 +85,7 @@ export function createResourceCheckLedger(
                 revision: destination.revision + 1,
                 failures: Object.freeze([
                     ...destination.failures,
-                    Object.freeze({ target, check: structuredClone(finding.check) })
+                    failure
                 ]),
                 status: { kind: 'incomplete' as const, reasons: [ 'Activity arrived after finalization.' ] }
             })
@@ -107,18 +107,19 @@ export function createResourceCheckLedger(
                 );
                 return;
             }
+            const failures = finding.kind === 'pass'
+                ? current.failures
+                : Object.freeze([
+                    ...current.failures,
+                    Object.freeze({ target, check: structuredClone(finding.check) })
+                ]);
             retain(
                 interval,
                 Object.freeze({
                     ...current,
                     revision: current.revision + 1,
                     passing: current.passing + (finding.kind === 'pass' ? 1 : 0),
-                    failures: finding.kind === 'pass'
-                        ? current.failures
-                        : Object.freeze([
-                            ...current.failures,
-                            Object.freeze({ target, check: structuredClone(finding.check) })
-                        ])
+                    failures
                 })
             );
         },

@@ -1,10 +1,10 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { FailedCheck } from '../packages/engine/engine.entry-point.ts';
 import type { RunResult, PropertyCaseEvidence } from '../engine/run-result.ts';
 import type { CoverageArtifact } from '../engine/coverage-artifact.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import type { FailedCheck } from '../packages/engine/engine.entry-point.ts';
 import { createBriefFinalResultReporter } from './brief-final-result-reporter.ts';
 import { briefSummaryIntents } from './brief-reporter-rendering.ts';
 
@@ -51,10 +51,10 @@ function summaryEvidence(): RunResult {
             shrinkStatus: 'shrinking-disabled',
             original: null,
             retained: null,
-            diagnostics: [ { reason: 'execution-error', observation: null }, {
-                reason: 'execution-error',
-                observation: null
-            } ]
+            diagnostics: [
+                { reason: 'execution-error', observation: null },
+                { reason: 'execution-error', observation: null }
+            ]
         } ]
     };
     const base = runResultFactory.build({

@@ -126,10 +126,10 @@ export const testNode = suite('resource observation ledger', [
         const snapshots = checks.snapshots();
         const error = snapshots[1]?.errors[0];
         scope.require.defined(error);
-        scope.assert.deepEqual({ failures: snapshots[0]?.failures, passing: snapshots[0]?.passing }, {
-            failures: [],
-            passing: 0
-        });
+        scope.assert.deepEqual(
+            { failures: snapshots[0]?.failures, passing: snapshots[0]?.passing },
+            { failures: [], passing: 0 }
+        );
         scope.assert.deepEqual(error.interval, attempt);
         scope.assert.includes(String(error.cause), 'Resource check arrived after finalization.');
         return scope.assert.collect();
@@ -157,10 +157,10 @@ export const testNode = suite('resource observation ledger', [
         const error = new Error('Observation failed.');
         checks.writer.requestStop(attempt, 'consumer', { kind: 'check', check: failedCheck });
         checks.writer.requestStop(lifetime, null, { kind: 'observation-error', error });
-        scope.assert.deepEqual(stopped, [ { cause: failedCheck, interval: attempt }, {
-            cause: error,
-            interval: lifetime
-        } ]);
+        scope.assert.deepEqual(stopped, [
+            { cause: failedCheck, interval: attempt },
+            { cause: error, interval: lifetime }
+        ]);
         scope.assert.equal(checks.snapshots()[0]?.failures.length, 1);
         scope.assert.equal(checks.snapshots()[1]?.errors[0]?.cause, error);
         return scope.assert.collect();

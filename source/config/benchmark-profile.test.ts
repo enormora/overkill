@@ -2,8 +2,8 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { defaultFailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
 
-import { ConfigError, defineConfig, normalizeConfig, type ProfileConfig } from '../packages/run/config.entry-point.ts';
 import { createSingleConfigModuleLoader, configFixtureCwd } from '../test-support/run-config-module-loader.ts';
+import { ConfigError, defineConfig, normalizeConfig, type ProfileConfig } from '../packages/run/config.entry-point.ts';
 import { benchmarkHostPolicySchema } from './benchmark-host.ts';
 import { validateBenchmarkExecution } from './benchmark-execution.ts';
 
@@ -188,10 +188,10 @@ export const testNode = suite('benchmark profile configuration', [
                 service: normalized.profiles.service?.testFamily,
                 microtest: normalized.profiles.microtest?.testFamily
             }, { unit: 'microtest', service: 'integration', microtest: 'microtest' } as const);
-            scope.assert.deepEqual({
-                reporters: normalized.reporters,
-                hasConfigPath: Object.hasOwn(normalized, 'configPath')
-            }, { reporters: null, hasConfigPath: false });
+            scope.assert.deepEqual(
+                { reporters: normalized.reporters, hasConfigPath: Object.hasOwn(normalized, 'configPath') },
+                { reporters: null, hasConfigPath: false }
+            );
             scope.assert.deepEqual(
                 authored.profiles.startup.files,
                 { include: [ 'source/startup.bench.ts' ] } as const
@@ -229,7 +229,7 @@ export const testNode = suite('benchmark profile configuration', [
             });
             await scope.assert.rejects(async function () {
                 await load({ configPath: null, cwd: configFixtureCwd });
-            }, { type: ConfigError, message: /resourceUsage/ });
+            }, { type: ConfigError, message: /resourceUsage/u });
         }
         return scope.assert.collect();
     }),
@@ -295,7 +295,7 @@ export const testNode = suite('benchmark profile configuration', [
     test('validates in-memory policy and preserves file-origin requirements', function (scope) {
         scope.assert.throws(function () {
             normalizeConfig({ profiles: { unit: { testFamily: 'microtest', timeouts: { hardMilliseconds: 0 } } } });
-        }, { type: ConfigError, message: /positive safe integer/ });
+        }, { type: ConfigError, message: /positive safe integer/u });
         scope.assert.throws(function () {
             normalizeConfig({ profiles: { unit: { testFamily: 'microtest', coverage: { outputDir: 'coverage' } } } });
         }, { type: ConfigError, message: 'Coverage outputDir requires a loaded config file.' });

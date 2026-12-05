@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { resolveRootTestAnnotations } from '../engine/test-data.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createDotReporter } from './dot-reporter.ts';
 import type { TerminalOutput } from './terminal.ts';
 

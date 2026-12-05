@@ -90,10 +90,10 @@ export const testNode = suite('iterator method failure ownership', [
             scope.assert.equal(protocolDisposeMethod(iterable), null);
             scope.assert.deepEqual(await iterator.next(), { done: false, value: 'first' });
             scope.assert.deepEqual(await iterator.next(), { done: true, value: 'done' });
-            scope.assert.partialDeepEqual<unknown, unknown>(protocolIteratorEvents(iterable), [ {
-                kind: 'yield',
-                value: 'first'
-            }, { kind: 'return', value: 'done' } ]);
+            scope.assert.partialDeepEqual<unknown, unknown>(protocolIteratorEvents(iterable), [
+                { kind: 'yield', value: 'first' },
+                { kind: 'return', value: 'done' }
+            ]);
             return scope.assert.collect();
         }
     ),

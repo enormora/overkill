@@ -11,7 +11,6 @@ import type { EngineCaseBody } from '../../test-support/create-test-engine.ts';
 import { createRoot, createTestCase, createTestPlan, execute } from '../engine/engine.entry-point.ts';
 
 import { runWithTranscriptScope } from '../run/transcript-store.entry-point.ts';
-
 import {
     createTranscript,
     recordAsyncSink,
@@ -34,7 +33,7 @@ type DisposableHandle = {
 async function executeAssertionBody(
     body: (...parameters: Parameters<EngineCaseBody>) => void
 ): Promise<Awaited<ReturnType<typeof execute>>> {
-    return await execute(createTestPlan(createRoot({
+    const plan = createTestPlan(createRoot({
         children: [
             createTestCase({
                 body(scope) {
@@ -51,7 +50,8 @@ async function executeAssertionBody(
         annotations: {},
         controls: {},
         title: 'root'
-    })));
+    }));
+    return await execute(plan);
 }
 
 const assertPassingExecution = defineCompositeAssertion({
@@ -169,6 +169,10 @@ const liveTranscriptEntries = defineCompositeAssertion({
     }
 });
 
+function missingRecordState(): never {
+    throw new Error('recordSink() did not subscribe.');
+}
+
 export const testNode = suite('Interaction transcript', [
     test(
         'createTranscript() records live ordered entries',
@@ -233,9 +237,7 @@ export const testNode = suite('Interaction transcript', [
         'recordSink() subscribes immediately and disposes sync cleanup once',
         function (scope): ReturnType<EngineCaseBody> {
             let cleanupCount = 0;
-            let recordState: (value: number) => void = function missingRecordState() {
-                throw new Error('recordSink() did not subscribe.');
-            };
+            let recordState: (value: number) => void = missingRecordState;
             const states = recordSink<StateEntry>(function subscribe(record) {
                 recordState = function recordRetainedState(value) {
                     record('state', value);
@@ -356,11 +358,10 @@ export const testNode = suite('Interaction transcript', [
             attempt: 2
         } ] ]);
 
-        scope.assert(subjectAssertion(transcriptUsage.inOrder), transcript, [ [ 'warn', 'retrying', { attempt: 2 } ], [
-            'warn',
-            'done',
-            { attempt: 3 }
-        ] ]);
+        scope.assert(subjectAssertion(transcriptUsage.inOrder), transcript, [
+            [ 'warn', 'retrying', { attempt: 2 } ],
+            [ 'warn', 'done', { attempt: 3 } ]
+        ]);
 
         await scope.assert(assertKindOnlyFails, transcript);
         await scope.assert(assertPlainObjectFails);

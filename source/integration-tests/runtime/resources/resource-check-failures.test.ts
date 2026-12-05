@@ -187,10 +187,13 @@ export const testNode = suite('resource check failure paths', [
         context.ledger.requestStop(lifetime, 'late-service', { kind: 'check', check: failedCheck });
         scope.assert.deepEqual(stopped, []);
         scope.assert.equal(fixture.session.snapshots()[0]?.status.kind, 'incomplete');
-        scope.assert.deepEqual({
-            target: fixture.session.snapshots()[0]?.errors[0]?.target,
-            summary: fixture.session.snapshots()[0]?.failures[0]?.check.summary
-        }, { target: 'late-service', summary: failedCheck.summary });
+        scope.assert.deepEqual(
+            {
+                target: fixture.session.snapshots()[0]?.errors[0]?.target,
+                summary: fixture.session.snapshots()[0]?.failures[0]?.check.summary
+            },
+            { target: 'late-service', summary: failedCheck.summary }
+        );
         return scope.assert.collect();
     }),
     test('late cleanup runs after owner closure and retains cleanup failures', async function (scope) {
@@ -207,10 +210,10 @@ export const testNode = suite('resource check failure paths', [
             throw new Error('late cleanup failed');
         });
         await waitForCleanup();
-        scope.assert.deepEqual({ signals, status: fixture.session.snapshots()[0]?.status.kind }, {
-            signals: [ false, false ],
-            status: 'incomplete'
-        });
+        scope.assert.deepEqual(
+            { signals, status: fixture.session.snapshots()[0]?.status.kind },
+            { signals: [ false, false ], status: 'incomplete' }
+        );
         return scope.assert.collect();
     }),
     test('aborted acquisition signals do not interrupt owner and observer cleanup', async function (scope) {
@@ -233,16 +236,20 @@ export const testNode = suite('resource check failure paths', [
         'preparation failures preserve owner disposal, finalization, and observer cleanup',
         async function (scope) {
             const events: string[] = [];
-            const fixture = observeOwner(owner, {
-                prepare() {
-                    events.push('prepare');
-                    throw new Error('prepare failed');
+            const fixture = observeOwner(
+                owner,
+                {
+                    prepare() {
+                        events.push('prepare');
+                        throw new Error('prepare failed');
+                    },
+                    finalize() {
+                        events.push('finalize');
+                        return { kind: 'complete' };
+                    }
                 },
-                finalize() {
-                    events.push('finalize');
-                    return { kind: 'complete' };
-                }
-            }, { kind: 'standalone', stop: finish });
+                { kind: 'standalone', stop: finish }
+            );
             await fixture.session.install(scope.signal);
             const context = await fixture.context;
             context.cleanup.defer(function () {
@@ -301,10 +308,10 @@ export const testNode = suite('resource check failure paths', [
     test('invalid observer callbacks fail installation and preserve owner closure', async function (scope) {
         const closed: string[] = [];
         for (
-            const observation of [ { ...completeObservation, prepare: null }, {
-                ...completeObservation,
-                finalize: null
-            } ]
+            const observation of [
+                { ...completeObservation, prepare: null },
+                { ...completeObservation, finalize: null }
+            ]
         ) {
             const fixture = observeOwner(owner, observation as unknown as ResourceCheckObservation, {
                 kind: 'standalone',

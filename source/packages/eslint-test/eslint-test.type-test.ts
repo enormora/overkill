@@ -1,8 +1,8 @@
 import type { Rule } from 'eslint';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type { Suite } from '../engine/engine.entry-point.ts';
 import { isEqualTo, isAssignableTo } from '../../test-support/type-relations.ts';
+import type { Suite } from '../engine/engine.entry-point.ts';
 import { defineRuleTests, type ConfigSelection } from './eslint-test.entry-point.ts';
 
 const rule: Rule.RuleModule = {

@@ -6,7 +6,7 @@ import type {
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import { createBenchmarkSampleReader, type BenchmarkSampleEvidence } from '../bench/benchmark-sample-report.ts';
 import { formatCaseLabel, caseIdentityKey, workIdentityKey } from '../engine/identity.ts';
-import type { PerTestResult, RunResult } from '../engine/run-result.ts';
+import type { RunResult, PerTestResult } from '../engine/run-result.ts';
 import { metricNormalizationEvidence } from '../bench/metric-normalization-evidence.ts';
 import type { BenchmarkChartGroup } from './benchmark-html-data.ts';
 import { distributionScale, histogramLabels, sampleBox, sampleHistogram } from './benchmark-html-distribution.ts';
@@ -55,10 +55,7 @@ function rawMetricRow(
 }
 function normalizedMetricRow(row: MetricRow): MetricRow | null {
     const normalized = metricNormalizationEvidence(row.test.benchmark.normalization ?? null, row.name);
-    if (normalized === null) {
-        return null;
-    }
-    if (normalized.summary === null || normalized.factor === null) {
+    if (normalized?.summary == null || normalized.factor === null) {
         return null;
     }
     const scale = [

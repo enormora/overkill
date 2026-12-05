@@ -1,12 +1,4 @@
-import type { LoadedConfig, ConfiguredRunCommand, ResolvedRun, RunCommand } from '../packages/run/run.entry-point.ts';
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
-import {
-    defineOutputRenderer,
-    defineReporter,
-    type TestPlan,
-    type DefinedReporter,
-    type SinkDeclaration
-} from '../packages/engine/engine.entry-point.ts';
 import { snapshotRunCommand } from '../run/frozen-run-command.ts';
 import {
     createCommandLineRunner,
@@ -14,6 +6,14 @@ import {
     type CommandLineRunnerResult
 } from '../run/command-line-runner.ts';
 import { selectTestProfile } from '../run/test-profile.ts';
+import type { LoadedConfig, ConfiguredRunCommand, ResolvedRun, RunCommand } from '../packages/run/run.entry-point.ts';
+import {
+    defineOutputRenderer,
+    defineReporter,
+    type DefinedReporter,
+    type SinkDeclaration,
+    type TestPlan
+} from '../packages/engine/engine.entry-point.ts';
 import {
     unexpectedBenchmarkOrchestrator,
     defaultMicrotestProfile,

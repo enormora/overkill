@@ -1,7 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
 import type { PerTestResult } from '../engine/run-result.ts';
-
 import { witnessAttachmentRetention, confirmedWitnessResult } from '../test-support/witness-attachment-retention.ts';
 import { propertyCorpusEntry } from '../test-support/property-corpus.ts';
 

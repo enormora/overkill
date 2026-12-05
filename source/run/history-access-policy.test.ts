@@ -27,19 +27,18 @@ export const testNode = suite('history access ownership policy', [
     test('removes only abandoned ownership metadata and its lease', async function (scope) {
         const fixture = await memoryHistoryAccess({
             ...idleHistoryScenario,
-            owners: [ { name: 'old.json', pid: 42, host: 'test-host' }, {
-                name: 'unrelated.txt',
-                pid: 43,
-                host: 'test-host'
-            } ]
+            owners: [
+                { name: 'old.json', pid: 42, host: 'test-host' },
+                { name: 'unrelated.txt', pid: 43, host: 'test-host' }
+            ]
         });
         await fixture.access.assertIdle();
         scope.assert.deepEqual(fixture.access.diagnostics(), [ 'Abandoned run ownership: old.json' ]);
         await fixture.access.removeAbandonedOwners();
-        scope.assert.deepEqual(fixture.removed, [ {
-            target: '/project/.overkill/active-runs/old.json.lease',
-            recursive: true
-        }, { target: '/project/.overkill/active-runs/old.json', recursive: false } ]);
+        scope.assert.deepEqual(fixture.removed, [
+            { target: '/project/.overkill/active-runs/old.json.lease', recursive: true },
+            { target: '/project/.overkill/active-runs/old.json', recursive: false }
+        ]);
         await fixture.access.assertIdle();
         scope.assert.deepEqual(fixture.access.diagnostics(), []);
         return scope.assert.collect();

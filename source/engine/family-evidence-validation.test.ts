@@ -3,18 +3,18 @@ import { table, suite, test } from '@overkill-dev/test';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import {
     defineTestFamily,
-    defineReporter,
-    singleAttemptResult,
-    type AdapterArtifact,
-    type Engine,
     type FamilyAnalysisContext,
     type FamilyCollection,
     type FamilyEvent,
-    type FamilyExecuteOptions,
-    type PerTestResult,
+    type TestFamily,
+    defineReporter,
+    singleAttemptResult,
     type RunnerError,
     type RunResult,
-    type TestFamily,
+    type AdapterArtifact,
+    type Engine,
+    type FamilyExecuteOptions,
+    type PerTestResult,
     type TestOutcome,
     type TestPlan,
     type WorkId
@@ -101,14 +101,17 @@ async function analyze(execute: Analyze, executionOptions: FamilyExecuteOptions)
 }
 
 function resultFor(workId: WorkId, outcome: TestOutcome): PerTestResult {
-    return singleAttemptResult({
-        id: workId.case,
-        workId,
-        definitionLocations: locations,
-        outcome,
-        verdict: outcome.kind,
-        durationMicroseconds: 1
-    }, { index: 0 });
+    return singleAttemptResult(
+        {
+            id: workId.case,
+            workId,
+            definitionLocations: locations,
+            outcome,
+            verdict: outcome.kind,
+            durationMicroseconds: 1
+        },
+        { index: 0 }
+    );
 }
 
 function artifact(workId: WorkId): AdapterArtifact {
@@ -212,10 +215,10 @@ export const testNode = suite('family evidence validation', [
         scope.assert.deepEqual(Array.from(observed), [ 'start' ]);
         gate.release.resolve(undefined);
         const result = await execution;
-        scope.assert.deepEqual({ events: observed, status: result.status }, {
-            events: [ 'start', 'start-delivered', 'end' ],
-            status: 'passed'
-        });
+        scope.assert.deepEqual(
+            { events: observed, status: result.status },
+            { events: [ 'start', 'start-delivered', 'end' ], status: 'passed' }
+        );
         return scope.assert.collect();
     }),
     table({
@@ -452,11 +455,10 @@ export const testNode = suite('family evidence validation', [
                 }
             });
         }, { message: /already settled/u });
-        scope.assert.deepEqual([ result.status, result.summary.inconclusive, result.runnerErrors.length ], [
-            'failed',
-            1,
-            1
-        ]);
+        scope.assert.deepEqual(
+            [ result.status, result.summary.inconclusive, result.runnerErrors.length ],
+            [ 'failed', 1, 1 ]
+        );
         return scope.assert.collect();
     }),
     test('preserves an analysis abort reason as a run error', async function (scope) {

@@ -2,8 +2,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
 
-import type { RunRequest } from '../../../packages/run/run.entry-point.ts';
 import { defaultRunRequest } from '../../../test-support/run-command-factory.ts';
+import type { RunRequest } from '../../../packages/run/run.entry-point.ts';
 
 export function serializedTypeTestRequest(overrides: Readonly<Partial<RunRequest>>): string {
     return inspect(defaultRunRequest(overrides), { depth: null });
@@ -33,7 +33,7 @@ export function evidence(result) {
 `;
 
 function parityProgram(request: string): string {
-    return `import assert from 'node:assert/strict';
+    return String.raw`import assert from 'node:assert/strict';
 import {channel} from 'node:diagnostics_channel';
 import {access,readFile,readdir,realpath,writeFile} from 'node:fs/promises';
 import {join,relative} from 'node:path';
@@ -111,7 +111,7 @@ const request=${request};
 const run=runRequest=>commandLineRunner.runTests({cwd,configPath:null,runRequest});
 function diagnostics(reply) {
     const errors=reply.runResult?.runnerErrors.map(error=>error.cause?.stack ?? error.message) ?? [];
-    return [...reply.fallbackDiagnostics,...errors].join('\\n');
+    return [...reply.fallbackDiagnostics,...errors].join('\n');
 }
 parsed=0;
 snapshots=0;
@@ -179,7 +179,7 @@ function observeCompiler({process:child}) {
         child.once('close',()=>compilerProcesses.delete(child));
     });
 }
-await writeFile(project,(await readFile(project,'utf8'))+'\\n');
+await writeFile(project,(await readFile(project,'utf8'))+'\n');
 const cancellation=new AbortController();
 const semanticDiagnostics=Program.prototype.getSemanticDiagnostics;
 const processesAtRunEnd=[];

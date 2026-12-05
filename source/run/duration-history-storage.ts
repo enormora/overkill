@@ -24,15 +24,16 @@ const familyVerdictSchema = z.strictObject({
 });
 export type CaseHistoryStatus = z.output<typeof caseHistoryStatusSchema>;
 
+const entriesSchema = z.array(z.strictObject({
+    work: workIdSchema,
+    familyVerdicts: z.array(familyVerdictSchema).default([]),
+    observations: z.array(storedObservationSchema),
+    count: counter.int(),
+    totalDurationMicroseconds: counter
+}));
 export const durationHistoryStateSchema = z.strictObject({
     updatedAt: timestamp,
-    entries: z.array(z.strictObject({
-        work: workIdSchema,
-        familyVerdicts: z.array(familyVerdictSchema).default([]),
-        observations: z.array(storedObservationSchema),
-        count: counter.int(),
-        totalDurationMicroseconds: counter
-    }))
+    entries: entriesSchema
 });
 export type DurationHistoryState = ReadonlyDeep<z.output<typeof durationHistoryStateSchema>>;
 
@@ -126,9 +127,9 @@ function retainWorkEntries(
             .slice(0, context.policy.observationsPerIdentity);
         const latest = observations[0];
         if (latest !== undefined && Date.parse(latest.value.observedAt) >= cutoff) {
-            return [ { ...entry, observations, familyVerdicts } ];
+            return { ...entry, observations, familyVerdicts };
         }
-        return familyVerdicts.length === 0 ? [] : [ { ...emptyWorkEntry(entry.work), familyVerdicts } ];
+        return familyVerdicts.length === 0 ? [] : { ...emptyWorkEntry(entry.work), familyVerdicts };
     });
 }
 

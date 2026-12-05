@@ -6,8 +6,6 @@ import {
 } from '@overkill-dev/test/assert';
 import { defineMacro, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { defineReporter, type DefinedReporter, type PerTestResult } from '../../packages/engine/engine.entry-point.ts';
-import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 import type { PerformanceBaselineAdapter } from '../../baselines/performance-adapter.ts';
 import {
     createBenchmarkBaselineFixture,
@@ -16,6 +14,8 @@ import {
     performanceBaselineFixtureFile,
     type BaselineFixture
 } from '../../test-support/benchmark-baseline-fixture.ts';
+import { defineReporter, type DefinedReporter, type PerTestResult } from '../../packages/engine/engine.entry-point.ts';
+import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 
 const execution = { processModel: 'supervised-process', maxConcurrency: 1, scheduling: 'serial' } as const;
 
@@ -103,12 +103,12 @@ async function baselinePaths(fixture: BaselineFixture): Promise<BaselinePaths> {
     const first = entries.find(function (entry) {
         return entry.baseline.work.case.title === 'first';
     });
-    const second = entries.find(function (entry) {
-        return entry.baseline.work.case.title === 'second';
-    });
     if (first === undefined) {
         throw new Error('Expected first to satisfy defined.');
     }
+    const second = entries.find(function (entry) {
+        return entry.baseline.work.case.title === 'second';
+    });
     if (second === undefined) {
         throw new Error('Expected second to satisfy defined.');
     }
@@ -295,10 +295,10 @@ export const testNode = suite('benchmark baseline failure boundaries', [
     test('calibration process failures block writes before benchmark execution', async function (scope) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
         const command = diskOnlyCommand(fixture.command);
-        const result = await orchestrator.bench.baseline.update({
-            ...command,
-            request: { ...command.request, paths: [ performanceBaselineFixtureFile ] }
-        }, { timing: null });
+        const result = await orchestrator.bench.baseline.update(
+            { ...command, request: { ...command.request, paths: [ performanceBaselineFixtureFile ] } },
+            { timing: null }
+        );
         scope.assert.equal(result.result.runnerErrors[0]?.subtype, 'artifact');
         scope.assert.deepEqual(result.result.perTest, []);
         scope.assert.equal(result.writeOutcome.kind, 'blocked');
@@ -319,10 +319,10 @@ export const testNode = suite('benchmark baseline failure boundaries', [
                 }
             };
         });
-        const result = await orchestrator.bench.baseline.update({
-            ...fixture.command,
-            config: { ...fixture.command.config, reporters: [ reporter ] }
-        }, { timing: null });
+        const result = await orchestrator.bench.baseline.update(
+            { ...fixture.command, config: { ...fixture.command.config, reporters: [ reporter ] } },
+            { timing: null }
+        );
         scope.assert.equal(result.result.status, 'failed');
         scope.assert.equal(result.result.runnerErrors[0]?.subtype, 'reporter');
         scope.assert.equal(result.writeOutcome.kind, 'written');

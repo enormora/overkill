@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { caseIdentityKey, workIdentityKey, type WorkId } from '../engine/identity.ts';
 import { artifactsForAttempt } from '../engine/run-artifact.ts';
-import type { FailureFollowUpAction, RunResult } from '../engine/run-result.ts';
+import type { RunResult, FailureFollowUpAction } from '../engine/run-result.ts';
 import type { WitnessFile } from '../engine/witness-file.ts';
 import type { CollectedRunCaseEntry } from './collected-run-plan.ts';
 import { mayRenderOperand, type InvocationContext } from './failure-rerun.ts';
@@ -32,7 +32,7 @@ function witnessTarget(
             : workIdentityKey(entry.workId) === witnessKey;
     });
     const [ target ] = selected;
-    if (selected.length !== 1 || target === undefined || workIdentityKey(target.workId) !== key) {
+    if (target === undefined || selected.length !== 1 || workIdentityKey(target.workId) !== key) {
         return false;
     }
     assertWitnessSelection({ ...plan, files: [ { file: target.file, cases: [ target.testCase ] } ] }, witness);

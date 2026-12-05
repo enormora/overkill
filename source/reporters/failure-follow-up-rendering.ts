@@ -1,16 +1,17 @@
 import { workIdentityKey } from '../engine/identity.ts';
 import { artifactsForAttempt } from '../engine/run-artifact.ts';
-import type { FailureFollowUp, RunResult } from '../engine/run-result.ts';
+import type { RunResult, FailureFollowUp } from '../engine/run-result.ts';
 
 function quoteShellOperand(value: string): string {
-    return `'${value.replaceAll("'", "'\\''")}'`;
+    const quotedOperand = value.replaceAll("'", String.raw`'\''`);
+    return `'${quotedOperand}'`;
 }
 
 export function failureFollowUpLines(entries: readonly FailureFollowUp[] | undefined): readonly string[] {
     return (entries ?? []).flatMap(function render({ workId, action }) {
         const label = workIdentityKey(workId);
         if (action.kind === 'unavailable') {
-            return action.scope === null ? [] : [ `Rerun unavailable for ${label}: selector matches ${action.scope}` ];
+            return action.scope === null ? [] : `Rerun unavailable for ${label}: selector matches ${action.scope}`;
         }
         const prefix = action.kind === 'replay-witness'
             ? [ 'overkill', 'replay-witness', quoteShellOperand(action.path) ]
@@ -34,7 +35,7 @@ export function failureFollowUpLines(entries: readonly FailureFollowUp[] | undef
             quoteShellOperand(action.profile)
         ];
         const kind = action.kind === 'replay-witness' ? 'Replay retained input' : 'Rerun work';
-        return [ `${kind} ${label} (POSIX sh): cd ${quoteShellOperand(action.cwd)} && ${args.join(' ')}` ];
+        return `${kind} ${label} (POSIX sh): cd ${quoteShellOperand(action.cwd)} && ${args.join(' ')}`;
     });
 }
 

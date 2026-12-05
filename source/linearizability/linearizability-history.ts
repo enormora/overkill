@@ -12,9 +12,11 @@ export type RecordedOperation<Operation, Output> = {
 };
 
 function snapshotOutcome<Output>(outcome: LinearizabilityOutcome<Output>): LinearizabilityOutcome<Output> {
-    return outcome.kind === 'returned'
-        ? Object.freeze({ kind: 'returned', value: outcome.value })
-        : Object.freeze({ kind: 'threw', error: outcome.error });
+    return Object.freeze(
+        outcome.kind === 'returned'
+            ? { kind: 'returned', value: outcome.value }
+            : { kind: 'threw', error: outcome.error }
+    );
 }
 
 function recordEvent<Operation, Output>(

@@ -8,9 +8,9 @@ import type {
     FailureArtifactCondition,
     RuntimeAttachments
 } from '../engine/runtime-attachment.ts';
-import type { AttachmentContext } from '../packages/resources/attachment-context.entry-point.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
+import type { AttachmentContext } from '../packages/resources/attachment-context.entry-point.ts';
 import { AttachmentOperationError, createAttachmentFailure, type AttachmentRejection } from './attachment-failure.ts';
 import type {
     AttachmentExchange,
@@ -402,9 +402,11 @@ export function createAttachmentExecution(
         },
         async registerResourceConsumers(boundary, consumers) {
             for (const work of consumers) {
-                await attachmentExecutionSessionSend(state, { kind: 'resource-consumer', boundary, work }, {
-                    kind: 'run'
-                });
+                await attachmentExecutionSessionSend(
+                    state,
+                    { kind: 'resource-consumer', boundary, work },
+                    { kind: 'run' }
+                );
             }
         },
         takeErrors: attachmentExecutionSessionTakeErrors.bind(null, state),

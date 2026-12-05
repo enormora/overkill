@@ -2,8 +2,8 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import type { EngineCaseBody } from '../test-support/create-test-engine.ts';
 
 import {
-    type TestNode as DirectTestNode,
-    createTestCase as createDirectTestCase
+    createTestCase as createDirectTestCase,
+    type TestNode as DirectTestNode
 } from '../packages/engine/engine.entry-point.ts';
 
 import { createDirectRunFixture } from '../test-support/direct-run-fixture.ts';

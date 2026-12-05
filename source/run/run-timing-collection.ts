@@ -271,7 +271,8 @@ function summaryWithObservedWallTime(
 ): RunResult['timings']['summary'] {
     const observedWallTime = observedWallTimeMicroseconds(precise);
 
-    return result.timings.summary.totalWallTimeMicroseconds > 0 || observedWallTime === 0
+    const isTotalWallTimeMicrosecondsAboveLimit = result.timings.summary.totalWallTimeMicroseconds > 0;
+    return isTotalWallTimeMicrosecondsAboveLimit || observedWallTime === 0
         ? result.timings.summary
         : runTimingSummary({
             testExecutionWallTimeMicroseconds: result.timings.summary.testExecutionWallTimeMicroseconds,

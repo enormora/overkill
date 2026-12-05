@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { suite } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
-import type * as BenchmarkHtmlPackage from '../../packages/reporter-benchmark-html/reporter-benchmark-html.entry-point.ts';
+import type { createBenchmarkHtmlReporter as benchmarkHtmlPackageCreateBenchmarkHtmlReporter } from '../../packages/reporter-benchmark-html/reporter-benchmark-html.entry-point.ts';
 import { defaultFailureArtifactPolicy } from '../../engine/failure-artifact-policy.ts';
 import { benchmarkHtmlTimelineFixture } from '../../test-support/benchmark-html-fixture.ts';
 import { packageConsumer } from './support/package-consumer.ts';
@@ -20,9 +20,9 @@ const packagedReport = defineCompositeAssertion({
     }
 });
 
-const consumerFacade = packageConsumer('Installed benchmark HTML reporter', function consumerFixture(directory) {
+const { table } = packageConsumer('Installed benchmark HTML reporter', function consumerFixture(directory) {
     async function renderReport(
-        factory: typeof BenchmarkHtmlPackage.createBenchmarkHtmlReporter,
+        factory: typeof benchmarkHtmlPackageCreateBenchmarkHtmlReporter,
         title: string
     ): Promise<string> {
         const outputFile = path.join(directory, 'report.html');
@@ -41,7 +41,6 @@ const consumerFacade = packageConsumer('Installed benchmark HTML reporter', func
 
     return { renderReport };
 });
-const { table } = consumerFacade;
 
 export const testNode = suite('Installed benchmark HTML reporter', [
     table({
@@ -58,7 +57,7 @@ export const testNode = suite('Installed benchmark HTML reporter', [
             const { renderReport } = scope.resources.consumer;
             const { createBenchmarkHtmlReporter } = await import(
                 await resolvePackagedExport(specifier)
-            ) as typeof BenchmarkHtmlPackage;
+            ) as typeof import('../../packages/reporter-benchmark-html/reporter-benchmark-html.entry-point.ts');
             scope.assert(packagedReport, await renderReport(createBenchmarkHtmlReporter, title), title);
             return scope.assert.collect();
         }

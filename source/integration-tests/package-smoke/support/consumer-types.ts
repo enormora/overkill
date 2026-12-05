@@ -15,12 +15,13 @@ export async function installConsumerTypes(): Promise<void> {
     const nodeDependencies = createRequire(nodeManifest);
     const modules = join(compilerDirectory, 'node_modules');
     await mkdir(join(modules, '@types'), { recursive: true });
-    await Promise.all([
+    const pending = [
         cp(dirname(nodeManifest), join(modules, '@types/node'), { recursive: true }),
         cp(dirname(nodeDependencies.resolve('undici-types/package.json')), join(modules, 'undici-types'), {
             recursive: true
         })
-    ]);
+    ] as const;
+    await Promise.all(pending);
 }
 
 export async function consumerTypeDiagnostics(program: Program, directory: string): Promise<readonly string[]> {

@@ -7,6 +7,10 @@ import {
 import type { OrdinaryBaselineStore } from '../run/baseline-store.ts';
 import { createBaselinePublication } from '../run/baseline-publication.ts';
 
+async function validate(): Promise<void> {
+    return undefined;
+}
+
 export function memoryOrdinaryBaselines(initial: readonly StoredOrdinaryBaseline[]): OrdinaryBaselineStore {
     const records = new Map(initial.map(function entry(baseline) {
         return [ baselineIdentityKey(ordinaryBaselineIdentity(baseline)), baseline ];
@@ -18,9 +22,6 @@ export function memoryOrdinaryBaselines(initial: readonly StoredOrdinaryBaseline
         } else {
             records.set(key, change.baseline);
         }
-    }
-    async function validate(): Promise<void> {
-        return undefined;
     }
     return {
         apply,

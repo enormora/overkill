@@ -19,23 +19,27 @@ export type SourceMapData = {
 };
 
 export const sourceMapDataSchema: z.ZodType<SourceMapData> = z.lazy(function coverageMapSchema() {
+    const nestedSchema = z.object({
+        ignoreList: z.array(z.number().int().nonnegative()).default([]),
+        mappings: z.string().regex(/^[A-Za-z0-9+/;,]*$/u),
+        names: z.array(z.string()).default([]),
+        sourceRoot: z.string().default(''),
+        sources: z.array(z.string().nullable()),
+        sourcesContent: z.array(z.string().nullable()).default([]),
+        version: z.literal(sourceMapVersion)
+    });
+    const sectionsVariantSchema = z.object({
+        map: sourceMapDataSchema,
+        offset: z.object({ column: z.number().int().nonnegative(), line: z.number().int().nonnegative() })
+    });
+    const sectionsSchema = z.array(sectionsVariantSchema);
+    const nested2Schema = z.object({
+        sections: sectionsSchema,
+        version: z.literal(sourceMapVersion)
+    });
     return z.union([
-        z.object({
-            ignoreList: z.array(z.number().int().nonnegative()).default([]),
-            mappings: z.string().regex(/^[A-Za-z0-9+/;,]*$/u),
-            names: z.array(z.string()).default([]),
-            sourceRoot: z.string().default(''),
-            sources: z.array(z.string().nullable()),
-            sourcesContent: z.array(z.string().nullable()).default([]),
-            version: z.literal(sourceMapVersion)
-        }),
-        z.object({
-            sections: z.array(z.object({
-                map: sourceMapDataSchema,
-                offset: z.object({ column: z.number().int().nonnegative(), line: z.number().int().nonnegative() })
-            })),
-            version: z.literal(sourceMapVersion)
-        })
+        nestedSchema,
+        nested2Schema
     ]);
 });
 

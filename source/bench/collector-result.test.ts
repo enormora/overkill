@@ -63,10 +63,10 @@ export const testNode = suite('collector result admission', [
         return scope.assert.collect();
     }),
     test('retains incomplete capture without reasons as unavailable', function (scope: TestScope) {
-        const collector = collectorReturning({ count: availableMetric(7, metric) }, {
-            kind: 'incomplete',
-            reasons: []
-        });
+        const collector = collectorReturning(
+            { count: availableMetric(7, metric) },
+            { kind: 'incomplete', reasons: [] }
+        );
         const measured = createMeasurementSample(measurementStrategy([ collector ]), scope.signal).sample.measure(
             function () {
                 return 1;
@@ -94,9 +94,10 @@ export const testNode = suite('collector result admission', [
         return scope.assert.collect();
     }),
     test('rejects changes to declared metric provenance', function (scope) {
-        const collector = collectorReturning({ count: availableMetric(7, { ...metric, unit: 'bytes' }) }, {
-            kind: 'complete'
-        });
+        const collector = collectorReturning(
+            { count: availableMetric(7, { ...metric, unit: 'bytes' }) },
+            { kind: 'complete' }
+        );
         scope.assert.throws(function () {
             createMeasurementSample(measurementStrategy([ collector ]), scope.signal).sample.measure(function () {
                 return 1;

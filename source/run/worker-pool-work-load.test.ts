@@ -183,10 +183,11 @@ const assertDurationHistoryLoadUsesMedianFallback = defineCompositeAssertion({
         const unit = multiWorkUnit();
         const plan = twoLanePlan(unit);
         const runtime = runtimeWithDurationHistorySamples(plan, unit);
-        return check.group([
+        const checks = [
             check.equal(runtimeUnitLoad(runtime)(unit), 300_000),
             check.equal(runtimeUnitLoad(runtimeWithSingleDurationHistorySample(plan, unit))(unit), 200_000)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

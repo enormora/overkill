@@ -71,17 +71,17 @@ export const testNode = suite('config definition validation', [
                     ...configDefinition([]),
                     files: [ { title: 'file', configs: input, filename: 'file.js', expect: { kind: 'ignored' } } ]
                 } ]);
-            }, { message: /unique known/ });
+            }, { message: /unique known/u });
             return scope.assert.collect();
         }
     }),
     test('rejects empty configuration maps and relative existing roots', function (scope) {
         scope.assert.throws(function noConfigs() {
             validateConfigDefinition({ ...configDefinition([]), configs: {} });
-        }, { message: /at least one/ });
+        }, { message: /at least one/u });
         scope.assert.throws(function relativeRoot() {
             validateConfigDefinition({ ...configDefinition([]), project: { kind: 'existing', root: 'relative' } });
-        }, { message: /absolute/ });
+        }, { message: /absolute/u });
         return scope.assert.collect();
     }),
     test('rejects fake generators and empty or repeated contracts', function (scope) {
@@ -91,7 +91,7 @@ export const testNode = suite('config definition validation', [
                 ...configDefinition([]),
                 generation: [ { ...base, generator: { kind: 'custom', input: {} } } ]
             } ]);
-        }, { message: /Overkill generator/ });
+        }, { message: /Overkill generator/u });
         for (const contracts of [ [], [ { kind: 'crash-freedom' }, { kind: 'crash-freedom' } ] ]) {
             scope.assert.throws(function invalidContracts() {
                 Reflect.apply(validateConfigDefinition, undefined, [ {
@@ -102,7 +102,7 @@ export const testNode = suite('config definition validation', [
                         contracts
                     } ]
                 } ]);
-            }, { message: /unique property contracts/ });
+            }, { message: /unique property contracts/u });
         }
         return scope.assert.collect();
     })

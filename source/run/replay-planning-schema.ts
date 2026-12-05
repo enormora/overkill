@@ -34,6 +34,23 @@ const durationObservation = z.strictObject({
         workerLifecycle: z.enum([ 'fresh-worker-per-unit', 'reuse' ]).nullable()
     })
 });
+const samplesSchema = z.array(z.strictObject({
+    durationMicroseconds: z.number().nonnegative(),
+    observedAt: z.string(),
+    observations: z.array(durationObservation),
+    sampleCount: z.number().int().nonnegative(),
+    work: workIdSchema
+}));
+const childSchema = z.strictObject({
+    kind: z.literal('child'),
+    nodeArguments: z.array(z.string()),
+    reasons: z.tuple([ hostReason ]).rest(hostReason)
+});
+const hostProcessSchema = z
+    .union([
+        z.strictObject({ kind: z.literal('direct') }),
+        childSchema
+    ]);
 export const replayPlanningFields = {
     implementations: implementationCatalogSchema.nullable().default(null),
     family: familyRunFactsSchema.nullable().default(null),
@@ -52,13 +69,7 @@ export const replayPlanningFields = {
         .strictObject({
             generatedAt: z.string(),
             source: z.literal('runtime-state-index'),
-            samples: z.array(z.strictObject({
-                durationMicroseconds: z.number().nonnegative(),
-                observedAt: z.string(),
-                observations: z.array(durationObservation),
-                sampleCount: z.number().int().nonnegative(),
-                work: workIdSchema
-            }))
+            samples: samplesSchema
         })
         .nullable(),
     cases: z.array(z.object({ workId: workIdSchema, fileSet: z.string().nullable() })),
@@ -69,15 +80,7 @@ export const replayPlanningFields = {
         scheduling: z.enum([ 'concurrent', 'serial' ]),
         placementPlan: replayPlacementPlanSchema.nullable(),
         workerCount: workerCount.nullable().default(null),
-        hostProcess: z
-            .union([
-                z.strictObject({ kind: z.literal('direct') }),
-                z.strictObject({
-                    kind: z.literal('child'),
-                    nodeArguments: z.array(z.string()),
-                    reasons: z.tuple([ hostReason ]).rest(hostReason)
-                })
-            ])
+        hostProcess: hostProcessSchema
             .nullable()
             .default(null)
     })

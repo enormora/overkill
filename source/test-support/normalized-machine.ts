@@ -1,12 +1,12 @@
 import { createDeterministicClock } from '@enormora/clock';
 
 import {
+    createRoot,
+    createTestPlan,
     type RunResult,
     type RunnerError,
     type TestCase,
-    type BenchmarkExecutionEnvironment,
-    createRoot,
-    createTestPlan
+    type BenchmarkExecutionEnvironment
 } from '../packages/engine/engine.entry-point.ts';
 
 import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
@@ -34,28 +34,31 @@ function unexpectedOutput(): never {
     throw new Error('Unexpected benchmark output.');
 }
 export function referenceResource(cost: number, observe: () => void): CalibrationResource {
-    return defineCalibrationResource({
-        workload: workload('storage-reference', { bytes: 4096 }),
-        version: '1',
-        unit: 'ticks',
-        dependencies: {},
-        measurement: wallClockMeasurement(),
-        measure({ sample }) {
-            observe();
-            return availableMetric(
-                sample
-                    .measure(function () {
-                        return cost;
-                    })
-                    .value,
-                {
-                    collector: 'storage-probe',
-                    scope: 'custom',
-                    unit: 'ticks'
-                }
-            );
-        }
-    }, { lifecycle, sampling });
+    return defineCalibrationResource(
+        {
+            workload: workload('storage-reference', { bytes: 4096 }),
+            version: '1',
+            unit: 'ticks',
+            dependencies: {},
+            measurement: wallClockMeasurement(),
+            measure({ sample }) {
+                observe();
+                return availableMetric(
+                    sample
+                        .measure(function () {
+                            return cost;
+                        })
+                        .value,
+                    {
+                        collector: 'storage-probe',
+                        scope: 'custom',
+                        unit: 'ticks'
+                    }
+                );
+            }
+        },
+        { lifecycle, sampling }
+    );
 }
 export async function executeMachine(
     node: TestCase,

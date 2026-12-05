@@ -183,7 +183,7 @@ export function admitSingleRecordedReturn(
     original: AssertAssertionNode | null,
     recorded: AssertionNode | null
 ): readonly AssertionNode[] | null {
-    if (recorded?.source !== 'assert' || original === null || !uniquelyReturns(value, original)) {
+    if (original === null || recorded?.source !== 'assert' || !uniquelyReturns(value, original)) {
         return null;
     }
     return matchesRecordedLeaf(original, recorded) ? [ recorded ] : null;

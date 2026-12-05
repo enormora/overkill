@@ -99,7 +99,8 @@ function isSourceBody(source: unknown): source is SourceBody {
 }
 
 export function forwardTestBodyOrigin<Body extends SourceBody>(source: unknown, body: Body): Body {
-    if (!isSourceBody(source) || source === body) {
+    const isNotSourceBody = !isSourceBody(source);
+    if (isNotSourceBody || source === body) {
         return body;
     }
     const existing = readTestBodyOrigin(body);

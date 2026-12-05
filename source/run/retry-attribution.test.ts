@@ -32,14 +32,17 @@ function startAttempt(state: SupervisedRunState, selected: WorkId, index: number
 }
 
 function finishAttempt(state: SupervisedRunState, index: number, verdict: TestVerdict): void {
-    const result = singleAttemptResult({
-        definitionLocations: metadata.definitionLocations,
-        id: work.case,
-        workId: work,
-        outcome: null,
-        verdict,
-        durationMicroseconds: 10
-    }, { index });
+    const result = singleAttemptResult(
+        {
+            definitionLocations: metadata.definitionLocations,
+            id: work.case,
+            workId: work,
+            outcome: null,
+            verdict,
+            durationMicroseconds: 10
+        },
+        { index }
+    );
     state.recordTestAttemptResult(
         workIdentityKey(work),
         result,

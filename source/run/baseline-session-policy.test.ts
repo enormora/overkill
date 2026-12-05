@@ -124,13 +124,16 @@ export const testNode = suite('ordinary baseline session policy', [
             const errors = await delivery.reportEvent(baselineCaseEvent);
             await delivery.disposeReporters();
             const delivered = fixture.events[1];
-            scope.assert.deepEqual({
-                errors,
-                events: fixture.events.map(function (event) {
-                    return event.kind;
-                }),
-                duration: delivered?.kind === 'test-end' ? delivered.durationMicroseconds : null
-            }, { errors: [ error ], events: [ 'runner-error', 'test-end' ], duration: 42 });
+            scope.assert.deepEqual(
+                {
+                    errors,
+                    events: fixture.events.map(function (event) {
+                        return event.kind;
+                    }),
+                    duration: delivered?.kind === 'test-end' ? delivered.durationMicroseconds : null
+                },
+                { errors: [ error ], events: [ 'runner-error', 'test-end' ], duration: 42 }
+            );
             return scope.assert.collect();
         }
     ),
@@ -160,12 +163,15 @@ export const testNode = suite('ordinary baseline session policy', [
             );
             const result = await session.finalize(prepared);
             await delivery.disposeReporters();
-            scope.assert.deepEqual({
-                status: result.status,
-                events: fixture.events.map(function (event) {
-                    return event.kind;
-                })
-            }, { status: 'failed', events: [ 'runner-error' ] });
+            scope.assert.deepEqual(
+                {
+                    status: result.status,
+                    events: fixture.events.map(function (event) {
+                        return event.kind;
+                    })
+                },
+                { status: 'failed', events: [ 'runner-error' ] }
+            );
             return scope.assert.collect();
         }
     )

@@ -1,18 +1,18 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type { AssertAssertionFacade } from '../engine/engine.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
+import type { AssertAssertionFacade } from '../engine/engine.entry-point.ts';
 import {
     doubleUsage,
     rule,
     testDouble,
+    type DoubleHistory,
+    type TestDouble,
     type DoubleCall,
     type DoubleConstruction,
-    type DoubleHistory,
     type DoubleIteratorEvent,
-    type DoubleResult,
-    type TestDouble
+    type DoubleResult
 } from './doubles.entry-point.ts';
 
 type User = {
@@ -96,6 +96,53 @@ const user: User = { id: '1', name: 'Ada' };
 const client: Client = { baseUrl: 'https://api.example.test' };
 const clientWithTimeout: ClientWithTimeout = { baseUrl: 'https://api.example.test', timeout: 500 };
 declare const assertFacade: AssertAssertionFacade;
+
+const doublesThroughEngineAssertFacadeSuite = suite('accepts doubles through the engine assert facade', [
+    test('counts interactions and matches calls', function (scope) {
+        const loadUser = testDouble<LoadUser>();
+        const Client = testDouble<ClientConstructor>({
+            fallback: rule.constructs(client)
+        });
+        scope.assert(types.acceptsCall, function () {
+            assertFacade(doubleUsage.called, loadUser);
+        });
+        scope.assert(types.acceptsCall, function () {
+            assertFacade(doubleUsage.calledWith, loadUser, [ '1', false ]);
+        });
+        scope.assert(
+            types.acceptsCall,
+            function () {
+                assertFacade(doubleUsage.calledWithExactly, loadUser, [ '1', false ]);
+            }
+        );
+        scope.assert(types.acceptsCall, function () {
+            assertFacade(doubleUsage.calledWithPrefix, loadUser, [ '1' ]);
+        });
+        scope.assert(types.acceptsCall, function () {
+            assertFacade(doubleUsage.nthCallWith, loadUser, 0, [ '1', false ]);
+        });
+        scope.assert(
+            types.acceptsCall,
+            function () {
+                assertFacade(doubleUsage.constructedWith, Client, [ 'https://api.example.test' ]);
+            }
+        );
+        return scope.assert.collect();
+    }),
+    test('matches invocation and result evidence', function (scope) {
+        const loadUser = testDouble<LoadUser>();
+        scope.assert(types.acceptsCall, function () {
+            assertFacade(doubleUsage.callCount, loadUser, 1);
+        });
+        scope.assert(
+            types.acceptsCall,
+            function () {
+                assertFacade(doubleUsage.callOrder, [ loadUser, testDouble<LoadUser>() ]);
+            }
+        );
+        return scope.assert.collect();
+    })
+]);
 
 export const testNode = suite('Test doubles, call history, and usage assertions', [
     suite('fixed doubles', [
@@ -435,52 +482,7 @@ export const testNode = suite('Test doubles, call history, and usage assertions'
             scope.assert(types.lacksKey<typeof doubleUsage, 'returnedWith'>());
             return scope.assert.collect();
         }),
-        suite('accepts doubles through the engine assert facade', [
-            test('counts interactions and matches calls', function (scope) {
-                const loadUser = testDouble<LoadUser>();
-                const Client = testDouble<ClientConstructor>({
-                    fallback: rule.constructs(client)
-                });
-                scope.assert(types.acceptsCall, function () {
-                    assertFacade(doubleUsage.called, loadUser);
-                });
-                scope.assert(types.acceptsCall, function () {
-                    assertFacade(doubleUsage.calledWith, loadUser, [ '1', false ]);
-                });
-                scope.assert(
-                    types.acceptsCall,
-                    function () {
-                        assertFacade(doubleUsage.calledWithExactly, loadUser, [ '1', false ]);
-                    }
-                );
-                scope.assert(types.acceptsCall, function () {
-                    assertFacade(doubleUsage.calledWithPrefix, loadUser, [ '1' ]);
-                });
-                scope.assert(types.acceptsCall, function () {
-                    assertFacade(doubleUsage.nthCallWith, loadUser, 0, [ '1', false ]);
-                });
-                scope.assert(
-                    types.acceptsCall,
-                    function () {
-                        assertFacade(doubleUsage.constructedWith, Client, [ 'https://api.example.test' ]);
-                    }
-                );
-                return scope.assert.collect();
-            }),
-            test('matches invocation and result evidence', function (scope) {
-                const loadUser = testDouble<LoadUser>();
-                scope.assert(types.acceptsCall, function () {
-                    assertFacade(doubleUsage.callCount, loadUser, 1);
-                });
-                scope.assert(
-                    types.acceptsCall,
-                    function () {
-                        assertFacade(doubleUsage.callOrder, [ loadUser, testDouble<LoadUser>() ]);
-                    }
-                );
-                return scope.assert.collect();
-            })
-        ]),
+        doublesThroughEngineAssertFacadeSuite,
         test('accepts generator doubles through the engine assert facade', function (scope) {
             scope.assert(
                 types.acceptsCall,

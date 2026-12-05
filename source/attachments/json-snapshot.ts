@@ -136,14 +136,18 @@ function arraySnapshot(value: readonly unknown[], traversal: JsonTraversal, dept
 function objectSnapshot(value: JsonContainer, traversal: JsonTraversal, depth: number): ReadonlyDeep<JsonValue> {
     const { budget, policy } = traversal;
     const entries: [string, ReadonlyDeep<JsonValue>][] = [];
+    function appendEnumerableEntry(key: string | symbol, descriptor: Readonly<PropertyDescriptor>): void {
+        if (typeof key !== 'string') {
+            throw new TypeError('JSON attachments cannot contain symbol keys.');
+        }
+        budget.reserveValue(key, 1 + (entries.length === 0 ? 0 : 1));
+        entries.push([ key, traversal.visit(descriptorValue(descriptor), depth + 1, traversal) ]);
+    }
+
     for (const key of Reflect.ownKeys(value)) {
         const descriptor = readPropertyDescriptor(value, key, policy);
         if (descriptor?.enumerable === true) {
-            if (typeof key !== 'string') {
-                throw new TypeError('JSON attachments cannot contain symbol keys.');
-            }
-            budget.reserveValue(key, 1 + (entries.length === 0 ? 0 : 1));
-            entries.push([ key, traversal.visit(descriptorValue(descriptor), depth + 1, traversal) ]);
+            appendEnumerableEntry(key, descriptor);
         }
     }
     return Object.freeze(Object.fromEntries(entries));
@@ -156,7 +160,8 @@ function validateContainer(value: JsonContainer, budget: JsonSnapshotBudget, dep
         throw new TypeError('Attachments require finite, acyclic JSON values with depth at most 64.');
     }
     const prototype: unknown = Object.getPrototypeOf(value);
-    if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) {
+    const isNotArrayAndHasDifferentPrototype = !Array.isArray(value) && prototype !== Object.prototype;
+    if (isNotArrayAndHasDifferentPrototype && prototype !== null) {
         throw new TypeError('JSON attachments require plain objects and arrays.');
     }
     budget.reserve(containerBytes);

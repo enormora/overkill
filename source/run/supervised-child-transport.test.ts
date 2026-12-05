@@ -72,10 +72,7 @@ export const testNode = suite('supervised child transport', [
             state.removeActiveCase('final');
             state.beginOutputDraining();
             state.recordCapturedOutput('stdout', Buffer.from('final output'), 20);
-            scope.assert.deepEqual([
-                state.activeCases.size,
-                state.artifacts()[0]?.id.attempt?.index
-            ], [ 0, 2 ]);
+            scope.assert.deepEqual([ state.activeCases.size, state.artifacts()[0]?.id.attempt?.index ], [ 0, 2 ]);
             return scope.assert.collect();
         }
     ),
@@ -177,16 +174,20 @@ export const testNode = suite('supervised child transport', [
 
     table({
         title: 'invalid IPC fails the run and crashes active attempts without sender attribution',
-        cases: [ { description: 'foreign payload', input: { userMessage: 'unexpected' } }, {
-            description: 'malformed test start',
-            input: childProcessEnvelope('supervised-run', {
-                kind: 'event',
-                event: { kind: 'test-start', attempt: 'invalid' }
-            })
-        }, {
-            description: 'incomplete run result',
-            input: childProcessEnvelope('supervised-run', { kind: 'result', result: { status: 'passed' } })
-        } ],
+        cases: [
+            { description: 'foreign payload', input: { userMessage: 'unexpected' } },
+            {
+                description: 'malformed test start',
+                input: childProcessEnvelope('supervised-run', {
+                    kind: 'event',
+                    event: { kind: 'test-start', attempt: 'invalid' }
+                })
+            },
+            {
+                description: 'incomplete run result',
+                input: childProcessEnvelope('supervised-run', { kind: 'result', result: { status: 'passed' } })
+            }
+        ],
         caseTitle({ description }) {
             return description;
         },

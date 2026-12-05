@@ -19,6 +19,7 @@ const calibrationIdentitySchema: z.ZodType<CalibrationIdentity> = z.strictObject
     version: z.string().min(1),
     unit: z.string().min(1)
 });
+const executionSchema = z.strictObject({ nodeVersion: z.string(), nodeArguments: z.array(z.string()) });
 export const calibrationSnapshotSchema: z.ZodType<CalibrationSnapshot> = z
     .strictObject({
         version: z.literal(1),
@@ -27,7 +28,7 @@ export const calibrationSnapshotSchema: z.ZodType<CalibrationSnapshot> = z
         metadata: z.json(),
         sampling: samplingPolicySchema,
         lifecycle: benchmarkLifecyclePolicySchema,
-        execution: z.strictObject({ nodeVersion: z.string(), nodeArguments: z.array(z.string()) }),
+        execution: executionSchema,
         checkpoint: z.number().int().positive(),
         samples: z.array(z.number().positive()).min(minimumInferentialSamples).max(maximumRetainedSamples)
     })
@@ -67,29 +68,32 @@ export const normalizationRuleSummarySchema: z.ZodType<NormalizationRuleSummary>
     calibration: calibrationIdentitySchema,
     scaling: z.enum([ 'proportional', 'inverse' ])
 });
+const comparabilitySchema = z
+    .discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('comparable') }),
+        z.strictObject({ kind: z.literal('non-comparable'), reason: z.string() })
+    ]);
+const metricsVariantSchema = z.strictObject({
+    scaling: z.enum([ 'proportional', 'inverse' ]),
+    actual: calibrationSnapshotSchema,
+    budgetReference: calibrationSnapshotSchema,
+    budgetFactor: z.number().positive().nullable().default(null),
+    reference: calibrationSnapshotSchema,
+    source: z.enum([ 'baseline', 'canonical', 'fixed' ]),
+    factor: z
+        .strictObject({ estimate: z.number(), lower: z.number().nullable(), upper: z.number().nullable() })
+        .nullable(),
+    summary: metricSummarySchema.nullable(),
+    budgets: z.array(benchmarkBudgetResultSchema)
+});
+const metricsSchema = z.record(
+    z.string(),
+    metricsVariantSchema
+);
 export const normalizationEvidenceSchema: z.ZodType<BenchmarkNormalizationEvidence> = z.strictObject({
     version: z.literal(1),
-    comparability: z
-        .discriminatedUnion('kind', [
-            z.strictObject({ kind: z.literal('comparable') }),
-            z.strictObject({ kind: z.literal('non-comparable'), reason: z.string() })
-        ])
+    comparability: comparabilitySchema
         .default({ kind: 'comparable' }),
     calibrations: z.array(calibrationSnapshotSchema),
-    metrics: z.record(
-        z.string(),
-        z.strictObject({
-            scaling: z.enum([ 'proportional', 'inverse' ]),
-            actual: calibrationSnapshotSchema,
-            budgetReference: calibrationSnapshotSchema,
-            budgetFactor: z.number().positive().nullable().default(null),
-            reference: calibrationSnapshotSchema,
-            source: z.enum([ 'baseline', 'canonical', 'fixed' ]),
-            factor: z
-                .strictObject({ estimate: z.number(), lower: z.number().nullable(), upper: z.number().nullable() })
-                .nullable(),
-            summary: metricSummarySchema.nullable(),
-            budgets: z.array(benchmarkBudgetResultSchema)
-        })
-    )
+    metrics: metricsSchema
 });

@@ -1,5 +1,6 @@
-import * as parser from '@typescript-eslint/parser';
 import { TSESLint } from '@typescript-eslint/utils';
+import { eslintTypeScriptParser as parser } from '../../test-support/eslint-typescript-parser.ts';
+import { publishedAuthorNames } from '../../eslint-plugin/published-author-names.ts';
 import {
     benchmark,
     defaultSamplingPolicy,
@@ -7,7 +8,6 @@ import {
     wallClockMeasurement,
     workload
 } from '../../packages/test/bench.entry-point.ts';
-import { publishedAuthorNames } from '../../eslint-plugin/published-author-names.ts';
 
 const ruleName = 'overkill/published-author-names';
 const cases = Array

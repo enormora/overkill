@@ -1,9 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
-import { test as subjectTest, suite as subjectSuite } from '../packages/test/test.entry-point.ts';
-
-import { readPropertyExecutionHost, type TestNode as SubjectTestNode } from '../packages/engine/engine.entry-point.ts';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import { test as subjectTest, suite as subjectSuite } from '../packages/test/test.entry-point.ts';
+import { readPropertyExecutionHost, type TestNode as SubjectTestNode } from '../packages/engine/engine.entry-point.ts';
 import { property, withProperties } from './property-authoring.ts';
 import { gen } from './generators.ts';
 import { executeProperty } from './property-execution.ts';

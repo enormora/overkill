@@ -2,9 +2,11 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { table, suite, test } from '@overkill-dev/test';
 
-import * as parser from '@typescript-eslint/parser';
+import { eslintTypeScriptParser as parser } from '../../../test-support/eslint-typescript-parser.ts';
 import { createTemporaryDirectoryResource, startResources } from '../../../packages/resources/resources.entry-point.ts';
 
+import { configDefinition, emptyConfigProject, executeConfigNode } from '../../../test-support/eslint-config.ts';
+import { executePropertyNode, integrationPropertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import { gen } from '../../../packages/property/property.entry-point.ts';
 import {
     defineConfigTests,
@@ -12,8 +14,6 @@ import {
     type ConfigGeneration,
     type ConfigInput
 } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
-import { configDefinition, emptyConfigProject, executeConfigNode } from '../../../test-support/eslint-config.ts';
-import { executePropertyNode, integrationPropertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 
 const generation: ConfigGeneration<'basic'> = {
     title: 'candidate',
@@ -115,7 +115,7 @@ export const testNode = suite('config project capabilities', [
             for (const root of roots) {
                 await scope.assert.rejects(async function removed() {
                     await access(root);
-                }, { message: /ENOENT/ });
+                }, { message: /ENOENT/u });
             }
             return scope.assert.collect();
         }
@@ -154,11 +154,10 @@ export const testNode = suite('config project capabilities', [
                 generation: [ generation ]
             });
             const result = await executePropertyNode(definitions.properties(), propertyRequest);
-            scope.assert.deepEqual([ result.summary.inconclusive, result.summary.failed, result.summary.passed ], [
-                1,
-                0,
-                0
-            ]);
+            scope.assert.deepEqual(
+                [ result.summary.inconclusive, result.summary.failed, result.summary.passed ],
+                [ 1, 0, 0 ]
+            );
             return scope.assert.collect();
         }
     }),
@@ -189,7 +188,7 @@ export const testNode = suite('config project capabilities', [
                     title: 'parser failure',
                     configs: 'all',
                     source: { kind: 'inline', filename: 'file.js', code: 'const =' },
-                    expect: { kind: 'lint', diagnostics: { kind: 'parse-failure', message: /Unexpected token/ } }
+                    expect: { kind: 'lint', diagnostics: { kind: 'parse-failure', message: /Unexpected token/u } }
                 }
             ],
             generation: [ { ...generation, generator: { kind: 'syntax', syntax: 'javascript', filename: 'file.js' } } ]
@@ -204,7 +203,7 @@ export const testNode = suite('config project capabilities', [
                 ...configDefinition([]),
                 project: { ...emptyConfigProject, dependencies: { kind: 'from-project', root: 'relative' } }
             });
-        }, { message: /absolute/ });
+        }, { message: /absolute/u });
         scope.assert.throws(function exclusion() {
             defineConfigTests({
                 ...configDefinition([]),
@@ -218,7 +217,7 @@ export const testNode = suite('config project capabilities', [
                     catalog: { kind: 'rules', rules: [ { ruleId: 'no-debugger', deprecated: false } ] }
                 } ]
             });
-        }, { message: /catalog rules/ });
+        }, { message: /catalog rules/u });
         return scope.assert.collect();
     })
 ]);

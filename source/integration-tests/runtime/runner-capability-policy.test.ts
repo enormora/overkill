@@ -4,13 +4,6 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { defaultAttachmentLimits } from '../../engine/runtime-attachment.ts';
-import {
-    type DefinedReporter,
-    type Reporter,
-    defaultFailureArtifactPolicy,
-    defineOutputRenderer,
-    defineReporter
-} from '../../packages/engine/engine.entry-point.ts';
 
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
 import { defaultCoveragePolicy, normalizeHistoryPolicy } from '../../config/defaults.ts';
@@ -18,6 +11,13 @@ import type { RunCommand, RunRequest } from '../../run/run-types.ts';
 import type { NormalizedConfig, MicrotestProcessModel, Scheduling } from '../../config/types.ts';
 
 import { isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
+import {
+    type DefinedReporter,
+    type Reporter,
+    defineReporter,
+    defaultFailureArtifactPolicy,
+    defineOutputRenderer
+} from '../../packages/engine/engine.entry-point.ts';
 
 const fixtureTimeouts = { collectionMilliseconds: 15_000, hardMilliseconds: 1000, softMilliseconds: 500 };
 const typeScriptCollectionTimeouts = { ...fixtureTimeouts, collectionMilliseconds: 60_000 };
@@ -88,7 +88,6 @@ function createIntegrationRunRequest(): RunRequest {
 function createRunConfig(
     processModel: MicrotestProcessModel,
     scheduling: Scheduling,
-    reporter: DefinedReporter,
     timeouts: Readonly<typeof fixtureTimeouts>
 ): NormalizedConfig {
     return {
@@ -125,7 +124,7 @@ function createRunConfig(
                 timeouts
             }
         },
-        reporters: [ reporter ],
+        reporters: [ memoryReporter ],
         runtimeStateDir: isolatedRunStateDirectory()
     };
 }
@@ -228,7 +227,7 @@ function runnerErrorCapabilities(result: Awaited<ReturnType<typeof orchestrator.
     return result.runnerErrors.flatMap(function toCapability(error) {
         const capability = runnerErrorCapability(error);
 
-        return capability === null ? [] : [ capability ];
+        return capability ?? [];
     });
 }
 
@@ -302,7 +301,7 @@ export const testNode = suite('Runner capability policy', [
         const fixture = 'source/integration-tests/runtime/fixtures/typescript-bootstrap.test.ts';
         const result = await orchestrator.run(createRunCommand(
             [ fixture ],
-            createRunConfig('supervised-process', 'concurrent', memoryReporter, typeScriptCollectionTimeouts)
+            createRunConfig('supervised-process', 'concurrent', typeScriptCollectionTimeouts)
         ));
 
         scope.assert.equal(result.summary.passed, 1);
@@ -313,7 +312,7 @@ export const testNode = suite('Runner capability policy', [
         const fixture = 'source/integration-tests/runtime/fixtures/managed-typescript-parser.test.ts';
         const result = await orchestrator.run(createRunCommand(
             [ fixture ],
-            createRunConfig('supervised-process', 'concurrent', memoryReporter, typedRuleTimeouts)
+            createRunConfig('supervised-process', 'concurrent', typedRuleTimeouts)
         ));
 
         scope.assert.equal(result.summary.passed, 1, { message: JSON.stringify(result.perTest[0]?.outcome) });
@@ -324,7 +323,7 @@ export const testNode = suite('Runner capability policy', [
         const fixture = 'source/integration-tests/runtime/fixtures/absent-environment-delete.test.ts';
         const result = await orchestrator.run(createRunCommand(
             [ fixture ],
-            createRunConfig('supervised-process', 'concurrent', memoryReporter, fixtureTimeouts)
+            createRunConfig('supervised-process', 'concurrent', fixtureTimeouts)
         ));
 
         scope.assert.equal(result.summary.passed, 1);
@@ -344,7 +343,7 @@ export const testNode = suite('Runner capability policy', [
         async test({ assert: assertContext, parameters: { fixture, model } }) {
             const result = await orchestrator.run(createRunCommand(
                 [ fixture.path ],
-                createRunConfig(model.processModel, model.scheduling, memoryReporter, fixtureTimeouts)
+                createRunConfig(model.processModel, model.scheduling, fixtureTimeouts)
             ));
             const [ testResult ] = result.perTest;
             const capabilities = runnerErrorCapabilities(result);

@@ -32,7 +32,7 @@ export const testNode = suite('runner maintenance diagnostics', [
                 ...runResultFactory.build(),
                 maintenanceDiagnostics: [ 42 ]
             });
-        }, { message: /string/ });
+        }, { message: /string/u });
         return scope.assert.collect();
     })
 ]);

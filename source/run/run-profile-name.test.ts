@@ -39,7 +39,7 @@ export const testNode = suite('Run profile name', [
     }),
     test('orchestrator.resolve() selects a project-owned profile name', async function (scope) {
         const runOrchestrator = createDeterministicRunOrchestrator();
-        const resolvedRun = await runOrchestrator.resolve(runCommand(
+        const command = runCommand(
             'backend-http',
             defaultRunConfig({
                 profiles: {
@@ -49,7 +49,8 @@ export const testNode = suite('Run profile name', [
                     })
                 }
             })
-        ));
+        );
+        const resolvedRun = await runOrchestrator.resolve(command);
 
         scope.assert.equal(resolvedRun.facts.execution.profile, 'backend-http');
         scope.assert.equal(resolvedRun.facts.execution.testFamily, 'microtest');
@@ -70,12 +71,13 @@ export const testNode = suite('Run profile name', [
             await runOrchestrator.resolve(runCommand('backend/http'));
         }, { message: invalidProfileSyntaxMessage });
         await scope.assert.rejects(async function resolveInvalidConfigProfileName() {
-            await runOrchestrator.resolve(runCommand(
+            const command2 = runCommand(
                 'microtest',
                 defaultRunConfig({
                     profiles: { 'backend/http': defaultMicrotestProfile() }
                 })
-            ));
+            );
+            await runOrchestrator.resolve(command2);
         }, { message: invalidProfileSyntaxMessage });
         return scope.assert.collect();
     })

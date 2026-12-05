@@ -81,15 +81,18 @@ async function arrowRun(runs: readonly HistoryRunSummary[]): Promise<string | nu
         }
     });
     try {
-        return await select<string | null>({
-            message: 'Select a run to replay',
-            choices: [
-                ...runs.map(function choice(run) {
-                    return { name: runLabel(run), value: run.id };
-                }),
-                { name: 'Cancel', value: null }
-            ]
-        }, { input: process.stdin, output: process.stderr, signal: controller.signal });
+        return await select<string | null>(
+            {
+                message: 'Select a run to replay',
+                choices: [
+                    ...runs.map(function choice(run) {
+                        return { name: runLabel(run), value: run.id };
+                    }),
+                    { name: 'Cancel', value: null }
+                ]
+            },
+            { input: process.stdin, output: process.stderr, signal: controller.signal }
+        );
     } catch (error: unknown) {
         if (error instanceof Error && [ 'ExitPromptError', 'AbortPromptError' ].includes(error.name)) {
             return null;

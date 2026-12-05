@@ -6,11 +6,10 @@ export const testNode = suite('simulated HTTP resource ownership', [
     test('acquires a routed handle with preserved service endpoint and transcript', async function (scope: TestScope) {
         const fixture = simulatedHttpResource([]);
         const handle = await fixture.service.acquire(fixture.context);
-        scope.assert.deepEqual({
-            baseUrl: handle.baseUrl,
-            entries: handle.transcript.entryCount,
-            frozen: Object.isFrozen(handle)
-        }, { baseUrl: 'http://127.0.0.1:4321/default/', entries: 0, frozen: true });
+        scope.assert.deepEqual(
+            { baseUrl: handle.baseUrl, entries: handle.transcript.entryCount, frozen: Object.isFrozen(handle) },
+            { baseUrl: 'http://127.0.0.1:4321/default/', entries: 0, frozen: true }
+        );
         scope.assert.equal(
             handle.scenarioUrl('offline', '/path?q=1'),
             'http://127.0.0.1:4321/offline/path?q=1'

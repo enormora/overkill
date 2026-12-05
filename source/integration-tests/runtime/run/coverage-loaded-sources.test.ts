@@ -178,11 +178,14 @@ export const testNode = suite('loaded coverage source selection', [
             const url = scope.parameters;
 
             const memory = memoryCoverageSources({ '/project/compiled.js': source });
-            const map = coverageSourceMap([ url ], [
-                url.endsWith('types.ts')
-                    ? 'export type Value = number;'
-                    : source
-            ]);
+            const map = coverageSourceMap(
+                [ url ],
+                [
+                    url.endsWith('types.ts')
+                        ? 'export type Value = number;'
+                        : source
+                ]
+            );
             const result = await prepareLoadedCoverageSources({
                 cache: memory.cache,
                 projectRoot: '/project',

@@ -21,17 +21,18 @@ const testFields = {
     suitePath: suitePathSchema,
     workId: executableWorkIdSchema
 };
+const runStartSchema = z.strictObject({
+    kind: z.literal('run-start'),
+    facts: z.record(z.string(), z.unknown()),
+    root: z.strictObject({ annotations: annotationsSchema, title: z.string() }),
+    startedAt: z.string()
+});
 const eventSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('resource-check-progress'), snapshot: resourceCheckSnapshotSchema }),
     z.strictObject({ kind: z.literal('debug-checkpoint'), artifact: debugArtifactSchema }),
     z.strictObject({ ...testFields, kind: z.literal('property-progress'), property: propertyEvidenceSchema }),
     z.strictObject({ ...testFields, kind: z.literal('benchmark-progress'), benchmark: benchmarkResultSchema }),
-    z.strictObject({
-        kind: z.literal('run-start'),
-        facts: z.record(z.string(), z.unknown()),
-        root: z.strictObject({ annotations: annotationsSchema, title: z.string() }),
-        startedAt: z.string()
-    }),
+    runStartSchema,
     z.strictObject({ kind: z.literal('run-end'), result: runResultSchema }),
     z.strictObject({ kind: z.literal('runner-error'), error: runnerErrorSchema }),
     z.strictObject({ kind: z.enum([ 'suite-start', 'suite-end' ]), suitePath: suitePathSchema }),

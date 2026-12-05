@@ -26,7 +26,8 @@ export const testNode = suite(
         async test(scope) {
             const { processModel, freshState, restriction } = scope.parameters;
 
-            const cwd = await realpath(await mkdtemp(join(tmpdir(), 'overkill-stryker-catalog-')));
+            const createdDirectory = await mkdtemp(join(tmpdir(), 'overkill-stryker-catalog-'));
+            const cwd = await realpath(createdDirectory);
             scope.cleanup(async function removeProject() {
                 await rm(cwd, { recursive: true, force: true });
             });

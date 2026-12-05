@@ -4,14 +4,13 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, createTestFacade } from '@overkill-dev/test';
 import { testWorkspace } from '../../test-support/test-workspace.ts';
 
-import type { RunResult, CoverageRunnerError } from '../../packages/engine/engine.entry-point.ts';
-
-import type { CoveragePolicy, SingleRunRecord } from '../../packages/run/run.entry-point.ts';
 import {
     defaultMicrotestProfile,
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import type { RunResult, CoverageRunnerError } from '../../packages/engine/engine.entry-point.ts';
+import type { CoveragePolicy, SingleRunRecord } from '../../packages/run/run.entry-point.ts';
 import { coverageSubject } from './support/coverage-subject.ts';
 
 const fixtureRoot = 'source/integration-tests/runtime/fixtures/';
@@ -79,18 +78,19 @@ async function executeCoverageScenario(
     scenario: CoverageScenario
 ): Promise<RecordedCoverageResult> {
     const file = scenario === 'broken-map' ? await brokenMapFixture(directory) : `${fixtureRoot}coverage.test.ts`;
+    const defaultMicrotestProfile2 = defaultMicrotestProfile({
+        coverage: {
+            ...scenarioCoverage(scenario, directory),
+            outputDirectory: path.resolve(directory, 'report'),
+            outputs: [ 'lcov' ]
+        },
+        execution: { processModel, scheduling: 'serial' },
+        timeouts: { collectionMilliseconds: 10_000, hardMilliseconds: 10_000, softMilliseconds: 5000 }
+    });
     const result = await coverageSubject.run({
         config: defaultRunConfig({
             profiles: {
-                microtest: defaultMicrotestProfile({
-                    coverage: {
-                        ...scenarioCoverage(scenario, directory),
-                        outputDirectory: path.resolve(directory, 'report'),
-                        outputs: [ 'lcov' ]
-                    },
-                    execution: { processModel, scheduling: 'serial' },
-                    timeouts: { collectionMilliseconds: 10_000, hardMilliseconds: 10_000, softMilliseconds: 5000 }
-                })
+                microtest: defaultMicrotestProfile2
             },
             runtimeStateDir: directory
         }),

@@ -4,9 +4,9 @@ import { suite, test, testDouble, type TestDouble } from '@overkill-dev/test';
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import type { RealTimeReporter } from '../packages/engine/engine.entry-point.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import type { RealTimeReporter } from '../packages/engine/engine.entry-point.ts';
 import { createLineReporter, type LineReporterDependencies } from './line-reporter.ts';
 
 type LogFunction = (...values: readonly unknown[]) => void;
@@ -49,8 +49,7 @@ const orphanOutput = defineCompositeAssertion({
 export const testNode = suite('Line reporter orphan', [
     test('prints orphan details once the run finishes', async function (scope) {
         const log = testDouble<LogFunction>();
-        const reporter = lineReporterWithLog(log);
-        const { onFinish } = reporter;
+        const { onFinish } = lineReporterWithLog(log);
 
         if (onFinish === null) {
             throw new TypeError('Expected line reporter to expose onFinish.');

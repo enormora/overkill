@@ -4,17 +4,19 @@ import { benchmarkNormalizationContextSchema } from './calibration-evidence.ts';
 import { benchmarkCalibrationSchema } from './calibration-schema.ts';
 import { benchmarkPlacementFactsSchema, benchmarkHostAssessmentSchema } from './benchmark-host-snapshot.ts';
 
+const environmentSchema = z.object({ node: z.object({ arch: z.string(), platform: z.string(), version: z.string() }) });
+const executionSchema = z.object({
+    testFamily: z.literal('benchmark'),
+    profile: z.string(),
+    processModel: z.string(),
+    scheduling: z.string(),
+    maxConcurrency: z.union([ z.number(), z.literal('unlimited') ]),
+    workerCount: z.object({ resolved: z.number() }).nullable().default(null),
+    workerLifecycle: z.string().nullable().default(null)
+});
 export const benchmarkRunFactsSchema = z.object({
-    environment: z.object({ node: z.object({ arch: z.string(), platform: z.string(), version: z.string() }) }),
-    execution: z.object({
-        testFamily: z.literal('benchmark'),
-        profile: z.string(),
-        processModel: z.string(),
-        scheduling: z.string(),
-        maxConcurrency: z.union([ z.number(), z.literal('unlimited') ]),
-        workerCount: z.object({ resolved: z.number() }).nullable().default(null),
-        workerLifecycle: z.string().nullable().default(null)
-    }),
+    environment: environmentSchema,
+    execution: executionSchema,
     benchmarkCalibration: benchmarkCalibrationSchema.nullable(),
     benchmarkHost: benchmarkHostAssessmentSchema.nullable(),
     benchmarkPlacement: benchmarkPlacementFactsSchema.nullable(),

@@ -2,8 +2,8 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
-import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 
+import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import { property } from './property-authoring.ts';
 import { gen } from './generators.ts';
 

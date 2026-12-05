@@ -14,9 +14,9 @@ import {
 } from './async-control.ts';
 import { createRecordingAssertFacade } from './assertion-facade.ts';
 import { createRecordingRequireFacade } from './require-assertion-facade.ts';
-import type { TestContractFailure } from './run-result.ts';
 import type { TestBody, TestScope, ThrowingTestBody, ThrowingTestScope } from './test-scope.ts';
 import { createTestRandom, deriveCaseSeed, type CaseRandomContext } from './case-random.ts';
+import type { TestContractFailure } from './run-result.ts';
 
 type FinishedScopeLifecycle = {
     readonly cleanupErrors: readonly unknown[];

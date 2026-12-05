@@ -39,7 +39,8 @@ function assertionFailure(checks: readonly [FailedLeafCheck, ...FailedLeafCheck[
 
 export const testNode = suite('Line failure rendering', [
     test('line failure formatter renders serialized scalar values and locations', function (scope) {
-        const lines = formatFailure(assertionFailure([
+        const symbolValue = Symbol.for('actual');
+        const failure2 = assertionFailure([
             failedCheck({
                 actual: serializeValue(undefined),
                 diff: null,
@@ -57,7 +58,7 @@ export const testNode = suite('Line failure rendering', [
                 summary: 'null differs'
             }),
             failedCheck({
-                actual: serializeValue(Symbol.for('actual')),
+                actual: serializeValue(symbolValue),
                 diff: null,
                 expected: serializeValue(1n),
                 id: '2',
@@ -69,7 +70,8 @@ export const testNode = suite('Line failure rendering', [
                 } ],
                 summary: 'symbol differs'
             })
-        ]));
+        ]);
+        const lines = formatFailure(failure2);
 
         scope.assert.deepEqual(lines.slice(0, 10), [
             'check 1',

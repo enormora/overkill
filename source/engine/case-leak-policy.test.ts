@@ -67,9 +67,10 @@ export const testNode = suite('case leak attribution policy', [
                 result.executedCase.result.verdict,
                 scope.parameters.caseOwned ? 'runtime-policy' : original.verdict
             );
-            scope.assert.deepEqual({ owner: result.runnerErrors[0]?.attributedTo ?? null }, {
-                owner: scope.parameters.caseOwned ? testCase.id : null
-            });
+            scope.assert.deepEqual(
+                { owner: result.runnerErrors[0]?.attributedTo ?? null },
+                { owner: scope.parameters.caseOwned ? testCase.id : null }
+            );
             return scope.assert.collect();
         }
     }),

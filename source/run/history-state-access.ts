@@ -148,7 +148,7 @@ export function openHistoryAccess(
 
 type HistoryOrder = { readonly startedAt: string; readonly id: string; };
 export function assertHistoryRunId(id: string): void {
-    if (id === '' || path.basename(id) !== id || id === '..' || id === '.') {
+    if (id === '' || id === '..' || id === '.' || path.basename(id) !== id) {
         throw new Error('Invalid history run identity.');
     }
 }

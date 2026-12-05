@@ -44,7 +44,7 @@ export const testNode = suite('process measurement ownership', [
             'probe-dispose'
         ]);
         scope.assert.deepEqual(
-            fixture.launched.map((launch) => {
+            fixture.launched.map(function launchedArguments(launch) {
                 return launch.arguments;
             }),
             [ [ '--unit-probe', 'argument' ] ]

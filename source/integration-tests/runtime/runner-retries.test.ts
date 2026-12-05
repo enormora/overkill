@@ -7,13 +7,6 @@ import {
 import { table, suite } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
-import {
-    defineReporter,
-    type ReporterEvent,
-    type DefinedReporter,
-    type RunResult
-} from '../../packages/engine/engine.entry-point.ts';
-
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
 import type { RunCommand } from '../../run/run-types.ts';
 import type { IntegrationExecution, TimeoutPolicy } from '../../config/types.ts';
@@ -24,6 +17,12 @@ import {
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import {
+    defineReporter,
+    type ReporterEvent,
+    type DefinedReporter,
+    type RunResult
+} from '../../packages/engine/engine.entry-point.ts';
 
 type RetryFixture = { readonly path: string; readonly timeouts: TimeoutPolicy | null; };
 const fixture: RetryFixture = {
@@ -150,7 +149,8 @@ function retainedRetryEvidence(result: RunResult): readonly RetryEvidence[] {
                 return [];
             }
             const { content, name } = artifact.payload;
-            if (content.kind !== 'text' || name !== 'retry-evidence') {
+            const isNotTextContentKind = content.kind !== 'text';
+            if (isNotTextContentKind || name !== 'retry-evidence') {
                 return [];
             }
             return [ [ artifact.id.attempt.index, content.text ] as const ];

@@ -6,8 +6,8 @@ import { safeParse } from '@schema-hub/zod-error-formatter';
 import type { $ZodType } from 'zod/v4/core';
 
 import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createInMemoryRealTimeReporter } from '../reporters/in-memory-reporter.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import {
     integrationExecutionSchema,
     integrationProfileSchema,

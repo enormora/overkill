@@ -15,8 +15,11 @@ export type ProcessEvidence = {
     readonly retain: () => Promise<void>;
 };
 
+const entriesSchema = z.array(
+    z.strictObject({ phase: z.enum([ 'measured', 'warmup' ]), execution: processExecutionSchema })
+);
 const legacyProcessEvidenceSchema = z.strictObject({
-    entries: z.array(z.strictObject({ phase: z.enum([ 'measured', 'warmup' ]), execution: processExecutionSchema })),
+    entries: entriesSchema,
     omitted: z.number().int().nonnegative()
 });
 const moduleObservationSchema = z.strictObject({
@@ -27,12 +30,13 @@ const moduleObservationSchema = z.strictObject({
     processStartupMilliseconds: z.number().nonnegative(),
     failure: z.string().nullable()
 });
+const entries2Schema = z.array(z.strictObject({
+    phase: z.enum([ 'measured', 'warmup' ]),
+    execution: processExecutionSchema,
+    module: moduleObservationSchema.nullable()
+}));
 const currentProcessEvidenceSchema = legacyProcessEvidenceSchema.extend({
-    entries: z.array(z.strictObject({
-        phase: z.enum([ 'measured', 'warmup' ]),
-        execution: processExecutionSchema,
-        module: moduleObservationSchema.nullable()
-    }))
+    entries: entries2Schema
 });
 export const processEvidenceSchema = currentProcessEvidenceSchema;
 

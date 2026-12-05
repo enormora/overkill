@@ -72,12 +72,12 @@ export const testNode = suite('Run filter grammar', [
         return scope.assert.collect();
     }),
     test('unescapes quoted values', function (scope) {
-        scope.assert.deepEqual(parseRunFilterExpression('title~"should \\"quote\\""'), {
+        scope.assert.deepEqual(parseRunFilterExpression(String.raw`title~"should \"quote\""`), {
             field: 'title',
             kind: 'contains',
             value: 'should "quote"'
         });
-        scope.assert.deepEqual(parseRunFilterExpression("suite~'root \\' branch'"), {
+        scope.assert.deepEqual(parseRunFilterExpression(String.raw`suite~'root \' branch'`), {
             field: 'suite',
             kind: 'contains',
             value: "root ' branch"

@@ -20,17 +20,18 @@ const receipt = z.strictObject({
     startedAt: timestamp,
     state: z.enum([ 'provisional', 'completed', 'interrupted' ])
 });
+const casesSchema = z.array(z.strictObject({
+    identity: caseId,
+    observations: z.array(observation),
+    counters: z.strictObject({ failed: count, inconclusive: count, passed: count, skipped: count })
+}));
 export const compactHistorySchema = z.strictObject({
     version: z.literal(1),
     updatedAt: timestamp,
     durations: durationHistoryStateSchema,
     summaries: z.array(summary),
     receipts: z.array(receipt),
-    cases: z.array(z.strictObject({
-        identity: caseId,
-        observations: z.array(observation),
-        counters: z.strictObject({ failed: count, inconclusive: count, passed: count, skipped: count })
-    }))
+    cases: casesSchema
 });
 export type CompactHistory = ReadonlyDeep<z.output<typeof compactHistorySchema>>;
 export type HistoryRunSummary = ReadonlyDeep<z.output<typeof summary>>;

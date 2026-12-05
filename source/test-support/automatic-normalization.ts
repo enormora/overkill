@@ -1,12 +1,12 @@
 import {
+    resolveBenchmarkDefinition,
+    type ResolvedBenchmarkDefinition
+} from '../bench/benchmark-definition-resolution.ts';
+import {
     workload,
     type MeasurementStrategy,
     type ProcessMeasurementStrategy
 } from '../packages/bench/bench.entry-point.ts';
-import {
-    resolveBenchmarkDefinition,
-    type ResolvedBenchmarkDefinition
-} from '../bench/benchmark-definition-resolution.ts';
 import { options } from './normalized-machine.ts';
 
 export function normalizationDefinition(

@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { type TestCase, type RunResult, createRoot, createTestPlan } from '../packages/engine/engine.entry-point.ts';
+import { createRoot, createTestPlan, type TestCase, type RunResult } from '../packages/engine/engine.entry-point.ts';
 
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { benchmark } from './benchmark-authoring.ts';

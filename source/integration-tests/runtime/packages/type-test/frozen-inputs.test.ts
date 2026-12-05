@@ -143,10 +143,10 @@ export const testNode = suite('frozen compiler inputs', [
         const fingerprints = await verification.verify(scope.signal);
         const first = join(directory, 'even/source-0.ts');
         const second = join(directory, 'odd/source-1.ts');
-        scope.assert.deepEqual([ fingerprints.size, fingerprints.get(first) ], [
-            paths.length,
-            fingerprints.get(second)
-        ]);
+        scope.assert.deepEqual(
+            [ fingerprints.size, fingerprints.get(first) ],
+            [ paths.length, fingerprints.get(second) ]
+        );
         await writeFile(second, `${sourcePadding}export type Value = number;`);
         await scope.assert.rejects(async function detectChangedBytes() {
             return await verification.verify(scope.signal);

@@ -154,12 +154,12 @@ function renderGroup(charts: WorkloadCharts, group: BenchmarkChartGroup, selecte
                 type: 'candlestick',
                 name: 'recorded interval',
                 data: budgets.map(function interval(budget) {
-                    return budget.estimate !== null && budget.interval.lower !== null && budget.interval.upper !== null
-                        ? {
+                    return budget.estimate === null || budget.interval.lower === null || budget.interval.upper === null
+                        ? '-'
+                        : {
                             name: budgetTooltip(budget, budget.label),
                             value: [ budget.estimate, budget.estimate, budget.interval.lower, budget.interval.upper ]
-                        }
-                        : '-';
+                        };
                 })
             },
             {

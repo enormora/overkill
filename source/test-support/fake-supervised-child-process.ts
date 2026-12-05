@@ -4,7 +4,6 @@ import {
     frozenSupervisedCommandSchema,
     sessionSupervisedCommandSchema
 } from '../run/frozen-supervised-command-schema.ts';
-import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 import type { ProcessUsageSnapshot } from '../engine/process-usage.ts';
 import { childProcessEnvelope, type ChildProcessEnvelope, envelopeMessage } from '../run/child-process-protocol.ts';
 import type { CollectedRunPlan } from '../run/run-types.ts';
@@ -15,6 +14,7 @@ import {
     type SupervisedChildCommand,
     type SupervisedChildMessage
 } from '../run/supervised-protocol.ts';
+import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 
 const supervisedParentMessageSchema = z.union([
     ordinarySupervisedParentMessageSchema,

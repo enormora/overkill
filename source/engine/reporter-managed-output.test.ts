@@ -43,10 +43,10 @@ const stderrSupplementalIntent: OutputLineIntent = {
     text: 'stderr supplemental line'
 };
 
-function suiteStartEvent(title: string): Extract<ReporterEvent, { readonly kind: 'suite-start'; }> {
+function suiteStartEvent(): Extract<ReporterEvent, { readonly kind: 'suite-start'; }> {
     return {
         kind: 'suite-start',
-        suitePath: [ { definitionLocations: [ definitionLocation ], title } ]
+        suitePath: [ { definitionLocations: [ definitionLocation ], title: 'suite' } ]
     };
 }
 
@@ -122,14 +122,14 @@ export const testNode = suite('Reporter managed output', [
             const errors = await reportEvent(
                 dispatcher,
                 [
-                    createOutputReporter('primary', [ { kind: 'stdout-managed-primary' } ], [
-                        stdoutPrimaryIntent
-                    ]),
-                    createOutputReporter('supplemental', [ { kind: 'stdout-managed-supplemental' } ], [
-                        stdoutSupplementalIntent
-                    ])
+                    createOutputReporter('primary', [ { kind: 'stdout-managed-primary' } ], [ stdoutPrimaryIntent ]),
+                    createOutputReporter(
+                        'supplemental',
+                        [ { kind: 'stdout-managed-supplemental' } ],
+                        [ stdoutSupplementalIntent ]
+                    )
                 ],
-                suiteStartEvent('suite')
+                suiteStartEvent()
             );
 
             scope.assert.deepEqual(errors, []);
@@ -160,11 +160,13 @@ export const testNode = suite('Reporter managed output', [
         const errors = await reportEvent(
             dispatcher,
             [
-                createOutputReporter('stderr', [ { kind: 'stderr-managed-supplemental' } ], [
-                    stderrSupplementalIntent
-                ])
+                createOutputReporter(
+                    'stderr',
+                    [ { kind: 'stderr-managed-supplemental' } ],
+                    [ stderrSupplementalIntent ]
+                )
             ],
-            suiteStartEvent('suite')
+            suiteStartEvent()
         );
 
         scope.assert.deepEqual(errors, []);
@@ -182,7 +184,7 @@ export const testNode = suite('Reporter managed output', [
                 [
                     createOutputReporter('undeclared-output', [], [ stdoutPrimaryIntent ])
                 ],
-                suiteStartEvent('suite')
+                suiteStartEvent()
             );
 
             scope.assert.deepEqual(
@@ -206,7 +208,7 @@ export const testNode = suite('Reporter managed output', [
                         [ stdoutPrimaryIntent ]
                     )
                 ],
-                suiteStartEvent('suite')
+                suiteStartEvent()
             );
 
             scope.assert.deepEqual(
@@ -224,11 +226,13 @@ export const testNode = suite('Reporter managed output', [
             const errors = await reportEvent(
                 dispatcher,
                 [
-                    createOutputReporter('invalid-output', [ { kind: 'stdout-managed-primary' } ], [
-                        { annotation: null, kind: 'stdout-line', role: 'primary' }
-                    ])
+                    createOutputReporter(
+                        'invalid-output',
+                        [ { kind: 'stdout-managed-primary' } ],
+                        [ { annotation: null, kind: 'stdout-line', role: 'primary' } ]
+                    )
                 ],
-                suiteStartEvent('suite')
+                suiteStartEvent()
             );
 
             scope.assert.deepEqual(
@@ -249,11 +253,9 @@ export const testNode = suite('Reporter managed output', [
         const errors = await reportEvent(
             dispatcher,
             [
-                createOutputReporter('newline-output', [ { kind: 'stdout-managed-primary' } ], [
-                    stdoutPrimaryIntent
-                ])
+                createOutputReporter('newline-output', [ { kind: 'stdout-managed-primary' } ], [ stdoutPrimaryIntent ])
             ],
-            suiteStartEvent('suite'),
+            suiteStartEvent(),
             defineOutputRenderer(function createNewlineOutputRenderer() {
                 return renderer;
             })

@@ -108,9 +108,9 @@ function readPrelaunchEnvironment(
     dependencies: RunOrchestratorDependencies
 ): StartOptions['environmentVariables'] | null {
     const environment = { ...dependencies.runtimeCapabilityPolicy.readEnvironment() };
-    return (environment.NODE_OPTIONS ?? '').trim() !== '' || environment.NODE_V8_COVERAGE !== undefined
-        ? null
-        : environment;
+    return (environment.NODE_OPTIONS ?? '').trim() === '' && environment.NODE_V8_COVERAGE === undefined
+        ? environment
+        : null;
 }
 
 function isAnalysisProfile(profile: Parameters<RunPolicyObserver>[0]): boolean {

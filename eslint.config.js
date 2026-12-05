@@ -18,6 +18,25 @@ const frameworkScopeNames = [
 ]
     .join('|');
 
+const publicModuleImports = [
+    '../packages/*/*.entry-point.ts',
+    '../../packages/*/*.entry-point.ts',
+    '../../../packages/*/*.entry-point.ts',
+    '../../../../packages/*/*.entry-point.ts',
+    '../../../../../packages/*/*.entry-point.ts',
+    './run-result.ts',
+    '../engine/run-result.ts',
+    '../../engine/run-result.ts',
+    '../../../engine/run-result.ts',
+    '../../../../engine/run-result.ts',
+    '../../../../../engine/run-result.ts'
+];
+
+const requireNamedTypeImports = {
+    selector: 'TSImportType:not(TSTypeQuery > TSImportType), TSImportType[qualifier.type]',
+    message: 'Import named types at the top level. Use a module type query for the entire module surface.'
+};
+
 export default [
     {
         ignores: [
@@ -46,6 +65,14 @@ export default [
                 project: './source/tsconfig.eslint.json',
                 tsconfigRootDir: import.meta.dirname
             }
+        },
+        rules: {
+            ...typescriptConfig.rules,
+            '@typescript-eslint/consistent-type-imports': [
+                'error',
+                { prefer: 'type-imports', fixStyle: 'inline-type-imports', disallowTypeAnnotations: false }
+            ],
+            'no-restricted-syntax': [ 'error', requireNamedTypeImports ]
         }
     },
     {
@@ -75,12 +102,25 @@ export default [
         }
     },
     {
+        files: [ 'source/**/*.ts' ],
+        rules: { 'no-barrel-files/prefer-source-imports': [ 'error', { ignore: publicModuleImports } ] }
+    },
+    {
+        files: [ 'source/packages/**/*.ts' ],
+        rules: {
+            'no-barrel-files/prefer-source-imports': [
+                'error',
+                { ignore: [ ...publicModuleImports, './*.entry-point.ts', '../*/*.entry-point.ts' ] }
+            ]
+        }
+    },
+    {
         files: [ 'source/**/*.type-test.ts' ],
         rules: {
             'overkill/type-query-uses': 'error',
             '@typescript-eslint/no-restricted-imports': [ 'error', {
                 patterns: [ {
-                    regex: '^\\..*/type-test\\.entry-point\\.[jt]s$',
+                    regex: String.raw`^\..*/type-test\.entry-point\.[jt]s$`,
                     importNames: [ 'types' ],
                     allowTypeImports: true,
                     message: 'Import the type assertion author from @overkill-dev/type-test.'
@@ -97,7 +137,7 @@ export default [
         files: [ 'source/**/*.test.ts', 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ],
         ignores: [ '**/*.type-test.ts' ],
         rules: {
-            'no-restricted-syntax': [ 'error', {
+            'no-restricted-syntax': [ 'error', requireNamedTypeImports, {
                 selector: [
                     'ImportDeclaration[source.value=/^[.]/]',
                     `ImportSpecifier[imported.name=/^(${frameworkScopeNames})$/]`

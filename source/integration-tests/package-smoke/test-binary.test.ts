@@ -109,7 +109,7 @@ async function readPackageExports(
     return packageExports;
 }
 
-const consumerFacade = packageConsumer('Installed CLI and public exports', function consumerFixture(consumerDirectory) {
+const { test } = packageConsumer('Installed CLI and public exports', function consumerFixture(consumerDirectory) {
     const packageSmokeFolder = path.join(consumerDirectory, 'consumer');
 
     async function spawnCommand(command: string, args: readonly string[]): Promise<SpawnOutput> {
@@ -203,7 +203,6 @@ const consumerFacade = packageConsumer('Installed CLI and public exports', funct
         assertPackagedReplay
     };
 });
-const { test } = consumerFacade;
 
 export const testNode = suite('Installed CLI and public exports', [
     test('@overkill-dev/test package owns the overkill binary', async function (scope) {

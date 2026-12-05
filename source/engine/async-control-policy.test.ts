@@ -64,7 +64,7 @@ function failureCodes(result: RunResult): readonly string[] {
 
     return outcome?.kind === 'fail'
         ? outcome.failures.flatMap(function toFailureCode(failure) {
-            return failure.kind === 'test-contract' ? [ failure.code ] : [ failure.kind ];
+            return failure.kind === 'test-contract' ? failure.code : failure.kind;
         })
         : [];
 }
@@ -78,7 +78,7 @@ function caseVerdicts(result: RunResult): readonly string[] {
 function recordedRunnerErrorMessages(reporter: InMemoryRealTimeReporter): readonly string[] {
     return reporter.getRecordedEntries().flatMap(function toMessage(entry) {
         return entry.event?.kind === 'runner-error'
-            ? [ entry.event.error.message ]
+            ? entry.event.error.message
             : [];
     });
 }

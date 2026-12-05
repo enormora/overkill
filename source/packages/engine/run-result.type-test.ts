@@ -3,6 +3,7 @@ import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type {
+    isPermissionDeniedRunnerError,
     RuntimeAttachmentArtifact,
     RuntimeAttachments,
     TestScope,
@@ -10,30 +11,29 @@ import type {
     CoverageArtifactPayload,
     CoverageMetric,
     CoverageReportFile,
-    CoverageRunnerError,
     CoverageRunnerErrorCause,
-    isPermissionDeniedRunnerError,
+    CoverageRunnerError,
     PermissionDeniedRunnerError,
     PermissionDeniedRunnerErrorCause,
+    RunArtifact,
+    RunResult,
+    RunPlanStatus,
+    RunSummary,
+    RunnerError,
     PerTestResult,
+    TestAttemptResult,
+    RetrySummary,
     ReporterEvent,
     ProcessUsageSnapshot,
     RunProcessUsage,
     RunProcessUsageTracker,
     RunArtifactId,
     RunPreciseTimingReport,
-    RunArtifact,
-    RunResult,
-    ResourceCheckSnapshot,
-    RunPlanStatus,
-    RunSummary,
     RunTimings,
-    RunnerError,
+    ResourceCheckSnapshot,
     RuntimeId,
     WorkloadId,
-    AttemptId,
-    TestAttemptResult,
-    RetrySummary
+    AttemptId
 } from './engine.entry-point.ts';
 
 type OutcomeKind = 'fail' | 'inconclusive' | 'pass' | 'skip';
@@ -101,6 +101,34 @@ type ExpectedPreciseTimingKey = PreciseTimingKeys[number];
 type TestEndReporterEvent = Extract<ReporterEvent, { readonly kind: 'test-end'; }>;
 
 declare const callUnderTest: RuntimeAttachments['json'];
+
+const includesProcessUsageAsNullableCases = types.table({
+    title: 'includes process usage as nullable measured data',
+    cases: [
+        {
+            title: 'types measured process usage',
+            assertions: [
+                types.equal<IsEqual<keyof RunResult, ExpectedRunResultKey>, true>(),
+                types.equal<RunResult['status'], 'failed' | 'passed'>(),
+                types.equal<IsEqual<RunResult['planStatus'], RunPlanStatus>, true>(),
+                types.equal<IsEqual<RunResult['processUsage'], RunProcessUsage | null>, true>(),
+                types.equal<IsEqual<RunResult['resourceChecks'], readonly ResourceCheckSnapshot[]>, true>()
+            ]
+        },
+        {
+            title: 'types process usage on execution outcomes',
+            assertions: [
+                types.equal<IsEqual<RunResult['timings'], RunTimings>, true>(),
+                types.equal<IsEqual<RunTimings['precise'], RunPreciseTimingReport | null>, true>(),
+                types.equal<IsEqual<keyof RunPreciseTimingReport, ExpectedPreciseTimingKey>, true>(),
+                types.equal<IsEqual<RunProcessUsage['start'], ProcessUsageSnapshot>, true>(),
+                types.equal<IsEqual<RunProcessUsageTracker['finish'], () => RunProcessUsage>, true>()
+            ]
+        }
+    ]
+});
+
+type PermissionDeniedGuard = (error: RunnerError) => error is PermissionDeniedRunnerError;
 
 export const testNode = suite('Run verdicts, summaries, and artifacts', [
     suite('run result verdicts', [
@@ -177,31 +205,7 @@ export const testNode = suite('Run verdicts, summaries, and artifacts', [
         })
     ]),
     suite('RunResult', [
-        types.table({
-            title: 'includes process usage as nullable measured data',
-            cases: [
-                {
-                    title: 'types measured process usage',
-                    assertions: [
-                        types.equal<IsEqual<keyof RunResult, ExpectedRunResultKey>, true>(),
-                        types.equal<RunResult['status'], 'failed' | 'passed'>(),
-                        types.equal<IsEqual<RunResult['planStatus'], RunPlanStatus>, true>(),
-                        types.equal<IsEqual<RunResult['processUsage'], RunProcessUsage | null>, true>(),
-                        types.equal<IsEqual<RunResult['resourceChecks'], readonly ResourceCheckSnapshot[]>, true>()
-                    ]
-                },
-                {
-                    title: 'types process usage on execution outcomes',
-                    assertions: [
-                        types.equal<IsEqual<RunResult['timings'], RunTimings>, true>(),
-                        types.equal<IsEqual<RunTimings['precise'], RunPreciseTimingReport | null>, true>(),
-                        types.equal<IsEqual<keyof RunPreciseTimingReport, ExpectedPreciseTimingKey>, true>(),
-                        types.equal<IsEqual<RunProcessUsage['start'], ProcessUsageSnapshot>, true>(),
-                        types.equal<IsEqual<RunProcessUsageTracker['finish'], () => RunProcessUsage>, true>()
-                    ]
-                }
-            ]
-        }),
+        includesProcessUsageAsNullableCases,
         test('artifacts carry runtime and workload identity', function (scope) {
             scope.assert(types.equal<IsEqual<RunArtifactId['runtimes'], readonly RuntimeId[]>, true>());
             scope.assert(types.equal<IsEqual<RunArtifactId['workload'], WorkloadId | null>, true>());
@@ -244,10 +248,7 @@ export const testNode = suite('Run verdicts, summaries, and artifacts', [
                         true
                     >(),
                     types.equal<
-                        IsEqual<
-                            typeof isPermissionDeniedRunnerError,
-                            (error: RunnerError) => error is PermissionDeniedRunnerError
-                        >,
+                        IsEqual<typeof isPermissionDeniedRunnerError, PermissionDeniedGuard>,
                         true
                     >()
                 ]
@@ -266,10 +267,7 @@ export const testNode = suite('Run verdicts, summaries, and artifacts', [
             scope.assert(types.equal<[RuntimeAttachmentArtifact] extends [RunArtifact] ? true : false, true>());
             scope.assert(types.lacksKey<TestScope, 'attachments'>());
             scope.assert(types.acceptsCall, async function () {
-                return callUnderTest({
-                    name: 'accessibility',
-                    mediaType: 'application/json'
-                }, { violations: [] });
+                return callUnderTest({ name: 'accessibility', mediaType: 'application/json' }, { violations: [] });
             });
             return scope.assert.collect();
         })

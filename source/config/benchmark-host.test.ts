@@ -113,9 +113,11 @@ export const testNode = suite('benchmark host configuration', [
         'rejects nonfinite or out-of-range limits, unknown keys, and host policy on ordinary profiles',
         function (scope) {
             for (
-                const limits of [ { minimumAvailableMemoryPercent: -1 }, {
-                    maximumCpuBusyPercent: Number.POSITIVE_INFINITY
-                }, { unknown: 1 } ]
+                const limits of [
+                    { minimumAvailableMemoryPercent: -1 },
+                    { maximumCpuBusyPercent: Number.POSITIVE_INFINITY },
+                    { unknown: 1 }
+                ]
             ) {
                 scope.assert.throws(function () {
                     return benchmarkHostLimitsSchema.parse(limits);

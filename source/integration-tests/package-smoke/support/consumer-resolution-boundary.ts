@@ -59,7 +59,8 @@ export async function sealConsumerDependencies(directory: string): Promise<void>
     );
     const modules = join(directory, 'node_modules');
     await mkdir(modules, { recursive: true });
-    await Promise.all(Array.from(new Set(ancestors.flat()), async function blockFallback(name) {
+    const pending = Array.from(new Set(ancestors.flat()), async function blockFallback(name) {
         await rejectAncestorPackage(modules, name);
-    }));
+    });
+    await Promise.all(pending);
 }

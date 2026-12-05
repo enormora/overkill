@@ -76,7 +76,7 @@ function maintenance(remove: MaintenanceInput['store']['remove']): MaintenanceIn
         }
     };
 }
-export const testNode = suite('calibration maintenance failures', [
+const cases2 = [
     table({
         title: 'retains maintenance reports across modes',
         cases: [ 'apply', 'diff', 'none' ] as const,
@@ -125,10 +125,10 @@ export const testNode = suite('calibration maintenance failures', [
             const session = calibrationMaintenanceSession({ ...original, baseline });
             scope.require.defined(session);
             scope.assert.equal(session.prepareResult(successful), successful);
-            scope.assert.deepEqual({ dispatcher: session.reporterDispatcher, result: await session.finalize(failed) }, {
-                dispatcher: baseline.reporterDispatcher,
-                result: failed
-            });
+            scope.assert.deepEqual(
+                { dispatcher: session.reporterDispatcher, result: await session.finalize(failed) },
+                { dispatcher: baseline.reporterDispatcher, result: failed }
+            );
             scope.assert.deepEqual(calls, [ 'prepare', 'finalize' ]);
             return scope.assert.collect();
         }
@@ -232,10 +232,10 @@ export const testNode = suite('calibration maintenance failures', [
             const report = readCalibrationReferenceReport(result);
             require.defined(report);
             scope.assert.equal(result.status, 'failed');
-            scope.assert.deepEqual({ outcome: report.outcome, completed: report.completed }, {
-                outcome: 'failed',
-                completed: scope.parameters.completed
-            });
+            scope.assert.deepEqual(
+                { outcome: report.outcome, completed: report.completed },
+                { outcome: 'failed', completed: scope.parameters.completed }
+            );
             scope.assert.true(result.runnerErrors.some(function (error) {
                 return error.subtype === 'artifact';
             }));
@@ -283,4 +283,5 @@ export const testNode = suite('calibration maintenance failures', [
         scope.assert.equal(readCalibrationReferenceReport(result), null);
         return scope.assert.collect();
     })
-]);
+] as const;
+export const testNode = suite('calibration maintenance failures', cases2);

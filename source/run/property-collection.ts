@@ -92,7 +92,7 @@ export type AssignedPropertyPolicy = {
 export function assertAssignedPropertyPolicies(testPlan: TestPlan, policies: readonly AssignedPropertyPolicy[]): void {
     const actual = testPlan.cases.flatMap(function propertyAssignment(testCase) {
         const policy = testCasePropertyPolicy(testCase);
-        return policy === null ? [] : [ { work: testCase.workId, policy } ];
+        return policy === null ? [] : { work: testCase.workId, policy };
     });
     const expected = new Map(policies.map(function keyedPolicy(entry) {
         return [ workIdentityKey(entry.work), entry.policy ];

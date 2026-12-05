@@ -1,11 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 import {
     createCollectedPlan,
     fakeReporterDelivery,
     fakeWorkerRuntime
 } from '../test-support/worker-pool-execution-state.ts';
+import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 import { reportRunStart, startPoolProcessUsageTracking } from './worker-pool-process-usage-tracking.ts';
 import type { WorkerPoolRunRuntime } from './worker-pool-runtime.ts';
 

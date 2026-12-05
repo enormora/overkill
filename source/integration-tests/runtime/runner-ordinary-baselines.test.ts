@@ -10,7 +10,6 @@ import {
 import { table, suite, test } from '@overkill-dev/test';
 import type { OrdinaryBaselineEntry } from '../../run/baseline-record.ts';
 
-import { orchestrator, type BaselineRunResult } from '../../packages/run/run.entry-point.ts';
 import {
     createOrdinaryBaselineFixture,
     matchingSavedBaselines,
@@ -18,6 +17,7 @@ import {
     type OrdinaryBaselineFixture
 } from '../../test-support/ordinary-baseline-fixture.ts';
 import type { OrdinaryBaselineStore } from '../../run/baseline-store.ts';
+import { orchestrator, type BaselineRunResult } from '../../packages/run/run.entry-point.ts';
 import type { CoveredBaselineResult } from './support/baseline-coverage-subject.ts';
 
 type BaselineEntries = Awaited<ReturnType<OrdinaryBaselineFixture['entries']>>;

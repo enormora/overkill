@@ -2,8 +2,8 @@ import diagnosticsChannel from 'node:diagnostics_channel';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { createExecutionObservation, withExecutionObservation } from '../engine/execution-observation.ts';
-import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 
+import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 import {
     createPermissionDenialRuntimePolicy,
     createPermissionDiagnosticsSubscriptions,
@@ -151,7 +151,7 @@ export const testNode = suite('Permission denial runtime policy', [
             scope.assert.true(permissionAuditEnabled([ '--permission-audit' ], '--no-permission-audit'));
             scope.assert.false(permissionAuditEnabled([ '--permission-audit', '--no-permission-audit' ], ''));
             scope.assert.false(permissionAuditEnabled([], '--title="example --permission-audit"'));
-            scope.assert.false(permissionAuditEnabled([], '--title="example \\" --permission-audit"'));
+            scope.assert.false(permissionAuditEnabled([], String.raw`--title="example \" --permission-audit"`));
 
             return scope.assert.collect();
         }

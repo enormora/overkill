@@ -3,10 +3,10 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import type { EngineCaseBody } from '../../../../test-support/create-test-engine.ts';
 
 import {
-    createEngine,
-    type Engine,
     createRoot,
-    createTestPlan
+    createTestPlan,
+    createEngine,
+    type Engine
 } from '../../../../packages/engine/engine.entry-point.ts';
 
 import { test as subjectTest } from '../../../../packages/test/test.entry-point.ts';

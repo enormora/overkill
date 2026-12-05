@@ -46,11 +46,14 @@ export const testNode = suite('retained comparison policy', [
         const { regression, recovery, unfinished } = comparisonWork;
         scope.assert.equal(comparison.kind, 'compared');
         if (comparison.kind === 'compared') {
-            scope.assert.deepEqual([
-                comparison.newlyFailing[0]?.workId,
-                comparison.recovered[0]?.workId,
-                comparison.unfinished[0]?.workId
-            ], [ regression, recovery, unfinished ]);
+            scope.assert.deepEqual(
+                [
+                    comparison.newlyFailing[0]?.workId,
+                    comparison.recovered[0]?.workId,
+                    comparison.unfinished[0]?.workId
+                ],
+                [ regression, recovery, unfinished ]
+            );
             scope.assert.deepEqual(
                 comparison.conditions.filter(function (condition) {
                     return condition.field === 'seed';

@@ -37,23 +37,26 @@ const assignment = z.strictObject({
     binding: portable,
     facts
 });
+const runtimeSchema = z.strictObject({
+    node: z.string(),
+    architecture: z.string(),
+    platform: z.string(),
+    typescript: z.union([ z.literal('strip'), z.literal('transform'), z.literal(false) ])
+});
+const modulesVariantSchema = z.strictObject({
+    url: z.string(),
+    format: z.enum([ 'json', 'module', 'module-typescript' ]),
+    dependencies: z.record(z.string(), z.string()),
+    packages: z.array(source),
+    sourceMap: source.extend({ kind: z.enum([ 'external', 'inline' ]) }).nullable(),
+    deliveredFingerprint: fingerprint,
+    sourceFingerprint: fingerprint
+});
+const modulesSchema = z.array(modulesVariantSchema);
 const graphData = z.strictObject({
     build: z.string().regex(/^[a-f0-9]{64}$/u),
-    runtime: z.strictObject({
-        node: z.string(),
-        architecture: z.string(),
-        platform: z.string(),
-        typescript: z.union([ z.literal('strip'), z.literal('transform'), z.literal(false) ])
-    }),
-    modules: z.array(z.strictObject({
-        url: z.string(),
-        format: z.enum([ 'json', 'module', 'module-typescript' ]),
-        dependencies: z.record(z.string(), z.string()),
-        packages: z.array(source),
-        sourceMap: source.extend({ kind: z.enum([ 'external', 'inline' ]) }).nullable(),
-        deliveredFingerprint: fingerprint,
-        sourceFingerprint: fingerprint
-    })),
+    runtime: runtimeSchema,
+    modules: modulesSchema,
     builtins: z.array(z.string()),
     entries: z.record(z.string(), z.string())
 });
@@ -61,10 +64,11 @@ const graph = graphData.refine(function validIdentity(value) {
     const { build, ...identity } = value;
     return implementationFingerprint(identity) === build;
 }, 'Invalid implementation graph identity.');
+const buildsSchema = z.array(z.strictObject({ assignments: z.array(assignment), graph }));
 export const implementationCatalogSchema: z.ZodType<ImplementationCatalog> = z
     .strictObject({
         projectRoot: z.string().refine(isAbsolute),
-        builds: z.array(z.strictObject({ assignments: z.array(assignment), graph })).min(1)
+        builds: buildsSchema.min(1)
     })
     .transform<ImplementationCatalog>(snapshotPortableValue);
 export function implementationBuildIdentity(prepared: PreparedImplementationAssignments): ImplementationBuild {
@@ -191,12 +195,17 @@ export type ImplementationDeclaration = {
         readonly detail: PortableValue;
     };
 } | { readonly kind: 'prepared'; readonly build: ImplementationBuild; };
+const preparedSchema = z.strictObject({
+    kind: z.literal('prepared'),
+    build: z.strictObject({ assignments: z.array(assignment), graph })
+});
+const invalidSchema = z.strictObject({
+    kind: z.literal('invalid'),
+    failure: z.strictObject({ name: z.string(), message: z.string(), detail: portable })
+});
 export const implementationDeclarationSchema: z.ZodType<ImplementationDeclaration> = z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('prepared'), build: z.strictObject({ assignments: z.array(assignment), graph }) }),
-    z.strictObject({
-        kind: z.literal('invalid'),
-        failure: z.strictObject({ name: z.string(), message: z.string(), detail: portable })
-    })
+    preparedSchema,
+    invalidSchema
 ]);
 function combinedModules(builds: readonly ImplementationBuild[]): GraphIdentity['modules'] {
     const moduleEntries = builds.flatMap(function entries(build) {

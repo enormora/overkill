@@ -1,17 +1,16 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { type EngineCaseBody, createTestEngine } from '../test-support/create-test-engine.ts';
 
+import { matchesRunFilter } from '../run/run-selection-filters.ts';
+import { selectedAssignedWork } from '../run/worker-pool-worker-plan.ts';
 import { workload, type Workload } from '../packages/bench/bench.entry-point.ts';
 import type {
     Engine,
     TestCaseDefinition,
-    TestPlan,
-    WorkloadTestCaseVariant
+    WorkloadTestCaseVariant,
+    TestPlan
 } from '../packages/engine/engine.entry-point.ts';
-
 import { caseId, workload as workloadFilter, parseRunFilterExpression } from '../packages/run/filters.entry-point.ts';
-import { matchesRunFilter } from '../run/run-selection-filters.ts';
-import { selectedAssignedWork } from '../run/worker-pool-worker-plan.ts';
 import { workIdentityKey } from './identity.ts';
 
 type PassingBodyAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'true'>; };

@@ -1,6 +1,3 @@
-import * as httpTranscript from '../../transcript/http-transcript.ts';
-import * as transcriptStore from '../../transcript/transcript-store.ts';
-import * as transcriptArtifact from '../../transcript/http-transcript-artifact.ts';
 import type {
     HttpHeadersSnapshot as CoreHttpHeadersSnapshot,
     HttpInteraction as CoreHttpInteraction,
@@ -18,7 +15,7 @@ import type {
     TranscriptView as CoreTranscriptView
 } from '../../transcript/http-transcript.ts';
 
-export const {
+export {
     captureErrorHttpTranscript,
     createHttpTranscriptRecorder,
     emptyTranscriptView,
@@ -26,7 +23,7 @@ export const {
     httpTranscriptBodyByteLimit,
     recordedHttpBody,
     recordedHttpError
-} = httpTranscript;
+} from '../../transcript/http-transcript.ts';
 
 export type HttpHeadersSnapshot = CoreHttpHeadersSnapshot;
 export type HttpInteraction<Context> = CoreHttpInteraction<Context>;
@@ -43,5 +40,5 @@ export type TranscriptEntry = CoreTranscriptEntry;
 export type TranscriptScope = CoreTranscriptScope;
 export type TranscriptView<Entry extends TranscriptEntry = TranscriptEntry> = CoreTranscriptView<Entry>;
 
-export const { observeTranscriptEntries, runWithTranscriptScope } = transcriptStore;
-export const { httpTranscriptArtifactEntry } = transcriptArtifact;
+export { observeTranscriptEntries, runWithTranscriptScope } from '../../transcript/transcript-store.ts';
+export { httpTranscriptArtifactEntry } from '../../transcript/http-transcript-artifact.ts';

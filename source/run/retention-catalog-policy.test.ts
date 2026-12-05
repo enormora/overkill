@@ -70,11 +70,14 @@ export const testNode = suite('history retention catalog reconstruction', [
             indexed: false
         });
         const catalog = await fixture.read();
-        scope.assert.deepEqual({
-            records: catalog.records,
-            artifacts: catalog.artifactDirectories,
-            metadata: Array.from(catalog.metadata)
-        }, { records: [], artifacts: [], metadata: [] });
+        scope.assert.deepEqual(
+            {
+                records: catalog.records,
+                artifacts: catalog.artifactDirectories,
+                metadata: Array.from(catalog.metadata)
+            },
+            { records: [], artifacts: [], metadata: [] }
+        );
         return scope.assert.collect();
     }),
     table({

@@ -102,14 +102,17 @@ async function restoreCachedProject(
 
 function restoredCase(testCase: TestPlan['cases'][number]): CheckerExecution['result']['perTest'][number] {
     const [ first, ...locations ] = testCase.definitionLocations;
-    return singleAttemptResult({
-        id: testCase.id,
-        workId: testCase.workId,
-        definitionLocations: [ resolveSourceLocation(first), ...locations.map(resolveSourceLocation) ],
-        outcome: { kind: 'pass' },
-        verdict: 'pass',
-        durationMicroseconds: 0
-    }, { index: 0 });
+    return singleAttemptResult(
+        {
+            id: testCase.id,
+            workId: testCase.workId,
+            definitionLocations: [ resolveSourceLocation(first), ...locations.map(resolveSourceLocation) ],
+            outcome: { kind: 'pass' },
+            verdict: 'pass',
+            durationMicroseconds: 0
+        },
+        { index: 0 }
+    );
 }
 
 function createRestoredRunResult(
@@ -225,11 +228,8 @@ async function saveSuccessfulAnalysis(
         result.status !== 'passed' || result.perTest.length !== plan.cases.length ||
         result.perTest.some(function didNotPass(testCase) {
             return testCase.verdict !== 'pass';
-        })
+        }) || await runtime.identity() !== cache.identity
     ) {
-        return;
-    }
-    if (await runtime.identity() !== cache.identity) {
         return;
     }
     await runtime.save(cache.path, {

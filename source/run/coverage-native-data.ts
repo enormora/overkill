@@ -3,8 +3,9 @@ import path from 'node:path';
 import type { V8CoverageEntry } from 'monocart-coverage-reports';
 import { z } from 'zod/v4';
 
+const resultSchema = z.array(z.looseObject({ url: z.string() }));
 const nativeDataSchema = z.object({
-    result: z.array(z.looseObject({ url: z.string() })),
+    result: resultSchema,
     'source-map-cache': z.record(z.string(), z.unknown()).default({})
 });
 
@@ -20,7 +21,8 @@ export async function readNativeCoverageBatches(directory: string): Promise<read
     });
 
     return await Promise.all(files.map(async function readNativeCoverage(file) {
-        const data = nativeDataSchema.parse(JSON.parse(await readFile(path.join(directory, file), 'utf8')));
+        const fileContents = await readFile(path.join(directory, file), 'utf8');
+        const data = nativeDataSchema.parse(JSON.parse(fileContents));
 
         return { entries: data.result, sourceMaps: data['source-map-cache'] };
     }));

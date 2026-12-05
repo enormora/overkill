@@ -1,6 +1,5 @@
 import { table, suite } from '@overkill-dev/test';
 
-import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 import { withMemoryCoverageRecordFixture } from '../../../test-support/coverage-record-fixture.ts';
 import {
     isolatedRunStateDirectory,
@@ -13,6 +12,7 @@ import { createCoverageRunRecord } from '../../../run/coverage-run-record.ts';
 import { configuredFilesRunCollectionSource } from '../../../run/run-collection-source.ts';
 import { executeCoverageLocalRun } from '../../../run/run-local-coverage.ts';
 import { createRunTimingMeasurement } from '../../../run/run-timing-collection.ts';
+import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 
 const passingFile = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const collectionScenarios = [

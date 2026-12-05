@@ -46,7 +46,8 @@ export const testNode = suite('recursive generators', [
             null,
             null
         ]);
-        scope.assert.deepEqual(generatedValues(gen.recursive(treeDefinition(0)), 5, generatorContext(10, 10, 1000)), [
+        const actual = generatedValues(gen.recursive(treeDefinition(0)), 5, generatorContext(10, 10, 1000));
+        scope.assert.deepEqual(actual, [
             null,
             null,
             null,

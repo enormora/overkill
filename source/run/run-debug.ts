@@ -6,9 +6,13 @@ import type { DebugRequestInput, RunCommand, RunCommandInput, RunDebugRequest } 
 import { matchesRunFilter } from './run-selection-filters.ts';
 import { parseRunFilterExpression } from './run-filter-grammar.ts';
 
+const selectedSchema = z.strictObject({
+    mode: z.literal('selected'),
+    selectors: z.tuple([ z.string() ]).rest(z.string())
+});
 export const runDebugRequestSchema = z.union([
     z.strictObject({ mode: z.enum([ 'off', 'all' ]), selectors: z.tuple([]) }),
-    z.strictObject({ mode: z.literal('selected'), selectors: z.tuple([ z.string() ]).rest(z.string()) })
+    selectedSchema
 ]);
 type DebugOption = { readonly debug: RunDebugRequest; };
 export function requestedDebug(input: DebugRequestInput<DebugOption>): RunDebugRequest {

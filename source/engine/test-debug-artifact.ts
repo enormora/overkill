@@ -1,8 +1,8 @@
 import type { ExecuteCaseInput } from './case-attempt-context.ts';
-import type { PerTestResult } from './run-result.ts';
 import type { DebugTraceSnapshot, DebugAttempt } from './test-debug-recording.ts';
 import type { DebugStats } from './test-debug.ts';
 import type { TestDebugArtifact } from './run-artifact.ts';
+import type { PerTestResult } from './run-result.ts';
 
 export type DebugNativeSnapshot = {
     readonly heap: number | null;
@@ -67,12 +67,11 @@ function cpuMilliseconds(window: DebugMeasurements): number | null {
 function measurement(
     value: number | null,
     method: string,
-    scope: 'process' | 'thread',
     trace: DebugTraceSnapshot
 ): Measurement {
     return value === null
         ? unavailable
-        : { availability: 'available', value, method, scope, overlappingWork: trace.overlappingWork };
+        : { availability: 'available', value, method, scope: 'thread', overlappingWork: trace.overlappingWork };
 }
 function observationWindow(input: ExecuteCaseInput, evidence: DebugArtifactEvidence): DebugMeasurements {
     if (input.testCase.execution.kind === 'skip') {
@@ -87,19 +86,17 @@ function observedMeasurements(
 ): ArtifactMeasurements {
     const window = observationWindow(input, evidence);
     return {
-        cpuTimeMs: measurement(cpuMilliseconds(window), 'thread CPU delta over attempt window', 'thread', trace),
-        heapBeforeBytes: measurement(window.before.heap, 'heapUsed at attempt start', 'thread', trace),
-        heapAfterBytes: measurement(window.after.heap, 'heapUsed at attempt evidence', 'thread', trace),
+        cpuTimeMs: measurement(cpuMilliseconds(window), 'thread CPU delta over attempt window', trace),
+        heapBeforeBytes: measurement(window.before.heap, 'heapUsed at attempt start', trace),
+        heapAfterBytes: measurement(window.after.heap, 'heapUsed at attempt evidence', trace),
         sampledHeapPeakBytes: measurement(
             maximum(window.before.heap, window.after.heap),
             'maximum of start/end samples',
-            'thread',
             trace
         ),
         activeHandlesDelta: measurement(
             delta(window.before.resources, window.after.resources),
             'active resource count delta over the current event loop',
-            'thread',
             trace
         )
     };

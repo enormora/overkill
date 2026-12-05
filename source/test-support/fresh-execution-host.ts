@@ -63,7 +63,8 @@ export async function freshExecutionHost(fault: FreshHostFault): Promise<FreshHo
                         events.push('send');
                         sent.push(message);
                         callback(fault === 'send' ? failure : null);
-                        if (!failFreshHost(emitter, fault, failure) && fault !== 'send') {
+                        const doesNotPassesFailFreshHost = !failFreshHost(emitter, fault, failure);
+                        if (doesNotPassesFailFreshHost && fault !== 'send') {
                             if ([ 'checkpoint', 'checkpoint-failure' ].includes(fault)) {
                                 emitter.emit('message', { kind: 'execution-checkpoint', data: { progress: 1 } });
                             }

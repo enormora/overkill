@@ -51,20 +51,21 @@ const assertPreview = defineCompositeAssertion({
         const summaries = await service.list();
         const initialChecks = check.equal(summaries[0]?.replay, 'available');
         const preview = await service.prune({ dryRun: true });
-        return check.group([
+        const checks = [
             initialChecks,
             check.deepEqual(preview.paths, []),
             check.equal(preview.compactedRecords, 1),
             check.equal(await readFile(fixture.recordPath, 'utf8'), fixture.recordSource),
             check.equal(await readFile(path.join(root, 'state/history/index.json'), 'utf8'), before)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 const assertPrunedArtifacts = defineCompositeAssertion({
     name: 'pruned artifacts',
     async assert(check, service: History, fixture: HistoryFixture) {
         const applied = await service.prune({ dryRun: false });
-        const initialChecks = check.group([
+        const checks2 = [
             check.deepEqual(applied.paths, []),
             check.equal(applied.compactedRecords, 1),
             check.partialDeepEqual<unknown, unknown>(
@@ -80,7 +81,8 @@ const assertPrunedArtifacts = defineCompositeAssertion({
                 }
             ),
             check.equal(await readFile(fixture.artifactPath, 'utf8'), 'evidence')
-        ]);
+        ] as const;
+        const initialChecks = check.group(checks2);
         const summaries = await service.list();
         const intermediateChecks = check.equal(summaries[0]?.replay, 'pruned');
         await service.compact();
@@ -209,7 +211,7 @@ export const testNode = suite('history operations', [
                 await scope.assert.rejects(async function () {
                     return service.prune({ dryRun: false });
                 }, {
-                    message: /History operation failed/
+                    message: /History operation failed/u
                 });
                 scope.assert.equal(await readFile(fixture.recordPath, 'utf8'), fixture.recordSource);
             });
@@ -242,16 +244,16 @@ export const testNode = suite('history operations', [
                 await scope.assert.rejects(async function () {
                     return service.clear({ confirmed: true });
                 }, {
-                    message: /History operation failed/
+                    message: /History operation failed/u
                 });
                 await scope.assert.rejects(async function () {
                     return service.prune({ dryRun: false });
                 }, {
-                    message: /History operation failed/
+                    message: /History operation failed/u
                 });
                 await scope.assert.rejects(async function () {
                     return service.compact();
-                }, { message: /History operation failed/ });
+                }, { message: /History operation failed/u });
             } finally {
                 await release();
             }
@@ -268,7 +270,7 @@ export const testNode = suite('history operations', [
             await writeFile(path.join(directory, 'evidence'), 'keep');
             await scope.assert.rejects(async function () {
                 return service.prune({ dryRun: false });
-            }, { message: /History operation failed/ });
+            }, { message: /History operation failed/u });
             scope.assert.equal(await readFile(path.join(directory, 'evidence'), 'utf8'), 'keep');
         });
         return scope.assert.collect();
@@ -286,7 +288,7 @@ export const testNode = suite('history operations', [
             await scope.assert.rejects(async function () {
                 return service.clear({ confirmed: true });
             }, {
-                message: /History operation failed/
+                message: /History operation failed/u
             });
             scope.assert.equal(await readFile(path.join(root, 'runs/keep'), 'utf8'), 'evidence');
         });
@@ -303,7 +305,7 @@ export const testNode = suite('history operations', [
             await scope.assert.rejects(async function () {
                 return service.clear({ confirmed: true });
             }, {
-                message: /History operation failed/
+                message: /History operation failed/u
             });
             scope.assert.equal(await readFile(path.join(external, 'keep'), 'utf8'), 'evidence');
         });

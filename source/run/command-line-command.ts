@@ -20,7 +20,7 @@ export const commandLineExitCodes = Object.freeze({
     testFailure: 1
 });
 
-export type CommandLineExitCode = (typeof commandLineExitCodes)[keyof typeof commandLineExitCodes];
+export type CommandLineExitCode = typeof commandLineExitCodes[keyof typeof commandLineExitCodes];
 
 type ExitCodeRule = {
     readonly exitCode: CommandLineExitCode;
@@ -180,7 +180,7 @@ function formatErrorDiagnostics(label: string, error: unknown): readonly string[
                 return [];
             }
 
-            return [ formatSupplementalError(entry) ];
+            return formatSupplementalError(entry);
         })
     ];
 }
@@ -270,11 +270,7 @@ function createCommandLineCollectionErrorResult(error: RunCollectionError): Comm
 export function createCommandLineErrorResultFromUnknown(error: unknown): CommandLineRunnerResult {
     const classifiedError = primaryError(error);
 
-    if (classifiedError instanceof ConfigError) {
-        return createCommandLineErrorResult(commandLineExitCodes.argumentOrConfig, 'configuration error', error);
-    }
-
-    if (classifiedError instanceof ReporterSinkConflictError) {
+    if (classifiedError instanceof ConfigError || classifiedError instanceof ReporterSinkConflictError) {
         return createCommandLineErrorResult(commandLineExitCodes.argumentOrConfig, 'configuration error', error);
     }
 

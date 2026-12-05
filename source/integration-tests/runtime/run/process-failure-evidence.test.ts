@@ -2,7 +2,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite } from '@overkill-dev/test';
 
-import { createLocalProcessServiceResource, withResources } from '../../../packages/test/resources.entry-point.ts';
+import { withResources, createLocalProcessServiceResource } from '../../../packages/test/resources.entry-point.ts';
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
 import { executeEvidence } from '../../../test-support/failure-evidence-fixture.ts';
 import type { AttachmentFixture } from '../../../test-support/attachment-fixture.ts';

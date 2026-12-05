@@ -97,12 +97,19 @@ function nextEdgeRound<Value>(
 ): EdgeRound<Value> {
     const active: IteratorObject<InputRecipe<Value>>[] = [];
     const inputs: InputRecipe<Value>[] = [];
+    function retainGeneratorEdge(
+        next: IteratorYieldResult<InputRecipe<Value>>,
+        iterator: IteratorObject<InputRecipe<Value>>
+    ): void {
+        inputs.push(next.value);
+        active.push(iterator);
+    }
+
     for (const iterator of iterators) {
         context.consumeWork();
         const next = iterator.next();
         if (next.done !== true) {
-            inputs.push(next.value);
-            active.push(iterator);
+            retainGeneratorEdge(next, iterator);
         }
     }
     return { active, inputs };

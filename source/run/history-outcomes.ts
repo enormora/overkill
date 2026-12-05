@@ -88,7 +88,7 @@ export function recordDurationContributions(
         if (!Number.isFinite(result.durationMicroseconds) || result.durationMicroseconds < 0) {
             return [];
         }
-        return [ {
+        return {
             work: result.workId,
             observation: {
                 durationMicroseconds: result.durationMicroseconds,
@@ -103,6 +103,6 @@ export function recordDurationContributions(
                         : null
                 }
             }
-        } ];
+        };
     });
 }

@@ -25,10 +25,10 @@ async function replayShellCommand(command: string): Promise<{ readonly code: num
             '/bin/sh',
             [ '-c', script, 'test', process.execPath, binary ],
             function completed(error, stdout, stderr) {
-                if (error !== null && typeof error.code !== 'number') {
-                    reject(new Error('Could not launch the shell rerun.', { cause: error }));
-                } else {
+                if (error === null || typeof error.code === 'number') {
                     resolve({ code: typeof error?.code === 'number' ? error.code : 0, output: stdout + stderr });
+                } else {
+                    reject(new Error('Could not launch the shell rerun.', { cause: error }));
                 }
             }
         );

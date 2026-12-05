@@ -105,9 +105,10 @@ export const testNode = suite(
 
                 const input = normalizedCollection(purpose);
                 const run = await createResolvedRunFromCollection(input);
-                scope.assert.deepEqual({ normalization: run.facts.benchmarkNormalization }, {
-                    normalization: purpose === 'capture' ? input.benchmarkNormalization : null
-                });
+                scope.assert.deepEqual(
+                    { normalization: run.facts.benchmarkNormalization },
+                    { normalization: purpose === 'capture' ? input.benchmarkNormalization : null }
+                );
                 scope.assert.equal(run.facts.execution.testFamily, 'benchmark');
                 return scope.assert.collect();
             }

@@ -4,12 +4,12 @@ import { defineResource, withResources, type ResourceDefinition } from '@overkil
 import { subjectTestNode } from '../test-support/create-test-engine.ts';
 
 import {
+    createRoot,
+    createTestPlan,
     defaultFailureArtifactPolicy,
     type TestPlan,
     type TestNode as SubjectTestNode,
-    type WorkId,
-    createRoot,
-    createTestPlan
+    type WorkId
 } from '../packages/engine/engine.entry-point.ts';
 
 import type { EmptyResourceDependencies } from '../resources/resources.ts';
@@ -251,14 +251,15 @@ const assertRunResourcesAcquireAndDispose = defineCompositeAssertion({
 
             return resourceScope.assert.collect();
         }));
-        return check.group([
+        const checks = [
             check.deepEqual(await acquireWorkerRunResources(acquireTask(plan, lifecycle), plan, null), {
                 projectedResources: { resources: [ { boundaryKey: 'run:database', payload: 'postgres://localhost' } ] },
                 runnerErrors: []
             }),
             check.deepEqual(await disposeWorkerRunResources(disposeRunTask(lifecycle)), { runnerErrors: [] }),
             check.deepEqual(events.values(), [ 'acquire', 'dispose:postgres://localhost' ])
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
@@ -287,7 +288,7 @@ const assertPlainBodiesDoNotAcquireRunResources = defineCompositeAssertion({
             return resourceScope.assert.collect();
         });
         const output = await acquireWorkerRunResources(acquireTask(plan, lifecycle), plan, null);
-        return check.group([
+        const checks2 = [
             check.deepEqual(output, {
                 projectedResources: { resources: [] },
                 runnerErrors: []
@@ -296,7 +297,8 @@ const assertPlainBodiesDoNotAcquireRunResources = defineCompositeAssertion({
                 runnerErrors: []
             }),
             check.deepEqual(await disposeWorkerRunResources(disposeRunTask(lifecycle)), { runnerErrors: [] })
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 
@@ -334,11 +336,12 @@ const assertLaneSessionsAreReusedAndDisposed = defineCompositeAssertion({
         const task = runTask(plan, lifecycle);
         const firstSession = laneResourceSession(task, plan, null);
         const secondSession = laneResourceSession(task, plan, null);
-        return check.group([
+        const checks3 = [
             check.equal(firstSession, secondSession),
             check.deepEqual(await disposeWorkerLaneLifecycle(disposeLaneTask(lifecycle)), { runnerErrors: [] }),
             check.deepEqual(await disposeWorkerLaneLifecycle(disposeLaneTask(lifecycle)), { runnerErrors: [] })
-        ]);
+        ] as const;
+        return check.group(checks3);
     }
 });
 

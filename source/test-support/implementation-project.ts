@@ -33,9 +33,10 @@ function declaration(log: string, scope: ProjectedResourceScope): string {
 function owner(log: string): string {
     return [
         "import {appendFileSync} from 'node:fs';import {threadId} from 'node:worker_threads';",
-        `appendFileSync(${JSON.stringify(log)},'loaded '+process.pid+':'+threadId+'\\n');`,
+        String.raw`appendFileSync(${JSON.stringify(log)},'loaded '+process.pid+':'+threadId+'\n');`,
         "export const owner={version:'1',implementation:{",
-        "acquire(context,input){appendFileSync(input.log,'acquired\\n');return new URL('https://example.test/');},",
+        String
+            .raw`acquire(context,input){appendFileSync(input.log,'acquired\n');return new URL('https://example.test/');},`,
         "async dispose(handle,context,input){const name='close';",
         "const {close}=await import('./'+name+'.mjs');close(input.log);},",
         'exposeHandle:null,serializeHandle(handle){return {href:handle.href};}}};'
@@ -50,7 +51,7 @@ export async function writeImplementationProject(directory: string, scope: Proje
         join(directory, 'close.mjs'),
         [
             "import {appendFileSync} from 'node:fs';",
-            "export function close(log){appendFileSync(log,'disposed\\n');}"
+            String.raw`export function close(log){appendFileSync(log,'disposed\n');}`
         ]
             .join('\n')
     );

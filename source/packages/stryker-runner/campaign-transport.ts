@@ -59,7 +59,7 @@ function receiveAvailableFrames(
     admission: Readonly<Map<'frame', number>>
 ): void {
     let receiving = true;
-    while (!socket.destroyed && receiving) {
+    while (receiving && !socket.destroyed) {
         receiving = receiveNextFrame(socket, receive, admission);
     }
 }

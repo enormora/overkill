@@ -136,8 +136,7 @@ export const testNode = suite('coverage source policy', [
     }),
     test('strips types from unloaded TypeScript sources before reporting', async function (scope: TestScope) {
         const sourceScope: CoverageSourceScope = { ...loadedScope, mode: 'all', include: [ 'source/**/*.ts' ] };
-        const selected = await prepareCoverageSources({ ...input, sourceScope }, memoryCoverageAccess(files, []));
-        const { all } = selected;
+        const { all } = await prepareCoverageSources({ ...input, sourceScope }, memoryCoverageAccess(files, []));
         scope.require.defined(all);
         const entry = { url: scriptUrl, source };
         await all.transformer(entry);
@@ -147,8 +146,7 @@ export const testNode = suite('coverage source policy', [
     }),
     test('does not transform unloaded JavaScript content', async function (scope: TestScope) {
         const sourceScope: CoverageSourceScope = { ...loadedScope, mode: 'all', include: [ 'source/**/*.js' ] };
-        const selected = await prepareCoverageSources({ ...input, sourceScope }, memoryCoverageAccess(files, []));
-        const { all } = selected;
+        const { all } = await prepareCoverageSources({ ...input, sourceScope }, memoryCoverageAccess(files, []));
         scope.require.defined(all);
         const entry = { url: 'file:///project/source/other.js', source: 'export const other = 1;' };
         await all.transformer(entry);

@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
+import { createModuleSample, type ModuleSampleLifetime } from '../../../bench/module-sampling.ts';
+import { createProcessSamplingSession } from '../../../bench/process-sampling.ts';
+import { withBenchmarkTimeline } from '../../../bench/timeline-execution.ts';
 import {
     processMeasurement,
     timelineMeasurement,
     moduleMeasurement
 } from '../../../packages/bench/bench.entry-point.ts';
-import { createModuleSample, type ModuleSampleLifetime } from '../../../bench/module-sampling.ts';
-import { createProcessSamplingSession } from '../../../bench/process-sampling.ts';
-import { withBenchmarkTimeline } from '../../../bench/timeline-execution.ts';
 
 async function moduleSample(cleanup: TestScope['cleanup'], signal: AbortSignal): Promise<ModuleSampleLifetime> {
     const session = createProcessSamplingSession(processMeasurement({ instrumentation: 'off' }), signal);

@@ -6,17 +6,17 @@ import {
 
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import {
-    isTestDebugArtifact,
-    type PerTestResult,
-    type HedgedConflictArtifactPayload,
-    type TestOutcome,
-    type RunResult
-} from '../packages/engine/engine.entry-point.ts';
 import { workIdentityKey } from '../engine/identity.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { debugArtifactFixture } from '../test-support/debug-artifact-fixture.ts';
 import { createCollectedPlan, createTaskRun, fakeWorkerRuntime } from '../test-support/worker-pool-execution-state.ts';
+import {
+    isTestDebugArtifact,
+    type HedgedConflictArtifactPayload,
+    type RunResult,
+    type PerTestResult,
+    type TestOutcome
+} from '../packages/engine/engine.entry-point.ts';
 import { createSupervisedRunState } from './supervised-run-state.ts';
 import {
     recordCancelledHedgedTaskRun,
@@ -252,8 +252,9 @@ async function matchingHedgedDuplicateResult(): Promise<{
     const authorityTask = taskRunWithLane('worker-1', runtime);
     const duplicateTask = taskRunWithLane('worker-2', runtime);
 
+    const passResult2 = passResult();
     await recordCompletedHedgedTaskRun(
-        authorityMap(authorityTask, runResult(passResult())),
+        authorityMap(authorityTask, runResult(passResult2)),
         runResult(passResult()),
         duplicateTask,
         runtime
@@ -408,11 +409,10 @@ const assertRetriedConflict = defineCompositeAssertion({
             throw new Error('Expected hedged conflict evidence.');
         }
         return check.group([
-            check.deepEqual([ result.verdict, result.retried?.finalVerdict, artifact.id.attempt?.index ], [
-                'fail',
-                'fail',
-                1
-            ]),
+            check.deepEqual(
+                [ result.verdict, result.retried?.finalVerdict, artifact.id.attempt?.index ],
+                [ 'fail', 'fail', 1 ]
+            ),
             check.deepEqual(
                 result.attempts.map(function verdict(attempt) {
                     return attempt.verdict;

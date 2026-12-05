@@ -1,10 +1,10 @@
 import { suite, test } from '@overkill-dev/test';
-import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import type { PropertyWitnessFile } from '../engine/witness-file.ts';
 import { emptyPropertyCorpus } from '../engine/property-corpus.ts';
 
+import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { property } from './property-authoring.ts';
 import { gen } from './generators.ts';
 

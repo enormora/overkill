@@ -3,12 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 
-import {
-    normalizeConfig,
-    createHistory,
-    type NormalizedConfig,
-    type History
-} from '../../../packages/run/run.entry-point.ts';
 import { completedHistoryRecord } from '../../../test-support/history-record-fixture.ts';
 import { maintainHistory } from '../../../run/history-maintenance.ts';
 import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
@@ -16,6 +10,12 @@ import {
     withinHistoryMaintenanceBudget,
     HistoryMaintenanceDeferredError
 } from '../../../run/history-maintenance-budget.ts';
+import {
+    normalizeConfig,
+    createHistory,
+    type NormalizedConfig,
+    type History
+} from '../../../packages/run/run.entry-point.ts';
 
 async function inProject(operation: (root: string) => Promise<void>): Promise<void> {
     const root = await mkdtemp(path.join(os.tmpdir(), 'overkill-maintenance-'));

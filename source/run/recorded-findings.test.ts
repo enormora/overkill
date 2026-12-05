@@ -2,8 +2,8 @@ import { suite, test } from '@overkill-dev/test';
 
 import { createDefaultWorkId } from '../engine/identity.ts';
 
-import type { FailedCheck, RunResult, TestOutcome } from '../packages/engine/engine.entry-point.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import type { FailedCheck, RunResult, TestOutcome } from '../packages/engine/engine.entry-point.ts';
 import type { RunRecordTestOutcome } from './run-record-outcomes.ts';
 import { recordedRunResult, serializeRunDiagnostics, parseSerializedRunDiagnostics } from './run-record-result.ts';
 
@@ -50,16 +50,19 @@ function nestedFindings(): RunResult {
     const composite: FailedCheck = { ...checks[0], kind: 'composite', children: checks };
     const outcome: TestOutcome = {
         kind: 'fail',
-        failures: [ { kind: 'assertion', checks: [ composite, ...checks ] }, {
-            kind: 'resource-check',
-            ...evidence,
-            interval: {
-                kind: 'attempt',
-                work: createDefaultWorkId({ file: null, suite: [], title: 'consumer', params: null }),
-                attempt: { index: 0 }
-            },
-            failures: [ first, ...remaining ]
-        } ]
+        failures: [
+            { kind: 'assertion', checks: [ composite, ...checks ] },
+            {
+                kind: 'resource-check',
+                ...evidence,
+                interval: {
+                    kind: 'attempt',
+                    work: createDefaultWorkId({ file: null, suite: [], title: 'consumer', params: null }),
+                    attempt: { index: 0 }
+                },
+                failures: [ first, ...remaining ]
+            }
+        ]
     };
     return {
         ...caseWithFindings(outcome),

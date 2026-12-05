@@ -220,10 +220,10 @@ export const testNode = suite('fresh worker compile cache', [
         };
         cache.seedCompleted(startup);
         const [ execution, reader ] = await Promise.all([ cache.claim('run'), cache.claim('run') ]);
-        scope.assert.partialDeepEqual<unknown, unknown>([ execution, reader ], [
-            { directory: seed?.directory, mode: 'seed' },
-            { directory: seed?.directory, mode: 'read-only' }
-        ]);
+        scope.assert.partialDeepEqual<unknown, unknown>(
+            [ execution, reader ],
+            [ { directory: seed?.directory, mode: 'seed' }, { directory: seed?.directory, mode: 'read-only' } ]
+        );
         scope.assert.true(execution?.startup === startup);
         scope.assert.true(reader?.startup === startup);
         await cache.dispose();
@@ -236,10 +236,10 @@ export const testNode = suite('fresh worker compile cache', [
         const execution = await cache.claim('run');
         cache.seedCompleted(null);
         const reader = await cache.claim('run');
-        scope.assert.partialDeepEqual<unknown, unknown>([ execution, reader ], [
-            { directory: seed?.directory, mode: 'seed' },
-            { directory: seed?.directory, mode: 'read-only' }
-        ]);
+        scope.assert.partialDeepEqual<unknown, unknown>(
+            [ execution, reader ],
+            [ { directory: seed?.directory, mode: 'seed' }, { directory: seed?.directory, mode: 'read-only' } ]
+        );
         await cache.dispose();
         return scope.assert.collect();
     }),

@@ -46,11 +46,10 @@ function durationHistoryUnitLoad(
 function durationHistoryLoad(runtime: WorkerPoolRunRuntime): UnitLoad | null {
     const { durationHistory, execution } = runtime.resolvedRun.facts;
 
-    if (execution.processModel !== 'worker-pool' || execution.assignmentPolicy !== 'duration-history-balanced') {
-        return null;
-    }
-
-    if (durationHistory === null || durationHistory.samples.length === 0) {
+    if (
+        durationHistory === null || execution.processModel !== 'worker-pool' ||
+        execution.assignmentPolicy !== 'duration-history-balanced' || durationHistory.samples.length === 0
+    ) {
         return null;
     }
 

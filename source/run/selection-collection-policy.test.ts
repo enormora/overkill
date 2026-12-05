@@ -3,16 +3,16 @@ import { suite, test } from '@overkill-dev/test';
 import { createCollectedPlan } from '../test-support/worker-pool-execution-state.ts';
 
 import {
-    type TestNode as SubjectTestNode,
-    type TestPlan,
     createRoot,
     createTestPlan,
     createTestCase,
-    createSkippedTestCase
+    createSkippedTestCase,
+    type TestNode as SubjectTestNode,
+    type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
-import { property } from '../packages/test/property.entry-point.ts';
 import { unexecutedGenerator } from '../test-support/property-generator.ts';
+import { property } from '../packages/test/property.entry-point.ts';
 import { assertCollectedRunPlanHasCases, resolveTestPlanCollectionPolicy } from './run-selection.ts';
 
 const policy = { testFamily: 'integration', propertyPolicy: null, timeoutMilliseconds: 1000, replay: null } as const;

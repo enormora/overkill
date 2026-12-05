@@ -5,9 +5,9 @@ import { test as subjectTest, table, defineMacro, defineParameterizedTestBody } 
 import {
     attachTestBodyOrigin,
     captureTestBodyOrigin,
-    createEngine,
     forwardTestBodyOrigin,
     readTestBodyOrigin,
+    createEngine,
     resolveSourceLocation
 } from '../engine/engine.entry-point.ts';
 
@@ -16,11 +16,33 @@ function parameterizedBody(scope: Parameters<EngineCaseBody>[0], value: number):
     return scope.assert.collect();
 }
 
+const sourceCallback: EngineCaseBody = function source() {
+    throw new Error('Do not invoke');
+};
+
+const sourceCallback2: EngineCaseBody = function source() {
+    throw new Error('Source body must not execute during collection.');
+};
+
+const sourceCallback3: EngineCaseBody = function source() {
+    throw new Error('Source body must not execute during collection.');
+};
+
+const sourceCallback4: EngineCaseBody = function source() {
+    throw new Error('Do not invoke');
+};
+
+const otherCallback: EngineCaseBody = function other() {
+    throw new Error('Do not invoke');
+};
+
+const wrapperCallback: EngineCaseBody = function wrapper() {
+    throw new Error('Do not invoke');
+};
+
 export const testNode = suite('checker body ownership', [
     test('captures low-level engine callbacks without running them', function (scope) {
-        const source: EngineCaseBody = function () {
-            throw new Error('Do not invoke');
-        };
+        const source: EngineCaseBody = sourceCallback;
         const node = createEngine().createTestCase({
             title: 'engine case',
             annotations: {},
@@ -32,9 +54,7 @@ export const testNode = suite('checker body ownership', [
         return scope.assert.collect();
     }),
     test('preserves the original callback through macro wrappers without invoking it', function (scope) {
-        const source: EngineCaseBody = function () {
-            throw new Error('Source body must not execute during collection.');
-        };
+        const source: EngineCaseBody = sourceCallback2;
         const declared = defineMacro(function () {
             return subjectTest('macro case', source);
         })();
@@ -46,9 +66,7 @@ export const testNode = suite('checker body ownership', [
         return scope.assert.collect();
     }),
     test('preserves shared table callback ownership without invoking rows', function (scope) {
-        const source: EngineCaseBody = function () {
-            throw new Error('Source body must not execute during collection.');
-        };
+        const source: EngineCaseBody = sourceCallback3;
         const rows = table({ title: 'rows', cases: [ 1, 2 ], test: source });
         for (const row of rows.cases) {
             scope.assert.equal(readTestBodyOrigin(row.body)?.body, source);
@@ -71,15 +89,9 @@ export const testNode = suite('checker body ownership', [
         return scope.assert.collect();
     }),
     test('keeps ownership immutable and forwarding idempotent', function (scope) {
-        const source: EngineCaseBody = function () {
-            throw new Error('Do not invoke');
-        };
-        const other: EngineCaseBody = function () {
-            throw new Error('Do not invoke');
-        };
-        const wrapper: EngineCaseBody = function () {
-            throw new Error('Do not invoke');
-        };
+        const source: EngineCaseBody = sourceCallback4;
+        const other: EngineCaseBody = otherCallback;
+        const wrapper: EngineCaseBody = wrapperCallback;
         forwardTestBodyOrigin(source, wrapper);
         const origin = readTestBodyOrigin(wrapper);
         forwardTestBodyOrigin(source, wrapper);

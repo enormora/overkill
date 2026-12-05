@@ -3,8 +3,8 @@ import { z } from 'zod/v4';
 import { adapterArtifactSchema } from './artifact-schema.ts';
 import { testOutcomeSchema } from './assertion-result-schema.ts';
 import { attemptIdSchema, caseIdSchema, workIdSchema } from './identity-schema.ts';
-import type { TestOutcome } from './run-result.ts';
 import { runnerErrorSchema } from './runner-error-schema.ts';
+import type { TestOutcome } from './run-result.ts';
 
 function analysisOutcome(outcome: TestOutcome): boolean {
     return outcome.kind !== 'fail' || outcome.failures.every(function analysisFailure(failure) {

@@ -12,23 +12,24 @@ import { installProtocolMetadata, protocolDisposeMethod, protocolIteratorEvents 
 async function executeSingleBody(body: EngineCaseBody): Promise<RunResult> {
     const engine = createTestEngine();
 
+    const plan = engine.createTestPlan(
+        engine.createRoot({
+            children: [
+                engine.createTestCase({
+                    definitionLocations: [ { kind: 'unknown' as const } ],
+                    body,
+                    annotations: {},
+                    controls: {},
+                    title: 'case'
+                })
+            ],
+            annotations: {},
+            controls: {},
+            title: 'root'
+        })
+    );
     return await engine.execute(
-        engine.createTestPlan(
-            engine.createRoot({
-                children: [
-                    engine.createTestCase({
-                        definitionLocations: [ { kind: 'unknown' as const } ],
-                        body,
-                        annotations: {},
-                        controls: {},
-                        title: 'case'
-                    })
-                ],
-                annotations: {},
-                controls: {},
-                title: 'root'
-            })
-        )
+        plan
     );
 }
 

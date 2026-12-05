@@ -1,21 +1,14 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 import { subjectTestNode } from '../test-support/create-test-engine.ts';
 
-import type {
-    NormalizedConfig,
-    ResolvedRun,
-    RunCommand,
-    RunRequest,
-    RunFilter
-} from '../packages/run/run.entry-point.ts';
 import {
+    createRoot,
+    createTestPlan,
     attachTestBodyResourceAttachments,
+    type TestBodyResourceAttachments,
     stampTestNodeFamily,
     type TestCase,
-    type TestBodyResourceAttachments,
-    type TestPlan,
-    createRoot,
-    createTestPlan
+    type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
@@ -23,6 +16,13 @@ import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '..
 
 import { expandRuntimeMatrices } from '../engine/runtime-matrix-expansion.ts';
 
+import type {
+    NormalizedConfig,
+    ResolvedRun,
+    RunCommand,
+    RunRequest,
+    RunFilter
+} from '../packages/run/run.entry-point.ts';
 import {
     caseId,
     file,
@@ -353,12 +353,13 @@ export const testNode = suite('Run selection', [
         const runOrchestrator = createUnitRunOrchestrator();
 
         await scope.assert.rejects(async function resolveMissingSelection() {
-            await runOrchestrator.resolve(createRunCommand({
+            const command = createRunCommand({
                 config: localSelectionConfig,
                 cwd: process.cwd(),
                 engine: { kind: 'default' },
                 request: selectionRequest(title('missing'))
-            }));
+            });
+            await runOrchestrator.resolve(command);
         }, { message: 'Run selection matched no test cases.' });
 
         return scope.assert.collect();
@@ -367,12 +368,13 @@ export const testNode = suite('Run selection', [
         'orchestrator.run() returns a zero-plan result when local selection matches no cases',
         async function (scope) {
             const runOrchestrator = createUnitRunOrchestrator();
-            const result = await runOrchestrator.run(createRunCommand({
+            const command2 = createRunCommand({
                 config: localSelectionConfig,
                 cwd: process.cwd(),
                 engine: { kind: 'default' },
                 request: selectionRequest(title('missing'))
-            }));
+            });
+            const result = await runOrchestrator.run(command2);
 
             scope.assert.deepEqual(result.perTest, []);
             scope.assert.deepEqual(result.summary, {
@@ -400,12 +402,13 @@ export const testNode = suite('Run selection', [
         'orchestrator.run() executes selected supervised cases and preserves discovered counts',
         async function (scope) {
             const runOrchestrator = createUnitRunOrchestrator();
-            const result = await runOrchestrator.run(createRunCommand({
+            const command3 = createRunCommand({
                 config: supervisedSelectionConfig,
                 cwd: process.cwd(),
                 engine: { kind: 'default' },
                 request: selectionRequest(tag('fast'))
-            }));
+            });
+            const result = await runOrchestrator.run(command3);
 
             scope.assert.deepEqual(result.runnerErrors, []);
             scope.assert.deepEqual(
@@ -439,12 +442,13 @@ export const testNode = suite('Run selection', [
         'orchestrator.run() returns a zero-plan result when supervised selection matches no cases',
         async function (scope) {
             const runOrchestrator = createUnitRunOrchestrator();
-            const result = await runOrchestrator.run(createRunCommand({
+            const command4 = createRunCommand({
                 config: supervisedSelectionConfig,
                 cwd: process.cwd(),
                 engine: { kind: 'default' },
                 request: selectionRequest(title('missing'))
-            }));
+            });
+            const result = await runOrchestrator.run(command4);
 
             scope.assert.deepEqual(result.runnerErrors, []);
             scope.assert.deepEqual(result.perTest, []);

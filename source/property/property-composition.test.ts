@@ -2,28 +2,28 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { type EngineCaseBody, createTestEngine } from '../test-support/create-test-engine.ts';
 import {
-    createTestFacade,
-    test as subjectTest,
-    table as subjectTable,
-    suite as subjectSuite
-} from '../packages/test/test.entry-point.ts';
-import {
-    type TestNode as SubjectTestNode,
-    readTestBodyFamily,
-    type TestPlan,
-    type TestPlanCase,
     createRoot,
     createTestPlan,
     createWorkloadTestCase,
-    stampTestNodeFamily
+    type TestNode as SubjectTestNode,
+    stampTestNodeFamily,
+    readTestBodyFamily,
+    type TestPlan,
+    type TestPlanCase
 } from '../packages/engine/engine.entry-point.ts';
 
-import { defineResource, defineRuntime, withResource, withRuntime } from '../packages/test/resources.entry-point.ts';
+import { withResource, withRuntime, defineResource, defineRuntime } from '../packages/test/resources.entry-point.ts';
 
 import { unexecutedGenerator } from '../test-support/property-generator.ts';
 
 import { defaultPropertyPolicy } from '../engine/property-policy.ts';
 import { resolveTestPlanCollectionPolicy } from '../run/run-selection.ts';
+import {
+    createTestFacade,
+    test as subjectTest,
+    table as subjectTable,
+    suite as subjectSuite
+} from '../packages/test/test.entry-point.ts';
 import { property, withProperties } from './property-authoring.ts';
 
 function planFor(node: SubjectTestNode): TestPlan {
@@ -85,7 +85,8 @@ export const testNode = suite('property composition', [
             },
             dispose: null
         });
-        const plan = planFor(subjectTest('resource property', withProperties(withResource(resource, unexpectedBody))));
+        const body = withProperties(withResource(resource, unexpectedBody));
+        const plan = planFor(subjectTest('resource property', body));
         scope.assert.throws(function collectPropertyResource() {
             resolveTestPlanCollectionPolicy(plan, {
                 testFamily: 'property',

@@ -27,6 +27,10 @@ const assertPreparedOwner = defineCompositeAssertion({
     }
 });
 
+async function missingWriter(): Promise<void> {
+    throw new Error('Writer was not created.');
+}
+
 export const testNode = suite('attachment execution ownership', [
     test('sends a JSON snapshot with attempt and branch ownership', async function (scope) {
         const recorded = recordAttachmentExchange();
@@ -166,9 +170,7 @@ export const testNode = suite('attachment execution ownership', [
         async function (scope) {
             const recorded = recordAttachmentExchange();
             const execution = createAttachmentExecution(recorded.exchange, defaultAttachmentLimits);
-            let escaped = async function missingWriter(): Promise<void> {
-                throw new Error('Writer was not created.');
-            };
+            let escaped = missingWriter;
             await execution.runAttempt(work, attempt, async function captureWriter() {
                 const writer = await execution.context.forProducer(producer).open({ ...metadata, kind: 'text' });
                 escaped = async function () {

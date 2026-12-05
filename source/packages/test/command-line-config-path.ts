@@ -2,11 +2,11 @@ import { multioption, type Type } from 'cmd-ts';
 
 export const configPathType: Type<readonly string[], string | null> = {
     displayName: 'path',
-    async from([ configPath, ...remainingPaths ]) {
+    async from([ configPath = null, ...remainingPaths ]) {
         if (remainingPaths.length > 0) {
             throw new TypeError('--config may only be provided once.');
         }
-        return configPath ?? null;
+        return configPath;
     }
 };
 export const configPathArgument = multioption({

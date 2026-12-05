@@ -121,8 +121,8 @@ function currentPerformanceMicroseconds(): number {
     return Math.trunc(performance.now() * microsecondsPerMillisecond);
 }
 
-function createStoredValue<Value>(initialValue: Value): StoredValue<Value> {
-    let currentValue = initialValue;
+function createEmptyStoredValue<Value>(): StoredValue<Value | null> {
+    let currentValue: Value | null = null;
 
     return {
         read() {
@@ -178,15 +178,15 @@ function createProcessUsageSamples(): ProcessUsageSamples {
 function createHostedWorkerPoolState(): HostedWorkerPoolState {
     return {
         hostRunnerErrors: createHostRunnerErrors(),
-        outputSink: createStoredValue<WorkerPoolHostOutputSink | null>(null),
+        outputSink: createEmptyStoredValue<WorkerPoolHostOutputSink>(),
         pendingTasks: createPendingHostTasks(),
         processUsage: {
-            sampleListener: createStoredValue<((sample: ProcessUsageSnapshot) => void) | null>(null),
-            resolveFirstSample: createStoredValue<(() => void) | null>(null),
+            sampleListener: createEmptyStoredValue<(sample: ProcessUsageSnapshot) => void>(),
+            resolveFirstSample: createEmptyStoredValue<() => void>(),
             samples: createProcessUsageSamples(),
-            start: createStoredValue<Promise<void> | null>(null)
+            start: createEmptyStoredValue<Promise<void>>()
         },
-        runtime: createStoredValue<HostRuntime | null>(null)
+        runtime: createEmptyStoredValue<HostRuntime>()
     };
 }
 
@@ -443,9 +443,9 @@ function createTracker(
 
             return createProcessUsage(state.processUsage.samples.read());
         },
-        start(onSample) {
+        start(onSample: ((sample: ProcessUsageSnapshot) => void) | null = null) {
             state.processUsage.samples.clear();
-            state.processUsage.sampleListener.write(onSample ?? null);
+            state.processUsage.sampleListener.write(onSample);
             const firstSample = new Promise<void>(function waitForFirstSample(resolve) {
                 state.processUsage.resolveFirstSample.write(resolve);
             });

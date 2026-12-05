@@ -40,12 +40,15 @@ export const testNode = suite('debug recording boundaries', [
         const attempt = createDebugAttempt(work);
         attempt.assertion({ ...assertion, message: 'x'.repeat(11 * 1024 * 1024) });
         attempt.completeBody({ kind: 'returned' });
-        scope.assert.deepEqual({
-            dropped: attempt.snapshot().dropped,
-            kinds: attempt.snapshot().timeline.map(function (entry) {
-                return entry.kind;
-            })
-        }, { dropped: 1, kinds: [ 'body-end' ] });
+        scope.assert.deepEqual(
+            {
+                dropped: attempt.snapshot().dropped,
+                kinds: attempt.snapshot().timeline.map(function (entry) {
+                    return entry.kind;
+                })
+            },
+            { dropped: 1, kinds: [ 'body-end' ] }
+        );
         return scope.assert.collect();
     }),
     test('limits recording providers and ignores registration after completion', function (scope) {

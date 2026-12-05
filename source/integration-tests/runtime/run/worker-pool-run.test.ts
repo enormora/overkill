@@ -1,11 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
-import {
-    defineOutputRenderer,
-    defineReporter,
-    type DefinedOutputRenderer
-} from '../../../packages/engine/engine.entry-point.ts';
 import type { DefinedReporter } from '../../../engine/reporter.ts';
 import type { RunArtifact } from '../../../engine/run-result.ts';
 import {
@@ -19,6 +14,11 @@ import type { NormalizedConfig } from '../../../config/types.ts';
 import { defaultRunEngine } from '../../../run/default-run-engine.ts';
 import { orchestrator } from '../../../run/run-orchestrator.entry-point.ts';
 import type { RunCommand } from '../../../run/run-types.ts';
+import {
+    defineOutputRenderer,
+    type DefinedOutputRenderer,
+    defineReporter
+} from '../../../packages/engine/engine.entry-point.ts';
 
 const integrationOutputFixturePath = 'source/integration-tests/runtime/fixtures/integration-output.test.ts';
 const hostProcessNodeArgumentsFixturePath =

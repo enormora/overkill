@@ -15,13 +15,14 @@ const recordedFamilyPolicySchema = normalizedMicrotestProfileSchema.omit({ cover
     execution: z.union([ normalizedMicrotestProfileSchema.shape.execution, recordedIntegrationExecutionSchema ])
 });
 
+const familySchema = z.strictObject({
+    id: z.string().min(1),
+    version: z.string().min(1),
+    module: z.strictObject({ moduleUrl: z.url(), exportName: z.string().min(1) }).nullable()
+});
 const recordedFamilyProfileSchema = z.strictObject({
     kind: z.literal('family'),
-    family: z.strictObject({
-        id: z.string().min(1),
-        version: z.string().min(1),
-        module: z.strictObject({ moduleUrl: z.url(), exportName: z.string().min(1) }).nullable()
-    }),
+    family: familySchema,
     policy: z.record(z.string(), z.unknown())
 });
 
@@ -51,12 +52,15 @@ async function resolveRecordedFamily(
     if (saved.family.module === null) {
         throw new TypeError('Recorded family requires an explicit compatible configuration.');
     }
-    return await resolveModuleFamily({ kind: 'module', module: saved.family.module }, {
-        async importModule(moduleUrl) {
-            const namespace: unknown = await import(moduleUrl);
-            return namespace;
+    return await resolveModuleFamily(
+        { kind: 'module', module: saved.family.module },
+        {
+            async importModule(moduleUrl) {
+                const namespace: unknown = await import(moduleUrl);
+                return namespace;
+            }
         }
-    });
+    );
 }
 
 export async function restoreFamilyReplayProfile(

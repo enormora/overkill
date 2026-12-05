@@ -61,10 +61,15 @@ export function mutationRunnerRuntime(): MutationRunnerFixture {
         input.connected(runner.client);
         return runner;
     }
-    const lifecycle = createMutationRunnerLifecycle({}, {}, {
-        info() {
-            return undefined;
-        }
-    }, { clock, initialize });
+    const lifecycle = createMutationRunnerLifecycle(
+        {},
+        {},
+        {
+            info() {
+                return undefined;
+            }
+        },
+        { clock, initialize }
+    );
     return { clock, calls, inputs, runner, lifecycle };
 }

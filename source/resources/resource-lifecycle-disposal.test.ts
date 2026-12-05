@@ -220,11 +220,13 @@ const assertNullDispose = defineCompositeAssertion({
 const assertInvalidDescriptors = defineCompositeAssertion({
     name: 'invalid descriptors',
     async assert(check) {
+        const rejection = await rejectedValue(startRuntime(invalidRuntimeRequest()));
         const invalidRuntimeError = assertLifecycleError(
-            await rejectedValue(startRuntime(invalidRuntimeRequest()))
+            rejection
         );
+        const rejection2 = await rejectedValue(startRuntime(invalidResourceRuntimeRequest()));
         const invalidResourceError = assertLifecycleError(
-            await rejectedValue(startRuntime(invalidResourceRuntimeRequest()))
+            rejection2
         );
         return check.group([
             check.deepEqual(invalidRuntimeError.failures().map(graphFailureSummary), [ [ 'graph', 'runtime' ] ]),
@@ -237,8 +239,9 @@ const assertDependencyReadFailure = defineCompositeAssertion({
     name: 'dependency read failure',
     async assert(check) {
         const scenario = dependencyReadFailureScenario();
+        const rejection3 = await rejectedValue(startRuntime({ runtime: scenario.runtime, signal: testSignal() }));
         const error = assertLifecycleError(
-            await rejectedValue(startRuntime({ runtime: scenario.runtime, signal: testSignal() }))
+            rejection3
         );
         return check.group([ check.deepEqual(error.failures().map(lifecycleFailureSummary), [
             [ 'acquire', 'runtime', scenario.dependencyError ]

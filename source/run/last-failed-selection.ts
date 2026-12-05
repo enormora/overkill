@@ -11,8 +11,7 @@ export async function readLastFailedSelection(
     options: HistoryOptions,
     dependencies: Pick<RunOrchestratorDependencies, 'createHistoryStorage' | 'wallClock'>
 ): Promise<RunSelection> {
-    const access = createHistoryAccess(options, dependencies.createHistoryStorage);
-    const { directory, store } = access;
+    const { directory, store } = createHistoryAccess(options, dependencies.createHistoryStorage);
     const timestamp = new Date(dependencies.wallClock.currentUnixEpochMilliseconds);
     const now = timestamp.toISOString();
     const index = await readRequiredCompactHistory(store, directory);

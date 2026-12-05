@@ -2,12 +2,11 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import { readTestBodyResourceAttachments } from '../engine/engine.entry-point.ts';
-
-import * as resources from './resources.entry-point.ts';
+import { defineResource, defineRuntime, withRuntime } from './resources.entry-point.ts';
 
 export const testNode = suite('Scenario attachment metadata', [
     test('runtime scenario metadata records owners and selected values', function (scope: TestScope) {
-        const resource = resources.defineResource({
+        const resource = defineResource({
             name: 'scenario-database',
             scope: 'per-case',
             requirements: [],
@@ -19,15 +18,14 @@ export const testNode = suite('Scenario attachment metadata', [
             },
             dispose: null
         });
-        const runtime = resources
-            .defineRuntime({
-                name: 'scenario-api',
-                dimensions: {},
-                resources: { database: resource },
-                requirements: []
-            })
+        const runtime = defineRuntime({
+            name: 'scenario-api',
+            dimensions: {},
+            resources: { database: resource },
+            requirements: []
+        })
             .scenario({ database: 'replica' });
-        const body = resources.withRuntime(runtime, function runWithScenario(runtimeScope) {
+        const body = withRuntime(runtime, function runWithScenario(runtimeScope) {
             return runtimeScope.assert.collect();
         });
         const attachments = readTestBodyResourceAttachments(body);

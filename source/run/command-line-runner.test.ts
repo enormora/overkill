@@ -1,5 +1,13 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
+import { createTestEngine } from '../test-support/create-test-engine.ts';
+import {
+    unexpectedBenchmarkOrchestrator,
+    defaultRunConfig,
+    defaultRunRequest,
+    testRunExecutionFacts
+} from '../test-support/run-command-factory.ts';
+import { runnerResultFactory } from '../test-support/runner-result-factory.ts';
 import {
     ConfigError,
     type LoadedConfig,
@@ -9,18 +17,9 @@ import {
 } from '../packages/run/run.entry-point.ts';
 import {
     defineReporter,
-    type Engine as OverkillEngine,
-    ReporterSinkConflictError
+    ReporterSinkConflictError,
+    type Engine as OverkillEngine
 } from '../packages/engine/engine.entry-point.ts';
-
-import { createTestEngine } from '../test-support/create-test-engine.ts';
-import {
-    unexpectedBenchmarkOrchestrator,
-    defaultRunConfig,
-    defaultRunRequest,
-    testRunExecutionFacts
-} from '../test-support/run-command-factory.ts';
-import { runnerResultFactory } from '../test-support/runner-result-factory.ts';
 import { snapshotRunCommand } from './frozen-run-command.ts';
 
 import {
@@ -180,15 +179,17 @@ function createRunOnlyOrchestrator(run: ConfiguredRunOrchestrator['run']): Confi
     };
 }
 
+async function runPassingTests(): ReturnType<ConfiguredRunOrchestrator['run']> {
+    return runnerResultFactory.build({
+        perTest: [ { outcome: { kind: 'pass' } } ],
+        summary: { defined: 1, discovered: 1, passed: 1, planned: 1 }
+    });
+}
+
 function createRunnerDependencies(
     overrides: Partial<CommandLineRunnerDependencies>
 ): CommandLineRunnerDependencies {
-    const runPassing = async function runPassingTests(): ReturnType<ConfiguredRunOrchestrator['run']> {
-        return runnerResultFactory.build({
-            perTest: [ { outcome: { kind: 'pass' } } ],
-            summary: { defined: 1, discovered: 1, passed: 1, planned: 1 }
-        });
-    };
+    const runPassing = runPassingTests;
     const orchestrator = createRunOnlyOrchestrator(async function runDefaultCommand() {
         return await runPassing();
     });

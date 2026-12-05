@@ -79,9 +79,8 @@ function objectMissingOperation(
 ): ObjectDiffOperation {
     const path = [ propertySegment(expectedKey) ];
 
-    return mode === 'partial'
-        ? { operation: 'missing-property', path, value: serializeValue(expectedValue) }
-        : { operation: 'remove', path, value: serializeValue(expectedValue) };
+    const operation = mode === 'partial' ? 'missing-property' : 'remove';
+    return { operation, path, value: serializeValue(expectedValue) };
 }
 
 function objectReplacementOperation(
@@ -297,11 +296,11 @@ function mapAddedOperations(
     return actualEntries.flatMap(function extraEntry(actualEntry, index) {
         return matchedActualIndexes.has(index)
             ? []
-            : [ {
+            : {
                 operation: 'add',
                 path: [ mapKeySegment(actualEntry.key) ],
                 value: serializeValue(actualEntry.value)
-            } ];
+            };
     });
 }
 
@@ -358,11 +357,11 @@ function setAddedOperations(
     return actualValues.flatMap(function extraValue(actualValue, index) {
         return matchedActualIndexes.has(index)
             ? []
-            : [ {
+            : {
                 operation: 'add',
                 path: [ setValueSegment(actualValue) ],
                 value: serializeValue(actualValue)
-            } ];
+            };
     });
 }
 

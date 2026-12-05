@@ -48,10 +48,10 @@ export const testNode = suite('type-test project diagnostics cache', [
         const dependency = join(directory, 'diagnostics.txt');
         const cold = await validateProject(directory, dependency, scope.signal);
         const warm = await validateProject(directory, dependency, scope.signal);
-        scope.assert.deepEqual({ cold: cold.validations, warm }, {
-            cold: 1,
-            warm: { validations: 0, dependency: cold.dependency }
-        });
+        scope.assert.deepEqual(
+            { cold: cold.validations, warm },
+            { cold: 1, warm: { validations: 0, dependency: cold.dependency } }
+        );
         await writeFile(dependency, 'changed');
         const changed = await validateProject(directory, dependency, scope.signal);
         scope.assert.equal(changed.validations, 1);

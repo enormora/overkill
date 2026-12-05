@@ -1,6 +1,5 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
-import type { CommandLineRunnerResult } from '../../../packages/run/command-line.entry-point.ts';
 import type { OrdinaryBaselineEntry } from '../../../run/baseline-record.ts';
 import {
     type OrdinaryBaselineFixture,
@@ -10,18 +9,18 @@ import {
     ordinaryBaselineFixtureFile
 } from '../../../test-support/ordinary-baseline-fixture.ts';
 
+import { createBaselineCommands } from '../../../run/baseline-commands.ts';
+import type { CommandLineRunnerResult } from '../../../packages/run/command-line.entry-point.ts';
 import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 import {
     orchestrator,
     createHistory,
     readOrdinaryBaselineReport,
     type RunnerResult,
-    RunResolutionError,
     type RunCommand,
+    RunResolutionError,
     type BaselineRunResult
 } from '../../../packages/run/run.entry-point.ts';
-
-import { createBaselineCommands } from '../../../run/baseline-commands.ts';
 
 const assertBlockedPublication = defineCompositeAssertion({
     name: 'blocked publication',
@@ -190,15 +189,18 @@ export const testNode = suite('ordinary baseline failure boundaries', [
         const fixture = await createOrdinaryBaselineFixture(scope.cleanup, 'in-process', 'text');
         await scope.assert.rejects(
             async function () {
-                return await orchestrator.run({
-                    ...fixture.command,
-                    request: {
-                        ...fixture
-                            .command
-                            .request,
-                        baselineUpdateMode: 'update'
-                    }
-                }, { timing: null });
+                return await orchestrator.run(
+                    {
+                        ...fixture.command,
+                        request: {
+                            ...fixture
+                                .command
+                                .request,
+                            baselineUpdateMode: 'update'
+                        }
+                    },
+                    { timing: null }
+                );
             },
             { type: RunResolutionError }
         );

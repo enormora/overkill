@@ -2,13 +2,13 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { z } from 'zod/v4';
 
-import { defineTestFamily, type TestFamily } from '../../../packages/engine/engine.entry-point.ts';
 import { createDeterministicRunCoordinator } from '../../../test-support/create-deterministic-run-orchestrator.ts';
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import { defaultRunRequest } from '../../../test-support/run-command-factory.ts';
 import { normalizeConfig } from '../../../config/config.ts';
 import { copyConfig } from '../../../config/snapshot.ts';
 import { validateNormalizedConfig } from '../../../config/validation.ts';
+import { defineTestFamily, type TestFamily } from '../../../packages/engine/engine.entry-point.ts';
 
 function runtimeFamily(record: (event: string) => void): TestFamily<{ readonly count: number; }> {
     return defineTestFamily({

@@ -15,24 +15,25 @@ const rerun = z.object({
     seed: z.string().regex(/^\d+$/u)
 });
 
+const actionSchema = z.discriminatedUnion('kind', [
+    rerun,
+    z.object({
+        ...command,
+        kind: z.literal('replay-witness'),
+        artifact: runArtifactIdSchema,
+        path: operand,
+        fallback: rerun.nullable()
+    }),
+    z.object({
+        kind: z.literal('unavailable'),
+        reason: z.enum([ 'missing-context', 'unsupported-execution', 'broader-selection' ]),
+        scope: z.string().nullable()
+    })
+]);
 const entry = z.object({
     workId: workIdSchema,
     attempt: attemptIdSchema,
-    action: z.discriminatedUnion('kind', [
-        rerun,
-        z.object({
-            ...command,
-            kind: z.literal('replay-witness'),
-            artifact: runArtifactIdSchema,
-            path: operand,
-            fallback: rerun.nullable()
-        }),
-        z.object({
-            kind: z.literal('unavailable'),
-            reason: z.enum([ 'missing-context', 'unsupported-execution', 'broader-selection' ]),
-            scope: z.string().nullable()
-        })
-    ])
+    action: actionSchema
 });
 
 export const failureFollowUpSchema: z.ZodType<readonly FailureFollowUp[]> = z.array(entry).default([]);

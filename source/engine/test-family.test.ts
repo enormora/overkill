@@ -1,14 +1,14 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { maxJsonDepth } from '../attachments/json-snapshot.ts';
+import { snapshotReusablePortableValue } from '../portable-value.ts';
 import {
     defineTestFamily,
     isDefinedTestFamily,
-    workIdentityKey,
     type FamilyValue,
-    type TestFamilyDefinition
+    type TestFamilyDefinition,
+    workIdentityKey
 } from '../packages/engine/engine.entry-point.ts';
-import { maxJsonDepth } from '../attachments/json-snapshot.ts';
-import { snapshotReusablePortableValue } from '../portable-value.ts';
 import { bindFamilySettings } from './test-family.ts';
 
 function settingsDefinition<Settings extends FamilyValue>(
@@ -146,10 +146,10 @@ export const testNode = suite('executable family definitions', [
         });
         const first = bindFamilySettings(family, ' first ');
         const second = bindFamilySettings(family, ' second ');
-        scope.assert.deepEqual([ JSON.stringify(first.settings), JSON.stringify(second.settings) ], [
-            '{"project":"first"}',
-            '{"project":"second"}'
-        ]);
+        scope.assert.deepEqual(
+            [ JSON.stringify(first.settings), JSON.stringify(second.settings) ],
+            [ '{"project":"first"}', '{"project":"second"}' ]
+        );
         scope.assert.equal(Object.isFrozen(first.settings), true);
         scope.assert.equal(loads, 0);
         scope.assert.throws(function rejectInvalidSettings() {

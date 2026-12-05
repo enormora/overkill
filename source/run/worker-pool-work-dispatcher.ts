@@ -8,10 +8,10 @@ import type { WorkerPoolWorkDispatcher } from './worker-pool-dispatch-state.ts';
 
 export function createWorkDispatcher(runtime: WorkerPoolRunRuntime, plan: PlacementPlan): WorkerPoolWorkDispatcher {
     const { execution } = runtime.resolvedRun.facts;
-    const replay = currentReplay();
     if (execution.processModel !== 'worker-pool' || execution.dispatchPolicy === 'static-assignment') {
         return createStaticDispatcher(plan, workerPoolPlacementTrace(runtime));
     }
+    const replay = currentReplay();
 
     return replay?.kind === 'record'
         ? createReplayDispatcher(runtime, plan, replay.record)

@@ -2,9 +2,9 @@ import { suite, test } from '@overkill-dev/test';
 
 import { createDeterministicClock } from '@enormora/clock';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { fakeWorkerPoolRuntimeDependencies } from '../test-support/worker-pool-runtime-fixtures.ts';
 import { createCollectedPlan, workerPoolResolvedRun } from '../test-support/worker-pool-runtime-fixture.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import type {
     CreatedWorkerPool,
     RunOrchestratorDependencies,

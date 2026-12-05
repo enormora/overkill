@@ -242,22 +242,22 @@ function positionedArgumentAssertion(input: ArgumentCheckInput, records: readonl
 
 function argumentAssertion(input: ArgumentCheckInput): AssertionResult {
     const inspected = inspectedDouble(input.check, input.subject);
-    const prefixFailure = emptyPrefixFailure(input.check, input.match, input.args);
 
     if (!inspected.valid) {
         return inspected.failure;
     }
+    const prefixFailure = emptyPrefixFailure(input.check, input.match, input.args);
 
     return prefixFailure ?? positionedArgumentAssertion(input, recordsFor(inspected.history, input.mode));
 }
 
 function indexedArgumentAssertion(input: IndexedArgumentCheckInput): AssertionResult {
     const inspected = inspectedDouble(input.check, input.subject);
-    const prefixFailure = emptyPrefixFailure(input.check, input.match, input.args);
 
     if (!inspected.valid) {
         return inspected.failure;
     }
+    const prefixFailure = emptyPrefixFailure(input.check, input.match, input.args);
 
     if (!validNonNegativeInteger(input.index)) {
         return input.check.fromThrowable('expected usage index', function expectedUsageIndex() {

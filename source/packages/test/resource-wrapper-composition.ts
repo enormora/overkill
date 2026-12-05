@@ -4,30 +4,27 @@ import {
     isBodyReference,
     mapBodyReference,
     type BodyImplementation,
-    type BodyReference,
-    type RuntimeAttachments,
     forwardTestBodyFamily,
     attachTestBodyFamily,
     type TestBodyFamilyAttachment,
-    attachTestBodyResourceAttachments,
     attachTestBodyWorkloadResolver,
+    type BodyReference,
+    type RuntimeAttachments,
+    attachTestBodyResourceAttachments,
     hasTestBodyResourceAttachments,
-    type AssertionResult,
     type ResourceAttachedTestBody,
+    type AssertionResult,
     type TestBody,
     type TestScope
 } from '../engine/engine.entry-point.ts';
-import type {
-    ResourceContext,
-    ResourceMap
-} from '../resources/resources.entry-point.ts';
+import type { ResourceContext, ResourceMap } from '../resources/resources.entry-point.ts';
 import {
     activeManagedLifecycle,
     resourceContextForStep,
-    resourceWrapperLifecycleError,
     runtimeContextForStep,
     type ComposedResourceSession,
-    type LifecycleMessages
+    type LifecycleMessages,
+    resourceWrapperLifecycleError
 } from '../run/resource-lifecycle.entry-point.ts';
 import { buildStepAttachments } from './resource-wrapper-metadata.ts';
 import { attachResourceImplementations } from './resource-wrapper-implementations.ts';
@@ -158,15 +155,17 @@ function composeMappedScope(
         throw new TypeError(`${step.name} must return an object.`);
     }
 
-    return step.collision === 'replace-existing'
-        ? Object.freeze({
-            ...scope,
-            ...mappedScope
-        })
-        : Object.freeze({
-            ...mappedScope,
-            ...scope
-        });
+    return Object.freeze(
+        step.collision === 'replace-existing'
+            ? {
+                ...scope,
+                ...mappedScope
+            }
+            : {
+                ...mappedScope,
+                ...scope
+            }
+    );
 }
 
 function composeActionScope(

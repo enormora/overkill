@@ -164,7 +164,7 @@ function collectedPlanForAssignedCases(
                 return assignedCaseKeys.has(collectedCaseIdentity(file.file, testCase));
             });
 
-            return cases.length === 0 ? [] : [ { ...file, cases } ];
+            return cases.length === 0 ? [] : { ...file, cases };
         })
     };
 }
@@ -223,11 +223,7 @@ function runDeterministicSupervisedChild(context: FakeSupervisedChildRunContext)
 
     emitTestStart(context, firstWork);
 
-    if (context.testFile.includes('endless-loop')) {
-        return;
-    }
-
-    if (emitProcessEnvironmentPolicyRun(context, firstWork)) {
+    if (context.testFile.includes('endless-loop') || emitProcessEnvironmentPolicyRun(context, firstWork)) {
         return;
     }
 

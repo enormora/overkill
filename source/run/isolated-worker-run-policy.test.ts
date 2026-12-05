@@ -49,10 +49,10 @@ export const testNode = suite('isolated worker run planning and execution', [
             }, fixture.input);
             require.defined(pending);
             const result = await pending;
-            scope.assert.deepEqual({ status: result.status, cases: result.perTest.length }, {
-                status: 'passed',
-                cases: 1
-            });
+            scope.assert.deepEqual(
+                { status: result.status, cases: result.perTest.length },
+                { status: 'passed', cases: 1 }
+            );
             scope.assert.equal(
                 result.perTest[0]?.id.file,
                 'source/integration-tests/runtime/fixtures/passing.test.ts'

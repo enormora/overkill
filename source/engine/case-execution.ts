@@ -7,12 +7,12 @@ import { createBodyOutcome } from './body-outcome.ts';
 import { createAssertionRecorder, type AssertionRecorder } from './assertion-recorder.ts';
 import {
     singleAttemptResult,
-    type PerTestResult,
     type ExecutedCase,
+    verdictFromOutcome,
+    type PerTestResult,
     type TestContractFailure,
     type TestFailure,
-    type TestOutcome,
-    verdictFromOutcome
+    type TestOutcome
 } from './run-result.ts';
 import { createCaseInterruption } from './case-interruption.ts';
 import type { TestPlanCase, TestPlanCaseExecution } from './test-plan.ts';
@@ -69,14 +69,17 @@ function skippedCase(
     const outcome: TestOutcome = { kind: 'skip', reason };
 
     return {
-        result: singleAttemptResult({
-            definitionLocations: testCase.definitionLocations,
-            id: testCase.id,
-            outcome,
-            verdict: verdictFromOutcome(outcome),
-            workId: testCase.workId,
-            durationMicroseconds
-        }, { index: 0 }),
+        result: singleAttemptResult(
+            {
+                definitionLocations: testCase.definitionLocations,
+                id: testCase.id,
+                outcome,
+                verdict: verdictFromOutcome(outcome),
+                workId: testCase.workId,
+                durationMicroseconds
+            },
+            { index: 0 }
+        ),
         runnerErrors: [],
         durationMicroseconds
     };
@@ -173,17 +176,20 @@ async function executeTestBody(
         caseBodyMode(testCase.execution) === 'benchmark'
     );
     const durationMicroseconds = elapsed();
-    const result = singleAttemptResult({
-        property: caseBodyMode(testCase.execution) === 'property'
-            ? { invocations: execution.recorder.propertyEvidence() }
-            : null,
-        benchmark: execution.interruption.result()?.result.benchmark ?? execution.benchmark.result(),
-        definitionLocations: testCase.definitionLocations,
-        id: testCase.id,
-        ...completion,
-        workId: testCase.workId,
-        durationMicroseconds
-    }, { index: 0 });
+    const result = singleAttemptResult(
+        {
+            property: caseBodyMode(testCase.execution) === 'property'
+                ? { invocations: execution.recorder.propertyEvidence() }
+                : null,
+            benchmark: execution.interruption.result()?.result.benchmark ?? execution.benchmark.result(),
+            definitionLocations: testCase.definitionLocations,
+            id: testCase.id,
+            ...completion,
+            workId: testCase.workId,
+            durationMicroseconds
+        },
+        { index: 0 }
+    );
 
     return {
         result: { ...result, attempts: [ { ...result.attempts[0], outcome: attemptOutcome } ] },

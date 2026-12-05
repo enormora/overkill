@@ -11,6 +11,21 @@ type PublicationInput = {
     readonly apply: (change: OrdinaryBaselineChange) => Promise<void>;
     readonly acquire: () => Promise<() => Promise<void>>;
 };
+async function releasePublication(
+    release: () => Promise<void>,
+    committed: BaselineStoreCommit
+): Promise<BaselineStoreCommit> {
+    try {
+        await release();
+        return committed;
+    } catch (error: unknown) {
+        const outcome = committed.outcome.kind === 'written'
+            ? { kind: 'failed' as const, writtenChanges: committed.outcome.changes }
+            : committed.outcome;
+        return { outcome, errors: [ ...committed.errors, error ] };
+    }
+}
+
 export function createBaselinePublication(
     input: PublicationInput
 ): (changes: readonly OrdinaryBaselineChange[]) => Promise<BaselineStoreCommit> {
@@ -32,20 +47,6 @@ export function createBaselinePublication(
             return await publishValidated(changes);
         } catch (error: unknown) {
             return { outcome: { kind: 'blocked' }, errors: [ error ] };
-        }
-    }
-    async function releasePublication(
-        release: () => Promise<void>,
-        committed: BaselineStoreCommit
-    ): Promise<BaselineStoreCommit> {
-        try {
-            await release();
-            return committed;
-        } catch (error: unknown) {
-            const outcome = committed.outcome.kind === 'written'
-                ? { kind: 'failed' as const, writtenChanges: committed.outcome.changes }
-                : committed.outcome;
-            return { outcome, errors: [ ...committed.errors, error ] };
         }
     }
     return async function publish(changes: readonly OrdinaryBaselineChange[]): Promise<BaselineStoreCommit> {

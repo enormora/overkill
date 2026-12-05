@@ -10,18 +10,19 @@ const compilerSelectionSchema = z.discriminatedUnion('kind', [
         })
         .readonly()
 ]);
+const compilerSchema = z.union([
+    compilerSelectionSchema,
+    z
+        .strictObject({
+            kind: z.literal('matrix'),
+            compilers: z.tuple([ compilerSelectionSchema ]).rest(compilerSelectionSchema).readonly()
+        })
+        .readonly()
+]);
 export const typeTestSettingsSchema = z
     .strictObject({
         projectConfigPath: z.string().min(1),
-        compiler: z.union([
-            compilerSelectionSchema,
-            z
-                .strictObject({
-                    kind: z.literal('matrix'),
-                    compilers: z.tuple([ compilerSelectionSchema ]).rest(compilerSelectionSchema).readonly()
-                })
-                .readonly()
-        ])
+        compiler: compilerSchema
     })
     .readonly();
 

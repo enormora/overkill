@@ -5,18 +5,17 @@ import { createTestEngine } from '../test-support/create-test-engine.ts';
 import {
     attachTestBodyResourceAttachments,
     defineTestFamily,
-    stampTestNodeFamily,
-    type Engine,
     type FamilyBackend,
-    type FamilyExecuteOptions,
     type FamilyPreparation,
     type FamilyPreparationInput,
     type TestFamily,
+    stampTestNodeFamily,
+    type Engine,
+    type FamilyExecuteOptions,
     type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
-const controller = new AbortController();
-const { signal } = controller;
+const { signal } = new AbortController();
 const projectRoot = process.cwd();
 const options: FamilyExecuteOptions = {
     debug: { mode: 'off' },
@@ -133,10 +132,11 @@ export const testNode = suite('family preparation validation', [
     }),
     table({
         title: 'rejects unsupported policies',
-        cases: [ { policy: 'capture', message: /does not support capture/u }, {
-            policy: 'foreign',
-            message: /requires test family/u
-        }, { policy: 'resources', message: /does not support resources/u } ] as const,
+        cases: [
+            { policy: 'capture', message: /does not support capture/u },
+            { policy: 'foreign', message: /requires test family/u },
+            { policy: 'resources', message: /does not support resources/u }
+        ] as const,
         caseTitle(parameters) {
             return parameters.policy;
         },

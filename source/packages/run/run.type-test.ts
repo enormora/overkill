@@ -1,45 +1,40 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type {
     DefinedOutputRenderer,
     DefinedReporter,
     TestAnnotationsInput,
     TestControlsInput
 } from '../engine/engine.entry-point.ts';
-import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type {
+    runIfMain,
     DynamicWorkUnitId,
-    PlacementPlan,
     PlacementTrace,
+    TraceWorkUnitId,
+    PlacementPlan,
     RunCommand,
-    NormalizedConfig,
-    RunEngineSelection,
     RunExecutionFacts,
     RunFacts,
-    RunIfMain,
-    RunIfMainOptions,
-    RunIfMainRootOptions,
-    HostProcess,
     RunHostProcessFacts,
     RunHostProcessReason,
-    runIfMain,
+    RunRequest,
+    RunTestFamily,
+    RunWorkerCountFacts,
+    WorkUnit,
+    WorkUnitId,
+    WorkUnitMode,
+    NormalizedConfig,
+    HostProcess,
     IntegrationExecution,
     MaxConcurrency,
     MicrotestExecution,
-    RunSelection,
     RunOrder,
     ProcessModel,
-    ProjectIntegrationProfileConfig,
-    ProjectIntegrationExecution,
-    ProjectProfileFiles,
-    ProjectMicrotestExecution,
     ProcessBudgets,
     ProcessUsagePolicy,
-    ResourceOwnershipPlan,
-    RunRequest,
     Scheduling,
-    RunTestFamily,
     TimingCollectionMode,
     TimingCollectionOverride,
     WorkDistribution,
@@ -51,14 +46,19 @@ import type {
     WorkerPoolAssignmentPolicy,
     WorkerPoolDispatchPolicy,
     WorkerLifecycle,
-    RunWorkerCountFacts,
+    RunEngineSelection,
+    RunSelection,
+    RunIfMain,
+    RunIfMainOptions,
+    RunIfMainRootOptions,
+    ProjectIntegrationProfileConfig,
+    ProjectIntegrationExecution,
+    ProjectProfileFiles,
+    ProjectMicrotestExecution,
+    ResourceOwnershipPlan,
     RuntimeId,
-    TraceWorkUnitId,
     WorkloadId,
-    WorkId,
-    WorkUnit,
-    WorkUnitId,
-    WorkUnitMode
+    WorkId
 } from './run.entry-point.ts';
 
 declare const outputRenderer: DefinedOutputRenderer;
@@ -129,6 +129,139 @@ type ExpectedRunHostProcessFacts = {
 
 declare const runIfMainUnderTest: typeof runIfMain;
 
+const requestFieldsExplicitImplementedRunnerCases = types.table({
+    title: 'keeps request fields explicit for the implemented runner slice',
+    cases: [
+        {
+            title: 'types run request selection',
+            assertions: [
+                types.equal<IsEqual<keyof RunRequest, ExpectedRunRequestKey>, true>(),
+                types.equal<RunRequest['capabilityRestrictions']['mode'], 'disabled' | 'enabled'>(),
+                types.equal<RunRequest['execution']['mode'], 'profile-default' | 'serial'>(),
+                types.equal<RunRequest['measureProcessUsage'], boolean | null>(),
+                types.equal<RunRequest['profile'], string>()
+            ]
+        },
+        {
+            title: 'types run request execution and recording',
+            assertions: [
+                types.equal<IsEqual<RunRequest['processBudgetOverrides'], ProcessBudgets | null>, true>(),
+                types.equal<IsEqual<RunRequest['timingCollection'], TimingCollectionOverride>, true>(),
+                types.equal<
+                    IsEqual<Pick<RunRequest, 'capture' | 'coverage' | 'order'>, {
+                        readonly capture: 'buffered' | 'live';
+                        readonly coverage: boolean;
+                        readonly order: RunOrder;
+                    }>,
+                    true
+                >(),
+                types.equal<RunOrder, 'lexical' | 'plan' | 'seeded'>(),
+                types.equal<IsEqual<RunRequest['selection'], RunSelection>, true>()
+            ]
+        }
+    ]
+});
+
+const runSchedulingFamilyFactsCases = types.table({
+    title: 'exposes run scheduling and family facts',
+    cases: [
+        {
+            title: 'types scheduling and family identity',
+            assertions: [
+                types.equal<IsEqual<RunExecutionFacts['scheduling'], Scheduling>, true>(),
+                types.equal<IsEqual<RunExecutionFacts['testFamily'], RunTestFamily>, true>(),
+                types.equal<
+                    IsEqual<
+                        Extract<
+                            RunExecutionFacts,
+                            { readonly processModel: 'worker-pool'; }
+                        >['workerLifecycle'],
+                        WorkerLifecycle
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        Extract<
+                            RunExecutionFacts,
+                            { readonly processModel: 'worker-pool'; }
+                        >['workDistribution'],
+                        WorkDistribution
+                    >,
+                    true
+                >(),
+                types.equal<
+                    IsEqual<
+                        Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['hostProcess'],
+                        RunHostProcessFacts
+                    >,
+                    true
+                >()
+            ]
+        },
+        {
+            title: 'types work distribution and identity',
+            assertions: [
+                types.equal<IsEqual<HostProcess, ExpectedRunHostProcess>, true>(),
+                types.equal<IsEqual<RunHostProcessFacts, ExpectedRunHostProcessFacts>, true>(),
+                types.equal<
+                    RunHostProcessReason,
+                    keyof {
+                        readonly 'benchmark-isolation': true;
+                        readonly debugging: true;
+                        readonly 'forced-garbage-collection': true;
+                        readonly 'host-isolation': true;
+                        readonly 'node-arguments': true;
+                        readonly profiling: true;
+                    }
+                >(),
+                types.equal<IsEqual<WorkDistribution, ExpectedRunWorkDistribution>, true>(),
+                types.equal<
+                    IsEqual<WorkGroup, {
+                        readonly fileSets: readonly [string, ...readonly string[]];
+                        readonly granularity: WorkGroupGranularity;
+                        readonly name: string;
+                        readonly order: WorkGroupOrder;
+                        readonly scheduling: WorkGroupScheduling;
+                        readonly workerLifecycle: WorkGroupWorkerLifecycle;
+                    }>,
+                    true
+                >()
+            ]
+        }
+    ]
+});
+
+const workUnitPlanningCases = types.table({
+    title: 'exposes work-unit planning types',
+    cases: [
+        {
+            title: 'types work-unit identity',
+            assertions: [
+                types.equal<IsEqual<RuntimeId['scenarios'], Readonly<Record<string, string>>>, true>(),
+                types.equal<IsEqual<WorkId['runtimes'], readonly RuntimeId[]>, true>(),
+                types.equal<IsEqual<WorkId['workload'], WorkloadId | null>, true>(),
+                types.equal<IsEqual<WorkUnit['work'], readonly [WorkId, ...readonly WorkId[]]>, true>(),
+                types.equal<IsEqual<WorkUnit['id']['mode'], WorkUnitMode>, true>()
+            ]
+        },
+        {
+            title: 'types worker placement and dispatch',
+            assertions: [
+                types.equal<IsEqual<WorkUnit['order'], RunOrder>, true>(),
+                types.equal<IsEqual<WorkUnit['scheduling'], Scheduling>, true>(),
+                types.equal<IsEqual<WorkUnit['workerLifecycle'], WorkerLifecycle>, true>(),
+                types.equal<
+                    PlacementPlan['lanes'][number]['executor']['kind'],
+                    'browser' | 'local-process' | 'local-worker' | 'remote'
+                >(),
+                types.equal<IsEqual<PlacementPlan['assignments'][number]['unit'], WorkUnit['id']>, true>(),
+                types.equal<IsEqual<PlacementPlan['resourceOwnership'], ResourceOwnershipPlan>, true>()
+            ]
+        }
+    ]
+});
+
 export const testNode = suite('Run requests, execution facts, and worker placement', [
     suite('Run invocation and execution facts', [
         test('exposes the typed run command surface', function (scope) {
@@ -191,38 +324,7 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
             );
             return scope.assert.collect();
         }),
-        types.table({
-            title: 'keeps request fields explicit for the implemented runner slice',
-            cases: [
-                {
-                    title: 'types run request selection',
-                    assertions: [
-                        types.equal<IsEqual<keyof RunRequest, ExpectedRunRequestKey>, true>(),
-                        types.equal<RunRequest['capabilityRestrictions']['mode'], 'disabled' | 'enabled'>(),
-                        types.equal<RunRequest['execution']['mode'], 'profile-default' | 'serial'>(),
-                        types.equal<RunRequest['measureProcessUsage'], boolean | null>(),
-                        types.equal<RunRequest['profile'], string>()
-                    ]
-                },
-                {
-                    title: 'types run request execution and recording',
-                    assertions: [
-                        types.equal<IsEqual<RunRequest['processBudgetOverrides'], ProcessBudgets | null>, true>(),
-                        types.equal<IsEqual<RunRequest['timingCollection'], TimingCollectionOverride>, true>(),
-                        types.equal<
-                            IsEqual<Pick<RunRequest, 'capture' | 'coverage' | 'order'>, {
-                                readonly capture: 'buffered' | 'live';
-                                readonly coverage: boolean;
-                                readonly order: RunOrder;
-                            }>,
-                            true
-                        >(),
-                        types.equal<RunOrder, 'lexical' | 'plan' | 'seeded'>(),
-                        types.equal<IsEqual<RunRequest['selection'], RunSelection>, true>()
-                    ]
-                }
-            ]
-        }),
+        requestFieldsExplicitImplementedRunnerCases,
         test('exposes serializable run execution facts', function (scope) {
             scope.assert(types.equal<RunExecutionFacts['engine']['kind'], 'default' | 'instance' | 'module'>());
             scope.assert(types.equal<RunExecutionFacts['capture'], 'buffered' | 'live'>());
@@ -246,75 +348,7 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
             );
             return scope.assert.collect();
         }),
-        types.table({
-            title: 'exposes run scheduling and family facts',
-            cases: [
-                {
-                    title: 'types scheduling and family identity',
-                    assertions: [
-                        types.equal<IsEqual<RunExecutionFacts['scheduling'], Scheduling>, true>(),
-                        types.equal<IsEqual<RunExecutionFacts['testFamily'], RunTestFamily>, true>(),
-                        types.equal<
-                            IsEqual<
-                                Extract<
-                                    RunExecutionFacts,
-                                    { readonly processModel: 'worker-pool'; }
-                                >['workerLifecycle'],
-                                WorkerLifecycle
-                            >,
-                            true
-                        >(),
-                        types.equal<
-                            IsEqual<
-                                Extract<
-                                    RunExecutionFacts,
-                                    { readonly processModel: 'worker-pool'; }
-                                >['workDistribution'],
-                                WorkDistribution
-                            >,
-                            true
-                        >(),
-                        types.equal<
-                            IsEqual<
-                                Extract<RunExecutionFacts, { readonly processModel: 'worker-pool'; }>['hostProcess'],
-                                RunHostProcessFacts
-                            >,
-                            true
-                        >()
-                    ]
-                },
-                {
-                    title: 'types work distribution and identity',
-                    assertions: [
-                        types.equal<IsEqual<HostProcess, ExpectedRunHostProcess>, true>(),
-                        types.equal<IsEqual<RunHostProcessFacts, ExpectedRunHostProcessFacts>, true>(),
-                        types.equal<
-                            RunHostProcessReason,
-                            keyof {
-                                readonly 'benchmark-isolation': true;
-                                readonly debugging: true;
-                                readonly 'forced-garbage-collection': true;
-                                readonly 'host-isolation': true;
-                                readonly 'node-arguments': true;
-                                readonly profiling: true;
-                            }
-                        >(),
-                        types.equal<IsEqual<WorkDistribution, ExpectedRunWorkDistribution>, true>(),
-                        types.equal<
-                            IsEqual<WorkGroup, {
-                                readonly fileSets: readonly [string, ...readonly string[]];
-                                readonly granularity: WorkGroupGranularity;
-                                readonly name: string;
-                                readonly order: WorkGroupOrder;
-                                readonly scheduling: WorkGroupScheduling;
-                                readonly workerLifecycle: WorkGroupWorkerLifecycle;
-                            }>,
-                            true
-                        >()
-                    ]
-                }
-            ]
-        }),
+        runSchedulingFamilyFactsCases,
         test('exposes worker-pool placement facts', function (scope) {
             scope.assert(types.equal<
                 IsEqual<
@@ -332,35 +366,7 @@ export const testNode = suite('Run requests, execution facts, and worker placeme
             >());
             return scope.assert.collect();
         }),
-        types.table({
-            title: 'exposes work-unit planning types',
-            cases: [
-                {
-                    title: 'types work-unit identity',
-                    assertions: [
-                        types.equal<IsEqual<RuntimeId['scenarios'], Readonly<Record<string, string>>>, true>(),
-                        types.equal<IsEqual<WorkId['runtimes'], readonly RuntimeId[]>, true>(),
-                        types.equal<IsEqual<WorkId['workload'], WorkloadId | null>, true>(),
-                        types.equal<IsEqual<WorkUnit['work'], readonly [WorkId, ...readonly WorkId[]]>, true>(),
-                        types.equal<IsEqual<WorkUnit['id']['mode'], WorkUnitMode>, true>()
-                    ]
-                },
-                {
-                    title: 'types worker placement and dispatch',
-                    assertions: [
-                        types.equal<IsEqual<WorkUnit['order'], RunOrder>, true>(),
-                        types.equal<IsEqual<WorkUnit['scheduling'], Scheduling>, true>(),
-                        types.equal<IsEqual<WorkUnit['workerLifecycle'], WorkerLifecycle>, true>(),
-                        types.equal<
-                            PlacementPlan['lanes'][number]['executor']['kind'],
-                            'browser' | 'local-process' | 'local-worker' | 'remote'
-                        >(),
-                        types.equal<IsEqual<PlacementPlan['assignments'][number]['unit'], WorkUnit['id']>, true>(),
-                        types.equal<IsEqual<PlacementPlan['resourceOwnership'], ResourceOwnershipPlan>, true>()
-                    ]
-                }
-            ]
-        }),
+        workUnitPlanningCases,
         test('exposes placement trace entry kinds', function (scope) {
             scope.assert(types.equal<
                 IsEqual<

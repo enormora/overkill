@@ -19,10 +19,11 @@ async function runExitProbe(operation: string): Promise<ExitResult> {
         );
     });
 }
-const observedExits = [ { operation: 'zero', code: 1 }, { operation: 'nonzero', code: 7 }, {
-    operation: 'natural',
-    code: 13
-} ];
+const observedExits = [
+    { operation: 'zero', code: 1 },
+    { operation: 'nonzero', code: 7 },
+    { operation: 'natural', code: 13 }
+];
 export const testNode = suite('native process exit observation', [
     test('exit diagnostics retain available attempt attribution', async function (scope) {
         const result = await runExitProbe('attributed');

@@ -1,7 +1,7 @@
 import type { AnalysisEvent } from './family-evidence-schema.ts';
 import { caseIdentityKey, workIdentityKey } from './identity.ts';
 import { artifactReferenceKey, artifactsForAttempt } from './run-artifact.ts';
-import { singleAttemptResult, type PerTestResult, type RunArtifact } from './run-result.ts';
+import { singleAttemptResult, type RunArtifact, type PerTestResult } from './run-result.ts';
 import type { TestPlan, TestPlanCase } from './test-plan.ts';
 
 type CaseEvent = Extract<AnalysisEvent, { readonly kind: 'case-end' | 'case-progress' | 'case-start'; }>;
@@ -154,13 +154,16 @@ export function completeFamilyResults(plan: TestPlan, results: readonly PerTestR
         const outcome = testCase.execution.kind === 'skip'
             ? { kind: 'skip' as const, reason: testCase.execution.reason }
             : { kind: 'inconclusive' as const, reason: 'Family execution ended without complete evidence.' };
-        return singleAttemptResult({
-            id: testCase.id,
-            workId: testCase.workId,
-            definitionLocations: testCase.definitionLocations,
-            outcome,
-            verdict: outcome.kind,
-            durationMicroseconds: 0
-        }, { index: 0 });
+        return singleAttemptResult(
+            {
+                id: testCase.id,
+                workId: testCase.workId,
+                definitionLocations: testCase.definitionLocations,
+                outcome,
+                verdict: outcome.kind,
+                durationMicroseconds: 0
+            },
+            { index: 0 }
+        );
     });
 }

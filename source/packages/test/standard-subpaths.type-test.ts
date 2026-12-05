@@ -1,6 +1,7 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type {
     DefinedOutputRenderer,
     DefinedReporter,
@@ -8,25 +9,17 @@ import type {
     RealTimeReporter
 } from '../engine/engine.entry-point.ts';
 import type { PerformanceBaselineAdapter } from '../baselines/baselines.entry-point.ts';
-import type { IsAssignable } from '../../test-support/type-relations.ts';
-import type {
-    CompositeAssertionDefinition,
-    CompositeCheckBuilder,
-    NarrowingCompositeAssertionDefinition
-} from './assert.entry-point.ts';
-import type { PerformanceBaselineAdapter as StandardBaselineAdapter } from './baselines.entry-point.ts';
 import type {
     defineConfig,
     ProjectIntegrationProfileConfig,
     ProjectMicrotestProfileConfig,
     ProjectPropertyProfileConfig,
     ProjectProfileConfig,
-    ProjectBenchmarkProfileConfig,
     ProjectProfileFiles,
-    ProjectProcessBudgets
+    ProjectProcessBudgets,
+    ProjectBenchmarkProfileConfig
 } from './config.entry-point.ts';
 import type {
-    BriefReporterSinks,
     createBriefFinalResultReporter,
     createBriefReporter,
     createDotReporter,
@@ -34,10 +27,17 @@ import type {
     createLineProgressReporter,
     createLineReporter,
     createLineTreeReporter,
+    BriefReporterSinks,
     LineProgressReporterOptions,
     LineReporterOptions,
     LineTreeReporterOptions
 } from './reporters.entry-point.ts';
+import type {
+    CompositeAssertionDefinition,
+    CompositeCheckBuilder,
+    NarrowingCompositeAssertionDefinition
+} from './assert.entry-point.ts';
+import type { PerformanceBaselineAdapter as StandardBaselineAdapter } from './baselines.entry-point.ts';
 
 type LineReporterFactory = (options?: LineReporterOptions) => DefinedReporter<RealTimeReporter>;
 type LineProgressReporterFactory = (

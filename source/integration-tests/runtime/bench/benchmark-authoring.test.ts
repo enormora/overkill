@@ -3,27 +3,27 @@ import { suite, test } from '@overkill-dev/test';
 import { runWithAttachmentContext } from '../../../attachments/attachment-context.ts';
 
 import {
-    type TestCase,
-    type RunResult,
     createRoot,
     createTestPlan,
-    execute
+    execute,
+    type TestCase,
+    type RunResult
 } from '../../../packages/engine/engine.entry-point.ts';
 
+import type { BenchmarkExecutionResult } from '../../../engine/benchmark-result.ts';
+import { benchmarkResultSchema } from '../../../run/benchmark-result-schema.ts';
+import { withResource, defineResource } from '../../../packages/test/resources.entry-point.ts';
 import {
     benchmark,
     asyncMeasurementStrategy,
+    wallClockMeasurement,
     defaultRuntimeCooldownPolicy,
     defaultSamplingPolicy,
     rawMeasurement,
     timelineMeasurement,
-    wallClockMeasurement,
     workload,
     type BenchmarkMeasureContext
 } from '../../../packages/bench/bench.entry-point.ts';
-import type { BenchmarkExecutionResult } from '../../../engine/benchmark-result.ts';
-import { benchmarkResultSchema } from '../../../run/benchmark-result-schema.ts';
-import { defineResource, withResource } from '../../../packages/test/resources.entry-point.ts';
 
 async function executeBenchmark(node: TestCase): Promise<RunResult> {
     return await runWithAttachmentContext(null, async function executeWithoutArtifacts() {
@@ -105,13 +105,37 @@ const assertNativeCooldown = defineCompositeAssertion({
     }
 });
 
+const createInvalidCallback = function createInvalid(mode: string): TestCase {
+    return benchmark(mode, {
+        kind: 'runtime',
+        workloads: [ workload('one', {}) ],
+        measurement: wallClockMeasurement(),
+        measure({ sample }) {
+            if (mode !== 'missing-region') {
+                sample.measure(function () {
+                    return 1;
+                });
+            }
+            if (mode === 'repeated-region') {
+                sample.measure(function () {
+                    return 2;
+                });
+            }
+            return { value: 1, ...mode === 'undeclared' ? { extra: 2 } : {} };
+        },
+        diagnosticMetrics: [],
+        budgets: { one: { value: { maximum: 2 } } }
+    });
+};
+
 export const testNode = suite('benchmark authoring and sampling', [
     test('bounds lifecycle traces without changing warmup, cleanup, or budgets', async function (scope) {
         let cleanups = 0;
+        const measurement = timelineMeasurement(wallClockMeasurement(), { maximumEvents: 3 });
         const result = await executeBenchmark(benchmark('bounded timeline', {
             kind: 'runtime',
             workloads: [ workload('one', {}) ],
-            measurement: rawMeasurement(timelineMeasurement(wallClockMeasurement(), { maximumEvents: 3 })),
+            measurement: rawMeasurement(measurement),
             measure({ sample }) {
                 sample.cleanup(function reset() {
                     cleanups += 1;
@@ -177,7 +201,7 @@ export const testNode = suite('benchmark authoring and sampling', [
             measurement: asyncMeasurementStrategy([]),
             async measure({ sample }) {
                 const measured = await sample.measure(async function () {
-                    return await Promise.resolve(3);
+                    return 3;
                 });
                 return { value: measured.value, diagnostic: 0 };
             },
@@ -279,20 +303,26 @@ export const testNode = suite('benchmark authoring and sampling', [
     }),
     test('keeps unresolved intervals inconclusive with a measurement error', async function (scope) {
         let value = 0;
-        const result = await executeBenchmark(benchmark('overlap', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                sample.measure(function () {
-                    return 1;
-                });
-                value += 1;
-                return { value: value % 2 };
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { value: { maximum: 0.5 } } }
-        }, { annotations: {}, controls: {}, sampling: { ...defaultSamplingPolicy, maximumSamples: 128 } }));
+        const result = await executeBenchmark(
+            benchmark(
+                'overlap',
+                {
+                    kind: 'runtime',
+                    workloads: [ workload('one', {}) ],
+                    measurement: wallClockMeasurement(),
+                    measure({ sample }) {
+                        sample.measure(function () {
+                            return 1;
+                        });
+                        value += 1;
+                        return { value: value % 2 };
+                    },
+                    diagnosticMetrics: [],
+                    budgets: { one: { value: { maximum: 0.5 } } }
+                },
+                { annotations: {}, controls: {}, sampling: { ...defaultSamplingPolicy, maximumSamples: 128 } }
+            )
+        );
         scope.assert.equal(result.status, 'failed');
         scope.assert.equal(result.summary.inconclusive, 1);
         scope.assert.equal(result.runnerErrors[0]?.subtype, 'measurement');
@@ -300,28 +330,7 @@ export const testNode = suite('benchmark authoring and sampling', [
         return scope.assert.collect();
     }),
     test('rejects an undeclared metric and missing or repeated regions', async function (scope) {
-        const createInvalid = function (mode: string): TestCase {
-            return benchmark(mode, {
-                kind: 'runtime',
-                workloads: [ workload('one', {}) ],
-                measurement: wallClockMeasurement(),
-                measure({ sample }) {
-                    if (mode !== 'missing-region') {
-                        sample.measure(function () {
-                            return 1;
-                        });
-                    }
-                    if (mode === 'repeated-region') {
-                        sample.measure(function () {
-                            return 2;
-                        });
-                    }
-                    return { value: 1, ...mode === 'undeclared' ? { extra: 2 } : {} };
-                },
-                diagnosticMetrics: [],
-                budgets: { one: { value: { maximum: 2 } } }
-            });
-        };
+        const createInvalid = createInvalidCallback;
         for (const mode of [ 'undeclared', 'missing-region', 'repeated-region' ]) {
             const result = await executeBenchmark(createInvalid(mode));
             scope.assert.equal(result.summary.inconclusive, 1);

@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { createTestFacade, suite } from '@overkill-dev/test';
 
-import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
+import { createMutationRunCommand } from '../../packages/stryker-runner/mutation-execution-policy.ts';
 
+import { testWorkspace } from '../../test-support/test-workspace.ts';
+import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
 import { normalizeConfig } from '../../packages/run/config.entry-point.ts';
 import {
     orchestrator,
@@ -13,9 +15,6 @@ import {
     type RunCommand,
     type FrozenRunCommand
 } from '../../packages/run/run.entry-point.ts';
-import { createMutationRunCommand } from '../../packages/stryker-runner/mutation-execution-policy.ts';
-
-import { testWorkspace } from '../../test-support/test-workspace.ts';
 
 const fixture = 'mutation-policy.test.ts';
 const { table } = createTestFacade({ resources: { workspace: testWorkspace } });

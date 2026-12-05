@@ -25,7 +25,7 @@ export const testNode = suite('Configuration timeouts', [
                     }
                 });
             }, {
-                message: /softMilliseconds must be less than or equal to hardMilliseconds/
+                message: /softMilliseconds must be less than or equal to hardMilliseconds/u
             });
 
             return scope.assert.collect();

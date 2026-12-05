@@ -1,12 +1,11 @@
 import { table, type TestScope, suite, test, testDouble } from '@overkill-dev/test';
 
-import { defineReporter } from '../packages/engine/engine.entry-point.ts';
-
 import { createInMemoryFinalResultReporter } from '../reporters/in-memory-reporter.ts';
 import { normalizeConfig } from '../config/config.ts';
 
 import { defaultRunConfig, defaultRunRequest, defaultMicrotestProfile } from '../test-support/run-command-factory.ts';
 
+import { defineReporter } from '../packages/engine/engine.entry-point.ts';
 import { validateRunInput, assertProfileRequestSupported } from './run-validation.ts';
 
 const command = { cwd: '/project', config: defaultRunConfig({}), engine: { kind: 'default' as const } };
@@ -27,10 +26,10 @@ export const testNode = suite('run request validation boundaries', [
     }),
     table({
         title: 'classifies reporter requirement failure as an invalid request',
-        cases: [ { description: 'exception', input: new Error('Reporter requirements failed.') }, {
-            description: 'string rejection',
-            input: 'Reporter requirements failed.'
-        } ],
+        cases: [
+            { description: 'exception', input: new Error('Reporter requirements failed.') },
+            { description: 'string rejection', input: 'Reporter requirements failed.' }
+        ],
         caseTitle({ description }) {
             return description;
         },

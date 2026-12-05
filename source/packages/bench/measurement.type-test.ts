@@ -1,25 +1,41 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type * as standard from '../test/bench.entry-point.ts';
-import { defineResource, withResource } from '../test/resources.entry-point.ts';
+import type { processMeasurement, defaultBenchmarkLifecyclePolicy, benchmark } from '../test/bench.entry-point.ts';
+import { withResource, defineResource } from '../test/resources.entry-point.ts';
 import type { IsAssignable } from '../../test-support/type-relations.ts';
-import * as bench from './bench.entry-point.ts';
+import {
+    type MeasurementSample,
+    type Measured,
+    benchmark as benchBenchmark,
+    workload,
+    processMeasurement as benchProcessMeasurement,
+    type ProcessSample,
+    type BenchmarkSample,
+    type BenchmarkMeasureContext,
+    type BenchmarkMetrics,
+    type MeasuredProcess,
+    wallClockMeasurement,
+    asyncMeasurementStrategy,
+    type BenchmarkLifecyclePolicy,
+    type TestCase,
+    runtimeHealthCollector
+} from './bench.entry-point.ts';
 
 const entries = 3;
 const operationCount = 2;
 const asyncValue = 7;
 
-declare const callUnderTest: bench.MeasurementSample['measure'];
+declare const callUnderTest: MeasurementSample['measure'];
 
 export const testNode = suite('benchmark measurement authoring', [
     test('provides a process-only sample for process strategies', function (scope) {
-        bench.benchmark('command', {
+        benchBenchmark('command', {
             kind: 'startup',
-            workloads: [ bench.workload('one', {}) ],
-            measurement: bench.processMeasurement({ instrumentation: 'off' }),
+            workloads: [ workload('one', {}) ],
+            measurement: benchProcessMeasurement({ instrumentation: 'off' }),
             async measure({ sample }) {
-                scope.assert(types.equal<IsEqual<typeof sample, bench.BenchmarkSample<bench.ProcessSample>>, true>());
+                scope.assert(types.equal<IsEqual<typeof sample, BenchmarkSample<ProcessSample>>, true>());
                 scope.assert(types.lacksKey<typeof sample, 'measure'>());
                 const measured = await sample.process({
                     command: [ 'node', 'cli.js' ],
@@ -28,21 +44,21 @@ export const testNode = suite('benchmark measurement authoring', [
                     io: { kind: 'pipes' },
                     completion: { kind: 'exit', readiness: null, steps: [], expectedExitCodes: [ 0 ] }
                 });
-                scope.assert(types.equal<IsEqual<typeof measured, bench.MeasuredProcess>, true>());
+                scope.assert(types.equal<IsEqual<typeof measured, MeasuredProcess>, true>());
                 return { durationMicroseconds: measured.metrics.durationMicroseconds };
             },
             diagnosticMetrics: [],
             budgets: { one: { durationMicroseconds: { maximum: 100 } } }
         });
-        scope.assert(types.equal<IsEqual<typeof standard.processMeasurement, typeof bench.processMeasurement>, true>());
-        scope.assert(types.lacksKey<bench.MeasurementSample, 'process'>());
+        scope.assert(types.equal<IsEqual<typeof processMeasurement, typeof benchProcessMeasurement>, true>());
+        scope.assert(types.lacksKey<MeasurementSample, 'process'>());
         return scope.assert.collect();
     }),
     test('infers workload parameters and synchronous region values', function (scope) {
-        const node = bench.benchmark('serialize', {
+        const node = benchBenchmark('serialize', {
             kind: 'runtime',
-            workloads: [ bench.workload('small', { entries }) ],
-            measurement: bench.wallClockMeasurement(),
+            workloads: [ workload('small', { entries }) ],
+            measurement: wallClockMeasurement(),
             measure(context) {
                 scope.assert(types.equal<IsEqual<typeof context.workload.parameters.entries, typeof entries>, true>());
                 scope.assert(
@@ -53,14 +69,14 @@ export const testNode = suite('benchmark measurement authoring', [
                 );
                 scope.assert(
                     types.equal<
-                        IsEqual<typeof standard.defaultBenchmarkLifecyclePolicy, bench.BenchmarkLifecyclePolicy>,
+                        IsEqual<typeof defaultBenchmarkLifecyclePolicy, BenchmarkLifecyclePolicy>,
                         true
                     >()
                 );
                 const measured = context.sample.measure(function () {
                     return 'result';
                 });
-                scope.assert(types.equal<IsEqual<typeof measured, bench.Measured<string>>, true>());
+                scope.assert(types.equal<IsEqual<typeof measured, Measured<string>>, true>());
                 scope.assert(types.lacksKey<typeof context, 'assert'>());
                 scope.assert(types.lacksKey<typeof context, 'plan'>());
                 return { durationMicroseconds: measured.metrics.durationMicroseconds };
@@ -68,35 +84,35 @@ export const testNode = suite('benchmark measurement authoring', [
             diagnosticMetrics: [],
             budgets: { small: { durationMicroseconds: { maximum: 100 } } }
         });
-        scope.assert(types.equal<IsEqual<typeof node, bench.TestCase>, true>());
-        scope.assert(types.equal<IsEqual<typeof standard.benchmark, typeof bench.benchmark>, true>());
+        scope.assert(types.equal<IsEqual<typeof node, TestCase>, true>());
+        scope.assert(types.equal<IsEqual<typeof benchmark, typeof benchBenchmark>, true>());
         return scope.assert.collect();
     }),
     test('distinguishes async operations and strategies from synchronous regions', function (scope) {
-        bench.benchmark('async operation', {
+        benchBenchmark('async operation', {
             kind: 'throughput',
-            workloads: [ bench.workload('one', {}) ],
-            measurement: bench.wallClockMeasurement(),
+            workloads: [ workload('one', {}) ],
+            measurement: wallClockMeasurement(),
             async measure({ sample }) {
                 const measured = sample.measure(async function () {
                     return asyncValue;
                 });
-                scope.assert(types.equal<IsEqual<typeof measured, Promise<bench.Measured<number>>>, true>());
+                scope.assert(types.equal<IsEqual<typeof measured, Promise<Measured<number>>>, true>());
                 const result = await measured;
                 return { operationsPerSecond: result.metrics.operationsPerSecond };
             },
             diagnosticMetrics: [],
             budgets: { one: { operationsPerSecond: { minimum: 1 } } }
         });
-        bench.benchmark('async strategy', {
+        benchBenchmark('async strategy', {
             kind: 'responsiveness',
-            workloads: [ bench.workload('one', {}) ],
-            measurement: bench.asyncMeasurementStrategy([ bench.runtimeHealthCollector() ]),
+            workloads: [ workload('one', {}) ],
+            measurement: asyncMeasurementStrategy([ runtimeHealthCollector() ]),
             async measure({ sample }) {
                 const measured = sample.measure(operationCount, function () {
                     return true;
                 });
-                scope.assert(types.equal<IsEqual<typeof measured, Promise<bench.Measured<boolean>>>, true>());
+                scope.assert(types.equal<IsEqual<typeof measured, Promise<Measured<boolean>>>, true>());
                 const result = await measured;
                 return { value: Number(result.value) };
             },
@@ -119,7 +135,7 @@ export const testNode = suite('benchmark measurement authoring', [
         });
         const measure = withResource<
             typeof resource,
-            bench.BenchmarkMeasureContext<{ readonly size: number; }>,
+            BenchmarkMeasureContext<{ readonly size: number; }>,
             { readonly size: number; }
         >(resource, function (context) {
             scope.assert(types.equal<typeof context.resources.fixture.size, number>());
@@ -132,19 +148,19 @@ export const testNode = suite('benchmark measurement authoring', [
             IsAssignable<
                 typeof measure,
                 (
-                    context: bench.BenchmarkMeasureContext<{ readonly size: number; }>
+                    context: BenchmarkMeasureContext<{ readonly size: number; }>
                 ) => Promise<{ readonly size: number; }>
             >,
             true
         >());
-        bench.benchmark('contextual resource', {
+        benchBenchmark('contextual resource', {
             kind: 'memory',
-            workloads: [ bench.workload('one', { size: operationCount }) ],
-            measurement: bench.wallClockMeasurement(),
+            workloads: [ workload('one', { size: operationCount }) ],
+            measurement: wallClockMeasurement(),
             measure: withResource<
                 typeof resource,
-                bench.BenchmarkMeasureContext<{ readonly size: typeof operationCount; }>,
-                bench.BenchmarkMetrics
+                BenchmarkMeasureContext<{ readonly size: typeof operationCount; }>,
+                BenchmarkMetrics
             >(resource, function (context) {
                 scope.assert(
                     types.equal<IsEqual<typeof context.workload.parameters.size, typeof operationCount>, true>()

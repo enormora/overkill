@@ -102,10 +102,10 @@ export const testNode = suite({
 
                         scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                         scope.assert.equal(result.runnerLoadCount, 0);
-                        scope.assert.deepEqual({
-                            run: result.baselineExecutionRequests,
-                            list: result.baselineListRequests
-                        }, { run: [], list: [] });
+                        scope.assert.deepEqual(
+                            { run: result.baselineExecutionRequests, list: result.baselineListRequests },
+                            { run: [], list: [] }
+                        );
                         scope.assert.equal(result.stdout, '');
                         scope.assert.includes(result.stderr, 'Unknown arguments');
                         scope.assert.includes(result.stderr, flagArguments[0]);
@@ -336,19 +336,19 @@ export const testNode = suite({
                         benchmarkRequests(result, scope.parameters.verb === 'run' ? 'list' : 'run').length,
                         0
                     );
-                    scope.assert.deepEqual({ run: result.runRequests, list: result.listRequests }, {
-                        run: [],
-                        list: []
-                    });
+                    scope.assert.deepEqual(
+                        { run: result.runRequests, list: result.listRequests },
+                        { run: [], list: [] }
+                    );
                     scope.assert.equal(result.runnerLoadCount, 1);
-                    scope.assert.deepEqual({ returned: result.exitCode, applied: result.exitCodes }, {
-                        returned: 0,
-                        applied: [ 0 ]
-                    });
-                    scope.assert.deepEqual({ stdout: result.stdout, stderr: result.stderr }, {
-                        stdout: '',
-                        stderr: ''
-                    });
+                    scope.assert.deepEqual(
+                        { returned: result.exitCode, applied: result.exitCodes },
+                        { returned: 0, applied: [ 0 ] }
+                    );
+                    scope.assert.deepEqual(
+                        { stdout: result.stdout, stderr: result.stderr },
+                        { stdout: '', stderr: '' }
+                    );
                 }
 
                 return scope.assert.collect();

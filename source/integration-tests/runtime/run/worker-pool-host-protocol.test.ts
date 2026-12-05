@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process';
 import { suite, test } from '@overkill-dev/test';
 
-import { defaultFailureArtifactPolicy } from '../../../packages/engine/engine.entry-point.ts';
 import { childProcessEnvelope } from '../../../run/child-process-protocol.ts';
 import type { WorkerPoolCommand } from '../../../run/worker-pool-protocol.ts';
 import { workerPoolHostCorrelationId } from '../../../run/worker-pool-host-protocol.ts';
+import { defaultFailureArtifactPolicy } from '../../../packages/engine/engine.entry-point.ts';
 
 function workerPoolCommand(): WorkerPoolCommand {
     return {
@@ -62,12 +62,12 @@ export const testNode = suite('worker host entrypoint integration', [
                 })
         ];
         const entrypoint = new URL('../../../run/worker-pool-host.entry-point.ts', import.meta.url);
-        const script = `
+        const script = String.raw`
         import assert from 'node:assert/strict';
         await import(${JSON.stringify(entrypoint.href)});
         for (const command of ${JSON.stringify(commands)}) assert.equal(process.emit('message', command), true);
         await new Promise(resolve => setImmediate(resolve));
-        process.stdout.write('host commands dispatched\\n');
+        process.stdout.write('host commands dispatched\n');
     `;
         const output = await new Promise<string>(function runHostProbe(resolve, reject) {
             execFile(

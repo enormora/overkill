@@ -1,15 +1,14 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+
 import {
     serializeValue,
     type TestOutcome,
     type RunResult,
     type PropertyInvocationEvidence
 } from '../packages/engine/engine.entry-point.ts';
-
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
-
 import { property } from './property-authoring.ts';
 import { gen } from './generators.ts';
 
@@ -26,19 +25,21 @@ const assertOriginalTarget = defineCompositeAssertion({
         }
         const failure = outcome.failures[0];
         const intermediateChecks = check.equal(failure.kind, 'assertion');
-        return failure.kind === 'assertion'
-            ? check.group([
-                initialChecks,
-                intermediateChecks,
-                check.equal(
-                    failure
-                        .checks
-                        .length,
-                    1
-                ),
-                check.equal(failure.checks[0].summary, 'original target')
-            ])
-            : check.group([ initialChecks, intermediateChecks ]);
+        return check.group(
+            failure.kind === 'assertion'
+                ? [
+                    initialChecks,
+                    intermediateChecks,
+                    check.equal(
+                        failure
+                            .checks
+                            .length,
+                        1
+                    ),
+                    check.equal(failure.checks[0].summary, 'original target')
+                ]
+                : [ initialChecks, intermediateChecks ]
+        );
     }
 });
 

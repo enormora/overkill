@@ -1,15 +1,20 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { z } from 'zod/v4';
-import { defaultFailureArtifactPolicy, defineReporter } from '../packages/engine/engine.entry-point.ts';
 import { reporterWithAttachments } from '../run/attachment-reporter.ts';
+import { defaultFailureArtifactPolicy, defineReporter } from '../packages/engine/engine.entry-point.ts';
 
+const contentSchema = z.object({ value: z.object({ ready: z.literal(true) }) });
+const payloadSchema = z.object({ content: contentSchema });
+const artifactsVariantSchema = z.object({
+    payload: payloadSchema
+});
+const artifactsSchema = z.array(artifactsVariantSchema);
+const resultSchema = z.object({
+    artifacts: artifactsSchema
+});
 const completedRecord = z.object({
     status: z.literal('completed'),
-    result: z.object({
-        artifacts: z.array(z.object({
-            payload: z.object({ content: z.object({ value: z.object({ ready: z.literal(true) }) }) })
-        }))
-    })
+    result: resultSchema
 });
 
 export const assertFinalReporter = defineCompositeAssertion({

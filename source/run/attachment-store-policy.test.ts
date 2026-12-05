@@ -115,9 +115,10 @@ export const testNode = suite('inline attachment store protocol boundaries', [
             scope.assert.deepEqual(await store.finish('first'), [ owner ]);
             scope.assert.deepEqual(await store.finish('first'), []);
             scope.assert.deepEqual(await store.finish('second'), [ owner ]);
-            scope.assert.partialDeepEqual(store.artifacts(), [ {
-                payload: { content: { completion: { kind: 'incomplete', reason: 'interrupted' } } }
-            }, { payload: { content: { completion: { kind: 'incomplete', reason: 'interrupted' } } } } ]);
+            scope.assert.partialDeepEqual(store.artifacts(), [
+                { payload: { content: { completion: { kind: 'incomplete', reason: 'interrupted' } } } },
+                { payload: { content: { completion: { kind: 'incomplete', reason: 'interrupted' } } } }
+            ]);
             return scope.assert.collect();
         }
     ),

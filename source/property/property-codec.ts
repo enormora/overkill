@@ -22,6 +22,12 @@ export type PropertyInputCodec<Value> = PropertyCodecDecoder<Value> & {
 };
 
 export function defineCodec<Value>(definition: PropertyInputCodec<Value>): PropertyInputCodec<Value> {
+    const previousDecodersSchema = z.array(z.object({
+        version: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+        decode: z.custom<unknown>(function callable(value) {
+            return typeof value === 'function';
+        })
+    }));
     z
         .object({
             name: z.string().trim().min(1).refine(function customName(name) {
@@ -34,12 +40,7 @@ export function defineCodec<Value>(definition: PropertyInputCodec<Value>): Prope
             decode: z.custom<unknown>(function callable(value) {
                 return typeof value === 'function';
             }),
-            previousDecoders: z.array(z.object({
-                version: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-                decode: z.custom<unknown>(function callable(value) {
-                    return typeof value === 'function';
-                })
-            }))
+            previousDecoders: previousDecodersSchema
         })
         .parse(definition);
     const versions = new Set<number>([ definition.version ]);

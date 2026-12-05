@@ -15,7 +15,7 @@ export function availableReplayResourceOwners(plan: PlacementPlan, collection: C
             }) === true;
         });
         const [ first, ...rest ] = work;
-        return first === undefined ? [] : [ { ...owner, work: [ first, ...rest ] as const } ];
+        return first === undefined ? [] : { ...owner, work: [ first, ...rest ] as const };
     });
     return { ...plan, resourceOwnership: { owners } };
 }

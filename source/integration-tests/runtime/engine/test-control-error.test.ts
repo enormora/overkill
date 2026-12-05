@@ -46,7 +46,12 @@ async function copiedSignal(name: string): Promise<unknown> {
     return Reflect.construct(SignalError, name === 'TestContractSignalError' ? [ failure, undefined ] : []);
 }
 
-export const testNode = table({
+type UnbrandedSignal = {
+    readonly name: 'RequireFailedSignalError' | 'TestContractSignalError';
+    readonly unrelated: Error;
+};
+
+export const testNode = table<UnbrandedSignal>({
     title: 'assertion controls across module copies',
     cases: [
         { name: 'RequireFailedSignalError', unrelated: new RequireFailedSignalError() },

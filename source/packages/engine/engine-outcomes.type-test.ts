@@ -3,11 +3,13 @@ import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
-    CaseRunnerError,
     type isCaseRunnerError,
     type hasAttachedResourceDescriptors,
-    type CaseId,
     type CaseRunnerErrorOptions,
+    type RunnerError,
+    type CaseId,
+    type WorkId,
+    type TestFamilyId,
     type Diff,
     type DiffPathSegment,
     type FailedCheck,
@@ -15,21 +17,19 @@ import {
     type FailedForeignCheck,
     type FailedLeafCheck,
     type NonEmptyReadonlyArray,
-    type PerTestResult,
-    type ReporterEvent,
     type ResolvableSourceLocation,
-    type RunnerError,
+    type PerTestResult,
+    type TestFailure,
+    type TestOutcome,
+    type ReporterEvent,
     type SerializationTruncation,
     type SerializedValue,
     type TestAnnotations,
-    type WorkId,
     type TestAnnotationsInput,
     type TestControls,
     type TestControlsInput,
-    type TestFailure,
-    type TestFamilyId,
     type TestBodyResourceAttachments,
-    type TestOutcome
+    CaseRunnerError
 } from './engine.entry-point.ts';
 
 type FailedCheckFixture = {

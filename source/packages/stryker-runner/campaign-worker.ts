@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { realpath } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
+import { createStoredValue } from '../../stored-value.ts';
 import {
     InvocationDeadlineExceededError,
     isInvocationCancellation,
@@ -9,7 +10,6 @@ import {
     type RunExecutionSession,
     type FrozenMicrotestPolicy
 } from '../run/run.entry-point.ts';
-import { createStoredValue } from '../../stored-value.ts';
 import { mutationSessionOptions } from './mutation-runner-execution.ts';
 import { initializeMutationPolicy } from './mutation-policy-process.ts';
 import { parseRunnerOptions } from './runner-settings-schema.ts';
@@ -186,10 +186,13 @@ export function createCampaignWorker(
     baselines: Readonly<Map<string, CampaignBaseline>>,
     campaigns: Readonly<Map<string, string>>
 ): CampaignWorker {
-    return createCampaignSession({ baselines, campaigns }, {
-        canonicalRoot: realpath,
-        identify: randomUUID,
-        policy: initializeMutationPolicy,
-        execution: createOwnedExecution
-    });
+    return createCampaignSession(
+        { baselines, campaigns },
+        {
+            canonicalRoot: realpath,
+            identify: randomUUID,
+            policy: initializeMutationPolicy,
+            execution: createOwnedExecution
+        }
+    );
 }

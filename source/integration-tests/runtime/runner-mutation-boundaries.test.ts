@@ -9,16 +9,15 @@ import {
 
 import { table, suite, test } from '@overkill-dev/test';
 
+import { createMutationSandbox } from '../../packages/stryker-runner/mutation-sandbox.ts';
+import { initializeMutationPolicy } from '../../packages/stryker-runner/mutation-policy-process.ts';
 import { createPlainOutputRenderer, type RunResult } from '../../packages/engine/engine.entry-point.ts';
-
 import {
     ConfigError,
     orchestrator,
     type FrozenMicrotestPolicy,
     type FrozenRunCommand
 } from '../../packages/run/run.entry-point.ts';
-import { createMutationSandbox } from '../../packages/stryker-runner/mutation-sandbox.ts';
-import { initializeMutationPolicy } from '../../packages/stryker-runner/mutation-policy-process.ts';
 import { createMutationExecution, type MutationExecution } from './support/mutation-execution.ts';
 
 type ProjectDirectories = { readonly originalRoot: string; readonly cwd: string; };
@@ -31,20 +30,25 @@ type RejectedImport = {
 const engineModule = new URL(`../../packages/engine/engine.entry-point${extname(import.meta.url)}`, import.meta.url);
 const engineUrl = engineModule.href;
 
+async function writeProtectedOriginals(originalRoot: string): Promise<void> {
+    await writeFile(join(originalRoot, 'policy.mjs'), 'throw new Error("original configuration evaluated");');
+    await writeFile(join(originalRoot, 'case.test.mjs'), 'throw new Error("original test evaluated");');
+    await writeFile(
+        join(originalRoot, 'subject.mjs'),
+        `import {writeFile} from "node:fs/promises";
+await writeFile(new URL("original-evaluated",import.meta.url),"evaluated");
+throw new Error("original subject evaluated");`
+    );
+}
+
 async function withProject(operation: (paths: ProjectDirectories) => Promise<void>): Promise<void> {
-    const directory = await realpath(await mkdtemp(join(tmpdir(), 'overkill-mutation-boundary-')));
+    const createdDirectory = await mkdtemp(join(tmpdir(), 'overkill-mutation-boundary-'));
+    const directory = await realpath(createdDirectory);
     const originalRoot = join(directory, 'original');
     const cwd = join(originalRoot, '.stryker-tmp', 'sandbox');
     try {
         await mkdir(cwd, { recursive: true });
-        await writeFile(join(originalRoot, 'policy.mjs'), 'throw new Error("original configuration evaluated");');
-        await writeFile(join(originalRoot, 'case.test.mjs'), 'throw new Error("original test evaluated");');
-        await writeFile(
-            join(originalRoot, 'subject.mjs'),
-            `import {writeFile} from "node:fs/promises";
-await writeFile(new URL("original-evaluated",import.meta.url),"evaluated");
-throw new Error("original subject evaluated");`
-        );
+        await writeProtectedOriginals(originalRoot);
         await operation({ originalRoot, cwd });
     } finally {
         await rm(directory, { recursive: true, force: true });
@@ -151,15 +155,17 @@ const rejectedCollectionChecks = function (
             .join('\n'),
         diagnostic
     );
-    return processModel === 'in-process'
-        ? check.group([
-            initialChecksBeforeNextAction,
-            intermediateChecks,
-            check.true(result.runnerErrors.some(function originalNeverEvaluated(error) {
-                return error.cause instanceof Error && error.cause.message.includes('Module import escapes');
-            }))
-        ])
-        : check.group([ initialChecksBeforeNextAction, intermediateChecks ]);
+    return check.group(
+        processModel === 'in-process'
+            ? [
+                initialChecksBeforeNextAction,
+                intermediateChecks,
+                check.true(result.runnerErrors.some(function originalNeverEvaluated(error) {
+                    return error.cause instanceof Error && error.cause.message.includes('Module import escapes');
+                }))
+            ]
+            : [ initialChecksBeforeNextAction, intermediateChecks ]
+    );
 };
 
 const assertRejectedImport = defineCompositeAssertion({
@@ -169,7 +175,7 @@ const assertRejectedImport = defineCompositeAssertion({
         if (processModel === 'in-process' && diagnostic === 'Frozen policy revalidation failed') {
             const initialChecksBeforeNextAction = await check.rejects(async function runEscapingImport() {
                 await orchestrator.run(invocation(policy));
-            }, { message: new RegExp(diagnostic) });
+            }, { message: new RegExp(diagnostic, 'u') });
             return initialChecksBeforeNextAction;
         }
         const result = await orchestrator.run(invocation(policy));
@@ -236,7 +242,7 @@ export const testNode = suite('mutation boundaries through the public runner', [
                 for (const file of [ 'policy.mjs', 'case.test.mjs' ]) {
                     await scope.assert.rejects(async function initializeProtectedTarget() {
                         await policyFor(paths, [ file ]);
-                    }, { type: ConfigError, message: /Exclude .* from Stryker mutate/ });
+                    }, { type: ConfigError, message: /Exclude .* from Stryker mutate/u });
                 }
                 const policy = await policyFor(paths, [ 'subject.mjs' ]);
                 scope.assert.equal(policy.projectRoot, paths.cwd);
@@ -295,14 +301,14 @@ export const testNode = suite('mutation boundaries through the public runner', [
                         await policyFor(paths, []);
                     }, {
                         type: ConfigError,
-                        message: /Failed to load config file/,
-                        cause: { message: /Module import escapes/ }
+                        message: /Failed to load config file/u,
+                        cause: { message: /Module import escapes/u }
                     });
                 }
                 await rm(join(paths.cwd, 'policy.mjs'));
                 await scope.assert.rejects(async function loadMissingCopy() {
                     await policyFor(paths, []);
-                }, { type: ConfigError, message: /Failed to load config file/ });
+                }, { type: ConfigError, message: /Failed to load config file/u });
             });
             return scope.assert.collect();
         }

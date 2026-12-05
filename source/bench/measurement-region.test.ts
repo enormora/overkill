@@ -73,7 +73,7 @@ export const testNode = suite('measurement regions and collectors', [
         const measured = await createAsyncMeasurementSample(asyncMeasurementStrategy([]), scope.signal)
             .sample
             .measure(async function () {
-                return await Promise.resolve(7);
+                return 7;
             });
         scope.assert.equal(measured.value, 7);
         const failure = new Error('disposal');
@@ -265,7 +265,7 @@ export const testNode = suite('measurement regions and collectors', [
         const lifecycle = createMeasurementSample(wallClockMeasurement(), scope.signal);
         const promised = lifecycle.sample.measure(async function () {
             calls += 1;
-            return await Promise.resolve(3);
+            return 3;
         });
         scope.assert.true(promised instanceof Promise);
         const measured = await promised;

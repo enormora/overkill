@@ -1,4 +1,4 @@
-import * as timers from 'node:timers';
+import { setTimeout as scheduleTimeout, clearTimeout as cancelTimeout } from 'node:timers';
 import { fileURLToPath } from 'node:url';
 import { suite, test } from '@overkill-dev/test';
 
@@ -25,7 +25,7 @@ async function pickInTerminal(term: string, answer: string): Promise<TerminalRes
         });
         let output = '';
         let answered = false;
-        const deadline = timers.setTimeout(function timeout() {
+        const deadline = scheduleTimeout(function timeout() {
             child.kill();
             reject(new Error('Replay picker did not exit.'));
         }, 10_000);
@@ -38,7 +38,7 @@ async function pickInTerminal(term: string, answer: string): Promise<TerminalRes
             }
         });
         child.onExit(function complete(event) {
-            timers.clearTimeout(deadline);
+            cancelTimeout(deadline);
             resolve({ code: event.exitCode, output });
         });
     });

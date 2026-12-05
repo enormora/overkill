@@ -80,7 +80,8 @@ async function executeBenchmarkRun(
         config,
         profiling === null ? { timing } : { timing, profiling }
     );
-    if (result.runResult === null || profiling === null) {
+    const isMissingRunResult = result.runResult === null;
+    if (isMissingRunResult || profiling === null) {
         return result;
     }
     const { formatBenchmarkProfileReport } = await import('./benchmark-profile-report.ts');

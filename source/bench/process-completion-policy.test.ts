@@ -13,10 +13,11 @@ export const testNode = suite('process completion and timeline policy', [
             {
                 ...expectedExit,
                 readiness: { stream: 'stdout', text: 'ready' },
-                steps: [ { kind: 'write', text: 'first' }, {
-                    kind: 'expect',
-                    marker: { stream: 'stdout', text: 'answer' }
-                }, { kind: 'close-input' } ]
+                steps: [
+                    { kind: 'write', text: 'first' },
+                    { kind: 'expect', marker: { stream: 'stdout', text: 'answer' } },
+                    { kind: 'close-input' }
+                ]
             },
             fixture.child,
             fixture.output

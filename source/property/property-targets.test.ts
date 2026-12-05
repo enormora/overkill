@@ -6,8 +6,8 @@ import { captureThrownError } from '../test-support/captured-error.ts';
 
 import { generatorContext } from '../test-support/generator-execution.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
-import { property, gen } from '../packages/test/property.entry-point.ts';
 import type { TestCase as SubjectTestCase } from '../engine/test-node.ts';
+import { property, gen } from '../packages/test/property.entry-point.ts';
 import { trialTargets, propertyLabels } from './property-targets.ts';
 import { propertySearch } from './property-search.ts';
 
@@ -26,21 +26,23 @@ function searchSequence(direction: number): number[] {
     });
 }
 
+const makeCallback = function make(minimumPercent: number): SubjectTestCase {
+    return property({
+        title: 'targeted coverage',
+        generator: gen.integer({ min: 0, max: 1000 }),
+        coverage: [ { label: 'unreachable', minimumPercent } ],
+        test(value, sample) {
+            sample.target('constant', 0);
+            sample.cover('unreachable', false);
+            sample.assert.true(value >= 0);
+            return sample.assert.collect();
+        }
+    });
+};
+
 export const testNode = suite('property targeting', [
     test('score stagnation completes and coverage remains independent', async function (scope) {
-        const make = function (minimumPercent: number): SubjectTestCase {
-            return property({
-                title: 'targeted coverage',
-                generator: gen.integer({ min: 0, max: 1000 }),
-                coverage: [ { label: 'unreachable', minimumPercent } ],
-                test(value, sample) {
-                    sample.target('constant', 0);
-                    sample.cover('unreachable', false);
-                    sample.assert.true(value >= 0);
-                    return sample.assert.collect();
-                }
-            });
-        };
+        const make = makeCallback;
         const passed = await executePropertyNode(make(0), propertyExecutionDefaults);
         const unmet = await executePropertyNode(make(1), propertyExecutionDefaults);
         scope.assert.equal(passed.summary.passed, 1);
@@ -112,7 +114,7 @@ export const testNode = suite('property targeting', [
                 const candidate = search.next();
                 search.accept(candidate, new Map([ [ 'constant', candidate.input.reconstruct() ] ]));
             }
-        }, { message: /work exhausted/ });
+        }, { message: /work exhausted/u });
         return scope.assert.collect();
     }),
     test('records trial maxima and expires observations', function (scope) {

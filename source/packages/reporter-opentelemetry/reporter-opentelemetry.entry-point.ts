@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { DefinedReporter, FinalResultReporter } from '../engine/engine.entry-point.ts';
 import {
     createOpenTelemetryReporter as createReporter,
     type OpenTelemetryReporterOptions
 } from '../../reporters/opentelemetry-reporter.ts';
+import type { DefinedReporter, FinalResultReporter } from '../engine/engine.entry-point.ts';
 
 export type { OpenTelemetryReporterOptions } from '../../reporters/opentelemetry-reporter.ts';
 

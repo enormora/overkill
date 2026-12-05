@@ -2,7 +2,7 @@ import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type { IsAssignable } from '../../test-support/type-relations.ts';
-import type { MergeResultsCommand, MergeResultsInput, MergedRunRecord, mergeResults } from './run.entry-point.ts';
+import type { mergeResults, MergeResultsCommand, MergeResultsInput, MergedRunRecord } from './run.entry-point.ts';
 
 export const testNode = suite('Merging results from multiple runs', [
     test('requires nonempty inputs and returns a merged record', function (scope) {

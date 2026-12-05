@@ -6,15 +6,15 @@ import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { z } from 'zod/v4';
 import {
     createTemporaryDirectoryResource,
+    defineRuntime,
     defineImplementationReference,
     defineResourceConsumerReference,
     defineResourceOwnerReference,
+    type ResourceOwnerReference,
+    type ResourceConsumerReference,
     defineResourceReference,
     startResources,
     startRuntime,
-    defineRuntime,
-    type ResourceOwnerReference,
-    type ResourceConsumerReference,
     ResourceLifecycleError
 } from '../../../packages/resources/resources.entry-point.ts';
 
@@ -24,8 +24,9 @@ type Input = Readonly<z.infer<typeof inputSchema>>;
 type ConsumerHandle = { readonly address: string; };
 
 function ownerReference(directory: string, exportName: string): ResourceOwnerReference<URL> {
+    const sourceUrl = pathToFileURL(join(directory, 'owner.mjs'));
     return defineResourceOwnerReference<URL, Input>(defineImplementationReference({
-        module: { moduleUrl: pathToFileURL(join(directory, 'owner.mjs')).href, exportName },
+        module: { moduleUrl: sourceUrl.href, exportName },
         realm: 'host',
         version: '1',
         dynamicModules: [],
@@ -52,11 +53,13 @@ async function fixture<Value>(
         [
             "import {appendFile} from 'node:fs/promises';",
             "export const owner={version:'1',implementation:{",
-            "async acquire(context,input){await appendFile(input.events,'acquire\\n');return new URL(input.url)},",
+            String
+                .raw`async acquire(context,input){await appendFile(input.events,'acquire\n');return new URL(input.url)},`,
             "async dispose(handle,context,input){const {close}=await import('./dispose.mjs');await close(input.events)},",
             'exposeHandle:null,serializeHandle(handle){return {url:handle.href}}}};',
             "export const exposed={version:'1',implementation:{acquire(context,input){return new URL(input.url)},",
-            'dispose:null,serializeHandle:null,exposeHandle(handle,context){return new URL(handle.href+"#"+context.scenarios.mode)}}};',
+            'dispose:null,serializeHandle:null,exposeHandle(handle,context){',
+            'return new URL(handle.href+"#"+context.scenarios.mode)}}};',
             "export const invalid={version:'1',implementation:{",
             'acquire(){return new URL("file:///invalid")},dispose:null,exposeHandle:null,serializeHandle(handle){return handle}}};'
         ]
@@ -66,7 +69,7 @@ async function fixture<Value>(
         join(directory, 'dispose.mjs'),
         [
             "import {appendFile} from 'node:fs/promises';",
-            "export async function close(events){await appendFile(events,'dispose\\n')}"
+            String.raw`export async function close(events){await appendFile(events,'dispose\n')}`
         ]
             .join('\n')
     );
@@ -87,8 +90,9 @@ async function fixture<Value>(
 }
 
 function consumerReference(directory: string, exportName: string): ResourceConsumerReference<ConsumerHandle> {
+    const sourceUrl2 = pathToFileURL(join(directory, 'consumer.mjs'));
     return defineResourceConsumerReference<ConsumerHandle, null>(defineImplementationReference({
-        module: { moduleUrl: pathToFileURL(join(directory, 'consumer.mjs')).href, exportName },
+        module: { moduleUrl: sourceUrl2.href, exportName },
         realm: 'host',
         version: '1',
         dynamicModules: [],

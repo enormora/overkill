@@ -47,7 +47,7 @@ const collected: CollectedFamilyMetadata = {
     facts: { id: frozen.id, version: frozen.version, settings: null, preparation: null, collection: null }
 };
 
-export const testNode = suite('frozen family resolution', [
+const cases2 = [
     table({
         title: 'resolves built-in family definitions',
         cases: [ 'builtin', 'config-file' ] as const,
@@ -345,4 +345,5 @@ export const testNode = suite('frozen family resolution', [
         scope.assert.equal(binding.testFamily, family);
         return scope.assert.collect();
     })
-]);
+] as const;
+export const testNode = suite('frozen family resolution', cases2);

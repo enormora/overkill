@@ -3,9 +3,9 @@ import { table, suite, test } from '@overkill-dev/test';
 import { DryRunStatus, TestStatus } from '@stryker-mutator/api/test-runner';
 import { collectedMutationPlan } from '../../test-support/mutation-plan-fixture.ts';
 
-import { workIdentityKey, type PerTestResult, type RunExecutionReply } from '../run/run.entry-point.ts';
 import { mutationCoverageFixture } from '../../test-support/mutation-coverage-fixture.ts';
 import { runResultFactory } from '../../test-support/run-result-factory.ts';
+import { workIdentityKey, type PerTestResult, type RunExecutionReply } from '../run/run.entry-point.ts';
 import { dryMutationResult } from './dry-run-results.ts';
 import { mutationLifecycleDataSchema, eligibleMutationCatalog } from './mutation-catalog.ts';
 
@@ -178,16 +178,19 @@ export const testNode = suite('structured dry-run results', [
     ),
     table({
         title: 'reports individual dry-run failures',
-        cases: [ { kind: 'fail', failures: [ bodyFailure ] }, {
-            kind: 'fail',
-            failures: [ {
-                kind: 'test-contract',
-                code: 'no-assertions',
-                actual: 0,
-                expected: 'assertion',
-                summary: 'no assertions'
-            } ]
-        } ] as const,
+        cases: [
+            { kind: 'fail', failures: [ bodyFailure ] },
+            {
+                kind: 'fail',
+                failures: [ {
+                    kind: 'test-contract',
+                    code: 'no-assertions',
+                    actual: 0,
+                    expected: 'assertion',
+                    summary: 'no assertions'
+                } ]
+            }
+        ] as const,
         caseTitle(outcome) {
             return outcome.failures[0].kind;
         },
@@ -205,10 +208,7 @@ export const testNode = suite('structured dry-run results', [
     }),
     table({
         title: 'rejects unsupported dry-run failures',
-        cases: [ [ cleanupFailure ], [ bodyFailure, cleanupFailure ], [
-            timeoutFailure,
-            cleanupFailure
-        ] ] as const,
+        cases: [ [ cleanupFailure ], [ bodyFailure, cleanupFailure ], [ timeoutFailure, cleanupFailure ] ] as const,
         caseTitle(failures) {
             return failures
                 .map(function (failure) {

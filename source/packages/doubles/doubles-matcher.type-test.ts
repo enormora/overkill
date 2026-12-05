@@ -2,7 +2,7 @@ import { P } from 'ts-pattern';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import { isAssignableTo } from '../../test-support/type-relations.ts';
-import { matches, rule, testDouble, type ArgumentMatcher } from './doubles.entry-point.ts';
+import { matches, type ArgumentMatcher, rule, testDouble } from './doubles.entry-point.ts';
 
 type LoadOptions = { readonly limit: number; };
 type Client = { readonly id: string; };
@@ -34,9 +34,10 @@ export const testNode = suite('typed argument patterns', [
                 rules: [ rule.when(matches(P.string), matches({ limit: P._ })).returns('found') ]
             });
         });
+        const mapPattern = P.map(P.string, P._);
         scope.assert(types.acceptsCall, function () {
             return testDouble<(values: ReadonlyMap<string, string>) => string>({
-                rules: [ rule.when(matches(P.map(P.string, P._))).returns('found') ]
+                rules: [ rule.when(matches(mapPattern)).returns('found') ]
             });
         });
         return scope.assert.collect();

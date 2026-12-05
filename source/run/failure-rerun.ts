@@ -1,6 +1,6 @@
 import path from 'node:path';
-import type { FailureFollowUpAction, FailureRerun } from '../engine/run-result.ts';
 import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import type { FailureFollowUpAction, FailureRerun } from '../engine/run-result.ts';
 import type { CollectedRunCaseEntry } from './collected-run-plan.ts';
 import { parseRunFilterExpression } from './run-filter-grammar.ts';
 import { matchesRunFilter, runtime, runtimeDimension, runtimeVariant } from './run-selection-filters.ts';
@@ -11,7 +11,8 @@ export type InvocationContext = Pick<FailureRerun, 'configPath' | 'cwd' | 'profi
 export type InvocationNamespace = 'baseline' | 'bench' | 'bench-calibrate' | 'test';
 
 function quoteFilterValue(value: string): string {
-    return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+    const quotedValue = value.replaceAll('\\', '\\\\').replaceAll('"', String.raw`\"`);
+    return `"${quotedValue}"`;
 }
 
 export function mayRenderOperand(value: string): boolean {
@@ -26,7 +27,7 @@ function caseFilter(work: WorkId): string {
         .flatMap(function includeField([ key, value ]) {
             return value === undefined || value === null || value.trim() === ''
                 ? []
-                : [ `${key}=${quoteFilterValue(value)}` ];
+                : `${key}=${quoteFilterValue(value)}`;
         })
         .join(' ');
 }
@@ -37,10 +38,10 @@ function dimensionSelectors(identity: WorkId['runtimes'][number]): readonly Runt
     return Object.entries(identity.dimensions).flatMap(function encodeDimension([ dimension, value ]) {
         return dimension.trim() === '' || value.trim() === '' || /[.=]/u.test(dimension)
             ? []
-            : [ {
+            : {
                 operand: `${identity.name}.${dimension}=${value}`,
                 filter: runtimeDimension(identity.name, dimension, value)
-            } ];
+            };
     });
 }
 
@@ -156,8 +157,10 @@ function resolveSelection(
 export function selectFailureRerun(context: InvocationContext, target: RerunTarget): FailureFollowUpAction {
     const { file, title } = target.work.case;
     const command = cliCommand(target);
+    const isMissingFileOrOrDoesNotMatchesPattern = file === null || title.trim() === '' ||
+        !/^\d+$/u.test(target.run.facts.reproducibility.seed);
     if (
-        file === null || title.trim() === '' || !/^\d+$/u.test(target.run.facts.reproducibility.seed) ||
+        isMissingFileOrOrDoesNotMatchesPattern ||
         command === null
     ) {
         return unsupportedExecution;

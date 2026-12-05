@@ -1,9 +1,9 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { defineOutputRenderer, type DefinedOutputRenderer } from '../packages/engine/engine.entry-point.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { defineFixedReporter, type FixedDefinedReporter } from '../test-support/reporter-definition.ts';
 import { configFixtureCwd, createSingleConfigModuleLoader } from '../test-support/run-config-module-loader.ts';
+import { defineOutputRenderer, type DefinedOutputRenderer } from '../packages/engine/engine.entry-point.ts';
 import type { LoadedConfig } from './config-loader.ts';
 import { ConfigError } from './config-error.ts';
 
@@ -87,7 +87,7 @@ export const testNode = suite('Configuration exports', [
                 }
             });
         }, {
-            message: /defineReporter/
+            message: /defineReporter/u
         });
 
         return scope.assert.collect();
@@ -104,7 +104,7 @@ export const testNode = suite('Configuration exports', [
                 }
             });
         }, {
-            message: /defineOutputRenderer/
+            message: /defineOutputRenderer/u
         });
 
         return scope.assert.collect();
@@ -114,7 +114,7 @@ export const testNode = suite('Configuration exports', [
             await loadModule({ projectConfig: {} });
         }, {
             type: ConfigError,
-            message: /must export a named config value/
+            message: /must export a named config value/u
         });
 
         return scope.assert.collect();
@@ -124,7 +124,7 @@ export const testNode = suite('Configuration exports', [
             await loadModule({ default: {} });
         }, {
             type: ConfigError,
-            message: /must not export a default config/
+            message: /must not export a default config/u
         });
 
         return scope.assert.collect();
@@ -136,7 +136,7 @@ export const testNode = suite('Configuration exports', [
                 await loadModule({ config: {}, default: {} });
             }, {
                 type: ConfigError,
-                message: /must not export a default config/
+                message: /must not export a default config/u
             });
 
             return scope.assert.collect();
@@ -147,7 +147,7 @@ export const testNode = suite('Configuration exports', [
             await loadModule({ config: {}, extra: {} });
         }, {
             type: ConfigError,
-            message: /must only export a named config value/
+            message: /must only export a named config value/u
         });
 
         return scope.assert.collect();

@@ -10,7 +10,7 @@ const configuration = {
     kind: 'configuration-loading',
     failure: { kind: 'config-error', name: 'ConfigError', cause: guard }
 };
-export const testNode = suite('mutation hit limit guard recognition', [
+const cases2 = [
     table({
         title: 'recognizes supported guard envelope',
         cases: [
@@ -66,4 +66,5 @@ export const testNode = suite('mutation hit limit guard recognition', [
             return scope.assert.collect();
         }
     })
-]);
+] as const;
+export const testNode = suite('mutation hit limit guard recognition', cases2);

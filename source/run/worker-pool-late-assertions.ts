@@ -5,14 +5,14 @@ import { lateAssertionDiagnosticId } from '../engine/assertion-lifetime.ts';
 import { runnerErrorSchema } from '../engine/runner-error-schema.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 
-function channelName(token: string): string {
-    return `overkill:late-assertions:${token}`;
+function openLateAssertionChannel(token: string): NodeBroadcastChannel {
+    return withRunnerInfrastructure(function createDiagnosticChannel() {
+        return new NodeBroadcastChannel(`overkill:late-assertions:${token}`);
+    });
 }
 
 export function sendWorkerLateAssertion(token: string, error: RunnerError): void {
-    const channel = withRunnerInfrastructure(function createDiagnosticChannel() {
-        return new NodeBroadcastChannel(channelName(token));
-    });
+    const channel = openLateAssertionChannel(token);
     try {
         // eslint-disable-next-line unicorn/require-post-message-target-origin -- Node BroadcastChannel only accepts the message.
         channel.postMessage(error);
@@ -26,9 +26,7 @@ export function observeWorkerLateAssertions(
     token: string,
     receive: (error: RunnerError) => void
 ): WorkerLateAssertionObserver {
-    const channel = withRunnerInfrastructure(function createDiagnosticChannel() {
-        return new NodeBroadcastChannel(channelName(token));
-    });
+    const channel = openLateAssertionChannel(token);
     channel.unref();
 
     function report(input: unknown): void {

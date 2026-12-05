@@ -3,7 +3,7 @@ import { type EngineCaseBody, createTestEngine as createEngine } from '../test-s
 
 import type { FailedCheck, FailedCompositeCheck } from '../assertion-protocol/assertion-node-shape.ts';
 
-import type { AssertionTestFailure, FailOutcome, RunResult } from '../engine/run-result.ts';
+import type { RunResult, AssertionTestFailure, FailOutcome } from '../engine/run-result.ts';
 
 import { doubleUsage } from './double-usage.ts';
 import { rule } from './double-rule.ts';
@@ -31,23 +31,24 @@ type ClientConstructor = new (url: string, options: ClientOptions) => Client;
 async function executeSingleBody(body: EngineCaseBody): Promise<RunResult> {
     const engine = createEngine();
 
+    const plan = engine.createTestPlan(
+        engine.createRoot({
+            children: [
+                engine.createTestCase({
+                    definitionLocations: [ { kind: 'unknown' as const } ],
+                    body,
+                    annotations: {},
+                    controls: {},
+                    title: 'case'
+                })
+            ],
+            annotations: {},
+            controls: {},
+            title: 'root'
+        })
+    );
     return await engine.execute(
-        engine.createTestPlan(
-            engine.createRoot({
-                children: [
-                    engine.createTestCase({
-                        definitionLocations: [ { kind: 'unknown' as const } ],
-                        body,
-                        annotations: {},
-                        controls: {},
-                        title: 'case'
-                    })
-                ],
-                annotations: {},
-                controls: {},
-                title: 'root'
-            })
-        )
+        plan
     );
 }
 

@@ -3,6 +3,12 @@ import { suite, test } from '@overkill-dev/test';
 import { collectionCount } from './collection-count.ts';
 import { isPlainObject, ownKeys, partialDeepEqual } from './partial-matching.ts';
 
+function* values(): Generator<number> {
+    yield 1;
+    yield 2;
+    yield 3;
+}
+
 export const testNode = suite('Partial value matching', [
     test('partialDeepEqual() matches nested partial arrays, maps, sets, and objects', function (scope) {
         const symbolKey = Symbol('id');
@@ -31,12 +37,6 @@ export const testNode = suite('Partial value matching', [
     test(
         'collectionCount() reports known, iterable, and unsupported collection counts',
         function (scope) {
-            function* values(): Generator<number> {
-                yield 1;
-                yield 2;
-                yield 3;
-            }
-
             scope.assert.deepEqual(collectionCount(new Map([ [ 'a', 1 ], [ 'b', 2 ] ]), 10), {
                 count: 2,
                 supported: true

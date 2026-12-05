@@ -8,20 +8,26 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import type { EngineCaseBody } from '../../../../test-support/create-test-engine.ts';
 
 import {
+    createRoot,
+    createTestPlan,
+    execute,
+    ownsTestNode,
     resolveSourceLocation,
     type SourceLocation,
     type Suite,
     type TestCase,
     type TestNode as SubjectTestNode,
-    type TestPlan,
-    createRoot,
-    createTestPlan,
-    execute,
-    ownsTestNode
+    type TestPlan
 } from '../../../../packages/engine/engine.entry-point.ts';
 
+import {
+    type ResourceDefinition,
+    defineResource,
+    defineRuntime,
+    withResources,
+    withRuntime
+} from '../../../../packages/test/resources.entry-point.ts';
 import { createTestFacade, type TestFacade } from '../../../../packages/test/test.entry-point.ts';
-import * as resourcesSubpath from '../../../../packages/test/resources.entry-point.ts';
 
 type CheckParameterizedNameAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'equal'>; };
 
@@ -266,8 +272,8 @@ async function executeFacadeNode(testNode: SubjectTestNode): Promise<{
 
 function countedDatabaseResource(
     recordAcquisition: () => void
-): resourcesSubpath.ResourceDefinition<'database', Database, EmptyResourceDependencies> {
-    return resourcesSubpath.defineResource({
+): ResourceDefinition<'database', Database, EmptyResourceDependencies> {
+    return defineResource({
         name: 'database',
         scope: 'per-case',
         requirements: [],
@@ -288,7 +294,7 @@ async function executeFacadeRuntimeBinding(): Promise<{
     const database = countedDatabaseResource(function recordAcquisition(): void {
         acquisitions += 1;
     });
-    const runtime = resourcesSubpath.defineRuntime({
+    const runtime = defineRuntime({
         name: 'api',
         dimensions: {},
         resources: { database },
@@ -430,13 +436,13 @@ export const testNode = suite('Test facade authoring', [
             const database = countedDatabaseResource(function recordAcquisition(): void {
                 return undefined;
             });
-            const runtime = resourcesSubpath.defineRuntime({
+            const runtime = defineRuntime({
                 name: 'api',
                 dimensions: {},
                 resources: { database },
                 requirements: []
             });
-            const duplicateRuntime = resourcesSubpath.defineRuntime({
+            const duplicateRuntime = defineRuntime({
                 name: 'api',
                 dimensions: {},
                 resources: {},
@@ -450,13 +456,13 @@ export const testNode = suite('Test facade authoring', [
             scope.assert.throws(function createDuplicateResourceCase() {
                 resourceFacade.test(
                     'duplicates store',
-                    resourcesSubpath.withResources({ store: database }, passingBody)
+                    withResources({ store: database }, passingBody)
                 );
             }, { message: 'Resource scope "store" is attached multiple times.' });
             scope.assert.throws(function createDuplicateRuntimeCase() {
                 runtimeFacade.test(
                     'duplicates api',
-                    resourcesSubpath.withRuntime(duplicateRuntime, passingBody)
+                    withRuntime(duplicateRuntime, passingBody)
                 );
             }, { message: 'Runtime scope "api" is attached multiple times.' });
 

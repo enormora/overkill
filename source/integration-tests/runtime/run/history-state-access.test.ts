@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { HistoryReadError, inspectRun, normalizeConfig } from '../../../packages/run/run.entry-point.ts';
+import { inspectRun, HistoryReadError, normalizeConfig } from '../../../packages/run/run.entry-point.ts';
 import { createMemoryHistoryStorage } from '../../../test-support/memory-history-storage.ts';
 import { createHistoryAccess } from '../../../run/history-state-access.ts';
 

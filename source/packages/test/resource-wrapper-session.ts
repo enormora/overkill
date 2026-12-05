@@ -10,11 +10,11 @@ import {
     composedResourceSession,
     directResourceEntries,
     resourceMapFromEntries,
-    resourceWrapperErrorFromUnknown,
     stepRuntimeGraphs,
     type ComposedResourceSession,
     type LifecycleMessages,
-    type ResourceWrapperStep
+    type ResourceWrapperStep,
+    resourceWrapperErrorFromUnknown
 } from '../run/resource-lifecycle.entry-point.ts';
 
 export async function acquireUnmanagedComposedResources(
@@ -25,7 +25,7 @@ export async function acquireUnmanagedComposedResources(
     try {
         const directResources = resourceMapFromEntries(directResourceEntries(steps));
         const runtimes = stepRuntimeGraphs(steps);
-        const combinedResources = combinedResourceEntries(steps, null);
+        const combinedResources = combinedResourceEntries(steps);
 
         assertPerCaseResourceGraph(combinedResources);
         const session = await startResources({
@@ -33,7 +33,7 @@ export async function acquireUnmanagedComposedResources(
             signal
         });
 
-        return composedResourceSession(directResources, runtimes, session, null);
+        return composedResourceSession(directResources, runtimes, session);
     } catch (error: unknown) {
         throw resourceWrapperErrorFromUnknown(messages.acquisitionFailure, error);
     }

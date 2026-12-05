@@ -136,12 +136,12 @@ export function cpuBusyPercent(before: readonly os.CpuInfo[], after: readonly os
         const total = deltas.reduce(function sum(value, delta) {
             return value + delta.total;
         }, 0);
-        const idle = deltas.reduce(function sum(value, delta) {
-            return value + delta.idle;
-        }, 0);
         if (total <= 0) {
             throw new TypeError('No CPU-time observations were collected.');
         }
+        const idle = deltas.reduce(function sum(value, delta) {
+            return value + delta.idle;
+        }, 0);
         return (total - idle) / total * percentScale;
     });
 }

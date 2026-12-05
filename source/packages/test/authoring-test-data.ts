@@ -1,11 +1,11 @@
 import type {
     RuntimeAttachments,
     CaptureMode,
-    DefinedOutputRenderer,
-    DefinedReporter,
     DuplicateExecutionControl,
     TestAnnotationsInput,
     TestControlsInput,
+    DefinedOutputRenderer,
+    DefinedReporter,
     TestNode,
     TestScope
 } from '../engine/engine.entry-point.ts';

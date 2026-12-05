@@ -2,17 +2,17 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createDeterministicClock } from '@enormora/clock';
 
-import {
-    isTestDebugArtifact,
-    type ExecuteOptions,
-    type RunnerError,
-    type RunResult,
-    type TestDebugArtifact
-} from '../../../packages/engine/engine.entry-point.ts';
 import { captureThrownError } from '../../../test-support/captured-error.ts';
 import { createTestEngine, createTimedTestEngine } from '../../../test-support/create-test-engine.ts';
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
 import { withLateAssertionFallback } from '../../../engine/late-assertion-delivery.ts';
+import {
+    isTestDebugArtifact,
+    type RunnerError,
+    type RunResult,
+    type ExecuteOptions,
+    type TestDebugArtifact
+} from '../../../packages/engine/engine.entry-point.ts';
 
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 const options: ExecuteOptions = {
@@ -70,6 +70,10 @@ async function concurrentImportEvidence(specifier: string): Promise<RunResult> {
         execution: { mode: 'concurrent-in-process', maxConcurrency: 2 }
     });
 }
+function noLateWork(): void {
+    return undefined;
+}
+
 export const testNode = suite('debug lifecycle', [
     test('concurrent debug scopes attribute module loads to the importing case', async function (scope: TestScope) {
         const specifier = `data:text/javascript,export default ${JSON.stringify('debug-module')}`;
@@ -268,9 +272,7 @@ export const testNode = suite('debug lifecycle', [
     }),
     test('completed artifacts stay unchanged when late assertions reject', async function (scope) {
         const engine = createTestEngine();
-        let late = function noLateWork(): void {
-            return undefined;
-        };
+        let late = noLateWork;
         const plan = engine.createTestPlan(engine.createRoot({
             annotations: {},
             controls: {},

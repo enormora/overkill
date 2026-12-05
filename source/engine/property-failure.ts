@@ -40,7 +40,8 @@ function exceptionType(thrown: unknown): string | null {
 
 function bodyIdentity(trial: Extract<PropertyTrialResult, { readonly kind: 'body-error'; }>): string | null {
     const error = trial.result.bodyError;
-    if (error?.stack === null || error === null) {
+    const isMissingStack = error?.stack === null;
+    if (isMissingStack || error === null) {
         return null;
     }
     const location = locationKey(sourceLocationFromStack(error.stack));

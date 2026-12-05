@@ -82,10 +82,10 @@ export const testNode = suite('property codec validation', [
     }),
     test('rejects conflicting historical decoder versions', function (scope) {
         for (
-            const previousDecoders of [ [ { version: 2, decode: Number } ], [ { version: 1, decode: Number }, {
-                version: 1,
-                decode: Number
-            } ] ]
+            const previousDecoders of [
+                [ { version: 2, decode: Number } ],
+                [ { version: 1, decode: Number }, { version: 1, decode: Number } ]
+            ]
         ) {
             scope.assert.throws(function conflictingVersions() {
                 defineCodec({ ...numericCodec(), previousDecoders });
@@ -95,12 +95,15 @@ export const testNode = suite('property codec validation', [
     }),
     test('rejects proxies before invoking traps and rejects extra built-in state', function (scope) {
         let traps = 0;
-        const proxy = new Proxy({}, {
-            getPrototypeOf() {
-                traps += 1;
-                return Object.prototype;
+        const proxy = new Proxy(
+            {},
+            {
+                getPrototypeOf() {
+                    traps += 1;
+                    return Object.prototype;
+                }
             }
-        });
+        );
         for (
             const value of [
                 proxy,

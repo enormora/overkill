@@ -315,17 +315,21 @@ const boundedExternalHttpRequest = defineCompositeAssertion({
                 })
             ]
             : [];
-        return check.group([
-            check.deepEqual({ body: entry[1].request.body, kind: entry[1].outcome.kind }, {
-                body: {
-                    bytes: textEncoder.encode(body.slice(0, httpTranscriptBodyByteLimit)),
-                    kind: 'truncated',
-                    originalByteLength: body.length
-                },
-                kind: 'response'
-            }),
+        const checks = [
+            check.deepEqual(
+                { body: entry[1].request.body, kind: entry[1].outcome.kind },
+                {
+                    body: {
+                        bytes: textEncoder.encode(body.slice(0, httpTranscriptBodyByteLimit)),
+                        kind: 'truncated',
+                        originalByteLength: body.length
+                    },
+                    kind: 'response'
+                }
+            ),
             ...response
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

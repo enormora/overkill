@@ -9,7 +9,7 @@ import { serializeValue } from '../compare/serialized-value.ts';
 
 import { defineFixedReporter } from '../test-support/reporter-definition.ts';
 import type { DefinedReporter } from './reporter.ts';
-import type { AssertionTestFailure, FailOutcome, RunResult, RunnerError } from './run-result.ts';
+import type { RunResult, RunnerError, AssertionTestFailure, FailOutcome } from './run-result.ts';
 
 function firstFailOutcome(result: RunResult): FailOutcome | null {
     const firstResult = result.perTest.at(0);
@@ -27,23 +27,24 @@ async function executeSingleBody(
 ): Promise<RunResult> {
     const engine = createEngine();
 
+    const plan2 = engine.createTestPlan(
+        engine.createRoot({
+            children: [
+                engine.createTestCase({
+                    definitionLocations: [ { kind: 'unknown' as const } ],
+                    body,
+                    annotations: {},
+                    controls: {},
+                    title: 'case'
+                })
+            ],
+            annotations: {},
+            controls: {},
+            title: 'root'
+        })
+    );
     return await engine.execute(
-        engine.createTestPlan(
-            engine.createRoot({
-                children: [
-                    engine.createTestCase({
-                        definitionLocations: [ { kind: 'unknown' as const } ],
-                        body,
-                        annotations: {},
-                        controls: {},
-                        title: 'case'
-                    })
-                ],
-                annotations: {},
-                controls: {},
-                title: 'root'
-            })
-        ),
+        plan2,
         {
             debug: { mode: 'off' },
             execution: { mode: 'serial-in-process' },
@@ -150,7 +151,8 @@ export const testNode = suite('Assertion execution', [
                 if (event.kind === 'runner-error') {
                     observed.push(event.error);
                 }
-                if (event.kind === 'test-end' && escaped !== null) {
+                const isTestEndEventKind = event.kind === 'test-end';
+                if (isTestEndEventKind && escaped !== null) {
                     try {
                         escaped();
                     } catch {

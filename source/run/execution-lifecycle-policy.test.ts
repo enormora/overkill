@@ -134,10 +134,10 @@ export const testNode = suite('execution lifecycle policy', [
             if (!(error instanceof AggregateError)) {
                 throw error;
             }
-            scope.assert.deepEqual<unknown, unknown>({ errors: error.errors, cause: error.cause }, {
-                errors: [ failure, disposal ],
-                cause: failure
-            });
+            scope.assert.deepEqual<unknown, unknown>(
+                { errors: error.errors, cause: error.cause },
+                { errors: [ failure, disposal ], cause: failure }
+            );
         }
         return scope.assert.collect();
     }),

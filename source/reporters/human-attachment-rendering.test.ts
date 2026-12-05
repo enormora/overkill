@@ -1,10 +1,10 @@
 import { table, suite, test } from '@overkill-dev/test';
 
 import type { WorkId } from '../engine/identity.ts';
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 
 import type { AttachmentContent, RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { problemLines } from './human-reporter-rendering.ts';
 
 const contents: readonly { readonly content: AttachmentContent; readonly expected: string; }[] = [
@@ -108,12 +108,16 @@ export const testNode = suite('Human attachment rendering', [
                 }
             };
             const result = runResultFactory.build({ artifacts: [ artifact ], summary: { failed: 1 } });
-            const lines = problemLines(result, {
-                failureArtifacts: defaultFailureArtifactPolicy,
-                relativizeLocationPath(location) {
-                    return location.file;
-                }
-            }, { verbose: false });
+            const lines = problemLines(
+                result,
+                {
+                    failureArtifacts: defaultFailureArtifactPolicy,
+                    relativizeLocationPath(location) {
+                        return location.file;
+                    }
+                },
+                { verbose: false }
+            );
             scope.assert.deepEqual(lines, [
                 'Problems',
                 `  attachment "evidence"${resourceProducer ? ' [owner]' : ''} (application/octet-stream, 5 bytes):`
@@ -165,12 +169,16 @@ export const testNode = suite('Human attachment rendering', [
                         outcome: outcome === 'crash' ? null : { kind: 'inconclusive', reason: 'interrupted' }
                     } ]
             });
-            const lines = problemLines(result, {
-                failureArtifacts: defaultFailureArtifactPolicy,
-                relativizeLocationPath(location) {
-                    return location.file;
-                }
-            }, { verbose: false });
+            const lines = problemLines(
+                result,
+                {
+                    failureArtifacts: defaultFailureArtifactPolicy,
+                    relativizeLocationPath(location) {
+                        return location.file;
+                    }
+                },
+                { verbose: false }
+            );
             scope.assert.equal(
                 lines
                     .filter(function evidence(line) {
@@ -213,12 +221,16 @@ export const testNode = suite('Human attachment rendering', [
                 }
             ]
         });
-        const lines = problemLines(result, {
-            failureArtifacts: defaultFailureArtifactPolicy,
-            relativizeLocationPath(location) {
-                return location.file;
-            }
-        }, { verbose: false });
+        const lines = problemLines(
+            result,
+            {
+                failureArtifacts: defaultFailureArtifactPolicy,
+                relativizeLocationPath(location) {
+                    return location.file;
+                }
+            },
+            { verbose: false }
+        );
         scope.assert.equal(
             lines
                 .filter(function evidence(line) {
@@ -250,12 +262,16 @@ export const testNode = suite('Human attachment rendering', [
                 artifacts: [ attachment(content) ],
                 summary: { failed: 1 }
             });
-            const lines = problemLines(result, {
-                failureArtifacts: defaultFailureArtifactPolicy,
-                relativizeLocationPath(location) {
-                    return location.file;
-                }
-            }, { verbose: false });
+            const lines = problemLines(
+                result,
+                {
+                    failureArtifacts: defaultFailureArtifactPolicy,
+                    relativizeLocationPath(location) {
+                        return location.file;
+                    }
+                },
+                { verbose: false }
+            );
             scope.assert.deepEqual(lines, [ 'Problems', `  ${expected}` ]);
             return scope.assert.collect();
         }

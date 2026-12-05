@@ -4,19 +4,24 @@ import { z } from 'zod/v4';
 export const mutationCoverageModes = [ 'perTest', 'all', 'off' ] as const;
 export type MutationCoverageMode = typeof mutationCoverageModes[number];
 const positionSchema = z.strictObject({ line: z.number().int().positive(), column: z.number().int().nonnegative() });
+const testsSchema = z.array(
+    z.strictObject({ id: z.string(), name: z.string(), status: z.enum([ 'success', 'skipped' ]) })
+);
+const mutantsVariantSchema = z.strictObject({
+    file: z.string(),
+    location: z.strictObject({ start: positionSchema, end: positionSchema }),
+    mutator: z.string(),
+    replacement: z.string(),
+    status: z.enum([ 'Killed', 'Survived', 'NoCoverage' ]),
+    killers: z.array(z.string()),
+    testsCompleted: z.number().int().nonnegative()
+});
+const mutantsSchema = z.array(mutantsVariantSchema);
 export const campaignEvidenceSchema = z.strictObject({
     coverage: z.enum(mutationCoverageModes),
     durationMicroseconds: z.number().int().nonnegative(),
-    tests: z.array(z.strictObject({ id: z.string(), name: z.string(), status: z.enum([ 'success', 'skipped' ]) })),
-    mutants: z.array(z.strictObject({
-        file: z.string(),
-        location: z.strictObject({ start: positionSchema, end: positionSchema }),
-        mutator: z.string(),
-        replacement: z.string(),
-        status: z.enum([ 'Killed', 'Survived', 'NoCoverage' ]),
-        killers: z.array(z.string()),
-        testsCompleted: z.number().int().nonnegative()
-    }))
+    tests: testsSchema,
+    mutants: mutantsSchema
 });
 export type CampaignEvidence = Readonly<z.infer<typeof campaignEvidenceSchema>>;
 type ExpectedMutant = {
@@ -68,7 +73,8 @@ function expectedKillerIds(tests: readonly CampaignTest[], titles: readonly stri
 }
 
 function expectedStatus(expected: ExpectedMutant, coverage: MutationCoverageMode): Mutant['status'] {
-    return expected.status === 'NoCoverage' && coverage === 'off' ? 'Survived' : expected.status;
+    const isNoCoverageExpectedStatus = expected.status === 'NoCoverage';
+    return isNoCoverageExpectedStatus && coverage === 'off' ? 'Survived' : expected.status;
 }
 
 function expectedCompletedCases(

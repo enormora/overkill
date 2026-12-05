@@ -87,10 +87,10 @@ const assertScenarioRouting = defineMacro(function (title: string) {
 
                 requests.push(`${scenario.key}:${url.pathname}${url.search}`);
 
-                return Response.json({
-                    key: scenario.key,
-                    status: scenario.descriptor.status
-                }, { status: scenario.descriptor.status });
+                return Response.json(
+                    { key: scenario.key, status: scenario.descriptor.status },
+                    { status: scenario.descriptor.status }
+                );
             }
         });
         await using server = await startSimulatedHttpServer({ simulation });
@@ -107,10 +107,11 @@ const assertScenarioRouting = defineMacro(function (title: string) {
             'default:/checkout?cart=full',
             'payments-500:/checkout?cart=full'
         ]);
-        scope.assert(httpScenarioEvidence, {
-            count: server.transcript.entryCount,
-            entry: server.transcript.nthEntry(1)
-        }, { count: 4, scenario: 'payments-500', url: `${origin}/checkout?cart=full` });
+        scope.assert(
+            httpScenarioEvidence,
+            { count: server.transcript.entryCount, entry: server.transcript.nthEntry(1) },
+            { count: 4, scenario: 'payments-500', url: `${origin}/checkout?cart=full` }
+        );
 
         return scope.assert.collect();
     });
@@ -204,7 +205,8 @@ const assertDisposalClosesServer = defineMacro(function (title: string) {
         scope.assert.equal(response.status, 200);
         await response.arrayBuffer();
         await server.dispose();
-        scope.assert.equal(await rejectedValue(fetch(baseUrl, { signal: testSignal() })) instanceof Error, true);
+        const actual2 = await rejectedValue(fetch(baseUrl, { signal: testSignal() })) instanceof Error;
+        scope.assert.equal(actual2, true);
 
         return scope.assert.collect();
     });

@@ -76,7 +76,7 @@ async function retainMaintenance(
 }
 function checkedResult(session: MaintenanceInput, result: RunResult, stale: CalibrationInventory): RunResult {
     const mode = session.input.request.baselineUpdateMode;
-    return stale.length > 0 && mode !== 'apply' && mode !== 'diff'
+    return mode !== 'apply' && mode !== 'diff' && stale.length > 0
         ? appendRunnerErrors(result, [ performanceBaselineError(
             new Error('Stale calibration references require overkill bench baseline apply.'),
             null

@@ -1,4 +1,12 @@
-import * as ast from 'typescript-beta/ast';
+import {
+    type ArrowFunction,
+    type CallExpression,
+    type Node as astNode,
+    factory,
+    type SourceFile,
+    type Expression,
+    type Statement
+} from 'typescript-beta/ast';
 import type { TestPlan, TestBodyOrigin } from '../packages/engine/engine.entry-point.ts';
 import { observationPlan } from './observation-lifetime.ts';
 import {
@@ -12,11 +20,11 @@ import {
 } from './native-source-fixture.ts';
 
 type OwnershipFixture = SourceFixture & {
-    readonly body: ast.ArrowFunction;
-    readonly call: ast.CallExpression;
+    readonly body: ArrowFunction;
+    readonly call: CallExpression;
     readonly plan: TestPlan;
 };
-function callbackSourceRange<Node extends ast.Node>(node: Node, start: number): Node {
+function callbackSourceRange<Node extends astNode>(node: Node, start: number): Node {
     Reflect.set(node, 'pos', start);
     Reflect.set(node, 'end', sourceFixtureText.length);
     node.forEachChild(function position(child) {
@@ -26,18 +34,18 @@ function callbackSourceRange<Node extends ast.Node>(node: Node, start: number): 
 }
 export function bindAuthoringCall(
     fixture: SourceFixture,
-    call: ast.CallExpression,
+    call: CallExpression,
     name: string,
     declarationPath: string
 ): void {
-    const declaration = ast.factory.createFunctionDeclaration(
+    const declaration = factory.createFunctionDeclaration(
         undefined,
         undefined,
-        ast.factory.createIdentifier(name),
+        factory.createIdentifier(name),
         undefined,
         [],
         undefined,
-        ast.factory.createBlock([])
+        factory.createBlock([])
     );
     sourceFile([ declaration ], declarationPath);
     fixture.bindName(name, sourceSymbol(name, [ declaration ]));
@@ -49,7 +57,7 @@ export function bindAuthoringCall(
         }
     });
 }
-function ownedPlan(file: ast.SourceFile): TestPlan {
+function ownedPlan(file: SourceFile): TestPlan {
     const original = observationPlan();
     const selected = {
         ...original.cases[0],
@@ -64,13 +72,13 @@ function ownedPlan(file: ast.SourceFile): TestPlan {
 }
 export function ownedCallback(
     name: string,
-    options: (body: ast.ArrowFunction) => readonly ast.Expression[]
+    options: (body: ArrowFunction) => readonly Expression[]
 ): OwnershipFixture {
     const fixture = sourceFixture();
     const body = sourceBody([]);
-    const call = sourceCall(ast.factory.createIdentifier(name), options(body));
+    const call = sourceCall(factory.createIdentifier(name), options(body));
     const file = callbackSourceRange(
-        sourceFile([ ast.factory.createExpressionStatement(call) ], '/project/case.ts'),
+        sourceFile([ factory.createExpressionStatement(call) ], '/project/case.ts'),
         0
     );
     callbackSourceRange(body, 1);
@@ -85,9 +93,9 @@ export function callbackOrigin(fixture: OwnershipFixture): TestBodyOrigin {
     }
     return value;
 }
-export function attachCallbackSource(fixture: OwnershipFixture, prelude: readonly ast.Statement[]): void {
+export function attachCallbackSource(fixture: OwnershipFixture, prelude: readonly Statement[]): void {
     const file = callbackSourceRange(
-        sourceFile([ ...prelude, ast.factory.createExpressionStatement(fixture.call) ], '/project/case.ts'),
+        sourceFile([ ...prelude, factory.createExpressionStatement(fixture.call) ], '/project/case.ts'),
         0
     );
     callbackSourceRange(fixture.body, 1);

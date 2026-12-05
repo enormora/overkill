@@ -6,7 +6,6 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import { resourceAttachments } from '../../../attachments/attachment-context.ts';
 
-import { ResourceLifecycleError, startResources } from '../../../packages/resources/resources.entry-point.ts';
 import {
     createLocalHttpServiceResource,
     type LocalHttpResourceHandle,
@@ -22,6 +21,7 @@ import {
     type EmptyResourceDependencies,
     type ResourceDefinition
 } from '../../../resources/resources.ts';
+import { ResourceLifecycleError, startResources } from '../../../packages/resources/resources.entry-point.ts';
 
 type Database = {
     readonly query: (sql: string) => string;
@@ -269,29 +269,30 @@ export const testNode = suite('Local service resource', [
         scope.require.defined(service.serializeHandle);
         scope.require.defined(service.deserializeHandle);
         scope.assert.equal(ownerHandle.dependencyPassword, 'runtime:password');
-        scope.assert.deepEqual(
-            service.deserializeHandle(
-                service.serializeHandle(ownerHandle, {
-                    attachments: resourceAttachments('test'),
-                    dependencies: {
-                        database: {
-                            query(sql) {
-                                return `runtime:${sql}`;
-                            }
-                        }
-                    }
-                }),
-                {
-                    attachments: resourceAttachments('test'),
-                    dependencies: {
-                        database: {
-                            query(sql) {
-                                return `runtime:${sql}`;
-                            }
+        const actual = service.deserializeHandle(
+            service.serializeHandle(ownerHandle, {
+                attachments: resourceAttachments('test'),
+                dependencies: {
+                    database: {
+                        query(sql) {
+                            return `runtime:${sql}`;
                         }
                     }
                 }
-            ),
+            }),
+            {
+                attachments: resourceAttachments('test'),
+                dependencies: {
+                    database: {
+                        query(sql) {
+                            return `runtime:${sql}`;
+                        }
+                    }
+                }
+            }
+        );
+        scope.assert.deepEqual(
+            actual,
             { connectionString: 'mongodb://127.0.0.1:0' }
         );
 

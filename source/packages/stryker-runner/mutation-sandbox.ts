@@ -8,12 +8,13 @@ import { ConfigError } from '../run/config.entry-point.ts';
 import type { FileModuleBoundary } from '../run/run.entry-point.ts';
 import type { OverkillRunnerOptions } from './runner-settings-schema.ts';
 
+const filesSchema = z.array(z.strictObject({ file: z.string().min(1), mutationTarget: z.boolean() }).readonly());
 export const mutationSandboxSchema = z
     .strictObject({
         originalRoot: z.string().min(1),
         root: z.string().min(1),
         sharedRoots: z.array(z.string()).readonly(),
-        files: z.array(z.strictObject({ file: z.string().min(1), mutationTarget: z.boolean() }).readonly()).readonly()
+        files: filesSchema.readonly()
     })
     .readonly();
 
@@ -34,7 +35,7 @@ function originalFiles(root: string, descriptions: FileDescriptions): MutationSa
     const seen = new Set<string>();
     return Object.entries(descriptions).map(function describeOriginalFile([ path, description ]) {
         const file = projectRelativePath(root, path);
-        if (!isAbsolute(path) || file === null || file === '' || seen.has(file)) {
+        if (file === null || file === '' || !isAbsolute(path) || seen.has(file)) {
             throw new ConfigError(`Invalid Stryker project file origin: ${path}`);
         }
         seen.add(file);

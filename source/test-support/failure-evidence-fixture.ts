@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import type { TestScope } from '@overkill-dev/test';
 
-import { parseWitnessFile, type RunResult, type WorkId } from '../packages/engine/engine.entry-point.ts';
 import type { AttachmentLimits } from '../engine/runtime-attachment.ts';
 import { createResourceLifecycleRuntimePolicy } from '../run/resource-lifecycle.ts';
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
+import { parseWitnessFile, type RunResult, type WorkId } from '../packages/engine/engine.entry-point.ts';
 import { type EngineCaseBody, createTestEngine } from './create-test-engine.ts';
 
 import { attachmentFixtureForWork, inlineAttachmentFixture, type AttachmentFixture } from './attachment-fixture.ts';

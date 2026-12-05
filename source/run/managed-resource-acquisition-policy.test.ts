@@ -19,10 +19,10 @@ export const testNode = suite('managed resource acquisition policy', [
         const first = await fixture.acquire(resource);
         const second = await fixture.acquire(resource);
         scope.assert.equal(first, second);
-        scope.assert.deepEqual({ acquisitions, handle: managedResourceHandle(first, resource) }, {
-            acquisitions: 1,
-            handle: 'handle'
-        });
+        scope.assert.deepEqual(
+            { acquisitions, handle: managedResourceHandle(first, resource) },
+            { acquisitions: 1, handle: 'handle' }
+        );
         scope.assert.deepEqual(fixture.stores.records(), [ first ]);
         scope.assert.deepEqual(resourceProjectionRecordsFromStores(fixture.stores), { resources: [] });
         return scope.assert.collect();
@@ -125,19 +125,25 @@ export const testNode = suite('managed resource acquisition policy', [
         const record = managedRecord(resource, fixture.testCase);
         fixture.stores.rememberRecord('retained', record);
         fixture.stores.rememberAcquisition('retained', Promise.resolve(record));
-        scope.assert.deepEqual([
-            fixture.stores.remainingBoundaryUses('retained'),
-            fixture.stores.remainingBoundaryUses('retained'),
-            fixture.stores.remainingBoundaryUses('unknown')
-        ], [ 1, 0, -1 ]);
+        scope.assert.deepEqual(
+            [
+                fixture.stores.remainingBoundaryUses('retained'),
+                fixture.stores.remainingBoundaryUses('retained'),
+                fixture.stores.remainingBoundaryUses('unknown')
+            ],
+            [ 1, 0, -1 ]
+        );
         fixture.stores.deleteRecord('retained');
         fixture.stores.deleteAcquisition('retained');
-        scope.assert.deepEqual({
-            record: fixture.stores.existingRecord('retained'),
-            acquisition: fixture.stores.existingAcquisition('retained'),
-            records: fixture.stores.records(),
-            checks: fixture.stores.checks()
-        }, { record: undefined, acquisition: null, records: [], checks: [] });
+        scope.assert.deepEqual(
+            {
+                record: fixture.stores.existingRecord('retained'),
+                acquisition: fixture.stores.existingAcquisition('retained'),
+                records: fixture.stores.records(),
+                checks: fixture.stores.checks()
+            },
+            { record: undefined, acquisition: null, records: [], checks: [] }
+        );
         return scope.assert.collect();
     }),
     test('serializes owner handles into transport projections', async function (scope) {

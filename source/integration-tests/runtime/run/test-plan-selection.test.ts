@@ -7,8 +7,8 @@ import { defaultRunRequest } from '../../../test-support/run-command-factory.ts'
 import { createEngine, type TestPlan } from '../../../packages/engine/engine.entry-point.ts';
 import {
     planTestSelection,
-    parseRunSelection,
-    type TestPlanSelectionOptions
+    type TestPlanSelectionOptions,
+    parseRunSelection
 } from '../../../packages/run/run.entry-point.ts';
 
 function discoveredPlan(): TestPlan {

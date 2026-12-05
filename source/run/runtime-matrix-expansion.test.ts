@@ -115,10 +115,10 @@ function testPlan(testCase: TestPlanCase): TestPlan {
     };
 }
 
-function matrixRuntimeGraph(name: string): TestPlanCase['resourceAttachments']['runtimeGraphs'][number] {
+function matrixRuntimeGraph(): TestPlanCase['resourceAttachments']['runtimeGraphs'][number] {
     return {
         kind: 'runtime-matrix',
-        name,
+        name: 'node',
         resources: [ { key: 'database', resourceName: 'database-26' } ],
         variants: [
             {
@@ -212,10 +212,10 @@ const assertScenarioRuntimeIdentities = defineCompositeAssertion({
     name: 'scenario runtime identities',
     assert(check, defaultExpansion: TestPlan, selectedExpansion: TestPlan) {
         const defaultRuntime = defaultExpansion.cases[0].workId.runtimes[0];
-        const selectedRuntime = selectedExpansion.cases[0].workId.runtimes[0];
         if (defaultRuntime === undefined) {
             return check.defined(defaultRuntime);
         }
+        const selectedRuntime = selectedExpansion.cases[0].workId.runtimes[0];
         if (selectedRuntime === undefined) {
             return check.defined(selectedRuntime);
         }
@@ -228,8 +228,9 @@ const assertScenarioRuntimeIdentities = defineCompositeAssertion({
 
 export const testNode = suite('Runtime matrix expansion', [
     test('expands one matrix into work identities and selected resources', function (scope) {
+        const plan = testPlan(testCaseWithRuntimeGraphs([ matrixRuntimeGraph(), sidecarRuntimeGraph() ]));
         const expanded = expandRuntimeMatrices(
-            testPlan(testCaseWithRuntimeGraphs([ matrixRuntimeGraph('node'), sidecarRuntimeGraph() ]))
+            plan
         );
 
         scope.assert.equal(expanded.cases.length, 2);
@@ -285,7 +286,8 @@ export const testNode = suite('Runtime matrix expansion', [
         return scope.assert.collect();
     }),
     test('expands leaf runtimes into fixed work identities', function (scope: TestScope) {
-        const expanded = expandRuntimeMatrices(testPlan(testCaseWithRuntimeGraphs([ sidecarRuntimeGraph() ])));
+        const plan2 = testPlan(testCaseWithRuntimeGraphs([ sidecarRuntimeGraph() ]));
+        const expanded = expandRuntimeMatrices(plan2);
         const firstCase = expanded.cases[0];
 
         scope.assert.equal(expanded.cases.length, 1);
@@ -308,10 +310,11 @@ export const testNode = suite('Runtime matrix expansion', [
         return scope.assert.collect();
     }),
     test('expands multiple matrices as a cartesian product', function (scope) {
-        const expanded = expandRuntimeMatrices(testPlan(testCaseWithRuntimeGraphs([
+        const plan3 = testPlan(testCaseWithRuntimeGraphs([
             browserRuntimeGraph(),
-            matrixRuntimeGraph('node')
-        ])));
+            matrixRuntimeGraph()
+        ]));
+        const expanded = expandRuntimeMatrices(plan3);
 
         scope.assert.equal(expanded.cases.length, 4);
         scope.assert.deepEqual(
@@ -344,12 +347,14 @@ export const testNode = suite('Runtime matrix expansion', [
         return scope.assert.collect();
     }),
     test('records scenario bindings without expanding scenario catalogs', function (scope) {
-        const defaultExpansion = expandRuntimeMatrices(testPlan(testCaseWithRuntimeGraphs([
+        const plan4 = testPlan(testCaseWithRuntimeGraphs([
             scenarioSidecarRuntimeGraph('default')
-        ])));
-        const selectedExpansion = expandRuntimeMatrices(testPlan(testCaseWithRuntimeGraphs([
+        ]));
+        const defaultExpansion = expandRuntimeMatrices(plan4);
+        const plan5 = testPlan(testCaseWithRuntimeGraphs([
             scenarioSidecarRuntimeGraph('payments-500')
-        ])));
+        ]));
+        const selectedExpansion = expandRuntimeMatrices(plan5);
 
         scope.assert.equal(defaultExpansion.cases.length, 1);
         scope.assert.equal(selectedExpansion.cases.length, 1);
@@ -358,10 +363,11 @@ export const testNode = suite('Runtime matrix expansion', [
         return scope.assert.collect();
     }),
     test('expands separate matrix wrappers as a cartesian product', function (scope) {
-        const expanded = expandRuntimeMatrices(testPlan(testCaseWithRuntimeGraphs([
-            matrixRuntimeGraph('node'),
+        const plan6 = testPlan(testCaseWithRuntimeGraphs([
+            matrixRuntimeGraph(),
             browserRuntimeGraph()
-        ])));
+        ]));
+        const expanded = expandRuntimeMatrices(plan6);
 
         scope.assert.equal(expanded.cases.length, 4);
 

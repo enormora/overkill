@@ -1,11 +1,5 @@
 import type { Type } from 'cmd-ts';
-import {
-    all,
-    contains,
-    equals,
-    type RunFilter,
-    type RunSelection
-} from '../run/filters.entry-point.ts';
+import { all, contains, equals, type RunFilter, type RunSelection } from '../run/filters.entry-point.ts';
 import { parseRuntimeSelector } from './run-runtime-selector.ts';
 
 export type CommandLineSelectionArguments = {
@@ -57,11 +51,11 @@ export function createCommandLineSelection(args: CommandLineSelectionArguments):
 
 export const profileSelectionType: Type<string[], string | null> = {
     displayName: 'name',
-    async from([ profile, ...remainingProfiles ]) {
+    async from([ profile = null, ...remainingProfiles ]) {
         if (remainingProfiles.length > 0) {
             throw new TypeError('--profile may only be provided once.');
         }
 
-        return profile ?? null;
+        return profile;
     }
 };

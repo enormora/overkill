@@ -1,29 +1,34 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
-import {
-    suite as subjectSuite,
-    test as subjectTest,
-    defineMacro as subjectDefineMacro
-} from '../packages/test/test.entry-point.ts';
 
 import {
+    createRoot,
+    createTestPlan,
     createEngine,
     attachTestBodyFamily,
     forwardTestBodyFamily,
     readTestBodyFamily,
     resolveSourceLocation,
     type TestNode as SubjectTestNode,
-    type TestPlan,
-    createRoot,
-    createTestPlan
+    type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
-import * as leaf from '../packages/property/property.entry-point.ts';
-import * as standard from '../packages/test/property.entry-point.ts';
+import {
+    isGenerator,
+    property as standardProperty,
+    withProperties as standardWithProperties
+} from '../packages/test/property.entry-point.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { unexecutedGenerator } from '../test-support/property-generator.ts';
 import { stampTestNodeFamily } from '../engine/test-node.ts';
 import { assertTestPlanMatchesTestFamily } from '../run/run-selection.ts';
+import {
+    suite as subjectSuite,
+    test as subjectTest,
+    defineMacro as subjectDefineMacro
+} from '../packages/test/test.entry-point.ts';
 import { property, withProperties } from './property-authoring.ts';
+
+const leaf = await import('../packages/property/property.entry-point.ts');
 
 function planFor(node: SubjectTestNode): TestPlan {
     return createTestPlan(createRoot({ annotations: {}, children: [ node ], controls: {}, title: 'property root' }));
@@ -67,15 +72,15 @@ export const testNode = suite('property authoring', [
             }),
             [ 'defineCodec', 'gen', 'isGenerator', 'property', 'relation', 'sampleGenerator', 'withProperties' ]
         );
-        scope.assert.equal(leaf.isGenerator, standard.isGenerator);
+        scope.assert.equal(leaf.isGenerator, isGenerator);
         scope.assert.true(leaf.isGenerator(leaf.gen.constant(1)));
         scope.assert.false(leaf.isGenerator({
             map() {
                 return 1;
             }
         }));
-        scope.assert.equal(leaf.property, standard.property);
-        scope.assert.equal(leaf.withProperties, standard.withProperties);
+        scope.assert.equal(leaf.property, standardProperty);
+        scope.assert.equal(leaf.withProperties, standardWithProperties);
         return scope.assert.collect();
     }),
     test('family metadata rejects invalid bodies and duplicate attachments', function (scope) {
@@ -222,7 +227,7 @@ export const testNode = suite('property authoring', [
             const resolved = resolveSourceLocation(location);
             scope.assert.equal(resolved.kind, 'known');
             if (resolved.kind === 'known') {
-                scope.assert.match(resolved.file, /property-authoring\.test\.(?:ts|js)$/);
+                scope.assert.match(resolved.file, /property-authoring\.test\.(?:ts|js)$/u);
             }
         }
         return scope.assert.collect();

@@ -1,8 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import { isEqualTo } from '../../test-support/type-relations.ts';
 import { gen, type PropertyInvocation, type PropertySampleScope } from '../property/property.entry-point.ts';
 import type { TestCase } from '../engine/engine.entry-point.ts';
-import { isEqualTo } from '../../test-support/type-relations.ts';
 import { model, modelScenario } from './model.entry-point.ts';
 
 type Counter = { readonly count: number; };

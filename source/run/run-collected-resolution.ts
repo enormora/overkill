@@ -78,7 +78,8 @@ function selectedNormalization(
     const normalized = cases.some(function normalizedCase(entry) {
         return Object.keys(entry.testCase.benchmark?.normalization ?? {}).length > 0;
     });
-    return input.benchmarkPurpose === 'capture' || normalized ? input.benchmarkNormalization : null;
+    const isCaptureBenchmarkPurpose = input.benchmarkPurpose === 'capture';
+    return isCaptureBenchmarkPurpose || normalized ? input.benchmarkNormalization : null;
 }
 function hasValidReplaySelection(command: RunCommand, plan: CollectedRunPlan): boolean {
     if (!hasPropertyReplay(command)) {
@@ -114,6 +115,7 @@ async function createResolvedRunFromCollectedPlan(input: CollectedResolvedRunInp
         recordedFacts
     } = await createCollectedExecutionPlan(input);
     const plannedCollectedPlan = { ...collectedRunPlanFromEntries(input.collectedPlan, orderedCases), implementations };
+    const files = fileSetForDiscoveredFiles(input.files);
     const facts = freezeValue({
         ...propertyReplayContext(input.command),
         ...createRunFacts({
@@ -126,7 +128,7 @@ async function createResolvedRunFromCollectedPlan(input: CollectedResolvedRunInp
             selectedIdentities: collectedRunCaseEntries(input.collectedPlan).map(function identity(entry) {
                 return entry.workId;
             }),
-            cases: collectedRunCaseFactsFromEntries(orderedCases, fileSetForDiscoveredFiles(input.files)),
+            cases: collectedRunCaseFactsFromEntries(orderedCases, files),
             config: input.config,
             dependencies: input.dependencies,
             durationHistory,

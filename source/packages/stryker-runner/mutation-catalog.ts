@@ -16,33 +16,38 @@ const caseSchema = z.strictObject({
     title: z.string(),
     params: z.string().nullable()
 });
+const runtimesVariantSchema = z.strictObject({
+    name: z.string(),
+    variantId: z
+        .string()
+        .nullable(),
+    dimensions: z.record(z.string(), z.string()),
+    scenarios: z.record(z.string(), z.string())
+});
+const runtimesSchema = z.array(
+    runtimesVariantSchema
+);
+const workloadSchema = z.strictObject({ name: z.string(), params: z.record(z.string(), z.string()) });
 const workSchema = z.strictObject({
     familyVariant: familyVariantSchema.default(null),
     case: caseSchema,
-    runtimes: z.array(
-        z.strictObject({
-            name: z.string(),
-            variantId: z
-                .string()
-                .nullable(),
-            dimensions: z.record(z.string(), z.string()),
-            scenarios: z.record(z.string(), z.string())
-        })
-    ),
-    workload: z.strictObject({ name: z.string(), params: z.record(z.string(), z.string()) }).nullable()
+    runtimes: runtimesSchema,
+    workload: workloadSchema.nullable()
+});
+const annotationsSchema = z.strictObject({ ownership: z.array(z.string()), tags: z.array(z.string()) });
+const mutationCatalogVariantSchema = z.strictObject({
+    id: z.string().min(1),
+    work: workSchema,
+    annotations: annotationsSchema,
+    controls: z.strictObject({
+        capture: z.enum([ 'buffered', 'live' ]).nullable(),
+        duplicateExecution: z.enum([ 'forbidden', 'idempotent' ]).nullable(),
+        timeoutMilliseconds: z.number().nullable()
+    }),
+    skipReason: z.string().nullable()
 });
 export const mutationCatalogSchema = z
-    .array(z.strictObject({
-        id: z.string().min(1),
-        work: workSchema,
-        annotations: z.strictObject({ ownership: z.array(z.string()), tags: z.array(z.string()) }),
-        controls: z.strictObject({
-            capture: z.enum([ 'buffered', 'live' ]).nullable(),
-            duplicateExecution: z.enum([ 'forbidden', 'idempotent' ]).nullable(),
-            timeoutMilliseconds: z.number().nullable()
-        }),
-        skipReason: z.string().nullable()
-    }))
+    .array(mutationCatalogVariantSchema)
     .refine(function validIdentities(catalog) {
         const identities = new Set(catalog.map(function identity(entry) {
             return entry.id;
@@ -52,9 +57,10 @@ export const mutationCatalogSchema = z
         });
     }, 'Mutation catalog must contain unique structural test identities.');
 export type MutationCatalog = Readonly<z.output<typeof mutationCatalogSchema>>;
+const perTestSchema = z.record(z.string(), z.record(z.string(), z.number().nonnegative()));
 export const mutantCoverageSchema = z.strictObject({
     static: z.record(z.string(), z.number().nonnegative()),
-    perTest: z.record(z.string(), z.record(z.string(), z.number().nonnegative()))
+    perTest: perTestSchema
 });
 function catalogMatchesFiles(catalog: MutationCatalog, files: readonly string[] | null): boolean {
     if (files === null) {
@@ -90,6 +96,11 @@ const diagnosticJsonSchema = z.json().superRefine(function validDiagnostics(valu
         context.addIssue({ code: 'custom', message: String(error) });
     }
 });
+const caseFailuresSchema = z.array(z.strictObject({
+    id: z.string(),
+    kind: z.enum([ 'error', 'timeout', 'killed' ]),
+    message: z.string()
+}));
 export const mutationLifecycleDataSchema = z.strictObject({
     catalog: mutationCatalogSchema,
     coverage: mutantCoverageSchema,
@@ -97,11 +108,7 @@ export const mutationLifecycleDataSchema = z.strictObject({
     selected: z.array(z.string()),
     completed: z.array(z.string()),
     bailed: z.boolean(),
-    caseFailures: z.array(z.strictObject({
-        id: z.string(),
-        kind: z.enum([ 'error', 'timeout', 'killed' ]),
-        message: z.string()
-    })),
+    caseFailures: caseFailuresSchema,
     infrastructureErrors: z.array(z.string()),
     diagnostics: diagnosticJsonSchema.nullable().default(null)
 });

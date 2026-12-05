@@ -57,10 +57,10 @@ export const testNode = suite('collected invocation selection policy', [
     test('preserves empty-shard plans while recording the invocation selection', async function (scope) {
         const context = collectedContext();
         const collectedPlan = { ...createCollectedPlan(), files: [] };
-        const result = await planCollectedInvocation({
-            ...context,
-            resolved: { ...context.resolved, plan: { kind: 'empty-shard', collectedPlan } }
-        }, { selection: { kind: 'none' } });
+        const result = await planCollectedInvocation(
+            { ...context, resolved: { ...context.resolved, plan: { kind: 'empty-shard', collectedPlan } } },
+            { selection: { kind: 'none' } }
+        );
         scope.assert.equal(result.kind, 'planned');
         scope.assert.equal(result.resolved.plan.kind, 'empty-shard');
         scope.assert.deepEqual(result.resolved.facts.reproducibility.selection, { kind: 'none' });

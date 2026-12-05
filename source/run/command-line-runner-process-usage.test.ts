@@ -1,12 +1,12 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
-import type { ConfiguredRunCommand, RunCommand } from '../packages/run/run.entry-point.ts';
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import {
     defaultRequest,
     createRecordedRunCommands,
     createRunnerDependencies
 } from '../test-support/process-usage-runner-fixture.ts';
+import type { ConfiguredRunCommand, RunCommand } from '../packages/run/run.entry-point.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { snapshotRunCommand } from './frozen-run-command.ts';
 import { createCommandLineRunner } from './command-line-runner.ts';
 

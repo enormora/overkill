@@ -3,19 +3,21 @@ import { z } from 'zod/v4';
 const coverageOutputSchema = z.enum([ 'html', 'json', 'lcov', 'text', 'v8' ]);
 const fileGlobSchema = z.string();
 
+const loadedSchema = z
+    .strictObject({
+        exclude: z.optional(z.array(fileGlobSchema).readonly()),
+        mode: z.literal('loaded')
+    });
+const allSchema = z
+    .strictObject({
+        exclude: z.optional(z.array(fileGlobSchema).readonly()),
+        include: z.tuple([ fileGlobSchema ]).rest(fileGlobSchema).readonly(),
+        mode: z.literal('all')
+    });
 const coverageSourcesSchema = z.discriminatedUnion('mode', [
-    z
-        .strictObject({
-            exclude: z.optional(z.array(fileGlobSchema).readonly()),
-            mode: z.literal('loaded')
-        })
+    loadedSchema
         .readonly(),
-    z
-        .strictObject({
-            exclude: z.optional(z.array(fileGlobSchema).readonly()),
-            include: z.tuple([ fileGlobSchema ]).rest(fileGlobSchema).readonly(),
-            mode: z.literal('all')
-        })
+    allSchema
         .readonly()
 ]);
 

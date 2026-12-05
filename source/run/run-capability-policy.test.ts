@@ -1,7 +1,5 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
-import type { NormalizedConfig } from '../packages/run/run.entry-point.ts';
-import { defineReporter, type RunnerError } from '../packages/engine/engine.entry-point.ts';
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
 import {
@@ -23,6 +21,8 @@ import {
     publishPermissionDiagnostic,
     createSparseStorage
 } from '../test-support/capability-policy-fixture.ts';
+import type { NormalizedConfig } from '../packages/run/run.entry-point.ts';
+import { defineReporter, type RunnerError } from '../packages/engine/engine.entry-point.ts';
 import { createPermissionDenialRuntimePolicy } from './permission-denial-runtime-policy.ts';
 import { createRuntimeCapabilityPolicy } from './capability-policy.ts';
 import type { RuntimeCapabilityPolicyEnvironment } from './capability-policy-snapshots.ts';
@@ -48,7 +48,7 @@ export const testNode = suite('Run capability policy', [
         'orchestrator.run() reports load-time capability restrictions outside a test case',
         async function (scope) {
             const runOrchestrator = createUnitRunOrchestrator();
-            const result = await runOrchestrator.run(createRunCommand({
+            const command = createRunCommand({
                 config: defaultRunConfig({
                     profiles: {
                         microtest: defaultMicrotestProfile({
@@ -62,7 +62,8 @@ export const testNode = suite('Run capability policy', [
                 cwd: process.cwd(),
                 engine: { kind: 'default' },
                 request: defaultRunRequest({ paths: [ loadEnvPolicyFixturePath ] })
-            }));
+            });
+            const result = await runOrchestrator.run(command);
             const [ runnerError ] = result.runnerErrors;
 
             scope.assert.equal(result.perTest[0]?.verdict, 'pass');
@@ -90,7 +91,7 @@ export const testNode = suite('Run capability policy', [
                 };
             }
         );
-        const resolvedRun = await runOrchestrator.resolve(createRunCommand({
+        const command2 = createRunCommand({
             config: defaultRunConfig({
                 profiles: {
                     microtest: defaultMicrotestProfile({
@@ -102,7 +103,8 @@ export const testNode = suite('Run capability policy', [
             cwd: process.cwd(),
             engine: { kind: 'default' },
             request: defaultRunRequest({ paths: [ passingFixturePath ] })
-        }));
+        });
+        const resolvedRun = await runOrchestrator.resolve(command2);
 
         scope.assert.deepEqual(resolvedRun.reporters, [ profileReporter ]);
 

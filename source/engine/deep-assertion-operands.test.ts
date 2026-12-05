@@ -9,7 +9,7 @@ import { type EngineCaseBody, createTestEngine as createEngine } from '../test-s
 import { unknownSourceLocation } from '../assertion-protocol/source-location.ts';
 
 import type { InvalidDeepAssertionOperand } from '../assertion-protocol/evaluation.ts';
-import type { FailOutcome, RunResult, TestOutcome } from './run-result.ts';
+import type { RunResult, FailOutcome, TestOutcome } from './run-result.ts';
 
 const failOutcome = defineNarrowingCompositeAssertion<TestOutcome, FailOutcome, readonly []>({
     name: 'fail outcome',
@@ -26,23 +26,24 @@ function firstOutcome(result: RunResult): TestOutcome | undefined {
 async function executeSingleBody(body: EngineCaseBody): Promise<RunResult> {
     const engine = createEngine();
 
+    const plan = engine.createTestPlan(
+        engine.createRoot({
+            children: [
+                engine.createTestCase({
+                    definitionLocations: [ { kind: 'unknown' as const } ],
+                    body,
+                    annotations: {},
+                    controls: {},
+                    title: 'case'
+                })
+            ],
+            annotations: {},
+            controls: {},
+            title: 'root'
+        })
+    );
     return await engine.execute(
-        engine.createTestPlan(
-            engine.createRoot({
-                children: [
-                    engine.createTestCase({
-                        definitionLocations: [ { kind: 'unknown' as const } ],
-                        body,
-                        annotations: {},
-                        controls: {},
-                        title: 'case'
-                    })
-                ],
-                annotations: {},
-                controls: {},
-                title: 'root'
-            })
-        )
+        plan
     );
 }
 

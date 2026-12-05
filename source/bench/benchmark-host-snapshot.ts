@@ -26,29 +26,33 @@ type HostReadingStates<Value> = {
 };
 export type HostReading<Value> = HostReadingProvenance & HostReadingStates<Value>[keyof HostReadingStates<Value>];
 
+const runtimeSchema = z.strictObject({
+    processId: z.number().int().positive(),
+    nodeVersion: z.string(),
+    v8Version: z.string(),
+    architecture: z.string(),
+    operatingSystem: z.string(),
+    operatingSystemRelease: hostReadingSchema(z.string()),
+    nodeArguments: z.array(z.string())
+});
+const cpuModelsSchema = hostReadingSchema(z.array(z.string()));
+const loadAverageSchema = hostReadingSchema(z.tuple([ z.number(), z.number(), z.number() ]));
+const capacitySchema = z.strictObject({
+    availableParallelism: numericReading,
+    logicalCpuCount: numericReading,
+    cpuModels: cpuModelsSchema,
+    totalMemoryBytes: numericReading,
+    freeMemoryBytes: numericReading,
+    availableMemoryBytes: numericReading,
+    constrainedMemoryBytes: numericReading,
+    loadAverage: loadAverageSchema
+});
 export const benchmarkHostSnapshotSchema = z.strictObject({
     version: z.literal(1),
     startedAt: z.iso.datetime(),
     durationMicroseconds: z.number().nonnegative(),
-    runtime: z.strictObject({
-        processId: z.number().int().positive(),
-        nodeVersion: z.string(),
-        v8Version: z.string(),
-        architecture: z.string(),
-        operatingSystem: z.string(),
-        operatingSystemRelease: hostReadingSchema(z.string()),
-        nodeArguments: z.array(z.string())
-    }),
-    capacity: z.strictObject({
-        availableParallelism: numericReading,
-        logicalCpuCount: numericReading,
-        cpuModels: hostReadingSchema(z.array(z.string())),
-        totalMemoryBytes: numericReading,
-        freeMemoryBytes: numericReading,
-        availableMemoryBytes: numericReading,
-        constrainedMemoryBytes: numericReading,
-        loadAverage: hostReadingSchema(z.tuple([ z.number(), z.number(), z.number() ]))
-    }),
+    runtime: runtimeSchema,
+    capacity: capacitySchema,
     signals: z.strictObject({
         cpuBusyPercent: numericReading,
         hostLoadPerCpuPercent: numericReading,
@@ -67,13 +71,15 @@ const checkFields = {
     limit: benchmarkHostLimitsSchema.unwrap().keyof(),
     configuredPercent: z.number().nonnegative()
 };
+const checksVariantSchema = z.discriminatedUnion('status', [
+    z.strictObject({ ...checkFields, status: z.enum([ 'passed', 'violated' ]), observedPercent: z.number() }),
+    z.strictObject({ ...checkFields, status: z.literal('unavailable'), reason: z.string().min(1) })
+]);
+const checksSchema = z.array(checksVariantSchema);
 export const benchmarkHostAssessmentSchema = z.strictObject({
     snapshot: benchmarkHostSnapshotSchema,
     limits: benchmarkHostLimitsSchema,
-    checks: z.array(z.discriminatedUnion('status', [
-        z.strictObject({ ...checkFields, status: z.enum([ 'passed', 'violated' ]), observedPercent: z.number() }),
-        z.strictObject({ ...checkFields, status: z.literal('unavailable'), reason: z.string().min(1) })
-    ]))
+    checks: checksSchema
 });
 
 export type BenchmarkHostSnapshot = ReadonlyDeep<z.infer<typeof benchmarkHostSnapshotSchema>>;
@@ -82,22 +88,23 @@ export type BenchmarkHostCheck = BenchmarkHostAssessment['checks'][number];
 
 const maximumPlacementLimits = 7;
 const workerMaximumSchema = z.number().int().positive();
+const limitsSchema = z
+    .array(z.strictObject({
+        reason: z.enum([
+            'measurement',
+            'uncalibrated',
+            'host-evidence',
+            'cpu-headroom',
+            'memory-pressure',
+            'platform-pressure',
+            'process-model'
+        ]),
+        maximumWorkers: workerMaximumSchema
+    }));
 export const benchmarkPlacementFactsSchema = z.strictObject({
     policy: z.literal('conservative-size-only-v1'),
     maximumWorkers: workerMaximumSchema,
-    limits: z
-        .array(z.strictObject({
-            reason: z.enum([
-                'measurement',
-                'uncalibrated',
-                'host-evidence',
-                'cpu-headroom',
-                'memory-pressure',
-                'platform-pressure',
-                'process-model'
-            ]),
-            maximumWorkers: workerMaximumSchema
-        }))
+    limits: limitsSchema
         .max(maximumPlacementLimits)
 });
 

@@ -260,18 +260,22 @@ function recordResourceDependencyConflicts(
 ): ReadonlyMap<string, DependencyScopeConflictRecord> {
     let updatedConflicts = conflicts;
 
+    function recordDependencyConflict(record: DependencyScopeConflictFacts): void {
+        const key = stableJson(record);
+        const existing = updatedConflicts.get(key);
+
+        updatedConflicts = mapWith(updatedConflicts, key, {
+            ...record,
+            work: [ ...existing?.work ?? [], entry.workId ]
+        });
+    }
+
     for (const dependencyName of resource.dependencies) {
         const dependency = resources.get(dependencyName);
         const record = dependency === undefined ? null : dependencyConflictRecord(resource, dependency);
 
         if (record !== null) {
-            const key = stableJson(record);
-            const existing = updatedConflicts.get(key);
-
-            updatedConflicts = mapWith(updatedConflicts, key, {
-                ...record,
-                work: [ ...existing?.work ?? [], entry.workId ]
-            });
+            recordDependencyConflict(record);
         }
     }
 
@@ -392,7 +396,7 @@ function projectionConflicts(
             return [];
         }
 
-        return [ {
+        return {
             boundaryKey: record.boundary.key,
             kind: 'resource-projection-required' as const,
             resource: {
@@ -400,7 +404,7 @@ function projectionConflicts(
                 scope: record.boundary.scope
             },
             work: nonEmpty(record.work, 'Resource projection conflict requires work.')
-        } ];
+        };
     });
 }
 
@@ -498,7 +502,7 @@ function singleReuseLane(units: readonly WorkUnit[], lanes: readonly PlacementLa
         return unit.workerLifecycle === 'reuse';
     });
 
-    return lanes.length === 1 && lane !== undefined && allUnitsReuseWorkers
+    return lane !== undefined && allUnitsReuseWorkers && lanes.length === 1
         ? lane
         : null;
 }
@@ -520,7 +524,7 @@ function ownerPlacement(
 
     const onlyUnit = ownerUnits[0];
 
-    if (ownerUnits.length === 1 && onlyUnit !== undefined) {
+    if (onlyUnit !== undefined && ownerUnits.length === 1) {
         return { kind: 'work-unit', unit: onlyUnit.id };
     }
 

@@ -2,12 +2,7 @@ import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import { isEqualTo } from '../../test-support/type-relations.ts';
-import {
-    rule,
-    testDouble,
-    type DoubleInvocation,
-    type TestDouble
-} from './doubles.entry-point.ts';
+import { rule, testDouble, type TestDouble, type DoubleInvocation } from './doubles.entry-point.ts';
 
 type User = {
     readonly id: string;

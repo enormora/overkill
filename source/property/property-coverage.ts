@@ -81,9 +81,11 @@ function trialCoverage(
     };
 }
 
+const decimalParts = 2;
+
 function meetsPercentage(hits: number, denominator: number, percent: number): boolean {
-    const [ coefficient = '0', exponent = '0' ] = String(percent).split('e');
-    const [ whole = '0', fraction = '' ] = coefficient.split('.');
+    const [ coefficient = '0', exponent = '0' ] = String(percent).split('e', decimalParts);
+    const [ whole = '0', fraction = '' ] = coefficient.split('.', decimalParts);
     const precision = fraction.length - Number(exponent);
     const units = BigInt(whole + fraction);
     const scale = decimalBase ** BigInt(Math.abs(precision));
@@ -126,7 +128,7 @@ export function createCoverage(
             });
         },
         snapshot() {
-            return Object.freeze({
+            const contents = {
                 phaseDenominators: Object.freeze(Object.fromEntries(phaseDenominators)),
                 eligibleHits: Object.freeze(Object.fromEntries(eligible)),
                 denominator,
@@ -136,7 +138,8 @@ export function createCoverage(
                         return [ phase, Object.freeze(Object.fromEntries(counts)) ];
                     })
                 ))
-            });
+            };
+            return Object.freeze(contents);
         },
         unmet() {
             return requirements.filter(function unmet(entry) {

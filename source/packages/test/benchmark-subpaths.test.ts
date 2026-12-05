@@ -2,8 +2,8 @@ import { suite, test } from '@overkill-dev/test';
 
 import { benchmarkAuthoringExports } from '../../test-support/benchmark-authoring-exports.ts';
 
-import * as bench from './bench.entry-point.ts';
-import * as baselines from './baselines.entry-point.ts';
+const bench = await import('./bench.entry-point.ts');
+const baselines = await import('./baselines.entry-point.ts');
 
 export const testNode = suite('benchmark subpaths', [
     test('@overkill-dev/test/bench exposes the leaf authoring surface', function (scope) {

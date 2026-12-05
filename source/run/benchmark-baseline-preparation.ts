@@ -60,7 +60,7 @@ export async function prepareBenchmarkBaselineRun(
         benchmarkCalibration: calibration,
         benchmarkNormalization: normalization.context
     };
-    if (normalization.capture !== null || calibration === null) {
+    if (calibration === null || normalization.capture !== null) {
         return { input: preparedInput, session: normalization.capture ?? normalization.maintain(null) };
     }
     const baseline = await import('./benchmark-baseline-session.ts');

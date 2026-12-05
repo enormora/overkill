@@ -422,12 +422,16 @@ async function completeWorkerPoolResourceWork(
 ): Promise<void> {
     const boundaryKeys: string[] = [];
 
+    function completePendingWork(key: string): void {
+        resourceLifecycle.completedWork.add(key);
+        boundaryKeys.push(...resourceLifecycle.ownerBoundaryKeysByWork.get(key) ?? []);
+    }
+
     for (const item of work) {
         const key = workIdentityKey(item);
 
         if (!resourceLifecycle.completedWork.has(key)) {
-            resourceLifecycle.completedWork.add(key);
-            boundaryKeys.push(...resourceLifecycle.ownerBoundaryKeysByWork.get(key) ?? []);
+            completePendingWork(key);
         }
     }
 

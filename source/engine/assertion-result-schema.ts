@@ -1,10 +1,10 @@
 import { z } from 'zod/v4';
 import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
-import type { TestOutcome } from './run-result.ts';
 import { workIdSchema, sourceLocationsSchema } from './identity-schema.ts';
 import { diffPathSchema, diffSchema } from './diff-schema.ts';
 import { runArtifactIdSchema } from './artifact-schema.ts';
+import type { TestOutcome } from './run-result.ts';
 
 const thrownErrorSchema = z.strictObject({
     message: z.string(),
@@ -42,13 +42,24 @@ export const resourceCheckOwnerSchema = z.strictObject({
     id: z.string(),
     scope: z.enum([ 'per-run', 'per-file', 'per-suite', 'per-case', 'shared-per-worker' ])
 });
+const attemptSchema = z.strictObject({
+    kind: z.literal('attempt'),
+    work: workIdSchema,
+    attempt: z.strictObject({ index: z.number().int().nonnegative() })
+});
 export const resourceCheckIntervalSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('lifetime') }),
-    z.strictObject({
-        kind: z.literal('attempt'),
-        work: workIdSchema,
-        attempt: z.strictObject({ index: z.number().int().nonnegative() })
-    })
+    attemptSchema
+]);
+const failuresSchema = z.array(z.strictObject({ target: z.string().nullable(), check: failedCheckSchema }));
+const errorsSchema = z.array(
+    z.strictObject({ interval: resourceCheckIntervalSchema, target: z.string().nullable(), cause: z.unknown() })
+);
+const incompleteSchema = z.strictObject({ kind: z.literal('incomplete'), reasons: z.array(z.string()) });
+const statusSchema = z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('open') }),
+    z.strictObject({ kind: z.literal('complete') }),
+    incompleteSchema
 ]);
 export const resourceCheckSnapshotSchema = z.strictObject({
     owner: resourceCheckOwnerSchema,
@@ -56,30 +67,28 @@ export const resourceCheckSnapshotSchema = z.strictObject({
     resource: z.string(),
     interval: resourceCheckIntervalSchema,
     passing: z.number().int().nonnegative(),
-    failures: z.array(z.strictObject({ target: z.string().nullable(), check: failedCheckSchema })),
-    errors: z.array(
-        z.strictObject({ interval: resourceCheckIntervalSchema, target: z.string().nullable(), cause: z.unknown() })
-    ),
-    status: z.discriminatedUnion('kind', [
-        z.strictObject({ kind: z.literal('open') }),
-        z.strictObject({ kind: z.literal('complete') }),
-        z.strictObject({ kind: z.literal('incomplete'), reasons: z.array(z.string()) })
-    ])
+    failures: failuresSchema,
+    errors: errorsSchema,
+    status: statusSchema
+});
+const attemptIntervalSchema = z.strictObject({
+    kind: z.literal('attempt'),
+    work: workIdSchema,
+    attempt: z.strictObject({ index: z.number().int().nonnegative() })
+});
+const failures2Schema = z.tuple([ z.strictObject({ target: z.string().nullable(), check: failedCheckSchema }) ]);
+const failures3Schema = z.strictObject({ target: z.string().nullable(), check: failedCheckSchema });
+const resourceCheckSchema = z.strictObject({
+    kind: z.literal('resource-check'),
+    owner: resourceCheckOwnerSchema,
+    resource: z.string(),
+    interval: attemptIntervalSchema,
+    failures: failures2Schema.rest(
+        failures3Schema
+    )
 });
 const failureSchema = z.discriminatedUnion('kind', [
-    z.strictObject({
-        kind: z.literal('resource-check'),
-        owner: resourceCheckOwnerSchema,
-        resource: z.string(),
-        interval: z.strictObject({
-            kind: z.literal('attempt'),
-            work: workIdSchema,
-            attempt: z.strictObject({ index: z.number().int().nonnegative() })
-        }),
-        failures: z.tuple([ z.strictObject({ target: z.string().nullable(), check: failedCheckSchema }) ]).rest(
-            z.strictObject({ target: z.string().nullable(), check: failedCheckSchema })
-        )
-    }),
+    resourceCheckSchema,
     z.strictObject({ kind: z.literal('assertion'), checks: z.tuple([ failedCheckSchema ]).rest(failedCheckSchema) }),
     z.strictObject({ kind: z.literal('body-error'), error: thrownErrorSchema }),
     z.strictObject({ kind: z.literal('cleanup-error'), error: thrownErrorSchema }),

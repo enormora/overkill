@@ -1,6 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { defineReporter } from '../packages/engine/engine.entry-point.ts';
 import {
     defaultIntegrationProfile,
     defaultMicrotestProfile,
@@ -9,6 +8,7 @@ import {
 } from '../test-support/run-command-factory.ts';
 import type { NormalizedConfig } from '../config/types.ts';
 import { copyConfig } from '../config/snapshot.ts';
+import { defineReporter } from '../packages/engine/engine.entry-point.ts';
 import { defaultRunEngine } from './default-run-engine.ts';
 import { copyRunEngineSelection, runEngineFacts } from './run-support.ts';
 import { copyRunRequest } from './request-snapshot.ts';

@@ -1,11 +1,10 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite } from '@overkill-dev/test';
 
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import type { RunResult } from '../packages/engine/engine.entry-point.ts';
-
 import { gen, property } from '../packages/property/property.entry-point.ts';
 import { linearizability } from '../packages/linearizability/linearizability.entry-point.ts';
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 
 const assertExhaustedConfirmation = defineCompositeAssertion({
     name: 'exhausted confirmation',
@@ -65,33 +64,35 @@ export const testNode = suite('linearizability confirmation', [
             const failures = scope.parameters;
 
             let calls = 0;
+            const caseGenerator = gen.tuple(gen.tuple(gen.integer({ min: 1, max: 100 })));
+            const propertyCase = property({
+                title: 'exhausted confirmation',
+                generator: caseGenerator,
+                test: linearizability({
+                    create() {
+                        return null;
+                    },
+                    run() {
+                        calls += 1;
+                        return calls <= failures ? 1 : 0;
+                    },
+                    model: {
+                        initial() {
+                            return 0;
+                        },
+                        transition(state, observation) {
+                            const matches = observation.outcome.kind === 'returned' &&
+                                observation.outcome.value === state;
+                            return matches
+                                ? { kind: 'enabled', state }
+                                : { kind: 'disabled' };
+                        }
+                    },
+                    maxWork: 2
+                })
+            });
             const result = await executePropertyNode(
-                property({
-                    title: 'exhausted confirmation',
-                    generator: gen.tuple(gen.tuple(gen.integer({ min: 1, max: 100 }))),
-                    test: linearizability({
-                        create() {
-                            return null;
-                        },
-                        run() {
-                            calls += 1;
-                            return calls <= failures ? 1 : 0;
-                        },
-                        model: {
-                            initial() {
-                                return 0;
-                            },
-                            transition(state, observation) {
-                                const matches = observation.outcome.kind === 'returned' &&
-                                    observation.outcome.value === state;
-                                return matches
-                                    ? { kind: 'enabled', state }
-                                    : { kind: 'disabled' };
-                            }
-                        },
-                        maxWork: 2
-                    })
-                }),
+                propertyCase,
                 propertyExecutionDefaults
             );
             scope.assert(assertExhaustedConfirmation, result, failures);
@@ -109,53 +110,55 @@ export const testNode = suite('linearizability confirmation', [
 
             let created = 0;
             let cleaned = 0;
+            const caseGenerator2 = gen.tuple(gen.tuple(gen.constant(1)), gen.tuple(gen.constant(1)));
+            const propertyCase2 = property({
+                title: 'schedule changes',
+                generator: caseGenerator2,
+                test: linearizability({
+                    create(sample) {
+                        created += 1;
+                        sample.cleanup(function () {
+                            cleaned += 1;
+                        });
+                        const gate = Promise.withResolvers<undefined>();
+                        if (created > disagreement) {
+                            gate.resolve(undefined);
+                        }
+                        return {
+                            overlap: created <= disagreement,
+                            counter: new Map([ [ 'value', 0 ] ]),
+                            admitted: Array.of<number>(),
+                            gate
+                        };
+                    },
+                    async run(operation: number, system) {
+                        const value = system.counter.get('value') ?? 0;
+                        system.admitted.push(operation);
+                        if (system.overlap) {
+                            if (system.admitted.length === 2) {
+                                system.gate.resolve(undefined);
+                            }
+                            await system.gate.promise;
+                        }
+                        system.counter.set('value', value + operation);
+                        return value + operation;
+                    },
+                    model: {
+                        initial() {
+                            return 0;
+                        },
+                        transition(state, observation) {
+                            const next = state + observation.operation;
+                            return observation.outcome.kind === 'returned' && observation.outcome.value === next
+                                ? { kind: 'enabled', state: next }
+                                : { kind: 'disabled' };
+                        }
+                    },
+                    maxWork: 1000
+                })
+            });
             const result = await executePropertyNode(
-                property({
-                    title: 'schedule changes',
-                    generator: gen.tuple(gen.tuple(gen.constant(1)), gen.tuple(gen.constant(1))),
-                    test: linearizability({
-                        create(sample) {
-                            created += 1;
-                            sample.cleanup(function () {
-                                cleaned += 1;
-                            });
-                            const gate = Promise.withResolvers<undefined>();
-                            if (created > disagreement) {
-                                gate.resolve(undefined);
-                            }
-                            return {
-                                overlap: created <= disagreement,
-                                counter: new Map([ [ 'value', 0 ] ]),
-                                admitted: Array.of<number>(),
-                                gate
-                            };
-                        },
-                        async run(operation: number, system) {
-                            const value = system.counter.get('value') ?? 0;
-                            system.admitted.push(operation);
-                            if (system.overlap) {
-                                if (system.admitted.length === 2) {
-                                    system.gate.resolve(undefined);
-                                }
-                                await system.gate.promise;
-                            }
-                            system.counter.set('value', value + operation);
-                            return value + operation;
-                        },
-                        model: {
-                            initial() {
-                                return 0;
-                            },
-                            transition(state, observation) {
-                                const next = state + observation.operation;
-                                return observation.outcome.kind === 'returned' && observation.outcome.value === next
-                                    ? { kind: 'enabled', state: next }
-                                    : { kind: 'disabled' };
-                            }
-                        },
-                        maxWork: 1000
-                    })
-                }),
+                propertyCase2,
                 propertyExecutionDefaults
             );
             scope.assert(assertScheduleDisagreement, result);

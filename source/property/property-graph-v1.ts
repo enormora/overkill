@@ -178,26 +178,30 @@ export function encodeGraph(value: unknown, consume: () => void): JsonValue {
     const expressions = inspectGraph(value, consume);
     const document = { value, expressions };
     structuredClone(document);
-    return z.json().parse(JSON.parse(stringify(document, {}, {
-        operations: {
-            isThenable() {
-                return false;
-            },
-            shapeOf(record: Readonly<Record<string, unknown>>) {
-                return {
-                    kind: Object.getPrototypeOf(record) === null ? 'null-proto' : 'plain',
-                    keys: Object.keys(record).map(function escapeKey(key) {
-                        return `$${key}`;
-                    })
-                };
-            },
-            get(record: Readonly<Record<string, unknown>>, key: number | string) {
-                const original = Array.isArray(record) ? key : String(key).slice(1);
-                const result: unknown = Object.getOwnPropertyDescriptor(record, original)?.value;
-                return result;
+    return z.json().parse(JSON.parse(stringify(
+        document,
+        {},
+        {
+            operations: {
+                isThenable() {
+                    return false;
+                },
+                shapeOf(record: Readonly<Record<string, unknown>>) {
+                    return {
+                        kind: Object.getPrototypeOf(record) === null ? 'null-proto' : 'plain',
+                        keys: Object.keys(record).map(function escapeKey(key) {
+                            return `$${key}`;
+                        })
+                    };
+                },
+                get(record: Readonly<Record<string, unknown>>, key: number | string) {
+                    const original = Array.isArray(record) ? key : String(key).slice(1);
+                    const result: unknown = Object.getOwnPropertyDescriptor(record, original)?.value;
+                    return result;
+                }
             }
         }
-    })));
+    )));
 }
 
 const holeReference = -2;
@@ -320,26 +324,31 @@ export function decodeGraph(payload: JsonValue, consume: () => void): unknown {
         throw new TypeError('Invalid property graph table.');
     }
     validateTable(payload);
-    const document: unknown = unflatten(payload, {}, {
-        operations: {
-            set(target: Readonly<Record<string, unknown>>, key: number | string, value: unknown) {
-                const original = Array.isArray(target) ? key : String(key).slice(1);
-                Object.defineProperty(target, original, {
-                    value,
-                    writable: true,
-                    configurable: true,
-                    enumerable: true
-                });
+    const document: unknown = unflatten(
+        payload,
+        {},
+        {
+            operations: {
+                set(target: Readonly<Record<string, unknown>>, key: number | string, value: unknown) {
+                    const original = Array.isArray(target) ? key : String(key).slice(1);
+                    Object.defineProperty(target, original, {
+                        value,
+                        writable: true,
+                        configurable: true,
+                        enumerable: true
+                    });
+                }
             }
         }
-    });
+    );
+    const expressionsSchema = z.array(z.object({
+        expression: z.instanceof(RegExp),
+        lastIndex: z.unknown()
+    }));
     const shape = z
         .object({
             value: z.unknown(),
-            expressions: z.array(z.object({
-                expression: z.instanceof(RegExp),
-                lastIndex: z.unknown()
-            }))
+            expressions: expressionsSchema
         })
         .parse(document);
     for (const state of shape.expressions) {

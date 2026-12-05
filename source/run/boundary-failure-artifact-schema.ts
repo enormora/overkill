@@ -13,37 +13,42 @@ const evidence = {
     completeness: z.literal('best-effort')
 };
 const source = z.enum([ 'native', 'boundary-captured' ]);
-export const boundaryFailureArtifactSchema: z.ZodType<BoundaryFailureArtifact> = z.union([
-    z.strictObject({
-        id: runArtifactIdSchema.and(z.object({ subtype: z.literal('worker-crash') })),
-        source,
-        payload: z.strictObject({
-            ...evidence,
-            kind: z.literal('worker-crash'),
-            reason: z.string(),
-            exitCode: z.number().int().nullable(),
-            signal: z.string().nullable(),
-            coreDumpPath: z.string().nullable(),
-            nativeAddons: z.array(z.string()).nullable()
-        })
-    }),
-    z.strictObject({
-        id: runArtifactIdSchema.and(z.object({ subtype: z.literal('process-exhaustion') })),
-        source,
-        payload: z.strictObject({
-            ...evidence,
-            kind: z.literal('process-exhaustion'),
-            metric: z.enum([
-                'activeResourceCount',
-                'javaScriptEngineHeapBytes',
-                'residentSetBytes',
-                'residentSetGrowthBytesPerSecond'
-            ]),
-            budget: z.number(),
-            observed: z.number(),
-            enforcement: z.enum([ 'post-test-diagnostic', 'sampled', 'v8-heap-limit' ]),
-            processUsageSamplingIntervalMilliseconds: z.number().positive().nullable(),
-            samples: z.array(processUsageSnapshotSchema).max(boundaryUsageSampleLimit)
-        })
+const workerCrashPayloadSchema = z.strictObject({
+    ...evidence,
+    kind: z.literal('worker-crash'),
+    reason: z.string(),
+    exitCode: z.number().int().nullable(),
+    signal: z.string().nullable(),
+    coreDumpPath: z.string().nullable(),
+    nativeAddons: z.array(z.string()).nullable()
+});
+const idSchema = runArtifactIdSchema.and(z.object({ subtype: z.literal('worker-crash') }));
+const boundaryFailureArtifactVariantSchema = z.strictObject({
+    id: idSchema,
+    source,
+    payload: workerCrashPayloadSchema
+});
+const id2Schema = runArtifactIdSchema.and(z.object({ subtype: z.literal('process-exhaustion') }));
+const boundaryFailureArtifactVariant2Schema = z.strictObject({
+    id: id2Schema,
+    source,
+    payload: z.strictObject({
+        ...evidence,
+        kind: z.literal('process-exhaustion'),
+        metric: z.enum([
+            'activeResourceCount',
+            'javaScriptEngineHeapBytes',
+            'residentSetBytes',
+            'residentSetGrowthBytesPerSecond'
+        ]),
+        budget: z.number(),
+        observed: z.number(),
+        enforcement: z.enum([ 'post-test-diagnostic', 'sampled', 'v8-heap-limit' ]),
+        processUsageSamplingIntervalMilliseconds: z.number().positive().nullable(),
+        samples: z.array(processUsageSnapshotSchema).max(boundaryUsageSampleLimit)
     })
+});
+export const boundaryFailureArtifactSchema: z.ZodType<BoundaryFailureArtifact> = z.union([
+    boundaryFailureArtifactVariantSchema,
+    boundaryFailureArtifactVariant2Schema
 ]);

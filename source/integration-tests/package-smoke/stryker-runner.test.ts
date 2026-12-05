@@ -13,7 +13,7 @@ const modules = {
     config: await resolvePackagedExport('@overkill-dev/run/config')
 };
 
-const campaign = `
+const campaign = String.raw`
 import assert from 'node:assert/strict';
 const { Stryker } = await import(${JSON.stringify(modules.core)});
 const adapter = import.meta.resolve('@overkill-dev/stryker-runner');
@@ -40,10 +40,10 @@ const results = await new Stryker({
 assert.equal(results.length, 1);
 assert.equal(results[0].mutatorName, 'BooleanLiteral');
 assert.equal(results[0].status, 'Killed');
-process.stdout.write('packaged Stryker campaign passed\\n');
+process.stdout.write('packaged Stryker campaign passed\n');
 `;
 
-const consumerFacade = packageConsumer(
+const { test } = packageConsumer(
     'installed Stryker plugin kills one mutant in a one-line module',
     function consumerFixture(consumerDirectory) {
         async function runPackagedCampaign(cwd: string): Promise<string> {
@@ -69,7 +69,6 @@ const consumerFacade = packageConsumer(
         return { consumerDirectory, runPackagedCampaign };
     }
 );
-const { test } = consumerFacade;
 
 export const testNode = test(
     'installed Stryker plugin kills one mutant in a one-line module',

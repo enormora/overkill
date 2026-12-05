@@ -1,9 +1,9 @@
+import { propertyReplayWitness } from '../engine/property-execution-host.ts';
 import type {
     PropertyExecutionHost,
     PropertyInvocationEvidence,
     PropertyInvocationSummary
 } from '../packages/engine/engine.entry-point.ts';
-import { propertyReplayWitness } from '../engine/property-execution-host.ts';
 import { propertySeed } from './property-random.ts';
 import type { PropertyInvocationContext } from './property-execution-result.ts';
 import type { PropertyWork } from './property-work.ts';

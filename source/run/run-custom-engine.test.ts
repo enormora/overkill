@@ -134,11 +134,12 @@ export const testNode = suite('Custom runner engines', [
             }));
         }, { message: 'Supervised custom engine moduleUrl must be a file URL under cwd.' });
         await scope.assert.rejects(async function runWithOutsideModuleUrl() {
+            const sourceUrl = pathToFileURL(`${process.cwd()}-outside/custom-engine.js`);
             await orchestrator.run(invalidCustomEngineCommand({
                 exportKind: 'value',
                 exportName: 'engine',
                 kind: 'module',
-                moduleUrl: pathToFileURL(`${process.cwd()}-outside/custom-engine.js`).href
+                moduleUrl: sourceUrl.href
             }));
         }, { message: 'Supervised custom engine moduleUrl must be under cwd.' });
 
@@ -182,8 +183,9 @@ export const testNode = suite('Custom runner engines', [
             await loadRunEngineModule(moduleEngine(moduleUrl, 'getEngine', 'getter'));
         }, { message: 'Custom engine getter export must be a function.' });
         await scope.assert.rejects(async function loadMissingEngineModule() {
+            const sourceUrl2 = pathToFileURL(`${process.cwd()}-missing.js`);
             await loadRunEngineModule(
-                moduleEngine(pathToFileURL(`${process.cwd()}-missing.js`).href, 'engine', 'value')
+                moduleEngine(sourceUrl2.href, 'engine', 'value')
             );
         }, { message: 'Failed to load custom engine module.' });
 

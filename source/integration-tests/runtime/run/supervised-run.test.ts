@@ -1,7 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
-import { defineOutputRenderer, defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 import type { DefinedReporter } from '../../../engine/reporter.ts';
 import { createDeterministicRunOrchestrator } from '../../../test-support/create-deterministic-run-orchestrator.ts';
 import {
@@ -13,6 +12,7 @@ import type { RunnerError } from '../../../engine/run-result.ts';
 import type { NormalizedConfig, MicrotestProfileConfig } from '../../../config/types.ts';
 import type { RunCommand, RunRequest } from '../../../run/run-types.ts';
 import type { RunOrchestrator } from '../../../run/run-orchestrator-types.ts';
+import { defineOutputRenderer, defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 
 const delayedPassFixturePath = 'source/integration-tests/runtime/fixtures/delayed-pass.test.ts';
 const endlessLoopFixturePath = 'source/integration-tests/runtime/fixtures/endless-loop.test.ts';

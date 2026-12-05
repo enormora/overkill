@@ -1,8 +1,6 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import type { TestPlanCase } from '../../../packages/engine/engine.entry-point.ts';
-import { defineResource, withFailureArtifacts } from '../../../packages/test/resources.entry-point.ts';
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import { type AttachmentFixture, attachmentFixtureForWork } from '../../../test-support/attachment-fixture.ts';
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
@@ -13,6 +11,8 @@ import {
 } from '../../../attachments/attachment-context.ts';
 import { prepareAttemptResource, prepareLifetimeResource } from '../../../run/resource-failure-preparation.ts';
 import type { ManagedResourceRecord } from '../../../run/resource-lifecycle-session-acquirer.ts';
+import type { TestPlanCase } from '../../../packages/engine/engine.entry-point.ts';
+import { defineResource, withFailureArtifacts } from '../../../packages/test/resources.entry-point.ts';
 
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 function selectedCase(): TestPlanCase {
@@ -53,9 +53,10 @@ function ownerRecord(recordCapture: (capture: OwnerCapture) => void): ManagedRes
         }),
         async function prepareOwner(capture) {
             recordCapture({ kind: capture.kind, secret: capture.handle.secret });
-            await capture.attachments.json({ name: capture.kind, mediaType: 'application/json' }, {
-                secret: capture.handle.secret
-            });
+            await capture.attachments.json(
+                { name: capture.kind, mediaType: 'application/json' },
+                { secret: capture.handle.secret }
+            );
         }
     );
     return {
@@ -127,10 +128,10 @@ export const testNode = suite('Resource failure preparation', [
             });
             await prepareLifetimeResource(record);
         });
-        scope.assert.deepEqual(captures, [ { kind: 'attempt', secret: 'owner' }, {
-            kind: 'lifetime',
-            secret: 'owner'
-        } ]);
+        scope.assert.deepEqual(captures, [
+            { kind: 'attempt', secret: 'owner' },
+            { kind: 'lifetime', secret: 'owner' }
+        ]);
         scope.assert.deepEqual(
             fixture.store.artifacts().map(function scopeKind(artifact) {
                 return artifact.id.scope.kind;

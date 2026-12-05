@@ -20,7 +20,7 @@ async function retainedSourcePath(file: string): Promise<string> {
 async function bindSource(projectRoot: string, file: string, fileSet: string | null): Promise<DiscoveredRunFile> {
     const filePath = await retainedSourcePath(path.resolve(projectRoot, file));
     const origin = path.relative(projectRoot, filePath);
-    if (path.isAbsolute(origin) || origin === '..' || origin.startsWith(`..${path.sep}`)) {
+    if (origin === '..' || path.isAbsolute(origin) || origin.startsWith(`..${path.sep}`)) {
         invalidRequest(`Recorded source escapes the replay project: ${file}`);
     }
     return { file, fileSet, href: pathToFileURL(filePath).href, path: filePath };

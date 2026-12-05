@@ -9,13 +9,14 @@ import type { RunRecordArtifact } from './run-record-outcomes.ts';
 
 export const benchmarkProfilingAdapter = 'overkill:benchmark-profiling';
 
+const profilesSchema = z.array(z.strictObject({
+    work: workIdSchema,
+    kind: z.enum([ 'cpu', 'heap' ]),
+    outcome: benchmarkProfileOutcomeSchema
+}));
 const benchmarkProfileReportSchema = z.strictObject({
     version: z.literal(1),
-    profiles: z.array(z.strictObject({
-        work: workIdSchema,
-        kind: z.enum([ 'cpu', 'heap' ]),
-        outcome: benchmarkProfileOutcomeSchema
-    }))
+    profiles: profilesSchema
 });
 
 type ProfileEvidence = Pick<RunResult, 'artifacts'> | { readonly artifacts: readonly RunRecordArtifact[]; };

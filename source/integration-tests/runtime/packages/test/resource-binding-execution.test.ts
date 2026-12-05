@@ -14,24 +14,33 @@ import {
 } from '../../../../test-support/create-test-engine.ts';
 
 import {
-    defineReporter,
-    type DefinedReporter,
-    type ExecuteExecution,
-    type ReporterEvent,
-    type RunResult,
     createRoot,
     createTestCase,
     createTestPlan,
-    execute
+    execute,
+    defineReporter,
+    type DefinedReporter,
+    type ReporterEvent,
+    type ExecuteExecution,
+    type RunResult
 } from '../../../../packages/engine/engine.entry-point.ts';
 
-import * as resourcesSubpath from '../../../../packages/test/resources.entry-point.ts';
+import {
+    type ResourceDefinition,
+    defineResource,
+    defineRuntime,
+    withRuntime,
+    withResources,
+    withResource,
+    type ResourceTestScope,
+    type RuntimeTestScope
+} from '../../../../packages/test/resources.entry-point.ts';
 
 type Database = {
     readonly url: string;
 };
 type EmptyResourceDependencies = Readonly<Record<PropertyKey, never>>;
-type DatabaseResource = resourcesSubpath.ResourceDefinition<'database', Database, EmptyResourceDependencies>;
+type DatabaseResource = ResourceDefinition<'database', Database, EmptyResourceDependencies>;
 
 type ObservedExecution = {
     readonly events: readonly string[];
@@ -81,21 +90,22 @@ async function executeObservedBodyInMode(
     execution: ExecuteExecution
 ): Promise<ObservedExecution> {
     const events = createEventLog();
+    const plan = createTestPlan(createRoot({
+        children: [
+            createTestCase({
+                definitionLocations: [ { kind: 'unknown' } ],
+                title: 'uses database',
+                annotations: {},
+                controls: {},
+                body
+            })
+        ],
+        annotations: {},
+        controls: {},
+        title: 'root'
+    }));
     const result = await execute(
-        createTestPlan(createRoot({
-            children: [
-                createTestCase({
-                    definitionLocations: [ { kind: 'unknown' } ],
-                    title: 'uses database',
-                    annotations: {},
-                    controls: {},
-                    body
-                })
-            ],
-            annotations: {},
-            controls: {},
-            title: 'root'
-        })),
+        plan,
         {
             debug: { mode: 'off' },
             retryPolicy: null,
@@ -153,7 +163,7 @@ function inconclusiveFixtureChecks(
 }
 
 function databaseResource(): DatabaseResource {
-    return resourcesSubpath.defineResource({
+    return defineResource({
         name: 'database',
         scope: 'per-case',
         requirements: [],
@@ -165,7 +175,7 @@ function databaseResource(): DatabaseResource {
 }
 
 function countedDatabaseResource(recordAcquisition: () => void): DatabaseResource {
-    return resourcesSubpath.defineResource({
+    return defineResource({
         name: 'database',
         scope: 'per-case',
         requirements: [],
@@ -182,18 +192,18 @@ const assertWrappersInjectHandles = defineCompositeAssertion({
     name: 'wrappers inject handles',
     async assert(check) {
         const database = databaseResource();
-        const runtime = resourcesSubpath.defineRuntime({
+        const runtime = defineRuntime({
             name: 'api',
             dimensions: {},
             resources: { database },
             requirements: []
         });
-        const runtimeBody = resourcesSubpath.withRuntime(runtime, function runWithRuntime(runtimeScope) {
+        const runtimeBody = withRuntime(runtime, function runWithRuntime(runtimeScope) {
             runtimeScope.assert.equal(runtimeScope.runtimes.api.database.url, 'postgres://localhost');
 
             return runtimeScope.assert.collect();
         });
-        const resourceBody = resourcesSubpath.withResources(
+        const resourceBody = withResources(
             { store: database },
             function runWithResources(resourceScope) {
                 resourceScope.assert.equal(resourceScope.resources.store.url, 'postgres://localhost');
@@ -215,17 +225,17 @@ const assertNestedWrappersShareAcquisition = defineCompositeAssertion({
         const database = countedDatabaseResource(function recordAcquisition(): void {
             acquisitions += 1;
         });
-        const runtime = resourcesSubpath.defineRuntime({
+        const runtime = defineRuntime({
             name: 'api',
             dimensions: {},
             resources: { database },
             requirements: []
         });
-        const body = resourcesSubpath.withResource(
+        const body = withResource(
             database,
-            resourcesSubpath.withRuntime<
+            withRuntime<
                 typeof runtime,
-                resourcesSubpath.ResourceTestScope<Record<'database', typeof database>>
+                ResourceTestScope<Record<'database', typeof database>>
             >(
                 runtime,
                 function runWithNestedScope(nestedScope) {
@@ -250,21 +260,21 @@ const assertRuntimeInternalKeysRemainNamespaced = defineCompositeAssertion({
         const database = countedDatabaseResource(function recordAcquisition(): void {
             acquisitions += 1;
         });
-        const apiRuntime = resourcesSubpath.defineRuntime({
+        const apiRuntime = defineRuntime({
             name: 'api',
             dimensions: {},
             resources: { database },
             requirements: []
         });
-        const adminRuntime = resourcesSubpath.defineRuntime({
+        const adminRuntime = defineRuntime({
             name: 'admin',
             dimensions: {},
             resources: { database },
             requirements: []
         });
-        const body = resourcesSubpath.withRuntime(
+        const body = withRuntime(
             apiRuntime,
-            resourcesSubpath.withRuntime<typeof adminRuntime, resourcesSubpath.RuntimeTestScope<typeof apiRuntime>>(
+            withRuntime<typeof adminRuntime, RuntimeTestScope<typeof apiRuntime>>(
                 adminRuntime,
                 function runWithRuntimeKeys(runtimeScope) {
                     runtimeScope.assert.notEqual(
@@ -283,32 +293,34 @@ const assertRuntimeInternalKeysRemainNamespaced = defineCompositeAssertion({
     }
 });
 
+const bodyCallback: EngineCaseBody = function body(testScope) {
+    return testScope.assert.collect();
+};
+
 const assertNestedWrapperDuplicateKeysFail = defineCompositeAssertion({
     name: 'nested wrapper duplicate keys fail',
     async assert(check) {
         const database = databaseResource();
-        const apiRuntime = resourcesSubpath.defineRuntime({
+        const apiRuntime = defineRuntime({
             name: 'api',
             dimensions: {},
             resources: { database },
             requirements: []
         });
-        const duplicateRuntime = resourcesSubpath.defineRuntime({
+        const duplicateRuntime = defineRuntime({
             name: 'api',
             dimensions: { role: 'duplicate' },
             resources: {},
             requirements: []
         });
-        const body: EngineCaseBody = function (testScope) {
-            return testScope.assert.collect();
-        };
+        const body: EngineCaseBody = bodyCallback;
         return check.group([
             check.throws(function duplicateDirectResourceKey() {
-                resourcesSubpath.withResource(
+                withResource(
                     database,
-                    resourcesSubpath.withResource<
+                    withResource<
                         typeof database,
-                        resourcesSubpath.ResourceTestScope<Record<'database', typeof database>>
+                        ResourceTestScope<Record<'database', typeof database>>
                     >(
                         database,
                         body
@@ -316,11 +328,11 @@ const assertNestedWrapperDuplicateKeysFail = defineCompositeAssertion({
                 );
             }, { message: 'Resource scope "database" is attached multiple times.' }),
             check.throws(function duplicateRuntimeKey() {
-                resourcesSubpath.withRuntime(
+                withRuntime(
                     apiRuntime,
-                    resourcesSubpath.withRuntime<
+                    withRuntime<
                         typeof duplicateRuntime,
-                        resourcesSubpath.RuntimeTestScope<typeof apiRuntime>
+                        RuntimeTestScope<typeof apiRuntime>
                     >(
                         duplicateRuntime,
                         body
@@ -335,7 +347,7 @@ const assertAcquireFailureRunnerError = defineCompositeAssertion({
     name: 'acquire failure runner error',
     async assert(check) {
         const acquireError = new Error('database unavailable');
-        const failingResource = resourcesSubpath.defineResource({
+        const failingResource = defineResource({
             name: 'database',
             scope: 'per-case',
             requirements: [],
@@ -344,7 +356,7 @@ const assertAcquireFailureRunnerError = defineCompositeAssertion({
             },
             dispose: null
         });
-        const observed = await executeObservedBody(resourcesSubpath.withResource(
+        const observed = await executeObservedBody(withResource(
             failingResource,
             function runWithDatabase(resourceScope) {
                 return resourceScope.assert.collect();
@@ -367,7 +379,7 @@ const assertDisposeFailureRunnerError = defineCompositeAssertion({
     name: 'dispose failure runner error',
     async assert(check) {
         const disposeError = new Error('database disposal failed');
-        const failingResource = resourcesSubpath.defineResource({
+        const failingResource = defineResource({
             name: 'database',
             scope: 'per-case',
             requirements: [],
@@ -378,7 +390,7 @@ const assertDisposeFailureRunnerError = defineCompositeAssertion({
                 throw disposeError;
             }
         });
-        const observed = await executeObservedBody(resourcesSubpath.withResource(
+        const observed = await executeObservedBody(withResource(
             failingResource,
             function runWithDatabase(resourceScope) {
                 resourceScope.assert.equal(resourceScope.resources.database.url, 'postgres://localhost');
@@ -402,7 +414,7 @@ const assertBroaderScopeRunnerError = defineCompositeAssertion({
     name: 'broader scope runner error',
     async assert(check) {
         let acquisitions = 0;
-        const runResource = resourcesSubpath.defineResource({
+        const runResource = defineResource({
             name: 'database',
             scope: 'per-run',
             requirements: [],
@@ -419,7 +431,7 @@ const assertBroaderScopeRunnerError = defineCompositeAssertion({
                 return handle.url;
             }
         });
-        const observed = await executeObservedBody(resourcesSubpath.withResource(
+        const observed = await executeObservedBody(withResource(
             runResource,
             function runWithDatabase(resourceScope) {
                 return resourceScope.assert.collect();
@@ -436,7 +448,7 @@ const assertConcurrentAcquireFailureRunnerError = defineCompositeAssertion({
     name: 'concurrent acquire failure runner error',
     async assert(check) {
         const acquireError = new Error('database unavailable');
-        const failingResource = resourcesSubpath.defineResource({
+        const failingResource = defineResource({
             name: 'database',
             scope: 'per-case',
             requirements: [],
@@ -446,7 +458,7 @@ const assertConcurrentAcquireFailureRunnerError = defineCompositeAssertion({
             dispose: null
         });
         const observed = await executeObservedBodyInMode(
-            resourcesSubpath.withResource(
+            withResource(
                 failingResource,
                 function runWithDatabase(resourceScope) {
                     return resourceScope.assert.collect();

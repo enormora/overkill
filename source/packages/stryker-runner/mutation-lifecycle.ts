@@ -3,8 +3,8 @@ import type { JsonValue } from 'type-fest';
 import {
     workIdentityKey,
     type CollectedRunPlan,
-    type PerTestResult,
     type RunExecutionLifecycle,
+    type PerTestResult,
     type RunSelection
 } from '../run/run.entry-point.ts';
 import {

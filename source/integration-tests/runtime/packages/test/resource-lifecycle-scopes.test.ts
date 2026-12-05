@@ -3,29 +3,36 @@ import { createDeterministicClock } from '@enormora/clock';
 import type { EngineCaseBody } from '../../../../test-support/create-test-engine.ts';
 
 import {
+    createSuite,
+    createTestCase,
+    createTestPlanFromTestFiles,
+    execute,
     defineReporter,
     type DefinedReporter,
     type ReporterEvent,
     type RunResult,
     type TestNode as SubjectTestNode,
-    type TestPlan,
-    createSuite,
-    createTestCase,
-    createTestPlanFromTestFiles,
-    execute
+    type TestPlan
 } from '../../../../packages/engine/engine.entry-point.ts';
 
 import { createResourceLifecycleRuntimePolicy } from '../../../../run/resource-lifecycle.ts';
 import type { RunTimingSpan } from '../../../../engine/run-timings.ts';
 import { createResourceLifecycleTiming } from '../../../../run/resource-lifecycle-timing.ts';
-import * as resourcesSubpath from '../../../../packages/test/resources.entry-point.ts';
+import {
+    type ResourceDefinition,
+    type ResourceScope,
+    type ResourceProjectionPayload,
+    defineResource,
+    withResources,
+    withResource
+} from '../../../../packages/test/resources.entry-point.ts';
 
 type EmptyResourceDependencies = Readonly<Record<PropertyKey, never>>;
 type LifecycleHandle = {
     readonly id: number;
     readonly name: string;
 };
-type LifecycleResource = resourcesSubpath.ResourceDefinition<
+type LifecycleResource = ResourceDefinition<
     string,
     LifecycleHandle,
     EmptyResourceDependencies,
@@ -43,14 +50,14 @@ type ObservedExecution = {
 };
 type LifecycleRecorder = {
     readonly records: () => LifecycleRecords;
-    readonly resource: (name: string, resourceScope: resourcesSubpath.ResourceScope) => LifecycleResource;
+    readonly resource: (name: string, resourceScope: ResourceScope) => LifecycleResource;
 };
 
 const epoch = new Date(0);
 const projectedScopes = [ 'per-file', 'per-run', 'per-suite' ] as const;
 type ProjectedResourceScope = typeof projectedScopes[number];
 
-function isProjectedScope(scope: resourcesSubpath.ResourceScope): scope is ProjectedResourceScope {
+function isProjectedScope(scope: ResourceScope): scope is ProjectedResourceScope {
     return projectedScopes.includes(scope as ProjectedResourceScope);
 }
 
@@ -106,7 +113,7 @@ function scopeRecord(record: LifecycleRecord | undefined): LifecycleRecord {
     return record;
 }
 
-function projectedHandle(payload: resourcesSubpath.ResourceProjectionPayload, name: string): LifecycleHandle {
+function projectedHandle(payload: ResourceProjectionPayload, name: string): LifecycleHandle {
     if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
         throw new Error(`Invalid projection for ${name}.`);
     }
@@ -123,7 +130,7 @@ function projectedLifecycleResource(
     acquireRecord: (name: string) => LifecycleHandle,
     disposeRecord: (handle: LifecycleHandle) => void
 ): LifecycleResource {
-    return resourcesSubpath.defineResource({
+    return defineResource({
         name,
         scope: resourceScope,
         requirements: [],
@@ -144,11 +151,11 @@ function projectedLifecycleResource(
 
 function localLifecycleResource(
     name: string,
-    resourceScope: Exclude<resourcesSubpath.ResourceScope, ProjectedResourceScope>,
+    resourceScope: Exclude<ResourceScope, ProjectedResourceScope>,
     acquireRecord: (name: string) => LifecycleHandle,
     disposeRecord: (handle: LifecycleHandle) => void
 ): LifecycleResource {
-    return resourcesSubpath.defineResource({
+    return defineResource({
         name,
         scope: resourceScope,
         requirements: [],
@@ -180,7 +187,8 @@ function createLifecycleRecorder(): LifecycleRecorder {
     const records = new Map<string, LifecycleRecord>();
 
     function updateRecord(name: string, replace: (record: LifecycleRecord) => LifecycleRecord): void {
-        records.set(name, replace(scopeRecord(records.get(name))));
+        const record = scopeRecord(records.get(name));
+        records.set(name, replace(record));
     }
 
     function acquireRecord(name: string): LifecycleHandle {
@@ -205,7 +213,7 @@ function createLifecycleRecorder(): LifecycleRecorder {
         });
     }
 
-    function resource(name: string, resourceScope: resourcesSubpath.ResourceScope): LifecycleResource {
+    function resource(name: string, resourceScope: ResourceScope): LifecycleResource {
         records.set(name, { acquisitions: 0, disposals: 0, seenIds: [] });
 
         return isProjectedScope(resourceScope)
@@ -290,7 +298,7 @@ export const testNode = suite('Resource wrapper scopes', [
             suiteResource: recorder.resource('suiteResource', 'per-suite'),
             workerResource: recorder.resource('workerResource', 'shared-per-worker')
         };
-        const body = resourcesSubpath.withResources(resources, function runWithResources(resourceScope) {
+        const body = withResources(resources, function runWithResources(resourceScope) {
             resourceScope.assert.equal(resourceScope.resources.runResource.name, 'runResource');
             resourceScope.assert.equal(resourceScope.resources.fileResource.name, 'fileResource');
             resourceScope.assert.equal(resourceScope.resources.suiteResource.name, 'suiteResource');
@@ -357,7 +365,7 @@ export const testNode = suite('Resource wrapper scopes', [
         return scope.assert.collect();
     }),
     test('support runner-managed array projections', async function (scope) {
-        const projectedResource = resourcesSubpath.defineResource({
+        const projectedResource = defineResource({
             name: 'projected',
             scope: 'per-run',
             requirements: [],
@@ -376,7 +384,7 @@ export const testNode = suite('Resource wrapper scopes', [
                 return [ handle.id, handle.name ];
             }
         });
-        const body = resourcesSubpath.withResource(projectedResource, function runWithProjection(resourceScope) {
+        const body = withResource(projectedResource, function runWithProjection(resourceScope) {
             resourceScope.assert.deepEqual(resourceScope.resources.projected, { id: 1, name: 'projected' });
 
             return resourceScope.assert.collect();
@@ -393,7 +401,7 @@ export const testNode = suite('Resource wrapper scopes', [
         return scope.assert.collect();
     }),
     test('reject invalid runner-managed projections', async function (scope) {
-        const projectedResource = resourcesSubpath.defineResource({
+        const projectedResource = defineResource({
             name: 'projected',
             scope: 'per-run',
             requirements: [],
@@ -408,7 +416,7 @@ export const testNode = suite('Resource wrapper scopes', [
                 return Number.NaN;
             }
         });
-        const body = resourcesSubpath.withResource(projectedResource, function runWithProjection(resourceScope) {
+        const body = withResource(projectedResource, function runWithProjection(resourceScope) {
             return resourceScope.assert.collect();
         });
         const observed = await executeObservedPlan(singleCaseLifecycleTestPlan(body));

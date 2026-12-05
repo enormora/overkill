@@ -41,11 +41,11 @@ export const testNode = suite('benchmark normalization intervals', [
             return index % 2 === 0 ? 100 : 400;
         }));
         const reference = constantCalibration(125);
-        const interval = normalizeStatisticalInterval({ estimate: 120, lower: 120, upper: 120 }, {
-            actual,
-            reference,
-            scaling: 'proportional'
-        }, 0.05);
+        const interval = normalizeStatisticalInterval(
+            { estimate: 120, lower: 120, upper: 120 },
+            { actual, reference, scaling: 'proportional' },
+            0.05
+        );
         scope.assert.deepEqual(interval, { estimate: 60, lower: 37.5, upper: 150 });
         const budget = normalizeMetricBudget('value', { maximum: 75, statistic: { kind: 'observed-maximum' } });
         const result = evaluateBudgetInterval(interval, budget, defaultSamplingPolicy);
@@ -57,19 +57,19 @@ export const testNode = suite('benchmark normalization intervals', [
         const actual = constantCalibration(200);
         const reference = constantCalibration(100);
         scope.assert.deepEqual(
-            normalizeStatisticalInterval({ estimate: -40, lower: -50, upper: -30 }, {
-                actual,
-                reference,
-                scaling: 'proportional'
-            }, 0.05),
+            normalizeStatisticalInterval(
+                { estimate: -40, lower: -50, upper: -30 },
+                { actual, reference, scaling: 'proportional' },
+                0.05
+            ),
             { estimate: -20, lower: -25, upper: -15 }
         );
         const scarce = calibrationSnapshot([ 100, 300 ]);
-        const interval = normalizeStatisticalInterval({ estimate: 120, lower: 120, upper: 120 }, {
-            actual: scarce,
-            reference,
-            scaling: 'proportional'
-        }, 0.05);
+        const interval = normalizeStatisticalInterval(
+            { estimate: 120, lower: 120, upper: 120 },
+            { actual: scarce, reference, scaling: 'proportional' },
+            0.05
+        );
         scope.assert.equal(interval.lower, 0);
         scope.assert.equal(interval.upper, null);
         return scope.assert.collect();
@@ -95,11 +95,11 @@ export const testNode = suite('benchmark normalization intervals', [
     test('preserves uncertainty when the actual and reference snapshots are identical', function (scope) {
         const snapshot = constantCalibration(200);
         scope.assert.deepEqual(
-            normalizeStatisticalInterval({ estimate: 40, lower: 30, upper: 50 }, {
-                actual: snapshot,
-                reference: snapshot,
-                scaling: 'proportional'
-            }, 0.05),
+            normalizeStatisticalInterval(
+                { estimate: 40, lower: 30, upper: 50 },
+                { actual: snapshot, reference: snapshot, scaling: 'proportional' },
+                0.05
+            ),
             { estimate: 40, lower: 30, upper: 50 }
         );
         return scope.assert.collect();
@@ -154,11 +154,11 @@ export const testNode = suite('benchmark normalization intervals', [
     }),
     test('keeps inverse scaling unbounded when the calibration numerator is uncertain', function (scope) {
         scope.assert.deepEqual(
-            normalizeStatisticalInterval({ estimate: 40, lower: 30, upper: 50 }, {
-                actual: calibrationSnapshot([ 128, 384 ]),
-                reference: constantCalibration(128),
-                scaling: 'inverse'
-            }, 0.05),
+            normalizeStatisticalInterval(
+                { estimate: 40, lower: 30, upper: 50 },
+                { actual: calibrationSnapshot([ 128, 384 ]), reference: constantCalibration(128), scaling: 'inverse' },
+                0.05
+            ),
             { estimate: 80, lower: 0, upper: null }
         );
         return scope.assert.collect();
@@ -167,11 +167,11 @@ export const testNode = suite('benchmark normalization intervals', [
         const actual = constantCalibration(200);
         const reference = constantCalibration(100);
         scope.assert.throws(function overflow() {
-            return normalizeStatisticalInterval({ estimate: Number.MAX_VALUE, lower: 0, upper: null }, {
-                actual,
-                reference,
-                scaling: 'inverse'
-            }, 0.05);
+            return normalizeStatisticalInterval(
+                { estimate: Number.MAX_VALUE, lower: 0, upper: null },
+                { actual, reference, scaling: 'inverse' },
+                0.05
+            );
         }, { message: 'Normalized benchmark estimate is not finite.' });
         scope.assert.equal(calibrationFactor(actual, { ...reference, machineClass: 'other' }, 'proportional'), 0.5);
         return scope.assert.collect();

@@ -20,12 +20,15 @@ export const testNode = suite('compiler source fingerprints', [
         contents = changedSource;
         const afterEdit = fingerprint(path);
         contents = null;
-        scope.assert.deepEqual<unknown, unknown>([ ...initialRead, afterEdit, fingerprint(path) ], [
-            sourceFingerprint(initialSource),
-            sourceFingerprint(initialSource),
-            sourceFingerprint(changedSource),
-            null
-        ]);
+        scope.assert.deepEqual<unknown, unknown>(
+            [ ...initialRead, afterEdit, fingerprint(path) ],
+            [
+                sourceFingerprint(initialSource),
+                sourceFingerprint(initialSource),
+                sourceFingerprint(changedSource),
+                null
+            ]
+        );
         scope.assert.notEqual(afterEdit, initialRead[0]);
         return scope.assert.collect();
     }),

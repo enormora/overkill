@@ -2,13 +2,13 @@ import {
     createRunResult,
     workIdentityKey,
     singleAttemptResult,
+    type RunResult,
+    type RunnerError,
     serializeValue,
     resolveSourceLocation,
     type TestPlan,
-    type RunResult,
     type TestOutcome,
     type PerTestResult,
-    type RunnerError,
     type FailedCheck
 } from '../engine/engine.entry-point.ts';
 import type { CallDiagnostic } from './call-diagnostics.ts';
@@ -204,14 +204,17 @@ function caseResults(input: NativeCheckEvidence): readonly PerTestResult[] {
             return total + (evidence.get(site)?.durationMicroseconds ?? 0) / site.owners.length;
         }, 0);
         const [ firstLocation, ...locations ] = testCase.definitionLocations;
-        return singleAttemptResult({
-            id: testCase.id,
-            workId: testCase.workId,
-            definitionLocations: [ resolveSourceLocation(firstLocation), ...locations.map(resolveSourceLocation) ],
-            outcome,
-            verdict: outcome.kind,
-            durationMicroseconds
-        }, { index: 0 });
+        return singleAttemptResult(
+            {
+                id: testCase.id,
+                workId: testCase.workId,
+                definitionLocations: [ resolveSourceLocation(firstLocation), ...locations.map(resolveSourceLocation) ],
+                outcome,
+                verdict: outcome.kind,
+                durationMicroseconds
+            },
+            { index: 0 }
+        );
     });
 }
 
@@ -225,7 +228,7 @@ export function nativeCheckResult(input: NativeCheckEvidence): RunResult {
         })
     ) {
         const reasons = perTest.flatMap(function inconclusive(result) {
-            return result.outcome?.kind === 'inconclusive' ? [ `${result.id.title}: ${result.outcome.reason}` ] : [];
+            return result.outcome?.kind === 'inconclusive' ? `${result.id.title}: ${result.outcome.reason}` : [];
         });
         errors.push(runError(`Type-test checks are inconclusive: ${reasons.join('; ')}`, null));
     }

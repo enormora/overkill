@@ -74,7 +74,7 @@ export const runArtifactSubtypes = [
     'worker-crash',
     'process-exhaustion'
 ] as const;
-type RunArtifactSubtype = (typeof runArtifactSubtypes)[number];
+type RunArtifactSubtype = typeof runArtifactSubtypes[number];
 export const boundaryUsageSampleLimit = 2;
 
 export type ActiveBoundaryWork = { readonly work: WorkId; readonly attempt: AttemptId; };
@@ -120,7 +120,7 @@ export type BoundaryFailureArtifact = ProcessExhaustionArtifact | WorkerCrashArt
 
 function boundaryIdentity(activeWork: readonly ActiveBoundaryWork[], sequence: number): RunArtifactId {
     const [ active ] = activeWork;
-    return activeWork.length === 1 && active !== undefined
+    return active !== undefined && activeWork.length === 1
         ? {
             familyVariant: active.work.familyVariant,
             attempt: active.attempt,

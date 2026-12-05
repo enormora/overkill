@@ -1,5 +1,5 @@
 import type { WorkloadParameters } from '../engine/workload-input.ts';
-import { emptyTranscriptView, type TranscriptView } from '../packages/simulation/transcript.entry-point.ts';
+import { type TranscriptView, emptyTranscriptView } from '../packages/simulation/transcript.entry-point.ts';
 import type {
     ResourceWorkload as ResourceWorkloadShape,
     ResourceWorkloadParser as ResourceWorkloadParserShape
@@ -189,8 +189,9 @@ export type RuntimeContext<Runtime extends RuntimeGraphLeaf> = {
     readonly [Key in keyof RuntimeGraphResources<Runtime>]: ResourceHandle<RuntimeGraphResources<Runtime>[Key]>;
 };
 
-export type RuntimeGraphContext<Graph extends RuntimeGraph> = Graph extends ComposedRuntimeGraph
-    ? RuntimeScopeContext<Graph>
+export type RuntimeGraphContext<Graph extends RuntimeGraph> = RuntimeGraph extends Graph
+    ? Readonly<Record<string, unknown>>
+    : Graph extends ComposedRuntimeGraph ? RuntimeScopeContext<Graph>
     : RuntimeContext<Extract<Graph, RuntimeGraphLeaf>>;
 
 export type RuntimeScopeContext<Runtime extends RuntimeGraph> = Readonly<
@@ -198,12 +199,11 @@ export type RuntimeScopeContext<Runtime extends RuntimeGraph> = Readonly<
         : Record<RuntimeGraphName<Runtime>, RuntimeContext<Extract<Runtime, RuntimeGraphLeaf>>>
 >;
 
-type EmptyRuntimeScopes = Pick<Readonly<Record<string, never>>, never>;
 type RuntimeScopeKey<Runtime extends RuntimeGraph> = RuntimeGraphName<Runtime>;
 type RuntimeScopes<Context> = Context extends {
     readonly runtimes: infer Runtimes extends Readonly<Record<string, unknown>>;
 } ? Runtimes
-    : EmptyRuntimeScopes;
+    : unknown;
 
 type RuntimeScopeGuard<
     Context,

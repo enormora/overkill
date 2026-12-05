@@ -15,6 +15,10 @@ import { z } from 'zod';
 import { currentRunRecordVersion } from '../../run/run-record-format.ts';
 import { createHistory, normalizeConfig, type SingleRunRecord } from '../../packages/run/run.entry-point.ts';
 
+async function readFixtureJson(file: string): Promise<unknown> {
+    return JSON.parse(await readFile(file, 'utf8'));
+}
+
 const binary = fileURLToPath(new URL('../../packages/test/overkill.entry-point.ts', import.meta.url));
 const engineUrl = new URL('../../packages/engine/engine.entry-point.ts', import.meta.url);
 const authoringUrl = new URL('../../packages/test/test.entry-point.ts', import.meta.url);
@@ -92,7 +96,7 @@ async function readSingleRunRecords(directory: string): Promise<readonly SingleR
         return name.endsWith('.json');
     });
     return await Promise.all(names.map(async function readRecord(name) {
-        return JSON.parse(await readFile(path.join(folder, name), 'utf8')) as SingleRunRecord;
+        return await readFixtureJson(path.join(folder, name)) as SingleRunRecord;
     }));
 }
 
@@ -141,6 +145,7 @@ async function writeLastFailedCase(directory: string, passing: boolean): Promise
         path.join(directory, 'case.test.ts'),
         `
 import { test } from ${JSON.stringify(authoringUrl.href)};
+
 export const testNode = test('persisted case', ({ assert }) => {
     assert.equal(${String(passing)}, true);
     return assert.collect();
@@ -158,9 +163,10 @@ const assertLastFailedRecords = defineCompositeAssertion({
             return name.endsWith('.json');
         });
         const records = await Promise.all(names.map(async function readRecord(name) {
+            const resultSchema = z.object({ planStatus: z.string(), summary: z.object({ planned: z.number() }) });
             return z
-                .object({ result: z.object({ planStatus: z.string(), summary: z.object({ planned: z.number() }) }) })
-                .parse(JSON.parse(await readFile(path.join(folder, name), 'utf8')));
+                .object({ result: resultSchema })
+                .parse(await readFixtureJson(path.join(folder, name)));
         }));
         return check.group([
             check.equal(records.length, 3),
@@ -253,13 +259,18 @@ const shardOutcomeChecks = function (
     if (record.result === null) {
         return check.defined(record.result);
     }
-    return check.group([ check.deepEqual({
-        recordStatus: record.status,
-        resultStatus: record.result.status,
-        identities: record.identities.length,
-        reasons: record.facts.execution.runRecords.reasons,
-        seed: record.seed
-    }, { recordStatus: 'completed', resultStatus: status, identities: planned, reasons: [ 'merge' ], seed: '42' }) ]);
+    return check.group([
+        check.deepEqual(
+            {
+                recordStatus: record.status,
+                resultStatus: record.result.status,
+                identities: record.identities.length,
+                reasons: record.facts.execution.runRecords.reasons,
+                seed: record.seed
+            },
+            { recordStatus: 'completed', resultStatus: status, identities: planned, reasons: [ 'merge' ], seed: '42' }
+        )
+    ]);
 };
 
 const assertShardRecords = defineCompositeAssertion({
@@ -272,12 +283,12 @@ const assertShardRecords = defineCompositeAssertion({
         const empty = shards.find(function emptyShard(record) {
             return record.result?.planStatus === 'empty-shard';
         });
-        const executed = shards.find(function executedShard(record) {
-            return record.result?.perTest.length === 1;
-        });
         if (empty === undefined) {
             return check.defined(empty);
         }
+        const executed = shards.find(function executedShard(record) {
+            return record.result?.perTest.length === 1;
+        });
 
         if (executed === undefined) {
             return check.group([ check.defined(executed) ]);
@@ -303,21 +314,18 @@ async function readHistorySnapshot(directory: string): Promise<string> {
 const assertShardExitCodes = defineCompositeAssertion({
     name: 'shard exit codes',
     async assert(check, directory: string) {
-        const exitCodes: number[] = [];
-        for (const shard of [ '1/2', '2/2' ]) {
-            exitCodes.push(
-                await executeRunCommand(directory, [
-                    'run',
-                    '--shard',
-                    shard,
-                    '--seed',
-                    '42',
-                    '--title',
-                    'persisted',
-                    '--record-for-merge'
-                ])
-            );
-        }
+        const exitCodes: number[] = await Array.fromAsync([ '1/2', '2/2' ], async function runShard(shard) {
+            return await executeRunCommand(directory, [
+                'run',
+                '--shard',
+                shard,
+                '--seed',
+                '42',
+                '--title',
+                'persisted',
+                '--record-for-merge'
+            ]);
+        });
         return check.group([ check.deepEqual(
             exitCodes.toSorted(function ascending(left, right) {
                 return left - right;
@@ -334,11 +342,12 @@ const assertRetainedHistory = defineCompositeAssertion({
         const repaired = await history.compact();
         const listed = await history.list();
         const pruning = await history.prune({ dryRun: true });
-        return check.group([ check.deepEqual({
-            rebuilt: repaired.rebuiltRunCount,
-            summaries: listed.length,
-            pruned: pruning.paths
-        }, { rebuilt: 1, summaries: 1, pruned: [] }) ]);
+        return check.group([
+            check.deepEqual(
+                { rebuilt: repaired.rebuiltRunCount, summaries: listed.length, pruned: pruning.paths },
+                { rebuilt: 1, summaries: 1, pruned: [] }
+            )
+        ]);
     }
 });
 

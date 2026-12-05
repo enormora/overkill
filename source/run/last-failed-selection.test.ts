@@ -16,6 +16,7 @@ const failingCompiler = { ...historyWork, familyVariant: { family: compilerFamil
 const passingCompiler = { ...historyWork, familyVariant: { family: compilerFamily, key: 'typescript@6.0.0' } };
 const compilerVariants = [ failingCompiler, passingCompiler ] as const;
 const compilerHistoryTime = '2026-10-29T00:00:02.000Z';
+const historyEpoch = BigInt(Date.parse(historyTimestamp)) * 1000n;
 
 type CompilerHistory = {
     readonly candidates: typeof compilerVariants;
@@ -39,14 +40,19 @@ function compilerHistory(): CompilerHistory {
     return {
         candidates: compilerVariants,
         async selectedWork() {
-            const selection = await readLastFailedSelection({ kind: 'all' }, { projectRoot: '/project', config }, {
-                createHistoryStorage() {
-                    return store;
-                },
-                wallClock: createDeterministicClock({
-                    initialUnixEpochMicroseconds: BigInt(Date.parse(compilerHistoryTime)) * 1000n
-                })
-            });
+            const historyEpoch = BigInt(Date.parse(compilerHistoryTime)) * 1000n;
+            const selection = await readLastFailedSelection(
+                { kind: 'all' },
+                { projectRoot: '/project', config },
+                {
+                    createHistoryStorage() {
+                        return store;
+                    },
+                    wallClock: createDeterministicClock({
+                        initialUnixEpochMicroseconds: historyEpoch
+                    })
+                }
+            );
             return compilerVariants.filter(function matches(workId) {
                 return selection.kind === 'filter' && matchesRunFilter(selection.filter, {
                     annotations: { ownership: [], tags: [] },
@@ -82,9 +88,11 @@ export const testNode = suite('last-failed selection', [
         test(scope) {
             const value = scope.parameters;
 
-            const selection = resolveLastFailedSelection({ kind: 'filter', filter: title(value) }, [
-                historyWork.case
-            ], []);
+            const selection = resolveLastFailedSelection(
+                { kind: 'filter', filter: title(value) },
+                [ historyWork.case ],
+                []
+            );
             if (selection.kind !== 'filter') {
                 throw new Error('Expected an intersection of title and failed identities.');
             }
@@ -139,14 +147,18 @@ export const testNode = suite('last-failed selection', [
                     } ]
                 }
             }, context);
-            const selection = await readLastFailedSelection({ kind: 'all' }, { projectRoot: '/project', config }, {
-                createHistoryStorage() {
-                    return store;
-                },
-                wallClock: createDeterministicClock({
-                    initialUnixEpochMicroseconds: BigInt(Date.parse(historyTimestamp)) * 1000n
-                })
-            });
+            const selection = await readLastFailedSelection(
+                { kind: 'all' },
+                { projectRoot: '/project', config },
+                {
+                    createHistoryStorage() {
+                        return store;
+                    },
+                    wallClock: createDeterministicClock({
+                        initialUnixEpochMicroseconds: historyEpoch
+                    })
+                }
+            );
             scope.assert.equal(
                 selection.kind,
                 [ 'fail', 'crashed', 'process-exhausted', 'runtime-policy' ].includes(scope.parameters)

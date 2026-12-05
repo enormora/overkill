@@ -19,20 +19,21 @@ export async function withSnapshotRun<Value>(input: ResolvedRunInput, run: () =>
         maxBytes: profile.attachments.maxArtifactBytes
     });
     const entries = await store.list();
+    const parsedContent = snapshotRunSchema.parse({
+        profile: input.request.profile,
+        mode: input.request.baselineUpdateMode,
+        maxBytes: profile.attachments.maxArtifactBytes,
+        entries: entries
+            .filter(function supportedProfile(entry) {
+                return entry.baseline.profile.normalize('NFC') === input.request.profile.normalize('NFC') &&
+                    isSupportedSnapshotRecord(entry.baseline);
+            })
+            .map(function record(entry) {
+                return entry.baseline;
+            })
+    });
     return await runWithSnapshotRun(
-        createSnapshotExecution(snapshotRunSchema.parse({
-            profile: input.request.profile,
-            mode: input.request.baselineUpdateMode,
-            maxBytes: profile.attachments.maxArtifactBytes,
-            entries: entries
-                .filter(function supportedProfile(entry) {
-                    return entry.baseline.profile.normalize('NFC') === input.request.profile.normalize('NFC') &&
-                        isSupportedSnapshotRecord(entry.baseline);
-                })
-                .map(function record(entry) {
-                    return entry.baseline;
-                })
-        })),
+        createSnapshotExecution(parsedContent),
         run
     );
 }

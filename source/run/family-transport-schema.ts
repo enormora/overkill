@@ -102,6 +102,18 @@ const familyCheckpointSchema = z.strictObject({
     preparation: familyPreparationSchema,
     catalog: familyValueSchema
 });
+const moduleSchema = z.strictObject({
+    kind: z.literal('module'),
+    module: z.strictObject({ moduleUrl: z.url(), exportName: z.string().min(1) })
+});
+const sourceSchema = z.discriminatedUnion('kind', [
+    z.strictObject({
+        kind: z.literal('builtin'),
+        id: z.enum([ 'benchmark', 'integration', 'microtest', 'property' ])
+    }),
+    z.strictObject({ kind: z.literal('config-file'), configPath: z.string().min(1), profile: z.string().min(1) }),
+    moduleSchema
+]);
 const familyDefinitionSchema = z.strictObject({
     checkpoint: familyCheckpointSchema.nullable().default(null),
     processModel: z.enum([ 'in-process', 'supervised-process', 'worker-pool' ]),
@@ -111,17 +123,7 @@ const familyDefinitionSchema = z.strictObject({
     id: z.string().min(1),
     version: z.string().min(1),
     settings: familyValueSchema,
-    source: z.discriminatedUnion('kind', [
-        z.strictObject({
-            kind: z.literal('builtin'),
-            id: z.enum([ 'benchmark', 'integration', 'microtest', 'property' ])
-        }),
-        z.strictObject({ kind: z.literal('config-file'), configPath: z.string().min(1), profile: z.string().min(1) }),
-        z.strictObject({
-            kind: z.literal('module'),
-            module: z.strictObject({ moduleUrl: z.url(), exportName: z.string().min(1) })
-        })
-    ])
+    source: sourceSchema
 });
 
 export const frozenFamilyDefinitionSchema: z.ZodType<FrozenFamilyDefinition> = familyDefinitionSchema;
@@ -133,11 +135,12 @@ export const familyRunFactsSchema = z.strictObject({
     preparation: familyValueSchema,
     collection: familyValueSchema
 });
+const checkpointSchema = familyCheckpointSchema
+    .extend({
+        preparation: z.union([ z.literal('family-facts'), familyPreparationSchema ])
+    });
 const collectedFamilyDefinitionSchema = familyDefinitionSchema.extend({
-    checkpoint: familyCheckpointSchema
-        .extend({
-            preparation: z.union([ z.literal('family-facts'), familyPreparationSchema ])
-        })
+    checkpoint: checkpointSchema
         .nullable()
         .default(null)
 });

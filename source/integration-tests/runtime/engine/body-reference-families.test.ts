@@ -3,15 +3,15 @@ import { pathToFileURL } from 'node:url';
 import { suite, test, table, type ParameterizedTestScope, type TestScope } from '@overkill-dev/test';
 
 import type { ThrowingTestScope } from '@overkill-dev/test/compatibility';
-import { table as subjectTable, test as subjectTest } from '../../../packages/test/test.entry-point.ts';
 import {
-    defineBodyReference,
-    type BodyReference,
     createThrowingTestCase,
-    createWorkloadTestCase
+    createWorkloadTestCase,
+    defineBodyReference,
+    type BodyReference
 } from '../../../packages/engine/engine.entry-point.ts';
 
 import { executeReferenceFamily, withReferenceFamilyProject } from '../../../test-support/execute-reference-family.ts';
+import { table as subjectTable, test as subjectTest } from '../../../packages/test/test.entry-point.ts';
 import {
     property,
     withProperties,

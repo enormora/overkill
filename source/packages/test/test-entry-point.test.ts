@@ -8,6 +8,10 @@ import { test, type TestScope, suite } from '@overkill-dev/test';
 import type { EngineCaseBody } from '../../test-support/create-test-engine.ts';
 
 import {
+    createRoot,
+    createTestPlan,
+    execute,
+    ownsTestNode,
     resolveSourceLocation,
     serializeValue,
     type SourceLocation,
@@ -16,14 +20,12 @@ import {
     type TestCase,
     type TestNode as SubjectTestNode,
     type TestPlan,
-    type TestOutcome,
-    createRoot,
-    createTestPlan,
-    execute,
-    ownsTestNode
+    type TestOutcome
 } from '../engine/engine.entry-point.ts';
 
-import * as testRoot from './test.entry-point.ts';
+import type { TestDouble, TestIterator } from './test.entry-point.ts';
+
+const testRoot = await import('./test.entry-point.ts');
 
 type PassingBodyAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'true'>; };
 
@@ -44,9 +46,9 @@ type NameData = {
     readonly name: string;
 };
 type LoadValue = (id: string) => string;
-type RootLoadValue = testRoot.TestDouble<LoadValue>;
-type RootSequencedValue = testRoot.TestDouble<(...parameters: readonly unknown[]) => unknown>;
-type RootEvents = testRoot.TestIterator<string, undefined>;
+type RootLoadValue = TestDouble<LoadValue>;
+type RootSequencedValue = TestDouble<(...parameters: readonly unknown[]) => unknown>;
+type RootEvents = TestIterator<string, undefined>;
 
 type TableAuthoringExecution = {
     readonly bodyRows: readonly TableRow[];

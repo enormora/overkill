@@ -104,7 +104,7 @@ const assertRuntimeMatrixDescriptor = defineCompositeAssertion({
                 'node-27': createRuntimeVariant('27')
             }
         });
-        return check.group([
+        const checks = [
             brandedDescriptorChecks(check.annotated('branded descriptor'), matrix),
             check.equal(isDefinedRuntimeMatrix(matrix), true),
             check.equal(isDefinedRuntimeMatrix(createRuntimeVariant('28')), false),
@@ -116,7 +116,8 @@ const assertRuntimeMatrixDescriptor = defineCompositeAssertion({
                 scenarios: {},
                 variantId: null
             })
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

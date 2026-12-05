@@ -120,11 +120,12 @@ export const testNode = suite('Supervised run runtime', [
         const supervisedPlan = { collectedPlan, kind: 'supervised' as const };
         const localPlan = { kind: 'local' as const, testPlan: {} };
 
+        const actual = Object.is(
+            supervisedCollectedPlan(resolvedRunWithPlan(supervisedPlan)),
+            collectedPlan
+        );
         scope.assert.equal(
-            Object.is(
-                supervisedCollectedPlan(resolvedRunWithPlan(supervisedPlan)),
-                collectedPlan
-            ),
+            actual,
             true
         );
         scope.assert.throws(function readLocalPlan() {
@@ -144,12 +145,10 @@ export const testNode = suite('Supervised run runtime', [
         kill(notStarted.child);
         kill(signaled.child);
 
-        scope.assert.deepEqual([
-            ...live.signals(),
-            ...exited.signals(),
-            ...notStarted.signals(),
-            ...signaled.signals()
-        ], [ 'SIGKILL' ]);
+        scope.assert.deepEqual(
+            [ ...live.signals(), ...exited.signals(), ...notStarted.signals(), ...signaled.signals() ],
+            [ 'SIGKILL' ]
+        );
 
         return scope.assert.collect();
     }),

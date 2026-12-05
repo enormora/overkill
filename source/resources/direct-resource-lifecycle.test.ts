@@ -311,14 +311,15 @@ const assertStartupFailureCleanup = defineCompositeAssertion({
         const events = createEventLog();
         const acquireError = new Error('setup failed');
         const disposeError = new Error('cleanup failed');
+        const rejection = await rejectedValue(startResources({
+            resources: {
+                disposable: disposableResource(events, disposeError),
+                failing: failingResource(acquireError)
+            },
+            signal: testSignal()
+        }));
         const error = assertLifecycleError(
-            await rejectedValue(startResources({
-                resources: {
-                    disposable: disposableResource(events, disposeError),
-                    failing: failingResource(acquireError)
-                },
-                signal: testSignal()
-            }))
+            rejection
         );
         return check.group([
             check.deepEqual(events.values(), [ 'disposable acquire', 'disposable dispose' ]),

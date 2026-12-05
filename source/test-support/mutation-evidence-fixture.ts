@@ -1,7 +1,7 @@
 import type { TestScope } from '@overkill-dev/test';
-import type { PerTestResult, RunExecutionLifecycle, RunnerError } from '../packages/run/run.entry-point.ts';
 import { createMutationLifecycle } from '../packages/stryker-runner/mutation-lifecycle.ts';
 import type { MutationInvocationExpectation } from '../packages/stryker-runner/mutation-observation.ts';
+import type { PerTestResult, RunnerError, RunExecutionLifecycle } from '../packages/run/run.entry-point.ts';
 import { mutationCoverageFixture } from './mutation-coverage-fixture.ts';
 import { collectedMutationPlan } from './mutation-plan-fixture.ts';
 

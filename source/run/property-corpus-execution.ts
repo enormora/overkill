@@ -42,6 +42,14 @@ function appendCorpusDiagnostics(testCase: PerTestResult, diagnostics: readonly 
     };
     return { ...testCase, property };
 }
+function confirmedWitnesses(result: RunResult): readonly PropertyWitnessFile[] {
+    return result.perTest.flatMap(function caseWitnesses(testCase) {
+        return testCase.property?.invocations.flatMap(function confirmed(invocation) {
+            return invocation.confirmedWitness === null ? [] : [ invocation.confirmedWitness ];
+        }) ?? [];
+    });
+}
+
 export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): PropertyCorpusExecution {
     async function resolvedPropertyCorpus(run: ResolvedRun): Promise<PropertyCorpusSnapshot> {
         if (selectedPropertyWitness(run)?.target.kind === 'property-value') {
@@ -57,14 +65,6 @@ export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): P
             run.request.profile,
             profile.corpus
         );
-    }
-
-    function confirmedWitnesses(result: RunResult): readonly PropertyWitnessFile[] {
-        return result.perTest.flatMap(function caseWitnesses(testCase) {
-            return testCase.property?.invocations.flatMap(function confirmed(invocation) {
-                return invocation.confirmedWitness === null ? [] : [ invocation.confirmedWitness ];
-            }) ?? [];
-        });
     }
 
     async function writeConfirmedCorpus(run: ResolvedRun, result: RunResult): Promise<RunResult> {

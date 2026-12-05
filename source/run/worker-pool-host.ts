@@ -1,6 +1,6 @@
 import { createClock } from '@enormora/clock';
-import type { RunnerError, RunProcessUsageTracker } from '../packages/engine/engine.entry-point.ts';
 import { createExecutionGlobalErrorObserver } from '../engine/execution-global-error-observer.ts';
+import type { RunnerError, RunProcessUsageTracker } from '../packages/engine/engine.entry-point.ts';
 import { createHostedLateAssertionDelivery, readHostCommand } from './worker-pool-host-endpoint.ts';
 import { createChildProcessOutbox } from './child-process-outbox.ts';
 import {

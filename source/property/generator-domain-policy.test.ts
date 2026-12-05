@@ -8,10 +8,10 @@ import { enumerateDomain, doubleDomain } from './generator-enumeration.ts';
 export const testNode = suite('fixed generator domain admission', [
     table({
         title: 'rejects unbranded generator domain',
-        cases: [ { description: 'codec reader', input: readGeneratorCodec }, {
-            description: 'enumeration reader',
-            input: readGeneratorEnumeration
-        } ],
+        cases: [
+            { description: 'codec reader', input: readGeneratorCodec },
+            { description: 'enumeration reader', input: readGeneratorEnumeration }
+        ],
         caseTitle({ description }) {
             return description;
         },

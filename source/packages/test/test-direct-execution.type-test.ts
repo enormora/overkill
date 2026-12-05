@@ -7,29 +7,29 @@ import type {
     InFlightTask,
     Suite,
     Table,
-    TestBody,
     TestCase,
     TestNode,
+    TestBody,
     TestScope,
     TestScopeAssertContext
 } from '../engine/engine.entry-point.ts';
 import {
+    type createTestFacade,
     type AuthoringAnnotations,
     type AuthoringControls,
-    type createTestFacade,
-    runIfMain,
     type RunIfMainOptions as RootRunIfMainOptions,
     type RunIfMainRootOptions as RootRunIfMainRootOptions,
-    skippedTest,
     type InFlightTask as RootInFlightTask,
     type Suite as RootSuite,
-    test as testUnderTest,
     type Table as RootTable,
-    type TestBody as RootTestBody,
     type TestCase as RootTestCase,
     type TestNode as RootTestNode,
+    type TestBody as RootTestBody,
     type TestScope as RootTestScope,
-    type TestScopeAssertContext as RootTestScopeAssertContext
+    type TestScopeAssertContext as RootTestScopeAssertContext,
+    runIfMain,
+    skippedTest,
+    test as testUnderTest
 } from './test.entry-point.ts';
 
 declare const body: TestBody;

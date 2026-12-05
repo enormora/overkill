@@ -1,7 +1,5 @@
 import { type TestNode, test, type TestScope } from '@overkill-dev/test';
 
-import type * as HttpPackage from '../../packages/simulation/http.entry-point.ts';
-import type * as SimulationPackage from '../../packages/simulation/simulation.entry-point.ts';
 import { resolvePackagedExport } from './support/packaged-module.ts';
 
 const startupSource = 'export const app = "checkout";';
@@ -42,10 +40,10 @@ async function assertMissingScenario(assert: TestScope['assert'], routedBaseUrl:
 export const testNode: TestNode = test('serves app pages from the installed HTTP package', async function (scope) {
     const { defineSimulatedHttpServer } = await import(
         await resolvePackagedExport('@overkill-dev/simulation')
-    ) as typeof SimulationPackage;
+    ) as typeof import('../../packages/simulation/simulation.entry-point.ts');
     const { simulationHtmlResponse, startFixedSimulatedHttpServer, startSimulatedHttpServer } = await import(
         await resolvePackagedExport('@overkill-dev/simulation/http')
-    ) as typeof HttpPackage;
+    ) as typeof import('../../packages/simulation/http.entry-point.ts');
     const simulation = defineSimulatedHttpServer({
         name: 'checkout',
         scenarios: { default: { title: 'Ready' }, 'payments-500': { title: 'Unavailable' } },

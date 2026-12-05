@@ -2,14 +2,14 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 import type { ReporterEvent } from '../engine/reporter.ts';
 
+import { caseIdentityKey, createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
+import { runResultFactory } from '../test-support/run-result-factory.ts';
 import {
     serializeValue,
     type PropertyCaseEvidence,
     type PerTestResult,
     type PropertyFailureObservation
 } from '../packages/engine/engine.entry-point.ts';
-import { caseIdentityKey, createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
-import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createSupervisedRunState, type SupervisedRunState, type SupervisedCase } from './supervised-run-state.ts';
 import { applyEvent } from './supervised-run-runtime.ts';
 import { capturedOutputLimitBytes } from './supervised-output-capture.ts';
@@ -44,14 +44,15 @@ const assertCapturedOutputCap = defineCompositeAssertion({
     name: 'captured output limits',
     assert(check, artifacts: ReturnType<SupervisedRunState['artifacts']>) {
         const capped = artifacts[0];
-        const overflow = artifacts[1];
         if (capped?.payload.kind !== 'captured-output') {
             return check.partialDeepEqual({ artifact: capped }, { artifact: { payload: { kind: 'captured-output' } } });
         }
+        const overflow = artifacts[1];
         if (overflow?.payload.kind !== 'captured-output') {
-            return check.partialDeepEqual({ artifact: overflow }, {
-                artifact: { payload: { kind: 'captured-output' } }
-            });
+            return check.partialDeepEqual(
+                { artifact: overflow },
+                { artifact: { payload: { kind: 'captured-output' } } }
+            );
         }
         return check.group([
             check.equal(capped.payload.byteLength, capturedOutputLimitBytes),
@@ -79,9 +80,10 @@ const assertRunCapturedOutput = defineCompositeAssertion({
             check.equal(artifact.id.workload, null),
             check.equal(artifact.payload.text, 'setup output'),
             check.deepEqual(
-                state.caseArtifacts({ familyVariant: null, case: testCase, runtimes: [], workload: null }, {
-                    index: 0
-                }),
+                state.caseArtifacts(
+                    { familyVariant: null, case: testCase, runtimes: [], workload: null },
+                    { index: 0 }
+                ),
                 []
             )
         ]);

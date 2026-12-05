@@ -19,16 +19,10 @@ type StatObservation = z.output<typeof statSchema>;
 const observationPath = z.strictObject({ path: z.string() });
 const fileObservation = observationPath.extend({ value: z.string().nullable() }).readonly();
 const presenceObservation = observationPath.extend({ value: z.boolean() }).readonly();
-const directoryEntriesObservation = observationPath
-    .extend({
-        value: z
-            .strictObject({
-                files: z.array(z.string()).readonly(),
-                directories: z.array(z.string()).readonly()
-            })
-            .readonly()
-    })
+const arraySchema = z.array(z.string());
+const frozenDirectoryEntries = z.strictObject({ files: arraySchema.readonly(), directories: arraySchema.readonly() })
     .readonly();
+const directoryEntriesObservation = observationPath.extend({ value: frozenDirectoryEntries }).readonly();
 const fileStatObservation = observationPath.extend({ value: statSchema.nullable() }).readonly();
 const realPathObservation = observationPath.extend({ value: z.string() }).readonly();
 

@@ -4,13 +4,13 @@ import { table, suite, test, type TestScope } from '@overkill-dev/test';
 import { createDeterministicClock } from '@enormora/clock';
 
 import {
-    type RunResult,
     createRoot,
     createTestPlan,
-    createTestCase
+    createTestCase,
+    type RunResult
 } from '../../../packages/engine/engine.entry-point.ts';
 
-import { defineResource, withResource, withResourceChecks } from '../../../packages/test/resources.entry-point.ts';
+import { withResource, defineResource, withResourceChecks } from '../../../packages/test/resources.entry-point.ts';
 import { createResourceLifecycleRuntimePolicy } from '../../../run/resource-lifecycle.ts';
 import { withRunnerInfrastructure } from '../../../execution-ownership.ts';
 import { createExecute } from '../../../engine/execution.ts';

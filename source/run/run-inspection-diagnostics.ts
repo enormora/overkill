@@ -40,7 +40,7 @@ function readFailures(
 
         const identity = JSON.stringify([ identifyOwner(owner), final, position ]);
         const key = createHash('sha256').update(identity).digest('hex');
-        return [ { key, owner, failure, position, final } ];
+        return { key, owner, failure, position, final };
     });
 }
 

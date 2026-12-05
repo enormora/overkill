@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import * as ast from 'typescript-beta/ast';
+import { type Identifier, factory, SyntaxKind, TokenFlags } from 'typescript-beta/ast';
 import { SymbolFlags } from 'typescript-beta/async';
 
 import {
@@ -26,10 +26,10 @@ import { declaredBody, namedBodyParameter } from './source-ownership.ts';
 import { scopeAssertions, assertionAnnotation } from './scope-assertions.ts';
 import { nativeReference } from './native-reference.ts';
 
-function aliasedFixture(): SourceFixture & { readonly node: ast.Identifier; } {
+function aliasedFixture(): SourceFixture & { readonly node: Identifier; } {
     const fixture = sourceFixture();
-    const node = ast.factory.createIdentifier('value');
-    sourceTree(ast.factory.createExpressionStatement(node));
+    const node = factory.createIdentifier('value');
+    sourceTree(factory.createExpressionStatement(node));
     const alias = makeSymbol('alias', []);
     Reflect.set(alias, 'flags', SymbolFlags.Alias);
     const target = makeSymbol('target', []);
@@ -41,7 +41,7 @@ function aliasedFixture(): SourceFixture & { readonly node: ast.Identifier; } {
 
 export const testNode = suite('isolated native syntax analysis', [
     test('retains declaration identity and filters unresolved handles', async function (scope) {
-        const declaration = ast.factory.createVariableDeclaration(ast.factory.createIdentifier('value'));
+        const declaration = factory.createVariableDeclaration(factory.createIdentifier('value'));
         const symbol = makeSymbol('value', [ declaration ]);
         scope.assert.deepEqual(await sourceDeclarations(symbol), [ declaration ]);
         scope.assert.deepEqual(sourceChildren(declaration), [ declaration.name ]);
@@ -58,15 +58,14 @@ export const testNode = suite('isolated native syntax analysis', [
     }),
     test('resolves shorthand values through their value symbol', async function (scope) {
         const fixture = sourceFixture();
-        const name = ast.factory.createIdentifier('value');
+        const name = factory.createIdentifier('value');
         sourceTree(
-            ast.factory.createShorthandPropertyAssignment(
+            factory.createShorthandPropertyAssignment(
                 undefined,
                 name,
                 undefined,
-                ast.factory.createKeywordTypeNode(
-                    ast
-                        .SyntaxKind
+                factory.createKeywordTypeNode(
+                    SyntaxKind
                         .UnknownKeyword
                 )
             )
@@ -90,7 +89,7 @@ export const testNode = suite('isolated native syntax analysis', [
     test('unwraps transparent callback syntax and retains its body', async function (scope) {
         const fixture = sourceFixture();
         const body = sourceBody([]);
-        const wrapped = ast.factory.createParenthesizedExpression(body);
+        const wrapped = factory.createParenthesizedExpression(body);
         scope.assert.equal(transparentExpression(fixture.analysis, wrapped), body);
         scope.assert.equal(transparentExpression(fixture.analysis, body), undefined);
         scope.assert.equal(await declaredBody(fixture.analysis, wrapped), body);
@@ -100,15 +99,15 @@ export const testNode = suite('isolated native syntax analysis', [
     test('rejects non-function sources and unnamed scopes', async function (scope) {
         const { analysis } = sourceFixture();
         await scope.assert.rejects(async function () {
-            await declaredBody(analysis, ast.factory.createStringLiteral('body', ast.TokenFlags.None));
+            await declaredBody(analysis, factory.createStringLiteral('body', TokenFlags.None));
         }, { message: /not a statically identifiable/u });
-        const body = ast.factory.createArrowFunction(
+        const body = factory.createArrowFunction(
             undefined,
             undefined,
             [],
             undefined,
-            ast.factory.createToken(ast.SyntaxKind.EqualsGreaterThanToken),
-            ast.factory.createBlock([])
+            factory.createToken(SyntaxKind.EqualsGreaterThanToken),
+            factory.createBlock([])
         );
         scope.assert.throws(function () {
             namedBodyParameter(analysis, body);
@@ -118,8 +117,8 @@ export const testNode = suite('isolated native syntax analysis', [
     }),
     test('rejects identifiers with ambiguous or cyclic callback ownership', async function (scope) {
         const fixture = sourceFixture();
-        const name = ast.factory.createIdentifier('body');
-        sourceTree(ast.factory.createExpressionStatement(name));
+        const name = factory.createIdentifier('body');
+        sourceTree(factory.createExpressionStatement(name));
         fixture.bindName('body', makeSymbol('body', []));
         await scope.assert.rejects(async function () {
             await declaredBody(fixture.analysis, name);
@@ -128,14 +127,15 @@ export const testNode = suite('isolated native syntax analysis', [
     }),
     test('collects direct assertions and leaves collection calls alone', async function (scope) {
         const fixture = sourceFixture();
-        const assertion = sourceCall(sourceMember(ast.factory.createIdentifier('scope'), 'assert'), []);
+        const assertion = sourceCall(sourceMember(factory.createIdentifier('scope'), 'assert'), []);
+        const scopeIdentifier = factory.createIdentifier('scope');
         const collect = sourceCall(
-            sourceMember(sourceMember(ast.factory.createIdentifier('scope'), 'assert'), 'collect'),
+            sourceMember(sourceMember(scopeIdentifier, 'assert'), 'collect'),
             []
         );
         const body = sourceBody([
-            ast.factory.createExpressionStatement(assertion),
-            ast.factory.createExpressionStatement(collect)
+            factory.createExpressionStatement(assertion),
+            factory.createExpressionStatement(collect)
         ]);
         const parameter = namedBodyParameter(fixture.analysis, body);
         scope.assert.deepEqual(
@@ -160,8 +160,8 @@ export const testNode = suite('isolated native syntax analysis', [
             const operation = scope.parameters;
 
             const fixture = sourceFixture();
-            const call = sourceCall(sourceMember(ast.factory.createIdentifier('scope'), operation), []);
-            const body = sourceBody([ ast.factory.createExpressionStatement(call) ]);
+            const call = sourceCall(sourceMember(factory.createIdentifier('scope'), operation), []);
+            const body = sourceBody([ factory.createExpressionStatement(call) ]);
             await scope.assert.rejects(async function () {
                 await scopeAssertions(
                     fixture.analysis,
@@ -175,8 +175,8 @@ export const testNode = suite('isolated native syntax analysis', [
     }),
     test('rejects detached assertions and forwarded scope arguments', async function (scope) {
         const fixture = sourceFixture();
-        const detached = sourceMember(ast.factory.createIdentifier('scope'), 'assert');
-        const body = sourceBody([ ast.factory.createExpressionStatement(detached) ]);
+        const detached = sourceMember(factory.createIdentifier('scope'), 'assert');
+        const body = sourceBody([ factory.createExpressionStatement(detached) ]);
         await scope.assert.rejects(async function () {
             await scopeAssertions(
                 fixture.analysis,
@@ -185,14 +185,14 @@ export const testNode = suite('isolated native syntax analysis', [
                 rejectUnsupportedSite
             );
         }, { message: /Detached assertion/u });
-        const forwarded = sourceBody([
-            ast.factory.createExpressionStatement(sourceCall(
-                ast
-                    .factory
+        const statements = [
+            factory.createExpressionStatement(sourceCall(
+                factory
                     .createIdentifier('forward'),
-                [ ast.factory.createIdentifier('scope') ]
+                [ factory.createIdentifier('scope') ]
             ))
-        ]);
+        ];
+        const forwarded = sourceBody(statements);
         await scope.assert.rejects(async function () {
             await scopeAssertions(
                 fixture.analysis,
@@ -205,12 +205,12 @@ export const testNode = suite('isolated native syntax analysis', [
     }),
     test('rejects nested assertions within operands', async function (scope) {
         const fixture = sourceFixture();
-        const nested = sourceCall(sourceMember(ast.factory.createIdentifier('scope'), 'assert'), []);
-        const outer = sourceCall(sourceMember(ast.factory.createIdentifier('scope'), 'assert'), [
-            ast.factory.createIdentifier('reference'),
+        const nested = sourceCall(sourceMember(factory.createIdentifier('scope'), 'assert'), []);
+        const outer = sourceCall(sourceMember(factory.createIdentifier('scope'), 'assert'), [
+            factory.createIdentifier('reference'),
             nested
         ]);
-        const body = sourceBody([ ast.factory.createExpressionStatement(outer) ]);
+        const body = sourceBody([ factory.createExpressionStatement(outer) ]);
         await scope.assert.rejects(async function () {
             await scopeAssertions(
                 fixture.analysis,
@@ -223,7 +223,7 @@ export const testNode = suite('isolated native syntax analysis', [
     }),
     test('rejects references that are not adapter exports', async function (scope) {
         const fixture = sourceFixture();
-        const reference = sourceTree(sourceMember(ast.factory.createIdentifier('foreign'), 'expressions'));
+        const reference = sourceTree(sourceMember(factory.createIdentifier('foreign'), 'expressions'));
         await scope.assert.rejects(async function () {
             await nativeReference(fixture.analysis, reference);
         }, { message: /not an export of the type-test package/u });

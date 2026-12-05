@@ -6,8 +6,6 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 
 import { suite, test } from '@overkill-dev/test';
 
-import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
-
 import {
     inspectRun,
     mergeResults,
@@ -16,6 +14,7 @@ import {
 } from '../../../packages/run/run.entry-point.ts';
 import { mergeRecordFixture, retainedMergedRecord } from '../../../test-support/merge-record-fixture.ts';
 import { isolatedRunStateDirectory, defaultRunConfig } from '../../../test-support/run-command-factory.ts';
+import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 
 async function prepare(directory: string): Promise<MergeResultsCommand> {
     await writeFile(join(directory, 'first.json'), JSON.stringify(mergeRecordFixture('first', 1, 2)));
@@ -68,10 +67,11 @@ export const testNode = suite('merged record sessions', [
             inspection.kind === 'detailed'
                 ? [ inspection.recordKind, inspection.entries[1], inspection.entries[0] ]
                 : [ inspection.kind ],
-            [ 'merged', { kind: 'facts', name: 'lineage', value: merged.lineage }, {
-                kind: 'summary',
-                value: merged.result.summary
-            } ]
+            [
+                'merged',
+                { kind: 'facts', name: 'lineage', value: merged.lineage },
+                { kind: 'summary', value: merged.result.summary }
+            ]
         );
         await scope.assert(assertDiscovery, command, merged);
         return scope.assert.collect();

@@ -22,9 +22,10 @@ const distribution = worker.shape.workDistribution;
 const workDistribution = distribution.transform(function normalize(value) {
     return normalizeWorkDistribution({ processModel: 'worker-pool', workDistribution: value }, { mode: 'file' });
 });
+const childSchema = z.strictObject({ kind: z.literal('child'), nodeArguments: z.array(z.string()) });
 const hostProcess = z.union([
     z.strictObject({ kind: z.literal('direct') }),
-    z.strictObject({ kind: z.literal('child'), nodeArguments: z.array(z.string()) })
+    childSchema
 ]);
 export const recordedIntegrationExecutionSchema = z.union([
     integrationExecutionSchema.options[0].unwrap().required(),
@@ -43,6 +44,7 @@ const integration = common.extend({
         })
         .nullable()
 });
+const disabledHedging = z.strictObject({ mode: z.literal('off') });
 const benchmarkExecution = z.union([
     integrationExecutionSchema.options[0].unwrap().required().extend({
         maxConcurrency: z.literal(1),
@@ -54,9 +56,14 @@ const benchmarkExecution = z.union([
         maxWorkers: z.number().int().positive().nullable(),
         hostProcess,
         workDistribution,
-        hedging: z.strictObject({ mode: z.literal('off') })
+        hedging: disabledHedging
     })
 ]);
+const recordedBenchmarkAdapterSchema = z.object({ id: z.string() });
+const recordedBenchmarkBaselines = z.strictObject({
+    directory: z.string(),
+    adapters: z.array(recordedBenchmarkAdapterSchema)
+});
 const recordedProfileSchema = z.union([
     normalizedMicrotestProfileSchema.extend({ baselines: recordedBaselinePolicySchema }),
     common.extend({
@@ -74,7 +81,7 @@ const recordedProfileSchema = z.union([
         attachments: attachmentLimitsSchema,
         garbageCollection: z.enum([ 'off', 'after-sample' ]),
         host: benchmarkHostPolicySchema,
-        baselines: z.strictObject({ directory: z.string(), adapters: z.array(z.object({ id: z.string() })) })
+        baselines: recordedBenchmarkBaselines
     })
 ]);
 

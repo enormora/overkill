@@ -536,10 +536,8 @@ function matchesLeafFields(
 }
 
 export function matchesRecordedLeaf(original: ProtocolRecord, recorded: AssertionNode): boolean {
-    if (recorded.check === 'composite' || !matchesLocations(original, recorded.sourceLocations)) {
-        return false;
-    }
     if (
+        recorded.check === 'composite' || !matchesLocations(original, recorded.sourceLocations) ||
         !matchesDataField(original, 'check', recorded.check) ||
         !matchesDataField(original, 'message', recorded.message) ||
         !matchesDataField(original, 'source', recorded.source)

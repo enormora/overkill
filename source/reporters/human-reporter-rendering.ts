@@ -112,7 +112,7 @@ export function formatLineVerdicts(result: RunResult): readonly string[] {
         retried: retriedCount(result)
     };
     return Object.entries(counts).flatMap(function formatNonzeroCount([ label, count ]) {
-        return count === 0 ? [] : [ `${count.toLocaleString('en-US')} ${label}` ];
+        return count === 0 ? [] : `${count.toLocaleString('en-US')} ${label}`;
     });
 }
 
@@ -424,11 +424,7 @@ function testProblemLines(
 function problemTestResult(testResult: RunResult['perTest'][number], verbose: boolean): boolean {
     const { outcome } = testResult;
 
-    if (outcome === null) {
-        return true;
-    }
-
-    if (outcome.kind === 'fail' || outcome.kind === 'inconclusive') {
+    if (outcome === null || outcome.kind === 'fail' || outcome.kind === 'inconclusive') {
         return true;
     }
 

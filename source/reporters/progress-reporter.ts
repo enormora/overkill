@@ -56,6 +56,10 @@ export function createProgressReporter(
     dependencies: ProgressReporterDependencies,
     options: ProgressReporterOptions
 ): DefinedReporter<RealTimeReporter> {
+    function writeLine(line: string): void {
+        dependencies.stdout.write(`${line}\n`);
+    }
+
     return defineReporter(function createProgressRuntimeReporter(context) {
         let state: ProgressState = {
             completed: 0,
@@ -63,10 +67,6 @@ export function createProgressReporter(
             planned: null
         };
         let renderedProgress = false;
-
-        function writeLine(line: string): void {
-            dependencies.stdout.write(`${line}\n`);
-        }
 
         function renderProgress(): void {
             if (!dependencies.interactive) {
@@ -79,7 +79,8 @@ export function createProgressReporter(
         }
 
         function clearProgress(): void {
-            if (dependencies.interactive && renderedProgress) {
+            const hasInteractive = dependencies.interactive;
+            if (hasInteractive && renderedProgress) {
                 dependencies.stdout.write(ansiEscapes.eraseLines(1));
             }
             renderedProgress = false;

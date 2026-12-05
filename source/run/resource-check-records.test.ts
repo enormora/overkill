@@ -35,10 +35,13 @@ export const testNode = suite('resource check records', [
         const restored = parseRunResult(JSON.parse(encoded));
         scope.assert.deepEqual({ ...restored.resourceChecks[0]?.owner }, { ...snapshot.owner });
         scope.assert.equal(restored.resourceChecks[0]?.errors[0]?.target, 'service-target');
-        scope.assert.deepEqual({
-            passing: serialized.resourceChecks[0]?.passing,
-            retained: JSON.stringify(serialized).includes('observation failed')
-        }, { passing: 2, retained: true });
+        scope.assert.deepEqual(
+            {
+                passing: serialized.resourceChecks[0]?.passing,
+                retained: JSON.stringify(serialized).includes('observation failed')
+            },
+            { passing: 2, retained: true }
+        );
         return scope.assert.collect();
     }),
     test('requires explicit resource-check evidence in version 1 records', function (scope) {
@@ -98,11 +101,14 @@ export const testNode = suite('resource check records', [
         const result = finalizedResourceCheckResult(original, [ { ...snapshot, interval, status: { kind: 'open' } } ]);
         const error = result.runnerErrors[0];
         scope.require.defined(error);
-        scope.assert.deepEqual({
-            file: error.attributedTo?.file,
-            title: error.attributedTo?.title,
-            attempt: error.attributedToAttempt?.index
-        }, { file: 'owned.test.ts', title: 'owned consumer', attempt: 2 });
+        scope.assert.deepEqual(
+            {
+                file: error.attributedTo?.file,
+                title: error.attributedTo?.title,
+                attempt: error.attributedToAttempt?.index
+            },
+            { file: 'owned.test.ts', title: 'owned consumer', attempt: 2 }
+        );
         scope.assert.deepEqual({ ...error.attributedToWork }, work);
         return scope.assert.collect();
     }),

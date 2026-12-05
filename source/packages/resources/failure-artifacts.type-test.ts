@@ -4,8 +4,8 @@ import { types } from '@overkill-dev/type-test';
 import {
     defineResource,
     withFailureArtifacts,
-    type RuntimeAttachments,
-    type FailureArtifactAttachments
+    type FailureArtifactAttachments,
+    type RuntimeAttachments
 } from './resources.entry-point.ts';
 
 const owner = defineResource({

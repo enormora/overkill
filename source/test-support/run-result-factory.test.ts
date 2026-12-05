@@ -1,8 +1,8 @@
 import { defineCompositeAssertion, defineNarrowingCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import type { AssertionTestFailure, FailOutcome, TestFailure, TestOutcome } from '../engine/run-result.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
+import type { AssertionTestFailure, FailOutcome, TestFailure, TestOutcome } from '../engine/run-result.ts';
 import { runResultFactory } from './run-result-factory.ts';
 
 function defaultFailure(): unknown {

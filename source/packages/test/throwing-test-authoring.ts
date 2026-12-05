@@ -1,8 +1,8 @@
 import {
     createThrowingTestCase,
     type TestAnnotationsInput,
-    type TestCase,
     type TestControlsInput,
+    type TestCase,
     type BodyReference,
     type ThrowingTestScope,
     type ThrowingTestBody

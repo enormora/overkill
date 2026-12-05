@@ -32,13 +32,14 @@ import { workUnitsFromCollectedPlan } from './work-unit-planning.ts';
 const assertWorkerPoolPlanHelpers = defineCompositeAssertion({
     name: 'worker pool plan helpers',
     assert(check, collectedPlan: CollectedRunPlan) {
-        return check.group([
+        const checks = [
             check.equal(runStartTimeFromMilliseconds(0), '1970-01-01T00:00:00.000Z'),
             check.equal(workerPoolCollectedPlan(workerPoolResolvedRun(collectedPlan)), collectedPlan),
             check.throws(function readLocalPlan() {
                 workerPoolCollectedPlan(localResolvedRun());
             }, { message: 'Worker-pool execution requires a worker-pool collected plan.' })
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
@@ -95,7 +96,7 @@ const assertPlacementPlanning = defineCompositeAssertion({
             workDistribution: { mode: 'file' },
             workerLifecycle: 'reuse'
         };
-        return check.group([
+        const checks2 = [
             check.deepEqual(
                 createWorkerPoolPlacementPlan(input),
                 expectedPlacementPlan()
@@ -120,7 +121,8 @@ const assertPlacementPlanning = defineCompositeAssertion({
                     }
                 }
             )
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 

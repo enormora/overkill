@@ -77,7 +77,8 @@ export function snapshotProfileFamily(input: FamilyTransportInput): FrozenFamily
 
 export function freezeProfileFamily(input: FamilyTransportInput): FrozenFamilyDefinition | null {
     const definition = snapshotProfileFamily(input);
-    if (typeof input.profile.testFamily !== 'string' && definition === null) {
+    const isNotStringTestFamily = typeof input.profile.testFamily !== 'string';
+    if (isNotStringTestFamily && definition === null) {
         invalidRequest('The selected family has no importable configuration or module for isolated execution.');
     }
     return definition;

@@ -78,7 +78,8 @@ export const testNode = suite('external-process ownership', [
     test(
         'preserves literal arguments and controls cwd and environment without a shell',
         async function (scope) {
-            const directory = await realpath(await mkdtemp(join(tmpdir(), 'overkill-command-')));
+            const createdDirectory = await mkdtemp(join(tmpdir(), 'overkill-command-'));
+            const directory = await realpath(createdDirectory);
             scope.cleanup(async function removeDirectory() {
                 await rm(directory, { recursive: true, force: true });
             });

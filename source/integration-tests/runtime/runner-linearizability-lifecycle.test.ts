@@ -1,8 +1,8 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite } from '@overkill-dev/test';
-import { type RunnerResult, orchestrator } from '../../packages/run/run.entry-point.ts';
 
 import { replayProject, writeReplayCase, replayPropertyUrl } from '../../test-support/replay-project-fixture.ts';
+import { type RunnerResult, orchestrator } from '../../packages/run/run.entry-point.ts';
 
 const linearizabilityEntryPoint = new URL(
     '../../packages/linearizability/linearizability.entry-point.ts',

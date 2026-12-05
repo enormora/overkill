@@ -49,7 +49,8 @@ function assertWritableAttachmentStream(state: AttachmentStreamState): void {
 }
 function attachmentStreamValidateWrite(state: AttachmentStreamState, chunk: Uint8Array | string): Uint8Array {
     assertWritableAttachmentStream(state);
-    if (state.kind === 'binary' && typeof chunk === 'string') {
+    const isBinaryStateKind = state.kind === 'binary';
+    if (isBinaryStateKind && typeof chunk === 'string') {
         throw state.operations.fail('Binary attachment writers require bytes.', 'invalid-chunk');
     }
     return typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
@@ -99,7 +100,7 @@ async function attachmentStreamCloseOnce(
     const { operations, failure } = state;
 
     await attachmentStreamSettleWrite(state);
-    const completion = failure.read() !== null && reason === 'complete' ? 'write-error' : reason;
+    const completion = reason === 'complete' && failure.read() !== null ? 'write-error' : reason;
     const response = await operations.send({ kind: 'close', reason: completion, writer: state.writer });
     operations.release();
     if (response.kind !== 'closed') {

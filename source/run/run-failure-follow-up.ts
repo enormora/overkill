@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import path from 'node:path';
 import { withFailureFollowUp } from '../engine/failure-follow-up-context.ts';
-import type { FailureFollowUp, RunResult } from '../engine/run-result.ts';
+import type { RunResult, FailureFollowUp } from '../engine/run-result.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import { discoveredRecordedWork, recordedRunPlan } from './recorded-run-plan.ts';
 import type { ResolvedRun, RunCollectionSource, RunPolicySource } from './run-types.ts';

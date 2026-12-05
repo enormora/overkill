@@ -1,14 +1,14 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 import {
-    defineResource,
     withResources,
+    defineResource,
     type ResourceDefinition
 } from '../../../packages/test/resources.entry-point.ts';
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import { createResourceLifecycleRuntimePolicy } from '../../../run/resource-lifecycle.ts';
+import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 

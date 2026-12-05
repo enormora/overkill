@@ -1,7 +1,7 @@
 import { table, suite } from '@overkill-dev/test';
 
-import { parseWitnessFile, type SimulationWitnessFile } from '../packages/engine/engine.entry-point.ts';
 import { propertyCorpusEntry } from '../test-support/property-corpus.ts';
+import { parseWitnessFile, type SimulationWitnessFile } from '../packages/engine/engine.entry-point.ts';
 
 const simulation: SimulationWitnessFile = {
     version: 1,

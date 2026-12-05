@@ -8,7 +8,6 @@ import {
 
 import { table, suite, test } from '@overkill-dev/test';
 
-import type { RunResult, RunArtifactId } from '../../../packages/engine/engine.entry-point.ts';
 import {
     withCoverageRecordFixture,
     writeNativeCoverage,
@@ -23,6 +22,7 @@ import { runResultFactory } from '../../../test-support/run-result-factory.ts';
 import { defineFixedReporter } from '../../../test-support/reporter-definition.ts';
 import { RunCollectionError } from '../../../run/run-errors.ts';
 import { runRecordedCoverage } from '../../../run/recorded-coverage-run.ts';
+import type { RunResult, RunArtifactId } from '../../../packages/engine/engine.entry-point.ts';
 
 const config = defaultRunConfig({
     runtimeStateDir: isolatedRunStateDirectory(),
@@ -105,10 +105,11 @@ const assertCoverageArtifacts = defineCompositeAssertion({
                 }
                 await record.recordFacts(fixture.facts, null);
                 await writeNativeCoverage(directory);
+                const capturedArtifacts2 = capturedArtifacts();
                 return await record.checkpointResult(
                     await session.finalize(runResultFactory
                         .build({
-                            artifacts: capturedArtifacts(),
+                            artifacts: capturedArtifacts2,
                             summary: { discovered: 1, defined: 1, planned: 1, passed: 1 }
                         }))
                 );
@@ -208,12 +209,13 @@ export const testNode = suite('Recorded coverage run', [
     test(
         'coverage setup failures retain the selected policy and planned output paths',
         async function (scope) {
+            const outsideOutputDirectory = path.resolve(process.cwd(), '..', 'outside-project');
             return await withCoverageRecordFixture(
                 defaultRunConfig({
                     runtimeStateDir: isolatedRunStateDirectory(),
                     profiles: {
                         microtest: defaultMicrotestProfile({
-                            coverage: { outputDirectory: path.resolve(process.cwd(), '..', 'outside-project') }
+                            coverage: { outputDirectory: outsideOutputDirectory }
                         })
                     }
                 }),

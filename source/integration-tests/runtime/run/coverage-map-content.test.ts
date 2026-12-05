@@ -4,7 +4,7 @@ import { table, suite } from '@overkill-dev/test';
 
 import { fromObject } from 'convert-source-map';
 import { encodedMap, presortedDecodedMap } from '@jridgewell/trace-mapping';
-import * as typescript from 'typescript';
+import typescript from 'typescript';
 import { createCoverageTranspiler } from '../../../test-support/coverage-transpilation.ts';
 
 import { collectCoverageScript, withCoverageSources } from '../../../test-support/coverage-source-fixture.ts';
@@ -83,7 +83,7 @@ export const testNode = suite('Coverage map content', [
                 sources: [ 'value.ts' ],
                 sourcesContent: [ source ],
                 names: [],
-                mappings: scenario === 'source-index' ? [ [ [ 0, 1, 0, 0 ] ] ] : [ [ [ 0, 0, 0, 0, 1 ] ] ]
+                mappings: [ [ scenario === 'source-index' ? [ 0, 1, 0, 0 ] : [ 0, 0, 0, 0, 1 ] ] ]
             }));
 
             await withCoverageSources([

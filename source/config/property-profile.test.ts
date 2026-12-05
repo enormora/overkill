@@ -40,7 +40,7 @@ export const testNode = suite('property profile', [
     test('integration profiles reject invalid property budgets', function (scope) {
         scope.assert.throws(function invalidBudget() {
             normalizeConfig({ profiles: { projects: { testFamily: 'integration', files, property: { maxWork: 0 } } } });
-        }, { message: /maxWork/ });
+        }, { message: /maxWork/u });
         return scope.assert.collect();
     }),
     test('validates normalized policy and rejects added capability fields', function (scope) {
@@ -68,7 +68,7 @@ export const testNode = suite('property profile', [
         };
         scope.assert.throws(function validateInvalidWorkBudget() {
             validateNormalizedConfig(invalid);
-        }, { message: /maxWork/ });
+        }, { message: /maxWork/u });
         return scope.assert.collect();
     }),
     test('normalizes property defaults without adding coverage or attachments', function (scope) {
@@ -123,9 +123,13 @@ export const testNode = suite('property profile', [
     }),
     test('rejects missing discovery and family-incompatible configuration', function (scope) {
         for (
-            const extra of [ { coverage: {} }, { retries: {} }, { attachments: {} }, { capabilities: {} }, {
-                execution: { processModel: 'worker-pool' }
-            } ]
+            const extra of [
+                { coverage: {} },
+                { retries: {} },
+                { attachments: {} },
+                { capabilities: {} },
+                { execution: { processModel: 'worker-pool' } }
+            ]
         ) {
             scope.assert.false(propertyProfileSchema.safeParse({ testFamily: 'property', files, ...extra }).success);
         }

@@ -27,12 +27,15 @@ export const testNode = suite('resource implementation binding', [
             projected: callbacks.serializeHandle(handle, fixture.context)
         };
         await callbacks.dispose(handle, fixture.context);
-        scope.assert.deepEqual({ handle: handle.href, ...observed, events: fixture.events }, {
-            handle: 'file:///resource',
-            exposed: 'file:///resource#second',
-            projected: { url: 'file:///resource' },
-            events: [ 'acquire', 'dispose:file:///resource:file:///resource' ]
-        });
+        scope.assert.deepEqual(
+            { handle: handle.href, ...observed, events: fixture.events },
+            {
+                handle: 'file:///resource',
+                exposed: 'file:///resource#second',
+                projected: { url: 'file:///resource' },
+                events: [ 'acquire', 'dispose:file:///resource:file:///resource' ]
+            }
+        );
         return scope.assert.collect();
     }),
     test('preserves absent owner callbacks', function (scope) {
@@ -51,11 +54,10 @@ export const testNode = suite('resource implementation binding', [
                 }
             }
         });
-        scope.assert.deepEqual({
-            dispose: callbacks.dispose,
-            serialize: callbacks.serializeHandle,
-            expose: callbacks.exposeHandle
-        }, { dispose: null, serialize: null, expose: null });
+        scope.assert.deepEqual(
+            { dispose: callbacks.dispose, serialize: callbacks.serializeHandle, expose: callbacks.exposeHandle },
+            { dispose: null, serialize: null, expose: null }
+        );
         return scope.assert.collect();
     }),
     test('rejects changed admitted inputs before calling the owner', function (scope) {

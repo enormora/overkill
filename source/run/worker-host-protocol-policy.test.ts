@@ -69,11 +69,12 @@ function createProtocolFixture(): ProtocolFixture {
         stack: { value: undefined }
     });
 
+    const strictObjectSchema = z.strictObject({ kind: z.literal('synthetic') });
     return {
         decodedEnvelope: envelopeMessage(
             eventEnvelope,
             'event-message',
-            z.strictObject({ event: z.strictObject({ kind: z.literal('synthetic') }), kind: z.literal('event') })
+            z.strictObject({ event: strictObjectSchema, kind: z.literal('event') })
         ),
         deserializedError: deserializeError(serializeError(error)),
         deserializedWithoutStack: deserializeError({
@@ -119,16 +120,18 @@ const assertFallbackErrorProtocol = defineCompositeAssertion({
     }
 });
 
+const eventEnvelopeSchema = z.strictObject({ kind: z.literal('event') });
+
 const assertWorkerMessageProtocol = defineCompositeAssertion({
     name: 'worker message protocol',
     assert(check, fixture: ProtocolFixture) {
-        return check.group([
+        const checks = [
             check.equal(fixture.decodedEnvelope?.kind, 'event'),
             check.equal(
                 envelopeMessage(
                     childProcessEnvelope('other', {}),
                     'event-message',
-                    z.strictObject({ kind: z.literal('event') })
+                    eventEnvelopeSchema
                 ),
                 null
             ),
@@ -141,7 +144,8 @@ const assertWorkerMessageProtocol = defineCompositeAssertion({
                 deserializeWorkerPoolMessage(serializeWorkerPoolMessage(fixture.outputMessage)),
                 fixture.outputMessage
             )
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

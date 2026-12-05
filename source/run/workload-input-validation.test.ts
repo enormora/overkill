@@ -1,11 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { workload } from '../packages/bench/bench.entry-point.ts';
-import { defineResource, withResource } from '../packages/test/resources.entry-point.ts';
+import { withResource, defineResource } from '../packages/test/resources.entry-point.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import type { TestPlan } from '../engine/test-plan.ts';
 import type { WorkloadInput } from '../engine/workload-input.ts';
 import type { ResourceScope } from '../resources/resources.ts';
+import { workload } from '../packages/bench/bench.entry-point.ts';
 import { collectedRunPlanFromTestPlan, collectedWorkloadInputs } from './collected-run-plan.ts';
 import { assertFrozenWorkloadInputs, assertSharedWorkloadInputs } from './workload-input-validation.ts';
 import { caseResourceOwnershipBoundaries } from './resource-lifecycle-boundaries.ts';

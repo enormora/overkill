@@ -34,8 +34,9 @@ const benchmark = z.object({
     budgets: z.array(budget).min(1)
 });
 
+const entriesSchema = z.array(z.object({ benchmark: benchmark.nullable(), verdict: z.string() }));
 const evidenceSchema = z.object({
-    entries: z.array(z.object({ benchmark: benchmark.nullable(), verdict: z.string() })),
+    entries: entriesSchema,
     errors: z.array(z.string()),
     status: z.string()
 });

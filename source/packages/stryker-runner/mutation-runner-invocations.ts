@@ -48,7 +48,7 @@ export function createMutationRunnerInvocations(
         const { result, data } = dryMutationResult(runner.root, reply, coverage, expectation);
         await invocation.persist(result);
         if (
-            result.status === DryRunStatus.Complete && data !== null && expectation.baseline === null &&
+            data !== null && result.status === DryRunStatus.Complete && expectation.baseline === null &&
             !budget.expired()
         ) {
             await baseline.publish(runner.client, {

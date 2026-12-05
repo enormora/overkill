@@ -70,40 +70,49 @@ const placement = z.union([
     z.strictObject({ kind: z.literal('executor-lane'), lane: z.string() }),
     z.strictObject({ kind: z.literal('work-unit'), unit: replayWorkUnitIdSchema })
 ]);
+const assignmentsSchema = z.array(z.strictObject({ lane: z.string(), unit: replayWorkUnitIdSchema }));
+const executorSchema = z.strictObject({
+    id: z.string(),
+    capacity: z.number().positive(),
+    capabilities: z.array(z.string()),
+    kind: z.enum([ 'browser', 'local-process', 'local-worker', 'remote' ])
+});
+const lanesVariantSchema = z.strictObject({
+    id: z.string(),
+    executor: executorSchema
+});
+const lanesSchema = z.array(lanesVariantSchema);
+const ownersSchema = z.array(z.strictObject({
+    boundaryKey: z.string(),
+    placement,
+    resourceName: z.string(),
+    scope: z.enum([ 'per-file', 'per-run', 'per-suite' ]),
+    work
+}));
+const resourceOwnershipSchema = z.strictObject({
+    owners: ownersSchema
+});
+const resourceConstraintsSchema = z.strictObject({
+    affinityKeys: z.array(z.string()),
+    capacityWeight: z.number().positive(),
+    duplicateExecution: z.array(z.enum([ 'disposable-isolated', 'idempotent' ])),
+    faultDomains: z.array(z.string()),
+    serialKeys: z.array(z.string()),
+    singleWorkerKeys: z.array(z.string())
+});
+const unitsVariantSchema = z.strictObject({
+    group: z.string().nullable(),
+    id: replayWorkUnitIdSchema,
+    order: z.enum([ 'lexical', 'plan', 'seeded' ]),
+    resourceConstraints: resourceConstraintsSchema,
+    scheduling: z.enum([ 'concurrent', 'serial' ]),
+    work,
+    workerLifecycle: z.enum([ 'fresh-worker-per-unit', 'reuse' ])
+});
+const unitsSchema = z.array(unitsVariantSchema);
 export const replayPlacementPlanSchema: z.ZodType<PlacementPlan> = z.strictObject({
-    assignments: z.array(z.strictObject({ lane: z.string(), unit: replayWorkUnitIdSchema })),
-    lanes: z.array(z.strictObject({
-        id: z.string(),
-        executor: z.strictObject({
-            id: z.string(),
-            capacity: z.number().positive(),
-            capabilities: z.array(z.string()),
-            kind: z.enum([ 'browser', 'local-process', 'local-worker', 'remote' ])
-        })
-    })),
-    resourceOwnership: z.strictObject({
-        owners: z.array(z.strictObject({
-            boundaryKey: z.string(),
-            placement,
-            resourceName: z.string(),
-            scope: z.enum([ 'per-file', 'per-run', 'per-suite' ]),
-            work
-        }))
-    }),
-    units: z.array(z.strictObject({
-        group: z.string().nullable(),
-        id: replayWorkUnitIdSchema,
-        order: z.enum([ 'lexical', 'plan', 'seeded' ]),
-        resourceConstraints: z.strictObject({
-            affinityKeys: z.array(z.string()),
-            capacityWeight: z.number().positive(),
-            duplicateExecution: z.array(z.enum([ 'disposable-isolated', 'idempotent' ])),
-            faultDomains: z.array(z.string()),
-            serialKeys: z.array(z.string()),
-            singleWorkerKeys: z.array(z.string())
-        }),
-        scheduling: z.enum([ 'concurrent', 'serial' ]),
-        work,
-        workerLifecycle: z.enum([ 'fresh-worker-per-unit', 'reuse' ])
-    }))
+    assignments: assignmentsSchema,
+    lanes: lanesSchema,
+    resourceOwnership: resourceOwnershipSchema,
+    units: unitsSchema
 });

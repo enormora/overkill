@@ -35,6 +35,10 @@ type AttachmentListenerFixture = {
     readonly finished: readonly (string | null)[];
     readonly connect: () => AttachmentListenerSocket;
 };
+const acceptCallback: (socket: Duplex) => void = function accept() {
+    throw new Error('Attachment listener was not started.');
+};
+
 export function attachmentListener(
     cleanup: TestScope['cleanup'],
     scenario: AttachmentListenerScenario
@@ -46,9 +50,7 @@ export function attachmentListener(
     const closures = new Map<Duplex, Promise<undefined>>();
     const serverEvents = new EventEmitter();
     let identity = 0;
-    let accept: (socket: Duplex) => void = function () {
-        throw new Error('Attachment listener was not started.');
-    };
+    let accept: (socket: Duplex) => void = acceptCallback;
     cleanup(async function () {
         for (const socket of sockets) {
             socket.destroy();

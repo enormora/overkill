@@ -1,12 +1,11 @@
 import { once } from 'node:events';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '../assert/assertion-extension.ts';
-import { test as subjectTest, suite as subjectSuite } from '../packages/test/test.entry-point.ts';
-
-import type { AssertionResult } from '../packages/engine/engine.entry-point.ts';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 
+import { test as subjectTest, suite as subjectSuite } from '../packages/test/test.entry-point.ts';
+import type { AssertionResult } from '../packages/engine/engine.entry-point.ts';
 import type { PropertyForall, PropertySampleScope } from './property-definition.ts';
 import { property, withProperties } from './property-authoring.ts';
 import { gen } from './generators.ts';

@@ -43,7 +43,7 @@ function workState(work: ComparableWork, key: string): WorkState {
     if (test !== undefined) {
         return { kind: 'observed', observation: { verdict: test.verdict, outcome: test.outcome } };
     }
-    return work.planned.has(key) ? { kind: 'unfinished' } : { kind: 'unobserved' };
+    return { kind: work.planned.has(key) ? 'unfinished' : 'unobserved' };
 }
 
 function recordTransition(groups: WorkGroups, transition: RunVerdictTransition): void {

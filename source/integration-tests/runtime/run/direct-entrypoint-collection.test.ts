@@ -1,10 +1,10 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import {
+    createTestCase,
     type Engine,
     type TestNode as SubjectTestNode,
-    type TestPlan,
-    createTestCase
+    type TestPlan
 } from '../../../packages/engine/engine.entry-point.ts';
 
 import {

@@ -1,7 +1,6 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { defineMacro, suite, test, type TestScope } from '@overkill-dev/test';
 
-import type { HedgedConflictArtifact, RunArtifact } from '../packages/engine/engine.entry-point.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import {
     inlineAttachmentFixture,
@@ -9,6 +8,7 @@ import {
     attachmentWork as work
 } from '../test-support/attachment-fixture.ts';
 import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { HedgedConflictArtifact, RunArtifact } from '../packages/engine/engine.entry-point.ts';
 import { attachmentArtifacts, attachmentMatchesAttempt, resultWithRuntimeAttachments } from './attachment-results.ts';
 import { createAttachmentFailure } from './attachment-failure.ts';
 
@@ -21,9 +21,10 @@ const assertResultOwnership = defineMacro(function (title: string) {
     return test(title, async function (scope: TestScope) {
         const { execution, store } = inlineAttachmentFixture(defaultAttachmentLimits, [ work ]);
         await execution.runAttempt(work, { index: 1 }, async function captureAttempt() {
-            await execution.context.forProducer({ kind: 'case' }).json({ ...metadata, mediaType: 'application/json' }, {
-                ready: true
-            });
+            await execution.context.forProducer({ kind: 'case' }).json(
+                { ...metadata, mediaType: 'application/json' },
+                { ready: true }
+            );
         });
         const artifact = store.artifacts()[0];
         scope.require.defined(artifact);
@@ -34,9 +35,11 @@ const assertResultOwnership = defineMacro(function (title: string) {
                     check.true(attachmentMatchesAttempt(artifact, work, { index: 1 })),
                     check.false(attachmentMatchesAttempt(artifact, work, { index: 0 })),
                     check.false(
-                        attachmentMatchesAttempt(artifact, { ...work, case: { ...work.case, title: 'other' } }, {
-                            index: 1
-                        })
+                        attachmentMatchesAttempt(
+                            artifact,
+                            { ...work, case: { ...work.case, title: 'other' } },
+                            { index: 1 }
+                        )
                     )
                 ]);
             }

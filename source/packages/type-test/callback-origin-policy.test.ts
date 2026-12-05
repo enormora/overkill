@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import * as ast from 'typescript-beta/ast';
+import { type Expression, factory, TokenFlags, SyntaxKind } from 'typescript-beta/ast';
 
 import {
     ownedCallback,
@@ -18,16 +18,20 @@ import {
 } from '../../test-support/native-source-fixture.ts';
 import { resolveBodyOrigin } from './source-ownership.ts';
 
-function positional(body: ast.Expression): readonly ast.Expression[] {
-    return [ ast.factory.createStringLiteral('case', ast.TokenFlags.None), body ];
+function positional(body: Expression): readonly Expression[] {
+    return [ factory.createStringLiteral('case', TokenFlags.None), body ];
 }
-function tableOptions(cases: ast.Expression): readonly ast.Expression[] {
-    return [ ast.factory.createObjectLiteralExpression([ sourceProperty('cases', cases) ]) ];
+function tableOptions(cases: Expression): readonly Expression[] {
+    return [ factory.createObjectLiteralExpression([ sourceProperty('cases', cases) ]) ];
+}
+function singleTableCallback(body: Expression): readonly Expression[] {
+    const row = factory.createObjectLiteralExpression([ sourceProperty('body', body) ]);
+    return tableOptions(factory.createArrayLiteralExpression([ row ]));
 }
 export const testNode = suite('callback origin boundaries', [
     test('follows immutable callback aliases to their original body', async function (scope) {
         const fixture = ownedCallback('test', function () {
-            return positional(ast.factory.createIdentifier('callback'));
+            return positional(factory.createIdentifier('callback'));
         });
         const statement = sourceConstant('callback', fixture.body, false);
         attachCallbackSource(fixture, [ statement ]);
@@ -37,9 +41,9 @@ export const testNode = suite('callback origin boundaries', [
     }),
     test('rejects cyclic callback aliases', async function (scope) {
         const fixture = ownedCallback('test', function () {
-            return positional(ast.factory.createIdentifier('callback'));
+            return positional(factory.createIdentifier('callback'));
         });
-        const statement = sourceConstant('callback', ast.factory.createIdentifier('callback'), false);
+        const statement = sourceConstant('callback', factory.createIdentifier('callback'), false);
         attachCallbackSource(fixture, [ statement ]);
         fixture.bindName('callback', sourceSymbol('callback', statement.declarationList.declarations));
         await scope.assert.rejects(async function () {
@@ -49,7 +53,7 @@ export const testNode = suite('callback origin boundaries', [
     }),
     test('rejects callbacks without declaration evidence', async function (scope) {
         const fixture = ownedCallback('test', function () {
-            return positional(ast.factory.createIdentifier('unknown'));
+            return positional(factory.createIdentifier('unknown'));
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, callbackOrigin(fixture));
@@ -58,33 +62,33 @@ export const testNode = suite('callback origin boundaries', [
     }),
     test('resolves explicit callback methods', async function (scope) {
         const body = sourceBody([]);
-        const method = ast.factory.createMethodDeclaration(
+        const method = factory.createMethodDeclaration(
             undefined,
             undefined,
-            ast.factory.createIdentifier('body'),
+            factory.createIdentifier('body'),
             undefined,
             undefined,
             body.parameters,
             undefined,
-            ast.factory.createBlock([])
+            factory.createBlock([])
         );
         const fixture = ownedCallback('createTestCase', function () {
-            return [ ast.factory.createObjectLiteralExpression([ method ]) ];
+            return [ factory.createObjectLiteralExpression([ method ]) ];
         });
         scope.assert.equal(await resolveBodyOrigin(fixture.analysis, callbackOrigin(fixture)), method);
         return scope.assert.collect();
     }),
     test('rejects callback getters without evaluating them', async function (scope) {
-        const getter = ast.factory.createGetAccessorDeclaration(
+        const getter = factory.createGetAccessorDeclaration(
             undefined,
-            ast.factory.createIdentifier('body'),
+            factory.createIdentifier('body'),
             undefined,
             [],
             undefined,
-            ast.factory.createBlock([])
+            factory.createBlock([])
         );
         const fixture = ownedCallback('createTestCase', function () {
-            return [ ast.factory.createObjectLiteralExpression([ getter ]) ];
+            return [ factory.createObjectLiteralExpression([ getter ]) ];
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, callbackOrigin(fixture));
@@ -93,12 +97,12 @@ export const testNode = suite('callback origin boundaries', [
     }),
     test('resolves string-named callback properties', async function (scope) {
         const fixture = ownedCallback('createTestCase', function (body) {
-            return [ ast.factory.createObjectLiteralExpression([
-                ast.factory.createPropertyAssignment(
+            return [ factory.createObjectLiteralExpression([
+                factory.createPropertyAssignment(
                     undefined,
-                    ast.factory.createStringLiteral('body', ast.TokenFlags.None),
+                    factory.createStringLiteral('body', TokenFlags.None),
                     undefined,
-                    ast.factory.createKeywordTypeNode(ast.SyntaxKind.UnknownKeyword),
+                    factory.createKeywordTypeNode(SyntaxKind.UnknownKeyword),
                     body
                 )
             ]) ];
@@ -108,13 +112,14 @@ export const testNode = suite('callback origin boundaries', [
     }),
     test('rejects computed properties that may replace a callback', async function (scope) {
         const fixture = ownedCallback('createTestCase', function (body) {
-            return [ ast.factory.createObjectLiteralExpression([
+            const key = factory.createComputedPropertyName(factory.createIdentifier('key'));
+            return [ factory.createObjectLiteralExpression([
                 sourceProperty('body', body),
-                ast.factory.createPropertyAssignment(
+                factory.createPropertyAssignment(
                     undefined,
-                    ast.factory.createComputedPropertyName(ast.factory.createIdentifier('key')),
+                    key,
                     undefined,
-                    ast.factory.createKeywordTypeNode(ast.SyntaxKind.UnknownKeyword),
+                    factory.createKeywordTypeNode(SyntaxKind.UnknownKeyword),
                     body
                 )
             ]) ];
@@ -125,13 +130,7 @@ export const testNode = suite('callback origin boundaries', [
         return scope.assert.collect();
     }),
     test('resolves the selected low-level table callback', async function (scope) {
-        const fixture = ownedCallback('createTable', function (body) {
-            return tableOptions(
-                ast.factory.createArrayLiteralExpression([ ast
-                    .factory
-                    .createObjectLiteralExpression([ sourceProperty('body', body) ]) ])
-            );
-        });
+        const fixture = ownedCallback('createTable', singleTableCallback);
         scope.assert.equal(
             await resolveBodyOrigin(fixture.analysis, { ...callbackOrigin(fixture), tableIndex: 0, forwarded: null }),
             fixture.body
@@ -140,7 +139,7 @@ export const testNode = suite('callback origin boundaries', [
     }),
     test('rejects low-level table callback indexes without source rows', async function (scope) {
         const fixture = ownedCallback('createTable', function () {
-            return tableOptions(ast.factory.createArrayLiteralExpression([]));
+            return tableOptions(factory.createArrayLiteralExpression([]));
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, { ...callbackOrigin(fixture), tableIndex: 1, forwarded: null });
@@ -149,10 +148,10 @@ export const testNode = suite('callback origin boundaries', [
     }),
     test('rejects spread table rows with ambiguous ownership', async function (scope) {
         const fixture = ownedCallback('createTable', function () {
+            const rowsIdentifier = factory.createIdentifier('rows');
             return tableOptions(
-                ast.factory.createArrayLiteralExpression([ ast
-                    .factory
-                    .createSpreadElement(ast.factory.createIdentifier('rows')) ])
+                factory.createArrayLiteralExpression([ factory
+                    .createSpreadElement(rowsIdentifier) ])
             );
         });
         await scope.assert.rejects(async function () {
@@ -162,7 +161,7 @@ export const testNode = suite('callback origin boundaries', [
     }),
     test('rejects table cases without a static array source', async function (scope) {
         const fixture = ownedCallback('createTable', function () {
-            return tableOptions(ast.factory.createStringLiteral('rows', ast.TokenFlags.None));
+            return tableOptions(factory.createStringLiteral('rows', TokenFlags.None));
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, { ...callbackOrigin(fixture), tableIndex: 0, forwarded: null });
@@ -183,13 +182,7 @@ export const testNode = suite('callback origin boundaries', [
         return scope.assert.collect();
     }),
     test('retains table origins when forwarded locations are unknown', async function (scope) {
-        const fixture = ownedCallback('createTable', function (body) {
-            return tableOptions(
-                ast.factory.createArrayLiteralExpression([ ast
-                    .factory
-                    .createObjectLiteralExpression([ sourceProperty('body', body) ]) ])
-            );
-        });
+        const fixture = ownedCallback('createTable', singleTableCallback);
         const origin = callbackOrigin(fixture);
         scope.assert.equal(
             await resolveBodyOrigin(fixture.analysis, {
@@ -203,18 +196,19 @@ export const testNode = suite('callback origin boundaries', [
     }),
     table({
         title: 'rejects incomplete callback locations',
-        cases: [ { description: 'unknown location', input: { kind: 'unknown' } }, {
-            description: 'missing line',
-            input: { kind: 'known', file: '/project/case.ts', line: null, column: 1 }
-        }, {
-            description: 'missing column',
-            input: {
-                kind: 'known',
-                file: '/project/case.ts',
-                line: 1,
-                column: null
+        cases: [
+            { description: 'unknown location', input: { kind: 'unknown' } },
+            { description: 'missing line', input: { kind: 'known', file: '/project/case.ts', line: null, column: 1 } },
+            {
+                description: 'missing column',
+                input: {
+                    kind: 'known',
+                    file: '/project/case.ts',
+                    line: 1,
+                    column: null
+                }
             }
-        } ] as const,
+        ] as const,
         caseTitle({ description }) {
             return description;
         },
@@ -259,7 +253,7 @@ export const testNode = suite('callback origin boundaries', [
     test('recognizes namespace-qualified authoring APIs', async function (scope) {
         const fixture = ownedCallback('test', positional);
         const call = sourceCall(
-            sourceMember(ast.factory.createIdentifier('authoring'), 'test'),
+            sourceMember(factory.createIdentifier('authoring'), 'test'),
             fixture.call.arguments
         );
         const qualified = { ...fixture, call };

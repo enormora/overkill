@@ -55,8 +55,7 @@ export const testNode = suite('implementation assignment admission', [
         'freezes single-run preparation results without changing assignment identity',
         async function (scope) {
             const fixture = implementationAdmission();
-            const original = await fixture.session.prepare(fixture.request);
-            const { graph } = original;
+            const { graph } = await fixture.session.prepare(fixture.request);
             const prepared = await prepareImplementationAssignmentGraph(fixture.request, async function () {
                 return graph;
             });
@@ -138,8 +137,7 @@ export const testNode = suite('implementation assignment admission', [
     }),
     test('observes cancellation that arrives while preparing the graph', async function (scope) {
         const fixture = implementationAdmission();
-        const original = await fixture.session.prepare(fixture.request);
-        const { graph } = original;
+        const { graph } = await fixture.session.prepare(fixture.request);
         const failure = new Error('Cancelled during preparation.');
         await scope.assert.rejects(async function () {
             return prepareImplementationAssignmentGraph(fixture.request, async function () {

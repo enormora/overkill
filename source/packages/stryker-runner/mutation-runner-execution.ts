@@ -1,12 +1,13 @@
+import { match, P } from 'ts-pattern';
 import type { JsonValue } from 'type-fest';
 import {
     type InvocationBudget,
     normalizeConfig,
     orchestrator,
     type FrozenMicrotestPolicy,
+    type RunExecutionSessionOptions,
     type RunExecutionReply,
-    type RunExecutionSession,
-    type RunExecutionSessionOptions
+    type RunExecutionSession
 } from '../run/run.entry-point.ts';
 import type { CampaignClient } from './campaign-client.ts';
 import { mutationLifecycleUrl } from './mutation-lifecycle.ts';
@@ -76,10 +77,13 @@ export function createCampaignMutationExecution(
                 kind: 'invoke',
                 data
             }, budget);
-            if (reply.kind !== 'result' && reply.kind !== 'failure' && reply.kind !== 'timeout') {
-                throw new Error('Campaign IPC returned an invalid execution reply.');
-            }
-            return reply;
+            return match(reply)
+                .with({ kind: P.union('result', 'failure', 'timeout') }, function executionReply(result) {
+                    return result;
+                })
+                .otherwise(function rejectExecutionReply() {
+                    throw new Error('Campaign IPC returned an invalid execution reply.');
+                });
         },
         async dispose() {
             if (local === null) {

@@ -13,6 +13,10 @@ const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind:
 function unexecutedBody(): never {
     throw new Error('Collection must not execute bodies.');
 }
+function admissionBody(): never {
+    throw new Error('Collection must not execute bodies.');
+}
+
 export const testNode = suite('test plan admission and deferred bodies', [
     test('reports duplicate sibling titles at the root boundary', function (scope) {
         const engine = createTestEngine();
@@ -32,11 +36,10 @@ export const testNode = suite('test plan admission and deferred bodies', [
             const wrapped = scope.parameters;
 
             const engine = createTestEngine();
-            function body(): never {
-                throw new Error('Collection must not execute bodies.');
-            }
             const location = { kind: 'known', file: 'case.ts', line: 22, column: 3 } as const;
-            const callable = wrapped ? attachTestBodyOrigin(body, { body, location }) : body;
+            const callable = wrapped
+                ? attachTestBodyOrigin(admissionBody, { body: admissionBody, location })
+                : admissionBody;
             const node = engine.createTestCase({
                 ...metadata,
                 definitionLocations: [ location ],
@@ -51,10 +54,8 @@ export const testNode = suite('test plan admission and deferred bodies', [
                     children: [ { ...node, bodyOrigin: null } ]
                 })
             );
-            scope.assert.equal(plan.cases[0].bodyOrigin?.body, body);
-            scope.assert.deepEqual<unknown, unknown>({ location: plan.cases[0].bodyOrigin?.location }, {
-                location
-            });
+            scope.assert.equal(plan.cases[0].bodyOrigin?.body, admissionBody);
+            scope.assert.deepEqual<unknown, unknown>({ location: plan.cases[0].bodyOrigin?.location }, { location });
             return scope.assert.collect();
         }
     }),
@@ -116,9 +117,10 @@ export const testNode = suite('test plan admission and deferred bodies', [
                 resourceAttachments: { ...original.resourceAttachments, resourceGraph: [ resource ] }
             };
             const error = testBodyExecutionError(testCase);
-            scope.assert.deepEqual({ message: error?.message ?? null }, {
-                message: testFamily === 'property' ? 'Property execution cannot use resource descriptors.' : null
-            });
+            scope.assert.deepEqual(
+                { message: error?.message ?? null },
+                { message: testFamily === 'property' ? 'Property execution cannot use resource descriptors.' : null }
+            );
             return scope.assert.collect();
         }
     }),

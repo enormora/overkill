@@ -35,7 +35,8 @@ async function writeArtifactRetention(input: RetentionWrite): Promise<void> {
     });
     for (const target of retainedArtifacts) {
         checkHistoryMaintenanceBudget();
-        await store.write(path.join(target, 'retention.json'), JSON.stringify(metadata.get(path.basename(target))));
+        const retained = metadata.get(path.basename(target));
+        await store.write(path.join(target, 'retention.json'), JSON.stringify(retained));
     }
 }
 async function compactDetailedRecords(input: RetentionWrite): Promise<void> {

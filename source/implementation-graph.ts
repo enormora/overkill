@@ -125,14 +125,15 @@ export function createGraphPreparation(access: ImplementationGraphAccess): Graph
     }
     return {
         async prepare(facts) {
-            const entries = Object.freeze(
-                Object.fromEntries(
-                    await Promise.all(
-                        graphRoots(facts).map(async function canonicalEntry(url): Promise<readonly [string, string]> {
-                            return [ url, await access.canonical(url) ];
-                        })
-                    )
+            const contents = Object.fromEntries(
+                await Promise.all(
+                    graphRoots(facts).map(async function canonicalEntry(url): Promise<readonly [string, string]> {
+                        return [ url, await access.canonical(url) ];
+                    })
                 )
+            );
+            const entries = Object.freeze(
+                contents
             );
             const graph = { ...await collectGraph(Object.values(entries), readModule), entries };
             const runtime = Object.freeze({ ...access.runtime });

@@ -1,4 +1,16 @@
-import * as syntax from 'typescript-beta/ast';
+import type {
+    Node as AstNode,
+    Declaration,
+    SourceFile,
+    Statement,
+    ArrowFunction,
+    Expression,
+    CallExpression,
+    PropertyAccessExpression,
+    LineAndCharacter,
+    PropertyAssignment,
+    VariableStatement
+} from 'typescript-beta/ast';
 import { DiagnosticCategory, ModuleKind, ModuleResolutionKind, SymbolFlags, TypeFlags } from 'typescript-beta/async';
 import { CaseSensitivity, toRootedFilePath, pathKey } from 'typescript-beta/path';
 import {
@@ -9,6 +21,8 @@ import {
     type SourceSignature,
     type SourceChecker
 } from '../packages/type-test/source-analysis-port.ts';
+
+const syntax = await import('typescript-beta/ast');
 
 const compilerSyntax = {
     ...syntax,
@@ -21,18 +35,18 @@ const compilerSyntax = {
     isStringLiteralLike: syntax.isStringLiteralLikeNode,
     isFunctionLike: syntax.isFunctionLikeDeclaration
 };
-export function rejectUnsupportedSite(_node: syntax.Node, error: Error): never {
+export function rejectUnsupportedSite(_node: AstNode, error: Error): never {
     throw error;
 }
 
-export function sourceTree<Node extends syntax.Node>(node: Node): Node {
+export function sourceTree<Node extends AstNode>(node: Node): Node {
     node.forEachChild(function attach(child) {
         Reflect.set(child, 'parent', node);
         sourceTree(child);
     });
     return node;
 }
-export function sourceSymbol(name: string, declarations: readonly syntax.Declaration[]): SourceSymbol {
+export function sourceSymbol(name: string, declarations: readonly Declaration[]): SourceSymbol {
     return {
         name,
         flags: SymbolFlags.Function,
@@ -48,33 +62,33 @@ export function sourceSymbol(name: string, declarations: readonly syntax.Declara
 export type SourceFixture = {
     readonly analysis: SourceAnalysis;
     readonly bindCanonicalPath: (from: string, to: string) => void;
-    readonly bindSymbol: (node: syntax.Node, symbol: SourceSymbol) => void;
-    readonly forgetSymbol: (node: syntax.Node) => void;
+    readonly bindSymbol: (node: AstNode, symbol: SourceSymbol) => void;
+    readonly forgetSymbol: (node: AstNode) => void;
     readonly addRelationExport: (symbol: SourceSymbol) => void;
     readonly bindName: (name: string, symbol: SourceSymbol) => void;
-    readonly addFile: (file: syntax.SourceFile) => void;
+    readonly addFile: (file: SourceFile) => void;
     readonly bindAlias: (alias: SourceSymbol, target: SourceSymbol) => void;
-    readonly bindSignature: (node: syntax.Node, signature: SourceSignature) => void;
+    readonly bindSignature: (node: AstNode, signature: SourceSignature) => void;
 };
 type SourceResponses = {
-    readonly symbols: ReadonlyMap<syntax.Node, SourceSymbol>;
+    readonly symbols: ReadonlyMap<AstNode, SourceSymbol>;
     readonly names: ReadonlyMap<string, SourceSymbol>;
-    readonly files: ReadonlyMap<string, syntax.SourceFile>;
+    readonly files: ReadonlyMap<string, SourceFile>;
     readonly aliases: ReadonlyMap<SourceSymbol, SourceSymbol>;
-    readonly signatures: ReadonlyMap<syntax.Node, SourceSignature>;
+    readonly signatures: ReadonlyMap<AstNode, SourceSignature>;
 };
 function sourceChecker(
     responses: SourceResponses
 ): SourceChecker<SourceSymbol> & {
     readonly getAliasedSymbol: (symbol: SourceSymbol) => Promise<SourceSymbol | undefined>;
 } {
-    function lookup(node: syntax.Node): SourceSymbol | undefined {
+    function lookup(node: AstNode): SourceSymbol | undefined {
         return responses.symbols.get(node) ?? (syntax.isIdentifier(node) ? responses.names.get(node.text) : undefined);
     }
-    function getSymbolAtLocation(node: syntax.Node): Promise<SourceSymbol | undefined>;
-    function getSymbolAtLocation(nodes: readonly syntax.Node[]): Promise<(SourceSymbol | undefined)[]>;
+    function getSymbolAtLocation(node: AstNode): Promise<SourceSymbol | undefined>;
+    function getSymbolAtLocation(nodes: readonly AstNode[]): Promise<(SourceSymbol | undefined)[]>;
     async function getSymbolAtLocation(
-        input: syntax.Node | readonly syntax.Node[]
+        input: AstNode | readonly AstNode[]
     ): Promise<(SourceSymbol | undefined)[] | SourceSymbol | undefined> {
         return isSourceNode(input) ? lookup(input) : input.map(lookup);
     }
@@ -96,11 +110,11 @@ function sourceChecker(
 }
 export function sourceFixture(): SourceFixture {
     const canonical = new Map<string, string>();
-    const symbols = new Map<syntax.Node, SourceSymbol>();
+    const symbols = new Map<AstNode, SourceSymbol>();
     const names = new Map<string, SourceSymbol>();
-    const files = new Map<string, syntax.SourceFile>();
+    const files = new Map<string, SourceFile>();
     const aliases = new Map<SourceSymbol, SourceSymbol>();
-    const signatures = new Map<syntax.Node, SourceSignature>();
+    const signatures = new Map<AstNode, SourceSignature>();
     const relationExports: SourceSymbol[] = [];
     const responses: SourceResponses = { symbols, names, files, aliases, signatures };
     return {
@@ -149,26 +163,27 @@ export function sourceFixture(): SourceFixture {
         })
     };
 }
-export function sourceBody(statements: readonly syntax.Statement[]): syntax.ArrowFunction {
+export function sourceBody(statements: readonly Statement[]): ArrowFunction {
+    const tree = syntax.factory.createArrowFunction(
+        undefined,
+        undefined,
+        [ syntax.factory.createParameterDeclaration(
+            undefined,
+            undefined,
+            syntax.factory.createIdentifier('scope')
+        ) ],
+        undefined,
+        syntax.factory.createToken(syntax.SyntaxKind.EqualsGreaterThanToken),
+        syntax.factory.createBlock(statements)
+    );
     return sourceTree(
-        syntax.factory.createArrowFunction(
-            undefined,
-            undefined,
-            [ syntax.factory.createParameterDeclaration(
-                undefined,
-                undefined,
-                syntax.factory.createIdentifier('scope')
-            ) ],
-            undefined,
-            syntax.factory.createToken(syntax.SyntaxKind.EqualsGreaterThanToken),
-            syntax.factory.createBlock(statements)
-        )
+        tree
     );
 }
-export function sourceCall(expression: syntax.Expression, args: readonly syntax.Expression[]): syntax.CallExpression {
+export function sourceCall(expression: Expression, args: readonly Expression[]): CallExpression {
     return syntax.factory.createCallExpression(expression, undefined, undefined, args, syntax.NodeFlags.None);
 }
-export function sourceMember(expression: syntax.Expression, name: string): syntax.PropertyAccessExpression {
+export function sourceMember(expression: Expression, name: string): PropertyAccessExpression {
     return syntax.factory.createPropertyAccessExpression(
         expression,
         undefined,
@@ -178,7 +193,7 @@ export function sourceMember(expression: syntax.Expression, name: string): synta
 }
 
 export const sourceFixtureText = 'fixture';
-export function sourceFile(statements: readonly syntax.Statement[], fileName: string): syntax.SourceFile {
+export function sourceFile(statements: readonly Statement[], fileName: string): SourceFile {
     const path = toRootedFilePath(fileName, undefined);
     const file = sourceTree(
         syntax.factory.createSourceFile(
@@ -195,13 +210,13 @@ export function sourceFile(statements: readonly syntax.Statement[], fileName: st
         }
         return character;
     });
-    Reflect.set(file, 'getLineAndCharacterOfPosition', function coordinates(position: number): syntax.LineAndCharacter {
+    Reflect.set(file, 'getLineAndCharacterOfPosition', function coordinates(position: number): LineAndCharacter {
         return { line: 0, character: position };
     });
     return file;
 }
 
-export function sourceProperty(name: string, value: syntax.Expression): syntax.PropertyAssignment {
+export function sourceProperty(name: string, value: Expression): PropertyAssignment {
     return syntax.factory.createPropertyAssignment(
         undefined,
         syntax.factory.createIdentifier(name),
@@ -213,9 +228,9 @@ export function sourceProperty(name: string, value: syntax.Expression): syntax.P
 
 export function sourceConstant(
     name: string,
-    initializer: syntax.Expression,
+    initializer: Expression,
     exported: boolean
-): syntax.VariableStatement {
+): VariableStatement {
     const declaration = syntax.factory.createVariableDeclaration(
         syntax.factory.createIdentifier(name),
         undefined,

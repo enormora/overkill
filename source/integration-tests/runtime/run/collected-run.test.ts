@@ -103,12 +103,15 @@ export const testNode = suite('collected runner execution', [
             }, { message: 'A collected plan invocation is already running.' });
             gate.resolve(undefined);
             const results = [ await running, await collected.run(all) ];
-            scope.assert.deepEqual({
-                cleanupCount: state.cleanupCount,
-                statuses: results.map(function runStatus(result) {
-                    return result.status;
-                })
-            }, { cleanupCount: 4, statuses: [ 'passed', 'passed' ] });
+            scope.assert.deepEqual(
+                {
+                    cleanupCount: state.cleanupCount,
+                    statuses: results.map(function runStatus(result) {
+                        return result.status;
+                    })
+                },
+                { cleanupCount: 4, statuses: [ 'passed', 'passed' ] }
+            );
             return scope.assert.collect();
         }
     ),
@@ -120,11 +123,14 @@ export const testNode = suite('collected runner execution', [
         const failed = await collected.run(all);
         state.mode = 'pass';
         const passed = await collected.run(all);
-        scope.assert.deepEqual({
-            cleanupCount: state.cleanupCount,
-            failedCounts: [ noAssertions.summary.failed, failed.summary.failed, passed.summary.failed ],
-            statuses: [ noAssertions.status, failed.status, passed.status ]
-        }, { cleanupCount: 6, failedCounts: [ 2, 2, 0 ], statuses: [ 'failed', 'failed', 'passed' ] });
+        scope.assert.deepEqual(
+            {
+                cleanupCount: state.cleanupCount,
+                failedCounts: [ noAssertions.summary.failed, failed.summary.failed, passed.summary.failed ],
+                statuses: [ noAssertions.status, failed.status, passed.status ]
+            },
+            { cleanupCount: 6, failedCounts: [ 2, 2, 0 ], statuses: [ 'failed', 'failed', 'passed' ] }
+        );
         return scope.assert.collect();
     })
 ]);

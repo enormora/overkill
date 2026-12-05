@@ -6,12 +6,12 @@ import {
 
 import { z } from 'zod/v4';
 
-import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
-import { readBenchmarkTimeline, type BenchmarkTimelineReport } from '../../../packages/bench/bench.entry-point.ts';
 import { processEvidenceSchema } from '../../../bench/process-evidence.ts';
 import { processEvidenceForWork } from '../../../bench/process-evidence-query.ts';
 import { createBenchmarkHtmlReport } from '../../../reporters/benchmark-html-model.ts';
 import { renderBenchmarkHtml } from '../../../reporters/benchmark-html-document.ts';
+import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
+import { readBenchmarkTimeline, type BenchmarkTimelineReport } from '../../../packages/bench/bench.entry-point.ts';
 
 const childOutputSchema = z.strictObject({ pid: z.number().int().positive(), dependencyCount: z.literal(1) });
 
@@ -42,7 +42,7 @@ const freshProcessChecks = function (
         };
     });
     const identifiers = observed.flatMap(function recordedPids(entry) {
-        return entry.pid === null ? [] : [ entry.pid ];
+        return entry.pid === null ? [] : entry.pid;
     });
     const processes = new Set(identifiers);
     return check.group([

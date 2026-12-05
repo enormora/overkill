@@ -344,11 +344,7 @@ function handleProcessBudgetBreach(
 }
 
 function handleChildSample(sample: ProcessUsageSnapshot, runtime: SupervisedRunRuntime): void {
-    if (runtime.terminalFailure.read()) {
-        return;
-    }
-
-    if (replayUsesLocalProcessPolicy(runtime.resolvedRun)) {
+    if (runtime.terminalFailure.read() || replayUsesLocalProcessPolicy(runtime.resolvedRun)) {
         return;
     }
     const previousSample = runtime.previousSample.read();

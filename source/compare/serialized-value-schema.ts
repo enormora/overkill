@@ -19,16 +19,23 @@ const byteFields = { bytes: z.array(z.number()), byteLength: z.number(), truncat
 
 export const serializedValueSchema: z.ZodType<SerializedValue> = z.lazy(function () {
     const properties = z.array(z.strictObject({ key: serializedPropertyKeySchema, value: serializedValueSchema }));
+    const numberSchema = z.strictObject({
+        kind: z.literal('number'),
+        value: z.union([ z.number(), z.enum([ '-0', '-Infinity', 'Infinity', 'NaN' ]) ])
+    });
+    const mapSchema = z.strictObject({
+        kind: z.literal('map'),
+        entries: z.array(z.strictObject({ key: serializedValueSchema, value: serializedValueSchema })),
+        size: z.number(),
+        truncation: truncationSchema
+    });
     return z.discriminatedUnion('kind', [
         z.strictObject({ kind: z.literal('null') }),
         z.strictObject({ kind: z.literal('undefined') }),
         z.strictObject({ kind: z.literal('boolean'), value: z.boolean() }),
         z.strictObject({ kind: z.literal('bigint'), value: z.string() }),
         z.strictObject({ kind: z.literal('symbol'), value: z.string() }),
-        z.strictObject({
-            kind: z.literal('number'),
-            value: z.union([ z.number(), z.enum([ '-0', '-Infinity', 'Infinity', 'NaN' ]) ])
-        }),
+        numberSchema,
         z.strictObject({ kind: z.literal('string'), value: z.string(), truncation: truncationSchema }),
         z.strictObject({ kind: z.literal('function'), id: z.number(), name: z.string().nullable() }),
         z.strictObject({ kind: z.literal('circular'), reference: z.number() }),
@@ -55,12 +62,7 @@ export const serializedValueSchema: z.ZodType<SerializedValue> = z.lazy(function
             length: z.number(),
             truncation: truncationSchema
         }),
-        z.strictObject({
-            kind: z.literal('map'),
-            entries: z.array(z.strictObject({ key: serializedValueSchema, value: serializedValueSchema })),
-            size: z.number(),
-            truncation: truncationSchema
-        }),
+        mapSchema,
         z.strictObject({
             kind: z.literal('set'),
             size: z.number(),

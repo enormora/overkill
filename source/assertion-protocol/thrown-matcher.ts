@@ -253,9 +253,9 @@ function messageMatcherChildren<Source extends AssertionSource>(
     label: string
 ): readonly CompositeAssertionChildNode<Source>[] {
     if (matcherHas(matcher, 'message')) {
-        return matcher.message instanceof RegExp
-            ? [
-                matchMatcherChild({
+        return [
+            matcher.message instanceof RegExp
+                ? matchMatcherChild({
                     actual: value.message,
                     check: 'match',
                     message: `Expected ${label} message to match the pattern.`,
@@ -263,9 +263,7 @@ function messageMatcherChildren<Source extends AssertionSource>(
                     source: input.source,
                     sourceLocations: input.sourceLocations
                 })
-            ]
-            : [
-                expectedMatcherChild({
+                : expectedMatcherChild({
                     actual: value.message,
                     check: 'equal',
                     expected: matcher.message,
@@ -273,7 +271,7 @@ function messageMatcherChildren<Source extends AssertionSource>(
                     source: input.source,
                     sourceLocations: input.sourceLocations
                 })
-            ];
+        ];
     }
 
     return [];

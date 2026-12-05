@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { defineConfigTests, type ConfigFixture } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { configDefinition, executeConfigNode, emptyConfigProject } from '../../../test-support/eslint-config.ts';
+import { defineConfigTests, type ConfigFixture } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 function fixture(title: string, code: string, expect: ConfigFixture<'basic'>['expect']): ConfigFixture<'basic'> {
     return { title, configs: 'all', source: { kind: 'inline', filename: 'sample.js', code }, expect };
@@ -72,7 +72,7 @@ export const testNode = suite('config fixture regressions', [
                         diagnostics: {
                             kind: 'messages',
                             rules: [ 'no-debugger' ],
-                            expected: [ { ruleId: 'no-debugger', severity: 2, line: 1, message: /debugger/ } ]
+                            expected: [ { ruleId: 'no-debugger', severity: 2, line: 1, message: /debugger/u } ]
                         }
                     }),
                     fixture('fixed', '', {
@@ -97,7 +97,7 @@ export const testNode = suite('config fixture regressions', [
                 }),
                 fixture('expected fatal', 'const =', {
                     kind: 'lint',
-                    diagnostics: { kind: 'parse-failure', message: /Unexpected token/ }
+                    diagnostics: { kind: 'parse-failure', message: /Unexpected token/u }
                 })
             ]
         });

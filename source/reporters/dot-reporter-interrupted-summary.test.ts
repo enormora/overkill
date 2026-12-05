@@ -3,8 +3,8 @@ import { suite, test } from '@overkill-dev/test';
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createDotReporter } from './dot-reporter.ts';
 import type { TerminalOutput } from './terminal.ts';
 
@@ -41,7 +41,7 @@ function createFakeTerminal(): FakeTerminal {
 export const testNode = suite('Dot reporter interrupted summary', [
     test('dot reporter prints green summaries and interrupted test details', async function (scope) {
         const terminal = createFakeTerminal();
-        const reporter = createDotReporter({
+        const { onFinish } = createDotReporter({
             interactive: false,
             stdout: terminal.output
         })({
@@ -50,7 +50,6 @@ export const testNode = suite('Dot reporter interrupted summary', [
                 return location.file;
             }
         });
-        const { onFinish } = reporter;
 
         if (onFinish === null) {
             throw new TypeError('Expected dot reporter to expose onFinish.');

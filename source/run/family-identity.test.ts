@@ -23,26 +23,32 @@ export const testNode = suite('family identity', [
     test('retains the exact neutral shard input', function (scope) {
         const unit = caseWorkUnitId(neutral);
         const inputs: string[] = [];
-        workUnitBelongsToShard(unit, { index: 1, total: 2 }, {
-            hash(input) {
-                inputs.push(input);
-                return 0n;
+        workUnitBelongsToShard(
+            unit,
+            { index: 1, total: 2 },
+            {
+                hash(input) {
+                    inputs.push(input);
+                    return 0n;
+                }
             }
-        });
+        );
         scope.assert.deepEqual(inputs, [
-            '{"key":"[\\"case.ts\\",[],\\"example\\",null]","mode":"case","runtimes":[],"workload":null}'
+            String.raw`{"key":"[\"case.ts\",[],\"example\",null]","mode":"case","runtimes":[],"workload":null}`
         ]);
         return scope.assert.collect();
     }),
     test('separates family execution buckets and retains their unit identity', function (scope: TestScope) {
         const reordered = { ...first, familyVariant: { key: 'one', family: '@example/checks' } };
-        scope.assert.deepEqual(groupedExecutionBuckets([ first, second, reordered ]), [ [ first, reordered ], [
-            second
-        ] ]);
+        scope.assert.deepEqual(groupedExecutionBuckets([ first, second, reordered ]), [
+            [ first, reordered ],
+            [ second ]
+        ]);
         const variant = caseWorkUnitId(first).familyVariant;
         scope.require.notNull(variant);
         scope.assert.deepEqual(variant, first.familyVariant);
-        scope.assert.equal(Object.hasOwn(workUnitIdentityProjection(caseWorkUnitId(neutral)), 'familyVariant'), false);
+        const actual = Object.hasOwn(workUnitIdentityProjection(caseWorkUnitId(neutral)), 'familyVariant');
+        scope.assert.equal(actual, false);
         return scope.assert.collect();
     }),
     test('decodes legacy compiler work without executable family code', function (scope) {

@@ -67,10 +67,12 @@ export const testNode = suite('config test assembly and declared inventories', [
                         replacement: { meta: { deprecated: { replacedBy: [] } } }
                     }
                 }),
-                [ { ruleId: 'plugin/active', deprecated: false }, { ruleId: 'plugin/unknown', deprecated: false }, {
-                    ruleId: 'plugin/old',
-                    deprecated: true
-                }, { ruleId: 'plugin/replacement', deprecated: true } ]
+                [
+                    { ruleId: 'plugin/active', deprecated: false },
+                    { ruleId: 'plugin/unknown', deprecated: false },
+                    { ruleId: 'plugin/old', deprecated: true },
+                    { ruleId: 'plugin/replacement', deprecated: true }
+                ]
             );
             return scope.assert.collect();
         }
@@ -98,10 +100,11 @@ export const testNode = suite('config test assembly and declared inventories', [
     }),
     table({
         title: 'rejects rule inventory differences',
-        cases: [ { name: 'missing', rules: {} }, {
-            name: 'unknown',
-            rules: { 'plugin/active': 'error', 'plugin/unknown': 'off' }
-        }, { name: 'deprecated', rules: { 'plugin/active': 'error', 'plugin/old': 'off' } } ] as const,
+        cases: [
+            { name: 'missing', rules: {} },
+            { name: 'unknown', rules: { 'plugin/active': 'error', 'plugin/unknown': 'off' } },
+            { name: 'deprecated', rules: { 'plugin/active': 'error', 'plugin/old': 'off' } }
+        ] as const,
         caseTitle(entry) {
             return entry.name;
         },
@@ -115,11 +118,14 @@ export const testNode = suite('config test assembly and declared inventories', [
         }
     }),
     test('permits documented exclusions and known-only incomplete inventories', function (scope) {
-        checkInventory({ 'plugin/old': 'error' }, {
-            ...configInventory,
-            completeness: 'known-only',
-            exclusions: [ { ruleId: 'plugin/old', reason: 'legacy' } ]
-        });
+        checkInventory(
+            { 'plugin/old': 'error' },
+            {
+                ...configInventory,
+                completeness: 'known-only',
+                exclusions: [ { ruleId: 'plugin/old', reason: 'legacy' } ]
+            }
+        );
         scope.assert.throws(function () {
             checkInventory({}, { ...configInventory, catalog: { kind: 'rules', rules: [] } });
         }, { message: /Rule inventory must not be empty/u });

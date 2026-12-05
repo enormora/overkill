@@ -60,7 +60,7 @@ if (repeated.summary.failed !== 1 || JSON.stringify(repeated).includes('unexpect
 console.log('linearizability package loaded');
 `;
 
-const consumerFacade = packageConsumer(
+const { test } = packageConsumer(
     'packaged linearizability authoring',
     function consumerFixture(consumerDirectory) {
         async function execute(source: string): Promise<string> {
@@ -82,7 +82,6 @@ const consumerFacade = packageConsumer(
         return { execute };
     }
 );
-const { test } = consumerFacade;
 
 export const testNode = suite('packaged linearizability authoring', [
     test('checks histories through the installed package', async function (scope) {

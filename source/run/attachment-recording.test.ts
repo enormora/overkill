@@ -15,11 +15,10 @@ export const testNode = suite('attachment run recording', [
         scope.require.defined(content);
         const decoded = historyRecordSchema.parse(JSON.parse(content));
         scope.assert.equal(decoded.detail, 'detailed');
-        scope.assert.deepEqual([
-            decoded.replayPlan !== null,
-            decoded.replayProfile !== null,
-            decoded.facts !== null
-        ], [ true, true, true ]);
+        scope.assert.deepEqual(
+            [ decoded.replayPlan !== null, decoded.replayProfile !== null, decoded.facts !== null ],
+            [ true, true, true ]
+        );
         return scope.assert.collect();
     }),
     test('uses an existing record session without starting another run', async function (scope) {

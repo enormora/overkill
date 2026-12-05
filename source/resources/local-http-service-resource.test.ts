@@ -143,10 +143,10 @@ export const testNode = suite('local HTTP resource ownership', [
 
             const fixture = httpService(scope.parameters, noFaults);
             const handle = await fixture.service.acquire(fixture.context);
-            scope.assert.deepEqual({ baseUrl: handle.baseUrl, entries: handle.transcript.entryCount }, {
-                baseUrl: 'http://127.0.0.1:4321',
-                entries: 0
-            });
+            scope.assert.deepEqual(
+                { baseUrl: handle.baseUrl, entries: handle.transcript.entryCount },
+                { baseUrl: 'http://127.0.0.1:4321', entries: 0 }
+            );
             require.defined(fixture.service.dispose);
             await fixture.service.dispose(handle, fixture.context);
             await fixture.service.dispose(handle, fixture.context);
@@ -213,10 +213,10 @@ export const testNode = suite('local HTTP resource ownership', [
             failure = error_;
         }
         scope.assert.equal(failure, error);
-        scope.assert.deepEqual({ calls: fixture.calls, lifecycle: fixture.lifecycle }, {
-            calls: [ 'listen:127.0.0.1:0' ],
-            lifecycle: [ 'create', 'dispose' ]
-        });
+        scope.assert.deepEqual(
+            { calls: fixture.calls, lifecycle: fixture.lifecycle },
+            { calls: [ 'listen:127.0.0.1:0' ], lifecycle: [ 'create', 'dispose' ] }
+        );
         scope.assert.equal(fixture.events.listenerCount('listening'), 0);
         return scope.assert.collect();
     }),

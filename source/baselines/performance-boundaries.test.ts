@@ -1,16 +1,16 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test, testDouble } from '@overkill-dev/test';
 
-import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { memoryPerformanceBaselines } from '../test-support/memory-performance-baselines.ts';
 
 import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+
+import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import type {
     PerformanceBaselineAdapter,
     StoredPerformanceBaseline
 } from '../packages/baselines/baselines.entry-point.ts';
-
 import type { BenchmarkCaseEnd } from './performance-check.ts';
 import { evaluatePerformanceBaseline, performanceBaselineError } from './performance-evaluation.ts';
 import {

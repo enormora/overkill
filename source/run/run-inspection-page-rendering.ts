@@ -11,7 +11,7 @@ const hexadecimal = 16;
 
 function escapeTerminalText(value: string): string {
     return value.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, function escapeControl(character) {
-        return character === '\n' ? character : `\\u{${character.codePointAt(0)?.toString(hexadecimal)}}`;
+        return character === '\n' ? character : String.raw`\u{${character.codePointAt(0)?.toString(hexadecimal)}}`;
     });
 }
 
@@ -25,7 +25,7 @@ function formatOwner(owner: RunInspectionOwner): string {
 
 function describeSections(page: ReadablePage): readonly string[] {
     const excluded = Object.entries(page.sections).flatMap(function projectExcluded([ section, state ]) {
-        return state === 'query-excluded' ? [ section ] : [];
+        return state === 'query-excluded' ? section : [];
     });
     const details = Object.entries(page.sections).flatMap(function projectAvailability([ section, state ]) {
         return match(state)
@@ -141,8 +141,8 @@ export function renderInspectionEntry(
         })
         .with(
             { kind: P.union('work', 'attempt') },
-            function ({ verdict, owner }) {
-                return [ `${verdict ?? 'no recorded result'} ${formatOwner(owner)}` ];
+            function renderVerdict(item) {
+                return [ `${item.verdict ?? 'no recorded result'} ${formatOwner(item.owner)}` ];
             }
         )
         .with({ kind: 'failure' }, function (failure) {

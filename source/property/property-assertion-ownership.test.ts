@@ -1,6 +1,6 @@
 import { test } from '@overkill-dev/test';
-import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { withProperties } from './property-authoring.ts';
 import { gen } from './generators.ts';
 

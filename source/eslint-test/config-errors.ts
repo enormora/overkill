@@ -15,22 +15,26 @@ class ConfigExecutionError extends Error {
 export function propagateConfigControls(error: unknown, signal: AbortSignal): void {
     const pending = [ error ];
     const seen = new Set<unknown>();
+    function observeUnseenError(current: unknown): void {
+        seen.add(current);
+        observeRule(function failed() {
+            throw current;
+        }, signal);
+        if (current instanceof ResourceLifecycleError) {
+            pending.push(
+                ...current.failures().map(function cause(failure) {
+                    return failure.cause;
+                })
+            );
+        } else if (current instanceof Error && current.cause !== undefined) {
+            pending.push(current.cause);
+        }
+    }
+
     while (pending.length > 0) {
         const current = pending.pop();
         if (!seen.has(current)) {
-            seen.add(current);
-            observeRule(function failed() {
-                throw current;
-            }, signal);
-            if (current instanceof ResourceLifecycleError) {
-                pending.push(
-                    ...current.failures().map(function cause(failure) {
-                        return failure.cause;
-                    })
-                );
-            } else if (current instanceof Error && current.cause !== undefined) {
-                pending.push(current.cause);
-            }
+            observeUnseenError(current);
         }
     }
 }

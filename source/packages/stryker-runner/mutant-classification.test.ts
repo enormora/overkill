@@ -2,9 +2,9 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { MutantRunStatus, type MutantRunResult } from '@stryker-mutator/api/test-runner';
 
-import { workIdentityKey, type PerTestResult, type RunnerError } from '../run/run.entry-point.ts';
 import { mutationCoverageFixture } from '../../test-support/mutation-coverage-fixture.ts';
 
+import { workIdentityKey, type PerTestResult, type RunnerError } from '../run/run.entry-point.ts';
 import { mutantExecutionResult } from './mutation-results.ts';
 import { classifyMutationCase } from './mutation-case-classification.ts';
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';
@@ -133,21 +133,25 @@ export const testNode = suite('mutant case classification', [
             throw new Error('Missing mutation case fixtures.');
         }
         const selected = [ workIdentityKey(first.workId) ];
-        const mutant = mutantExecutionResult(root, {
-            ...reply,
-            result: {
-                ...reply.result,
-                summary: { ...reply.result.summary, planned: 1 },
-                perTest: [ first ],
-                runnerErrors: [ policyError(second, 'permission') ]
+        const mutant = mutantExecutionResult(
+            root,
+            {
+                ...reply,
+                result: {
+                    ...reply.result,
+                    summary: { ...reply.result.summary, planned: 1 },
+                    perTest: [ first ],
+                    runnerErrors: [ policyError(second, 'permission') ]
+                },
+                data: {
+                    ...mutationLifecycleDataSchema.parse(reply.data),
+                    selected,
+                    completed: selected,
+                    coverage: { static: {}, perTest: {} }
+                }
             },
-            data: {
-                ...mutationLifecycleDataSchema.parse(reply.data),
-                selected,
-                completed: selected,
-                coverage: { static: {}, perTest: {} }
-            }
-        }, { kind: 'mutant', baseline, selected, disableBail: true });
+            { kind: 'mutant', baseline, selected, disableBail: true }
+        );
         scope.assert.equal(mutant.status, 'error');
         return scope.assert.collect();
     }),
@@ -174,10 +178,10 @@ export const testNode = suite('mutant case classification', [
         'rejects hidden cleanup failures and inconclusive outcomes despite policy evidence',
         function (scope) {
             for (
-                const outcome of [ { kind: 'fail', failures: [ bodyFailure, cleanupFailure ] }, {
-                    kind: 'inconclusive',
-                    reason: 'inconclusive sentinel'
-                } ] as const
+                const outcome of [
+                    { kind: 'fail', failures: [ bodyFailure, cleanupFailure ] },
+                    { kind: 'inconclusive', reason: 'inconclusive sentinel' }
+                ] as const
             ) {
                 const result = caseResult(null, 'runtime-policy');
                 const retained = { ...result, attempts: [ { ...result.attempts[0], outcome } ] } as const;

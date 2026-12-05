@@ -107,7 +107,7 @@ export const testNode = suite('Collection comparison', [
                 compareDeepValues(new Date('2026-07-29T00:00:00.000Z'), new Date('2026-07-30T00:00:00.000Z'))
                     .passed,
                 compareDeepValues(/abc/giu, /abc/giu).passed,
-                compareDeepValues(/abc/giu, /abc/gi).passed,
+                compareDeepValues(/abc/giu, /abc/giv).passed,
                 compareDeepValues(firstError, secondError).passed
             ],
             [ true, false, true, false, true ]
@@ -178,8 +178,7 @@ export const testNode = suite('Collection comparison', [
         return scope.assert.collect();
     }),
     test('reports small binary diffs', function (scope: TestScope) {
-        const small = compareDeepValues(Uint8Array.from([ 1, 9, 3 ]), Uint8Array.from([ 1, 2, 3 ]));
-        const { diff } = small;
+        const { diff } = compareDeepValues(Uint8Array.from([ 1, 9, 3 ]), Uint8Array.from([ 1, 2, 3 ]));
 
         scope.require.notNull(diff);
         scope.assert.deepEqual(diff, {
@@ -205,8 +204,7 @@ export const testNode = suite('Collection comparison', [
         const largeExpected = Uint8Array.from({ length: 101 }, function value() {
             return 1;
         });
-        const large = compareDeepValues(largeActual, largeExpected);
-        const { diff } = large;
+        const { diff } = compareDeepValues(largeActual, largeExpected);
 
         scope.require.notNull(diff);
         scope.require(binaryDiff, diff);

@@ -120,10 +120,10 @@ export const testNode = suite('coverage collection lifecycle', [
                 'disconnect',
                 'report'
             ]);
-            scope.assert.deepEqual({ directory: fixture.environment.NODE_V8_COVERAGE, writes: fixture.writes }, {
-                directory: 'previous',
-                writes: [ { result: [], timestamp: 1 } ]
-            });
+            scope.assert.deepEqual(
+                { directory: fixture.environment.NODE_V8_COVERAGE, writes: fixture.writes },
+                { directory: 'previous', writes: [ { result: [], timestamp: 1 } ] }
+            );
             return scope.assert.collect();
         }
     ),

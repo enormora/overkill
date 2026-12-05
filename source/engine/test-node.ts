@@ -388,6 +388,16 @@ function validateNodeMetadata(
     ensureDefinitionLocations(options.definitionLocations);
 }
 
+function ensureTableCases(cases: TableOptions['cases']): void {
+    for (const tableCase of cases) {
+        ensureTitleValue(tableCase.title);
+        ensureTitle(tableCase.title);
+        normalizeTestAnnotations(tableCase.annotations);
+        normalizeTestControls(tableCase.controls);
+        ensureTestBody(tableCase.body);
+    }
+}
+
 export function createTestNodeFactory(factoryOptions: TestNodeFactoryOptions): TestNodeFactory {
     const { owner, recordConstructedNode } = factoryOptions;
 
@@ -470,16 +480,6 @@ export function createTestNodeFactory(factoryOptions: TestNodeFactoryOptions): T
         recordConstructedNode(suite);
 
         return suite;
-    }
-
-    function ensureTableCases(cases: TableOptions['cases']): void {
-        for (const tableCase of cases) {
-            ensureTitleValue(tableCase.title);
-            ensureTitle(tableCase.title);
-            normalizeTestAnnotations(tableCase.annotations);
-            normalizeTestControls(tableCase.controls);
-            ensureTestBody(tableCase.body);
-        }
     }
 
     function createTable(options: TableOptions): Table {

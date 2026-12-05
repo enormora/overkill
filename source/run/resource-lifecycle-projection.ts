@@ -1,6 +1,5 @@
 import { resourceReferenceCallbacks } from '../resources/resource-reference-binding.ts';
 import { snapshotPortableValue } from '../portable-value.ts';
-import { resourceAttachments } from '../packages/resources/attachment-context.entry-point.ts';
 import type {
     AnyResourceDefinition,
     ResourceContext,
@@ -8,6 +7,7 @@ import type {
     ResourceProjectionPayload,
     RuntimeResourceMap as ResourceMap
 } from '../resources/resources.ts';
+import { resourceAttachments } from '../packages/resources/attachment-context.entry-point.ts';
 import { resourceWrapperLifecycleError } from './resource-lifecycle-error.ts';
 
 type ResourceProjectionRecord = {

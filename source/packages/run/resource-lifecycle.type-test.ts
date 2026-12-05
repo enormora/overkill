@@ -1,18 +1,16 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import type {
     AnyResourceDefinition,
     ResourceContext,
-    ResourceSession,
     RuntimeGraph,
     RuntimeGraphContext,
-    RuntimeResourceMap
+    RuntimeResourceMap,
+    ResourceSession
 } from '../resources/resources.entry-point.ts';
-import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
-    resourceContextForStep,
-    runtimeContextForStep,
     type activeManagedLifecycle,
     type combinedResourceEntries,
     type composedResourceSession,
@@ -23,7 +21,9 @@ import {
     type stepRuntimeGraphs,
     type ComposedResourceSession,
     type LifecycleMessages,
-    type ResourceWrapperStep
+    type ResourceWrapperStep,
+    resourceContextForStep,
+    runtimeContextForStep
 } from './resource-lifecycle.entry-point.ts';
 
 declare const resource: AnyResourceDefinition;

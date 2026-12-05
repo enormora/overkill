@@ -33,7 +33,8 @@ async function createDirectory(lifetime: AsyncDisposableStack, reuseDirectory: b
         }
     }
     try {
-        return lifetime.use(await mkdtempDisposable(join(tmpdir(), 'overkill-worker-compile-cache-'))).path;
+        const overkillWorkerCompileCachePath = join(tmpdir(), 'overkill-worker-compile-cache-');
+        return lifetime.use(await mkdtempDisposable(overkillWorkerCompileCachePath)).path;
     } catch {
         return null;
     }

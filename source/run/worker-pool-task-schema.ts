@@ -19,9 +19,10 @@ const workUnitSchema = z.strictObject({
     runtimes: z.array(runtimeIdSchema),
     workload: workloadIdSchema.nullable()
 });
+const traceUnitSchema = z.union([ workUnitSchema, z.strictObject({ child: z.string(), parent: workUnitSchema }) ]);
 const assignedUnitSchema = z.strictObject({
     attempt: z.templateLiteral([ 'attempt-', z.number() ]),
-    traceUnit: z.union([ workUnitSchema, z.strictObject({ child: z.string(), parent: workUnitSchema }) ]),
+    traceUnit: traceUnitSchema,
     work: z.array(workIdSchema)
 });
 const commandSchema = z.strictObject({
@@ -36,6 +37,36 @@ const lifecycleFields = {
     lifecycle: z.strictObject({ token: z.string(), endpoint: resourceCheckEndpointSchema.nullable().default(null) })
 };
 const boundaryUsesSchema = z.array(z.strictObject({ boundaryKey: z.string(), count: z.number() }));
+const resourcesSchema = z.array(z.strictObject({ boundaryKey: z.string(), payload: z.json() }));
+const projectedResourcesSchema = z.strictObject({
+    resources: resourcesSchema
+});
+const runSchema = z.strictObject({
+    kind: z.literal('run'),
+    ...lifecycleFields,
+    assignedUnits: z.array(assignedUnitSchema),
+    assignedWork: z.array(workIdSchema),
+    workloadInputs: workloadInputsSchema.default([]),
+    boundaryUseCounts: boundaryUsesSchema,
+    command: commandSchema,
+    projectedResources: projectedResourcesSchema,
+    runWork: z.array(workIdSchema),
+    startedAtMilliseconds: z.number()
+});
+const acquireRunResourcesSchema = z.strictObject({
+    kind: z.literal('acquire-run-resources'),
+    ...lifecycleFields,
+    assignedWork: z.array(workIdSchema),
+    workloadInputs: workloadInputsSchema.default([]),
+    boundaryKeys: z.array(z.string()),
+    boundaryUseCounts: boundaryUsesSchema,
+    command: commandSchema
+});
+const completeResourceOwnerWorkSchema = z.strictObject({
+    kind: z.literal('complete-resource-owner-work'),
+    ...lifecycleFields,
+    boundaryKeys: z.array(z.string())
+});
 export const workerPoolTaskSchema: z.ZodType<WorkerPoolTaskWithoutPort> = z.discriminatedUnion('kind', [
     z.strictObject({
         kind: z.literal('prepare-resource-artifacts'),
@@ -45,33 +76,8 @@ export const workerPoolTaskSchema: z.ZodType<WorkerPoolTaskWithoutPort> = z.disc
         attachmentEndpoint: attachmentEndpointSchema.nullable()
     }),
     z.strictObject({ kind: z.literal('collect'), command: commandSchema }),
-    z.strictObject({
-        kind: z.literal('run'),
-        ...lifecycleFields,
-        assignedUnits: z.array(assignedUnitSchema),
-        assignedWork: z.array(workIdSchema),
-        workloadInputs: workloadInputsSchema.default([]),
-        boundaryUseCounts: boundaryUsesSchema,
-        command: commandSchema,
-        projectedResources: z.strictObject({
-            resources: z.array(z.strictObject({ boundaryKey: z.string(), payload: z.json() }))
-        }),
-        runWork: z.array(workIdSchema),
-        startedAtMilliseconds: z.number()
-    }),
-    z.strictObject({
-        kind: z.literal('acquire-run-resources'),
-        ...lifecycleFields,
-        assignedWork: z.array(workIdSchema),
-        workloadInputs: workloadInputsSchema.default([]),
-        boundaryKeys: z.array(z.string()),
-        boundaryUseCounts: boundaryUsesSchema,
-        command: commandSchema
-    }),
-    z.strictObject({
-        kind: z.literal('complete-resource-owner-work'),
-        ...lifecycleFields,
-        boundaryKeys: z.array(z.string())
-    }),
+    runSchema,
+    acquireRunResourcesSchema,
+    completeResourceOwnerWorkSchema,
     z.strictObject({ kind: z.enum([ 'dispose-run-resources', 'dispose-lane-lifecycle' ]), ...lifecycleFields })
 ]);

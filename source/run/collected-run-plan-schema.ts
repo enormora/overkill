@@ -41,63 +41,73 @@ const resourceSchema = z.strictObject({
     scope: z.string(),
     workload: z.enum([ 'independent', 'required' ]).default('independent')
 });
+const ownerSchema = z.strictObject({ path: z.array(z.string()), resourceName: z.string() });
+const scenarioBindingsVariantSchema = scenarioSchema.extend({
+    owner: ownerSchema,
+    value: z.string()
+});
+const scenarioBindingsSchema = z.array(
+    scenarioBindingsVariantSchema
+);
 const runtimeSchema = z.strictObject({
     dimensions: z.record(z.string(), z.string()),
     kind: z.literal('runtime').default('runtime'),
     name: z.string(),
     requirements: z.array(requirementSchema),
     resources: z.array(directResourceSchema),
-    scenarioBindings: z.array(
-        scenarioSchema.extend({
-            owner: z.strictObject({ path: z.array(z.string()), resourceName: z.string() }),
-            value: z.string()
-        })
-    )
+    scenarioBindings: scenarioBindingsSchema
 });
+const variantsSchema = z.array(z.strictObject({ id: z.string(), runtime: runtimeSchema }));
+const runtimeMatrixSchema = z.strictObject({
+    kind: z.literal('runtime-matrix'),
+    name: z.string(),
+    resources: z.array(directResourceSchema),
+    variants: variantsSchema
+});
+const runtimeGraphsVariantSchema = z.union([
+    runtimeSchema,
+    runtimeMatrixSchema
+]);
+const runtimeGraphsSchema = z.array(
+    runtimeGraphsVariantSchema
+);
 const attachmentsSchema = z.strictObject({
     directResources: z.array(directResourceSchema),
     resourceGraph: z.array(resourceSchema),
-    runtimeGraphs: z.array(
-        z.union([
-            runtimeSchema,
-            z.strictObject({
-                kind: z.literal('runtime-matrix'),
-                name: z.string(),
-                resources: z.array(directResourceSchema),
-                variants: z.array(z.strictObject({ id: z.string(), runtime: runtimeSchema }))
-            })
-        ])
-    )
+    runtimeGraphs: runtimeGraphsSchema
 });
+const propertySchema = z
+    .strictObject({
+        definition: z.strictObject({
+            kind: z.enum([ 'property', 'nested' ]),
+            settingsDeclarations: z.tuple([ propertySettingsDeclarationSchema ]).rest(
+                propertySettingsDeclarationSchema
+            )
+        }),
+        policy: propertyPolicySchema
+    });
+const casesVariantSchema = z.strictObject({
+    implementationDeclaration: implementationDeclarationSchema.nullable().default(null),
+    skipReason: z.string().nullable().default(null),
+    property: propertySchema
+        .nullable()
+        .default(null),
+    benchmark: benchmarkDefinitionSchema.nullable().default(null),
+    annotations: annotationsSchema,
+    controls: controlsSchema,
+    definitionLocations: sourceLocationsSchema,
+    params: z.string().nullable(),
+    workloadParameters: workloadParametersSchema.default(null),
+    resourceAttachments: attachmentsSchema,
+    suitePath: suitePathSchema,
+    testFamily: z.string().nullable(),
+    title: z.string(),
+    workId: workIdSchema.optional()
+});
+const casesSchema = z.array(casesVariantSchema);
 const fileSchema = z
     .strictObject({
-        cases: z.array(z.strictObject({
-            implementationDeclaration: implementationDeclarationSchema.nullable().default(null),
-            skipReason: z.string().nullable().default(null),
-            property: z
-                .strictObject({
-                    definition: z.strictObject({
-                        kind: z.enum([ 'property', 'nested' ]),
-                        settingsDeclarations: z.tuple([ propertySettingsDeclarationSchema ]).rest(
-                            propertySettingsDeclarationSchema
-                        )
-                    }),
-                    policy: propertyPolicySchema
-                })
-                .nullable()
-                .default(null),
-            benchmark: benchmarkDefinitionSchema.nullable().default(null),
-            annotations: annotationsSchema,
-            controls: controlsSchema,
-            definitionLocations: sourceLocationsSchema,
-            params: z.string().nullable(),
-            workloadParameters: workloadParametersSchema.default(null),
-            resourceAttachments: attachmentsSchema,
-            suitePath: suitePathSchema,
-            testFamily: z.string().nullable(),
-            title: z.string(),
-            workId: workIdSchema.optional()
-        })),
+        cases: casesSchema,
         file: z.string()
     })
     .transform(function normalizeWorkIdentities(file) {
@@ -119,20 +129,21 @@ const fileSchema = z
             })
         };
     });
+const orphansSchema = z.array(
+    z.strictObject({
+        definitionLocations: sourceLocationsSchema,
+        file: z.string().nullable(),
+        kind: z.enum([ 'suite', 'table', 'test' ]),
+        title: z.string()
+    })
+);
 export const collectedRunPlanSchema: z.ZodType<CollectedRunPlan> = z.strictObject({
     implementations: implementationCatalogSchema.nullable().default(null),
     family: collectedFamilyMetadataSchema.nullable().default(null),
     defined: z.number(),
     discoveredFiles: z.array(fileSchema),
     files: z.array(fileSchema),
-    orphans: z.array(
-        z.strictObject({
-            definitionLocations: sourceLocationsSchema,
-            file: z.string().nullable(),
-            kind: z.enum([ 'suite', 'table', 'test' ]),
-            title: z.string()
-        })
-    ),
+    orphans: orphansSchema,
     root: z.strictObject({ annotations: annotationsSchema, controls: controlsSchema, title: z.string() })
 });
 

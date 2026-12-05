@@ -5,24 +5,25 @@ import { table, suite } from '@overkill-dev/test';
 
 import { z } from 'zod/v4';
 
-import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
-
 import {
     defaultMicrotestProfile,
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
 import { createCoverageCaseProject } from './support/coverage-case-project.ts';
 import { coverageSubject } from './support/coverage-subject.ts';
 
 const sourceFile = 'coverage-generics.ts';
 const caseFile = 'coverage-generics.test.ts';
+const bSchema = z.record(z.string(), z.array(z.number()));
+const branchReportVariantSchema = z.object({
+    b: bSchema,
+    f: z.record(z.string(), z.number())
+});
 const branchReportSchema = z.record(
     z.string(),
-    z.object({
-        b: z.record(z.string(), z.array(z.number())),
-        f: z.record(z.string(), z.number())
-    })
+    branchReportVariantSchema
 );
 
 async function executeGenericCoverage(
@@ -60,8 +61,9 @@ async function executeGenericCoverage(
 const assertGenericCoverageReports = defineCompositeAssertion({
     name: 'generic coverage reports',
     async assert(check, reportDirectory: string) {
+        const fileContents = await readFile(path.join(reportDirectory, 'coverage-final.json'), 'utf8');
         const report = branchReportSchema.parse(JSON.parse(
-            await readFile(path.join(reportDirectory, 'coverage-final.json'), 'utf8')
+            fileContents
         ));
         const initialChecks = check.group([
             check.deepEqual(Object.keys(report), [ sourceFile ]),
@@ -73,7 +75,7 @@ const assertGenericCoverageReports = defineCompositeAssertion({
             )
         ]);
         const lcov = await readFile(path.join(reportDirectory, 'lcov.info'), 'utf8');
-        return check.group([
+        const checks = [
             initialChecks,
             check.deepEqual(
                 Array.from(lcov.matchAll(/^BRDA:3,0,[01],(?<count>\d+)$/gmu), function branchCount(match) {
@@ -82,7 +84,8 @@ const assertGenericCoverageReports = defineCompositeAssertion({
                 [ 2, 1 ]
             ),
             check.includes(lcov, 'BRF:2\nBRH:2\n')
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
@@ -103,10 +106,10 @@ export const testNode = suite(
             if (artifact?.payload.kind !== 'coverage') {
                 throw new Error('Expected a coverage artifact.');
             }
-            scope.assert.deepEqual({
-                branches: artifact.payload.summary.branches,
-                functions: artifact.payload.summary.functions
-            }, { branches: { covered: 2, total: 2 }, functions: { covered: 1, total: 1 } });
+            scope.assert.deepEqual(
+                { branches: artifact.payload.summary.branches, functions: artifact.payload.summary.functions },
+                { branches: { covered: 2, total: 2 }, functions: { covered: 1, total: 1 } }
+            );
             await scope.assert(assertGenericCoverageReports, path.resolve(directory, artifact.payload.directory));
             return scope.assert.collect();
         }

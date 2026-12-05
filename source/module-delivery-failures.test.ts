@@ -7,12 +7,10 @@ const entry = 'file:///project/main.ts';
 const dependency = 'file:///project/dependency.ts';
 const builtEntry = `${entry}?overkill-build=build%3A0`;
 const builtDependency = `${dependency}?overkill-build=build%3A0`;
-const modules: readonly DeliveredModule[] = [ {
-    url: entry,
-    format: 'module',
-    source: 'export const value = true;',
-    dependencies: {}
-}, { url: dependency, format: 'module', source: 'export const dependency = true;', dependencies: {} } ];
+const modules: readonly DeliveredModule[] = [
+    { url: entry, format: 'module', source: 'export const value = true;', dependencies: {} },
+    { url: dependency, format: 'module', source: 'export const dependency = true;', dependencies: {} }
+];
 const delivery = { build: 'build', modules, builtins: [] };
 export const testNode = suite('frozen module delivery failure boundaries', [
     test('retains a rejected graph edge even when the operation catches it', async function (scope) {
@@ -29,10 +27,10 @@ export const testNode = suite('frozen module delivery failure boundaries', [
     }),
     table({
         title: 'retains frozen source rejection across namespaces',
-        cases: [ { suffix: '', message: 'Implementation module is outside the frozen graph.' }, {
-            suffix: '&overkill-namespace=1',
-            message: 'Implementation namespace is outside the frozen graph.'
-        } ] as const,
+        cases: [
+            { suffix: '', message: 'Implementation module is outside the frozen graph.' },
+            { suffix: '&overkill-namespace=1', message: 'Implementation namespace is outside the frozen graph.' }
+        ] as const,
         caseTitle(scenario) {
             return scenario.suffix === '' ? 'original namespace' : 'isolated namespace';
         },
@@ -54,10 +52,12 @@ export const testNode = suite('frozen module delivery failure boundaries', [
     }),
     table({
         title: 'rejects non-native module namespace',
-        cases: [ { description: 'null', input: null }, { description: 'number', input: 42 }, {
-            description: 'empty record',
-            input: {}
-        }, { description: 'wrapped namespace', input: { namespace: {} } } ] as const,
+        cases: [
+            { description: 'null', input: null },
+            { description: 'number', input: 42 },
+            { description: 'empty record', input: {} },
+            { description: 'wrapped namespace', input: { namespace: {} } }
+        ] as const,
         caseTitle({ description }) {
             return description;
         },

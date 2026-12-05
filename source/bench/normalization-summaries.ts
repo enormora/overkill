@@ -52,11 +52,11 @@ function normalizedSummaries(
         ...normalization,
         metrics: Object.fromEntries(
             Object.entries(normalization.metrics).map(function summarizeMetric([ name, evidence ]) {
-                const factor = normalizeStatisticalInterval({ estimate: 1, lower: 1, upper: 1 }, {
-                    actual: evidence.actual,
-                    reference: evidence.reference,
-                    scaling: evidence.scaling
-                }, delta);
+                const factor = normalizeStatisticalInterval(
+                    { estimate: 1, lower: 1, upper: 1 },
+                    { actual: evidence.actual, reference: evidence.reference, scaling: evidence.scaling },
+                    delta
+                );
                 const budgetFactor = calibrationFactor(evidence.budgetReference, evidence.reference, evidence.scaling);
                 const summary = result.metrics[name];
                 return [ name, {

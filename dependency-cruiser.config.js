@@ -8,22 +8,22 @@ for (const name of [ '@overkill-dev/test', '@overkill-dev/type-test' ]) {
 }
 
 const configFiles = [
-    '^dependency-cruiser\\.config\\.js$',
-    '^eslint\\.config\\.js$',
-    '^overkill\\.config\\.ts$',
-    '^packtory\\.config\\.js$'
+    String.raw`^dependency-cruiser\.config\.js$`,
+    String.raw`^eslint\.config\.js$`,
+    String.raw`^overkill\.config\.ts$`,
+    String.raw`^packtory\.config\.js$`
 ];
 
 const entryPointFiles = [
-    '^source/benchmarks/run-performance\\.entry-point\\.ts$',
-    '^source/packages/.+/.+\\.entry-point\\.ts$',
+    String.raw`^source/benchmarks/run-performance\.entry-point\.ts$`,
+    String.raw`^source/packages/.+/.+\.entry-point\.ts$`,
     '^source/reporters/',
-    '^source/run/supervised-child\\.entry-point\\.ts$'
+    String.raw`^source/run/supervised-child\.entry-point\.ts$`
 ];
 const testSupportFiles = [ '^source/test-support/', '^source/integration-tests/[^/]+/support/' ];
-const testFiles = [ '\\.(test|type-test)\\.ts$' ];
+const testFiles = [ String.raw`\.(test|type-test)\.ts$` ];
 const testFixtureFiles = [ '^source/integration-tests/runtime/fixtures/' ];
-const excludedFiles = [ '^(\\./)?target/', ...testFixtureFiles ];
+const excludedFiles = [ String.raw`^(\./)?target/`, ...testFixtureFiles ];
 const commandLineLazyModuleBoundaries = [
     '^source/packages/reporter-(dot|line)/',
     '^source/reporters/',
@@ -33,16 +33,16 @@ const commandLineLazyModuleBoundaries = [
     '^source/.*/coverage'
 ];
 const testRootAuthoringFiles = [
-    '^source/authoring/test-node-authoring\\.ts$',
-    '^source/packages/test/authoring-input\\.ts$',
-    '^source/packages/test/authoring-source-locations\\.ts$',
-    '^source/packages/test/authoring-test-data\\.ts$',
-    '^source/packages/test/harness-authoring\\.ts$',
-    '^source/packages/test/interaction-transcript\\.ts$',
-    '^source/packages/test/resource-attachment-boundary\\.ts$',
-    '^source/packages/test/table-authoring\\.ts$',
-    '^source/packages/test/test-authoring\\.ts$',
-    '^source/packages/test/test\\.entry-point\\.ts$'
+    String.raw`^source/authoring/test-node-authoring\.ts$`,
+    String.raw`^source/packages/test/authoring-input\.ts$`,
+    String.raw`^source/packages/test/authoring-source-locations\.ts$`,
+    String.raw`^source/packages/test/authoring-test-data\.ts$`,
+    String.raw`^source/packages/test/harness-authoring\.ts$`,
+    String.raw`^source/packages/test/interaction-transcript\.ts$`,
+    String.raw`^source/packages/test/resource-attachment-boundary\.ts$`,
+    String.raw`^source/packages/test/table-authoring\.ts$`,
+    String.raw`^source/packages/test/test-authoring\.ts$`,
+    String.raw`^source/packages/test/test\.entry-point\.ts$`
 ];
 const testRootLazyModuleBoundaries = [
     '^source/linearizability/',
@@ -54,11 +54,11 @@ const testRootLazyModuleBoundaries = [
     '^source/property/',
     '^source/packages/property/',
     '^source/config/',
-    '^source/packages/test/(baselines|bench|config|overkill|property|reporters|resources)\\.entry-point\\.ts$',
-    '^source/packages/test/command-line-runner\\.ts$',
+    String.raw`^source/packages/test/(baselines|bench|config|overkill|property|reporters|resources)\.entry-point\.ts$`,
+    String.raw`^source/packages/test/command-line-runner\.ts$`,
     '^source/packages/reporter-',
     '^source/packages/resources/',
-    '^source/packages/run/(command-line|config|run)\\.entry-point\\.ts$',
+    String.raw`^source/packages/run/(command-line|config|run)\.entry-point\.ts$`,
     '^source/reporters/',
     '^source/resources/',
     '^source/run/(command-line|command-line-command|command-line-runner|config)',
@@ -73,13 +73,15 @@ const testRootLazyModuleBoundaries = [
 
 const ignoreFromOrphans = [ ...configFiles, ...entryPointFiles, ...testFiles, ...testSupportFiles ];
 
-/** @type {import('dependency-cruiser').IConfiguration} */
+/**
+@type {import('dependency-cruiser').IConfiguration}
+*/
 export default {
     forbidden: [
         {
             name: 'test-configuration-uses-published-overkill',
             severity: 'error',
-            from: { path: '^overkill\\.config\\.ts$' },
+            from: { path: String.raw`^overkill\.config\.ts$` },
             to: { path: '^source/' }
         },
         {
@@ -171,7 +173,7 @@ export default {
                 numberOfDependentsLessThan: 1,
                 pathNot: [
                     ...ignoreFromOrphans,
-                    '.*(?<!\\.(ts|js))$',
+                    String.raw`.*(?<!\.(ts|js))$`,
                     '^node_modules/',
                     ...excludedFiles
                 ]
@@ -205,7 +207,7 @@ export default {
             to: {
                 dependencyTypes: [ 'npm-dev' ],
                 moreThanOneDependencyType: false,
-                pathNot: [ '^node_modules/@types/', '\\.d\\.ts$' ]
+                pathNot: [ '^node_modules/@types/', String.raw`\.d\.ts$` ]
             }
         },
         {
@@ -230,7 +232,7 @@ export default {
             name: 'command-line-runner-keeps-lazy-command-boundaries',
             severity: 'error',
             from: {
-                path: '^source/run/command-line-runner\\.ts$'
+                path: String.raw`^source/run/command-line-runner\.ts$`
             },
             to: {
                 dependencyTypesNot: [ 'type-only' ],

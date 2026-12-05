@@ -30,10 +30,10 @@ export const testNode = suite('attachment connection policy', [
         await Promise.resolve();
         scope.assert.deepEqual(fixture.sent, [ { request: 0, token: fixture.endpoint.token, operation } ]);
         fixture.reply({ request: 0, result: { kind: 'written' } });
-        scope.assert.deepEqual({ response: await pending, references: fixture.references }, {
-            response: { kind: 'written' },
-            references: { retained: 1, released: 2 }
-        });
+        scope.assert.deepEqual(
+            { response: await pending, references: fixture.references },
+            { response: { kind: 'written' }, references: { retained: 1, released: 2 } }
+        );
         return scope.assert.collect();
     }),
     test('delivers out of order replies to the matching callers', async function (scope) {
@@ -45,11 +45,14 @@ export const testNode = suite('attachment connection policy', [
         await Promise.resolve();
         fixture.reply({ request: 1, result: { kind: 'opened', writer: 42 } });
         fixture.reply({ request: 0, result: { kind: 'written' } });
-        scope.assert.deepEqual({ first: await first, second: await second, references: fixture.references }, {
-            first: { kind: 'written' },
-            second: { kind: 'opened', writer: 42 },
-            references: { retained: 2, released: 2 }
-        });
+        scope.assert.deepEqual(
+            { first: await first, second: await second, references: fixture.references },
+            {
+                first: { kind: 'written' },
+                second: { kind: 'opened', writer: 42 },
+                references: { retained: 2, released: 2 }
+            }
+        );
         return scope.assert.collect();
     }),
     test('rejects connection failures with their original error', async function (scope) {

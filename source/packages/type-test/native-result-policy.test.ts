@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import * as ast from 'typescript-beta/ast';
+import { factory, SyntaxKind } from 'typescript-beta/ast';
 
 import { sourceCall } from '../../test-support/native-source-fixture.ts';
 import { observationPlan } from '../../test-support/observation-lifetime.ts';
@@ -29,13 +29,13 @@ function ownedSite(input: NativeCheckEvidence, message: string | null): NativeSi
         column: 2,
         message,
         label: 'equal',
-        call: sourceCall(ast.factory.createIdentifier('assert'), []),
+        call: sourceCall(factory.createIdentifier('assert'), []),
         reference: {
             kind: 'relation',
             relation: 'equal',
             negated: false,
-            actual: ast.factory.createKeywordTypeNode(ast.SyntaxKind.StringKeyword),
-            expected: ast.factory.createKeywordTypeNode(ast.SyntaxKind.NumberKeyword)
+            actual: factory.createKeywordTypeNode(SyntaxKind.StringKeyword),
+            expected: factory.createKeywordTypeNode(SyntaxKind.NumberKeyword)
         }
     };
 }

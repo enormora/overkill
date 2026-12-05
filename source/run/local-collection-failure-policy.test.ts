@@ -60,13 +60,16 @@ export const testNode = suite(
                     throw new RunCollectionError('Loader failed.', {}, 'loader');
                 }
             }, options);
-            scope.assert.deepEqual({
-                status: result.status,
-                errors: result.runnerErrors.map(function (error) {
-                    return error.subtype;
-                }),
-                checkpoints: recording.checkpoints.length
-            }, { status: 'failed', errors: [ 'loader' ], checkpoints: scope.parameters.record ? 1 : 0 });
+            scope.assert.deepEqual(
+                {
+                    status: result.status,
+                    errors: result.runnerErrors.map(function (error) {
+                        return error.subtype;
+                    }),
+                    checkpoints: recording.checkpoints.length
+                },
+                { status: 'failed', errors: [ 'loader' ], checkpoints: scope.parameters.record ? 1 : 0 }
+            );
             return scope.assert.collect();
         }
     }) ]

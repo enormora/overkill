@@ -1,11 +1,11 @@
 import { z } from 'zod/v4';
 import { packageVersion } from '../package-version.ts';
 import { propertyCorpusSnapshot, type PropertyExecutionHost } from '../engine/property-execution-host.ts';
-import { serializeValue } from '../packages/engine/engine.entry-point.ts';
 import { sourceLocationSchema } from '../engine/identity-schema.ts';
 import { caseIdentityKey, runtimeIdentitiesKey } from '../engine/identity.ts';
 import { propertyWitnessSchema, type PropertyWitnessFile } from '../engine/witness-file.ts';
 import type { PropertyFailureObservation } from '../engine/property-failure-evidence.ts';
+import { serializeValue } from '../packages/engine/engine.entry-point.ts';
 import { propertySeed } from './property-random.ts';
 import type { PropertyInvocationContext } from './property-execution-result.ts';
 
@@ -31,7 +31,8 @@ export function confirmedPropertyWitness(
     observation: PropertyFailureObservation,
     failureIdentity: string | null
 ): PropertyWitnessFile | null {
-    if (observation.capture.kind !== 'encoded' || failureIdentity === null) {
+    const isNotEncodedCaptureKind = observation.capture.kind !== 'encoded';
+    if (isNotEncodedCaptureKind || failureIdentity === null) {
         return null;
     }
     if (producer === null) {
@@ -64,9 +65,9 @@ function witnessTargetIdentity(target: WitnessTarget): string {
     if (target.kind === 'property-value') {
         return 'declared-property';
     }
-    return target.key === null
-        ? JSON.stringify([ JSON.stringify(target.location), target.occurrence ])
-        : JSON.stringify([ 'key', target.key ]);
+    return JSON.stringify(
+        target.key === null ? [ JSON.stringify(target.location), target.occurrence ] : [ 'key', target.key ]
+    );
 }
 
 export function samePropertyTarget(left: WitnessTarget, right: WitnessTarget): boolean {

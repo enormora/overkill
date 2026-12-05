@@ -1,4 +1,17 @@
-import type * as TypeScript from 'typescript-beta/ast';
+import type {
+    ArrowFunction,
+    FunctionExpression,
+    FunctionDeclaration,
+    MethodDeclaration,
+    Node,
+    Declaration,
+    ObjectLiteralElementLike,
+    CallExpression,
+    SourceFile,
+    Identifier,
+    ObjectLiteralExpression,
+    Expression
+} from 'typescript-beta/ast';
 import { resolveSourceLocation, isTableBodyOrigin, type TestBodyOrigin } from '../engine/engine.entry-point.ts';
 import type { SourceAnalysis } from './source-analysis-port.ts';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
@@ -15,24 +28,24 @@ import { typesMember } from './native-reference.ts';
 import { ownsTypeTableBody } from './type-table.ts';
 import { validateCallbackStorage, supportedCall } from './source-options.ts';
 
-type ExpressionBody = TypeScript.ArrowFunction | TypeScript.FunctionExpression;
-type DeclarationBody = TypeScript.FunctionDeclaration | TypeScript.MethodDeclaration;
+type ExpressionBody = ArrowFunction | FunctionExpression;
+type DeclarationBody = FunctionDeclaration | MethodDeclaration;
 export type SourceBody = Readonly<DeclarationBody | ExpressionBody>;
-function isSourceBody(compiler: CompilerSyntax, node: TypeScript.Node): node is SourceBody {
+function isSourceBody(compiler: CompilerSyntax, node: Node): node is SourceBody {
     return compiler.isArrowFunction(node) || compiler.isFunctionExpression(node) ||
         compiler.isFunctionDeclaration(node) || compiler.isMethodDeclaration(node);
 }
 async function callbackDeclarations(
     analysis: SourceAnalysis,
-    expression: TypeScript.Node
-): Promise<readonly TypeScript.Declaration[]> {
+    expression: Node
+): Promise<readonly Declaration[]> {
     const symbol = await sourceSymbol(analysis, expression);
     return symbol === undefined ? [] : await sourceDeclarations(symbol);
 }
 function constantExpression(
     analysis: SourceAnalysis,
-    declarations: readonly TypeScript.Declaration[]
-): TypeScript.Node {
+    declarations: readonly Declaration[]
+): Node {
     const declaration = declarations.length === 1 ? declarations[0] : undefined;
     const initializer = declaration === undefined ? undefined : immutableInitializer(analysis, declaration);
     if (initializer === undefined) {
@@ -40,13 +53,13 @@ function constantExpression(
     }
     return initializer;
 }
-async function declarationExpression(analysis: SourceAnalysis, expression: TypeScript.Node): Promise<TypeScript.Node> {
+async function declarationExpression(analysis: SourceAnalysis, expression: Node): Promise<Node> {
     const declarations = await callbackDeclarations(analysis, expression);
     const implementations = declarations.filter(function implemented(node) {
         return isSourceBody(analysis.compiler, node) && node.body !== undefined;
     });
     const [ implementation ] = implementations;
-    if (implementations.length === 1 && implementation !== undefined) {
+    if (implementation !== undefined && implementations.length === 1) {
         if (analysis.compiler.isFunctionDeclaration(implementation)) {
             await validateFunctionBinding(analysis, implementation.name ?? expression);
         }
@@ -54,14 +67,14 @@ async function declarationExpression(analysis: SourceAnalysis, expression: TypeS
     }
     return constantExpression(analysis, declarations);
 }
-async function nextExpression(analysis: SourceAnalysis, node: TypeScript.Node): Promise<TypeScript.Node | undefined> {
+async function nextExpression(analysis: SourceAnalysis, node: Node): Promise<Node | undefined> {
     return transparentExpression(analysis, node) ??
         (analysis.compiler.isIdentifier(node) ? await declarationExpression(analysis, node) : undefined);
 }
-async function originalExpression(analysis: SourceAnalysis, initial: TypeScript.Node): Promise<TypeScript.Node> {
+async function originalExpression(analysis: SourceAnalysis, initial: Node): Promise<Node> {
     let expression = initial;
     let next = await nextExpression(analysis, expression);
-    const seen = new Set<TypeScript.Node>([ initial ]);
+    const seen = new Set<Node>([ initial ]);
     while (next !== undefined) {
         if (seen.has(next)) {
             throw new UnsupportedEvidenceError('Cyclic callback source ownership.', undefined);
@@ -72,7 +85,7 @@ async function originalExpression(analysis: SourceAnalysis, initial: TypeScript.
     }
     return expression;
 }
-export async function declaredBody(analysis: SourceAnalysis, initial: TypeScript.Node): Promise<SourceBody> {
+export async function declaredBody(analysis: SourceAnalysis, initial: Node): Promise<SourceBody> {
     let expression = initial;
     while (
         analysis.compiler.isParenthesizedExpression(expression) ||
@@ -88,8 +101,8 @@ export async function declaredBody(analysis: SourceAnalysis, initial: TypeScript
 }
 async function propertyExpression(
     analysis: SourceAnalysis,
-    property: TypeScript.ObjectLiteralElementLike
-): Promise<TypeScript.Node> {
+    property: ObjectLiteralElementLike
+): Promise<Node> {
     if (analysis.compiler.isPropertyAssignment(property)) {
         return property.initializer;
     }
@@ -101,7 +114,7 @@ async function propertyExpression(
     }
     throw new UnsupportedEvidenceError('Unsupported callback property source.', undefined);
 }
-async function objectField(analysis: SourceAnalysis, input: TypeScript.Node, field: string): Promise<TypeScript.Node> {
+async function objectField(analysis: SourceAnalysis, input: Node, field: string): Promise<Node> {
     await validateCallbackStorage(analysis, input);
     const node = await originalExpression(analysis, input);
     if (!analysis.compiler.isObjectLiteralExpression(node)) {
@@ -126,16 +139,16 @@ async function objectField(analysis: SourceAnalysis, input: TypeScript.Node, fie
     }
     return await propertyExpression(analysis, property);
 }
-async function validatedCases(analysis: SourceAnalysis, input: TypeScript.Node): Promise<TypeScript.Node> {
+async function validatedCases(analysis: SourceAnalysis, input: Node): Promise<Node> {
     const source = await objectField(analysis, input, 'cases');
     await validateCallbackStorage(analysis, source);
     return source;
 }
 async function tableCaseExpression(
     analysis: SourceAnalysis,
-    input: TypeScript.Node,
+    input: Node,
     index: number
-): Promise<TypeScript.Node> {
+): Promise<Node> {
     const cases = await originalExpression(analysis, await validatedCases(analysis, input));
     if (!analysis.compiler.isArrayLiteralExpression(cases)) {
         throw new UnsupportedEvidenceError('Low-level table cases require static source ownership.', undefined);
@@ -159,15 +172,15 @@ const authoringNames = new Set([
     'withRuntime',
     'defineParameterizedTestBody'
 ]);
-async function expressionName(analysis: SourceAnalysis, expression: TypeScript.Node): Promise<string | undefined> {
+async function expressionName(analysis: SourceAnalysis, expression: Node): Promise<string | undefined> {
     const location = analysis.compiler.isPropertyAccessExpression(expression) ? expression.name : expression;
     const symbol = await sourceSymbol(analysis, location);
     return symbol?.name;
 }
 async function authoringName(
     analysis: SourceAnalysis,
-    expression: TypeScript.Node,
-    seen: ReadonlySet<TypeScript.Node>
+    expression: Node,
+    seen: ReadonlySet<Node>
 ): Promise<string | undefined> {
     const name = await expressionName(analysis, expression);
     if (name !== undefined && authoringNames.has(name)) {
@@ -179,27 +192,28 @@ async function authoringName(
     const next = await nextExpression(analysis, expression);
     return next === undefined ? name : await authoringName(analysis, next, new Set([ ...seen, expression ]));
 }
-async function callName(analysis: SourceAnalysis, call: TypeScript.CallExpression): Promise<string | undefined> {
+async function callName(analysis: SourceAnalysis, call: CallExpression): Promise<string | undefined> {
     return await authoringName(analysis, call.expression, new Set());
 }
 async function positionalBody(
     analysis: SourceAnalysis,
-    call: TypeScript.CallExpression,
-    first: TypeScript.Node,
+    call: CallExpression,
+    first: Node,
     name: string | undefined
-): Promise<TypeScript.Node> {
+): Promise<Node> {
     const positional = [ 'test', 'withResource', 'withResources', 'withRuntime' ];
     const body = call.arguments[1];
-    if (name !== undefined && positional.includes(name) && body !== undefined) {
+    const hasNameAndMatchesPositional = name !== undefined && positional.includes(name);
+    if (hasNameAndMatchesPositional && body !== undefined) {
         return body;
     }
     return await objectField(analysis, first, name === 'table' ? 'test' : 'body');
 }
 async function bodyExpression(
     analysis: SourceAnalysis,
-    call: TypeScript.CallExpression,
+    call: CallExpression,
     origin: TestBodyOrigin
-): Promise<TypeScript.Node> {
+): Promise<Node> {
     const name = await callName(analysis, call);
     const first = call.arguments[0];
     if (first === undefined) {
@@ -215,11 +229,11 @@ async function bodyExpression(
 }
 function callAtOffset(
     analysis: SourceAnalysis,
-    file: TypeScript.SourceFile,
+    file: SourceFile,
     offset: number
-): TypeScript.CallExpression {
-    const calls: TypeScript.CallExpression[] = [];
-    function visit(node: TypeScript.Node): void {
+): CallExpression {
+    const calls: CallExpression[] = [];
+    function visit(node: Node): void {
         if (node.getStart(file) <= offset && offset < node.end) {
             if (analysis.compiler.isCallExpression(node)) {
                 calls.push(node);
@@ -234,7 +248,7 @@ function callAtOffset(
     }
     return call;
 }
-async function locatedCall(analysis: SourceAnalysis, origin: TestBodyOrigin): Promise<TypeScript.CallExpression> {
+async function locatedCall(analysis: SourceAnalysis, origin: TestBodyOrigin): Promise<CallExpression> {
     const location = resolveSourceLocation(origin.location);
     if (location.kind !== 'known' || location.line === null || location.column === null) {
         throw new UnsupportedEvidenceError('Type-test checking requires a known callback source location.', undefined);
@@ -267,7 +281,7 @@ export async function resolveBodyOrigin(analysis: SourceAnalysis, supplied: Test
     }
     return await declaredBody(analysis, await bodyExpression(analysis, call, origin));
 }
-export function namedBodyParameter(analysis: SourceAnalysis, body: SourceBody): TypeScript.Identifier {
+export function namedBodyParameter(analysis: SourceAnalysis, body: SourceBody): Identifier {
     const parameter = body.parameters[0];
     if (parameter === undefined || !analysis.compiler.isIdentifier(parameter.name)) {
         throw new UnsupportedEvidenceError('Checking requires a named first callback parameter.', undefined);
@@ -275,7 +289,7 @@ export function namedBodyParameter(analysis: SourceAnalysis, body: SourceBody): 
     return parameter.name;
 }
 
-function inlineObject(analysis: SourceAnalysis, node: TypeScript.Node | undefined): TypeScript.ObjectLiteralExpression {
+function inlineObject(analysis: SourceAnalysis, node: Node | undefined): ObjectLiteralExpression {
     const { compiler } = analysis;
     if (
         node === undefined || !compiler.isObjectLiteralExpression(node) ||
@@ -290,9 +304,9 @@ function inlineObject(analysis: SourceAnalysis, node: TypeScript.Node | undefine
 
 function inlineField(
     analysis: SourceAnalysis,
-    node: TypeScript.Node | undefined,
+    node: Node | undefined,
     field: string
-): TypeScript.Expression {
+): Expression {
     const { compiler } = analysis;
     const object = inlineObject(analysis, node);
     const property = object.properties.findLast(function named(entry) {
@@ -308,9 +322,9 @@ function inlineField(
 
 function inlineList(
     analysis: SourceAnalysis,
-    node: TypeScript.Expression,
+    node: Expression,
     field: string
-): readonly TypeScript.Expression[] {
+): readonly Expression[] {
     const { compiler } = analysis;
     if (
         !compiler.isArrayLiteralExpression(node) || node.elements.length === 0 ||
@@ -325,9 +339,9 @@ type PlannedRow = { readonly index: number; readonly title: string; };
 
 function rowAssertions(
     analysis: SourceAnalysis,
-    cases: readonly TypeScript.Expression[],
+    cases: readonly Expression[],
     row: PlannedRow
-): readonly TypeScript.Expression[] {
+): readonly Expression[] {
     const source = cases[row.index];
     const title = inlineField(analysis, source, 'title');
     if (!analysis.compiler.isStringLiteralLike(title) || title.text !== row.title) {
@@ -340,7 +354,7 @@ export async function resolveTypeTableRow(
     analysis: SourceAnalysis,
     origin: TestBodyOrigin,
     title: string
-): Promise<readonly TypeScript.Expression[] | null> {
+): Promise<readonly Expression[] | null> {
     if (!isTableBodyOrigin(origin) || !ownsTypeTableBody(origin.body)) {
         return null;
     }

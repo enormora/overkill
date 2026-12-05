@@ -43,9 +43,10 @@ export const testNode = suite('isolated command transport policy', [
             capabilities: { mode: 'disabled' }
         });
         scope.assert.equal(worker.seed, '0');
-        scope.assert.deepEqual<unknown, unknown>({ garbage: worker.benchmarkGarbageCollection }, {
-            garbage: supervised.benchmarkGarbageCollection
-        });
+        scope.assert.deepEqual<unknown, unknown>(
+            { garbage: worker.benchmarkGarbageCollection },
+            { garbage: supervised.benchmarkGarbageCollection }
+        );
         return scope.assert.collect();
     }),
     test(

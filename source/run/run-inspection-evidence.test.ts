@@ -86,7 +86,8 @@ function matchFailure(snapshot: InspectionSnapshot): string {
     const candidate = entries.find(function isFailure(entry) {
         return entry.key !== null;
     });
-    if (candidate?.key === null || candidate === undefined) {
+    const isMissingKey = candidate?.key === null;
+    if (isMissingKey || candidate === undefined) {
         throw new Error('Expected the retained retry failure.');
     }
     return candidate.key;
@@ -135,10 +136,11 @@ export const testNode = suite('retained inspection evidence', [
     test('retains the work identity of an unfinished run', function (scope) {
         const [ , stored ] = recordsWithRetry();
         const record = detailedInspectionRecordSchema.parse({ ...stored, result: null });
-        const selected = enumerateRunEvidence(runtimeStateDir, { kind: 'detailed', record, fingerprint }, {
-            ...query,
-            work: [ workIdentityKey(comparisonWork.recovery) ]
-        });
+        const selected = enumerateRunEvidence(
+            runtimeStateDir,
+            { kind: 'detailed', record, fingerprint },
+            { ...query, work: [ workIdentityKey(comparisonWork.recovery) ] }
+        );
         scope.assert.equal(selected.sections.diagnostics, 'not-recorded');
         scope.assert.partialDeepEqual(
             selected.entries.map(function readEntry(entry) {

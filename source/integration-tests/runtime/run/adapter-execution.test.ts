@@ -4,9 +4,9 @@ import { normalizeConfig } from '../../../config/config.ts';
 import { createDeterministicRunCoordinator } from '../../../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultRunRequest } from '../../../test-support/run-command-factory.ts';
 import { analysisFixture, type EvidenceMode } from '../../../test-support/family-analysis-fixture.ts';
-import type { TestPlan, Engine } from '../../../packages/engine/engine.entry-point.ts';
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import type { RunCommand } from '../../../run/run-types.ts';
+import type { TestPlan, Engine } from '../../../packages/engine/engine.entry-point.ts';
 
 function fixtureCommand(record: (event: string) => void, mode: EvidenceMode): RunCommand {
     return {

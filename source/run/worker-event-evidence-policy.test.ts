@@ -124,9 +124,7 @@ export const testNode = suite('worker event evidence ownership', [
         const event = Array.from(task.bufferedReporterEvents).find(function (candidate) {
             return candidate.kind === 'test-end';
         });
-        scope.assert.deepEqual<unknown, unknown>({ artifacts: event?.artifacts }, {
-            artifacts: [ attachment ]
-        });
+        scope.assert.deepEqual<unknown, unknown>({ artifacts: event?.artifacts }, { artifacts: [ attachment ] });
         return scope.assert.collect();
     })
 ]);

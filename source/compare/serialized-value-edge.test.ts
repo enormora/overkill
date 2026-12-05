@@ -3,12 +3,23 @@ import { suite, test } from '@overkill-dev/test';
 import { serializeValue, serializeValueWithBudget } from './serialized-value.ts';
 
 function inaccessibleProperties(cause: unknown): Record<string, unknown> {
-    return new Proxy({}, {
-        ownKeys() {
-            throw cause;
+    return new Proxy(
+        {},
+        {
+            ownKeys() {
+                throw cause;
+            }
         }
-    });
+    );
 }
+
+const callableCallback = function callable(): null {
+    return null;
+};
+
+const unnamedConstructorCallback = function unnamedConstructor(): null {
+    return null;
+};
 
 export const testNode = suite('Serialized value edge cases', [
     test(
@@ -29,9 +40,7 @@ export const testNode = suite('Serialized value edge cases', [
     test(
         'preserves repeated function references when function names are absent',
         function (scope) {
-            const callable = function (): null {
-                return null;
-            };
+            const callable = callableCallback;
             Reflect.deleteProperty(callable, 'name');
             Object.setPrototypeOf(callable, null);
             scope.assert.deepEqual(serializeValue([ callable, callable ]), {
@@ -47,9 +56,7 @@ export const testNode = suite('Serialized value edge cases', [
         }
     ),
     test('identifies instances of unnamed constructors', function (scope) {
-        const unnamedConstructor = function (): null {
-            return null;
-        };
+        const unnamedConstructor = unnamedConstructorCallback;
         Object.defineProperty(unnamedConstructor, 'name', { value: '' });
         scope.assert.deepEqual(serializeValue(Object.create({ constructor: unnamedConstructor })), {
             constructorName: '(anonymous)',
@@ -84,11 +91,14 @@ export const testNode = suite('Serialized value edge cases', [
     test(
         'reports unavailable constructor names when prototypes cannot be read',
         function (scope) {
-            const proxy = new Proxy({}, {
-                getPrototypeOf() {
-                    throw new Error('prototype unavailable');
+            const proxy = new Proxy(
+                {},
+                {
+                    getPrototypeOf() {
+                        throw new Error('prototype unavailable');
+                    }
                 }
-            });
+            );
 
             scope.assert.deepEqual(serializeValue(proxy), {
                 constructorName: 'Unavailable',
@@ -101,11 +111,14 @@ export const testNode = suite('Serialized value edge cases', [
         }
     ),
     test('reports descriptor failures', function (scope) {
-        const proxy = new Proxy({}, {
-            ownKeys() {
-                throw new Error('keys unavailable');
+        const proxy = new Proxy(
+            {},
+            {
+                ownKeys() {
+                    throw new Error('keys unavailable');
+                }
             }
-        });
+        );
 
         scope.assert.deepEqual(serializeValue(proxy), {
             constructorName: 'Object',

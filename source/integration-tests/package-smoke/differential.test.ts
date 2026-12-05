@@ -44,7 +44,7 @@ if (result.summary.passed !== 1 || result.summary.inconclusive !== 1 || later !=
 console.log('differential package loaded');
 `;
 
-const consumerFacade = packageConsumer('packaged differential authoring', function consumerFixture(consumerDirectory) {
+const { test } = packageConsumer('packaged differential authoring', function consumerFixture(consumerDirectory) {
     async function execute(source: string): Promise<string> {
         return new Promise(function executeConsumer(resolve, reject) {
             execFile(
@@ -63,7 +63,6 @@ const consumerFacade = packageConsumer('packaged differential authoring', functi
     }
     return { execute };
 });
-const { test } = consumerFacade;
 
 export const testNode = suite('packaged differential authoring', [
     test('shares property generators across package copies', async function (scope) {

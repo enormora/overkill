@@ -4,11 +4,11 @@ import {
     type Table,
     type TableOptions,
     type TestAnnotationsInput,
+    type TestControlsInput,
     type BodyReference,
     type TestBody,
-    type TestControlsInput,
-    forwardTestBodyResources,
-    type TestScope
+    type TestScope,
+    forwardTestBodyResources
 } from '../engine/engine.entry-point.ts';
 import {
     createAuthoringAnnotations,

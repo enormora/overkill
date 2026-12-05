@@ -1,12 +1,12 @@
 import { table, suite } from '@overkill-dev/test';
 
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 import {
     isolatedRunStateDirectory,
     defaultMicrotestProfile,
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
 const fixturePath = 'source/integration-tests/runtime/fixtures/large-ipc-results.test.ts';
 const caseCount = 32;
@@ -53,11 +53,14 @@ export const testNode = suite(
 
             scope.assert.equal(result.status, 'passed', { message: JSON.stringify(result.runnerErrors) });
             scope.assert.deepEqual(result.runnerErrors, []);
-            scope.assert.deepEqual({
-                discovered: result.summary.discovered,
-                planned: result.summary.planned,
-                passed: result.summary.passed
-            }, { discovered: caseCount, planned: caseCount, passed: caseCount });
+            scope.assert.deepEqual(
+                {
+                    discovered: result.summary.discovered,
+                    planned: result.summary.planned,
+                    passed: result.summary.passed
+                },
+                { discovered: caseCount, planned: caseCount, passed: caseCount }
+            );
             scope.assert.equal(result.perTest.length, caseCount);
             const identities = new Set(result.perTest.map(function identity(test) {
                 return JSON.stringify(test.workId);

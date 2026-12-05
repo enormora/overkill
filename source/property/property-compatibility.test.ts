@@ -110,10 +110,10 @@ export const testNode = suite('property decoder compatibility', [
             const input = await fixture('property-custom-v1');
             const before = JSON.stringify(input);
             const migrated = migratePropertyInput(input, dateCodec, consume);
-            scope.assert.deepEqual([ migrated.codec, migrated.format ], [
-                { name: 'date', version: 3 },
-                { name: 'overkill-property-graph', version: 1 }
-            ]);
+            scope.assert.deepEqual(
+                [ migrated.codec, migrated.format ],
+                [ { name: 'date', version: 3 }, { name: 'overkill-property-graph', version: 1 } ]
+            );
             scope.assert.equal(decodePropertyInput(migrated, dateCodec, consume).getTime(), 42);
             scope.assert.equal(JSON.stringify(input), before);
             const again = migratePropertyInput(migrated, dateCodec, consume);
@@ -139,12 +139,15 @@ export const testNode = suite('property decoder compatibility', [
         async function (scope) {
             const input = await fixture('property-custom-v1');
             for (
-                const previousDecoders of [ [], [ {
-                    version: 1,
-                    decode(): never {
-                        throw new Error('Historical decoder failed.');
-                    }
-                } ] ]
+                const previousDecoders of [
+                    [],
+                    [ {
+                        version: 1,
+                        decode(): never {
+                            throw new Error('Historical decoder failed.');
+                        }
+                    } ]
+                ]
             ) {
                 scope.assert.throws(function unavailableDecoder() {
                     decodePropertyInput(input, { ...dateCodec, previousDecoders }, consume);
@@ -152,10 +155,11 @@ export const testNode = suite('property decoder compatibility', [
             }
             const encoded = capturePropertyInput('42', null, consume);
             for (
-                const codec of [ { name: 'other', version: 1 }, { name: 'date', version: 2 }, {
-                    name: 'date',
-                    version: 4
-                } ]
+                const codec of [
+                    { name: 'other', version: 1 },
+                    { name: 'date', version: 2 },
+                    { name: 'date', version: 4 }
+                ]
             ) {
                 scope.assert.throws(function unsupportedIdentity() {
                     decodePropertyInput({ ...encoded, codec }, dateCodec, consume);

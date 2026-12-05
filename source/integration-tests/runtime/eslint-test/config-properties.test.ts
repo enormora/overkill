@@ -2,6 +2,8 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import type { Rule } from 'eslint';
 
+import { configDefinition, emptyConfigProject } from '../../../test-support/eslint-config.ts';
+import { executePropertyNode, integrationPropertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import { gen } from '../../../packages/property/property.entry-point.ts';
 import {
     defineConfigTests,
@@ -10,8 +12,6 @@ import {
     type ConfigInput,
     type ConfigTests
 } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
-import { configDefinition, emptyConfigProject } from '../../../test-support/eslint-config.ts';
-import { executePropertyNode, integrationPropertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 
 const generation: ConfigGeneration<'basic'> = {
     title: 'generated',

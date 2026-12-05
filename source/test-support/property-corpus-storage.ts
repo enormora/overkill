@@ -24,7 +24,7 @@ function corpusChildren(files: ReadonlyMap<string, string>, target: string): rea
     for (const file of files.keys()) {
         const relative = path.relative(target, file);
         const [ name ] = relative.split(path.sep);
-        if (!relative.startsWith('../') && relative !== '' && name !== undefined) {
+        if (relative !== '' && name !== undefined && !relative.startsWith('../')) {
             children.set(name, { name, kind: relative.includes(path.sep) ? 'directory' : 'file' });
         }
     }

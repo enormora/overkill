@@ -22,10 +22,10 @@ export const testNode = suite('execution session ownership', [
             }),
             [ 50, 40 ]
         );
-        scope.assert.deepEqual({ lifetime: session.environmentLifetime, initialized: fixture.initialized.length }, {
-            lifetime: 'reused',
-            initialized: 1
-        });
+        scope.assert.deepEqual(
+            { lifetime: session.environmentLifetime, initialized: fixture.initialized.length },
+            { lifetime: 'reused', initialized: 1 }
+        );
         await session.dispose();
         return scope.assert.collect();
     }),
@@ -83,10 +83,10 @@ export const testNode = suite('execution session ownership', [
         }, { message: 'An execution invocation is already running.' });
         completion.resolve(fixture.reply);
         const results = { active: await running, next: await session.run(invocation) };
-        scope.assert.deepEqual({ active: results.active.kind, next: results.next.kind }, {
-            active: 'result',
-            next: 'result'
-        });
+        scope.assert.deepEqual(
+            { active: results.active.kind, next: results.next.kind },
+            { active: 'result', next: 'result' }
+        );
         await session.dispose();
         return scope.assert.collect();
     }),
@@ -206,10 +206,10 @@ export const testNode = suite('execution session ownership', [
         const session = createManagedExecutionSession(fixture.options, fixture.runtime);
         const result = await session.run({ ...invocation, signal: AbortSignal.abort(failure) });
         scope.assert.equal(result.kind, 'failure');
-        scope.assert.deepEqual({ calls: fixture.calls, initialized: fixture.initialized }, {
-            calls: [],
-            initialized: []
-        });
+        scope.assert.deepEqual(
+            { calls: fixture.calls, initialized: fixture.initialized },
+            { calls: [], initialized: [] }
+        );
         if (result.kind === 'failure') {
             scope.assert.equal(result.failure.message, failure.message);
         }

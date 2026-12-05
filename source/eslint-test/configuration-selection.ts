@@ -35,6 +35,30 @@ export function selectConfigs(
     return names;
 }
 
+const projectVariantSchema = z.object({ configPath: z.string().min(1), files: z.record(z.string(), z.string()) });
+const projectSchema = z.union([
+    z.literal('syntax'),
+    projectVariantSchema
+]);
+const projectOptionsSchema = z
+    .object({
+        cwd: z.string().min(1),
+        project: projectSchema
+    });
+
+function validateParserSelection(
+    selection: unknown,
+    createParser: CreateTypeScriptRuleParser | null
+): CreateTypeScriptRuleParser {
+    if (selection !== 'typescript') {
+        throw new TypeError('Rule tests use the default ESLint parser or the TypeScript parser selector.');
+    }
+    if (createParser === null) {
+        throw new TypeError('Use await defineTypeScriptRuleTests when selecting the TypeScript parser.');
+    }
+    return createParser;
+}
+
 function resolveLanguageOptions(
     options: RuleConfigInput['languageOptions'],
     createParser: CreateTypeScriptRuleParser | null
@@ -42,24 +66,11 @@ function resolveLanguageOptions(
     if (options?.parser === undefined) {
         return options ?? {};
     }
-    if (!z.literal('typescript').safeParse(options.parser).success) {
-        throw new TypeError('Rule tests use the default ESLint parser or the TypeScript parser selector.');
-    }
-    if (createParser === null) {
-        throw new TypeError('Use await defineTypeScriptRuleTests when selecting the TypeScript parser.');
-    }
+    const parser = validateParserSelection(options.parser, createParser);
     const { parserOptions, ...languageOptions } = options;
-    const projectOptions = z
-        .object({
-            cwd: z.string().min(1),
-            project: z.union([
-                z.literal('syntax'),
-                z.object({ configPath: z.string().min(1), files: z.record(z.string(), z.string()) })
-            ])
-        })
-        .parse(parserOptions);
+    const projectOptions = projectOptionsSchema.parse(parserOptions);
     const { cwd, project, ...eslintParserOptions } = parserOptions;
-    return { ...languageOptions, parser: createParser(projectOptions), parserOptions: eslintParserOptions };
+    return { ...languageOptions, parser: parser(projectOptions), parserOptions: eslintParserOptions };
 }
 
 export function resolveRuleConfig(
@@ -96,21 +107,22 @@ export function configuredGeneration(
         return fallback;
     }
     const generation: unknown = Reflect.get(value, 'generation');
+    const convergenceSchema = z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('disabled') }),
+        z.object({
+            kind: z.literal('bounded'),
+            maxPasses: z
+                .number()
+                .int()
+                .positive()
+                .max(Number.MAX_SAFE_INTEGER)
+        })
+    ]);
     const parsed = z
         .object({
             syntax: z.enum([ 'javascript', 'typescript' ]),
             filename: z.string().min(1),
-            convergence: z.discriminatedUnion('kind', [
-                z.object({ kind: z.literal('disabled') }),
-                z.object({
-                    kind: z.literal('bounded'),
-                    maxPasses: z
-                        .number()
-                        .int()
-                        .positive()
-                        .max(Number.MAX_SAFE_INTEGER)
-                })
-            ])
+            convergence: convergenceSchema
         })
         .parse(generation);
     if (typeof generation !== 'object' || generation === null || !Object.hasOwn(generation, 'input')) {

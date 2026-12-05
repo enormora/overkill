@@ -12,7 +12,8 @@ export async function inventoryCheck(
     inventory: ConfigInventory<string>,
     scope: TestScope
 ): Promise<void> {
-    if (inventory.target.kind === 'declared' && typeof source !== 'function') {
+    const isDeclaredTargetKind = inventory.target.kind === 'declared';
+    if (isDeclaredTargetKind && typeof source !== 'function') {
         checkInventory(declaredRules(source), inventory);
         return;
     }

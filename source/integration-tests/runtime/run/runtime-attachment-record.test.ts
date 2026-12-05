@@ -9,20 +9,25 @@ import { executeWithAttachments } from '../../../run/attachment-run.ts';
 import { currentAttachmentCoordinator } from '../../../run/attachment-coordinator-context.ts';
 import { createAttachmentConnection } from '../../../run/attachment-connection.ts';
 
+const fileContentSchema = z.object({
+    kind: z.literal('file'),
+    path: z.string(),
+    byteLength: z.literal(3),
+    completion: z.object({ kind: z.literal('incomplete'), reason: z.literal('unclosed') })
+});
+const payloadSchema = z.object({
+    content: fileContentSchema
+});
+const artifactsVariantSchema = z.object({
+    payload: payloadSchema
+});
+const artifactsSchema = z.array(artifactsVariantSchema);
+const resultSchema = z.object({
+    artifacts: artifactsSchema
+});
 const interruptedRecordSchema = z.object({
     status: z.literal('interrupted'),
-    result: z.object({
-        artifacts: z.array(z.object({
-            payload: z.object({
-                content: z.object({
-                    kind: z.literal('file'),
-                    path: z.string(),
-                    byteLength: z.literal(3),
-                    completion: z.object({ kind: z.literal('incomplete'), reason: z.literal('unclosed') })
-                })
-            })
-        }))
-    })
+    result: resultSchema
 });
 
 async function interruptRemoteWriter(): Promise<never> {
@@ -50,6 +55,10 @@ async function interruptRemoteWriter(): Promise<never> {
     throw new Error('Run interrupted after its last attachment write.');
 }
 
+async function retainedAttachmentBytes(file: string): Promise<readonly number[]> {
+    return Array.from(await readFile(path.resolve(file)));
+}
+
 export const testNode = suite('Runtime attachment record', [
     test(
         'interrupted runs persist the final prefix and byte count of remote attachments',
@@ -64,7 +73,7 @@ export const testNode = suite('Runtime attachment record', [
             scope.assert.equal(record.result.artifacts.length, 1);
             const artifact = record.result.artifacts[0];
             scope.require.defined(artifact);
-            scope.assert.deepEqual(Array.from(await readFile(path.resolve(artifact.payload.content.path))), [
+            scope.assert.deepEqual(await retainedAttachmentBytes(artifact.payload.content.path), [
                 1,
                 2,
                 3

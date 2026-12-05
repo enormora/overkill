@@ -50,7 +50,8 @@ export function attachImplementationParticipants<Value extends ImplementationCar
     for (const participant of participants) {
         merged.set(participant.key, participant);
     }
-    return Object.assign(value, { [participantsKey]: Object.freeze(Array.from(merged.values())) });
+    const mergedParticipants = Array.from(merged.values());
+    return Object.assign(value, { [participantsKey]: Object.freeze(mergedParticipants) });
 }
 
 export async function withImplementationActivations<Value>(

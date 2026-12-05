@@ -1,9 +1,8 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { defineTestFamily, type FamilyModuleReference, createSuite } from '../packages/engine/engine.entry-point.ts';
+import { createSuite, defineTestFamily, type FamilyModuleReference } from '../packages/engine/engine.entry-point.ts';
 
 import { normalizeConfig } from '../packages/run/run.entry-point.ts';
-
 import { freezeProfileFamily } from './family-profile-transport.ts';
 import type { FrozenFamilyDefinition } from './family-catalog.ts';
 import type { RunCollectionSource } from './run-types.ts';

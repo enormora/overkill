@@ -7,15 +7,15 @@ import {
 import { suite, test } from '@overkill-dev/test';
 
 import {
+    createRoot,
+    createTestPlan,
+    execute,
+    ownsTestNode,
     resolveSourceLocation,
     type SourceLocation,
     type Suite,
     type TestCase,
-    type TestPlan,
-    createRoot,
-    createTestPlan,
-    execute,
-    ownsTestNode
+    type TestPlan
 } from '../engine/engine.entry-point.ts';
 
 import { createTestFacade, skippedTest, suite as subjectSuite } from './test.entry-point.ts';

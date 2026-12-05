@@ -9,24 +9,23 @@ import {
 import { table, suite, type TestScope } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { createBenchmarkCommands } from '../../run/benchmark-commands.ts';
+import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 import {
     canonicalIdentityJson,
     defineReporter,
     type DefinedReporter,
-    type RunResult,
-    type ReporterEvent
+    type ReporterEvent,
+    type RunResult
 } from '../../packages/engine/engine.entry-point.ts';
-
 import {
     normalizeConfig,
     orchestrator,
     type RunExecutionFacts,
-    type BenchmarkExecution,
-    type RunCommand
+    type RunCommand,
+    type BenchmarkExecution
 } from '../../packages/run/run.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
-import { createBenchmarkCommands } from '../../run/benchmark-commands.ts';
-import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 
 const fixtureUrl = new URL('./fixtures/benchmark.bench.test.ts', import.meta.url);
 const workerExecution: BenchmarkExecution = {
@@ -171,14 +170,14 @@ const assertBenchmarkList = defineCompositeAssertion({
 const assertBenchmarkShards = defineCompositeAssertion({
     name: 'benchmark shards',
     async assert(check, command: RunCommand) {
-        const first = await orchestrator.bench.list({
-            ...command,
-            request: { ...command.request, shard: { index: 1, total: 2 } }
-        }, { timing: null });
-        const second = await orchestrator.bench.list({
-            ...command,
-            request: { ...command.request, shard: { index: 2, total: 2 } }
-        }, { timing: null });
+        const first = await orchestrator.bench.list(
+            { ...command, request: { ...command.request, shard: { index: 1, total: 2 } } },
+            { timing: null }
+        );
+        const second = await orchestrator.bench.list(
+            { ...command, request: { ...command.request, shard: { index: 2, total: 2 } } },
+            { timing: null }
+        );
         const titles = [ ...first.facts.cases, ...second.facts.cases ]
             .map(function caseTitle(entry) {
                 return entry.id.title;
@@ -242,7 +241,7 @@ const assertBenchmarkResults = defineCompositeAssertion({
     name: 'benchmark results',
     async assert(check, command: RunCommand, observer: BenchmarkObserver) {
         const delivery = await orchestrator.bench.runWithReporterDelivery(command, { timing: null });
-        return check.group([
+        const checks = [
             check.equal(delivery.result.summary.passed, 1),
             check.equal(delivery.result.summary.failed, 1),
             check.equal(delivery.result.summary.skipped, 1),
@@ -263,27 +262,32 @@ const assertBenchmarkResults = defineCompositeAssertion({
                 'end:skips'
             ]),
             benchmarkArtifactsChecks(check.annotated('benchmark artifacts'), delivery.result)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
 const assertBenchmarkEmptySelection = defineCompositeAssertion({
     name: 'benchmark empty selection',
     async assert(check, command: RunCommand) {
-        const empty = await orchestrator.bench.run({
-            ...command,
-            request: {
-                ...command.request,
-                selection: { kind: 'filter', filter: { kind: 'equals', field: 'title', value: 'missing' } }
-            }
-        }, { timing: null });
-        return check.group([
+        const empty = await orchestrator.bench.run(
+            {
+                ...command,
+                request: {
+                    ...command.request,
+                    selection: { kind: 'filter', filter: { kind: 'equals', field: 'title', value: 'missing' } }
+                }
+            },
+            { timing: null }
+        );
+        const checks2 = [
             check.equal(empty.summary.planned, 0),
             check.equal(
                 await readFile(join(command.cwd, 'benchmark-lifecycle.txt'), 'utf8'),
                 'acquire\nbody\ndispose\n'
             )
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 

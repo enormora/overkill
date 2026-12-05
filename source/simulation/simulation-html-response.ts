@@ -11,8 +11,8 @@ export type SimulationHtmlPage = {
 function assetAttribute(reference: string, field: string): string {
     const target = URL.parse(reference, 'https://simulation.invalid/');
     if (
-        reference.length === 0 || reference !== reference.trim() || /\p{Cc}/u.test(reference) ||
-        target === null || ![ 'http:', 'https:' ].includes(target.protocol)
+        target === null || reference.length === 0 || reference !== reference.trim() || /\p{Cc}/u.test(reference) ||
+        ![ 'http:', 'https:' ].includes(target.protocol)
     ) {
         throw new TypeError(`Simulation HTML page ${field} requires a relative or HTTP(S) URL.`);
     }

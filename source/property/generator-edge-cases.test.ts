@@ -77,14 +77,17 @@ export const testNode = suite('automatic generator edges', [
     }),
     test('reconstructs container edges within active length bounds', function (scope) {
         const strings = edgeValues(gen.string({ minLength: 1, maxLength: 2 }));
-        scope.assert.true(strings.includes('\u{D800}'));
-        scope.assert.true(strings.includes('\u{DC00}'));
         scope.assert.deepEqual(
-            Array.from(
-                new Set(strings.map(function length(value) {
-                    return value.length;
-                }))
-            ),
+            [ strings.includes('\u{D800}'), strings.includes('\u{DC00}') ],
+            [ true, true ]
+        );
+        const actual = Array.from(
+            new Set(strings.map(function length(value) {
+                return value.length;
+            }))
+        );
+        scope.assert.deepEqual(
+            actual,
             [ 1, 2 ]
         );
         scope.assert.deepEqual(
@@ -95,7 +98,8 @@ export const testNode = suite('automatic generator edges', [
         );
         scope.assert.deepEqual(edgeValues(gen.tuple()), [ [] ]);
         scope.assert.deepEqual(edgeValues(gen.record({})), [ {} ]);
-        scope.assert.deepEqual(edgeValues(gen.choice(gen.constant(1), gen.constant(2))), [ 1, 2 ]);
+        const oneOrTwo = gen.choice(gen.constant(1), gen.constant(2));
+        scope.assert.deepEqual(edgeValues(oneOrTwo), [ 1, 2 ]);
         return scope.assert.collect();
     }),
     test('preserves dependent edge domains and fresh reconstructed inputs', function (scope) {

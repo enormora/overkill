@@ -1,4 +1,4 @@
-export const strykerClassificationScript = `
+export const strykerClassificationScript = String.raw`
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 const [adapter, engine, configApi, instrumenter, processModel, freshState, scenario, api] = process.argv.slice(1);
@@ -80,7 +80,7 @@ try {
     if(error){
         if(scenario === 'pre-case'){
             const message = processModel === 'supervised-process'
-                ? 'Eligible test catalog changed under mutation.\\nFailed to load test module: case.test.mjs'
+                ? 'Eligible test catalog changed under mutation.\nFailed to load test module: case.test.mjs'
                 : 'Failed to load test module: case.test.mjs';
             assert.equal(result.errorMessage,message);
         } else {assert.match(result.errorMessage,/cleanup sentinel/);}

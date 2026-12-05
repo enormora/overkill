@@ -5,11 +5,10 @@ import { resolveSelectedFamilyFacts } from './selected-family-facts.ts';
 import { collectWorkerPoolRun } from './worker-pool-run.ts';
 import type { FamilyResolutionSource } from './family-catalog.ts';
 
-const sources: readonly FamilyResolutionSource[] = [ {
-    kind: 'config-file',
-    configPath: '/project/overkill.config.ts',
-    profile: 'unit'
-}, { kind: 'module', module: { moduleUrl: 'file:///project/family.ts', exportName: 'family' } } ];
+const sources: readonly FamilyResolutionSource[] = [
+    { kind: 'config-file', configPath: '/project/overkill.config.ts', profile: 'unit' },
+    { kind: 'module', module: { moduleUrl: 'file:///project/family.ts', exportName: 'family' } }
+];
 export const testNode = suite('selected family fact recollection', [
     table({
         title: 'recollects selected facts across host boundaries',

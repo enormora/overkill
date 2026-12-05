@@ -64,7 +64,7 @@ function failureCodes(result: RunResult): readonly string[] {
 
     return outcome?.kind === 'fail'
         ? outcome.failures.flatMap(function toFailureCode(failure) {
-            return failure.kind === 'test-contract' ? [ failure.code ] : [ failure.kind ];
+            return failure.kind === 'test-contract' ? failure.code : failure.kind;
         })
         : [];
 }

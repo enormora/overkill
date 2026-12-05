@@ -1,7 +1,7 @@
 import { test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type { DefinedReporter, FinalResultReporter } from '../engine/engine.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
+import type { DefinedReporter, FinalResultReporter } from '../engine/engine.entry-point.ts';
 import { createBenchmarkHtmlReporter, type BenchmarkHtmlReporterSinks } from './reporter-benchmark-html.entry-point.ts';
 
 export const testNode = test('defines a final-result reporter with one file sink', function (scope) {

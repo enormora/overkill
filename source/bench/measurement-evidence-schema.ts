@@ -28,45 +28,53 @@ export const readingAttributionSchema: z.ZodType<ReadingAttribution> = z.strictO
     invocation: invocationSchema,
     target: measurementTargetIdentitySchema
 });
+const incompleteSchema = z.strictObject({ kind: z.literal('incomplete'), reasons: z.array(z.string()) });
+const completenessSchema = z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('complete') }),
+    incompleteSchema
+]);
 export const collectorResultSchema: z.ZodType<CollectorResult> = z.strictObject({
     invocation: invocationSchema,
     target: measurementTargetIdentitySchema,
-    completeness: z.discriminatedUnion('kind', [
-        z.strictObject({ kind: z.literal('complete') }),
-        z.strictObject({ kind: z.literal('incomplete'), reasons: z.array(z.string()) })
-    ]),
+    completeness: completenessSchema,
     readings: z.record(z.string(), metricReadingSchema)
 });
+const metricsSchema = z.array(z.strictObject({
+    name: z.string(),
+    collector: z.string(),
+    scope: z.enum([ 'custom', 'process', 'region', 'runtime', 'thread' ]),
+    unit: z.string()
+}));
+const collectorsVariantSchema = z.strictObject({
+    name: z.string(),
+    version: z.string(),
+    metrics: metricsSchema
+});
+const collectorsSchema = z.array(
+    collectorsVariantSchema
+);
 export const measurementComparisonIdentitySchema: z.ZodType<MeasurementComparisonIdentity> = z.strictObject({
     target: measurementTargetIdentitySchema.omit({ instance: true, document: true }),
-    collectors: z.array(
-        z.strictObject({
-            name: z.string(),
-            version: z.string(),
-            metrics: z.array(z.strictObject({
-                name: z.string(),
-                collector: z.string(),
-                scope: z.enum([ 'custom', 'process', 'region', 'runtime', 'thread' ]),
-                unit: z.string()
-            }))
-        })
-    )
+    collectors: collectorsSchema
 });
+const collectors2Schema = z.array(z.strictObject({
+    name: z.string(),
+    version: z.string(),
+    result: collectorResultSchema.nullable()
+}));
+const invocationsVariantSchema = z.strictObject({
+    invocation: invocationSchema,
+    target: measurementTargetIdentitySchema,
+    collectors: collectors2Schema,
+    status: z.enum([ 'complete', 'incomplete' ]),
+    errors: z.array(z.string()),
+    durationMicroseconds: z.number().nonnegative().nullable(),
+    lifecycleMicroseconds: z.number().nonnegative().nullable()
+});
+const invocationsSchema = z.array(invocationsVariantSchema);
 export const measurementEvidenceSchema: z.ZodType<MeasurementEvidence> = z.strictObject({
     identity: measurementComparisonIdentitySchema,
     version: z.literal(1),
     omitted: z.number().int().nonnegative(),
-    invocations: z.array(z.strictObject({
-        invocation: invocationSchema,
-        target: measurementTargetIdentitySchema,
-        collectors: z.array(z.strictObject({
-            name: z.string(),
-            version: z.string(),
-            result: collectorResultSchema.nullable()
-        })),
-        status: z.enum([ 'complete', 'incomplete' ]),
-        errors: z.array(z.string()),
-        durationMicroseconds: z.number().nonnegative().nullable(),
-        lifecycleMicroseconds: z.number().nonnegative().nullable()
-    }))
+    invocations: invocationsSchema
 });

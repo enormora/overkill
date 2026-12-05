@@ -11,10 +11,10 @@ import type {
     ResolvedRun,
     RunCommandInput,
     RunInvocationOptions,
-    RunInvocationTimingOptions,
-    RunOrchestrator,
     RunReporterDeliveryResult,
-    RunnerResult
+    RunnerResult,
+    RunInvocationTimingOptions,
+    RunOrchestrator
 } from './run.entry-point.ts';
 
 export const testNode = types.table({

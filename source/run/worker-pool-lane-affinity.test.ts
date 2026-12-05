@@ -1,12 +1,10 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { WorkerLifecycle } from '../config/types.ts';
 import { emptyWorkUnitResourceConstraints, type WorkUnit, type WorkUnitResourceConstraints } from './run-types.ts';
 import { workerPoolLanes, workerPoolPlacementAssignments } from './worker-pool-lanes.ts';
 
 function workUnitWithConstraints(
     key: string,
-    workerLifecycle: WorkerLifecycle,
     resourceConstraints: WorkUnitResourceConstraints
 ): WorkUnit {
     return {
@@ -23,14 +21,14 @@ function workUnitWithConstraints(
                 workload: null
             }
         ],
-        workerLifecycle
+        workerLifecycle: 'reuse'
     };
 }
 
-function assignedLanes(units: readonly WorkUnit[], availableParallelism: number): readonly string[] {
+function assignedLanes(units: readonly WorkUnit[]): readonly string[] {
     const lanes = workerPoolLanes({
         assignmentPolicy: 'stable',
-        availableParallelism,
+        availableParallelism: 3,
         maximumWorkers: null,
         profileMaximum: null,
         requestedWorkers: null,
@@ -46,16 +44,16 @@ export const testNode = suite('Worker pool lane affinity', [
     test('breaks ties after load', function (scope) {
         scope.assert.deepEqual(
             assignedLanes([
-                workUnitWithConstraints('affinity-tie-1', 'reuse', {
+                workUnitWithConstraints('affinity-tie-1', {
                     ...emptyWorkUnitResourceConstraints,
                     affinityKeys: [ 'tenant:a' ]
                 }),
-                workUnitWithConstraints('affinity-tie-filler', 'reuse', emptyWorkUnitResourceConstraints),
-                workUnitWithConstraints('affinity-tie-2', 'reuse', {
+                workUnitWithConstraints('affinity-tie-filler', emptyWorkUnitResourceConstraints),
+                workUnitWithConstraints('affinity-tie-2', {
                     ...emptyWorkUnitResourceConstraints,
                     affinityKeys: [ 'tenant:a' ]
                 })
-            ], 3),
+            ]),
             [
                 'worker-1',
                 'worker-2',
@@ -68,17 +66,17 @@ export const testNode = suite('Worker pool lane affinity', [
     test('loses to fault-domain spreading', function (scope) {
         scope.assert.deepEqual(
             assignedLanes([
-                workUnitWithConstraints('affinity-fault-1', 'reuse', {
+                workUnitWithConstraints('affinity-fault-1', {
                     ...emptyWorkUnitResourceConstraints,
                     affinityKeys: [ 'tenant:a' ],
                     faultDomains: [ 'postgres:primary' ]
                 }),
-                workUnitWithConstraints('affinity-fault-2', 'reuse', {
+                workUnitWithConstraints('affinity-fault-2', {
                     ...emptyWorkUnitResourceConstraints,
                     affinityKeys: [ 'tenant:a' ],
                     faultDomains: [ 'postgres:primary' ]
                 })
-            ], 3),
+            ]),
             [
                 'worker-1',
                 'worker-2'

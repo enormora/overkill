@@ -167,11 +167,10 @@ export const testNode = suite('calibration storage policy', [
         const [ completed ] = references;
         scope.require.defined(completed);
         const retained = await fixture.store.list();
-        scope.assert.deepEqual({ cause: error.cause, completed: error.completed(), remaining: retained.length }, {
-            cause: fixture.failure,
-            completed: [ fixture.store.pathOf(completed) ],
-            remaining: 1
-        });
+        scope.assert.deepEqual(
+            { cause: error.cause, completed: error.completed(), remaining: retained.length },
+            { cause: fixture.failure, completed: [ fixture.store.pathOf(completed) ], remaining: 1 }
+        );
         return scope.assert.collect();
     })
 ]);

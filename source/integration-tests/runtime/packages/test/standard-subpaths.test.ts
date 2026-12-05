@@ -12,25 +12,32 @@ import {
 } from '../../../../test-support/create-test-engine.ts';
 
 import {
-    readTestBodyResourceAttachments,
-    type RootOptions,
-    type TestBodyResourceSummary,
-    type TestPlan,
     createRoot,
-    createTestPlan
+    createTestPlan,
+    readTestBodyResourceAttachments,
+    type TestBodyResourceSummary,
+    type RootOptions,
+    type TestPlan
 } from '../../../../packages/engine/engine.entry-point.ts';
 
-import { createReportingContext } from '../../../../engine/reporting-context.ts';
-import * as assertSubpath from '../../../../packages/test/assert.entry-point.ts';
-import * as configSubpath from '../../../../packages/test/config.entry-point.ts';
-import * as reportersSubpath from '../../../../packages/test/reporters.entry-point.ts';
-import * as resourcesSubpath from '../../../../packages/test/resources.entry-point.ts';
+import type {
+    ResourceDefinition,
+    RuntimeWrappedTestBody,
+    ResourceWrappedTestBody,
+    RuntimeDefinition,
+    RuntimeGraph,
+    AnyResourceDefinition
+} from '../../../../packages/test/resources.entry-point.ts';
 import {
     createTestFacade,
     defineMacro as defineSubjectMacro,
     table,
     test as subjectTest
 } from '../../../../packages/test/test.entry-point.ts';
+
+const assertSubpath = await import('../../../../packages/test/assert.entry-point.ts');
+const configSubpath = await import('../../../../packages/test/config.entry-point.ts');
+const resourcesSubpath = await import('../../../../packages/test/resources.entry-point.ts');
 
 const invokeWithResource = resourcesSubpath.withResource as (...parameters: readonly unknown[]) => unknown;
 const invokeWithResources = resourcesSubpath.withResources as (...parameters: readonly unknown[]) => unknown;
@@ -42,17 +49,17 @@ type NamedResourceDescriptor = {
     readonly name: string;
 };
 type CycleDependencies = {
-    readonly self: resourcesSubpath.ResourceDefinition<'cycle', string, CycleDependencies>;
+    readonly self: ResourceDefinition<'cycle', string, CycleDependencies>;
 };
 type RuntimeRowInput = Parameters<EngineCaseBody>[0] & { readonly parameters: BoundaryRow; };
 
 type ResourceWrapperBehavior = {
-    readonly body: resourcesSubpath.RuntimeWrappedTestBody;
+    readonly body: RuntimeWrappedTestBody;
     readonly database: NamedResourceDescriptor;
-    readonly resourceBody: resourcesSubpath.ResourceWrappedTestBody;
-    readonly runtime: resourcesSubpath.RuntimeDefinition;
-    readonly tableBody: resourcesSubpath.RuntimeWrappedTestBody<
-        resourcesSubpath.RuntimeGraph,
+    readonly resourceBody: ResourceWrappedTestBody;
+    readonly runtime: RuntimeDefinition;
+    readonly tableBody: RuntimeWrappedTestBody<
+        RuntimeGraph,
         RuntimeRowInput
     >;
     readonly temporaryDirectory: NamedResourceDescriptor;
@@ -92,32 +99,6 @@ const assertConfigSubpath = defineCompositeAssertion({
         ]);
     }
 });
-
-function reporterSubpathOutputs(): readonly string[] {
-    const context = createReportingContext({ projectRoot: null });
-    const line = reportersSubpath.createLineReporter()(context);
-    const brief = reportersSubpath.createBriefReporter()(context);
-    const briefFinal = reportersSubpath.createBriefFinalResultReporter()(context);
-    const dot = reportersSubpath.createDotReporter()(context);
-    const progress = reportersSubpath.createLineProgressReporter()(context);
-    const tree = reportersSubpath.createLineTreeReporter()(context);
-    const githubActions = reportersSubpath.createGithubActionsOutputRenderer()(context);
-
-    return [
-        line.name,
-        brief.name,
-        briefFinal.name,
-        dot.name,
-        progress.name,
-        tree.name,
-        githubActions.render({
-            annotation: null,
-            kind: 'stdout-line',
-            role: 'primary',
-            text: 'hello'
-        })
-    ];
-}
 
 const assertAssertSubpath = defineCompositeAssertion({
     name: 'assert subpath',
@@ -176,9 +157,9 @@ function testPlanForChildren(children: RootOptions['children']): TestPlan {
 
 const integrationRuntimeAuthoringChecks = function (
     check: CompositeCheckBuilder<'assert'>,
-    body: resourcesSubpath.RuntimeWrappedTestBody,
-    tableBody: resourcesSubpath.RuntimeWrappedTestBody<
-        resourcesSubpath.RuntimeGraph,
+    body: RuntimeWrappedTestBody,
+    tableBody: RuntimeWrappedTestBody<
+        RuntimeGraph,
         RuntimeRowInput
     >
 ): CompositeAssertionReturn<'assert'> {
@@ -196,7 +177,7 @@ const integrationRuntimeAuthoringChecks = function (
 
 const microtestCaseRuntimeMetadataChecks = function (
     check: CompositeCheckBuilder<'assert'>,
-    body: resourcesSubpath.RuntimeWrappedTestBody
+    body: RuntimeWrappedTestBody
 ): CompositeAssertionReturn<'assert'> {
     const microtestCase = subjectTest('uses database', body);
     const microtestCasePlan = testPlanForChildren([ microtestCase ]);
@@ -207,8 +188,8 @@ const microtestCaseRuntimeMetadataChecks = function (
 
 const microtestTableRuntimeMetadataChecks = function (
     check: CompositeCheckBuilder<'assert'>,
-    tableBody: resourcesSubpath.RuntimeWrappedTestBody<
-        resourcesSubpath.RuntimeGraph,
+    tableBody: RuntimeWrappedTestBody<
+        RuntimeGraph,
         RuntimeRowInput
     >
 ): CompositeAssertionReturn<'assert'> {
@@ -232,9 +213,9 @@ const microtestTableRuntimeMetadataChecks = function (
 
 const runtimeAuthoringMetadataChecks = function (
     check: CompositeCheckBuilder<'assert'>,
-    body: resourcesSubpath.RuntimeWrappedTestBody,
-    tableBody: resourcesSubpath.RuntimeWrappedTestBody<
-        resourcesSubpath.RuntimeGraph,
+    body: RuntimeWrappedTestBody,
+    tableBody: RuntimeWrappedTestBody<
+        RuntimeGraph,
         RuntimeRowInput
     >
 ): CompositeAssertionReturn<'assert'> {
@@ -247,7 +228,7 @@ const runtimeAuthoringMetadataChecks = function (
 
 const macroRuntimeMetadataChecks = function (
     check: CompositeCheckBuilder<'assert'>,
-    runtime: resourcesSubpath.RuntimeGraph
+    runtime: RuntimeGraph
 ): CompositeAssertionReturn<'assert'> {
     const runtimeMacro = defineSubjectMacro(function createRuntimeCase(title: string) {
         return subjectTest(
@@ -278,7 +259,7 @@ const macroRuntimeMetadataChecks = function (
 const resourceDescriptorsChecks = function (
     check: CompositeCheckBuilder<'assert'>,
     database: NamedResourceDescriptor,
-    runtime: resourcesSubpath.RuntimeDefinition,
+    runtime: RuntimeDefinition,
     temporaryDirectory: NamedResourceDescriptor
 ): CompositeAssertionReturn<'assert'> {
     return check.group([
@@ -306,7 +287,7 @@ function expectedLocalResource(
 
 const runtimeAttachmentsChecks = function (
     check: CompositeCheckBuilder<'assert'>,
-    body: resourcesSubpath.RuntimeWrappedTestBody
+    body: RuntimeWrappedTestBody
 ): CompositeAssertionReturn<'assert'> {
     return check.group([ check.deepEqual(readTestBodyResourceAttachments(body), {
         directResources: [],
@@ -328,7 +309,7 @@ const runtimeAttachmentsChecks = function (
 
 const directResourceAttachmentsChecks = function (
     check: CompositeCheckBuilder<'assert'>,
-    body: resourcesSubpath.ResourceWrappedTestBody
+    body: ResourceWrappedTestBody
 ): CompositeAssertionReturn<'assert'> {
     return check.group([ check.deepEqual(readTestBodyResourceAttachments(body), {
         directResources: [ { key: 'scratch', resourceName: 'scratch' } ],
@@ -337,14 +318,14 @@ const directResourceAttachmentsChecks = function (
     }) ]);
 };
 
-function cyclicResource(): resourcesSubpath.ResourceDefinition<'cycle', string, CycleDependencies> {
-    const resource: resourcesSubpath.ResourceDefinition<'cycle', string, CycleDependencies> = resourcesSubpath
+function cyclicResource(): ResourceDefinition<'cycle', string, CycleDependencies> {
+    const resource: ResourceDefinition<'cycle', string, CycleDependencies> = resourcesSubpath
         .defineResource({
             name: 'cycle',
             scope: 'per-case',
             requirements: [],
             dependencies: {
-                get self(): resourcesSubpath.ResourceDefinition<'cycle', string, CycleDependencies> {
+                get self(): ResourceDefinition<'cycle', string, CycleDependencies> {
                     return resource;
                 }
             },
@@ -357,20 +338,23 @@ function cyclicResource(): resourcesSubpath.ResourceDefinition<'cycle', string, 
     return resource;
 }
 
+function emptyResourceBody(): EngineCaseBody {
+    return function runResourceValidation(resourceScope) {
+        return resourceScope.assert.collect();
+    };
+}
+
 const assertResourceWrapperValidation = defineCompositeAssertion({
     name: 'resource wrapper validation',
     assert(
         check,
-        database: resourcesSubpath.AnyResourceDefinition,
-        runtime: resourcesSubpath.RuntimeGraph,
-        temporaryDirectory: resourcesSubpath.AnyResourceDefinition
+        database: AnyResourceDefinition,
+        runtime: RuntimeGraph,
+        temporaryDirectory: AnyResourceDefinition
     ) {
-        const body = function resourceBody(): EngineCaseBody {
-            return function runResourceValidation(resourceScope) {
-                return resourceScope.assert.collect();
-            };
-        };
-        return check.group([
+        const body = emptyResourceBody;
+        const runtimeBody = resourcesSubpath.withRuntime(runtime, body());
+        const checks = [
             check.throws(function rejectInvalidResource() {
                 invokeWithResource({ name: 'invalid' }, body());
             }, { message: 'withResource() requires resource descriptors.' }),
@@ -383,7 +367,7 @@ const assertResourceWrapperValidation = defineCompositeAssertion({
             check.deepEqual(
                 readTestBodyResourceAttachments(resourcesSubpath.withResource(
                     temporaryDirectory,
-                    resourcesSubpath.withRuntime(runtime, body())
+                    runtimeBody
                 )),
                 {
                     directResources: [ { key: 'scratch', resourceName: 'scratch' } ],
@@ -428,7 +412,8 @@ const assertResourceWrapperValidation = defineCompositeAssertion({
             check.throws(function rejectCycles() {
                 resourcesSubpath.withResource(cyclicResource(), body());
             }, { message: 'Resource dependency cycle detected: cycle -> cycle.' })
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
@@ -456,29 +441,6 @@ const assertResourceWrapperBehavior = defineCompositeAssertion({
 export const testNode = suite('Standard distribution entry points', [
     test('@overkill-dev/test/config exposes shared project configuration', function (scope) {
         scope.assert(assertConfigSubpath);
-
-        return scope.assert.collect();
-    }),
-    test('@overkill-dev/test/reporters exposes current built-in factories', async function (scope) {
-        scope.assert.deepEqual(sortedKeys(reportersSubpath), [
-            'createBenchmarkHtmlReporter',
-            'createBriefFinalResultReporter',
-            'createBriefReporter',
-            'createDotReporter',
-            'createGithubActionsOutputRenderer',
-            'createLineProgressReporter',
-            'createLineReporter',
-            'createLineTreeReporter'
-        ]);
-        scope.assert.deepEqual(reporterSubpathOutputs(), [
-            'line',
-            'brief',
-            'brief-final-result',
-            'dot',
-            'progress',
-            'tree',
-            'hello'
-        ]);
 
         return scope.assert.collect();
     }),

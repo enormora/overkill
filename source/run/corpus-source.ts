@@ -23,9 +23,6 @@ function selectCache(
     request: CorpusRequest
 ): CorpusCandidates {
     const { entries } = cache;
-    const diagnostics = cache.diagnostics.map(function message(diagnostic) {
-        return diagnostic.reason;
-    });
     if (request.source.kind === 'cache-entry') {
         const id = request.source.entryId;
         const selected = entries.filter(function matches(entry) {
@@ -36,6 +33,9 @@ function selectCache(
         }
         return { entries: selected, diagnostics: [] };
     }
+    const diagnostics = cache.diagnostics.map(function message(diagnostic) {
+        return diagnostic.reason;
+    });
     return {
         entries: entries.toSorted(function byId(left, right) {
             return left.id.localeCompare(right.id);

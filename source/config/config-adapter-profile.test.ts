@@ -1,8 +1,8 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { defineTestFamily } from '../packages/engine/engine.entry-point.ts';
 import { createInMemoryRealTimeReporter } from '../reporters/in-memory-reporter.ts';
 import { bindFamilySettings } from '../engine/test-family.ts';
+import { defineTestFamily } from '../packages/engine/engine.entry-point.ts';
 import { normalizeConfig } from './config.ts';
 import { projectConfigSchema } from './schema.ts';
 import { copyConfig } from './snapshot.ts';

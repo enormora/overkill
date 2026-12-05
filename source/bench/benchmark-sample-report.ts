@@ -1,6 +1,6 @@
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import { artifactReferenceKey } from '../engine/run-artifact.ts';
-import type { RunArtifact, PerTestResult, RunResult } from '../engine/run-result.ts';
+import type { RunArtifact, RunResult, PerTestResult } from '../engine/run-result.ts';
 import { workIdentityKey } from '../engine/identity.ts';
 import type { ReadingAttribution } from '../engine/measurement-evidence.ts';
 import { readRawBenchmarkSamples } from './benchmark-sample-data.ts';
@@ -62,7 +62,7 @@ function availableSamples(value: unknown, test: PerTestResult): Readonly<Record<
             return [
                 name,
                 readings.flatMap(function availableReading({ reading }) {
-                    return reading.availability === 'available' ? [ reading.value ] : [];
+                    return reading.availability === 'available' ? reading.value : [];
                 })
             ];
         })

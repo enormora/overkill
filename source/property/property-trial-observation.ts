@@ -1,8 +1,8 @@
 import {
     type EncodedPropertyInput,
     type PropertyExecutionHost,
-    type PropertyFailureObservation,
     type PropertyTrialResult,
+    type PropertyFailureObservation,
     serializeValue,
     propertyTrialEvidence
 } from '../packages/engine/engine.entry-point.ts';
@@ -89,7 +89,8 @@ function retainTrial(
 }
 
 function mutableInputPreview(value: unknown): PropertyFailureObservation['input'] | null {
-    return value !== null && typeof value === 'object' || typeof value === 'function' ? serializeValue(value) : null;
+    const hasValueAndIsObjectValue = value !== null && typeof value === 'object';
+    return hasValueAndIsObjectValue || typeof value === 'function' ? serializeValue(value) : null;
 }
 
 function propagateTrialWorkExhaustion(trial: PropertyTrialResult): PropertyTrialResult {

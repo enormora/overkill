@@ -16,6 +16,26 @@ function nextStates<State>(transition: LinearizabilityTransition<State>): readon
     return transition.kind === 'enabled' ? [ transition.state ] : transition.states;
 }
 
+async function* advanceModel<State, Operation, Output>(
+    node: SearchNode<State, Operation, Output>,
+    operation: RecordedOperation<Operation, Output>,
+    model: LinearizabilityModel<State, Operation, Output>,
+    charge: () => Promise<void>
+): AsyncGenerator<SearchNode<State, Operation, Output>> {
+    await charge();
+    const states = nextStates(model.transition(node.state, operation.observation));
+    for (const state of states) {
+        await charge();
+        yield {
+            state,
+            order: [ ...node.order, operation.id ],
+            remaining: node.remaining.filter(function unselected(other) {
+                return other !== operation;
+            })
+        };
+    }
+}
+
 async function* successors<State, Operation, Output>(
     node: SearchNode<State, Operation, Output>,
     model: LinearizabilityModel<State, Operation, Output>,
@@ -27,18 +47,7 @@ async function* successors<State, Operation, Output>(
             return other.response < operation.invocation;
         });
         if (!blocked) {
-            await charge();
-            const states = nextStates(model.transition(node.state, operation.observation));
-            for (const state of states) {
-                await charge();
-                yield {
-                    state,
-                    order: [ ...node.order, operation.id ],
-                    remaining: node.remaining.filter(function unselected(other) {
-                        return other !== operation;
-                    })
-                };
-            }
+            yield* advanceModel(node, operation, model, charge);
         }
     }
 }

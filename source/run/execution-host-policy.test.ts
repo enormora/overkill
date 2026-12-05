@@ -11,10 +11,10 @@ export const testNode = suite('execution host request and reply ownership', [
             environment: 'profile-default',
             command: { kind: 'frozen-policy', invocation: { seed: { value: 42n }, selection: { kind: 'all' } } }
         } ]);
-        scope.assert.partialDeepEqual<unknown, unknown>(fixture.messages, [ {
-            kind: 'execution-checkpoint',
-            data: { progress: 1 }
-        }, { kind: 'result', data: { value: 42 } } ]);
+        scope.assert.partialDeepEqual<unknown, unknown>(fixture.messages, [
+            { kind: 'execution-checkpoint', data: { progress: 1 } },
+            { kind: 'result', data: { value: 42 } }
+        ]);
         scope.assert.deepEqual(fixture.events, [ 'execute', 'send', 'send', 'disconnect' ]);
         return scope.assert.collect();
     }),

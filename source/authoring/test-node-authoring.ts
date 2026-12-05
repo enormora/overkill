@@ -5,13 +5,13 @@ import {
     ownsTestNode,
     type Suite,
     type Table,
+    type TestCase,
+    type TestNode,
     type TestAnnotationsInput,
+    type TestControlsInput,
     type BodyReference,
     type BodyImplementation,
     type TestBody,
-    type TestCase,
-    type TestControlsInput,
-    type TestNode,
     type TestScope
 } from '../packages/engine/engine.entry-point.ts';
 import {
@@ -161,9 +161,9 @@ function readReason(value: unknown): string {
     return value;
 }
 
-function readChildren(value: unknown, message: string): readonly unknown[] {
+function readChildren(value: unknown): readonly unknown[] {
     if (!Array.isArray(value)) {
-        throw new TypeError(message);
+        throw new TypeError(suiteArgumentsError);
     }
 
     const children: unknown[] = [];
@@ -202,7 +202,7 @@ function readSuiteDefinition(value: unknown): RuntimeSuiteDefinition {
 
     return {
         annotations: readAuthoringAnnotations(definition.annotations ?? {}),
-        children: readChildren(definition.children, suiteArgumentsError),
+        children: readChildren(definition.children),
         controls: readAuthoringControls(definition.controls ?? {}),
         title: readAuthoringString(definition.title, suiteArgumentsError)
     };
@@ -313,7 +313,7 @@ export function createAuthoredSuite(
 
         return createSuite({
             annotations: createAuthoringAnnotations(facadeAnnotations, {}),
-            children: readChildren(children, suiteArgumentsError),
+            children: readChildren(children),
             controls: createAuthoringControls(facadeControls, {}),
             definitionLocations: definitionLocationsForAuthoringCall(),
             title: readAuthoringString(name, suiteArgumentsError)

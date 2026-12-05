@@ -4,8 +4,8 @@ import figures from 'figures';
 import colors from 'yoctocolors';
 
 import { defaultSerializationBudget, serializeValueWithBudget } from '../compare/serialized-value.ts';
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createTreeReporter } from './tree-reporter.ts';
 
 type LogFunction = (...values: readonly unknown[]) => void;
@@ -30,15 +30,20 @@ function createLogRecorder(): LogRecorder {
 export const testNode = suite('Tree reporter', [
     test('shows table parameters only in the multiline failure details', async function (scope) {
         const recorder = createLogRecorder();
-        const reporter = createTreeReporter({
-            stdoutConsole: { log: recorder.log }
-        }, { showPassing: true, verbose: false })({
+        const reporter = createTreeReporter(
+            { stdoutConsole: { log: recorder.log } },
+            { showPassing: true, verbose: false }
+        )({
             failureArtifacts: defaultFailureArtifactPolicy,
             relativizeLocationPath(location) {
                 return location.file;
             }
         });
 
+        const encodedContent = JSON.stringify(serializeValueWithBudget(
+            { value: 1, tags: [ 'edge' ] },
+            defaultSerializationBudget
+        ));
         await reporter.onResult({
             context: {
                 id: null,
@@ -55,10 +60,7 @@ export const testNode = suite('Tree reporter', [
                         durationMicroseconds: 3000,
                         id: {
                             file: 'source/example.test.ts',
-                            params: JSON.stringify(serializeValueWithBudget(
-                                { value: 1, tags: [ 'edge' ] },
-                                defaultSerializationBudget
-                            )),
+                            params: encodedContent,
                             suite: [ 'root' ],
                             title: 'fails'
                         },
@@ -99,9 +101,10 @@ export const testNode = suite('Tree reporter', [
     }),
     test('can hide passing results', async function (scope) {
         const recorder = createLogRecorder();
-        const reporter = createTreeReporter({
-            stdoutConsole: { log: recorder.log }
-        }, { showPassing: false, verbose: false })({
+        const reporter = createTreeReporter(
+            { stdoutConsole: { log: recorder.log } },
+            { showPassing: false, verbose: false }
+        )({
             failureArtifacts: defaultFailureArtifactPolicy,
             relativizeLocationPath(location) {
                 return location.file;
@@ -146,9 +149,10 @@ export const testNode = suite('Tree reporter', [
     }),
     test('renders skip and inconclusive symbols', async function (scope) {
         const recorder = createLogRecorder();
-        const reporter = createTreeReporter({
-            stdoutConsole: { log: recorder.log }
-        }, { showPassing: true, verbose: false })({
+        const reporter = createTreeReporter(
+            { stdoutConsole: { log: recorder.log } },
+            { showPassing: true, verbose: false }
+        )({
             failureArtifacts: defaultFailureArtifactPolicy,
             relativizeLocationPath(location) {
                 return location.file;

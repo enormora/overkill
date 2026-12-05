@@ -136,19 +136,21 @@ export const testNode = suite('generator reconstruction', [
             defineCompositeAssertion({
                 name: 'isolates generation and reconstruction from backend global sizing defaults',
                 assert(check) {
-                    return check.group([
+                    const random = new Random(xoroshiro128plus(42));
+                    const checks = [
                         check.deepEqual(root.reconstruct(), expected),
                         check.deepEqual(
                             generateInput(
                                 generator,
-                                new Random(xoroshiro128plus(42)),
+                                random,
                                 undefined,
                                 generatorContext(100, 3, 100_000)
                             )
                                 .reconstruct(),
                             expected
                         )
-                    ]);
+                    ] as const;
+                    return check.group(checks);
                 }
             })
         );

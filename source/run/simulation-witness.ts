@@ -1,10 +1,10 @@
+import type { AttemptId, WorkId } from '../engine/identity.ts';
+import type { RuntimeAttachments } from '../engine/runtime-attachment.ts';
+import type { FailureArtifactAttachments } from '../resources/failure-artifacts.ts';
 import {
     preparedResourceAttachments,
     currentAttachmentLimits
 } from '../packages/resources/attachment-context.entry-point.ts';
-import type { AttemptId, WorkId } from '../engine/identity.ts';
-import type { RuntimeAttachments } from '../engine/runtime-attachment.ts';
-import type { FailureArtifactAttachments } from '../resources/failure-artifacts.ts';
 import { retainWitnessAttachment } from './witness-attachment.ts';
 
 export function simulationWitnessAttachments(

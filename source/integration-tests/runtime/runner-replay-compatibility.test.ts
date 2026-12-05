@@ -2,8 +2,6 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
-import { type RunnerResult, orchestrator, type ReplayRunCommand } from '../../packages/run/run.entry-point.ts';
-import { defineReporter } from '../../packages/engine/engine.entry-point.ts';
 
 import type { ReplayRunRecord } from '../../run/replay-record-types.ts';
 import {
@@ -15,6 +13,8 @@ import {
     replayAuthoringUrl,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
+import { type RunnerResult, orchestrator, type ReplayRunCommand } from '../../packages/run/run.entry-point.ts';
+import { defineReporter } from '../../packages/engine/engine.entry-point.ts';
 
 type RecordedProject = {
     readonly project: ReplayProject;

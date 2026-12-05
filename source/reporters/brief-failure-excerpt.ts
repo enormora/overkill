@@ -28,11 +28,9 @@ function firstMismatch(checks: readonly FailedCheck[]): FailedLeafCheck | null {
         if (check.kind === 'leaf' && hasMismatch(check)) {
             return check;
         }
-        if (check.kind === 'composite') {
-            const child = firstMismatch(check.children);
-            if (child !== null) {
-                return child;
-            }
+        const child = check.kind === 'composite' ? firstMismatch(check.children) : null;
+        if (child !== null) {
+            return child;
         }
     }
     return null;
@@ -55,7 +53,7 @@ function clipExcerpt(text: string, limit: number): string {
 
 function displayExcerptText(text: string): string {
     return text.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, function escapeControl(character) {
-        return `\\u{${character.codePointAt(0)?.toString(hexadecimal)}}`;
+        return String.raw`\u{${character.codePointAt(0)?.toString(hexadecimal)}}`;
     });
 }
 

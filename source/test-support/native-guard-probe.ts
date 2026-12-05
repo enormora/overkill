@@ -76,6 +76,10 @@ function createGuardTimer(cleanup: TestScope['cleanup']): void {
 
 const guardOwnershipTitle = 'native guard ownership';
 
+function receiveInfrastructureMessage(): void {
+    return undefined;
+}
+
 function authorGuardOwnershipSuite(): Suite {
     return suite(guardOwnershipTitle, [
         test('retains native timer restrictions while excluding infrastructure timers', async function (scope) {
@@ -186,9 +190,7 @@ function authorGuardOwnershipSuite(): Suite {
         test('excludes infrastructure without disabling test diagnostics', async function (scope) {
             const observed = policy();
             const testCase = guardCase();
-            const listener = function receiveInfrastructureMessage(): void {
-                return undefined;
-            };
+            const listener = receiveInfrastructureMessage;
             try {
                 await observed.runAttempt(testCase, { index: 0 }, async function exerciseOwnership() {
                     withRunnerInfrastructure(function infrastructureEffects() {

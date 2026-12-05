@@ -1,5 +1,5 @@
-import type { TestFailure, TestOutcome } from './run-result.ts';
 import type { TestPlan } from './test-plan.ts';
+import type { TestFailure, TestOutcome } from './run-result.ts';
 
 export type TestRetryPolicy = {
     readonly maxAttempts: number;

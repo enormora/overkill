@@ -1,61 +1,66 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import { gen, property } from '../packages/property/property.entry-point.ts';
 import { differential } from '../packages/differential/differential.entry-point.ts';
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+
+function fail(): never {
+    throw new Error('comparison failed');
+}
 
 export const testNode = suite('differential contract', [
     test(
         'preserves thrown identity and shallowly freezes observation containers',
         async function (scope) {
             const thrown: unknown = { expected: true };
-            const result = await executePropertyNode(
-                property({
-                    title: 'outcomes',
-                    generator: gen.record({ value: gen.constant(1) }),
-                    test: differential({
-                        implementations: [
-                            {
-                                name: 'returned',
-                                run(input) {
-                                    return input;
-                                }
-                            },
-                            {
-                                name: 'thrown',
-                                run() {
-                                    throw thrown;
-                                }
-                            },
-                            {
-                                name: 'rejected',
-                                async run() {
-                                    throw thrown;
-                                }
+            const propertyCase = property({
+                title: 'outcomes',
+                generator: gen.record({ value: gen.constant(1) }),
+                test: differential({
+                    implementations: [
+                        {
+                            name: 'returned',
+                            run(input) {
+                                return input;
                             }
-                        ],
-                        check(observations, sample) {
-                            sample.assert.true(Object.isFrozen(observations));
-                            for (const observation of observations) {
-                                sample.assert.true(Object.isFrozen(observation));
-                                sample.assert.true(Object.isFrozen(observation.outcome));
-                                sample.assert.false(Object.isFrozen(observation.input));
-                                if (observation.outcome.kind === 'threw') {
-                                    sample.assert.true(observation.outcome.error === thrown);
-                                } else {
-                                    sample.assert.true(observation.outcome.value === observation.input);
-                                }
+                        },
+                        {
+                            name: 'thrown',
+                            run() {
+                                throw thrown;
                             }
-                            sample.assert.deepEqual(
-                                observations.map(function outcome(observation) {
-                                    return observation.outcome.kind;
-                                }),
-                                [ 'returned', 'threw', 'threw' ]
-                            );
-                            return sample.assert.collect();
+                        },
+                        {
+                            name: 'rejected',
+                            async run() {
+                                throw thrown;
+                            }
                         }
-                    })
-                }),
+                    ],
+                    check(observations, sample) {
+                        sample.assert.true(Object.isFrozen(observations));
+                        for (const observation of observations) {
+                            sample.assert.true(Object.isFrozen(observation));
+                            sample.assert.true(Object.isFrozen(observation.outcome));
+                            sample.assert.false(Object.isFrozen(observation.input));
+                            if (observation.outcome.kind === 'threw') {
+                                sample.assert.true(observation.outcome.error === thrown);
+                            } else {
+                                sample.assert.true(observation.outcome.value === observation.input);
+                            }
+                        }
+                        sample.assert.deepEqual(
+                            observations.map(function outcome(observation) {
+                                return observation.outcome.kind;
+                            }),
+                            [ 'returned', 'threw', 'threw' ]
+                        );
+                        return sample.assert.collect();
+                    }
+                })
+            });
+            const result = await executePropertyNode(
+                propertyCase,
                 propertyExecutionDefaults
             );
             scope.assert.equal(result.summary.passed, 1);
@@ -70,10 +75,6 @@ export const testNode = suite('differential contract', [
         },
         async test(scope) {
             const require: typeof scope.require = scope.require;
-
-            function fail(): never {
-                throw new Error('comparison failed');
-            }
             const result = await executePropertyNode(
                 property({
                     title: 'check errors',
@@ -185,9 +186,6 @@ export const testNode = suite('differential contract', [
         }
     }),
     test('identical errors without comparison assertions fail the contract', async function (scope) {
-        function fail(): never {
-            throw new Error('expected error');
-        }
         const result = await executePropertyNode(
             property({
                 title: 'errors need comparison',

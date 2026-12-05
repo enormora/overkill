@@ -12,11 +12,14 @@ import type { SamplingSessionInput } from './benchmark-sampling-types.ts';
 
 type ChildMeasurement = Extract<SamplingSessionInput['measurement'], { readonly mode: 'module' | 'process'; }>;
 
-async function readChildProfile(location: string, reason: string | null): Promise<BenchmarkProfileOutcome> {
+async function readChildProfile(location: string, reason: string): Promise<BenchmarkProfileOutcome> {
     try {
         return benchmarkProfileOutcomeSchema.parse(JSON.parse(await readFile(`${location}.json`, 'utf8')));
     } catch {
-        return { status: 'unavailable', reason: reason ?? 'The Node child did not return profiling evidence.' };
+        return {
+            status: 'unavailable',
+            reason
+        };
     }
 }
 
@@ -53,7 +56,7 @@ export async function profileChildWorkload(
     }
     const location = profileLocation(pass, input.scope.workId);
     const reason = await invokeProfiledChild(input, pass, measurement, location);
-    const outcome = await readChildProfile(location, reason);
+    const outcome = await readChildProfile(location, reason ?? 'The Node child did not return profiling evidence.');
     return reason === null || outcome.status === 'unavailable' ? outcome : {
         ...outcome,
         status: 'incomplete',

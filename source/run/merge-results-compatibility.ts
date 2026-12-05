@@ -57,7 +57,8 @@ function selectionEvidence(source: MergeSource): MergeCompatibilityConflict['rea
     const unknownWork = local.some(function unknownIdentity(work) {
         return !keys.has(workIdentityKey(work));
     });
-    return keys.size !== identities.length || unknownWork ? 'invalid-evidence' : null;
+    const hasDifferentKeysSize = keys.size !== identities.length;
+    return hasDifferentKeysSize || unknownWork ? 'invalid-evidence' : null;
 }
 
 function compatibleEvidence(field: MergeCompatibilityField, expected: unknown, actual: unknown): boolean {

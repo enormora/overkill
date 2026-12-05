@@ -1,10 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import {
-    defineSimulatedHttpServer,
-    defineSimulation,
-    type ScenarioKeyOf
-} from './simulation.entry-point.ts';
+import { defineSimulatedHttpServer, defineSimulation, type ScenarioKeyOf } from './simulation.entry-point.ts';
 
 const successStatus = 200;
 const outageStatus = 503;

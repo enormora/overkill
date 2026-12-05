@@ -1,9 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { CaseId } from '../packages/engine/engine.entry-point.ts';
 import { caseIdentityKey } from '../engine/identity.ts';
 import type { WorkDistribution, WorkGroup } from '../config/types.ts';
 import { invalidWorkDistributionConfigMessage } from '../config/work-distribution.ts';
+import type { CaseId } from '../packages/engine/engine.entry-point.ts';
 import { emptyWorkUnitResourceConstraints, type CollectedRunPlan, type WorkUnit } from './run-types.ts';
 import { createWorkerPoolPlacementPlan } from './worker-pool-placement-planning.ts';
 import { type WorkUnitPlanningInput, workUnitsFromCollectedPlan } from './work-unit-planning.ts';
@@ -237,8 +237,9 @@ function planningInput(
 
 export const testNode = suite('Worker pool work distribution', [
     test('worker-pool planning creates case work units', function (scope) {
+        const actual = workUnitsFromCollectedPlan(planningInput(collectedPlan(), { mode: 'case' }, fileSetForFile));
         scope.assert.deepEqual(
-            workUnitsFromCollectedPlan(planningInput(collectedPlan(), { mode: 'case' }, fileSetForFile)),
+            actual,
             [ caseWorkUnit(firstCaseId()), caseWorkUnit(secondCaseId()) ]
         );
 
@@ -251,19 +252,20 @@ export const testNode = suite('Worker pool work distribution', [
             workerLifecycle: 'fresh-worker-per-unit'
         } as const;
 
+        const actual2 = workUnitsFromCollectedPlan(planningInput(
+            collectedPlanWithEmptyFile(),
+            {
+                groups: [
+                    workGroup('empty-group', [ 'empty' ]),
+                    workGroupWithPolicyOverrides('fast-files', [ 'fast' ])
+                ],
+                mode: 'group',
+                unmatched: 'file'
+            },
+            fileSetForFile
+        ));
         scope.assert.deepEqual(
-            workUnitsFromCollectedPlan(planningInput(
-                collectedPlanWithEmptyFile(),
-                {
-                    groups: [
-                        workGroup('empty-group', [ 'empty' ]),
-                        workGroupWithPolicyOverrides('fast-files', [ 'fast' ])
-                    ],
-                    mode: 'group',
-                    unmatched: 'file'
-                },
-                fileSetForFile
-            )),
+            actual2,
             [
                 fastFileUnit,
                 fileWorkUnit(secondCaseId(), null)
@@ -273,19 +275,20 @@ export const testNode = suite('Worker pool work distribution', [
         return scope.assert.collect();
     }),
     test('worker-pool planning creates grouped work units', function (scope) {
+        const actual3 = workUnitsFromCollectedPlan(planningInput(
+            collectedPlan(),
+            {
+                groups: [
+                    workGroup('fast', [ 'fast' ]),
+                    workGroup('slow', [ 'slow' ])
+                ],
+                mode: 'group',
+                unmatched: 'reject'
+            },
+            fileSetForFile
+        ));
         scope.assert.deepEqual(
-            workUnitsFromCollectedPlan(planningInput(
-                collectedPlan(),
-                {
-                    groups: [
-                        workGroup('fast', [ 'fast' ]),
-                        workGroup('slow', [ 'slow' ])
-                    ],
-                    mode: 'group',
-                    unmatched: 'reject'
-                },
-                fileSetForFile
-            )),
+            actual3,
             [
                 groupWorkUnit('fast', [ firstCaseId() ]),
                 groupWorkUnit('slow', [ secondCaseId() ])
@@ -301,24 +304,25 @@ export const testNode = suite('Worker pool work distribution', [
                 },
                 fileSetForFile
             ));
-        }, { message: /no group for file set "slow"/ });
+        }, { message: /no group for file set "slow"/u });
 
         return scope.assert.collect();
     }),
     test('worker-pool planning applies named group granularity', function (scope) {
+        const actual4 = workUnitsFromCollectedPlan(planningInput(
+            collectedPlan(),
+            {
+                groups: [
+                    workGroupWithGranularity('fast-files', [ 'fast' ], 'file'),
+                    workGroupWithGranularity('slow-cases', [ 'slow' ], 'case')
+                ],
+                mode: 'group',
+                unmatched: 'reject'
+            },
+            fileSetForFile
+        ));
         scope.assert.deepEqual(
-            workUnitsFromCollectedPlan(planningInput(
-                collectedPlan(),
-                {
-                    groups: [
-                        workGroupWithGranularity('fast-files', [ 'fast' ], 'file'),
-                        workGroupWithGranularity('slow-cases', [ 'slow' ], 'case')
-                    ],
-                    mode: 'group',
-                    unmatched: 'reject'
-                },
-                fileSetForFile
-            )),
+            actual4,
             [
                 fileWorkUnit(firstCaseId(), 'fast-files'),
                 groupedCaseWorkUnit(secondCaseId(), 'slow-cases')
@@ -328,16 +332,17 @@ export const testNode = suite('Worker pool work distribution', [
         return scope.assert.collect();
     }),
     test('worker-pool planning falls back to file units for unmatched sets', function (scope) {
+        const actual5 = workUnitsFromCollectedPlan(planningInput(
+            collectedPlan(),
+            {
+                groups: [ workGroup('fast', [ 'fast' ]) ],
+                mode: 'group',
+                unmatched: 'file'
+            },
+            fileSetForFile
+        ));
         scope.assert.deepEqual(
-            workUnitsFromCollectedPlan(planningInput(
-                collectedPlan(),
-                {
-                    groups: [ workGroup('fast', [ 'fast' ]) ],
-                    mode: 'group',
-                    unmatched: 'file'
-                },
-                fileSetForFile
-            )),
+            actual5,
             [
                 groupWorkUnit('fast', [ firstCaseId() ]),
                 fileWorkUnit(secondCaseId(), null)
@@ -386,20 +391,21 @@ export const testNode = suite('Worker pool work distribution', [
                     return null;
                 }
             ));
-        }, { message: /requires a file set/ });
+        }, { message: /requires a file set/u });
+        const actual6 = workUnitsFromCollectedPlan(planningInput(
+            collectedPlanWithEmptyFile(),
+            {
+                groups: [
+                    workGroup('fast', [ 'fast' ]),
+                    workGroup('slow', [ 'slow' ])
+                ],
+                mode: 'group',
+                unmatched: 'reject'
+            },
+            fileSetForFile
+        ));
         scope.assert.deepEqual(
-            workUnitsFromCollectedPlan(planningInput(
-                collectedPlanWithEmptyFile(),
-                {
-                    groups: [
-                        workGroup('fast', [ 'fast' ]),
-                        workGroup('slow', [ 'slow' ])
-                    ],
-                    mode: 'group',
-                    unmatched: 'reject'
-                },
-                fileSetForFile
-            )),
+            actual6,
             [
                 groupWorkUnit('fast', [ firstCaseId() ]),
                 groupWorkUnit('slow', [ secondCaseId() ])

@@ -75,7 +75,7 @@ export const testNode = suite('Profile file selection', [
                 }
             });
         }, {
-            message: /negated glob patterns are not supported/
+            message: /negated glob patterns are not supported/u
         });
 
         return scope.assert.collect();
@@ -133,7 +133,7 @@ export const testNode = suite('Profile file selection', [
                     }
                 }
             });
-        }, { message: /invalid value: expected never/ });
+        }, { message: /invalid value: expected never/u });
         await scope.assert.rejects(async function loadEmptyFileSets() {
             await loadConfigValue({
                 profiles: {
@@ -157,7 +157,7 @@ export const testNode = suite('Profile file selection', [
                     }
                 }
             });
-        }, { message: /Invalid profile file set name "unit tests"/ });
+        }, { message: /Invalid profile file set name "unit tests"/u });
         await scope.assert.rejects(async function loadInvalidFileSetGlob() {
             await loadConfigValue({
                 profiles: {
@@ -174,7 +174,7 @@ export const testNode = suite('Profile file selection', [
                     }
                 }
             });
-        }, { message: /files\.sets\.unit\.exclude negated glob patterns are not supported/ });
+        }, { message: /files\.sets\.unit\.exclude negated glob patterns are not supported/u });
 
         return scope.assert.collect();
     })

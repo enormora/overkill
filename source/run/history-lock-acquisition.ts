@@ -73,7 +73,8 @@ export function createHistoryLockAcquirer(runtime: HistoryLockRuntime): HistoryL
             }
             throw error;
         }
-        await runtime.wait(Math.min(retryIntervalMilliseconds, Math.max(0, deadline - runtime.monotonic())));
+        const currentTime = runtime.monotonic();
+        await runtime.wait(Math.min(retryIntervalMilliseconds, Math.max(0, deadline - currentTime)));
     }
 
     return async function acquireHistoryLock(directory, policy, onCompromised) {

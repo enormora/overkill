@@ -384,7 +384,8 @@ export function runStatusFromPlan(
     runnerErrors: readonly RunnerError[],
     planStatus: RunPlanStatus
 ): RunStatus {
-    return runnerErrors.length === 0 && planStatus === 'empty-shard'
+    const hasNoRunnerErrors = runnerErrors.length === 0;
+    return hasNoRunnerErrors && planStatus === 'empty-shard'
         ? 'passed'
         : runStatusFromSummary(summary, runnerErrors);
 }

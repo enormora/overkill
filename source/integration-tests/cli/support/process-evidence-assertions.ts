@@ -4,11 +4,11 @@ import {
     defineCompositeAssertion
 } from '@overkill-dev/test/assert';
 
-import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 import { processEvidenceSchema } from '../../../bench/process-evidence.ts';
 import { processEvidenceForWork } from '../../../bench/process-evidence-query.ts';
 import type { ProcessExecution } from '../../../bench/process-protocol.ts';
 import { createBenchmarkHtmlReport } from '../../../reporters/benchmark-html-model.ts';
+import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 
 function executions(result: RunResult, title: string): readonly ProcessExecution[] {
     const tested = result.perTest.find(function matchingCase(entry) {

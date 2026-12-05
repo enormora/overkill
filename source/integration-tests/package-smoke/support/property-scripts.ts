@@ -187,7 +187,7 @@ suite('typed properties', [
 ]);
 `;
 
-export const propertyLoadBoundaryScript = `
+export const propertyLoadBoundaryScript = String.raw`
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 const loaded = [];
@@ -198,19 +198,19 @@ assert.equal('withProperties' in root, false);
 assert.equal('gen' in root, false);
 assert.equal('isGenerator' in root, false);
 assert.equal(loaded.some(url => /fast-check/.test(url)), false);
-assert.equal(loaded.some(url => /\\/property\\/|\\/property\\.entry-point\\.js/.test(url)), false);
+assert.equal(loaded.some(url => /\/property\/|\/property\.entry-point\.js/.test(url)), false);
 await import('@overkill-dev/test/property');
-assert.equal(loaded.some(url => /\\/property\\/|\\/property\\.entry-point\\.js/.test(url)), true);
+assert.equal(loaded.some(url => /\/property\/|\/property\.entry-point\.js/.test(url)), true);
 console.log('property load boundary passed');
 `;
 
-export const microtestLoadBoundaryScript = `
+export const microtestLoadBoundaryScript = String.raw`
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 const loaded = [];
 registerHooks({ load(url, context, nextLoad) { loaded.push(url); return nextLoad(url, context); } });
 process.on('exit', () => {
-    assert.equal(loaded.some(url => /\\/property\\/|\\/property\\.entry-point\\.js/.test(url)), false);
+    assert.equal(loaded.some(url => /\/property\/|\/property\.entry-point\.js/.test(url)), false);
     assert.equal(loaded.some(url => /fast-check/.test(url)), false);
 });
 `;

@@ -1,6 +1,5 @@
 import { suite, table, test } from '@overkill-dev/test';
 
-import type { FailureFollowUp, FailureFollowUpAction } from '../engine/run-result.ts';
 import {
     completeWitness,
     followUpArtifact,
@@ -14,6 +13,7 @@ import {
 import { propertyCorpusEntry } from '../test-support/property-corpus.ts';
 import { replaySimulationWitness } from '../test-support/witness-replay-preparation.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import type { FailureFollowUp, FailureFollowUpAction } from '../engine/run-result.ts';
 import { recordedRunResult } from './run-record-result.ts';
 import { resolveRetainedFollowUp } from './retained-failure-follow-up.ts';
 import type { RunInspectionArtifact } from './run-inspection-types.ts';

@@ -3,11 +3,11 @@ import { suite, test } from '@overkill-dev/test';
 import type { Linter, Rule, RuleTester } from 'eslint';
 
 import {
-    type RunResult,
-    type Suite,
     createRoot,
     createTestPlan,
-    execute
+    execute,
+    type RunResult,
+    type Suite
 } from '../../../packages/engine/engine.entry-point.ts';
 
 import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';

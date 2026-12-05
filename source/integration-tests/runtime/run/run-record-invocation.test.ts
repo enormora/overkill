@@ -81,10 +81,10 @@ const assertRecordingSnapshots = defineCompositeAssertion({
     name: 'recording snapshots',
     assert(check, fixture: CoverageRecordFixture, status: RecordingScenario['status']) {
         const first = fixture.records[0];
-        const last = fixture.records.at(-1);
         if (first === undefined) {
             return check.defined(first);
         }
+        const last = fixture.records.at(-1);
         if (last === undefined) {
             return check.defined(last);
         }
@@ -124,21 +124,20 @@ function replaySelectionChecks(
     check: CompositeCheckBuilder<'assert'>,
     plan: RecordedReplayPlan
 ): CompositeAssertionReturn<'assert'> {
-    return check.deepEqual({
-        defined: plan.defined,
-        planned: plan.files[0]?.cases.length,
-        file: plan.discoveredFiles[0]?.file
-    }, { defined: 2, planned: 1, file: passingFile });
+    return check.deepEqual(
+        { defined: plan.defined, planned: plan.files[0]?.cases.length, file: plan.discoveredFiles[0]?.file },
+        { defined: 2, planned: 1, file: passingFile }
+    );
 }
 
 const assertReplayPlanSnapshot = defineCompositeAssertion({
     name: 'replay plan snapshot',
     assert(check, fixture: CoverageRecordFixture) {
         const started = fixture.records[0];
-        const frozen = fixture.records[1];
         if (started === undefined) {
             return check.defined(started);
         }
+        const frozen = fixture.records[1];
 
         if (frozen === undefined) {
             return check.group([ check.defined(frozen) ]);
@@ -146,11 +145,10 @@ const assertReplayPlanSnapshot = defineCompositeAssertion({
         const intermediateChecks = check.group([
             check.defined(frozen),
             check.equal(started.replayPlan, null),
-            check.deepEqual({ version: frozen.version, status: frozen.status, result: frozen.result }, {
-                version: 1,
-                status: 'started',
-                result: null
-            })
+            check.deepEqual(
+                { version: frozen.version, status: frozen.status, result: frozen.result },
+                { version: 1, status: 'started', result: null }
+            )
         ]);
         if (frozen.replayPlan === null) {
             return check.group([ intermediateChecks, check.defined(frozen.replayPlan) ]);

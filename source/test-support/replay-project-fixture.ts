@@ -3,6 +3,9 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { TestScope } from '@overkill-dev/test';
+import type { ReplayRunRecord } from '../run/replay-record-types.ts';
+
+import { replayRecordSchema } from '../run/replay-record-schema.ts';
 import {
     orchestrator,
     normalizeConfig,
@@ -10,9 +13,6 @@ import {
     type RunCommand
 } from '../packages/run/run.entry-point.ts';
 import type { RunResult } from '../packages/engine/engine.entry-point.ts';
-import type { ReplayRunRecord } from '../run/replay-record-types.ts';
-
-import { replayRecordSchema } from '../run/replay-record-schema.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
 
 const replayAuthoringEntryPoint = new URL('../packages/test/test.entry-point.ts', import.meta.url);
@@ -56,7 +56,8 @@ export async function replayRecords(project: ReplayProject): Promise<readonly Re
                 return name.endsWith('.json');
             })
             .map(async function read(name) {
-                return replayRecordSchema.parse(JSON.parse(await readFile(path.join(directory, name), 'utf8')));
+                const fileContents = await readFile(path.join(directory, name), 'utf8');
+                return replayRecordSchema.parse(JSON.parse(fileContents));
             })
     );
 }

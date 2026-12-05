@@ -112,7 +112,7 @@ function mergedPrecision(sources: readonly TimingSource[]): RunTimings['precise'
 export function mergedRunTimings(sources: NonEmptyReadonlyArray<MergeSource>): RunTimings {
     const precise = sources.flatMap(function preciseSource({ record }) {
         const report = record.result.timings.precise;
-        return report === null ? [] : [ { id: record.id, report } ];
+        return report === null ? [] : { id: record.id, report };
     });
     return { summary: mergedSummary(sources), precise: mergedPrecision(precise) };
 }

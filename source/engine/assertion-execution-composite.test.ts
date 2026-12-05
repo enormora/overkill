@@ -20,7 +20,7 @@ import type { TrueAssertionNode } from '../assertion-protocol/assertions/boolean
 import { unknownSourceLocation } from '../assertion-protocol/source-location.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
 
-import type { AssertionTestFailure, FailOutcome, RunResult, TestContractFailure } from './run-result.ts';
+import type { RunResult, AssertionTestFailure, FailOutcome, TestContractFailure } from './run-result.ts';
 
 type BooleanResult = { readonly ok: boolean; };
 type ValueResult = {
@@ -416,10 +416,10 @@ export const testNode = suite('Composite assertion execution', [
         const outcome = firstFailOutcome(result);
         const failure = outcome === null ? null : firstContractFailure(outcome);
         scope.assert.equal(outcome?.failures.length, 1);
-        scope.assert.deepEqual([ failure?.code, failure?.actual ], [
-            'invalid-returned-builder-assertion',
-            'child-reuse'
-        ]);
+        scope.assert.deepEqual(
+            [ failure?.code, failure?.actual ],
+            [ 'invalid-returned-builder-assertion', 'child-reuse' ]
+        );
         return scope.assert.collect();
     }),
     test('retains child reuse failures from sync and async custom assertions', async function (scope: TestScope) {
@@ -447,10 +447,10 @@ export const testNode = suite('Composite assertion execution', [
             const outcome = firstFailOutcome(result);
             const failure = outcome === null ? null : firstContractFailure(outcome);
             scope.assert.equal(outcome?.failures.length, 1);
-            scope.assert.deepEqual([ failure?.code, failure?.actual ], [
-                'invalid-returned-builder-assertion',
-                'child-reuse'
-            ]);
+            scope.assert.deepEqual(
+                [ failure?.code, failure?.actual ],
+                [ 'invalid-returned-builder-assertion', 'child-reuse' ]
+            );
         }
         return scope.assert.collect();
     }),

@@ -216,7 +216,7 @@ function invocationLocationKey(location: DefinitionLocations[number], scope: Tes
 
 function nestedPropertyIdentity(definition: unknown, key: string, occurrence: number): string {
     const explicit = explicitPropertyKey(definition);
-    return explicit === null ? JSON.stringify([ key, occurrence ]) : JSON.stringify([ 'key', explicit ]);
+    return JSON.stringify(explicit === null ? [ key, occurrence ] : [ 'key', explicit ]);
 }
 
 function trackReplayTarget(scope: TestScope, seen: ReadonlySet<string>): ReturnType<typeof propertyReplayWitness> {

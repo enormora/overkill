@@ -6,22 +6,25 @@ import { isResourceStartupTimeoutError } from './resource-lifecycle-startup-budg
 export const testNode = suite('resource startup clock policy', [
     table({
         title: 'does not schedule invalid or absent budget',
-        cases: [ { description: 'no requirements', input: [] }, {
-            description: 'unrelated requirement',
-            input: [ { kind: 'serial' } ]
-        }, {
-            description: 'negative budget',
-            input: [ { kind: 'startup-budget-milliseconds', minimumMilliseconds: -1 } ]
-        }, {
-            description: 'non-number budget',
-            input: [ {
-                kind: 'startup-budget-milliseconds',
-                minimumMilliseconds: Number.NaN
-            } ]
-        }, {
-            description: 'infinite budget',
-            input: [ { kind: 'startup-budget-milliseconds', minimumMilliseconds: Number.POSITIVE_INFINITY } ]
-        } ] as const,
+        cases: [
+            { description: 'no requirements', input: [] },
+            { description: 'unrelated requirement', input: [ { kind: 'serial' } ] },
+            {
+                description: 'negative budget',
+                input: [ { kind: 'startup-budget-milliseconds', minimumMilliseconds: -1 } ]
+            },
+            {
+                description: 'non-number budget',
+                input: [ {
+                    kind: 'startup-budget-milliseconds',
+                    minimumMilliseconds: Number.NaN
+                } ]
+            },
+            {
+                description: 'infinite budget',
+                input: [ { kind: 'startup-budget-milliseconds', minimumMilliseconds: Number.POSITIVE_INFINITY } ]
+            }
+        ] as const,
         caseTitle({ description }) {
             return description;
         },
@@ -38,10 +41,10 @@ export const testNode = suite('resource startup clock policy', [
     }),
     test('uses the greatest budget and cancels its timer after acquisition', async function (scope) {
         const clock = startupClock();
-        const fixture = startupResource([ { kind: 'startup-budget-milliseconds', minimumMilliseconds: 2 }, {
-            kind: 'startup-budget-milliseconds',
-            minimumMilliseconds: 7
-        } ], 'success');
+        const fixture = startupResource([
+            { kind: 'startup-budget-milliseconds', minimumMilliseconds: 2 },
+            { kind: 'startup-budget-milliseconds', minimumMilliseconds: 7 }
+        ], 'success');
         scope.assert.equal(await fixture.acquire(clock.runtime), 'handle');
         scope.assert.deepEqual(clock.scheduled, [ 7 ]);
         scope.assert.notEqual(fixture.observed.read(), fixture.parent.signal);
@@ -64,12 +67,15 @@ export const testNode = suite('resource startup clock policy', [
             }, { message: 'Resource "database" exceeded startup budget of 0 ms.' });
             const signal = fixture.observed.read();
             scope.require.defined(signal);
-            scope.assert.deepEqual({
-                aborted: signal.aborted,
-                timeout: isResourceStartupTimeoutError(signal.reason),
-                parentAborted: fixture.parent.signal.aborted,
-                pending: clock.pending()
-            }, { aborted: true, timeout: true, parentAborted: false, pending: 0 });
+            scope.assert.deepEqual(
+                {
+                    aborted: signal.aborted,
+                    timeout: isResourceStartupTimeoutError(signal.reason),
+                    parentAborted: fixture.parent.signal.aborted,
+                    pending: clock.pending()
+                },
+                { aborted: true, timeout: true, parentAborted: false, pending: 0 }
+            );
             return scope.assert.collect();
         }
     ),

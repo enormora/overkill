@@ -6,8 +6,8 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import { writeCorpusIndex } from '../../../test-support/corpus-index.ts';
 import { propertyCorpusEntry } from '../../../test-support/property-corpus.ts';
 import { capturePropertyInput } from '../../../property/property-graph.ts';
-import { inspectCorpus, promoteWitness, migrateCorpus } from '../../../packages/run/run.entry-point.ts';
 import type { CorpusRequest } from '../../../run/corpus-types.ts';
+import { inspectCorpus, promoteWitness, migrateCorpus } from '../../../packages/run/run.entry-point.ts';
 
 async function directory(cleanup: TestScope['cleanup']): Promise<string> {
     const cwd = await mkdtemp(path.join(tmpdir(), 'overkill-corpus-compatibility-'));

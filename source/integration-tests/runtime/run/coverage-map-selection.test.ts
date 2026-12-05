@@ -3,7 +3,7 @@ import path from 'node:path';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { fromObject } from 'convert-source-map';
-import * as typescript from 'typescript';
+import typescript from 'typescript';
 import { createCoverageTranspiler } from '../../../test-support/coverage-transpilation.ts';
 
 import { collectCoverageScript, withCoverageSources } from '../../../test-support/coverage-source-fixture.ts';

@@ -8,7 +8,7 @@ import {
     type BodyPlanAdmissionRuntime
 } from '../engine/body-reference-plan.ts';
 import type { TestPlan } from '../engine/test-plan.ts';
-import * as bodyImplementation from './body-plan-implementation.ts';
+import { body } from './body-plan-implementation.ts';
 import { bodyReferencePlan } from './body-reference-plan.ts';
 import { memoryImplementationGraph, memoryImplementationModule } from './memory-implementation-graph.ts';
 import { moduleLoadingRuntime } from './module-loading-runtime.ts';
@@ -36,7 +36,7 @@ export async function bodyPlanAdmission(): Promise<BodyPlanAdmission> {
         ...platform.runtime,
         async load(url) {
             await platform.runtime.load(url);
-            return { namespace: bodyImplementation };
+            return { namespace: { body } };
         }
     });
     return {

@@ -18,7 +18,7 @@ const representativeModes = [
     { processModel: 'supervised-process', freshState: true }
 ] as const;
 type CampaignMode = {
-    readonly processModel: (typeof representativeModes)[number]['processModel'];
+    readonly processModel: typeof representativeModes[number]['processModel'];
     readonly freshState: boolean;
     readonly looping: boolean;
     readonly coverageAnalysis: 'all' | 'off' | 'perTest';

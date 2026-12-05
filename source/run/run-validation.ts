@@ -248,7 +248,8 @@ export function assertProfileRequestSupported(
     namespace: Namespace,
     reporters: NormalizedConfig['reporters']
 ): void {
-    if (request.recordForMerge && namespace !== 'test') {
+    const hasRecordForMerge = request.recordForMerge;
+    if (hasRecordForMerge && namespace !== 'test') {
         invalidRequest('--record-for-merge is only supported by ordinary runs outside execution sessions.');
     }
     assertAnalysisRequest(request, profile);

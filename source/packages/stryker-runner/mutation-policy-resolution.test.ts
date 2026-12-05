@@ -1,8 +1,8 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { mutationPolicyResolution } from '../../test-support/mutation-policy-resolution.ts';
 import { ConfigError } from '../run/config.entry-point.ts';
 import { RunResolutionError } from '../run/run.entry-point.ts';
-import { mutationPolicyResolution } from '../../test-support/mutation-policy-resolution.ts';
 import { resolveMutationPolicyRequest } from './mutation-policy-resolver.ts';
 
 const sandbox = { originalRoot: '/project', root: '/sandbox', files: [], sharedRoots: [] };
@@ -95,10 +95,10 @@ export const testNode = suite('mutation policy resolution', [
     }),
     table({
         title: 'serializes unexpected backend failure',
-        cases: [ { description: 'exception', input: new Error('Backend failed.') }, {
-            description: 'string rejection',
-            input: 'Backend failed.'
-        } ],
+        cases: [
+            { description: 'exception', input: new Error('Backend failed.') },
+            { description: 'string rejection', input: 'Backend failed.' }
+        ],
         caseTitle({ description }) {
             return description;
         },

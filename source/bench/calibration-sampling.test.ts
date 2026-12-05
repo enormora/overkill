@@ -3,6 +3,7 @@ import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import { captureRejectedError } from '../test-support/captured-error.ts';
 import type { BenchmarkScope } from '../engine/test-node.ts';
+import { calibrationScope, calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import {
     availableMetric,
     defineCalibrationResource,
@@ -15,7 +16,6 @@ import {
     type MetricReading
 } from '../packages/bench/bench.entry-point.ts';
 import { startResources } from '../packages/resources/resources.entry-point.ts';
-import { calibrationScope, calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import { sampleCalibration, createCalibrationSampler, type CalibrationSamplingInput } from './calibration-sampling.ts';
 import { calibrationResourceKey, collectBenchmarkNormalization } from './benchmark-normalization.ts';
 import { benchmarkNormalizationContextSchema } from './calibration-evidence.ts';
@@ -61,16 +61,19 @@ function samplingInput(
     };
 }
 function referenceResource(): CalibrationResource {
-    return defineCalibrationResource({
-        workload: workload('reference', {}),
-        version: '1',
-        unit: 'ticks',
-        dependencies: {},
-        measurement: wallClockMeasurement(),
-        measure(context) {
-            return measuredReference({ ...context, workload: workload('reference', {}) }).reference;
-        }
-    }, { sampling: policy, lifecycle: reference.lifecycle });
+    return defineCalibrationResource(
+        {
+            workload: workload('reference', {}),
+            version: '1',
+            unit: 'ticks',
+            dependencies: {},
+            measurement: wallClockMeasurement(),
+            measure(context) {
+                return measuredReference({ ...context, workload: workload('reference', {}) }).reference;
+            }
+        },
+        { sampling: policy, lifecycle: reference.lifecycle }
+    );
 }
 function referenceExecution(input: CalibrationSamplingInput, executionId: string): CalibrationSamplingInput {
     const environment = input.scope.benchmarkEnvironment;
@@ -210,11 +213,12 @@ export const testNode = suite('calibration sampling lifetimes', [
     test(
         'stops with retained samples when the precision limit is exhausted',
         async function (scope) {
+            const actual = await sampleCalibration(
+                reference.identity,
+                samplingInput(calibrationScope(reference, scope.cleanup, scope.signal), measuredReference, 2)
+            );
             scope.assert.deepEqual(
-                await sampleCalibration(
-                    reference.identity,
-                    samplingInput(calibrationScope(reference, scope.cleanup, scope.signal), measuredReference, 2)
-                ),
+                actual,
                 {
                     kind: 'non-comparable',
                     reason: 'Calibration sampling limit reached before reference precision.',
@@ -242,11 +246,11 @@ export const testNode = suite('calibration sampling lifetimes', [
                     context.sample.cleanup(function () {
                         cleaned += 1;
                     });
-                    const reading = measuredReference(context);
                     if (calls === 2) {
+                        measuredReference(context);
                         throw new Error('reference failed');
                     }
-                    return reading;
+                    return measuredReference(context);
                 },
                 16
             );

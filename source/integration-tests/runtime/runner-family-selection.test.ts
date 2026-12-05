@@ -1,7 +1,6 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite } from '@overkill-dev/test';
 
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 import {
     replayProject,
     writeReplayCase,
@@ -9,6 +8,7 @@ import {
     replayRecords,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
+import { orchestrator } from '../../packages/run/run.entry-point.ts';
 import { family } from './fixtures/imported-runtime-family.ts';
 
 const assertPreparation = defineCompositeAssertion({

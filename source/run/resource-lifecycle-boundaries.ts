@@ -57,9 +57,10 @@ function resourceBoundaryForCase(
     scope: Extract<ResourceScope, 'per-case' | 'shared-per-worker'>,
     testCase: ResourceBoundaryCase
 ): LifecycleBoundary {
-    return scope === 'shared-per-worker'
-        ? { key: `worker:${resourceName}`, scope }
-        : { key: `case:${workIdentityKey(testCase.workId)}:${resourceName}`, scope };
+    const key = scope === 'shared-per-worker'
+        ? `worker:${resourceName}`
+        : `case:${workIdentityKey(testCase.workId)}:${resourceName}`;
+    return { key, scope };
 }
 
 function resourceNameWithAcquisitionIdentity(resourceName: string, acquisitionIdentity: string): string {
@@ -75,11 +76,11 @@ function resourceBoundary(
     acquisitionIdentity: string
 ): LifecycleBoundary {
     const identifiedResourceName = resourceNameWithAcquisitionIdentity(resourceName, acquisitionIdentity);
-    const file = testCase.id.file ?? '<no-file>';
 
     if (scope === 'per-run') {
         return { key: `run:${identifiedResourceName}`, scope };
     }
+    const file = testCase.id.file ?? '<no-file>';
 
     if (scope === 'per-file') {
         return { key: `file:${file}:${identifiedResourceName}`, scope };
@@ -182,7 +183,7 @@ function resourceSummaryCacheIdentityNode(
 
             return dependency === undefined
                 ? []
-                : [ {
+                : {
                     key: dependency.name,
                     resource: resourceSummaryCacheIdentityNode(
                         dependency,
@@ -190,7 +191,7 @@ function resourceSummaryCacheIdentityNode(
                         bindingsByResource,
                         workload
                     )
-                } ];
+                };
         }),
         scenarios: resource.scenarios.map(function scenarioBinding(scenario) {
             return {
@@ -337,7 +338,7 @@ export function caseResourceBoundaryKeys(
     scopes: ReadonlySet<ResourceScope>
 ): readonly string[] {
     return caseResourceOwnershipBoundaries(testCase).flatMap(function toBoundaryKey(boundary) {
-        return scopes.has(boundary.scope) ? [ boundary.key ] : [];
+        return scopes.has(boundary.scope) ? boundary.key : [];
     });
 }
 

@@ -5,7 +5,7 @@ import type { AssertAssertionNode } from '../assertion-protocol/assertion-node.t
 import { unknownSourceLocation } from '../assertion-protocol/source-location.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
 import { executeEngineCase } from '../test-support/create-test-engine.ts';
-import type { AssertionTestFailure, RunResult } from './run-result.ts';
+import type { RunResult, AssertionTestFailure } from './run-result.ts';
 
 function assertionFailure(result: RunResult): AssertionTestFailure {
     const outcome = result.perTest[0]?.outcome;

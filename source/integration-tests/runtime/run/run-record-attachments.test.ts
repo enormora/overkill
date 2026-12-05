@@ -11,9 +11,10 @@ import { createRunRecordSession, type RunRecordSession } from '../../../run/run-
 import { executeWithRuntimeAttachments } from '../../../run/runtime-attachment-boundary.ts';
 import { selectTestProfile } from '../../../run/test-profile.ts';
 
+const resultSchema = z.object({ artifacts: z.array(z.unknown()) });
 const snapshotSchema = z.object({
     status: z.enum([ 'started', 'completed', 'interrupted' ]),
-    result: z.object({ artifacts: z.array(z.unknown()) }).nullable()
+    result: resultSchema.nullable()
 });
 type Snapshot = Readonly<z.infer<typeof snapshotSchema>>;
 

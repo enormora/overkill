@@ -56,12 +56,13 @@ export const testNode = suite('typed argument patterns', [
     }),
     test('predicate errors retain identity and bypass fallback', function (scope) {
         const error = new Error('predicate failed');
+        const rejectingPattern = P.when(function rejectInput() {
+            throw error;
+        });
         const load = testDouble({
             rules: [
                 rule
-                    .when(matches(P.when(function rejectInput() {
-                        throw error;
-                    })))
+                    .when(matches(rejectingPattern))
                     .returns(true)
             ],
             fallback: rule.returns(false)

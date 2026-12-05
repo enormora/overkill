@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { TestNode as SubjectTestNode } from '../packages/engine/engine.entry-point.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
+import type { TestNode as SubjectTestNode } from '../packages/engine/engine.entry-point.ts';
 import { defaultRunEngine } from './default-run-engine.ts';
 import type { DiscoveredRunFile } from './run-types.ts';
 import { RunCollectionError } from './run-errors.ts';

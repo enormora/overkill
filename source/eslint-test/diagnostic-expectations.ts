@@ -111,7 +111,8 @@ const errorExpectation = z.strictObject({
     endColumn: location,
     suggestions: z.union([ z.number().int().nonnegative(), z.array(suggestionExpectation) ]).optional()
 });
+const errorExpectationsVariantSchema = z.array(z.union([ z.string(), z.instanceof(RegExp), errorExpectation ]));
 export const errorExpectations = z.union([
     z.number().int().positive(),
-    z.array(z.union([ z.string(), z.instanceof(RegExp), errorExpectation ])).min(1)
+    errorExpectationsVariantSchema.min(1)
 ]);

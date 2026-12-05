@@ -287,10 +287,11 @@ const assertIncompatibleLaneSuppressesHedge = defineCompositeAssertion({
                 return false;
             }
         };
-        return check.group([
+        const checks = [
             check.equal(laneHasPotentialHedge(state, secondLane(plan)), false),
             check.equal(selectHedgeCandidate(state, secondLane(plan)), null)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
@@ -315,11 +316,12 @@ const assertSampledHedgeDelay = defineCompositeAssertion({
         const earlyState = hedgeDispatchState(runtime, plan, [ activeHedgeLease(runtime, plan) ], new Set());
         const readyEntry = readyHedgeLease(runtime, plan);
         const readyState = hedgeDispatchState(runtime, plan, [ readyEntry ], new Set());
-        return check.group([
+        const checks2 = [
             earlyHedgeDelayChecks(check.annotated('early hedge delay'), earlyState, secondLane(plan)),
             check.equal(hedgeWakeDelay(readyState, secondLane(plan)), 0),
             check.equal(selectHedgeCandidate(readyState, secondLane(plan)), readyEntry)
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 
@@ -331,11 +333,12 @@ const assertDuplicateHedgeSuppression = defineCompositeAssertion({
         const runtime = runtimeWithHedging(plan);
         const entry = readyHedgeLease(runtime, plan);
         const state = hedgeDispatchState(runtime, plan, [ entry ], new Set([ unitHedgeWorkKey(unit) ]));
-        return check.group([
+        const checks3 = [
             check.equal(laneHasPotentialHedge(state, secondLane(plan)), false),
             check.equal(hedgeWakeDelay(state, secondLane(plan)), null),
             check.equal(selectHedgeCandidate(state, secondLane(plan)), null)
-        ]);
+        ] as const;
+        return check.group(checks3);
     }
 });
 
@@ -354,7 +357,8 @@ const assertIdleHedgeCheckClears = defineCompositeAssertion({
         });
         const initialChecks = check.equal(dispatcher.blocked(secondLane(plan)), false);
         dispatcher.clear();
-        return check.group([ initialChecks, check.equal(dispatcher.pull(secondLane(plan)), null) ]);
+        const checks4 = [ initialChecks, check.equal(dispatcher.pull(secondLane(plan)), null) ] as const;
+        return check.group(checks4);
     }
 });
 
@@ -366,11 +370,12 @@ const assertHedgingOffSuppressesPotential = defineCompositeAssertion({
         const runtime = fakeWorkerRuntime(plan);
         const entry = readyHedgeLease(runtime, plan);
         const state = hedgeDispatchState(runtime, plan, [ entry ], new Set());
-        return check.group([
+        const checks5 = [
             check.equal(laneHasPotentialHedge(state, secondLane(plan)), false),
             check.equal(hedgeWakeDelay(state, secondLane(plan)), null),
             check.equal(selectHedgeCandidate(state, secondLane(plan)), null)
-        ]);
+        ] as const;
+        return check.group(checks5);
     }
 });
 
@@ -382,10 +387,11 @@ const assertDisposableIsolatedHedge = defineCompositeAssertion({
         const runtime = runtimeWithHedging(plan);
         const entry = readyHedgeLease(runtime, plan);
         const state = hedgeDispatchState(runtime, plan, [ entry ], new Set());
-        return check.group([
+        const checks6 = [
             check.equal(laneHasPotentialHedge(state, secondLane(plan)), true),
             check.equal(selectHedgeCandidate(state, secondLane(plan)), entry)
-        ]);
+        ] as const;
+        return check.group(checks6);
     }
 });
 

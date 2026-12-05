@@ -79,9 +79,10 @@ export const testNode = suite('global error attribution boundaries', [
             const error = fixture.observer.takeErrors()[0];
             require.defined(error);
             scope.assert.equal(error.subtype, 'permission');
-            scope.assert.deepEqual({ attributedTo: error.attributedTo }, {
-                attributedTo: active ? fixture.testCase.id : null
-            });
+            scope.assert.deepEqual(
+                { attributedTo: error.attributedTo },
+                { attributedTo: active ? fixture.testCase.id : null }
+            );
             return scope.assert.collect();
         }
     })

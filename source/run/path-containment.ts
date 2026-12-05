@@ -13,7 +13,8 @@ export async function existingPathAncestor(candidate: string): Promise<string> {
         return await realpath(candidate);
     } catch (error: unknown) {
         const parent = path.dirname(candidate);
-        if (!(error instanceof Error) || Reflect.get(error, 'code') !== 'ENOENT' || parent === candidate) {
+        const hasNoMatchingErrorOr = !(error instanceof Error) || Reflect.get(error, 'code') !== 'ENOENT';
+        if (hasNoMatchingErrorOr || parent === candidate) {
             throw error;
         }
         return await existingPathAncestor(parent);

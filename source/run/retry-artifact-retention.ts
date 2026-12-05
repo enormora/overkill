@@ -1,5 +1,5 @@
 import { workIdentityKey } from '../engine/identity.ts';
-import type { PerTestResult, RunArtifact } from '../engine/run-result.ts';
+import type { RunArtifact, PerTestResult } from '../engine/run-result.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
 
 function retainedAttemptIndexes(
@@ -9,7 +9,7 @@ function retainedAttemptIndexes(
     const failures = result.attempts.filter(function failedAttempt(attempt) {
         return attempt.verdict !== 'pass' && attempt.verdict !== 'skip';
     });
-    const failure = policy === 'first-failure-and-final' ? failures.at(0) : failures.at(-1);
+    const failure = failures.at(policy === 'first-failure-and-final' ? 0 : -1);
     const indexes = new Set<number>();
     const final = result.attempts.at(-1);
     if (final !== undefined) {

@@ -6,8 +6,8 @@ import { recordExecutionArtifact } from './execution-observation.ts';
 import { createDebugArtifact, debugNativeSnapshot, type DebugNativeSnapshot } from './test-debug-artifact.ts';
 import { captureDebugModule, createDebugAttempt, debugAttempts, type DebugAttempt } from './test-debug-recording.ts';
 import type { ExecuteCaseInput } from './case-attempt-context.ts';
-import type { PerTestResult } from './run-result.ts';
 import { debugFailure, readRecordings } from './test-debug-providers.ts';
+import type { PerTestResult } from './run-result.ts';
 
 type DebugCapture = { readonly before: DebugNativeSnapshot; readonly stop: () => Promise<void>; };
 const active = new Set<DebugAttempt>();

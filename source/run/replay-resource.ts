@@ -26,7 +26,8 @@ export function replayResourceDefinition(
     resource: AnyResourceDefinition,
     witness: SimulationWitnessFile | null
 ): AnyResourceDefinition {
-    if (witness?.scenario === null || witness === null) {
+    const isMissingScenario = witness?.scenario === null;
+    if (isMissingScenario || witness === null) {
         return resource;
     }
     const slot = resource.scenarios[witness.simulation.name];

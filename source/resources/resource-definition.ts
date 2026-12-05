@@ -41,9 +41,7 @@ function resourceDependencies(
 ): Readonly<Record<string, unknown>> {
     const declaredDependencies: unknown = Reflect.get(definition, 'dependencies');
 
-    return isRecord(declaredDependencies)
-        ? Object.freeze(declaredDependencies)
-        : Object.freeze({});
+    return Object.freeze(isRecord(declaredDependencies) ? declaredDependencies : {});
 }
 
 function resourceScenarios(definition: Readonly<Record<string, unknown>>): ResourceScenarioSlots {

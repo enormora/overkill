@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 
-import { workIdentityKey, type CollectedRunPlan, type WorkId } from '../run/run.entry-point.ts';
 import { collectedMutationPlan } from '../../test-support/mutation-plan-fixture.ts';
+import { workIdentityKey, type WorkId, type CollectedRunPlan } from '../run/run.entry-point.ts';
 import {
     canonicalWork,
     eligibleMutationCatalog,
@@ -64,7 +64,7 @@ export const testNode = suite('mutation catalog contract', [
                     './tests/a.ts',
                     'tests//a.ts',
                     'tests/nested/../a.ts',
-                    'tests\\nested\\..\\a.ts',
+                    String.raw`tests\nested\..\a.ts`,
                     resolve(sandbox, 'tests/a.ts')
                 ]
             ) {
@@ -86,7 +86,7 @@ export const testNode = suite('mutation catalog contract', [
             const file of [
                 '../outside.ts',
                 'tests/../../outside.ts',
-                'tests\\..\\..\\outside.ts',
+                String.raw`tests\..\..\outside.ts`,
                 resolve(root, '../sandbox-other/a.ts'),
                 '',
                 '.',

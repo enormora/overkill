@@ -61,7 +61,8 @@ async function entryPaths(target: string, access: PropertyCorpusAccess): Promise
 }
 
 function parsedWitness(content: string | null): PropertyWitnessFile {
-    return propertyWitnessSchema.parse(JSON.parse(content ?? 'null'));
+    const witness: unknown = content === null ? null : JSON.parse(content);
+    return propertyWitnessSchema.parse(witness);
 }
 
 async function readCheckedInEntry(file: string, access: PropertyCorpusAccess): Promise<PropertyWitnessFile> {
@@ -72,12 +73,13 @@ async function readCheckedInEntry(file: string, access: PropertyCorpusAccess): P
     }
 }
 
+const entriesSchema = z.array(z.strictObject({
+    id: z.string().regex(/^[a-f0-9]{64}$/u),
+    savedAt: z.iso.datetime()
+}));
 export const corpusIndexSchema = z.strictObject({
     version: z.literal(1),
-    entries: z.array(z.strictObject({
-        id: z.string().regex(/^[a-f0-9]{64}$/u),
-        savedAt: z.iso.datetime()
-    }))
+    entries: entriesSchema
 });
 function inputPath(file: string, id: string): string {
     return path.join(path.dirname(file), 'inputs', `${id}.json`);

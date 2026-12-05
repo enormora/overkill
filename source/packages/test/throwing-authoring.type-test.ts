@@ -1,6 +1,7 @@
 import type { IsEqual } from 'type-fest';
 import { test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import { isEqualTo } from '../../test-support/type-relations.ts';
 import type {
     AssertAssertionFacade,
     RequireAssertionFacade,
@@ -8,12 +9,11 @@ import type {
     TestDebugScope,
     TestRandom
 } from '../engine/engine.entry-point.ts';
-import { isEqualTo } from '../../test-support/type-relations.ts';
 import {
     throwingTest,
     type ThrowingTestAuthor,
-    type ThrowingTestBody,
     type ThrowingTestDefinition,
+    type ThrowingTestBody,
     type ThrowingTestScope
 } from './compatibility.entry-point.ts';
 

@@ -114,11 +114,10 @@ function caseKind(
 
 function caseDiagnostic(root: string, result: PerTestResult, errors: readonly RunnerError[]): string {
     const id = workIdentityKey(canonicalWork(root, result.workId));
-    const diagnostic = inspect({ outcome: result.outcome, attempts: result.attempts, runnerErrors: errors }, {
-        depth: 6,
-        maxArrayLength: null,
-        breakLength: Number.POSITIVE_INFINITY
-    });
+    const diagnostic = inspect(
+        { outcome: result.outcome, attempts: result.attempts, runnerErrors: errors },
+        { depth: 6, maxArrayLength: null, breakLength: Number.POSITIVE_INFINITY }
+    );
     return `${id}: ${diagnostic}`;
 }
 
@@ -135,7 +134,8 @@ export function classifyMutationCase(
     const supported = outcomes.every(function supportedResult(outcome) {
         return supportedOutcome(outcome, hitLimitExceeded);
     });
-    const kind = consistentResult(root, result) && supported
+    const passesConsistentResult = consistentResult(root, result);
+    const kind = passesConsistentResult && supported
         ? caseKind(result, runnerErrors, hitLimitExceeded)
         : 'error';
     if (kind === 'error') {

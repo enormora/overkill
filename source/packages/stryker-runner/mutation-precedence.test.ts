@@ -2,14 +2,14 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { MutantRunStatus, type MutantRunResult } from '@stryker-mutator/api/test-runner';
 
+import { mutationCoverageFixture } from '../../test-support/mutation-coverage-fixture.ts';
+import { runResultFactory } from '../../test-support/run-result-factory.ts';
 import {
     workIdentityKey,
     type PerTestResult,
     type RunExecutionFailure,
     type RunExecutionReply
 } from '../run/run.entry-point.ts';
-import { mutationCoverageFixture } from '../../test-support/mutation-coverage-fixture.ts';
-import { runResultFactory } from '../../test-support/run-result-factory.ts';
 import { expiredMutantResult, mutantExecutionResult } from './mutation-results.ts';
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';
 import type { MutationInvocationExpectation } from './mutation-observation.ts';
@@ -128,7 +128,7 @@ export const testNode = suite('mutation result precedence', [
             }, expectation);
             scope.assert.equal(result.status, cancelled ? 'error' : 'timeout');
             if (cancelled) {
-                scope.assert.match(diagnostic(result), /independent cancellation sentinel/);
+                scope.assert.match(diagnostic(result), /independent cancellation sentinel/u);
             }
             return scope.assert.collect();
         }

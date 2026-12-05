@@ -1,7 +1,7 @@
 import { table, suite } from '@overkill-dev/test';
 
-import type { TestPlanCase } from '../packages/engine/engine.entry-point.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
+import type { TestPlanCase } from '../packages/engine/engine.entry-point.ts';
 import { createAsyncLeakMonitor } from './async-leak-diagnostics.ts';
 
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;

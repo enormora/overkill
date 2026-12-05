@@ -86,15 +86,15 @@ export const testNode = suite('Test body resource attachment', [
                 true
             );
             scope.assert.equal(
-                hasAttachedResourceDescriptors(runtimeAttachments([
-                    { key: 'database', resourceName: 'database' }
-                ], [])),
+                hasAttachedResourceDescriptors(
+                    runtimeAttachments([ { key: 'database', resourceName: 'database' } ], [])
+                ),
                 true
             );
             scope.assert.equal(
-                hasAttachedResourceDescriptors(runtimeAttachments([], [
-                    { kind: 'startup-budget-milliseconds', minimumMilliseconds: 1000 }
-                ])),
+                hasAttachedResourceDescriptors(
+                    runtimeAttachments([], [ { kind: 'startup-budget-milliseconds', minimumMilliseconds: 1000 } ])
+                ),
                 false
             );
 

@@ -1,12 +1,12 @@
 import { suite, test, doubleUsage, testDouble, type TestDouble } from '@overkill-dev/test';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { serializedValueDiff } from '../compare/comparison.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
 import type { CaseId } from '../engine/identity.ts';
 import { resolveRootTestAnnotations } from '../engine/test-data.ts';
 import type { FinalResultReporter, RealTimeReporter } from '../engine/reporter.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import {
     createTapConsoleRealTimeReporter,
     createTapConsoleReporter,

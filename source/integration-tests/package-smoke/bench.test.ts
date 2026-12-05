@@ -54,8 +54,9 @@ async function executeNode(nodeArguments: readonly string[], cwd: string): Promi
     });
 }
 
+const snapshotSchema = z.looseObject({ samples: z.array(z.number().positive()) });
 const calibrationReferenceSchema = z.looseObject({
-    snapshot: z.looseObject({ samples: z.array(z.number().positive()) })
+    snapshot: snapshotSchema
 });
 async function useFasterCalibrationReference(consumerFolder: string): Promise<void> {
     const directory = path.join(consumerFolder, 'references/calibration');
@@ -128,7 +129,7 @@ const assertUncapturedCommands = defineCompositeAssertion({
     }
 });
 
-const consumerFacade = packageConsumer('Installed benchmark API', function consumerFixture(consumerDirectory) {
+const { test } = packageConsumer('Installed benchmark API', function consumerFixture(consumerDirectory) {
     async function createStandardBenchConsumer(): Promise<string> {
         const consumerFolder = await mkdtemp(path.join(consumerDirectory, 'overkill-standard-bench-'));
         const packageScopeFolder = path.join(consumerFolder, 'node_modules/@overkill-dev');
@@ -145,7 +146,6 @@ const consumerFacade = packageConsumer('Installed benchmark API', function consu
     }
     return { createStandardBenchConsumer, consumerDirectory };
 });
-const { test } = consumerFacade;
 
 export const testNode = suite('Installed benchmark API', [
     test(

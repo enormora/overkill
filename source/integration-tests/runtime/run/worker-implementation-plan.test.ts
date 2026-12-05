@@ -5,11 +5,11 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { z } from 'zod/v4';
 import {
-    defineBodyReference,
-    type TestPlan,
     createRoot,
     createTestCase,
-    createTestPlan
+    createTestPlan,
+    defineBodyReference,
+    type TestPlan
 } from '../../../packages/engine/engine.entry-point.ts';
 import { createTemporaryDirectoryResource, startResources } from '../../../packages/resources/resources.entry-point.ts';
 
@@ -47,10 +47,9 @@ async function referencePlan(root: string, name: string, signal: AbortSignal): P
             return null;
         }
     });
+    const testCase = createTestCase({ ...metadata, title: name, body });
     return await prepareBodyReferences(
-        createTestPlan(
-            createRoot({ ...metadata, title: name, children: [ createTestCase({ ...metadata, title: name, body }) ] })
-        ),
+        createTestPlan(createRoot({ ...metadata, title: name, children: [ testCase ] })),
         { projectRoot: root },
         signal
     );

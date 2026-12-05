@@ -1,10 +1,10 @@
 import type { AnyResourceDefinition } from '../resources/resource-definition-shape.ts';
-import { preparedResourceAttachments } from '../packages/resources/attachment-context.entry-point.ts';
 import { runWithTranscriptScope } from '../transcript/transcript-store.ts';
 import { prepareResourceFailureArtifacts, type ResourceFailureCapture } from '../resources/failure-artifacts.ts';
 import { resolvedResourceScenarioBindings } from '../resources/resource-scenario-binding.ts';
 import type { AttemptId } from '../engine/identity.ts';
 import type { TestPlanCase } from '../engine/test-plan.ts';
+import { preparedResourceAttachments } from '../packages/resources/attachment-context.entry-point.ts';
 import { AttachmentOperationError } from './attachment-failure.ts';
 import type { ManagedResourceRecord } from './resource-lifecycle-session-acquirer.ts';
 import { simulationWitnessAttachments } from './simulation-witness.ts';

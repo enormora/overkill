@@ -1,26 +1,26 @@
-import type * as CompilerApi from 'typescript-beta/async';
-import type * as TypeScript from 'typescript-beta/ast';
+import type { Symbol as compilerApiSymbol, Program, Checker } from 'typescript-beta/async';
+import type { Declaration, Node, ShorthandPropertyAssignment, SourceFile } from 'typescript-beta/ast';
 import type { CompilerSyntax } from './installed-compiler.ts';
 
-export type SourceDeclaration = { readonly resolve: () => Promise<TypeScript.Declaration | undefined>; };
+export type SourceDeclaration = { readonly resolve: () => Promise<Declaration | undefined>; };
 export type SourceSymbol = {
     readonly name: string;
-    readonly flags: CompilerApi.Symbol['flags'];
+    readonly flags: compilerApiSymbol['flags'];
     readonly declarations: readonly SourceDeclaration[];
 };
 export type AnalyzedSymbol = SourceSymbol & { readonly alias: () => Promise<AnalyzedSymbol | undefined>; };
 export type SourceSignature = { readonly declaration: SourceDeclaration | undefined; };
 type SymbolLookup<Symbol extends SourceSymbol> = {
-    (node: TypeScript.Node): Promise<Symbol | undefined>;
-    (nodes: readonly TypeScript.Node[]): Promise<readonly (Symbol | undefined)[]>;
+    (node: Node): Promise<Symbol | undefined>;
+    (nodes: readonly Node[]): Promise<readonly (Symbol | undefined)[]>;
 };
 export type SourceChecker<Symbol extends SourceSymbol> = {
     readonly getSymbolAtLocation: SymbolLookup<Symbol>;
     readonly getShorthandAssignmentValueSymbol: (
-        node: TypeScript.ShorthandPropertyAssignment
+        node: ShorthandPropertyAssignment
     ) => Promise<Symbol | undefined>;
-    readonly getResolvedSignature: (node: TypeScript.Node) => Promise<SourceSignature>;
-    readonly staticString: (node: TypeScript.Node) => Promise<string | null>;
+    readonly getResolvedSignature: (node: Node) => Promise<SourceSignature>;
+    readonly staticString: (node: Node) => Promise<string | null>;
 };
 export type SourceAnalysis = {
     readonly projectConfigPath: string;
@@ -29,7 +29,7 @@ export type SourceAnalysis = {
     readonly compiler: CompilerSyntax;
     readonly checker: SourceChecker<AnalyzedSymbol>;
     readonly program: {
-        readonly getSourceFile: (path: string) => Promise<TypeScript.SourceFile | undefined>;
+        readonly getSourceFile: (path: string) => Promise<SourceFile | undefined>;
         readonly getSourceFileNames: () => Promise<readonly string[]>;
     };
 };
@@ -53,7 +53,7 @@ function symbolIdentities(program: SourceAnalysis['program']): WeakMap<SourceSym
     programSymbolIdentities.set(program, symbols);
     return symbols;
 }
-export function isSourceNode(input: TypeScript.Node | readonly TypeScript.Node[]): input is TypeScript.Node {
+export function isSourceNode(input: Node | readonly Node[]): input is Node {
     return !Array.isArray(input);
 }
 
@@ -78,10 +78,10 @@ export function createSourceAnalysis<Symbol extends SourceSymbol>(input: SourceI
         symbols.set(symbol, result);
         return result;
     }
-    function getSymbolAtLocation(node: TypeScript.Node): Promise<AnalyzedSymbol | undefined>;
-    function getSymbolAtLocation(nodes: readonly TypeScript.Node[]): Promise<readonly (AnalyzedSymbol | undefined)[]>;
+    function getSymbolAtLocation(node: Node): Promise<AnalyzedSymbol | undefined>;
+    function getSymbolAtLocation(nodes: readonly Node[]): Promise<readonly (AnalyzedSymbol | undefined)[]>;
     async function getSymbolAtLocation(
-        inputNode: TypeScript.Node | readonly TypeScript.Node[]
+        inputNode: Node | readonly Node[]
     ): Promise<AnalyzedSymbol | readonly (AnalyzedSymbol | undefined)[] | undefined> {
         if (isSourceNode(inputNode)) {
             return analyzed(await input.checker.getSymbolAtLocation(inputNode));
@@ -115,18 +115,18 @@ export function createSourceAnalysis<Symbol extends SourceSymbol>(input: SourceI
 }
 
 export type TypeAnalysis = {
-    readonly program: Pick<CompilerApi.Program, 'isSourceFileDefaultLibrary'>;
+    readonly program: Pick<Program, 'isSourceFileDefaultLibrary'>;
     readonly compiler: CompilerSyntax;
     readonly checker: {
-        readonly getParameterType: CompilerApi.Checker['getParameterType'];
-        readonly getReturnTypeOfSignature: CompilerApi.Checker['getReturnTypeOfSignature'];
-        readonly getTypeAtLocation: CompilerApi.Checker['getTypeAtLocation'];
-        readonly getTypeFromTypeNode: CompilerApi.Checker['getTypeFromTypeNode'];
-        readonly getTypeArguments: CompilerApi.Checker['getTypeArguments'];
-        readonly getTypeOfSymbol: CompilerApi.Checker['getTypeOfSymbol'];
-        readonly getTypePredicateOfSignature: CompilerApi.Checker['getTypePredicateOfSignature'];
-        readonly isReadonlySymbol: CompilerApi.Checker['isReadonlySymbol'];
-        readonly isTypeAssignableTo: CompilerApi.Checker['isTypeAssignableTo'];
-        readonly typeToString: CompilerApi.Checker['typeToString'];
+        readonly getParameterType: Checker['getParameterType'];
+        readonly getReturnTypeOfSignature: Checker['getReturnTypeOfSignature'];
+        readonly getTypeAtLocation: Checker['getTypeAtLocation'];
+        readonly getTypeFromTypeNode: Checker['getTypeFromTypeNode'];
+        readonly getTypeArguments: Checker['getTypeArguments'];
+        readonly getTypeOfSymbol: Checker['getTypeOfSymbol'];
+        readonly getTypePredicateOfSignature: Checker['getTypePredicateOfSignature'];
+        readonly isReadonlySymbol: Checker['isReadonlySymbol'];
+        readonly isTypeAssignableTo: Checker['isTypeAssignableTo'];
+        readonly typeToString: Checker['typeToString'];
     };
 };

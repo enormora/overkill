@@ -66,7 +66,8 @@ export function resolveAssertionMethod(
     return function resolveMethod(origin) {
         const { root } = origin;
         const name = origin.path.at(-1);
-        if (root.kind !== 'parameter' || origin.preboundOperands || name === undefined) {
+        const isNotParameterRootKindOrHasPreboundOperands = root.kind !== 'parameter' || origin.preboundOperands;
+        if (isNotParameterRootKindOrHasPreboundOperands || name === undefined) {
             return null;
         }
         if (isBuilderMethod(origin, builders)) {

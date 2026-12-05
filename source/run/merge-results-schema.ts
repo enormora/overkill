@@ -24,6 +24,20 @@ const recordedRunResultSchema = runResultSchema.transform(function recorded(resu
     };
 });
 
+const adaptersSchema = z.array(z.object({ name: z.string(), version: z.string() }));
+const runtimeSchema = z
+    .object({
+        id: runtimeIdSchema,
+        adapters: adaptersSchema,
+        machineClass: z.string().nullable(),
+        nodeVersion: z.string().nullable(),
+        os: z.string().nullable()
+    });
+const versionsSchema = z.object({
+    engine: z.string().nullable(),
+    node: z.string(),
+    packages: z.record(z.string(), z.string())
+});
 const mergeRecordData = z.object({
     version: z.literal(currentRunRecordVersion),
     kind: z.literal('single'),
@@ -32,16 +46,9 @@ const mergeRecordData = z.object({
     id: z.string().min(1),
     facts: mergeFactsSchema,
     identities: z.array(workIdSchema),
-    runtime: z
-        .object({
-            id: runtimeIdSchema,
-            adapters: z.array(z.object({ name: z.string(), version: z.string() })),
-            machineClass: z.string().nullable(),
-            nodeVersion: z.string().nullable(),
-            os: z.string().nullable()
-        })
+    runtime: runtimeSchema
         .nullable(),
-    versions: z.object({ engine: z.string().nullable(), node: z.string(), packages: z.record(z.string(), z.string()) }),
+    versions: versionsSchema,
     failureFollowUp: failureFollowUpSchema,
     result: recordedRunResultSchema
 });
@@ -53,21 +60,29 @@ const artifactSourcesSchema = z.array(z.object({
     count: z.number().int().nonnegative()
 }));
 
+const lineageSchema = z
+    .tuple([ z.object({ id: z.string().min(1), path: z.string() }) ]);
+const lineage2Schema = z.object({ id: z.string().min(1), path: z.string() });
 const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, versions: true }).extend({
     version: z.literal(currentRunRecordVersion),
     kind: z.literal('merged'),
     artifactSources: artifactSourcesSchema.optional(),
     status: z.enum([ 'started', 'completed', 'interrupted' ]),
     startedAt: z.iso.datetime({ offset: true }),
-    lineage: z
-        .tuple([ z.object({ id: z.string().min(1), path: z.string() }) ])
-        .rest(z.object({ id: z.string().min(1), path: z.string() })),
+    lineage: lineageSchema
+        .rest(lineage2Schema),
     runtime: z.tuple([ mergeRecordData.shape.runtime ]).rest(mergeRecordData.shape.runtime),
     versions: mergeRecordData.shape.versions.omit({ node: true })
 });
 
 export const mergedRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(mergedRecordData);
 
+const requestSchema = z
+    .object({
+        profile: z.string(),
+        selection: runSelectionSchema.nullable().default(null),
+        shard: z.object({ index: z.number(), total: z.number() }).nullable().default(null)
+    });
 const inspectedSingleRecord = mergeRecordData
     .extend({
         runtime: mergeRecordData.shape.runtime.default(null),
@@ -75,12 +90,7 @@ const inspectedSingleRecord = mergeRecordData
         loader: loaderSchema.nullable().default(null),
         environment: recordedEnvironmentSchema.nullable().default(null),
         seed: z.string().regex(/^\d+$/u).nullable().default(null),
-        request: z
-            .object({
-                profile: z.string(),
-                selection: runSelectionSchema.nullable().default(null),
-                shard: z.object({ index: z.number(), total: z.number() }).nullable().default(null)
-            })
+        request: requestSchema
             .nullable()
             .default(null),
         startedAt: z.iso.datetime({ offset: true }),

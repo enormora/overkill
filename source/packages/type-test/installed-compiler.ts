@@ -5,8 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { hash } from 'node:crypto';
 import { z } from 'zod';
 import pLimit from 'p-limit';
-import type * as NativeApi from 'typescript-beta/async';
-import type * as Ast from 'typescript-beta/ast';
+
+import type { isTypeAssertion, isStringLiteralLikeNode, isFunctionLikeDeclaration } from 'typescript-beta/ast';
 import type { CompilerSelection } from './profile-settings.ts';
 
 type CompilerFile = {
@@ -15,7 +15,7 @@ type CompilerFile = {
 };
 type CompilerResolution = { readonly path: string; readonly target: string | null; };
 type NativeModule = Pick<
-    typeof NativeApi,
+    typeof import('typescript-beta/async'),
     'API' | 'DiagnosticCategory' | 'ModuleKind' | 'ModuleResolutionKind' | 'SymbolFlags' | 'TypeFlags'
 >;
 type NativeSyntax = Pick<
@@ -23,11 +23,11 @@ type NativeSyntax = Pick<
     'DiagnosticCategory' | 'ModuleKind' | 'ModuleResolutionKind' | 'SymbolFlags' | 'TypeFlags'
 >;
 type SyntaxAliases = {
-    readonly isTypeAssertionExpression: typeof Ast.isTypeAssertion;
-    readonly isStringLiteralLike: typeof Ast.isStringLiteralLikeNode;
-    readonly isFunctionLike: typeof Ast.isFunctionLikeDeclaration;
+    readonly isTypeAssertionExpression: typeof isTypeAssertion;
+    readonly isStringLiteralLike: typeof isStringLiteralLikeNode;
+    readonly isFunctionLike: typeof isFunctionLikeDeclaration;
 };
-export type CompilerSyntax = Readonly<NativeSyntax & SyntaxAliases & typeof Ast>;
+export type CompilerSyntax = Readonly<NativeSyntax & SyntaxAliases & typeof import('typescript-beta/ast')>;
 export type InstalledCompilerEvidence = {
     readonly version: string;
     readonly packageUrl: string;
@@ -60,7 +60,7 @@ const nativeSchema = z.custom<NativeModule>(function nativeModule(value) {
             }
         );
 });
-const syntaxSchema = z.custom<typeof Ast>(function syntaxModule(value) {
+const syntaxSchema = z.custom<typeof import('typescript-beta/ast')>(function syntaxModule(value) {
     return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'SyntaxKind') === 'object' &&
         [ 'isIdentifier', 'isTypeAssertion', 'isStringLiteralLikeNode', 'isFunctionLikeDeclaration' ].every(
             function exported(name) {

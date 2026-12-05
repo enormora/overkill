@@ -1,6 +1,6 @@
-import { ConfigError } from '../run/config.entry-point.ts';
 import type { ConfigLoader } from '../../config/config-loader.ts';
-import { type orchestrator, RunResolutionError, type withFileModuleBoundary } from '../run/run.entry-point.ts';
+import { type orchestrator, type withFileModuleBoundary, RunResolutionError } from '../run/run.entry-point.ts';
+import { ConfigError } from '../run/config.entry-point.ts';
 import { selectMicrotestProfile } from './microtest-profile.ts';
 import { createMutationRunCommand } from './mutation-execution-policy.ts';
 import type { MutationPolicyRequest, MutationPolicyResponse } from './mutation-policy-protocol.ts';

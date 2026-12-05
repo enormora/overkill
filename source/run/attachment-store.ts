@@ -1,7 +1,7 @@
 import { rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
-import type { TestVerdict, RunResult } from '../engine/run-result.ts';
+import type { RunResult, TestVerdict } from '../engine/run-result.ts';
 import type { RuntimeAttachmentArtifact, AttachmentLimits } from '../engine/runtime-attachment.ts';
 import { createFailureArtifactRetention, type FailureArtifactRetention } from './failure-artifact-retention.ts';
 import {
@@ -499,18 +499,6 @@ export function createAttachmentStore(options: AttachmentStoreOptions): Attachme
     };
 }
 
-type RetainedAttachmentRegistry = {
-    readonly get: (sequence: number) => StoredAttachment | undefined;
-    readonly set: (sequence: number, writer: StoredAttachment) => void;
-    readonly delete: (sequence: number) => boolean;
-    readonly values: () => Iterable<StoredAttachment>;
-};
-type AttachmentBranchRegistry = {
-    readonly get: (branch: string) => (() => boolean) | undefined;
-    readonly set: (branch: string, retain: () => boolean) => void;
-    readonly has: (branch: string) => boolean;
-};
-type AttachmentBudgetRegistry = {
-    readonly get: (scope: string) => AttachmentScopeBudget | undefined;
-    readonly set: (scope: string, budget: AttachmentScopeBudget) => void;
-};
+type RetainedAttachmentRegistry = Pick<Map<number, StoredAttachment>, 'get' | 'set' | 'delete' | 'values'>;
+type AttachmentBranchRegistry = Pick<Map<string, () => boolean>, 'get' | 'set' | 'has'>;
+type AttachmentBudgetRegistry = Pick<Map<string, AttachmentScopeBudget>, 'get' | 'set'>;

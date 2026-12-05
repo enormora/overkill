@@ -45,10 +45,10 @@ export async function sessionFixture(cleanup: TestScope['cleanup']): Promise<Pub
             }
         }
     });
-    const changes: readonly OrdinaryBaselineChange[] = [ { kind: 'create', baseline: baseline('first') }, {
-        kind: 'create',
-        baseline: baseline('second')
-    } ];
+    const changes: readonly OrdinaryBaselineChange[] = [
+        { kind: 'create', baseline: baseline('first') },
+        { kind: 'create', baseline: baseline('second') }
+    ];
     const result = runResultFactory.build({
         status: 'passed',
         planStatus: 'planned',

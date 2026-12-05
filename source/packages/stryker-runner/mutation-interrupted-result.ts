@@ -20,7 +20,8 @@ export function hitLimitCollectionReply(
     const guardOnly = errors.length > 0 && errors.every(function collectionGuard(error) {
         return error.subtype === 'loader' && isWrappedHitLimitGuard(error.cause);
     });
-    return data?.hitLimitExceeded === true && reply.result.perTest.length === 0 && guardOnly
+    const AndHasNoPerTest = data?.hitLimitExceeded === true && reply.result.perTest.length === 0;
+    return AndHasNoPerTest && guardOnly
         ? { kind: 'timeout', artifacts: reply.result.artifacts, data: reply.data }
         : null;
 }

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { TestScope } from '@overkill-dev/test';
 import { emptyCompactHistory } from '../run/compact-history.ts';
 import type { CompactHistory } from '../run/compact-history-schema.ts';
 import { completedHistoryRecord } from './history-record-fixture.ts';
@@ -108,12 +109,13 @@ export async function prepareCaseHistory(cwd: string): Promise<CaseHistoryFixtur
     const indexPath = path.join(indexDirectory, 'index.json');
     const mergedPath = path.join(runs, 'merged.json');
     await Promise.all([ mkdir(indexDirectory, { recursive: true }), mkdir(runs, { recursive: true }) ]);
-    await Promise.all([
+    const pending = [
         writeFile(path.join(cwd, 'overkill.config.js'), "export const config = { runtimeStateDir: 'state' };"),
         markUnexpectedTestImport(cwd, 'example.ts'),
         writeFile(indexPath, JSON.stringify(caseHistoryIndex())),
         writeRetainedCaseRecords(runs, mergedPath)
-    ]);
+    ] as const;
+    await Promise.all(pending);
     return { runtimeStateDir, indexPath, mergedPath };
 }
 
@@ -136,3 +138,23 @@ export async function execute(
     });
 }
 export const historyTestBinary = fileURLToPath(new URL('../packages/test/overkill.entry-point.ts', import.meta.url));
+
+type HistoryContinuationSource = { readonly file: string; readonly source: string; };
+
+export async function assertCliContinuation(
+    assert: TestScope['assert'],
+    cwd: string,
+    args: readonly string[],
+    fixture: HistoryContinuationSource
+): Promise<void> {
+    const second = await execute(process.execPath, args, { cwd });
+    assert.equal(second.code, 0);
+    assert.includes(second.stdout, 'stdout [run] (capture truncated) retained text');
+    assert.false(second.stdout.includes('Continue with'));
+    const mismatch = await execute(process.execPath, [ ...args, '--attempt', '0' ], { cwd });
+    assert.equal(mismatch.code, 3);
+    await writeFile(fixture.file, `${fixture.source}\n`);
+    const stale = await execute(process.execPath, args, { cwd });
+    assert.equal(stale.code, 3);
+    assert.includes(stale.stderr, 'cursor is stale');
+}

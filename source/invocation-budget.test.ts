@@ -48,10 +48,11 @@ export const testNode = suite('invocation budgets', [
         const { clock, budget } = budgetFixture(scope.cleanup, null);
         clock.advanceByMilliseconds(10);
         const reason: unknown = budget.signal.reason;
-        scope.assert.false(isInvocationCancellation(
+        const actual = isInvocationCancellation(
             new AggregateError([ reason, new Error('cleanup sentinel') ], 'combined failure', { cause: reason }),
             budget.signal
-        ));
+        );
+        scope.assert.false(actual);
         scope.assert.false(isInvocationCancellation(new Error('cleanup sentinel', { cause: reason }), budget.signal));
         return scope.assert.collect();
     }),

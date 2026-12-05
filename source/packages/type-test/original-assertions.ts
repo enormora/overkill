@@ -1,4 +1,4 @@
-import type * as TypeScript from 'typescript-beta/ast';
+import type { CallExpression, Node, SourceFile, Expression } from 'typescript-beta/ast';
 import {
     resolveSourceLocation,
     type SourceLocation,
@@ -26,7 +26,7 @@ export type NativeSite = {
     readonly column: number;
     readonly message: string | null;
     readonly label: string;
-    readonly call: TypeScript.CallExpression;
+    readonly call: CallExpression;
     readonly reference: NativeReference;
 };
 export function identifyOriginalSource(
@@ -47,17 +47,17 @@ export type OriginalAssertionPlan = {
         readonly reason: string;
     }[];
 };
-function authoredPosition(node: TypeScript.Node): Pick<NativeSite, 'column' | 'line' | 'path' | 'range'> {
+function authoredPosition(node: Node): Pick<NativeSite, 'column' | 'line' | 'path' | 'range'> {
     const file = node.getSourceFile();
     const range = { start: node.getStart(file), end: node.end };
     const position = file.getLineAndCharacterOfPosition(range.start);
     return { path: file.fileName, range, line: position.line + 1, column: position.character + 1 };
 }
-function authoredLocation(node: TypeScript.Node): SourceLocation {
+function authoredLocation(node: Node): SourceLocation {
     const { path, line, column } = authoredPosition(node);
     return { kind: 'known', file: path, line, column };
 }
-function validateAssertionSyntax(analysis: SourceAnalysis, call: TypeScript.CallExpression): void {
+function validateAssertionSyntax(analysis: SourceAnalysis, call: CallExpression): void {
     if (call.typeArguments !== undefined || call.arguments.some(analysis.compiler.isSpreadElement)) {
         throw new UnsupportedEvidenceError(
             'Explicit assertion type arguments and spread operands are unsupported.',
@@ -74,7 +74,7 @@ function assertionLabel(reference: NativeReference): string {
 
 async function tableSite(
     analysis: SourceAnalysis,
-    node: TypeScript.CallExpression,
+    node: CallExpression,
     owner: WorkId
 ): Promise<NativeSite> {
     const binding = await nativeReference(analysis, node);
@@ -93,7 +93,7 @@ async function tableSite(
 
 async function assertionSite(
     analysis: SourceAnalysis,
-    call: TypeScript.CallExpression,
+    call: CallExpression,
     owner: WorkId
 ): Promise<NativeSite> {
     validateAssertionSyntax(analysis, call);
@@ -135,9 +135,9 @@ async function ownedBody(analysis: SourceAnalysis, testCase: TestPlan['cases'][n
     }
 }
 type AssertionCollection = {
-    readonly site: (call: TypeScript.CallExpression) => NativeSite | undefined;
+    readonly site: (call: CallExpression) => NativeSite | undefined;
     readonly recordSite: (site: NativeSite) => void;
-    readonly recordModule: (file: TypeScript.SourceFile) => void;
+    readonly recordModule: (file: SourceFile) => void;
     readonly recordIssue: (issue: OriginalAssertionPlan['issues'][number]) => void;
 };
 
@@ -149,7 +149,7 @@ type OwnedAssertion = {
 async function collectSite(
     analysis: SourceAnalysis,
     collection: AssertionCollection,
-    call: TypeScript.CallExpression,
+    call: CallExpression,
     source: OwnedAssertion
 ): Promise<void> {
     const { owner, read } = source;
@@ -187,7 +187,7 @@ async function collectBody(
 async function collectTableRow(
     analysis: SourceAnalysis,
     collection: AssertionCollection,
-    row: readonly TypeScript.Expression[],
+    row: readonly Expression[],
     owner: WorkId
 ): Promise<void> {
     for (const node of row) {
@@ -239,7 +239,7 @@ export async function collectOriginalAssertions(
     plan: TestPlan
 ): Promise<OriginalAssertionPlan> {
     const modules = new Map<string, string>();
-    const sites = new Map<TypeScript.CallExpression, NativeSite>();
+    const sites = new Map<CallExpression, NativeSite>();
     const issues: OriginalAssertionPlan['issues'][number][] = [];
     const collection: AssertionCollection = {
         site: sites.get.bind(sites),

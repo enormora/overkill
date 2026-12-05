@@ -76,7 +76,7 @@ export function attachmentFailureIdentity(error: RunnerError): string | null {
 
 export function attachmentFailureBranch(error: RunnerError): string | null {
     const cause: unknown = error.cause;
-    if (attachmentFailureIdentity(error) === null || typeof cause !== 'object' || cause === null) {
+    if (cause === null || typeof cause !== 'object' || attachmentFailureIdentity(error) === null) {
         return null;
     }
     const branch: unknown = Reflect.get(cause, 'branch');

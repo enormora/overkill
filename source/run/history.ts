@@ -41,20 +41,23 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
         removeAbandonedOwners
     } = access;
     async function repair(mode: 'automatic' | 'explicit'): Promise<HistoryRepairResult> {
-        const result = await runtime.repair({
-            ...store,
-            async withLock(operation) {
-                return await guarded(async function repairIdleHistory() {
-                    await assertOwnedLocation();
-                    await assertIdle();
-                    const operationResult = await operation();
-                    if (mode === 'explicit') {
-                        await removeAbandonedOwners();
-                    }
-                    return operationResult;
-                });
-            }
-        }, { directory, policy, now: runtime.now(), mode });
+        const result = await runtime.repair(
+            {
+                ...store,
+                async withLock(operation) {
+                    return await guarded(async function repairIdleHistory() {
+                        await assertOwnedLocation();
+                        await assertIdle();
+                        const operationResult = await operation();
+                        if (mode === 'explicit') {
+                            await removeAbandonedOwners();
+                        }
+                        return operationResult;
+                    });
+                }
+            },
+            { directory, policy, now: runtime.now(), mode }
+        );
         return { ...result, diagnostics: [ ...diagnostics(), ...result.diagnostics ] };
     }
     return {

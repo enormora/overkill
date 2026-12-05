@@ -2,12 +2,11 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import type { Rule } from 'eslint';
 
-import { gen, sampleGenerator } from '../../../packages/property/property.entry-point.ts';
-
-import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import type { RuleInput } from '../../../eslint-test/rule-definition.ts';
 import { optionInputs } from '../../../eslint-test/option-schemas.ts';
+import { gen, sampleGenerator } from '../../../packages/property/property.entry-point.ts';
+import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 const noOp: Rule.RuleModule = {
     meta: { schema: [] },
@@ -60,7 +59,7 @@ export const testNode = suite('ESLint generated properties', [
                     return {};
                 }
             });
-        }, { message: /Error while processing options validation schema/ });
+        }, { message: /Error while processing options validation schema/u });
         return scope.assert.collect();
     }),
     test('reports invalid custom options as failures before the rule executes', async function (scope) {
@@ -181,7 +180,7 @@ export const testNode = suite('ESLint generated properties', [
             }
         };
         const rules = defineRuleTests({ name: 'unsupported', rule, configs: {}, valid: [ 'bar()' ], invalid: [] });
-        scope.assert.throws(rules.properties, { message: /Unsupported option schema keyword patternProperties/ });
+        scope.assert.throws(rules.properties, { message: /Unsupported option schema keyword patternProperties/u });
         const overridden = defineRuleTests({ name: 'override', rule, configs: {}, valid: [], invalid: [], generation });
         const result = await executePropertyNode(overridden.properties(), propertyExecutionDefaults);
         scope.assert.equal(result.summary.passed, 1);

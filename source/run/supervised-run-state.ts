@@ -11,7 +11,7 @@ import {
     type CaseId,
     type WorkId
 } from '../engine/identity.ts';
-import type { PerTestResult, PropertyCaseEvidence, RunnerError, RunArtifact } from '../engine/run-result.ts';
+import type { RunnerError, RunArtifact, PerTestResult, PropertyCaseEvidence } from '../engine/run-result.ts';
 import { caseAttemptHistory } from '../engine/test-attempt-history.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
@@ -24,6 +24,7 @@ import {
 } from './boundary-artifact-capture.ts';
 import type { RunRequest, CollectedRunPlan } from './run-types.ts';
 import { createSupervisedOutputCapture } from './supervised-output-capture.ts';
+
 // eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
 import { retainedRetryArtifacts } from './retry-artifact-retention.ts';
 
@@ -276,7 +277,7 @@ function runtimeDiagnosticKeys(errors: readonly RunnerError[]): ReadonlySet<stri
     return new Set(errors.flatMap(function toPolicyKey(error) {
         const key = runtimeDiagnosticKey(error);
 
-        return key === null ? [] : [ key ];
+        return key === null ? [] : key;
     }));
 }
 
@@ -452,7 +453,8 @@ export function createSupervisedRunState(
             const results = new Map(perTest);
             for (const [ key, attempts ] of attemptResults) {
                 const last = attempts.at(-1);
-                if (!results.has(key) && last !== undefined) {
+                const doesNotMatchesResults = !results.has(key);
+                if (doesNotMatchesResults && last !== undefined) {
                     results.set(key, caseAttemptHistory(last, attempts));
                 }
             }

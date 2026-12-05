@@ -2,8 +2,8 @@ import { doubleUsage, suite, test, testDouble, type TestDouble, type TestScope }
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 
 import { createDeterministicClock, type Clock, type DeterministicClock } from '@enormora/clock';
-import { defaultRuntimeCooldownPolicy } from '../packages/bench/bench.entry-point.ts';
 import type { BenchmarkCooldownResult } from '../engine/benchmark-result.ts';
+import { defaultRuntimeCooldownPolicy } from '../packages/bench/bench.entry-point.ts';
 import { settleBenchmarkRuntime, type RuntimeCooldownOutcome } from './benchmark-runtime-cooldown.ts';
 
 const caseId = { file: 'cooldown.bench.ts', suite: [], title: 'cooldown', params: null };

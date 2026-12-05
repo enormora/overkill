@@ -55,12 +55,9 @@ export function findProcessBudgetBreach(
     for (const metric of processBudgetMetrics) {
         const budget = budgets[metric];
 
-        if (budget !== null) {
-            const observed = observedBudgetValue(metric, sample, previousSample);
-
-            if (observed > budget) {
-                return { budget, metric, observed, sample };
-            }
+        const observed = budget === null ? null : observedBudgetValue(metric, sample, previousSample);
+        if (budget !== null && observed !== null && observed > budget) {
+            return { budget, metric, observed, sample };
         }
     }
 

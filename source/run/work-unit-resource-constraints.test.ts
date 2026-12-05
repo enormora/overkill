@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { TestBodyExecutionRequirementSummary } from '../packages/engine/engine.entry-point.ts';
 import type { WorkId } from '../engine/identity.ts';
+import type { TestBodyExecutionRequirementSummary } from '../packages/engine/engine.entry-point.ts';
 import { emptyWorkUnitResourceConstraints, type CollectedRunCase, type CollectedRunPlan } from './run-types.ts';
 import { workResourceConstraints } from './work-unit-resource-constraints.ts';
 
@@ -108,10 +108,11 @@ export const testNode = suite('Work unit resource constraints', [
                             dimensions: {},
                             resources: [],
                             scenarioBindings: [],
-                            requirements: [ { kind: 'serial' }, { kind: 'affinity-key', key: 'tenant' }, {
-                                kind: 'capacity-weight',
-                                weight: 2
-                            } ]
+                            requirements: [
+                                { kind: 'serial' },
+                                { kind: 'affinity-key', key: 'tenant' },
+                                { kind: 'capacity-weight', weight: 2 }
+                            ]
                         },
                         {
                             kind: 'runtime-matrix',
@@ -124,10 +125,10 @@ export const testNode = suite('Work unit resource constraints', [
                                     dimensions: {},
                                     resources: [],
                                     scenarioBindings: [],
-                                    requirements: [ { kind: 'fault-domain', key: 'backend' }, {
-                                        kind: 'capacity-weight',
-                                        weight: 3
-                                    } ]
+                                    requirements: [
+                                        { kind: 'fault-domain', key: 'backend' },
+                                        { kind: 'capacity-weight', weight: 3 }
+                                    ]
                                 }
                             } ]
                         }
@@ -240,20 +241,21 @@ export const testNode = suite('Work unit resource constraints', [
         }
     ),
     test('keeps unmatched work empty', function (scope) {
+        const actual = workResourceConstraints([
+            {
+                familyVariant: null,
+                case: {
+                    file: null,
+                    params: null,
+                    suite: [ 'api' ],
+                    title: 'first'
+                },
+                runtimes: [],
+                workload: null
+            }
+        ], collectedPlan([ collectedCase('first', []) ]));
         scope.assert.equal(
-            workResourceConstraints([
-                {
-                    familyVariant: null,
-                    case: {
-                        file: null,
-                        params: null,
-                        suite: [ 'api' ],
-                        title: 'first'
-                    },
-                    runtimes: [],
-                    workload: null
-                }
-            ], collectedPlan([ collectedCase('first', []) ])),
+            actual,
             emptyWorkUnitResourceConstraints
         );
 

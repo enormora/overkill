@@ -52,9 +52,11 @@ export const testNode = suite('measurement comparison identity', [
                 return { ...collector, version: '2' };
             })
         };
-        scope.assert.notEqual(performanceBaselineKey(performanceBaselineIdentity(baselineFor(cold))), original);
+        const actual = performanceBaselineKey(performanceBaselineIdentity(baselineFor(cold)));
+        scope.assert.notEqual(actual, original);
+        const actual2 = performanceBaselineKey(performanceBaselineIdentity(baselineFor(collectorVersion)));
         scope.assert.notEqual(
-            performanceBaselineKey(performanceBaselineIdentity(baselineFor(collectorVersion))),
+            actual2,
             original
         );
         return scope.assert.collect();

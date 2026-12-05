@@ -25,6 +25,10 @@ function referencedBody(): BodyReference<number, number> {
         }
     });
 }
+function sampleBody(): number {
+    return 42;
+}
+
 export const testNode = suite('body forwarding and source ownership', [
     test('requires admission before executing a referenced body', function (scope) {
         const reference = referencedBody();
@@ -61,9 +65,10 @@ export const testNode = suite('body forwarding and source ownership', [
                 context
             );
             scope.assert.equal(result(20), 41);
-            scope.assert.deepEqual<unknown, unknown>({ family: readTestBodyFamily(resolved) }, {
-                family: { family: 'microtest', definition: { value: 42 } }
-            });
+            scope.assert.deepEqual<unknown, unknown>(
+                { family: readTestBodyFamily(resolved) },
+                { family: { family: 'microtest', definition: { value: 42 } } }
+            );
             return scope.assert.collect();
         }
     ),
@@ -72,11 +77,11 @@ export const testNode = suite('body forwarding and source ownership', [
         function (scope) {
             const known = { kind: 'known' as const, file: 'case.ts', line: 1, column: 2 };
             const fallback = { kind: 'known' as const, file: 'fallback.ts', line: 3, column: 4 };
-            function body(): number {
-                return 42;
-            }
-            scope.assert.deepEqual(testBodyLocation({ body, location: known }, fallback), known);
-            scope.assert.deepEqual(testBodyLocation({ body, location: { kind: 'unknown' } }, fallback), fallback);
+            scope.assert.deepEqual(testBodyLocation({ body: sampleBody, location: known }, fallback), known);
+            scope.assert.deepEqual(
+                testBodyLocation({ body: sampleBody, location: { kind: 'unknown' } }, fallback),
+                fallback
+            );
             scope.assert.deepEqual(testBodyLocation(undefined, fallback), fallback);
             return scope.assert.collect();
         }

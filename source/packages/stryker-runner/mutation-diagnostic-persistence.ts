@@ -228,8 +228,8 @@ export async function withMutationDiagnosticPersistence<Value extends MutationRe
     budget: InvocationBudget,
     run: (diagnostics: MutationInvocationDiagnostics) => Promise<Value>
 ): Promise<Value> {
-    return await recordMutationInvocation({ context, execution, budget, run }, {
-        identifier: randomUUID,
-        write: writeMutationDiagnostics
-    });
+    return await recordMutationInvocation(
+        { context, execution, budget, run },
+        { identifier: randomUUID, write: writeMutationDiagnostics }
+    );
 }

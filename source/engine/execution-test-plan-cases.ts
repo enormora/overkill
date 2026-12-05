@@ -17,12 +17,13 @@ import {
     reportRunnerErrorEvents,
     unreportedRunnerErrors
 } from './runner-error-reporting.ts';
-import type { PerTestResult, RunnerError } from './run-result.ts';
+import type { RunnerError, PerTestResult } from './run-result.ts';
 import {
     executeCase,
     reportTestStart,
     type ExecutionCaseDependencies
 } from './case-attempt-execution.ts';
+
 // eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
 import type { TestPlan, TestPlanCase } from './test-plan.ts';
 

@@ -14,28 +14,31 @@ export const artifactIdentityFields = {
     sequence: z.number(),
     workload: workloadIdSchema.nullable()
 };
-export const runArtifactIdSchema = z.union([
-    z.strictObject({
-        ...artifactIdentityFields,
-        subtype: z.enum(runArtifactSubtypes),
-        attempt: z.null(),
-        scope: z.strictObject({ kind: z.literal('run') })
-    }),
-    z.strictObject({
-        ...artifactIdentityFields,
-        subtype: z.enum(runArtifactSubtypes),
-        attempt: attemptIdSchema,
-        scope: z.strictObject({
-            activeCases: z.array(caseIdSchema),
-            case: caseIdSchema,
-            confidence: z.enum([ 'active-case', 'concurrent-active' ]),
-            kind: z.literal('case')
-        })
+const runArtifactIdVariantSchema = z.strictObject({
+    ...artifactIdentityFields,
+    subtype: z.enum(runArtifactSubtypes),
+    attempt: z.null(),
+    scope: z.strictObject({ kind: z.literal('run') })
+});
+const runArtifactIdVariant2Schema = z.strictObject({
+    ...artifactIdentityFields,
+    subtype: z.enum(runArtifactSubtypes),
+    attempt: attemptIdSchema,
+    scope: z.strictObject({
+        activeCases: z.array(caseIdSchema),
+        case: caseIdSchema,
+        confidence: z.enum([ 'active-case', 'concurrent-active' ]),
+        kind: z.literal('case')
     })
+});
+export const runArtifactIdSchema = z.union([
+    runArtifactIdVariantSchema,
+    runArtifactIdVariant2Schema
 ]);
 
+const idSchema = runArtifactIdSchema.and(z.object({ subtype: z.literal('adapter') }));
 export const adapterArtifactSchema = z.strictObject({
-    id: runArtifactIdSchema.and(z.object({ subtype: z.literal('adapter') })),
+    id: idSchema,
     payload: z.strictObject({ kind: z.literal('adapter'), adapter: z.string(), facts: z.json() }),
     source: z.literal('native')
 });

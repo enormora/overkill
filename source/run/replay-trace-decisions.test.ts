@@ -160,7 +160,7 @@ const assertSplit = defineCompositeAssertion({
             })
         };
         const compiled = compileReplayTrace(plan, { status: 'completed', placementTrace: splitTrace(plan) });
-        return check.group([ check.deepEqual(
+        const checks = [ check.deepEqual(
             Array.from(compiled.assignments.values(), function child(entry) {
                 return entry.unit;
             }),
@@ -168,7 +168,8 @@ const assertSplit = defineCompositeAssertion({
                 { parent: parent.id, child: 'left' },
                 { parent: parent.id, child: 'right' }
             ]
-        ) ]);
+        ) ] as const;
+        return check.group(checks);
     }
 });
 function hedgeTrace(plan: PlacementPlan): PlacementTrace {
@@ -186,7 +187,7 @@ const assertHedge = defineCompositeAssertion({
     assert(check) {
         const plan = twoLanePlan();
         const compiled = compileReplayTrace(plan, { status: 'completed', placementTrace: hedgeTrace(plan) });
-        return check.group([
+        const checks2 = [
             check.equal(
                 JSON.stringify(compiled.assignments.get('attempt-2')?.reason),
                 JSON.stringify({ kind: 'hedge', primaryAttempt: 'attempt-1' })
@@ -199,7 +200,8 @@ const assertHedge = defineCompositeAssertion({
                     conflictingAttempt: 'attempt-1'
                 })
             )
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 function recoveryTrace(plan: PlacementPlan): PlacementTrace {
@@ -220,13 +222,14 @@ const assertRecovery = defineCompositeAssertion({
     assert(check) {
         const plan = twoLanePlan();
         const compiled = compileReplayTrace(plan, { status: 'completed', placementTrace: recoveryTrace(plan) });
-        return check.group([
+        const checks3 = [
             check.equal(compiled.assignments.get('attempt-2')?.lane, 'worker-2'),
             check.equal(
                 JSON.stringify(compiled.assignments.get('attempt-2')?.reason),
                 JSON.stringify({ kind: 'recovery', previousAttempt: 'attempt-1' })
             )
-        ]);
+        ] as const;
+        return check.group(checks3);
     }
 });
 export const testNode = suite(

@@ -166,16 +166,16 @@ const assertWarmAffinitySelection = defineCompositeAssertion({
     name: 'warm affinity selection',
     assert(check, runtime: WorkerPoolRunRuntime, plan: PlacementPlan, selected: WorkerPoolUnitLease) {
         const baselineUnit = plan.units[1];
-        const selectedUnit = plan.units[2];
-        const trace = warmAffinityTraceEntry(runtime.placementTraceEntries.find(function isWarmSelection(entry) {
-            return entry.kind === 'warm-lane-affinity-selected';
-        }));
         if (baselineUnit === undefined) {
             return check.defined(baselineUnit);
         }
+        const selectedUnit = plan.units[2];
         if (selectedUnit === undefined) {
             return check.defined(selectedUnit);
         }
+        const trace = warmAffinityTraceEntry(runtime.placementTraceEntries.find(function isWarmSelection(entry) {
+            return entry.kind === 'warm-lane-affinity-selected';
+        }));
         return check.group([
             check.equal(selected.unit.id.key, 'warm'),
             check.deepEqual(trace.baselineUnit, baselineUnit.id),

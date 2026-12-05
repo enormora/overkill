@@ -54,10 +54,10 @@ export const testNode = suite('Reporting context', [
             scope.assert.equal(
                 relativizeSourceLocationPath({
                     column: 5,
-                    file: 'C:\\repo\\source\\users.test.ts',
+                    file: String.raw`C:\repo\source\users.test.ts`,
                     kind: 'known',
                     line: 10
-                }, 'C:\\repo'),
+                }, String.raw`C:\repo`),
                 'source/users.test.ts'
             );
 

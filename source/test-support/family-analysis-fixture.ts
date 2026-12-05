@@ -1,11 +1,11 @@
 import {
     defineTestFamily,
-    singleAttemptResult,
     type TestFamily,
     type FamilyPreparation,
     type FamilyPreparationInput,
     type FamilyCollection,
     type FamilyAnalysisContext,
+    singleAttemptResult,
     type WorkId
 } from '../packages/engine/engine.entry-point.ts';
 
@@ -22,14 +22,17 @@ async function reportCase(context: FamilyAnalysisContext, workId: WorkId, mode: 
         await context.report({
             kind: 'case-end',
             artifacts: [],
-            result: singleAttemptResult({
-                id: workId.case,
-                workId,
-                definitionLocations: [ { kind: 'unknown' } ],
-                outcome: { kind: 'pass' },
-                verdict: 'pass',
-                durationMicroseconds: 1
-            }, { index: 0 })
+            result: singleAttemptResult(
+                {
+                    id: workId.case,
+                    workId,
+                    definitionLocations: [ { kind: 'unknown' } ],
+                    outcome: { kind: 'pass' },
+                    verdict: 'pass',
+                    durationMicroseconds: 1
+                },
+                { index: 0 }
+            )
         });
     }
     return true;

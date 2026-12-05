@@ -27,10 +27,10 @@ type TimedValue<Value> = { readonly value: Value; readonly duration: number; };
 
 function operationInput<Value>(input: RegionInput<Value>): Operation<Value> {
     const count = input.length === 1 ? 1 : input[0];
-    const run = input.length === 1 ? input[0] : input[1];
     if (!Number.isSafeInteger(count) || count <= 0) {
         throw new MeasurementContractError('Operation count must be a positive safe integer.', {});
     }
+    const run = input.length === 1 ? input[0] : input[1];
     if (typeof run !== 'function') {
         throw new MeasurementContractError('Measurement region requires an operation function.', {});
     }
@@ -166,6 +166,7 @@ export function createAsyncMeasurementSample(
 ): SampleLifecycle<AsyncMeasurementSample> {
     const guard = createMeasurementRegionLifetime(signal);
     const context = measurementContextFor(strategy);
+
     // eslint-disable-next-line @typescript-eslint/promise-function-async -- Return the owned promise so unawaited calls remain observed.
     const measure = function measureRegion<Value>(...input: RegionInput<Value>): Promise<Measured<Value>> {
         guard.begin();

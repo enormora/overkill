@@ -1,15 +1,3 @@
-import type {
-    TestAnnotationsInput,
-    BodyImplementation,
-    TestBody,
-    TestControlsInput,
-    TestNode,
-    TestScope
-} from '../engine/engine.entry-point.ts';
-import type {
-    ResourceMap,
-    RuntimeGraph
-} from '../resources/resources.entry-point.ts';
 import {
     createAuthoredSkippedTest,
     createAuthoredSuite,
@@ -21,6 +9,15 @@ import {
     type TableAuthor,
     type TestAuthor
 } from '../../authoring/test-node-authoring.ts';
+import type {
+    TestAnnotationsInput,
+    TestControlsInput,
+    BodyImplementation,
+    TestBody,
+    TestScope,
+    TestNode
+} from '../engine/engine.entry-point.ts';
+import type { ResourceMap, RuntimeGraph } from '../resources/resources.entry-point.ts';
 import type {
     AuthoringControls,
     FacadeScope,

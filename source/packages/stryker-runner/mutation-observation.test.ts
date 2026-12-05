@@ -38,12 +38,11 @@ export const testNode = suite('mutation invocation observations', [
                 };
             });
             scope.assert.equal(
-                mutantExecutionResult('/project', { ...reply, data: { ...data, catalog } }, {
-                    kind: 'mutant',
-                    baseline,
-                    selected: data.selected,
-                    disableBail: true
-                })
+                mutantExecutionResult(
+                    '/project',
+                    { ...reply, data: { ...data, catalog } },
+                    { kind: 'mutant', baseline, selected: data.selected, disableBail: true }
+                )
                     .status,
                 'error'
             );
@@ -61,12 +60,11 @@ export const testNode = suite('mutation invocation observations', [
         ];
         for (const completed of invalidCompletions) {
             scope.assert.equal(
-                mutantExecutionResult('/project', { ...reply, data: { ...data, completed } }, {
-                    kind: 'mutant',
-                    baseline,
-                    selected: data.selected,
-                    disableBail: true
-                })
+                mutantExecutionResult(
+                    '/project',
+                    { ...reply, data: { ...data, completed } },
+                    { kind: 'mutant', baseline, selected: data.selected, disableBail: true }
+                )
                     .status,
                 'error'
             );
@@ -80,10 +78,11 @@ export const testNode = suite('mutation invocation observations', [
             return { ...result, verdict: 'skip' as const, outcome: { kind: 'skip' as const, reason: 'changed' } };
         });
         scope.assert.equal(
-            mutantExecutionResult('/project', {
-                ...reply,
-                result: { ...reply.result, perTest }
-            }, { kind: 'mutant', baseline, selected: data.selected, disableBail: true })
+            mutantExecutionResult(
+                '/project',
+                { ...reply, result: { ...reply.result, perTest } },
+                { kind: 'mutant', baseline, selected: data.selected, disableBail: true }
+            )
                 .status,
             'error'
         );
@@ -157,16 +156,20 @@ export const testNode = suite('mutation invocation observations', [
         const { reply, baseline } = mutationCoverageFixture('perTest');
         const data = mutationLifecycleDataSchema.parse(reply.data);
         scope.assert.equal(
-            mutantExecutionResult('/project', {
-                ...reply,
-                result: { ...reply.result, perTest: reply.result.perTest.slice(0, 1) },
-                data: {
-                    ...data,
-                    completed: data.completed.slice(0, 1),
-                    coverage: { static: {}, perTest: {} },
-                    bailed: true
-                }
-            }, { kind: 'mutant', baseline, selected: data.selected, disableBail: false })
+            mutantExecutionResult(
+                '/project',
+                {
+                    ...reply,
+                    result: { ...reply.result, perTest: reply.result.perTest.slice(0, 1) },
+                    data: {
+                        ...data,
+                        completed: data.completed.slice(0, 1),
+                        coverage: { static: {}, perTest: {} },
+                        bailed: true
+                    }
+                },
+                { kind: 'mutant', baseline, selected: data.selected, disableBail: false }
+            )
                 .status,
             'error'
         );

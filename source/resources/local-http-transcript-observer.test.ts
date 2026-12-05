@@ -13,7 +13,7 @@ function observedInteraction(fixture: HttpObservationFixture): HttpInteraction<n
 }
 function captureMessages(fixture: HttpObservationFixture): readonly string[] {
     return fixture.observer.transcript.entries.flatMap(function captureMessage(entry) {
-        return entry[0] === 'capture-error' ? [ entry[1].message ] : [];
+        return entry[0] === 'capture-error' ? entry[1].message : [];
     });
 }
 function startUndici(fixture: HttpObservationFixture): void {
@@ -223,9 +223,14 @@ export const testNode = suite('local HTTP transcript observations', [
     }),
     table({
         title: 'ignores unrelated diagnostics',
-        cases: [ null, 1, {}, { request: {} }, { request: { origin: 1, path: '/value' } }, {
-            request: { origin: 'https://other.test', path: '/value', method: 'GET' }
-        } ],
+        cases: [
+            null,
+            1,
+            {},
+            { request: {} },
+            { request: { origin: 1, path: '/value' } },
+            { request: { origin: 'https://other.test', path: '/value', method: 'GET' } }
+        ],
         caseTitle(message) {
             return JSON.stringify(message);
         },

@@ -322,7 +322,8 @@ export const testNode = suite('Brief reporter', [
         });
 
         for (let index = 0; index < 99; index += 1) {
-            scope.assert.deepEqual(await readOutput(reporter.onEvent(passEvent())), []);
+            const actual2 = await readOutput(reporter.onEvent(passEvent()));
+            scope.assert.deepEqual(actual2, []);
         }
 
         const progressOutput = await readOutput(reporter.onEvent(passEvent()));

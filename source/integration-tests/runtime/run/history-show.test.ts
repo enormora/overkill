@@ -5,6 +5,7 @@ import { workIdentityKey } from '../../../engine/identity.ts';
 import { inspectRun, type RunInspection, type RunInspectionQuery } from '../../../packages/run/run.entry-point.ts';
 import {
     type CommandOutput,
+    assertCliContinuation,
     execute,
     historyTestBinary as binary,
     inHistoryProject,
@@ -114,11 +115,14 @@ function assertHistoricalFailureOutput(
         ],
         [ true, true, true ]
     );
-    assert.deepEqual([
-        caseHistory.stdout.includes('Passed 0, failed 1, skipped 0, inconclusive 0'),
-        caseHistory.stdout.includes('\tfailed\tavailable'),
-        shown.stdout.includes(`Historical run ${runId} (single) completed`)
-    ], [ true, true, true ]);
+    assert.deepEqual(
+        [
+            caseHistory.stdout.includes('Passed 0, failed 1, skipped 0, inconclusive 0'),
+            caseHistory.stdout.includes('\tfailed\tavailable'),
+            shown.stdout.includes(`Historical run ${runId} (single) completed`)
+        ],
+        [ true, true, true ]
+    );
 }
 
 async function assertRecordedFailure(
@@ -164,11 +168,14 @@ function assertTypedEvidence(
         inspection.entries.filter(function select(entry) {
             return entry.kind === 'artifact';
         }),
-        [ {
-            omission: 'interrupted',
-            availability: 'available',
-            files: [ { path: '.overkill/attachment.bin', availability: 'available' } ]
-        }, { omission: 'byte-limit', availability: 'not-recorded', files: [] } ]
+        [
+            {
+                omission: 'interrupted',
+                availability: 'available',
+                files: [ { path: '.overkill/attachment.bin', availability: 'available' } ]
+            },
+            { omission: 'byte-limit', availability: 'not-recorded', files: [] }
+        ]
     );
     const output = inspection.entries.find(function select(entry) {
         return entry.kind === 'output';
@@ -179,10 +186,13 @@ function assertTypedEvidence(
     if (output === undefined || error === undefined) {
         throw new Error('Expected retained output and the run-scoped error.');
     }
-    assert.partialDeepEqual({ output, error }, {
-        output: { value: { text: 'retained text', truncated: true } },
-        error: { error: { message: 'retained run error' } }
-    });
+    assert.partialDeepEqual(
+        { output, error },
+        {
+            output: { value: { text: 'retained text', truncated: true } },
+            error: { error: { message: 'retained run error' } }
+        }
+    );
 }
 
 async function assertPresentInspection(
@@ -252,10 +262,13 @@ async function assertMissingAttachment(
     });
     assert.partialDeepEqual(page, {
         kind: 'detailed',
-        entries: [ {
-            availability: 'unavailable',
-            files: [ { path: '.overkill/attachment.bin', availability: 'unavailable' } ]
-        }, { availability: 'not-recorded' } ]
+        entries: [
+            {
+                availability: 'unavailable',
+                files: [ { path: '.overkill/attachment.bin', availability: 'unavailable' } ]
+            },
+            { availability: 'not-recorded' }
+        ]
     });
     const missing = await execute(
         process.execPath,
@@ -328,24 +341,6 @@ async function assertSelectedFailure(
     await assertSelectedFailureOutput(assert, cwd, runId, selected.key);
 }
 
-async function assertCliContinuation(
-    assert: TestScope['assert'],
-    cwd: string,
-    args: readonly string[],
-    fixture: Awaited<ReturnType<typeof prepareInspection>>
-): Promise<void> {
-    const second = await execute(process.execPath, args, { cwd });
-    assert.equal(second.code, 0);
-    assert.includes(second.stdout, 'stdout [run] (capture truncated) retained text');
-    assert.false(second.stdout.includes('Continue with'));
-    const mismatch = await execute(process.execPath, [ ...args, '--attempt', '0' ], { cwd });
-    assert.equal(mismatch.code, 3);
-    await writeFile(fixture.file, `${fixture.source}\n`);
-    const stale = await execute(process.execPath, args, { cwd });
-    assert.equal(stale.code, 3);
-    assert.includes(stale.stderr, 'cursor is stale');
-}
-
 async function assertTypedContinuation(
     assert: TestScope['assert'],
     request: InspectionTarget,
@@ -406,10 +401,10 @@ export const testNode = suite('history show', [
                 execute(process.execPath, [ binary, 'history', 'show', runId ], { cwd }),
                 inspectRun({ runtimeStateDir, runId })
             ]);
-            scope.assert.deepEqual([ shown.code, shown.stdout.includes('occurrences=2 omitted-members=0') ], [
-                0,
-                true
-            ]);
+            scope.assert.deepEqual(
+                [ shown.code, shown.stdout.includes('occurrences=2 omitted-members=0') ],
+                [ 0, true ]
+            );
             await assertSelectedFailure(scope.assert, { cwd, runtimeStateDir, runId }, inspection);
             const entries = await readdir(cwd);
             scope.assert.false(entries.includes('test-imported'));

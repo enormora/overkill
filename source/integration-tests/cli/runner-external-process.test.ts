@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { table, type TestScope, suite } from '@overkill-dev/test';
 
-import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 import { assertCompletedBenchmarks } from './support/process-evidence-assertions.ts';
 
 const fixture = 'source/integration-tests/runtime/fixtures/external-process.bench.test.ts';

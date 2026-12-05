@@ -3,6 +3,7 @@ import { table, suite, test, type TestScope } from '@overkill-dev/test';
 import { createDeterministicClock } from '@enormora/clock';
 import { type EngineCaseBody, createTestEngine } from '../test-support/create-test-engine.ts';
 
+import type { AssertAssertionNode } from '../assertion-protocol/assertion-node.ts';
 import {
     defineReporter,
     type ReporterEvent,
@@ -10,8 +11,6 @@ import {
     type TestPlan,
     type RunResult
 } from '../packages/engine/engine.entry-point.ts';
-
-import type { AssertAssertionNode } from '../assertion-protocol/assertion-node.ts';
 import { createEngine, type Engine } from './engine.ts';
 import { createExecute, type ExecuteOptions } from './execution.ts';
 import { createReporterDispatcher } from './reporter-dispatcher.ts';
@@ -325,7 +324,7 @@ export const testNode = suite('Retry execution', [
         scope.require.defined(first);
         scope.assert.equal(runs, 1);
         scope.assert.equal(first.attempts.length, 1);
-        scope.assert.match(JSON.stringify(first.outcome), /invalid-plan/);
+        scope.assert.match(JSON.stringify(first.outcome), /invalid-plan/u);
         return scope.assert.collect();
     }),
     test('cooperative soft timeouts reset per attempt after cleanup', async function (scope) {

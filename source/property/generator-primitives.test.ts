@@ -143,10 +143,11 @@ export const testNode = suite('generator primitives', [
     }),
     test('rejects malformed container lengths', function (scope) {
         for (
-            const bounds of [ { minLength: -1, maxLength: 1 }, { minLength: 2, maxLength: 1 }, {
-                minLength: 0,
-                maxLength: 1.5
-            } ]
+            const bounds of [
+                { minLength: -1, maxLength: 1 },
+                { minLength: 2, maxLength: 1 },
+                { minLength: 0, maxLength: 1.5 }
+            ]
         ) {
             scope.assert.throws(function invalidString() {
                 gen.string(bounds);

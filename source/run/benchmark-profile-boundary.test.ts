@@ -1,11 +1,11 @@
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
-import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 
-import { ConfigError, normalizeConfig, type NormalizedConfig } from '../packages/run/config.entry-point.ts';
 import { createDeterministicRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { unexpectedBenchmarkOrchestrator, defaultRunRequest } from '../test-support/run-command-factory.ts';
 import { createDirectRunFixture } from '../test-support/direct-run-fixture.ts';
 import { copyConfig } from '../config/snapshot.ts';
+import { test as subjectTest } from '../packages/test/test.entry-point.ts';
+import { ConfigError, normalizeConfig, type NormalizedConfig } from '../packages/run/config.entry-point.ts';
 import { RunResolutionError } from './run-errors.ts';
 import { createCommandLineErrorResultFromUnknown } from './command-line-command.ts';
 import { createCommandLineRunner } from './command-line-runner.ts';
@@ -164,7 +164,7 @@ export const testNode = suite('benchmark profile command boundaries', [
                     engine: { kind: 'default' },
                     request: defaultRunRequest({ paths: [ 'missing.test.ts' ] })
                 });
-            }, { type: ConfigError, message: /Invalid benchmark profile "startup"/ });
+            }, { type: ConfigError, message: /Invalid benchmark profile "startup"/u });
             return scope.assert.collect();
         }
     ),
@@ -189,7 +189,7 @@ export const testNode = suite('benchmark profile command boundaries', [
             });
             await scope.assert.rejects(async function () {
                 await fixture.runIfMain(fixture.project.meta, node);
-            }, { type: RunResolutionError, message: /Use "overkill bench run"/ });
+            }, { type: RunResolutionError, message: /Use "overkill bench run"/u });
             return scope.assert.collect();
         }
     ),
@@ -212,7 +212,7 @@ export const testNode = suite('benchmark profile command boundaries', [
             });
             await scope.assert.rejects(async function () {
                 await fixture.runIfMain(fixture.project.meta, node);
-            }, { type: ConfigError, message: /matched multiple profiles/ });
+            }, { type: ConfigError, message: /matched multiple profiles/u });
             return scope.assert.collect();
         }
     )

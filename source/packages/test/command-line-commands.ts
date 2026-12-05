@@ -12,8 +12,8 @@ import {
     string,
     subcommands
 } from 'cmd-ts';
-import type { CommandLineRunner, CommandLineRunnerResult } from '../run/command-line.entry-point.ts';
 import { debugRequestArguments, parseDebugRequest } from '../../run/run-debug.ts';
+import type { CommandLineRunner, CommandLineRunnerResult } from '../run/command-line.entry-point.ts';
 import { createWitnessReplayCommand } from './witness-replay-command.ts';
 import { configPathArgument, configPathType } from './command-line-config-path.ts';
 import { createCorpusCommand } from './corpus-command.ts';
@@ -31,6 +31,12 @@ import {
     type RunCommandArguments,
     type ListCommandArguments
 } from './run-command-arguments.ts';
+
+const repeatedText = array(string);
+const historySections = array(
+    oneOf([ 'summary', 'facts', 'diagnostics', 'diffs', 'output', 'artifacts' ] as const)
+);
+const historyCursor = optional(string);
 
 function parseHistoryInteger(value: string): number {
     return /^\d+$/u.test(value) ? Number(value) : Number.NaN;
@@ -124,6 +130,25 @@ export async function dispatchOverkillCommand(
         }
     });
 
+    const baselineCommands = Object.fromEntries(
+        ([ 'apply', 'bootstrap', 'diff', 'update' ] as const).map(function baselineVerb(verb) {
+            return [
+                verb,
+                command({
+                    name: verb,
+                    args: { ...benchmarkCommandArguments, ...runExecutionArguments },
+                    async handler(args) {
+                        const runner = await loadRunner();
+                        const request = createRunTestsRequest(
+                            { ...args, coverage: false, recordForMerge: false },
+                            cwd
+                        );
+                        return await runner.bench.baseline[verb](request);
+                    }
+                })
+            ];
+        })
+    );
     const benchmarkCommand = subcommands({
         name: 'bench',
         description: 'Benchmark commands.',
@@ -132,25 +157,7 @@ export async function dispatchOverkillCommand(
                 name: 'baseline',
                 description: 'Performance baseline commands.',
                 cmds: {
-                    ...Object.fromEntries(
-                        ([ 'apply', 'bootstrap', 'diff', 'update' ] as const).map(function baselineVerb(verb) {
-                            return [
-                                verb,
-                                command({
-                                    name: verb,
-                                    args: { ...benchmarkCommandArguments, ...runExecutionArguments },
-                                    async handler(args) {
-                                        const runner = await loadRunner();
-                                        const request = createRunTestsRequest(
-                                            { ...args, coverage: false, recordForMerge: false },
-                                            cwd
-                                        );
-                                        return await runner.bench.baseline[verb](request);
-                                    }
-                                })
-                            ];
-                        })
-                    ),
+                    ...baselineCommands,
                     list: command({
                         name: 'list',
                         args: {
@@ -252,37 +259,28 @@ export async function dispatchOverkillCommand(
                     runId: positional({ type: string, displayName: 'run-id' }),
                     work: multioption({
                         long: 'work',
-                        type: array(string),
+                        type: repeatedText,
                         defaultValue() {
                             return [];
                         }
                     }),
                     attempts: multioption({
                         long: 'attempt',
-                        type: array(string),
+                        type: repeatedText,
                         defaultValue() {
                             return [];
                         }
                     }),
                     failures: multioption({
                         long: 'failure',
-                        type: array(string),
+                        type: repeatedText,
                         defaultValue() {
                             return [];
                         }
                     }),
                     sections: multioption({
                         long: 'section',
-                        type: array(oneOf(
-                            [
-                                'summary',
-                                'facts',
-                                'diagnostics',
-                                'diffs',
-                                'output',
-                                'artifacts'
-                            ] as const
-                        )),
+                        type: historySections,
                         defaultValue() {
                             return [];
                         }
@@ -301,7 +299,7 @@ export async function dispatchOverkillCommand(
                             return '32768';
                         }
                     }),
-                    cursor: option({ long: 'cursor', type: optional(string) })
+                    cursor: option({ long: 'cursor', type: historyCursor })
                 },
                 async handler(args) {
                     const runner = await loadRunner();
@@ -412,8 +410,7 @@ export async function dispatchOverkillCommand(
         }
     });
     const result = await runSafely(commandLine, Array.from(commandArguments));
-    const { _tag: parserStatus } = result;
-    if (parserStatus === 'error') {
+    if (result._tag === 'error') {
         return { kind: 'parser-exit', exit: result.error.config };
     }
     return { kind: 'command-result', result: await resolvedCommandResult(result.value) };

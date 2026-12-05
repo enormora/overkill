@@ -22,13 +22,13 @@ export function attachmentArtifacts(artifacts: readonly RunArtifact[]): readonly
     return artifacts.flatMap(function retainedAttachments(artifact) {
         const { id, payload, source } = artifact;
         if (
-            payload.kind === 'runtime-attachment' && (id.subtype === 'attachment' || id.subtype === 'witness') &&
-            source !== 'v8-native'
+            source !== 'v8-native' && payload.kind === 'runtime-attachment' &&
+            (id.subtype === 'attachment' || id.subtype === 'witness')
         ) {
-            return [ { id: { ...id, subtype: id.subtype }, payload, source } ];
+            return { id: { ...id, subtype: id.subtype }, payload, source };
         }
-        return artifact.payload.kind === 'hedged-conflict'
-            ? [ ...artifact.payload.authoritative.attachments, ...artifact.payload.conflicting.attachments ]
+        return payload.kind === 'hedged-conflict'
+            ? [ ...payload.authoritative.attachments, ...payload.conflicting.attachments ]
             : [];
     });
 }

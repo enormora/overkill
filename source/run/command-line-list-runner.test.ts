@@ -1,6 +1,4 @@
 import { defineMacro, type TestBody, type TestScope, suite, test } from '@overkill-dev/test';
-import type { ConfiguredRunCommand, ResolvedRun, RunCommand, RunSelection } from '../packages/run/run.entry-point.ts';
-import type { DefinedReporter } from '../packages/engine/engine.entry-point.ts';
 import { defaultIntegrationProfile } from '../test-support/run-command-factory.ts';
 import {
     passiveReporter,
@@ -12,6 +10,8 @@ import {
     createListDependencies,
     listTests
 } from '../test-support/command-line-list-runner-fixture.ts';
+import type { ConfiguredRunCommand, ResolvedRun, RunCommand, RunSelection } from '../packages/run/run.entry-point.ts';
+import type { DefinedReporter } from '../packages/engine/engine.entry-point.ts';
 import { snapshotRunCommand } from './frozen-run-command.ts';
 import { createCommandLineRunner } from './command-line-runner.ts';
 
@@ -90,10 +90,10 @@ export const testNode = suite('Command line list runner', [
             );
             const result = await listTests(dependencies, false, false);
 
-            scope.assert.deepEqual({ exitCode: result.exitCode, reporterLoadCount: defaultReporterLoadCount }, {
-                exitCode: 0,
-                reporterLoadCount: 0
-            });
+            scope.assert.deepEqual(
+                { exitCode: result.exitCode, reporterLoadCount: defaultReporterLoadCount },
+                { exitCode: 0, reporterLoadCount: 0 }
+            );
             scope.assert.deepEqual(result.stdoutLines, [
                 'order=seeded seed=42',
                 'source/a.test.ts',

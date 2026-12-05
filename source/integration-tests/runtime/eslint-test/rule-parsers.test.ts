@@ -1,13 +1,13 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { Linter, type Rule } from 'eslint';
-import { gen, sampleGenerator } from '../../../packages/property/property.entry-point.ts';
 
-import { defineRuleTests, defineTypeScriptRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import { createRoot, createTestPlan, execute } from '../../../packages/engine/engine.entry-point.ts';
 import type { ESLintTestConfig, RuleInput } from '../../../eslint-test/rule-definition.ts';
 import { ruleInputs } from '../../../eslint-test/rule-inputs.ts';
+import { gen, sampleGenerator } from '../../../packages/property/property.entry-point.ts';
+import { defineRuleTests, defineTypeScriptRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 const noOp: Rule.RuleModule = {
     meta: { schema: [] },
@@ -16,6 +16,12 @@ const noOp: Rule.RuleModule = {
     }
 };
 const typedGeneration = { syntax: 'typescript', filename: 'rule-test.ts', convergence: { kind: 'disabled' } } as const;
+
+const expectedMergedLayers = {
+    settings: { nested: { base: true, named: true, selected: 'case', values: [ 'case' ] } },
+    parserOptions: { ecmaFeatures: { globalReturn: true, impliedStrict: false }, sourceType: 'script' },
+    globals: { baseGlobal: 'writable', namedGlobal: 'readonly' }
+};
 
 export const testNode = suite('ESLint parser and configuration composition', [
     test(
@@ -69,20 +75,16 @@ export const testNode = suite('ESLint parser and configuration composition', [
                 } ],
                 invalid: []
             });
-            const examples = await execute(createTestPlan(createRoot({
+            const plan = createTestPlan(createRoot({
                 title: 'layers',
                 annotations: {},
                 controls: {},
                 children: [ rules.examples() ]
-            })));
-            const expected = {
-                settings: { nested: { base: true, named: true, selected: 'case', values: [ 'case' ] } },
-                parserOptions: { ecmaFeatures: { globalReturn: true, impliedStrict: false }, sourceType: 'script' },
-                globals: { baseGlobal: 'writable', namedGlobal: 'readonly' }
-            };
-            scope.assert.deepEqual([ examples.summary.passed, observed[0] ], [ 1, expected ]);
+            }));
+            const examples = await execute(plan);
+            scope.assert.deepEqual([ examples.summary.passed, observed[0] ], [ 1, expectedMergedLayers ]);
             const properties = await executePropertyNode(rules.properties(), propertyExecutionDefaults);
-            scope.assert.deepEqual([ properties.summary.passed, observed[1] ], [ 1, expected ]);
+            scope.assert.deepEqual([ properties.summary.passed, observed[1] ], [ 1, expectedMergedLayers ]);
             scope.assert.true(observed.some(function generated(value) {
                 return JSON.stringify(value).includes('"selected":"named"');
             }));
@@ -138,10 +140,11 @@ export const testNode = suite('ESLint parser and configuration composition', [
             valid: [ { code: 'const value: number = 1;', filename: 'rule-test.ts' } ],
             invalid: []
         });
+        const plan2 = createTestPlan(
+            createRoot({ title: 'consumer', annotations: {}, controls: {}, children: [ rules.examples() ] })
+        );
         const examples = await execute(
-            createTestPlan(
-                createRoot({ title: 'consumer', annotations: {}, controls: {}, children: [ rules.examples() ] })
-            )
+            plan2
         );
         scope.assert.equal(examples.summary.passed, 1);
         const properties = await executePropertyNode(rules.properties(), propertyExecutionDefaults);
@@ -191,10 +194,10 @@ export const testNode = suite('ESLint parser and configuration composition', [
         const generator = ruleInputs(noOp, { name: 'ts', config: [], generation: typedGeneration }, []);
         const samples = sampleGenerator(generator, { seed: 42n, count: 30, size: 8, depth: 3 });
         scope.assert.true(samples.some(function typed(input) {
-            return /interface |type |enum |: unknown/.test(input.code);
+            return /interface |type |enum |: unknown/u.test(input.code);
         }));
         scope.assert.true(samples.some(function functionOrLoop(input) {
-            return /function |for \(/.test(input.code);
+            return /function |for \(/u.test(input.code);
         }));
         return scope.assert.collect();
     })

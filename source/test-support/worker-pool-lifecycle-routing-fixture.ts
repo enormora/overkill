@@ -1,4 +1,3 @@
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import {
     emptyWorkUnitResourceConstraints,
     type CollectedRunPlan,
@@ -8,6 +7,7 @@ import {
 import type { CreatedWorkerPool, WorkerPoolCreationOptions } from '../run/run-orchestrator-dependencies.ts';
 import type { WorkerPoolRunRuntime } from '../run/worker-pool-runtime.ts';
 import { createWorkerPoolPlacementPlan } from '../run/worker-pool-placement-planning.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { defaultRunConfig, defaultRunRequest } from './run-command-factory.ts';
 import { fakeWorkerPoolRuntimeDependencies } from './worker-pool-runtime-fixtures.ts';
 

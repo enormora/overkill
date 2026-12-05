@@ -2,8 +2,11 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { benchmarkLifecyclePolicySchema } from '../run/benchmark-policy-schema.ts';
-import { type TestCase, createRoot, createTestPlan, execute } from '../packages/engine/engine.entry-point.ts';
+import { createRoot, createTestPlan, execute, type TestCase } from '../packages/engine/engine.entry-point.ts';
 
+import type { BenchmarkExecutionResult, BenchmarkLifecycleResult } from '../engine/benchmark-result.ts';
+import { CaseRunnerError, type RunResult, type TestOutcome } from '../engine/run-result.ts';
+import { benchmarkResultSchema } from '../run/benchmark-result-schema.ts';
 import {
     benchmark,
     defaultSamplingPolicy,
@@ -13,9 +16,6 @@ import {
     type BenchmarkDefinition,
     type BenchmarkOptions
 } from '../packages/bench/bench.entry-point.ts';
-import type { BenchmarkExecutionResult, BenchmarkLifecycleResult } from '../engine/benchmark-result.ts';
-import { CaseRunnerError, type RunResult, type TestOutcome } from '../engine/run-result.ts';
-import { benchmarkResultSchema } from '../run/benchmark-result-schema.ts';
 
 const shortSampling = { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 };
 const measuredOnly: BenchmarkOptions = {
@@ -115,26 +115,32 @@ export const testNode = suite('benchmark invocation lifetimes', [
     ),
     test('preserves established budget failures through a measurement interruption', async function (scope) {
         let calls = 0;
-        const result = await runBenchmark(benchmark('interrupted budgets', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                sample.measure(function () {
-                    return 1;
-                });
-                calls += 1;
-                if (calls === 129) {
-                    throw new CaseRunnerError('Runtime observation unavailable.', {
-                        subtype: 'measurement',
-                        cause: null
-                    });
-                }
-                return { failed: 2, unresolved: calls % 2 };
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { failed: { maximum: 1 }, unresolved: { maximum: 0.5 } } }
-        }, { ...measuredOnly, sampling: { ...defaultSamplingPolicy, maximumSamples: 256 } }));
+        const result = await runBenchmark(
+            benchmark(
+                'interrupted budgets',
+                {
+                    kind: 'runtime',
+                    workloads: [ workload('one', {}) ],
+                    measurement: wallClockMeasurement(),
+                    measure({ sample }) {
+                        sample.measure(function () {
+                            return 1;
+                        });
+                        calls += 1;
+                        if (calls === 129) {
+                            throw new CaseRunnerError('Runtime observation unavailable.', {
+                                subtype: 'measurement',
+                                cause: null
+                            });
+                        }
+                        return { failed: 2, unresolved: calls % 2 };
+                    },
+                    diagnosticMetrics: [],
+                    budgets: { one: { failed: { maximum: 1 }, unresolved: { maximum: 0.5 } } }
+                },
+                { ...measuredOnly, sampling: { ...defaultSamplingPolicy, maximumSamples: 256 } }
+            )
+        );
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.equal(measurementResult(result).samples, 128);
         scope.assert.partialDeepEqual(failureOutcome(result), { failures: [ { kind: 'assertion' } ] });

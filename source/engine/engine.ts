@@ -154,8 +154,8 @@ export function createEngineWithOwner(dependencies: EngineDependencies, owner: T
         createThrowingTestCase: nodeFactory.createThrowingTestCase,
         createWorkloadTestCase: nodeFactory.createWorkloadTestCase,
         createTestPlan(root: TestRoot, ...policies: readonly [] | readonly [TestPlanCollectionPolicy]) {
-            const [ policy ] = policies;
-            const plan = resolvedPlanLocations(applyPlanCollectionPolicy(planFromRoot(root), policy ?? null));
+            const [ policy = null ] = policies;
+            const plan = resolvedPlanLocations(applyPlanCollectionPolicy(planFromRoot(root), policy));
             plans.add(plan);
             return plan;
         },
@@ -163,8 +163,8 @@ export function createEngineWithOwner(dependencies: EngineDependencies, owner: T
             options: TestPlanFromTestFilesOptions,
             ...policies: readonly [] | readonly [TestPlanCollectionPolicy]
         ) {
-            const [ policy ] = policies;
-            const plan = resolvedPlanLocations(applyPlanCollectionPolicy(planFromFiles(options), policy ?? null));
+            const [ policy = null ] = policies;
+            const plan = resolvedPlanLocations(applyPlanCollectionPolicy(planFromFiles(options), policy));
             plans.add(plan);
             return plan;
         },

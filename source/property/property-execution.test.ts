@@ -1,10 +1,10 @@
 import { suite, test } from '@overkill-dev/test';
-import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 
 import { propertyErrorInputCodec } from '../test-support/property-error-input.ts';
-import { readPropertyExecutionHost } from '../packages/engine/engine.entry-point.ts';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import { test as subjectTest } from '../packages/test/test.entry-point.ts';
+import { readPropertyExecutionHost } from '../packages/engine/engine.entry-point.ts';
 import { property, withProperties } from './property-authoring.ts';
 
 import { gen } from './generators.ts';

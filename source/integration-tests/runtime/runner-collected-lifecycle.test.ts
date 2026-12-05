@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { createPlainOutputRenderer } from '../../packages/engine/engine.entry-point.ts';
 import { normalizeConfig, orchestrator, type FrozenRunCommand } from '../../packages/run/run.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 
 const bootstrapKey = 'overkillLifecycleBootstrap';
 const importCountKey = 'overkillLifecycleImports';
@@ -78,7 +78,8 @@ async function staleErrorProbe(): Promise<string> {
 
 export const testNode = suite('public collected runner lifecycle', [
     test('caller bootstrap precedes configuration and test imports', async function (scope) {
-        const cwd = await realpath(await mkdtemp(join(tmpdir(), 'overkill-collected-bootstrap-')));
+        const createdDirectory = await mkdtemp(join(tmpdir(), 'overkill-collected-bootstrap-'));
+        const cwd = await realpath(createdDirectory);
         scope.cleanup(async function removeBootstrapProject() {
             Reflect.deleteProperty(globalThis, bootstrapKey);
             Reflect.deleteProperty(globalThis, importCountKey);
@@ -92,12 +93,15 @@ export const testNode = suite('public collected runner lifecycle', [
             await collected.run({ selection: { kind: 'all' } }),
             await collected.run({ selection: { kind: 'all' } })
         ];
-        scope.assert.deepEqual({
-            imports: Number(Reflect.get(globalThis, importCountKey)),
-            statuses: results.map(function resultStatus(result) {
-                return result.status;
-            })
-        }, { imports: 1, statuses: [ 'passed', 'passed' ] });
+        scope.assert.deepEqual(
+            {
+                imports: Number(Reflect.get(globalThis, importCountKey)),
+                statuses: results.map(function resultStatus(result) {
+                    return result.status;
+                })
+            },
+            { imports: 1, statuses: [ 'passed', 'passed' ] }
+        );
         return scope.assert.collect();
     }),
     test(

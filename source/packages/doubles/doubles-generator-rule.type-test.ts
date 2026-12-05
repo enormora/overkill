@@ -1,9 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import {
-    rule,
-    testDouble
-} from './doubles.entry-point.ts';
+import { rule, testDouble } from './doubles.entry-point.ts';
 
 type LoadEvents = (id: string) => Generator<string, number, boolean>;
 type LoadAsyncEvents = (id: string) => AsyncGenerator<string, number, boolean>;

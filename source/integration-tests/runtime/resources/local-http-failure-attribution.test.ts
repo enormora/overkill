@@ -3,13 +3,13 @@ import { createServer } from 'node:http';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
-import { createLocalHttpServiceResource, startResources } from '../../../packages/resources/resources.entry-point.ts';
-import { observeTranscriptEntries } from '../../../packages/simulation/transcript.entry-point.ts';
 import { runWithTranscriptScope, type TranscriptScope } from '../../../transcript/transcript-store.ts';
 import {
     createHttpRequestAttribution,
     type HttpRequestAttribution
 } from '../../../resources/http-request-attribution.ts';
+import { createLocalHttpServiceResource, startResources } from '../../../packages/resources/resources.entry-point.ts';
+import { observeTranscriptEntries } from '../../../packages/simulation/transcript.entry-point.ts';
 
 async function fetchFromExternalProcess(baseUrl: string): Promise<void> {
     await new Promise<void>(function fetchOutsideRunner(resolve, reject) {

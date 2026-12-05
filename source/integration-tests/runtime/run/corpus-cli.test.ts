@@ -1,13 +1,14 @@
-import { mkdtemp, writeFile, readFile, access, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, access, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { propertyWitnessSchema } from '../../../engine/witness-file.ts';
+import { propertyWitnessSchema, type PropertyWitnessFile } from '../../../engine/witness-file.ts';
 import { commandLineRunner } from '../../../packages/run/command-line.entry-point.ts';
 import { dispatchOverkillCommand } from '../../../packages/test/command-line-commands.ts';
 import { capturePropertyInput } from '../../../property/property-graph.ts';
 import { propertyCorpusEntry } from '../../../test-support/property-corpus.ts';
+import { readFixtureJson } from '../../../test-support/read-fixture-json.ts';
 
 async function directory(cleanup: TestScope['cleanup']): Promise<string> {
     const cwd = await mkdtemp(path.join(tmpdir(), 'overkill-corpus-cli-'));
@@ -25,6 +26,10 @@ async function directory(cleanup: TestScope['cleanup']): Promise<string> {
     );
     return cwd;
 }
+async function readWitness(directory: string, file: string): Promise<PropertyWitnessFile> {
+    return propertyWitnessSchema.parse(await readFixtureJson(path.join(directory, file)));
+}
+
 export const testNode = suite('corpus CLI', [
     test('promotion delivers its preview before publishing the named destination', async function (scope) {
         const cwd = await directory(scope.cleanup);
@@ -45,10 +50,7 @@ export const testNode = suite('corpus CLI', [
             throw new Error('Expected a corpus command result.');
         }
         scope.assert.equal(result.result.exitCode, 0);
-        scope.assert.deepEqual(
-            propertyWitnessSchema.parse(JSON.parse(await readFile(path.join(cwd, 'output.json'), 'utf8'))),
-            propertyWitnessSchema.parse(JSON.parse(await readFile(path.join(cwd, 'witness.json'), 'utf8')))
-        );
+        scope.assert.deepEqual(await readWitness(cwd, 'output.json'), await readWitness(cwd, 'witness.json'));
         return scope.assert.collect();
     }),
     test(
@@ -78,10 +80,7 @@ export const testNode = suite('corpus CLI', [
                 scope.assert.equal(result.result.exitCode, 0);
                 scope.assert.true(result.result.stdoutLines.length > 0);
             }
-            scope.assert.deepEqual(
-                propertyWitnessSchema.parse(JSON.parse(await readFile(path.join(cwd, 'migrated.json'), 'utf8'))),
-                propertyWitnessSchema.parse(JSON.parse(await readFile(path.join(cwd, 'witness.json'), 'utf8')))
-            );
+            scope.assert.deepEqual(await readWitness(cwd, 'migrated.json'), await readWitness(cwd, 'witness.json'));
             return scope.assert.collect();
         }
     ),

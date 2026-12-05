@@ -64,12 +64,10 @@ async function executeBaselineCommand(input: BaselineCommandInput): Promise<Comm
     const profile = selectBenchmarkCommandProfile(request.runRequest.profile, loaded);
     const runRequest = { ...request.runRequest, baselineUpdateMode: 'none' as const, profile };
     const config = await createCommandLineConfig(loaded, { ...request, runRequest }, dependencies);
-    const result = await dependencies.orchestrator.bench.baseline[verb]({
-        config,
-        cwd: request.cwd,
-        engine: { kind: 'default' },
-        request: { ...request.runRequest, profile }
-    }, { timing });
+    const result = await dependencies.orchestrator.bench.baseline[verb](
+        { config, cwd: request.cwd, engine: { kind: 'default' }, request: { ...request.runRequest, profile } },
+        { timing }
+    );
     return baselineCommandResult(result, verb);
 }
 

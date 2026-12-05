@@ -1,11 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createDefaultWorkId, type CaseId } from '../engine/identity.ts';
 import type { RunResult, RunArtifact } from '../engine/run-result.ts';
 import { preciseTimingReport, runTimingSummary, type RunTimingSpan } from '../engine/run-timings.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { contextPrefix, problemLines } from './human-reporter-rendering.ts';
 import { formatTimingOffenderLines } from './run-summary-rendering.ts';
 
@@ -170,12 +170,16 @@ export const testNode = suite('Human reporter rendering', [
             } ]
         });
         scope.assert.deepEqual(
-            problemLines(result, {
-                failureArtifacts: defaultFailureArtifactPolicy,
-                relativizeLocationPath(location) {
-                    return location.file;
-                }
-            }, { verbose: true }),
+            problemLines(
+                result,
+                {
+                    failureArtifacts: defaultFailureArtifactPolicy,
+                    relativizeLocationPath(location) {
+                        return location.file;
+                    }
+                },
+                { verbose: true }
+            ),
             [
                 'Problems',
                 '  Runner error: worker stopped',
@@ -188,12 +192,16 @@ export const testNode = suite('Human reporter rendering', [
     test('human problem output labels case artifacts without a corresponding result', function (scope) {
         const result = runResultFactory.build({ artifacts: [ caseOutputArtifact() ], perTest: [] });
         scope.assert.deepEqual(
-            problemLines(result, {
-                failureArtifacts: defaultFailureArtifactPolicy,
-                relativizeLocationPath(location) {
-                    return location.file;
-                }
-            }, { verbose: true }),
+            problemLines(
+                result,
+                {
+                    failureArtifacts: defaultFailureArtifactPolicy,
+                    relativizeLocationPath(location) {
+                        return location.file;
+                    }
+                },
+                { verbose: true }
+            ),
             [ 'Problems', '  passes', '    stdout:', '    visible output' ]
         );
         return scope.assert.collect();
@@ -236,10 +244,11 @@ export const testNode = suite('Human reporter rendering', [
     }),
     test('human timing output omits the block without a qualifying precise span', function (scope) {
         scope.assert.deepEqual(formatTimingOffenderLines(runResultFactory.build()), []);
+        const actual = formatTimingOffenderLines(resultWithTimingSpans([
+            successfulTimingSpan('config.load', 500_000)
+        ]));
         scope.assert.deepEqual(
-            formatTimingOffenderLines(resultWithTimingSpans([
-                successfulTimingSpan('config.load', 500_000)
-            ])),
+            actual,
             []
         );
 
@@ -270,12 +279,16 @@ export const testNode = suite('Human reporter rendering', [
             });
 
             scope.assert.deepEqual(
-                problemLines(result, {
-                    failureArtifacts: defaultFailureArtifactPolicy,
-                    relativizeLocationPath(location) {
-                        return location.file;
-                    }
-                }, { verbose: true }),
+                problemLines(
+                    result,
+                    {
+                        failureArtifacts: defaultFailureArtifactPolicy,
+                        relativizeLocationPath(location) {
+                            return location.file;
+                        }
+                    },
+                    { verbose: true }
+                ),
                 [
                     'Problems',
                     '  passes',

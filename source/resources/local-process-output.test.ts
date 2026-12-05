@@ -69,10 +69,10 @@ export const testNode = suite('bounded process output', [
         output.appendStderr(text.subarray(1));
         output.finishStdout();
         output.finishStderr();
-        scope.assert.deepEqual({ stdout: output.stdout.join(''), stderr: output.stderr.join('') }, {
-            stdout: '😊',
-            stderr: '😊'
-        });
+        scope.assert.deepEqual(
+            { stdout: output.stdout.join(''), stderr: output.stderr.join('') },
+            { stdout: '😊', stderr: '😊' }
+        );
         return scope.assert.collect();
     }),
     test('flushes incomplete UTF-8 sequences when streams end', function (scope) {
@@ -81,10 +81,10 @@ export const testNode = suite('bounded process output', [
         output.appendStderr(Buffer.from([ 0xF0 ]));
         output.finishStdout();
         output.finishStderr();
-        scope.assert.deepEqual({ stdout: output.stdout.join(''), stderr: output.stderr.join('') }, {
-            stdout: '�',
-            stderr: '�'
-        });
+        scope.assert.deepEqual(
+            { stdout: output.stdout.join(''), stderr: output.stderr.join('') },
+            { stdout: '�', stderr: '�' }
+        );
         return scope.assert.collect();
     }),
     test('can finish incomplete streams with capture disabled', function (scope) {

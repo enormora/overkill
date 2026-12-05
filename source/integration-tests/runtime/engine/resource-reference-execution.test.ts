@@ -6,16 +6,18 @@ import { type EngineCaseBody, createTestEngine } from '../../../test-support/cre
 
 import {
     createTemporaryDirectoryResource,
-    defineImplementationReference,
     defineResource,
+    defineImplementationReference,
     defineResourceOwnerReference,
+    type ResourceOwnerReference,
     defineResourceReference,
     type ResourceReference,
-    type ResourceOwnerReference,
     startResources
 } from '../../../packages/resources/resources.entry-point.ts';
 
 import { withResources } from '../../../packages/test/resources.entry-point.ts';
+
+import { builtinTestFamily } from '../../../engine/builtin-test-families.ts';
 import {
     type BodyReference,
     defineBodyReference,
@@ -24,13 +26,12 @@ import {
     type RunResult
 } from '../../../packages/engine/engine.entry-point.ts';
 
-import { builtinTestFamily } from '../../../engine/builtin-test-families.ts';
-
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 
 type NativeResource = ResourceReference<'native', ResourceOwnerReference<URL>, null, Readonly<Record<string, never>>>;
 
 function referencedResource(directory: string, exportName: string): NativeResource {
+    const sourceUrl = pathToFileURL(join(directory, 'owner.mjs'));
     return defineResourceReference({
         name: 'native',
         scope: 'per-case',
@@ -40,7 +41,7 @@ function referencedResource(directory: string, exportName: string): NativeResour
         workload: null,
         consumer: null,
         owner: defineResourceOwnerReference<URL, null>(defineImplementationReference({
-            module: { moduleUrl: pathToFileURL(join(directory, 'owner.mjs')).href, exportName },
+            module: { moduleUrl: sourceUrl.href, exportName },
             realm: 'host',
             version: '1',
             input: null,

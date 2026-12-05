@@ -225,7 +225,8 @@ async function reportRunnerErrorToOtherReporters(
     const event: ReporterEvent = { error, kind: 'runner-error' };
     const failures = await Promise.all(
         context.reporters.map(async function reportRunnerError(reporter): Promise<ReporterCallbackResult | null> {
-            if (reporter.kind !== 'real-time' || reporter === failedReporter) {
+            const isNotRealTimeReporterKind = reporter.kind !== 'real-time';
+            if (isNotRealTimeReporterKind || reporter === failedReporter) {
                 return null;
             }
 

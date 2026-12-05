@@ -15,7 +15,8 @@ function findConstantInitializer(
     }
     const { node, parent } = definition;
     const declaredEarlier = node.range[1] <= identifier.range[0];
-    return parent.kind === 'const' && node.id.type === NodeType.Identifier && declaredEarlier ? node.init : null;
+    const isConstParentKindAndHasMatchingIdType = parent.kind === 'const' && node.id.type === NodeType.Identifier;
+    return isConstParentKindAndHasMatchingIdType && declaredEarlier ? node.init : null;
 }
 
 function isPrototypeKey(key: Readonly<Tree.Property['key']>): boolean {

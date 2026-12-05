@@ -39,13 +39,13 @@ export function checkInventory(rules: Readonly<Record<string, unknown>>, invento
         return !entry.deprecated && !excluded.has(entry.ruleId) && !Object.hasOwn(rules, entry.ruleId);
     });
     const deprecated = catalog.filter(function deprecatedRule(entry) {
-        if (!entry.deprecated || excluded.has(entry.ruleId) || !Object.hasOwn(rules, entry.ruleId)) {
+        if (
+            !entry.deprecated || excluded.has(entry.ruleId) || !Object.hasOwn(rules, entry.ruleId) ||
+            inventory.deprecated === 'allow'
+        ) {
             return false;
         }
         const configured = rules[entry.ruleId];
-        if (inventory.deprecated === 'allow') {
-            return false;
-        }
         return inventory.deprecated === 'absent' || normalizedRule(configured)[0] !== 0;
     });
     assert.deepEqual(

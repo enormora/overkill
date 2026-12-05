@@ -34,10 +34,12 @@ function sharedAttachmentContext(): AttachmentContextStorage {
 }
 const attachmentContext = sharedAttachmentContext();
 
+async function rejectUnmanagedAttachment(): Promise<never> {
+    throw new TypeError('Runtime attachments require runner-managed integration execution.');
+}
+
 function unavailableAttachments(): RuntimeAttachments {
-    const unavailable = async function rejectUnmanagedAttachment(): Promise<never> {
-        throw new TypeError('Runtime attachments require runner-managed integration execution.');
-    };
+    const unavailable = rejectUnmanagedAttachment;
 
     return Object.freeze({ open: unavailable, json: unavailable, file: unavailable });
 }
