@@ -135,7 +135,7 @@ function directMacroFactory(sourceCode: Readonly<TSESLint.SourceCode>, call: Cal
 
 function isRuntimeImport(specifier: Readonly<Tree.ImportClause>): specifier is Readonly<Tree.ImportSpecifier> {
     return specifier.type === NodeType.ImportSpecifier && specifier.importKind !== 'type' &&
-        specifier.parent.importKind !== 'type';
+        specifier.parent.type === NodeType.ImportDeclaration && specifier.parent.importKind !== 'type';
 }
 
 function readDirectSupportAuthoring(
