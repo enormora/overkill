@@ -84,7 +84,7 @@
         "dependency-cruiser": "18.9.0",
         "jscpd": "5.4.3",
         "knip": "6.48.0",
-        "packtory": "0.0.115",
+        "packtory": "0.0.120",
         "rust-just": "1.59.0",
         "typescript-beta": "npm:typescript@7.1.0-beta"
     },
