@@ -7,7 +7,7 @@ import { runResultFactory } from '../../../test-support/run-result-factory.ts';
 import { attachmentFixture, attachmentWork } from '../../../test-support/attachment-fixture.ts';
 import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../../../engine/runtime-attachment.ts';
 import { childProcessEnvelope, envelopeMessage } from '../../../run/child-process-protocol.ts';
-import { supervisedParentMessageSchema } from '../../../run/supervised-parent-message-schema.ts';
+import { ordinarySupervisedParentMessageSchema } from '../../../run/supervised-parent-message-schema.ts';
 import { supervisedChildMessageSchema } from '../../../run/supervised-child-message-schema.ts';
 import type { SupervisedChildMessage } from '../../../run/supervised-protocol.ts';
 
@@ -81,13 +81,13 @@ export const testNode = suite('child process attachment payloads', [
                 limits: defaultAttachmentLimits
             }
         };
-        scope.assert.deepEqual(supervisedParentMessageSchema.parse(assignment), {
+        scope.assert.deepEqual(ordinarySupervisedParentMessageSchema.parse(assignment), {
             ...assignment,
             implementations: null,
             corpus: { checkedIn: [], localCache: [], diagnostics: [] }
         });
         scope.assert.false(
-            supervisedParentMessageSchema
+            ordinarySupervisedParentMessageSchema
                 .safeParse({
                     ...assignment,
                     attachmentEndpoint: {

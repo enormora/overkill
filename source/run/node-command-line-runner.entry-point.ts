@@ -1,14 +1,19 @@
-import type { Engine } from '../engine/engine.ts';
-import { createDefaultDirectReporter } from './default-direct-reporter.ts';
+import { createBenchmarkOrchestrator } from './benchmark-orchestrator.ts';
 import {
     createCommandLineRunner,
     type CommandLineRunner,
     type CommandLineRunnerDependencies
 } from './command-line-runner.ts';
 import {
-    createCurrentProcessRunOrchestrator
-} from './current-process-run-orchestrator.entry-point.ts';
-import type { CurrentProcessRunOrchestratorDependencies } from './current-process-run-input.entry-point.ts';
+    createCurrentProcessRunInput,
+    type CurrentProcessRunOrchestratorDependencies
+} from './current-process-run-input.entry-point.ts';
+import {
+    createNodeRunOrchestratorDependencies,
+    type NodeRunOrchestratorInput
+} from './node-run-orchestrator-dependencies.entry-point.ts';
+import { createRunOperations } from './run-operations.ts';
+import { commandLineRunIsolation } from './command-line-run-isolation.ts';
 
 type NodeCommandLineRunDiscovery = CurrentProcessRunOrchestratorDependencies['discoverRunFilesWithProjectRoot'];
 type NodeCommandLineStartSupervisedChild = CurrentProcessRunOrchestratorDependencies['startSupervisedChild'];
@@ -24,46 +29,46 @@ type NodeCommandLineRunnerDependencies = {
 };
 
 export type NodeCommandLineRunnerOptions = {
-    readonly defaultEngine: Engine;
+    readonly defaultEngine: NodeRunOrchestratorInput['defaultEngine'];
 };
 
 export type NodeCommandLineRunnerInput = NodeCommandLineRunnerOptions & {
     readonly dependencies: NodeCommandLineRunnerDependencies;
 };
 
+const createDefaultReporter: CommandLineRunnerDependencies['createDefaultReporter'] = async function () {
+    const { createDefaultDirectReporter } = await import('./default-direct-reporter.ts');
+    return await createDefaultDirectReporter();
+};
+
 export function createNodeCommandLineRunner(input: NodeCommandLineRunnerInput): CommandLineRunner {
-    const orchestrator = createCurrentProcessRunOrchestrator(input.defaultEngine, {
-        discoverRunFilesWithProjectRoot: input.dependencies.discoverRunFilesWithProjectRoot,
-        loadRunEngineModule: input.dependencies.loadRunEngineModule,
-        loadRunTestModules: input.dependencies.loadRunTestModules,
-        startSupervisedChild: input.dependencies.startSupervisedChild,
-        startWorkerPoolHost: input.dependencies.startWorkerPoolHost
-    });
+    const dependencies = createNodeRunOrchestratorDependencies(
+        createCurrentProcessRunInput(input.defaultEngine, input.dependencies)
+    );
+    const orchestrator = {
+        ...createRunOperations(dependencies, 'test', commandLineRunIsolation),
+        bench: createBenchmarkOrchestrator(dependencies, commandLineRunIsolation)
+    };
+    const { loadConfig } = input.dependencies;
 
     return createCommandLineRunner({
         async loadReplayCommands() {
-            const { createReplayCommands } = await import('./replay-commands.ts');
-            return createReplayCommands(input.dependencies.loadConfig, orchestrator);
+            const { createReplayCommandsForRun } = await import('./replay-commands.ts');
+            return createReplayCommandsForRun(loadConfig, dependencies);
         },
-        createDefaultReporter: createDefaultDirectReporter,
+        createDefaultReporter,
         async loadBaselineCommands() {
-            const { createBaselineCommands } = await import('./baseline-commands.ts');
-            return createBaselineCommands({
-                loadConfig: input.dependencies.loadConfig,
-                createDefaultReporter: createDefaultDirectReporter,
-                orchestrator
-            });
+            const { createBaselineCommandsForOperations } = await import('./baseline-commands.ts');
+            return createBaselineCommandsForOperations(
+                { loadConfig, createDefaultReporter },
+                createRunOperations(dependencies, 'baseline', commandLineRunIsolation)
+            );
         },
         async loadBenchmarkCommands() {
             const { createBenchmarkCommands } = await import('./benchmark-commands.ts');
-
-            return createBenchmarkCommands({
-                createDefaultReporter: createDefaultDirectReporter,
-                loadConfig: input.dependencies.loadConfig,
-                orchestrator
-            });
+            return createBenchmarkCommands({ createDefaultReporter, loadConfig, orchestrator });
         },
-        loadConfig: input.dependencies.loadConfig,
+        loadConfig,
         orchestrator
     });
 }

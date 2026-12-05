@@ -1,4 +1,4 @@
-import { createIsolatedResolvedRun } from '../run/run-isolated-process.ts';
+import { createIsolatedResolvedRun } from '../run/programmatic-run-isolation.ts';
 import type { CollectedFamilyMetadata, FamilyResolutionSource } from '../run/family-catalog.ts';
 import type { ResolvedRun, RunCommand } from '../run/run-types.ts';
 import type { ResolvedRunInput } from '../run/run-input-resolution.ts';

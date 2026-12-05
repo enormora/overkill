@@ -6,7 +6,7 @@ import type {
 import { propertyReplayWitness } from '../engine/property-execution-host.ts';
 import { propertySeed } from './property-random.ts';
 import type { PropertyInvocationContext } from './property-execution-result.ts';
-import { propertyTrialPosition, type PropertyWork } from './property-work.ts';
+import type { PropertyWork } from './property-work.ts';
 import type { PropertyCoverage } from './property-coverage.ts';
 
 type PropertyReporting = {
@@ -22,6 +22,8 @@ export function createPropertyReporting(
     let domainSize: number | null = null;
     const witness = propertyReplayWitness(context.host);
     const witnessSeed = witness === null ? null : witness.seed;
+    const runSeed = context.host.seed.toString();
+    const invocationSeed = propertySeed(context.host, context.identity);
     let last: PropertyInvocationEvidence = {
         summary: null,
         confirmedWitness: null,
@@ -35,9 +37,9 @@ export function createPropertyReporting(
         const accounting = work.snapshot();
         return {
             status,
-            trial: propertyTrialPosition(work),
-            runSeed: context.host.seed.toString(),
-            propertySeed: propertySeed(context.host, context.identity),
+            trial: work.trialPosition(),
+            runSeed,
+            propertySeed: invocationSeed,
             witnessSeed,
             seedVersion: 'property-v1',
             accounting,
@@ -76,7 +78,7 @@ export function createPropertyReporting(
             ...host,
             async evaluateTrial(...[ body, signal ]) {
                 work.execute();
-                const position = propertyTrialPosition(work);
+                const position = work.trialPosition();
                 if (position === null) {
                     throw new Error('Property trial position is unavailable after admission.');
                 }

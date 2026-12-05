@@ -29,6 +29,7 @@ import {
     startPoolProcessUsageTracking
 } from './worker-pool-process-usage-tracking.ts';
 import { withWorkerCompileCache } from './worker-compile-cache.ts';
+import { withPreparedWorkerHost } from './prepared-worker-host.ts';
 import type { WorkerPoolCommand } from './worker-pool-protocol.ts';
 import {
     createEmptyWorkerPoolResult,
@@ -60,6 +61,8 @@ export type WorkerPoolExecutionOptions = {
     readonly finalizeResult: RunResultFinalizer;
     readonly timing: RunTimingMeasurement | null;
 };
+
+type WorkerPoolCommandExecutionOptions = WorkerPoolExecutionOptions & { readonly prepareAdditionalHost: boolean; };
 
 type WorkerPoolExecutionState = WorkerPoolExecutionOptions & {
     readonly collectionRunState: SupervisedRunState;
@@ -359,10 +362,15 @@ export async function runWorkerPoolCommand(
     command: WorkerPoolCommand,
     dependencies: RunOrchestratorDependencies,
     createResolvedRun: (collection: WorkerPoolCollectionResult) => Promise<ResolvedRun>,
-    options: WorkerPoolExecutionOptions
+    options: WorkerPoolCommandExecutionOptions
 ): Promise<RunResult> {
     const seedTask = command.workerLifecycle === 'fresh-worker-per-unit' ? 'collect' : 'run';
     return await withWorkerCompileCache(seedTask, async function executeWorkerPoolCommand() {
-        return await collectAndRunWorkerPoolCommand(command, dependencies, createResolvedRun, options);
+        return await withPreparedWorkerHost(
+            command.hostProcess.kind === 'child' && options.prepareAdditionalHost,
+            async function runWithPreparedHost() {
+                return await collectAndRunWorkerPoolCommand(command, dependencies, createResolvedRun, options);
+            }
+        );
     });
 }

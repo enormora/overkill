@@ -1,14 +1,14 @@
-import { suite, test, type TestScope } from '@overkill-dev/test';
+import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createDefaultWorkId } from '../engine/identity.ts';
 import { reporterEventSchema } from './reporter-event-schema.ts';
 import { executionCommandFields } from './run-command-schema.ts';
-import { collectedFamilyMetadataSchema } from './family-transport-schema.ts';
+import { familyValueSchema } from './family-transport-schema.ts';
 import { childProcessEnvelope, envelopeMessage } from './child-process-protocol.ts';
 import { supervisedChildMessageSchema } from './supervised-child-message-schema.ts';
-import { workerPoolHostCommandSchema, workerPoolHostMessageSchema } from './worker-pool-host-protocol-schema.ts';
 
+import { encodeCollectedPreparation } from './supervised-child-ipc.ts';
 import type { SupervisedChildMessage } from './supervised-protocol.ts';
 
 const definitionLocations = [ { kind: 'unknown' } ] as const;
@@ -17,7 +17,85 @@ function decode(
 ): SupervisedChildMessage | null {
     return envelopeMessage(childProcessEnvelope('run', message), 'run', supervisedChildMessageSchema);
 }
+const compilerPreparation = {
+    id: 'analysis',
+    version: '1',
+    settings: { project: 'tsconfig.json' },
+    preparation: [ 'source.ts' ]
+};
+const compilerFacts = { ...compilerPreparation, collection: null };
+const compilerDefinition = {
+    id: compilerPreparation.id,
+    version: compilerPreparation.version,
+    settings: compilerPreparation.settings,
+    definitionLocationCapture: 'enabled',
+    processModel: 'supervised-process',
+    projectRoot: '/project',
+    selection: null,
+    source: { kind: 'config-file', configPath: '/project/overkill.config.ts', profile: 'analysis' }
+} as const;
+const checkpoint = { catalog: [ 'selected' ], preparation: compilerPreparation };
+
+type CollectedMessage = Extract<SupervisedChildMessage, { readonly kind: 'collected'; }>;
+
+function collectedMessage(family: CollectedMessage['collectedPlan']['family']): CollectedMessage {
+    return {
+        kind: 'collected',
+        runnerErrors: [],
+        collectedPlan: {
+            implementations: null,
+            family,
+            defined: 0,
+            discoveredFiles: [],
+            files: [],
+            orphans: [],
+            root: {
+                title: 'root',
+                annotations: { ownership: [], tags: [] },
+                controls: { capture: null, duplicateExecution: null, timeoutMilliseconds: null }
+            }
+        }
+    };
+}
+
 export const testNode = suite('child process payload schemas', [
+    test('preserves legacy family transport normalization', function (scope) {
+        const array = Object.assign([ 1 ], { extra: true });
+        const input = {
+            entry: Object.fromEntries<unknown>([ [ '__proto__', { ignored: true } ], [ 'own', 1 ] ]),
+            array
+        };
+        scope.assert.deepEqual<unknown, unknown>(familyValueSchema.parse(input), {
+            entry: { own: 1 },
+            array: [ 1 ]
+        });
+        scope.assert.throws(function rejectNegativeZero() {
+            familyValueSchema.parse({ value: -0 });
+        }, { message: 'Family settings require lossless, acyclic JSON.' });
+        return scope.assert.collect();
+    }),
+
+    test('decodes an encoded analysis collection with the same frozen facts', function (scope) {
+        const collection = '{"inputs":[{"__proto__":{"ignored":true},"value":42}]}';
+        const decoded = decode({ kind: 'analysis-collected-json', collection });
+        const expected = { inputs: [ { value: 42 } ] };
+        scope.assert.deepEqual<unknown, unknown>(decoded, decode({ kind: 'analysis-collected', collection: expected }));
+        scope.assert.deepEqual<unknown, unknown>(decoded, { kind: 'analysis-collected', collection: expected });
+        const facts = decoded?.kind === 'analysis-collected' ? decoded.collection : null;
+        scope.assert.true(Object.isFrozen(facts));
+        return scope.assert.collect();
+    }),
+
+    test('rejects invalid numbers and excessive depth in encoded analysis collections', function (scope) {
+        const nested = `${'['.repeat(66)}0${']'.repeat(66)}`;
+        for (const collection of [ '1e1000', '[-0]', nested, '{' ]) {
+            scope.assert.throws(function rejectCollection() {
+                decode({ kind: 'analysis-collected-json', collection });
+            }, { message: 'Invalid child-process IPC payload.' });
+        }
+        return scope.assert.collect();
+    }),
+
     test('known envelopes reject unrecognized fields before payload validation', function (scope) {
         scope.assert.throws(function invalidEnvelope() {
             envelopeMessage(
@@ -76,31 +154,51 @@ export const testNode = suite('child process payload schemas', [
         }
     ),
 
-    test('restores shared compiler preparation in collected family evidence', function (scope) {
-        const preparation = {
-            id: 'analysis',
-            version: '1',
-            settings: { project: 'tsconfig.json' },
-            preparation: [ 'source.ts' ]
-        };
-        const facts = { ...preparation, collection: null };
-        const definition = {
-            id: preparation.id,
-            version: preparation.version,
-            settings: preparation.settings,
-            checkpoint: { catalog: [ 'selected' ], preparation: 'family-facts' },
-            definitionLocationCapture: 'enabled',
-            processModel: 'supervised-process',
-            projectRoot: '/project',
-            selection: null,
-            source: { kind: 'config-file', configPath: '/project/overkill.config.ts', profile: 'analysis' }
-        };
-        const restored = collectedFamilyMetadataSchema.parse({ definition, facts });
-        scope.assert.deepEqual<unknown, unknown>(restored.definition.checkpoint, {
-            catalog: [ 'selected' ],
-            preparation
+    test('round trips shared compiler preparation without duplicating it in the IPC payload', function (scope) {
+        const definition = { ...compilerDefinition, checkpoint };
+        const message = collectedMessage({ definition, facts: compilerFacts });
+        const encoded = encodeCollectedPreparation(message);
+        const wire = JSON.stringify(encoded);
+        scope.assert.includes(wire, '"preparation":"family-facts"');
+        const decoded = decode(encoded);
+        const family = decoded?.kind === 'collected' ? decoded.collectedPlan.family : null;
+        scope.assert.deepEqual<unknown, unknown>(family?.definition.checkpoint, checkpoint);
+        scope.assert.deepEqual<unknown, unknown>(family?.facts, compilerFacts);
+        return scope.assert.collect();
+    }),
+
+    table({
+        title: 'preserves compiler checkpoints with different preparation evidence',
+        cases: [
+            { field: 'family', preparation: { ...compilerPreparation, id: 'other' } },
+            { field: 'version', preparation: { ...compilerPreparation, version: '2' } },
+            { field: 'settings', preparation: { ...compilerPreparation, settings: { project: 'other.json' } } },
+            { field: 'inputs', preparation: { ...compilerPreparation, preparation: [ 'other.ts' ] } }
+        ],
+        caseTitle({ field }) {
+            return field;
+        },
+        test(scope) {
+            const definition = {
+                ...compilerDefinition,
+                checkpoint: { ...checkpoint, preparation: scope.parameters.preparation }
+            };
+            const message = collectedMessage({ definition, facts: compilerFacts });
+            scope.assert.equal(encodeCollectedPreparation(message), message);
+            return scope.assert.collect();
+        }
+    }),
+
+    test('leaves messages without a compiler checkpoint intact', function (scope) {
+        const collection = collectedMessage(null);
+        const withoutCheckpoint = collectedMessage({
+            definition: { ...compilerDefinition, checkpoint: null },
+            facts: compilerFacts
         });
-        scope.assert.deepEqual(restored.facts, facts);
+        const progress = { kind: 'execution-data', data: null } as const;
+        scope.assert.equal(encodeCollectedPreparation(collection), collection);
+        scope.assert.equal(encodeCollectedPreparation(withoutCheckpoint), withoutCheckpoint);
+        scope.assert.equal(encodeCollectedPreparation(progress), progress);
         return scope.assert.collect();
     }),
 
@@ -240,40 +338,5 @@ export const testNode = suite('child process payload schemas', [
             }, { message: 'Invalid child-process IPC payload.' });
             return scope.assert.collect();
         }
-    ),
-    test('host task payloads cannot claim an unchecked work identity', function (scope) {
-        const parsed = workerPoolHostCommandSchema.safeParse({
-            kind: 'run-task',
-            taskId: 'task',
-            task: { workloadInputs: [], kind: 'run', assignedWork: [ { file: 'case.ts', index: 0 } ] }
-        });
-        scope.assert.false(parsed.success);
-        return scope.assert.collect();
-    }),
-    test('host diagnostics are validated while task results remain explicitly opaque', function (scope) {
-        scope.assert.false(
-            workerPoolHostMessageSchema
-                .safeParse({
-                    kind: 'task-message',
-                    taskId: 'task',
-                    message: {
-                        kind: 'event',
-                        event: {
-                            kind: 'test-start',
-                            case: createDefaultWorkId({ file: null, params: null, suite: [], title: 'case' })
-                                .case
-                        }
-                    }
-                })
-                .success
-        );
-        const result = { deliberatelyOpaque: [ 'value' ] };
-        scope.assert.deepEqual(
-            workerPoolHostMessageSchema.parse({ kind: 'task-result', taskId: 'task', result }),
-            { kind: 'task-result', taskId: 'task', result }
-        );
-        return scope
-            .assert
-            .collect();
-    })
+    )
 ]);

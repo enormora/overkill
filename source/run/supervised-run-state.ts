@@ -27,7 +27,7 @@ import { createSupervisedOutputCapture } from './supervised-output-capture.ts';
 // eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
 import { retainedRetryArtifacts } from './retry-artifact-retention.ts';
 
-export function collectedCasesByKey(collectedPlan: CollectedRunPlan): ReadonlyMap<string, SupervisedCase> {
+function createCollectedCaseCatalog(collectedPlan: CollectedRunPlan): ReadonlyMap<string, SupervisedCase> {
     const entries: [string, SupervisedCase][] = [];
 
     for (const file of collectedPlan.files) {
@@ -55,6 +55,19 @@ export function collectedCasesByKey(collectedPlan: CollectedRunPlan): ReadonlyMa
     if (catalog.size !== entries.length) {
         throw new TypeError('Frozen catalog contains duplicate work identities.');
     }
+    return catalog;
+}
+
+const collectedCaseCatalogs = new WeakMap<CollectedRunPlan, ReadonlyMap<string, SupervisedCase>>();
+
+export function collectedCasesByKey(collectedPlan: CollectedRunPlan): ReadonlyMap<string, SupervisedCase> {
+    const cached = collectedCaseCatalogs.get(collectedPlan);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const catalog = createCollectedCaseCatalog(collectedPlan);
+    collectedCaseCatalogs.set(collectedPlan, catalog);
     return catalog;
 }
 

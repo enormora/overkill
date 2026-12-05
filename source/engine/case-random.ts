@@ -31,12 +31,19 @@ export function deriveCaseSeed(seed: bigint, work: WorkId): bigint {
     return createHash('sha256').update(identity).digest().readBigUInt64BE();
 }
 
-function randomHandle(generator: RandomGenerator): TestRandom {
+function randomHandle(source: RandomGenerator | bigint): TestRandom {
+    let generator = source;
+    function randomStream(): RandomGenerator {
+        if (typeof generator === 'bigint') {
+            generator = createRandomStream(generator);
+        }
+        return generator;
+    }
     function integer(minimum: number, maximum: number): number {
         if (!Number.isSafeInteger(minimum) || !Number.isSafeInteger(maximum) || minimum > maximum) {
             throw new RangeError('Random integer bounds must be ordered safe integers.');
         }
-        return uniformInt(generator, minimum, maximum);
+        return uniformInt(randomStream(), minimum, maximum);
     }
     function bytes(length: number): Uint8Array {
         if (!Number.isSafeInteger(length) || length < 0) {
@@ -75,12 +82,10 @@ function randomHandle(generator: RandomGenerator): TestRandom {
                 .join('-');
         },
         split() {
-            const [ first, second ] = splitRandomStream(generator);
+            const [ first, second ] = splitRandomStream(randomStream());
             return [ randomHandle(first), randomHandle(second) ];
         }
     };
 }
 
-export function createTestRandom(seed: bigint): TestRandom {
-    return randomHandle(createRandomStream(seed));
-}
+export const createTestRandom: (seed: bigint) => TestRandom = randomHandle;

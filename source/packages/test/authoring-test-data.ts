@@ -15,10 +15,6 @@ import type {
     RuntimeGraph,
     RuntimeScopeContext
 } from '../resources/resources.entry-point.ts';
-import {
-    ensureRuntimeGraph,
-    readResourceMap
-} from './resource-wrapper-data.ts';
 
 export type AuthoringAnnotations = {
     readonly ownership?: readonly string[];
@@ -33,10 +29,10 @@ export type AuthoringControls = {
 
 type EmptyResources = Readonly<Record<string, never>>;
 type EmptyMappedScope = Readonly<Record<string, never>>;
-type ReservedFacadeScopeKey = keyof TestScope | 'attachments' | 'collect' | 'parameters' | 'resources' | 'runtimes';
+export type ReservedScopeKey = keyof TestScope | 'attachments' | 'collect' | 'parameters' | 'resources' | 'runtimes';
 type FacadeMappedScopeConflict<MappedScope extends Readonly<Record<string, unknown>>> = Extract<
     keyof MappedScope,
-    ReservedFacadeScopeKey
+    ReservedScopeKey
 >;
 type ValidFacadeMappedScope<MappedScope extends Readonly<Record<string, unknown>>> =
     FacadeMappedScopeConflict<MappedScope> extends never ? MappedScope
@@ -109,35 +105,8 @@ export type RunIfMain = (
     options?: RunIfMainOptions
 ) => Promise<void>;
 
-const createTestFacadeArgumentsError =
-    'createTestFacade() requires no arguments or ({ annotations?, controls?, runtime?, resources?, mapScope? }).';
 const captureModeValues: readonly CaptureMode[] = [ 'buffered', 'live' ] as const;
-const facadeDefinitionFields: ReadonlySet<string> = new Set([
-    'annotations',
-    'controls',
-    'mapScope',
-    'resources',
-    'runtime'
-]);
 const knownCaptureModes: ReadonlySet<unknown> = new Set(captureModeValues);
-const reservedFacadeScopeKeyValues: readonly ReservedFacadeScopeKey[] = [
-    'attachments',
-    'assert',
-    'cleanup',
-    'collect',
-    'drainMicrotasks',
-    'parameters',
-    'plan',
-    'require',
-    'resources',
-    'runtimes',
-    'settleAsyncWork',
-    'signal',
-    'startInFlight',
-    'yieldToNextTurn'
-];
-const reservedFacadeScopeKeys: ReadonlySet<string> = new Set(reservedFacadeScopeKeyValues);
-
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -148,14 +117,6 @@ function readRecord(value: unknown, message: string): Readonly<Record<string, un
     }
 
     return value;
-}
-
-function assertFacadeDefinitionFields(definition: Readonly<Record<string, unknown>>): void {
-    for (const field of Object.keys(definition)) {
-        if (!facadeDefinitionFields.has(field)) {
-            throw new TypeError(createTestFacadeArgumentsError);
-        }
-    }
 }
 
 function isCaptureMode(value: unknown): value is CaptureMode {
@@ -202,40 +163,6 @@ function readTimeoutMilliseconds(value: unknown): number {
     }
 
     return value;
-}
-
-function readFacadeRuntime(value: unknown): RuntimeGraph {
-    return ensureRuntimeGraph(value, 'createTestFacade() runtime must be a runtime descriptor.');
-}
-
-function readFacadeResources(value: unknown): ResourceMap {
-    return readResourceMap(value, 'createTestFacade() resources must be a non-empty resource descriptor map.');
-}
-
-function isFacadeMapScope(value: unknown): value is (scope: TestScope) => Readonly<Record<string, unknown>> {
-    return typeof value === 'function';
-}
-
-function readFacadeMappedScope(value: unknown): Readonly<Record<string, unknown>> {
-    return readRecord(value, 'createTestFacade() mapScope must return an object.');
-}
-
-function readFacadeMapScope(value: unknown): (scope: TestScope) => Readonly<Record<string, unknown>> {
-    if (!isFacadeMapScope(value)) {
-        throw new TypeError('createTestFacade() mapScope must be a function.');
-    }
-
-    return function mapFacadeScope(scope) {
-        const mappedScope = readFacadeMappedScope(value(scope));
-
-        for (const key of Object.keys(mappedScope)) {
-            if (reservedFacadeScopeKeys.has(key)) {
-                throw new TypeError(`createTestFacade() mapScope must not return reserved scope key "${key}".`);
-            }
-        }
-
-        return mappedScope;
-    };
 }
 
 export function readAuthoringAnnotations(value: unknown): TestAnnotationsInput {
@@ -331,62 +258,5 @@ export function createAuthoringControls(
         ...capture === undefined ? {} : { capture },
         ...duplicateExecution === undefined ? {} : { duplicateExecution },
         ...timeoutMilliseconds === undefined ? {} : { timeoutMilliseconds }
-    };
-}
-
-function readFacadeAnnotations(definition: Readonly<Record<string, unknown>>): TestAnnotationsInput {
-    return Object.hasOwn(definition, 'annotations')
-        ? readAuthoringAnnotations(definition.annotations)
-        : {};
-}
-
-function readFacadeControls(definition: Readonly<Record<string, unknown>>): TestControlsInput {
-    return Object.hasOwn(definition, 'controls')
-        ? readAuthoringControls(definition.controls)
-        : {};
-}
-
-function readOptionalFacadeRuntime(definition: Readonly<Record<string, unknown>>): RuntimeGraph | null {
-    return Object.hasOwn(definition, 'runtime')
-        ? readFacadeRuntime(definition.runtime)
-        : null;
-}
-
-function readOptionalFacadeResources(definition: Readonly<Record<string, unknown>>): ResourceMap | null {
-    return Object.hasOwn(definition, 'resources')
-        ? readFacadeResources(definition.resources)
-        : null;
-}
-
-function readOptionalFacadeMapScope(
-    definition: Readonly<Record<string, unknown>>
-): ((scope: TestScope) => Readonly<Record<string, unknown>>) | null {
-    return Object.hasOwn(definition, 'mapScope')
-        ? readFacadeMapScope(definition.mapScope)
-        : null;
-}
-
-export function readTestFacadeDefinition(
-    definition: TestFacadeDefinition | undefined
-): ReadTestFacadeDefinitionResult {
-    if (definition === undefined) {
-        return {
-            annotations: {},
-            controls: {},
-            mapScope: null,
-            resources: null,
-            runtime: null
-        };
-    }
-
-    const facadeDefinition = readRecord(definition, createTestFacadeArgumentsError);
-    assertFacadeDefinitionFields(facadeDefinition);
-
-    return {
-        annotations: readFacadeAnnotations(facadeDefinition),
-        controls: readFacadeControls(facadeDefinition),
-        mapScope: readOptionalFacadeMapScope(facadeDefinition),
-        resources: readOptionalFacadeResources(facadeDefinition),
-        runtime: readOptionalFacadeRuntime(facadeDefinition)
     };
 }

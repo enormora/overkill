@@ -7,9 +7,7 @@ import {
 } from './child-process-roles.ts';
 
 import {
-    analysisOwnerRole,
     analysisProcessGroupArgument,
-    monitorAnalysisOwner,
     startAnalysisOwnerMonitor
 } from './supervised-process-group.ts';
 
@@ -17,9 +15,10 @@ export const childProcessEntryPointUrl = import.meta.url;
 
 async function runSupervisedRole(): Promise<void> {
     if (process.argv.includes(analysisProcessGroupArgument)) {
-        await startAnalysisOwnerMonitor(fileURLToPath(childProcessEntryPointUrl));
+        await startAnalysisOwnerMonitor();
     }
-    await import('./supervised-child.entry-point.ts');
+    const { runNodeSupervisedChild } = await import('./supervised-child.entry-point.ts');
+    await runNodeSupervisedChild();
 }
 
 const childRoles = new Map<string, () => Promise<void> | void>([
@@ -30,11 +29,9 @@ const childRoles = new Map<string, () => Promise<void> | void>([
         await import('./benchmark-calibration.entry-point.ts');
     } ],
     [ supervisedChildRole, runSupervisedRole ],
-    [ analysisOwnerRole, function monitorOwner() {
-        monitorAnalysisOwner(process.argv.at(-1));
-    } ],
     [ workerPoolHostRole, async function runWorkerPool() {
-        await import('./worker-pool-host.entry-point.ts');
+        const { runWorkerPoolHostRole } = await import('./worker-pool-host-role.ts');
+        await runWorkerPoolHostRole();
     } ]
 ]);
 

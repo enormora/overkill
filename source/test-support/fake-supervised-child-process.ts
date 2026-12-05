@@ -1,4 +1,9 @@
-import { supervisedParentMessageSchema } from '../run/supervised-parent-message-schema.ts';
+import { z } from 'zod/v4';
+import { ordinarySupervisedParentMessageSchema } from '../run/supervised-parent-message-schema.ts';
+import {
+    frozenSupervisedCommandSchema,
+    sessionSupervisedCommandSchema
+} from '../run/frozen-supervised-command-schema.ts';
 import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 import type { ProcessUsageSnapshot } from '../engine/process-usage.ts';
 import { childProcessEnvelope, type ChildProcessEnvelope, envelopeMessage } from '../run/child-process-protocol.ts';
@@ -10,6 +15,12 @@ import {
     type SupervisedChildCommand,
     type SupervisedChildMessage
 } from '../run/supervised-protocol.ts';
+
+const supervisedParentMessageSchema = z.union([
+    ordinarySupervisedParentMessageSchema,
+    frozenSupervisedCommandSchema,
+    sessionSupervisedCommandSchema
+]);
 
 type ChildProcessOutputDataListener = (chunk: Uint8Array) => void;
 

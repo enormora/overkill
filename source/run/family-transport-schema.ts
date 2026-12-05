@@ -1,7 +1,9 @@
 import { isAbsolute } from 'node:path';
+import { isProxy } from 'node:util/types';
 import { z } from 'zod/v4';
 import { workIdSchema } from '../engine/identity-schema.ts';
-import { maxJsonDepth } from '../attachments/json-snapshot.ts';
+import { maxJsonDepth, snapshotPortableJsonValue } from '../attachments/json-snapshot.ts';
+import { isPortableValueSnapshot, validatePortableValue } from '../portable-value.ts';
 import type { FamilyValue } from '../engine/test-family.ts';
 import type { CollectedFamilyMetadata, FrozenFamilyDefinition } from './family-catalog.ts';
 import { isFrozenRunValue, retainFrozenRunValue } from './run-support.ts';
@@ -14,15 +16,22 @@ function invalidFamilyEvidence(reason: string): never {
     });
 }
 
-function freezeFamilyEvidence(value: FamilyValue, depth: number): void {
+function verifyFamilyScalar(value: unknown): void {
+    if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0))) {
+        invalidFamilyEvidence('Portable inputs require lossless JSON numbers.');
+    }
+}
+
+function freezeFamilyEvidence(value: unknown, depth: number): asserts value is FamilyValue {
     if (typeof value !== 'object' || value === null) {
-        if (Object.is(value, -0)) {
-            invalidFamilyEvidence('Portable inputs require lossless JSON numbers.');
-        }
+        verifyFamilyScalar(value);
         return;
     }
     if (depth > maxJsonDepth) {
         invalidFamilyEvidence('Attachments require finite, acyclic JSON values with depth at most 64.');
+    }
+    if (Object.hasOwn(value, '__proto__')) {
+        Reflect.deleteProperty(value, '__proto__');
     }
     for (const child of Object.values(value)) {
         freezeFamilyEvidence(child, depth + 1);
@@ -30,13 +39,59 @@ function freezeFamilyEvidence(value: FamilyValue, depth: number): void {
     Object.freeze(value);
 }
 
-export const familyValueSchema = z.union([
+export function retainDecodedFamilyValue(value: unknown): FamilyValue {
+    freezeFamilyEvidence(value, 0);
+    return retainFrozenRunValue(value);
+}
+
+export const encodedFamilyValueSchema = z.string().transform(function decodeFamilyEvidence(encoded, context) {
+    try {
+        const value: unknown = JSON.parse(encoded);
+        return retainDecodedFamilyValue(value);
+    } catch (error: unknown) {
+        context.addIssue({
+            code: 'custom',
+            message: error instanceof Error ? error.message : 'Invalid encoded family evidence.'
+        });
+        return z.NEVER;
+    }
+});
+
+const familyEvidenceSchema = z.union([
     z.custom<FamilyValue>(isFrozenRunValue),
-    z.json().transform(function freeze(value) {
-        freezeFamilyEvidence(value, 0);
-        return retainFrozenRunValue(value);
-    })
+    z.json().transform(retainDecodedFamilyValue)
 ]);
+function validateFamilyTransportValue(value: unknown): void {
+    if (typeof value === 'object' && value !== null && (isProxy(value) || Object.hasOwn(value, '__proto__'))) {
+        throw new TypeError('Expected plain transport data.');
+    }
+    validatePortableValue(value);
+}
+
+function containsPrototypeKey(value: FamilyValue): boolean {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+    return Object.hasOwn(value, '__proto__') || Object.values(value).some(containsPrototypeKey);
+}
+
+function isTransportableSnapshot(value: unknown): value is FamilyValue {
+    return isPortableValueSnapshot(value) && !containsPrototypeKey(value);
+}
+
+export const familyValueSchema = z.preprocess(function prepareFamilyEvidence(value) {
+    if (typeof value !== 'object' || value === null || isFrozenRunValue(value)) {
+        return value;
+    }
+    if (isTransportableSnapshot(value)) {
+        return retainFrozenRunValue(value);
+    }
+    try {
+        return retainFrozenRunValue(snapshotPortableJsonValue(value, validateFamilyTransportValue, null));
+    } catch {
+        return value;
+    }
+}, familyEvidenceSchema);
 const familyPreparationSchema = z.strictObject({
     id: z.string(),
     version: z.string(),

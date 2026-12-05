@@ -38,7 +38,7 @@ function trialResult<Value>(
     input: InputRecipe<Value>,
     observed: ObservedTrial
 ): PropertyExecutionResult<Value> | null {
-    const { trial, key: failureKey, observation } = observed;
+    const { trial, key: failureKey } = observed;
     return trial.kind === 'passed'
         ? null
         : {
@@ -49,7 +49,7 @@ function trialResult<Value>(
             input,
             generated: null,
             failureKey,
-            observation,
+            observation: observed.observation,
             coverage: execution.coverage.snapshot(),
             exhaustive: execution.exhaustive
         };

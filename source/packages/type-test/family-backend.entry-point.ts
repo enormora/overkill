@@ -8,7 +8,7 @@ import {
     type RunArtifact,
     type WorkId
 } from '../engine/engine.entry-point.ts';
-import { prepare as prepareCompilerPlan } from './compiler-plan.ts';
+import { prepareWithCompilerAnalysis } from './compiler-analysis-cache.ts';
 import { typeTestSettingsSchema, type TypeTestSettings } from './profile-settings.ts';
 import type { CheckerPreparation, CollectedCheckerRun, CheckerExecution } from './checker-plan.ts';
 
@@ -70,15 +70,16 @@ async function executeCheckerCollection(collected: CollectedCheckerRun, context:
 }
 
 export async function prepare(input: FamilyPreparationInput<TypeTestSettings>): Promise<FamilyPreparation> {
-    const settings = typeTestSettingsSchema.parse(input.settings);
-    const preparation = await prepareCompilerPlan(
-        input.testPlan,
-        {
-            ...settings,
-            projectConfigPath: resolve(input.projectRoot, settings.projectConfigPath)
-        },
-        { projectRoot: input.projectRoot, signal: input.signal, expandVariants: input.expandVariants }
-    );
+    const parsed = typeTestSettingsSchema.parse(input.settings);
+    const settings = { ...parsed, projectConfigPath: resolve(input.projectRoot, parsed.projectConfigPath) };
+    const preparation = await prepareWithCompilerAnalysis(input, settings, async function prepareFresh(signal) {
+        const { prepare: prepareCompilerPlan } = await import('./compiler-plan.ts');
+        return await prepareCompilerPlan(input.testPlan, settings, {
+            projectRoot: input.projectRoot,
+            signal,
+            expandVariants: input.expandVariants
+        });
+    });
     return {
         testPlan: preparation.testPlan,
         facts: preparation.facts,

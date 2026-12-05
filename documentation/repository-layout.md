@@ -65,8 +65,8 @@ coverage, process-model, freshness, seed, and repetition matrix and for
 mutation-cost evidence. Package smoke loads the packed adapter to run one
 mutant against a one-line module.
 
-`just benchmark-mutation-cost` records source execution and campaign measurements
-in `target/mutation-cost/report.html`. Measurements include Stryker reload and
+`just benchmark-mutation-cost` records execution and campaign measurements using
+the compiled JavaScript in `target/mutation-cost/report.html`. Measurements include Stryker reload and
 worker replacement behavior; timings remain diagnostic. CI does not enforce a
 mutation-score or mutation-cost gate for this repository.
 

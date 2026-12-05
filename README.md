@@ -57,11 +57,16 @@ Use the npm-installed Overkill packages to author and run this repository’s te
 ## Performance regression checks
 
 Run `npx just benchmark` for the full matrix, including the root import and
-CLI startup checks. It executes the current checkout's Overkill source and
-writes measurements and an HTML report under `target/performance`. Use a fresh
-output directory for each run. Each workload takes 20 samples. Linux
-and macOS use the same commands. The full matrix needs a C compiler.
-Type-test fixtures load and check source from the checkout.
+CLI startup checks. It builds the current checkout before timing.
+The harness imports Overkill from source before measurement. The measured
+commands and fresh workers load the local JavaScript build, and the type-test
+workloads still check TypeScript fixtures. Use a fresh output directory for each
+run. Each workload takes 20 samples. Linux and macOS use the same commands.
+The full matrix needs a C compiler and saves measurements and an HTML report
+under `target/performance`.
+
+`npx just benchmark-mutation-cost` measures mutation campaigns and execution
+sessions with the checkout's compiled JavaScript.
 
 CLI workloads measure file discovery, title filtering, and plan listings with
 source locations. Matching fixtures measure line, dot, and brief output against

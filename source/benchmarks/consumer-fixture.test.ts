@@ -1,9 +1,6 @@
-import { join } from 'node:path';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { consumerCaseFiles } from './consumer-fixture.ts';
 import { performanceCases, type PerformanceCase } from './performance-cases.ts';
-
-const project = join(import.meta.dirname, '../../target/performance-fixture');
 
 function filesFor(workload: PerformanceCase['workload']): ReadonlyMap<string, string> {
     const spec = performanceCases.find(function usesWorkload(candidate) {
@@ -12,13 +9,13 @@ function filesFor(workload: PerformanceCase['workload']): ReadonlyMap<string, st
     if (spec === undefined) {
         throw new Error(`Missing workload ${workload}.`);
     }
-    return consumerCaseFiles(project, spec);
+    return consumerCaseFiles(spec);
 }
 
 export const testNode = suite('performance consumer fixtures', [
     test('generate the declared cases for every workload', function (scope) {
         for (const spec of performanceCases) {
-            const files = consumerCaseFiles(project, spec);
+            const files = consumerCaseFiles(spec);
             const actual = Array.from(files.values(), function caseCount(source) {
                 return Array.from(source.matchAll(/"case \d+"/gu)).length;
             });
@@ -29,11 +26,11 @@ export const testNode = suite('performance consumer fixtures', [
         }
         return scope.assert.collect();
     }),
-    test('make the compiler and runtime resolve the same type-test source', function (scope: TestScope) {
+    test('keeps package imports and TypeScript assertions in compiler fixtures', function (scope: TestScope) {
         const files = filesFor('compiler');
         const source = files.get('file-0.mts');
         scope.require.defined(source);
-        scope.assert.includes(source, '/source/packages/type-test/type-test.entry-point.ts');
+        scope.assert.includes(source, "from '@overkill-dev/type-test'");
         scope.assert.includes(source, 'types.equal<number, number>()');
         return scope.assert.collect();
     }),

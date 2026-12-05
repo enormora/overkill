@@ -6,7 +6,7 @@ import type { WitnessFile } from '../engine/witness-file.ts';
 import type { CollectedRunCaseEntry } from './collected-run-plan.ts';
 import { mayRenderOperand, type InvocationContext } from './failure-rerun.ts';
 import { readFollowUpWitness, type FollowUpFiles } from './follow-up-files.ts';
-import { assertWitnessSelection } from './replay-context.ts';
+import { assertWitnessSelection } from './replay-planning.ts';
 import type { CollectedRunPlan } from './run-types.ts';
 
 type WitnessAction = Pick<

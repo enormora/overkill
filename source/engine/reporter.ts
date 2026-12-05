@@ -322,6 +322,30 @@ export function defineReporter<ReporterValue extends Reporter>(
     });
 }
 
+const synchronousEventReporters = new WeakSet<Reporter>();
+
+export function defineSynchronousEventReporter(
+    name: string,
+    onEvent: (event: ReporterEvent) => undefined
+): DefinedReporter {
+    return defineReporter(function createEventReporter() {
+        const reporter: SideEffectRealTimeReporter = {
+            dispose: null,
+            kind: 'real-time',
+            name,
+            onEvent,
+            onFinish: null,
+            sinks: [ { kind: 'memory' } ]
+        };
+        synchronousEventReporters.add(reporter);
+        return reporter;
+    });
+}
+
+export function isSynchronousEventReporter(reporter: Reporter): boolean {
+    return synchronousEventReporters.has(reporter);
+}
+
 function hasReporterRequirements(reporter: DefinedReporter): reporter is RequiredDefinedReporter {
     return Object.hasOwn(reporter, reporterRequirementsBrand);
 }

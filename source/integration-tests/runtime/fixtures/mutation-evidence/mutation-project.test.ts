@@ -29,18 +29,22 @@ export const mutationModulesSchema = z.strictObject({
 export type MutationModuleUrls = Readonly<z.infer<typeof mutationModulesSchema>>;
 
 const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
-export const sourceMutationModules: MutationModuleUrls = {
-    adapter:
-        new URL(`../../../../packages/stryker-runner/stryker-runner.entry-point.${extension}`, import.meta.url).href,
-    core: import.meta.resolve('@stryker-mutator/core'),
-    engine: new URL(`../../../../packages/engine/engine.entry-point.${extension}`, import.meta.url).href,
-    config: new URL(`../../../../packages/run/config.entry-point.${extension}`, import.meta.url).href,
-    runner: new URL(`../../../../packages/run/run.entry-point.${extension}`, import.meta.url).href,
-    instrumenter: import.meta.resolve('@stryker-mutator/instrumenter'),
-    plugin: import.meta.resolve('@stryker-mutator/api/plugin'),
-    testRunner: import.meta.resolve('@stryker-mutator/api/test-runner'),
-    clock: import.meta.resolve('@enormora/clock')
-};
+export function resolveMutationModules(packages: URL, moduleExtension: 'ts' | 'js'): MutationModuleUrls {
+    return {
+        adapter:
+            new URL(`stryker-runner/stryker-runner.entry-point.${moduleExtension}`, packages).href,
+        core: import.meta.resolve('@stryker-mutator/core'),
+        engine: new URL(`engine/engine.entry-point.${moduleExtension}`, packages).href,
+        config: new URL(`run/config.entry-point.${moduleExtension}`, packages).href,
+        runner: new URL(`run/run.entry-point.${moduleExtension}`, packages).href,
+        instrumenter: import.meta.resolve('@stryker-mutator/instrumenter'),
+        plugin: import.meta.resolve('@stryker-mutator/api/plugin'),
+        testRunner: import.meta.resolve('@stryker-mutator/api/test-runner'),
+        clock: import.meta.resolve('@enormora/clock')
+    };
+}
+
+export const sourceMutationModules = resolveMutationModules(new URL('../../../../packages/', import.meta.url), extension);
 
 export async function withMutationProject<Value>(
     operation: (cwd: string) => Promise<Value>
@@ -151,7 +155,6 @@ export async function writeCostProject(
             `
 import { createSuite, createTestCase } from ${JSON.stringify(modules.engine)};
 import { value } from './subject-${file}.mjs';
-export const graphIdentity = {};
 const metadata = { annotations:{}, controls:{}, definitionLocations:[{kind:'unknown'}] };
 export const testNode = createSuite({ ...metadata, title:'file ${file}', children:
     Array.from({length:${casesPerFile}}, (_, index) => createTestCase({ ...metadata, title:'case ' + index,

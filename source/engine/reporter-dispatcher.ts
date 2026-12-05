@@ -21,10 +21,13 @@ import type {
     OutputRenderer
 } from './reporter-output.ts';
 import {
-    runWithReporterOutputScope,
-    type ReporterConsoleMethod
-} from './reporter-output-scope.ts';
-import type { DefinedReporter, Reporter, ReporterEvent } from './reporter.ts';
+    scopedReporterCallbackOutput,
+    scopedReporterDisposal,
+    scopedSynchronousReporterCallbackOutput,
+    type ReporterCallback,
+    type ReporterTimeout
+} from './reporter-callback-output.ts';
+import { isSynchronousEventReporter, type DefinedReporter, type Reporter, type ReporterEvent } from './reporter.ts';
 import type { RunReport, RunResult, RunnerError } from './run-result.ts';
 import {
     createDeliveryReportingContext,
@@ -68,13 +71,6 @@ type ReporterDispatchContext = {
 };
 
 type ReporterCallbackResult = ReporterCallbackFailure | ReporterCallbackSuccess;
-
-type ReporterTimeout = {
-    readonly cancel: () => void;
-    readonly promise: Promise<never>;
-};
-
-type ReporterCallback = () => unknown;
 
 type RuntimeReporterCollector = {
     readonly addReporter: (reporter: Reporter) => void;
@@ -139,67 +135,6 @@ function formatReporterError(reporter: Reporter, cause: unknown): RunnerError {
     };
 }
 
-function rawConsoleMethods(reporter: Reporter): readonly ReporterConsoleMethod[] {
-    return reporter.sinks.flatMap(function toConsoleMethods(sink): readonly ReporterConsoleMethod[] {
-        if (sink.kind === 'stdout-raw') {
-            return [ 'debug', 'info', 'log' ];
-        }
-        if (sink.kind === 'stderr-raw') {
-            return [ 'error', 'warn' ];
-        }
-
-        return [];
-    });
-}
-
-function reporterConsoleViolationMessage(method: ReporterConsoleMethod): string {
-    return `Reporter used undeclared console.${method} output.`;
-}
-
-function firstScopeViolation(violations: readonly string[]): string | null {
-    return violations[0] ?? null;
-}
-
-async function scopedReporterCallbackOutput(
-    reporter: Reporter,
-    reporterTimeout: ReporterTimeout,
-    callback: ReporterCallback
-): Promise<unknown> {
-    const scoped = await runWithReporterOutputScope(
-        rawConsoleMethods(reporter),
-        reporterConsoleViolationMessage,
-        async function runReporterCallback() {
-            return await Promise.race([ callback(), reporterTimeout.promise ]);
-        }
-    );
-    const violation = firstScopeViolation(scoped.violations);
-
-    if (violation !== null) {
-        throw new Error(violation);
-    }
-
-    return scoped.result;
-}
-
-async function scopedReporterDisposal(
-    reporter: Reporter,
-    reporterTimeout: ReporterTimeout,
-    dispose: () => Promise<void> | void
-): Promise<void> {
-    const scoped = await runWithReporterOutputScope(
-        rawConsoleMethods(reporter),
-        reporterConsoleViolationMessage,
-        async function disposeReporter() {
-            await Promise.race([ dispose(), reporterTimeout.promise ]);
-        }
-    );
-    const violation = firstScopeViolation(scoped.violations);
-
-    if (violation !== null) {
-        throw new Error(violation);
-    }
-}
-
 function timeoutError(reporter: Reporter): Error {
     return new Error(`${reporter.name} reporter callback timed out after ${callbackTimeoutMs} ms.`);
 }
@@ -227,7 +162,7 @@ async function awaitReporterCallback(
     reporter: Reporter,
     callback: ReporterCallback
 ): Promise<ReporterCallbackResult> {
-    const reporterTimeout = createReporterTimeout(dependencies, reporter);
+    const reporterTimeout = isSynchronousEventReporter(reporter) ? null : createReporterTimeout(dependencies, reporter);
     try {
         const output = await scopedReporterCallbackOutput(reporter, reporterTimeout, callback);
 
@@ -235,7 +170,7 @@ async function awaitReporterCallback(
     } catch (error: unknown) {
         return { error: formatReporterError(reporter, error), kind: 'failure', reporter };
     } finally {
-        reporterTimeout.cancel();
+        reporterTimeout?.cancel();
     }
 }
 
@@ -324,6 +259,9 @@ async function collectReporterErrorsWithNotifications(
     context: ReporterDispatchContext,
     reporterErrors: readonly ReporterCallbackFailure[]
 ): Promise<readonly RunnerError[]> {
+    if (reporterErrors.length === 0) {
+        return [];
+    }
     const notificationErrors = await Promise.all(
         reporterErrors.map(async function reportError(failure) {
             return reportRunnerErrorToOtherReporters(context, failure.reporter, failure.error);
@@ -338,10 +276,31 @@ async function collectReporterErrorsWithNotifications(
     ];
 }
 
-async function reportEvent(
+function synchronousEventReporter(reporters: readonly Reporter[]): RealTimeReporterInDispatch | null {
+    const [ reporter ] = reporters;
+    return reporters.length === 1 && reporter?.kind === 'real-time' && isSynchronousEventReporter(reporter)
+        ? reporter
+        : null;
+}
+
+function reportSynchronousEvent(
+    reporter: RealTimeReporterInDispatch,
+    event: ReporterEvent
+): ReporterCallbackResult {
+    try {
+        const output = scopedSynchronousReporterCallbackOutput(reporter, function sendReporterEvent(): unknown {
+            return reporter.onEvent(event);
+        });
+        return { kind: 'success', output: normalizeReporterOutput(output), reporter };
+    } catch (error: unknown) {
+        return { kind: 'failure', reporter, error: formatReporterError(reporter, error) };
+    }
+}
+
+async function ordinaryEventResults(
     context: ReporterDispatchContext,
     event: ReporterEvent
-): Promise<readonly RunnerError[]> {
+): Promise<readonly ReporterCallbackResult[]> {
     const results = await Promise.all(
         context.reporters.map(async function reportRealTimeEvent(reporter): Promise<ReporterCallbackResult | null> {
             if (reporter.kind !== 'real-time') {
@@ -352,9 +311,19 @@ async function reportEvent(
         })
     );
 
-    const callbackResults = results.flatMap(function collectResult(result) {
+    return results.flatMap(function collectResult(result) {
         return result === null ? [] : [ result ];
     });
+}
+
+async function reportEvent(
+    context: ReporterDispatchContext,
+    direct: RealTimeReporterInDispatch | null,
+    event: ReporterEvent
+): Promise<readonly RunnerError[]> {
+    const callbackResults = direct === null
+        ? await ordinaryEventResults(context, event)
+        : [ reportSynchronousEvent(direct, event) ];
     const successes = reporterSuccesses(callbackResults);
     const outputErrors = writeReporterOutputs(
         context.dependencies,
@@ -509,6 +478,7 @@ async function createReporterDelivery(
         }, runReporting);
     });
     const context = createReporterDispatchContext(dependencies, prepared.reporters, prepared.outputRenderer);
+    const direct = synchronousEventReporter(prepared.reporters);
     let reportersDisposed = false;
 
     return {
@@ -526,7 +496,7 @@ async function createReporterDelivery(
                 runReporting.observeFacts(event.facts);
             }
 
-            return await reportEvent(context, event);
+            return await reportEvent(context, direct, event);
         },
         async reportResult(result) {
             return await reportResult(context, await runReporting.report(result));

@@ -56,7 +56,7 @@ export async function createCostLifecycle() {
     return {
         async select() {
             planReadyMicroseconds = Number(clock.currentMonotonicMicroseconds - entered);
-            const graph = (await import('./case-0.test.mjs')).graphIdentity;
+            const graph = (await import('./case-0.test.mjs')).testNode;
             if (!graphs.has(graph)) graphs.set(graph, ++nextGraph);
             graphIdentity = process.pid + ':' + graphs.get(graph);
             return {kind:'all'};

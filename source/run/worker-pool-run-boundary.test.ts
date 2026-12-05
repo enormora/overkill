@@ -151,6 +151,7 @@ export const testNode = suite('Worker pool run boundaries', [
             },
             {
                 record: null,
+                prepareAdditionalHost: false,
                 async finalizeResult(_resolvedRun, completion) {
                     return completion.result;
                 },
@@ -194,6 +195,7 @@ export const testNode = suite('Worker pool run boundaries', [
                 },
                 {
                     record: null,
+                    prepareAdditionalHost: false,
                     async finalizeResult(_resolvedRun, completion) {
                         return completion.result;
                     },
@@ -222,6 +224,7 @@ export const testNode = suite('Worker pool run boundaries', [
                 },
                 {
                     record: null,
+                    prepareAdditionalHost: false,
                     async finalizeResult(_resolvedRun, completion) {
                         return completion.result;
                     },

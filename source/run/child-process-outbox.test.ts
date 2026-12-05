@@ -76,6 +76,22 @@ export const testNode = suite('Child process outbox', [
             return scope.assert.collect();
         }
     ),
+    test('concurrent flushes drain pending messages and leave the outbox usable', async function (scope) {
+        const fixture = delayedOutbox([ 'first' ]);
+        const initialDrain = Promise.all([ fixture.outbox.flush(), fixture.outbox.flush() ]);
+        fixture.complete('first', null);
+        await initialDrain;
+
+        fixture.outbox.send('last');
+        const finalDrain = fixture.outbox.disconnect();
+        fixture.complete('last', null);
+        await finalDrain;
+        scope.assert.deepEqual(fixture.messages, [
+            childProcessEnvelope('test', 'first'),
+            childProcessEnvelope('test', 'last')
+        ]);
+        return scope.assert.collect();
+    }),
     test('synchronous send failures close the channel and reject', async function (scope) {
         let disconnected = false;
         const outbox = createChildProcessOutbox('test', {

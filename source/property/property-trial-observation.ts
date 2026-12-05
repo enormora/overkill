@@ -14,7 +14,7 @@ import { trialTargets, type TrialTargets } from './property-targets.ts';
 import { trialInputReconstruction, type TrialInputReconstruction } from './property-input-reconstruction.ts';
 import type { CoverageTrial } from './property-coverage.ts';
 import type { NormalizedPropertyInvocation, PropertyBody } from './property-definition.ts';
-import { propertyExhaustion, propertyTrialPosition, type PropertyWork } from './property-work.ts';
+import { propertyExhaustion, type PropertyWork } from './property-work.ts';
 
 export type ObservedTrial = {
     readonly trial: PropertyTrialResult;
@@ -49,8 +49,47 @@ function finishTrial(context: TrialContext<unknown>, tracking: TrialTracking): v
     }
 }
 
-function failureInput(trial: PropertyTrialResult, input: EncodedPropertyInput): PropertyFailureObservation['capture'] {
-    return trial.kind === 'passed' ? { kind: 'unavailable' } : { kind: 'encoded', input };
+type TrialInput = {
+    readonly capture: EncodedPropertyInput;
+    readonly value: unknown;
+    readonly preview: PropertyFailureObservation['input'] | null;
+};
+
+function retainTrial(
+    trial: PropertyTrialResult,
+    key: string | null,
+    input: TrialInput,
+    position: PropertyFailureObservation['trial']
+): ObservedTrial {
+    const { capture, value, preview } = input;
+    if (trial.kind === 'passed') {
+        return {
+            trial,
+            key,
+            get observation(): PropertyFailureObservation {
+                return {
+                    trial: position,
+                    capture: { kind: 'unavailable' },
+                    input: preview ?? serializeValue(value),
+                    failure: propertyTrialEvidence(trial, key)
+                };
+            }
+        };
+    }
+    return {
+        trial,
+        key,
+        observation: {
+            trial: position,
+            capture: { kind: 'encoded', input: capture },
+            input: preview ?? serializeValue(value),
+            failure: propertyTrialEvidence(trial, key)
+        }
+    };
+}
+
+function mutableInputPreview(value: unknown): PropertyFailureObservation['input'] | null {
+    return value !== null && typeof value === 'object' || typeof value === 'function' ? serializeValue(value) : null;
 }
 
 function propagateTrialWorkExhaustion(trial: PropertyTrialResult): PropertyTrialResult {
@@ -73,7 +112,7 @@ export async function observePropertyTrial<Value>(
             context.signal.throwIfAborted();
             context.work.context.consumeWork();
         });
-    const preview = serializeValue(value);
+    const preview = mutableInputPreview(value);
     const tracking = {
         key: trialFailureKey(),
         targets: trialTargets(context.observeLabel),
@@ -94,17 +133,7 @@ export async function observePropertyTrial<Value>(
             }, context.signal)
         );
         tracking.passed = trial.kind === 'passed';
-        const failureKey = tracking.key.finish();
-        return {
-            trial,
-            key: failureKey,
-            observation: {
-                trial: propertyTrialPosition(context.work),
-                capture: failureInput(trial, capture),
-                input: preview,
-                failure: propertyTrialEvidence(trial, failureKey)
-            }
-        };
+        return retainTrial(trial, tracking.key.finish(), { capture, value, preview }, context.work.trialPosition());
     } finally {
         finishTrial(context, tracking);
         await context.afterTrial();

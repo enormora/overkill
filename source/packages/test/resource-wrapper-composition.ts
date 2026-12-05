@@ -22,6 +22,7 @@ import type {
     ResourceMap
 } from '../resources/resources.entry-point.ts';
 import {
+    activeManagedLifecycle,
     resourceContextForStep,
     resourceWrapperLifecycleError,
     runtimeContextForStep,
@@ -207,27 +208,32 @@ function composeMappedOnlyScopes(
     }, scope);
 }
 
-async function acquireCompositionSession(
+export async function acquireComposedResources(
     steps: readonly ResourceWrapperStep[],
     signal: AbortSignal,
     messages: LifecycleMessages
 ): Promise<ComposedResourceSession> {
-    const sessionModule = await withRunnerInfrastructure(async function loadSession() {
+    const managedLifecycle = activeManagedLifecycle();
+    if (managedLifecycle !== null) {
+        return await managedLifecycle.acquireComposedResources(steps, signal, messages);
+    }
+
+    const { acquireUnmanagedComposedResources } = await withRunnerInfrastructure(async function loadResourceSession() {
         return await import('./resource-wrapper-session.ts');
     });
-
-    return await sessionModule.acquireComposedResources(steps, signal, messages);
+    return await acquireUnmanagedComposedResources(steps, signal, messages);
 }
 
-async function disposeCompositionSession(
+async function disposeComposedResources(
     session: ComposedResourceSession,
     messages: LifecycleMessages
 ): Promise<void> {
-    const sessionModule = await withRunnerInfrastructure(async function loadSession() {
-        return await import('./resource-wrapper-session.ts');
-    });
-
-    await sessionModule.disposeComposedResources(session, messages);
+    try {
+        const controller = new AbortController();
+        await session.disposeOnce({ signal: controller.signal });
+    } catch (error: unknown) {
+        throw resourceWrapperLifecycleError(messages.disposalFailure, error);
+    }
 }
 
 function defineComposedBodyBrand<Body>(
@@ -271,14 +277,14 @@ function resourceExecution(
             });
         }
 
-        const session = await acquireCompositionSession(lifecycle.steps, scope.signal, lifecycle.messages);
+        const session = await acquireComposedResources(lifecycle.steps, scope.signal, lifecycle.messages);
         const attachmentScope = Object.freeze({
             ...scope,
             attachments: attachmentsForProducer({ kind: 'case' })
         });
 
         scope.cleanup(async function cleanupComposedResources() {
-            await disposeCompositionSession(session, lifecycle.messages);
+            await disposeComposedResources(session, lifecycle.messages);
         });
 
         return await runScopedAssertionBody(scope, function runResourceBody() {

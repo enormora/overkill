@@ -45,15 +45,20 @@ export type ResourceCheckObserverReference<Resource extends AnyResourceDefinitio
 export type ResourceCheckObserver<Resource extends AnyResourceDefinition> = ResourceCheckInstaller<Resource>;
 
 const observersKey = Symbol.for('@overkill-dev/resource-checks/v1');
+const noInstallers: readonly ResourceCheckInstaller<AnyResourceDefinition>[] = Object.freeze([]);
+
 export function resourceCheckInstallers(
     resource: AnyResourceDefinition
 ): readonly ResourceCheckInstaller<AnyResourceDefinition>[] {
     const value: unknown = Reflect.get(resource, observersKey);
+    if (value === undefined || value === null) {
+        return noInstallers;
+    }
     return z
         .array(z.custom<ResourceCheckInstaller<AnyResourceDefinition>>(function (entry) {
             return typeof entry === 'function';
         }))
-        .parse(value ?? []);
+        .parse(value);
 }
 export function withResourceChecks<Resource extends AnyResourceDefinition>(
     resource: Resource,

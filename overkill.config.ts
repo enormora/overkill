@@ -50,7 +50,7 @@ const runtimeConfig = defineConfig({
                     'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-cost.bench.test.ts'
                 ]
             },
-            timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 55_000, hardMilliseconds: 60_000 },
+            timeouts: mutationCampaignPolicy.timeouts,
             reporters: [
                 createLineReporter(),
                 createBenchmarkHtmlReporter({ outputFile: 'target/mutation-cost/report.html' })

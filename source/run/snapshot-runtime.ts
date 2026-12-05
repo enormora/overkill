@@ -1,15 +1,23 @@
 import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
 import { workIdentityKey } from '../engine/identity.ts';
+import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import type { RunnerError } from './run-engine-primitives.ts';
 import type { SnapshotRun } from './snapshot-wire.ts';
-import { runWithSnapshotRun } from './execution-session-context.ts';
+import { runWithSnapshotRun, type SnapshotExecution } from './execution-session-context.ts';
 import { isSnapshotExecutionError, snapshotRunnerError } from './snapshot-error.ts';
+
+export async function prepareSnapshotExecution(wire: SnapshotRun): Promise<SnapshotExecution> {
+    const { createSnapshotExecution } = await withRunnerInfrastructure(async function loadSnapshotExecution() {
+        return await import('./snapshot-attempt.ts');
+    });
+    return createSnapshotExecution(wire);
+}
 
 export function snapshotRuntimePolicy(
     policy: TestRuntimePolicy | null,
-    wire: SnapshotRun | null
+    snapshot: SnapshotExecution | null
 ): TestRuntimePolicy | null {
-    if (policy === null || wire === null) {
+    if (policy === null || snapshot === null) {
         return policy;
     }
     const errors = new Map<string, RunnerError>();
@@ -17,7 +25,7 @@ export function snapshotRuntimePolicy(
         ...policy,
         async runAttempt(testCase, attempt, run) {
             try {
-                return await runWithSnapshotRun(wire, async function executeSnapshotPolicy() {
+                return await runWithSnapshotRun(snapshot, async function executeSnapshotPolicy() {
                     return await policy.runAttempt(testCase, attempt, run);
                 });
             } catch (error: unknown) {

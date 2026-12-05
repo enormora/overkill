@@ -2,7 +2,7 @@ import { Transform, type Duplex } from 'node:stream';
 import { connect } from 'node:net';
 import { createInterface } from 'node:readline';
 import { createJsonFrameLimiter } from '../json-frame-limiter.ts';
-import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
+import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import {
     attachmentMaxFrameBytes,
     attachmentMaxPendingRequests,
@@ -26,8 +26,8 @@ type AttachmentChannelState = {
     readonly endpoint: AttachmentEndpoint;
     readonly socket: AttachmentSocket;
     readonly pending: PendingAttachmentRequests;
-    readonly sequence: StoredRunValue<number>;
-    readonly failure: StoredRunValue<Error | null>;
+    readonly sequence: StoredValue<number>;
+    readonly failure: StoredValue<Error | null>;
     readonly ready: Promise<void>;
 };
 function attachmentChannelFail(state: AttachmentChannelState, error: Error): void {
@@ -130,8 +130,8 @@ export function attachAttachmentConnection(
     socket: AttachmentSocket
 ): AttachmentConnection {
     const pending = new Map<number, PendingAttachmentReply>();
-    const sequence = createStoredRunValue<number>(0);
-    const failure = createStoredRunValue<Error | null>(null);
+    const sequence = createStoredValue<number>(0);
+    const failure = createStoredValue<Error | null>(null);
     const ready: Promise<void> = new Promise<void>(function (resolve, reject) {
         socket.once('connect', function () {
             socket.unref();

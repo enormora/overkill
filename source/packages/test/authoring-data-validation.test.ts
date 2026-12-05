@@ -3,9 +3,9 @@ import { table, suite } from '@overkill-dev/test';
 import {
     readAuthoringAnnotations,
     readAuthoringControls,
-    readTestFacadeDefinition,
     createAuthoringControls
 } from './authoring-test-data.ts';
+import { readTestFacadeDefinition } from './authoring-facade-data.ts';
 
 export const testNode = suite('authoring data validation', [
     table({

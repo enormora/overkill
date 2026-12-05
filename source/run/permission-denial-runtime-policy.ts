@@ -190,3 +190,10 @@ export function createPermissionDenialRuntimePolicy(options: PermissionDiagnosti
         }
     };
 }
+
+export function createRunPermissionRuntimePolicy(): TestRuntimePolicy {
+    return createPermissionDenialRuntimePolicy({
+        auditDiagnostics: 'ignore',
+        auditEnabled: readPermissionAuditEnabled()
+    });
+}

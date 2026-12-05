@@ -1,5 +1,5 @@
 import { replayDiagnostics } from './replay-diagnostics.ts';
-import { createRunOperations } from './run-operations.ts';
+import { createProgrammaticRunOperations } from './programmatic-run-isolation.ts';
 import { withReplay } from './replay-context.ts';
 import { requestedDebug } from './run-debug.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
@@ -17,7 +17,7 @@ export function createReplayOperations(dependencies: RunOrchestratorDependencies
         prepared: PreparedReplay,
         timing: RunInvocationOptions['timing']
     ): ReturnType<ReplayOperations['replayWithReporterDelivery']> {
-        const operations = createRunOperations(
+        const operations = createProgrammaticRunOperations(
             dependencies,
             prepared.command.config.profiles[prepared.command.request.profile]?.testFamily === 'benchmark'
                 ? 'bench'

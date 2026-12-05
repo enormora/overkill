@@ -56,5 +56,40 @@ export const testNode = suite('capability policy snapshots', [
         scope.assert.deepEqual(changes, [ 'environment' ]);
         scope.assert.equal(value, 'repeated');
         return scope.assert.collect();
+    }),
+    test('environment checkpoints ignore key reordering and detect value changes', async function (scope) {
+        const environment: Record<string, string> = { SECOND: 'two', FIRST: 'one' };
+        const changes: RuntimeSnapshotChange[] = [];
+        const checkpoints = createSnapshotCheckpoints({
+            observeIpcListeners() {
+                return function stopObserving() {
+                    return undefined;
+                };
+            },
+            observeProcessExit() {
+                return function stopObserving() {
+                    return undefined;
+                };
+            },
+            readEnvironment() {
+                return environment;
+            },
+            readStorage() {
+                return null;
+            }
+        }, function recordChange(change) {
+            changes.push(change);
+        });
+
+        await checkpoints.observe('attempt', async function () {
+            await Promise.resolve();
+            delete environment.SECOND;
+            environment.SECOND = 'two';
+            checkpoints.check('attempt');
+            environment.FIRST = 'updated';
+        });
+
+        scope.assert.deepEqual(changes, [ 'environment' ]);
+        return scope.assert.collect();
     })
 ]);

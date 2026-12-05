@@ -26,11 +26,14 @@ const capturedSourceLocation = defineCompositeAssertion({
 
 export const testNode = suite('Assertion source locations', [
     test('sourceLocationFromStack() parses file URL stack frames', function (scope) {
+        const archive = 'file:///workspace/node_modules/@overkill-dev/run/run/supervisor-runtime-assets';
         scope.assert.deepEqual(
             sourceLocationFromStack(
                 [
                     'Error',
                     '    at captureSourceLocation (file:///workspace/source/assertion-protocol/source-location.ts:42:19)',
+                    `    at captureTestDefinition (${archive}/supervisor.cjs:12:7)`,
+                    `    at authorCase (${archive}/316.cjs:8:12)`,
                     '    at body (file:///workspace/source/users.test.ts:10:5)'
                 ]
                     .join('\n')
