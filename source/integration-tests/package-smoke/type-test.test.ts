@@ -49,8 +49,6 @@ async function runNode(directory: string, argumentList: readonly string[]): Prom
                 timeout: 120_000,
                 env: {
                     ...consumerEnvironment(directory),
-                    TSTYCHE_NPM_REGISTRY: 'http://127.0.0.1:1',
-                    TSTYCHE_STORE_PATH: join(directory, 'checker-store'),
                     TS_API_TIMING_DIR: join(directory, 'compiler-timings')
                 }
             },

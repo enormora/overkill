@@ -1429,34 +1429,6 @@ Evaluation date: 2026-11-10. The settled contract is
 the executable-family boundary is defined in
 [Executable Test Families](../architecture/test-families.md).
 
-### TSTyche And Equality
-
-[Issue #443](https://github.com/tstyche/tstyche/issues/443) reports TypeScript 7
-support in the TSTyche 8 beta. The supporting
-[implementation](https://github.com/tstyche/tstyche/pull/763) was merged in
-October 2026. Support for that compiler does not imply a public comparison API
-for another framework's assertions.
-
-TSTyche 6 replaced its private `isTypeIdenticalTo` dependency with structural
-comparison. Its [release notes](https://tstyche.org/releases/tstyche-6) describe
-normalization of intersections and comparison of `this`, `const` type
-parameters, and `NoInfer`. Equality therefore has an established implementation
-to investigate, not an assumed missing TypeScript primitive.
-
-In the inspected TypeScript 7 support revision, the
-[comparison implementation](https://github.com/tstyche/tstyche/blob/3529bc0d58acde979335f36a9897e2df1011f9e0/source/structure/Structure.ts)
-operates on compiler types through TSTyche's checker abstraction. Its
-[public API exports](https://github.com/tstyche/tstyche/blob/3529bc0d58acde979335f36a9897e2df1011f9e0/source/api.ts)
-do not expose that structure comparator or checker abstraction. Public reuse
-without invoking its source recognizer is not established. Do not import those
-private modules or treat a structural comparator as a trivial replacement for
-the compiler's relation API.
-
-The executable assessment below evaluates the exact release and records the
-focused comparison work and extraction requirements. Reuse remains preferred
-where it fits. Neither TSTyche retention nor removal is a prerequisite in the
-product contract.
-
 ### TypeScript 7.1 API
 
 The [7.1 beta announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/)
@@ -1508,26 +1480,6 @@ The later **Original-Source Relations** milestone owns these comparison
 algorithms and their semantic acceptance tests. Unsupported forms require
 reasoned inconclusive evidence, including under negation. This assessment does
 not implement or claim passing `sameType` results.
-
-#### Dependency Decision
-
-TSTyche `7.2.5` publishes the root, `/api`, `/tag`, and `/package.json` exports.
-The [release API source](https://github.com/tstyche/tstyche/blob/v7.2.5/source/api.ts)
-exports runner infrastructure, not an original-program comparator.
-The TypeScript 7 support revision linked above likewise keeps `Structure` and
-its checker abstraction private. Runner reuse would retain source recognition
-and generated-input coupling, which does not satisfy the original-source
-boundary. No private import is used by the assessment.
-
-Recommend focused comparison against public compiler APIs. An upstream
-extraction remains a possible alternative, but would need a supported export
-accepting caller-owned program types, a public compiler adaptation boundary,
-explicit lifetime rules, and parity tests for the complete relation contract.
-Extraction must account for checker dependencies and semantic differences,
-not just export the comparator class. The repository's MIT license permits
-reuse subject to its notice requirements; copying source would also introduce
-ongoing adaptation and semantic maintenance. No comparator source is copied.
-Retain the current production dependency until its replacement milestone.
 
 #### Stable API Review And Limits
 
