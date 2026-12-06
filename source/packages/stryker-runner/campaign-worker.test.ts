@@ -1,9 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { InvocationDeadlineExceededError } from '../run/run.entry-point.ts';
 import { memoryCampaignWorker } from '../../test-support/memory-campaign-worker.ts';
 import { mutationCoverageFixture } from '../../test-support/mutation-coverage-fixture.ts';
 
+import { InvocationDeadlineExceededError } from '../run/run.entry-point.ts';
 import { createCampaignSession, type CampaignWorker } from './campaign-worker.ts';
 
 const { signal } = new AbortController();
@@ -159,10 +159,13 @@ export const testNode = suite('campaign worker authority', [
         });
         await fixture.worker.respond(request, signal, 40);
         await fixture.worker.respond({ kind: 'release' }, signal, null);
-        scope.assert.deepEqual({ calls: fixture.calls, authorities: fixture.authorities }, {
-            calls: [ 'canonicalRoot', 'identify', 'policy', 'execution', 'dispose' ],
-            authorities: [ { policy: fixture.policy, seed: '42' } ]
-        });
+        scope.assert.deepEqual(
+            { calls: fixture.calls, authorities: fixture.authorities },
+            {
+                calls: [ 'canonicalRoot', 'identify', 'policy', 'execution', 'dispose' ],
+                authorities: [ { policy: fixture.policy, seed: '42' } ]
+            }
+        );
         scope.assert.deepEqual(
             fixture.invocations.map(function (invocation) {
                 return invocation.timeoutMilliseconds;

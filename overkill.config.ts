@@ -118,12 +118,15 @@ const runtimeConfig = defineConfig({
                 workDistribution: {
                     mode: 'group',
                     unmatched: 'reject',
-                    groups: [ {
-                        name: 'engine-singleton',
-                        fileSets: [ 'engine' ],
-                        granularity: 'case',
-                        workerLifecycle: 'fresh-worker-per-unit'
-                    }, { name: 'package-consumers', fileSets: [ 'consumers' ], granularity: 'case' } ]
+                    groups: [
+                        {
+                            name: 'engine-singleton',
+                            fileSets: [ 'engine' ],
+                            granularity: 'case',
+                            workerLifecycle: 'fresh-worker-per-unit'
+                        },
+                        { name: 'package-consumers', fileSets: [ 'consumers' ], granularity: 'case' }
+                    ]
                 }
             },
             files: {

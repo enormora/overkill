@@ -1,3 +1,4 @@
+import type { HttpTranscript } from '../packages/simulation/transcript.entry-point.ts';
 import {
     assertNoSimulatedHttpHandlerErrors,
     createSimulatedHttpListeningServer,
@@ -7,7 +8,6 @@ import type {
     SimulatedHttpServerDefinition,
     SimulationScenarioCatalog
 } from '../packages/simulation/simulation.entry-point.ts';
-import type { HttpTranscript } from '../packages/simulation/transcript.entry-point.ts';
 import { withHttpSimulationWitness } from './simulated-http-witness.ts';
 import {
     defineResource,

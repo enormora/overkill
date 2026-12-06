@@ -382,8 +382,7 @@ export const testNode = suite('Worker pool lanes', [
                     workUnitWithCases('small-a', 'reuse', 1),
                     workUnitWithCases('small-b', 'reuse', 1)
                 ],
-                3,
-                'stable'
+                3
             ),
             [
                 'worker-1',

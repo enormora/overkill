@@ -5,7 +5,7 @@ import { type EngineCaseBody, createTestEngine as createEngine } from '../test-s
 import type { FailedCheck, FailedCompositeCheck } from '../assertion-protocol/assertion-node-shape.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
 
-import type { AssertionTestFailure, FailOutcome, RunResult } from '../engine/run-result.ts';
+import type { RunResult, AssertionTestFailure, FailOutcome } from '../engine/run-result.ts';
 
 import { matches, testDouble } from '../packages/doubles/doubles.entry-point.ts';
 import { doubleUsage } from './double-usage.ts';
@@ -32,23 +32,24 @@ type ClientConstructor = new (url: string, options: ClientOptions) => Client;
 async function executeSingleBody(body: EngineCaseBody): Promise<RunResult> {
     const engine = createEngine();
 
+    const plan2 = engine.createTestPlan(
+        engine.createRoot({
+            children: [
+                engine.createTestCase({
+                    definitionLocations: [ { kind: 'unknown' as const } ],
+                    body,
+                    annotations: {},
+                    controls: {},
+                    title: 'case'
+                })
+            ],
+            annotations: {},
+            controls: {},
+            title: 'root'
+        })
+    );
     return await engine.execute(
-        engine.createTestPlan(
-            engine.createRoot({
-                children: [
-                    engine.createTestCase({
-                        definitionLocations: [ { kind: 'unknown' as const } ],
-                        body,
-                        annotations: {},
-                        controls: {},
-                        title: 'case'
-                    })
-                ],
-                annotations: {},
-                controls: {},
-                title: 'root'
-            })
-        )
+        plan2
     );
 }
 
@@ -158,6 +159,12 @@ export const testNode = suite('Double usage', [
                 { value: 1, negative: true, throwing: true, failed: 1 }
             ];
 
+            function verifyThrowingPattern(result: RunResult): void {
+                const composite = firstComposite(result);
+                scope.require.notNull(composite);
+                scope.assert.includes(composite.children[0].summary, 'pattern predicate failed');
+            }
+
             for (const scenario of scenarios) {
                 const result = await executeSingleBody(function testBody(testScope) {
                     testScope.plan(1);
@@ -180,9 +187,7 @@ export const testNode = suite('Double usage', [
                 scope.assert.equal(result.summary.failed, scenario.failed);
                 scope.assert.equal(result.summary.passed, 1 - scenario.failed);
                 if (scenario.throwing) {
-                    const composite = firstComposite(result);
-                    scope.require.notNull(composite);
-                    scope.assert.includes(composite.children[0].summary, 'pattern predicate failed');
+                    verifyThrowingPattern(result);
                 }
             }
             return scope.assert.collect();

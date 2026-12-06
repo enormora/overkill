@@ -14,10 +14,11 @@ export const testNode = suite('history operations and replay availability', [
                 summaries.map(function (summary) {
                     return { id: summary.id, replay: summary.replay };
                 }),
-                [ { id: 'interrupted', replay: 'available-interrupted' }, { id: 'passed', replay: 'available' }, {
-                    id: 'without-replay',
-                    replay: 'unavailable'
-                } ]
+                [
+                    { id: 'interrupted', replay: 'available-interrupted' },
+                    { id: 'passed', replay: 'available' },
+                    { id: 'without-replay', replay: 'unavailable' }
+                ]
             );
             return scope.assert.collect();
         }
@@ -50,7 +51,7 @@ export const testNode = suite('history operations and replay availability', [
     }),
     test('requires explicit repair for unsupported history indexes', async function (scope) {
         const fixture = await historyPolicy(idleHistoryScenario, 'pruned', 'legacy');
-        await scope.assert.rejects(fixture.history.list, { message: /overkill history compact/ });
+        await scope.assert.rejects(fixture.history.list, { message: /overkill history compact/u });
         await fixture.history.compact();
         scope.assert.deepEqual(await fixture.history.list(), []);
         return scope.assert.collect();

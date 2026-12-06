@@ -79,7 +79,8 @@ function resourceIdentities(node: ResourceCacheIdentityNode): ResourceIdentities
             return identity === null ? [] : [ [ dependency.key, identity ] as const ];
         });
     const workload = workloadAcquisitionIdentity(node);
-    const acquisition = scenarios.length === 0 && dependencies.length === 0 && workload === null
+    const hasNoScenariosAndHasNoDependencies = scenarios.length === 0 && dependencies.length === 0;
+    const acquisition = hasNoScenariosAndHasNoDependencies && workload === null
         ? null
         : { dependencies, scenarios, workload };
     const routedScenarios = scenarioIdentity(node, 'request-routed');

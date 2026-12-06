@@ -22,7 +22,7 @@ function declaredImport(node: ts.Node): string | null {
         return null;
     }
     const specifier = node.moduleSpecifier;
-    return executableImport(node) && specifier !== undefined && ts.isStringLiteral(specifier) ? specifier.text : null;
+    return specifier !== undefined && executableImport(node) && ts.isStringLiteral(specifier) ? specifier.text : null;
 }
 
 function dynamicImport(node: ts.Node): string | null {

@@ -1,10 +1,10 @@
 import { createClock } from '@enormora/clock';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { defineTestFamily } from '../packages/engine/engine.entry-point.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
-import { normalizeConfig } from '../packages/run/run.entry-point.ts';
 import { bindFamilySettings } from '../engine/test-family.ts';
+import { defineTestFamily } from '../packages/engine/engine.entry-point.ts';
+import { normalizeConfig } from '../packages/run/run.entry-point.ts';
 import { snapshotProfileFamily } from './family-profile-transport.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
 import { preparedFamilyMetadata, selectedPreparedPlan, type RunnerFamilyPreparation } from './prepared-family-plan.ts';

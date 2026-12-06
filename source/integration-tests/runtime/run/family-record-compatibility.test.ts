@@ -2,11 +2,11 @@ import { suite, test } from '@overkill-dev/test';
 
 import { isDefinedFamilyProfile, type DefinedFamilyProfile } from '../../../config/types.ts';
 
-import type { TestFamily } from '../../../packages/engine/engine.entry-point.ts';
-import { normalizeConfig } from '../../../packages/run/run.entry-point.ts';
 import { family } from '../fixtures/imported-runtime-family.ts';
 import { recordedReplayProfile } from '../../../run/run-record-input.ts';
 import { restoreFamilyReplayProfile } from '../../../run/replay-family-profile.ts';
+import type { TestFamily } from '../../../packages/engine/engine.entry-point.ts';
+import { normalizeConfig } from '../../../packages/run/run.entry-point.ts';
 
 function familyProfile(definition: TestFamily<null>): DefinedFamilyProfile {
     const config = normalizeConfig({

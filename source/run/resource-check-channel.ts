@@ -13,6 +13,17 @@ import {
 
 export const resourceCheckEndpointSchema = z.strictObject({ port: z.number().int().positive(), token: z.string() });
 export type ResourceCheckEndpoint = Readonly<z.infer<typeof resourceCheckEndpointSchema>>;
+const finalizedSchema = z.strictObject({
+    kind: z.literal('finalized'),
+    request: z.string(),
+    errors: z.array(z.string())
+});
+const resultSchema = z.strictObject({
+    kind: z.literal('result'),
+    request: z.string(),
+    snapshots: z.array(resourceCheckSnapshotSchema),
+    errors: z.array(z.string())
+});
 const frameSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('flush'), request: z.string() }),
     z.strictObject({ kind: z.literal('admit'), request: z.string(), interval: resourceCheckIntervalSchema }),
@@ -42,13 +53,8 @@ const frameSchema = z.discriminatedUnion('kind', [
         owner: resourceCheckOwnerSchema,
         interval: resourceCheckIntervalSchema
     }),
-    z.strictObject({ kind: z.literal('finalized'), request: z.string(), errors: z.array(z.string()) }),
-    z.strictObject({
-        kind: z.literal('result'),
-        request: z.string(),
-        snapshots: z.array(resourceCheckSnapshotSchema),
-        errors: z.array(z.string())
-    })
+    finalizedSchema,
+    resultSchema
 ]);
 export type ResourceCheckFrame = ReadonlyDeep<z.infer<typeof frameSchema>>;
 const envelopeSchema = z.strictObject({ token: z.string(), frame: frameSchema });

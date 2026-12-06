@@ -12,11 +12,12 @@ import { runExecutionFailure, restoreRunExecutionFailure } from './execution-fai
 import { executionHostRequestSchema, executionReplySchema } from './execution-session-schema.ts';
 
 function transportedFailure(error: unknown): Error {
+    const runExecutionFailure2 = runExecutionFailure(error);
     const response = executionReplySchema.parse(deserialize(serialize({
         kind: 'failure',
         data: null,
         artifacts: [],
-        failure: runExecutionFailure(error)
+        failure: runExecutionFailure2
     })));
     if (response.kind !== 'failure') {
         throw new Error('Failure transport returned a result.');

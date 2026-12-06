@@ -1,16 +1,16 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { referenceResource } from '../test-support/normalized-machine.ts';
+import { normalizationDefinition as definition } from '../test-support/automatic-normalization.ts';
 import {
     measurementStrategy,
+    wallClockMeasurement,
     processCpuCollector,
     processMeasurement,
     rawMeasurement,
-    wallClockMeasurement,
     calibratedMeasurement,
     cpuCalibration
 } from '../packages/bench/bench.entry-point.ts';
-import { referenceResource } from '../test-support/normalized-machine.ts';
-import { normalizationDefinition as definition } from '../test-support/automatic-normalization.ts';
 
 export const testNode = suite('automatic normalization policy', [
     test('adds CPU references to built-in timing and collector metrics without a wrapper', function (scope) {

@@ -1,6 +1,6 @@
 import type { MutantRunOptions } from '@stryker-mutator/api/test-runner';
-import { workIdentityKey, type RunExecutionReply } from '../packages/run/run.entry-point.ts';
 import { campaignBaselineSchema, type CampaignBaseline } from '../packages/stryker-runner/mutation-catalog.ts';
+import { workIdentityKey, type RunExecutionReply } from '../packages/run/run.entry-point.ts';
 import { runResultFactory } from './run-result-factory.ts';
 
 type MutationCoverageFixture = {

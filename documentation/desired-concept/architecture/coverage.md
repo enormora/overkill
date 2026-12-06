@@ -8,55 +8,55 @@ treats it as **explicit, off by default, and scoped to microtests**.
 Why microtests only:
 
 - coverage answers "what code do my unit-level tests exercise?" -
-  the question fits the focused source and selection boundaries of
-  microtest runs
+    the question fits the focused source and selection boundaries of
+    microtest runs
 - integration tests broad-path through code; their coverage
-  typically reads as "everything was hit," which tells you little
+    typically reads as "everything was hit," which tells you little
 - benchmark profiles reject coverage instrumentation because it changes the
-  measured workload; explicitly declared browser/metric collectors retain
-  their own instrumentation identity rather than enabling coverage
+    measured workload; explicitly declared browser/metric collectors retain
+    their own instrumentation identity rather than enabling coverage
 - browser tests have their own coverage story via the browser's
-  own instrumentation (out of scope here)
+    own instrumentation (out of scope here)
 - restricting to microtests keeps the API surface small (see
-  [Principles § Low API Surface](../decisions/principles.md#low-api-surface)) and aligns with
-  [Principles § Capability-Oriented Microtests](../decisions/principles.md#capability-oriented-microtests)
+    [Principles § Low API Surface](../decisions/principles.md#low-api-surface)) and aligns with
+    [Principles § Capability-Oriented Microtests](../decisions/principles.md#capability-oriented-microtests)
 
 Why off by default within microtests:
 
 - coverage instrumentation slows microtests measurably and rarely
-  matters per-iteration
+    matters per-iteration
 - line coverage is a weak quality signal that should not be
-  incentivised by being free
+    incentivised by being free
 - coverage tooling is a fast-moving area; reusing the platform's
-  own coverage support avoids reinventing it
+    own coverage support avoids reinventing it
 
 Why a first-class concept anyway:
 
 - teams that want microtest coverage need it to be one flag, not a
-  separate tool chain
+    separate tool chain
 - the runner already owns the boundaries (workers, subprocesses,
-  test identity) where instrumentation has to attach
+    test identity) where instrumentation has to attach
 - reporters need a structured way to surface coverage alongside
-  failures and witnesses
+    failures and witnesses
 
 ## Settled Decisions
 
 - Coverage is restricted to microtest profiles. Other profile configuration
-  types do not expose coverage policy. Coverage requests for non-microtest
-  profiles fail before collection.
+    types do not expose coverage policy. Coverage requests for non-microtest
+    profiles fail before collection.
 - Coverage is aggregate run data. It follows the selected microtest profile's
-  process model, worker count, concurrency, and scheduling instead of changing
-  execution semantics to obtain per-case attribution.
+    process model, worker count, concurrency, and scheduling instead of changing
+    execution semantics to obtain per-case attribution.
 - Coverage is opt-in per run through `--coverage` or
-  `RunRequest.coverage`. Profile coverage configuration is policy only and
-  never activates collection.
+    `RunRequest.coverage`. Profile coverage configuration is policy only and
+    never activates collection.
 - Overkill does not ship its own instrumenter. It uses
-  `monocart-coverage-reports` directly for report generation.
+    `monocart-coverage-reports` directly for report generation.
 - The runner-side surface is coverage run intent plus a Node permission grant
-  scoping filesystem writes to the coverage artifact directory; no
-  Overkill-specific authority abstraction.
+    scoping filesystem writes to the coverage artifact directory; no
+    Overkill-specific authority abstraction.
 - Coverage data lives under `.overkill/runs/<run-id>/coverage/` by
-  default and is garbage-collected with the rest of the run record.
+    default and is garbage-collected with the rest of the run record.
 
 ## Instrumentation And Reporting Requirements
 
@@ -77,17 +77,17 @@ coverage with source-map–accurate locations.
 The reporting integration must handle two jobs that V8 does not:
 
 1. **All-files reporting.** V8 only emits coverage for files that
-   were actually loaded by the process. To report 0% on files that
-   were never loaded - typically the most useful signal in a
-   coverage report - the backend discovers matching source files and
-   synthesises empty coverage for runtime-bearing files V8 did not see.
-   Type-only TypeScript modules have no executable statements and must not
-   count as uncovered. The backend should provide the TypeScript transform
-   and parser support needed for this classification; Overkill should not
-   implement a coverage-only parser.
+    were actually loaded by the process. To report 0% on files that
+    were never loaded - typically the most useful signal in a
+    coverage report - the backend discovers matching source files and
+    synthesises empty coverage for runtime-bearing files V8 did not see.
+    Type-only TypeScript modules have no executable statements and must not
+    count as uncovered. The backend should provide the TypeScript transform
+    and parser support needed for this classification; Overkill should not
+    implement a coverage-only parser.
 2. **Format emission.** The backend converts raw V8 data into the configured
-   V8, LCOV, JSON, HTML, and text outputs and preserves source-map accuracy.
-   The runner evaluates configured thresholds from the resulting summary.
+    V8, LCOV, JSON, HTML, and text outputs and preserves source-map accuracy.
+    The runner evaluates configured thresholds from the resulting summary.
 
 Source include/exclude rules apply to original files when source maps are
 present. A generated script does not need to match the original-source patterns.
@@ -155,15 +155,15 @@ export const config = defineConfig({
 Coverage policy fields:
 
 - `coverage.outputs`: report formats to emit (`v8`, `lcov`, `json`, `html`,
-  `text`); default: `['v8', 'lcov']`. An empty array keeps raw data and emits no
-  rendered reports.
+    `text`); default: `['v8', 'lcov']`. An empty array keeps raw data and emits no
+    rendered reports.
 - `coverage.sources`: source selection. `{ mode: 'loaded', exclude? }` reports
-  loaded runtime files, while `{ mode: 'all', include, exclude? }` also reports
-  matching unloaded runtime files. The default is `{ mode: 'loaded' }`.
+    loaded runtime files, while `{ mode: 'all', include, exclude? }` also reports
+    matching unloaded runtime files. The default is `{ mode: 'loaded' }`.
 - `coverage.thresholds`: pass/fail thresholds for lines, functions, and
-  branches, each from 0 through 100. Missing thresholds do not fail a run.
+    branches, each from 0 through 100. Missing thresholds do not fail a run.
 - `coverage.outputDir`: config-file-relative override for
-  `.overkill/runs/<run-id>/coverage/`
+    `.overkill/runs/<run-id>/coverage/`
 
 All-files reporting emits 0% for selected runtime files even when none were
 loaded. A source scope containing no executable files fails with a coverage
@@ -190,14 +190,14 @@ profile, but before file discovery or user-module imports.
 ### Other Behaviour
 
 - coverage scope uses the selected profile's `coverage.sources` policy. A
-  filtered or narrowed run does not claim
-  suite-wide coverage; the run record (see
-  [Test Data And Selection § Selection](./test-data-and-selection.md#selection))
-  records which cases were executed so the aggregate report remains
-  interpretable.
+    filtered or narrowed run does not claim
+    suite-wide coverage; the run record (see
+    [Test Data And Selection § Selection](./test-data-and-selection.md#selection))
+    records which cases were executed so the aggregate report remains
+    interpretable.
 - the programmatic API in `@overkill-dev/run` records the selected profile
-  plus the coverage request and resolved policy in the run record so reports remain
-  reproducible.
+    plus the coverage request and resolved policy in the run record so reports remain
+    reproducible.
 
 ## Aggregate Execution Model
 
@@ -217,11 +217,11 @@ The runner is responsible for:
 - arranging V8 instrumentation before each relevant execution boundary starts
 - preserving and merging raw coverage across the run's process tree
 - adding `--allow-fs-write=<run-coverage-dir>/*` to each instrumented boundary's
-  Node permission flags (see [Microtests And Capabilities § Capability Defaults](../authoring/microtests-and-capabilities.md#capability-defaults) for the mechanism)
+    Node permission flags (see [Microtests And Capabilities § Capability Defaults](../authoring/microtests-and-capabilities.md#capability-defaults) for the mechanism)
 - adding `--allow-inspector` to supervised coverage processes because Node's
-  native exit-time coverage writer is inspector-gated under the permission model
+    native exit-time coverage writer is inspector-gated under the permission model
 - handing the raw V8 output to the selected reporting integration for
-  all-files synthesis and format emission once the run completes
+    all-files synthesis and format emission once the run completes
 
 Tests do not interact with coverage instrumentation directly.
 
@@ -290,10 +290,10 @@ the result:
 
 - is `/`, `/etc`, `/usr`, or another well-known system path
 - contains a symlink that escapes the project root or explicitly resolved
-  runtime-state store; shared-store grants remain scoped to this run's coverage
-  directory, never the whole common Git directory - same caveat
-  as [Microtests And Capabilities § Capability Defaults](../authoring/microtests-and-capabilities.md#capability-defaults), with
-  extra weight because the path is user-supplied
+    runtime-state store; shared-store grants remain scoped to this run's coverage
+    directory, never the whole common Git directory - same caveat
+    as [Microtests And Capabilities § Capability Defaults](../authoring/microtests-and-capabilities.md#capability-defaults), with
+    extra weight because the path is user-supplied
 
 ### Replay
 

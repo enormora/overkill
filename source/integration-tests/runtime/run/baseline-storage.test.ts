@@ -80,11 +80,10 @@ export const testNode = suite('ordinary baseline file validation', [
             }
         };
         const executed = await orchestrator.baseline.update(command, { timing: null });
-        scope.assert.deepEqual<unknown, unknown>([
-            executed.result.status,
-            executed.writeOutcome.kind,
-            executed.result.runnerErrors[0]?.subtype
-        ], [ 'failed', 'blocked', 'artifact' ]);
+        scope.assert.deepEqual<unknown, unknown>(
+            [ executed.result.status, executed.writeOutcome.kind, executed.result.runnerErrors[0]?.subtype ],
+            [ 'failed', 'blocked', 'artifact' ]
+        );
         await scope.assert.rejects(async function () {
             return await orchestrator.baseline.list({ ...command, request: { profile: 'unit', paths: [] } });
         }, { message: /^Invalid baseline file: [a-f0-9]{64}\.baseline\.json$/u });

@@ -3,15 +3,6 @@ import path from 'node:path';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { retainedWitnessFile, retainedWitnessEvidence } from '../../../test-support/property-witness-fixture.ts';
-import { type RunReporterDeliveryResult, orchestrator } from '../../../packages/run/run.entry-point.ts';
-
-import {
-    defineReporter,
-    parseWitnessFile,
-    type RunArtifact,
-    type RunResult,
-    type DefinedReporter
-} from '../../../packages/engine/engine.entry-point.ts';
 
 import { packageVersion } from '../../../package-version.ts';
 import {
@@ -22,7 +13,23 @@ import {
     type ReplayProject
 } from '../../../test-support/replay-project-fixture.ts';
 
-import { parseSerializedRunDiagnostics, serializeRunDiagnostics } from '../../../run/run-record-result.ts';
+import {
+    parseSerializedRunDiagnostics,
+    serializeRunDiagnostics,
+    type SerializedRunDiagnostics
+} from '../../../run/run-record-result.ts';
+import { type RunReporterDeliveryResult, orchestrator } from '../../../packages/run/run.entry-point.ts';
+import {
+    defineReporter,
+    type DefinedReporter,
+    parseWitnessFile,
+    type RunArtifact,
+    type RunResult
+} from '../../../packages/engine/engine.entry-point.ts';
+
+async function readFixtureJson(file: string): Promise<unknown> {
+    return JSON.parse(await readFile(file, 'utf8'));
+}
 
 function propertyWitnesses(result: RunResult): readonly RunArtifact[] {
     return result.artifacts.filter(function witness(artifact) {
@@ -54,12 +61,12 @@ export const testNode = property({ title: 'law', generator: gen.constant(42), te
 const assertWitnessInput = defineCompositeAssertion({
     name: 'witness input',
     async assert(check, result: RunResult, file: string) {
-        const witness = parseWitnessFile(JSON.parse(await readFile(file, 'utf8')));
+        const witness = parseWitnessFile(await readFixtureJson(file));
         const producer = await packageVersion(import.meta.url);
-        const confirmed = result.perTest[0]?.property?.invocations[0]?.confirmedWitness;
         if (producer === null) {
             return check.notNull(producer);
         }
+        const confirmed = result.perTest[0]?.property?.invocations[0]?.confirmedWitness;
         return check.group([
             check.deepEqual(witness.producedBy, { library: producer.name, libraryVersion: producer.version }),
             check.deepEqual({ witness }, { witness: confirmed }),
@@ -73,6 +80,17 @@ const assertWitnessInput = defineCompositeAssertion({
     }
 });
 
+async function readPersistedArtifacts(
+    cwd: string,
+    id: string
+): Promise<SerializedRunDiagnostics['artifacts']> {
+    const saved = await readFixtureJson(path.join(cwd, '.overkill', 'runs', `${id}.json`));
+    if (typeof saved !== 'object' || saved === null) {
+        throw new Error('Expected a persisted run record.');
+    }
+    return parseSerializedRunDiagnostics(Reflect.get(saved, 'result')).artifacts;
+}
+
 const assertWitnessRecord = defineCompositeAssertion({
     name: 'witness record',
     async assert(check, project: ReplayProject, result: RunResult) {
@@ -83,41 +101,37 @@ const assertWitnessRecord = defineCompositeAssertion({
             return check.group([ initialChecks, check.defined(record) ]);
         }
         const intermediateChecks = check.group([ check.defined(record), check.equal(record.status, 'completed') ]);
-        const saved: unknown = JSON.parse(
-            await readFile(
-                path.join(project.cwd, '.overkill', 'runs', `${record.id}.json`),
-                'utf8'
-            )
-        );
-        if (typeof saved !== 'object' || saved === null) {
-            throw new Error('Expected a persisted run record.');
-        }
-        return check.group([
+        const persistedArtifacts = await readPersistedArtifacts(project.cwd, record.id);
+        const checks = [
             initialChecks,
             intermediateChecks,
             check.deepEqual(
-                parseSerializedRunDiagnostics(Reflect.get(saved, 'result')).artifacts,
+                persistedArtifacts,
                 serializeRunDiagnostics(result).artifacts
             )
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
 const assertWitnessReplay = defineCompositeAssertion({
     name: 'witness replay',
     async assert(check, project: ReplayProject, file: string) {
-        const replay = await orchestrator.replayWitness({
-            ...project.command,
-            request: {
-                debug: { mode: 'off', selectors: [] },
-                path: file,
-                profile: 'cases',
-                seed: { value: 42n },
-                capture: 'buffered',
-                record: false,
-                timingCollection: 'profile-default'
-            }
-        }, { signal: null, timing: null });
+        const replay = await orchestrator.replayWitness(
+            {
+                ...project.command,
+                request: {
+                    debug: { mode: 'off', selectors: [] },
+                    path: file,
+                    profile: 'cases',
+                    seed: { value: 42n },
+                    capture: 'buffered',
+                    record: false,
+                    timingCollection: 'profile-default'
+                }
+            },
+            { signal: null, timing: null }
+        );
         return check.group([
             check.deepEqual(replay.runnerErrors, []),
             check.equal(replay.summary.failed, 1),

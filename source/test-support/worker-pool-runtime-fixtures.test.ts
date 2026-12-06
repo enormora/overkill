@@ -79,12 +79,13 @@ const policyContract = defineCompositeAssertion({
             }
         );
 
-        return check.group([
+        const checks = [
             check.empty(Object.keys(dependencies.runtimeCapabilityPolicy.readEnvironment())),
             check.null(dependencies.runtimeCapabilityPolicy.readStorage('localStorage')),
             check.function(restoreIpcRestriction),
             check.function(restoreProcessRestriction)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

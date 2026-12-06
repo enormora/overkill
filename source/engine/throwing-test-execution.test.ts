@@ -11,7 +11,7 @@ import { createPermissionDenialRuntimePolicy } from '../run/capability-policy.ts
 
 import { createTestEngine as createEngine, type EngineThrowingCaseBody } from '../test-support/create-test-engine.ts';
 import type { TestRuntimePolicy } from './case-execution-context.ts';
-import type { AssertionTestFailure, FailOutcome, RunResult } from './run-result.ts';
+import type { RunResult, AssertionTestFailure, FailOutcome } from './run-result.ts';
 
 import { isNodeAssertionError, nodeAssertionErrorFailure } from './node-assertion-error.ts';
 
@@ -21,23 +21,24 @@ async function executeSingleThrowingBody(
 ): Promise<RunResult> {
     const engine = createEngine();
 
+    const plan = engine.createTestPlan(
+        engine.createRoot({
+            children: [
+                engine.createThrowingTestCase({
+                    definitionLocations: [ { kind: 'unknown' as const } ],
+                    body,
+                    annotations: {},
+                    controls: {},
+                    title: 'case'
+                })
+            ],
+            annotations: {},
+            controls: {},
+            title: 'root'
+        })
+    );
     return await engine.execute(
-        engine.createTestPlan(
-            engine.createRoot({
-                children: [
-                    engine.createThrowingTestCase({
-                        definitionLocations: [ { kind: 'unknown' as const } ],
-                        body,
-                        annotations: {},
-                        controls: {},
-                        title: 'case'
-                    })
-                ],
-                annotations: {},
-                controls: {},
-                title: 'root'
-            })
-        ),
+        plan,
         {
             debug: { mode: 'off' },
             runtimePolicy,
@@ -157,7 +158,7 @@ export const testNode = suite('Throwing test execution', [
             }),
             [ 'assertion', 'cleanup-error' ]
         );
-        scope.assert.match(JSON.stringify(outcome), /preparation sentinel/);
+        scope.assert.match(JSON.stringify(outcome), /preparation sentinel/u);
         return scope.assert.collect();
     }),
     test('lets throwing test cases pass with no recorded assertions', async function (scope) {

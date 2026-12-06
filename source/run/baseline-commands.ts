@@ -48,12 +48,10 @@ export function createBaselineCommands(dependencies: BaselineDependencies): Comm
                     ...request,
                     runRequest: { ...request.runRequest, baselineUpdateMode: 'none' }
                 }, dependencies);
-                const result = await dependencies.orchestrator.baseline[mode]({
-                    config,
-                    cwd: request.cwd,
-                    engine: { kind: 'default' },
-                    request: request.runRequest
-                }, { timing: createSystemRunTimingMeasurement() });
+                const result = await dependencies.orchestrator.baseline[mode](
+                    { config, cwd: request.cwd, engine: { kind: 'default' }, request: request.runRequest },
+                    { timing: createSystemRunTimingMeasurement() }
+                );
                 return baselineCommandResult(result, mode);
             } catch (error: unknown) {
                 return createCommandLineErrorResultFromUnknown(error);

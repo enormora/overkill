@@ -15,16 +15,17 @@ export const samplingPolicySchema = z
 
 const minimumCooldownMilliseconds = 100;
 const maximumCooldownMilliseconds = 60_000;
+const cooldownSchema = z.discriminatedUnion('mode', [
+    z.strictObject({ mode: z.literal('off') }),
+    z.strictObject({
+        mode: z.literal('runtime'),
+        maximumEventLoopUtilization: z.number().min(0).max(1),
+        timeoutMilliseconds: z.number().int().gt(minimumCooldownMilliseconds).max(maximumCooldownMilliseconds)
+    })
+]);
 export const legacyLifecyclePolicySchema = z.strictObject({
     warmupSamples: z.number().int().min(0).max(maximumRetainedSamples),
-    cooldown: z.discriminatedUnion('mode', [
-        z.strictObject({ mode: z.literal('off') }),
-        z.strictObject({
-            mode: z.literal('runtime'),
-            maximumEventLoopUtilization: z.number().min(0).max(1),
-            timeoutMilliseconds: z.number().int().gt(minimumCooldownMilliseconds).max(maximumCooldownMilliseconds)
-        })
-    ])
+    cooldown: cooldownSchema
 });
 
 export const benchmarkLifecyclePolicySchema = legacyLifecyclePolicySchema.extend({

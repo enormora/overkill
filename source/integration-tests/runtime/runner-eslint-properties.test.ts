@@ -3,8 +3,6 @@ import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { retainedWitnessFile } from '../../test-support/property-witness-fixture.ts';
 
-import { parseWitnessFile, type RunResult } from '../../packages/engine/engine.entry-point.ts';
-import { orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 import {
     replayProject,
     writeReplayCase,
@@ -12,6 +10,8 @@ import {
     executeReplayCli,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
+import { parseWitnessFile, type RunResult } from '../../packages/engine/engine.entry-point.ts';
+import { orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 
 type ProcessModel = 'supervised-process' | 'worker-pool';
 const adapterEntryPoint = new URL('../../packages/eslint-test/eslint-test.entry-point.ts', import.meta.url);
@@ -63,9 +63,11 @@ const assertConfigWitness = defineCompositeAssertion({
         if (confirmed === null) {
             return check.notNull(confirmed);
         }
-        return check.group([
-            check.deepEqual(parseWitnessFile(JSON.parse(await readFile(saved.file, 'utf8'))), confirmed)
-        ]);
+        const parsedContent: unknown = JSON.parse(await readFile(saved.file, 'utf8'));
+        const checks = [
+            check.deepEqual(parseWitnessFile(parsedContent), confirmed)
+        ] as const;
+        return check.group(checks);
     }
 });
 
@@ -193,7 +195,7 @@ export const testNode = suite('project-backed ESLint properties', [
                 ...command,
                 config: { ...command.config, profiles: { cases: { ...profile, property: null } } }
             });
-        }, { message: /Property collection requires profile policy/ });
+        }, { message: /Property collection requires profile policy/u });
         return scope.assert.collect();
     })
 ]);

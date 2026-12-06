@@ -117,7 +117,7 @@ function compatibleHedgeDelays(state: HedgeDispatchState, lane: PlacementLane): 
 
         return threshold === null
             ? []
-            : [ Math.max(0, (threshold - elapsedMicroseconds(state, entry)) / microsecondsPerMillisecond) ];
+            : Math.max(0, (threshold - elapsedMicroseconds(state, entry)) / microsecondsPerMillisecond);
     });
 }
 

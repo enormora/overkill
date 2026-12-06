@@ -5,13 +5,7 @@ import {
     formatDefinitionLocations,
     type ReportingContext
 } from '../engine/reporting-context.ts';
-import type {
-    OrphanedNode,
-    RunResult,
-    TestFailure,
-    TestOutcome,
-    TestVerdict
-} from '../engine/run-result.ts';
+import type { OrphanedNode, RunResult, TestFailure, TestOutcome, TestVerdict } from '../engine/run-result.ts';
 import { formatFailureSummary } from './failure-summary.ts';
 import { formatFailureLocation } from './line-failure-rendering.ts';
 import {
@@ -221,8 +215,8 @@ function logOrphans(
     }
 
     for (const orphan of orphans) {
-        const [ firstLine, ...detailLines ] = formatOrphanLines(orphan, context);
-        terminal.line(infoSymbol, firstLine ?? '');
+        const [ firstLine = '', ...detailLines ] = formatOrphanLines(orphan, context);
+        terminal.line(infoSymbol, firstLine);
         for (const detailLine of detailLines) {
             terminal.line(detailLine);
         }
@@ -265,7 +259,7 @@ export function createLineReporter(dependencies: LineReporterDependencies): Defi
 
         function logProgress(): void {
             completed += 1;
-            if (completed % progressInterval === 0 && completed !== planned) {
+            if (completed !== planned && completed % progressInterval === 0) {
                 const count = completed.toLocaleString('en-US');
                 const progress = planned === null ? count : `${count}/${planned.toLocaleString('en-US')}`;
                 wrappedTerminal.line(infoSymbol, `${progress} tests completed`);

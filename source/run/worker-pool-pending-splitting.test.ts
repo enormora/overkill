@@ -126,10 +126,10 @@ function twoLanePlacement(assignments: readonly PlacementAssignment[], units: re
 function splitCandidatePlacement(unit: WorkUnit): PlacementPlan {
     const filler = workUnit('split-filler');
 
-    return twoLanePlacement([
-        { lane: 'worker-1', unit: unit.id },
-        { lane: 'worker-2', unit: filler.id }
-    ], [ unit, filler ]);
+    return twoLanePlacement(
+        [ { lane: 'worker-1', unit: unit.id }, { lane: 'worker-2', unit: filler.id } ],
+        [ unit, filler ]
+    );
 }
 
 function batchingPlacement(): PlacementPlan {

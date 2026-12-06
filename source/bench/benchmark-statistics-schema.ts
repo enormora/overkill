@@ -11,9 +11,13 @@ export const metricReadingSchema: z.ZodType<MetricReading> = z.discriminatedUnio
     z.strictObject({ availability: z.literal('available'), value: z.number(), provenance: provenanceSchema }),
     z.strictObject({ availability: z.literal('unavailable'), reason: z.string().min(1), provenance: provenanceSchema })
 ]);
+const meanSchema = z.strictObject({
+    kind: z.literal('mean'),
+    range: z.strictObject({ minimum: z.number(), maximum: z.number() })
+});
 export const budgetStatisticSchema: z.ZodType<BudgetStatistic> = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('quantile'), probability: z.number().gt(0).lt(1) }),
-    z.strictObject({ kind: z.literal('mean'), range: z.strictObject({ minimum: z.number(), maximum: z.number() }) }),
+    meanSchema,
     z.strictObject({ kind: z.literal('observed-minimum') }),
     z.strictObject({ kind: z.literal('observed-maximum') })
 ]);

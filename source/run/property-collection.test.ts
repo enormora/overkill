@@ -1,20 +1,20 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
-import { test as subjectTest, suite as subjectSuite } from '../packages/test/test.entry-point.ts';
 
 import {
-    stampTestNodeFamily,
-    type TestNode as SubjectTestNode,
-    type TestPlan,
     createRoot,
     createTestPlan,
     createTestCase,
     createSkippedTestCase,
-    ownsTestNode
+    ownsTestNode,
+    stampTestNodeFamily,
+    type TestNode as SubjectTestNode,
+    type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
-import { property, withProperties } from '../packages/test/property.entry-point.ts';
 import { defaultPropertyPolicy, resolvePropertyPolicy } from '../engine/property-policy.ts';
 import { unexecutedGenerator } from '../test-support/property-generator.ts';
+import { test as subjectTest, suite as subjectSuite } from '../packages/test/test.entry-point.ts';
+import { property, withProperties } from '../packages/test/property.entry-point.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
 import { resolveTestPlanCollectionPolicy } from './run-selection.ts';
@@ -38,6 +38,10 @@ function planFor(node: SubjectTestNode): TestPlan {
 
 function unexpectedBody(): never {
     throw new Error('Property bodies must not execute during collection.');
+}
+
+function lawPlan(): TestPlan {
+    return planFor(property({ title: 'law', generator: unexecutedGenerator<number>(), test: unexpectedBody }));
 }
 
 export const testNode = suite('property collection', [
@@ -134,10 +138,11 @@ export const testNode = suite('property collection', [
     }),
     test('rejects malformed property declarations at the policy boundary', function (scope) {
         for (
-            const declaration of [ null, { kind: 'property', settingsDeclarations: [] }, {
-                kind: 'unknown',
-                settingsDeclarations: [ { kind: 'profile-default' } ]
-            } ]
+            const declaration of [
+                null,
+                { kind: 'property', settingsDeclarations: [] },
+                { kind: 'unknown', settingsDeclarations: [ { kind: 'profile-default' } ] }
+            ]
         ) {
             scope.assert.throws(function collectMalformedDeclaration() {
                 Reflect.apply(resolvePropertyPolicy, undefined, [ defaultPropertyPolicy, declaration ]);
@@ -148,11 +153,12 @@ export const testNode = suite('property collection', [
     test(
         'resolves mixed ordinary and property cases without invoking their bodies',
         function (scope: TestScope) {
+            const generator = unexecutedGenerator<number>();
             const plan = planFor(subjectSuite('mixed', [
                 subjectTest('ordinary', unexpectedBody),
                 property({
                     title: 'law',
-                    generator: unexecutedGenerator<number>(),
+                    generator,
                     test: unexpectedBody,
                     settings: { maxWork: 50 }
                 })
@@ -168,8 +174,11 @@ export const testNode = suite('property collection', [
         }
     ),
     test('rejects repeated assignments and assignments for another work identity', function (scope) {
+        const plan2 = planFor(
+            property({ title: 'law', generator: unexecutedGenerator<number>(), test: unexpectedBody })
+        );
         const plan = resolveTestPlanPropertyPolicy(
-            planFor(property({ title: 'law', generator: unexecutedGenerator<number>(), test: unexpectedBody })),
+            plan2,
             collectionPolicy
         );
         const assignment = { work: plan.cases[0].workId, policy: defaultPropertyPolicy };
@@ -185,10 +194,7 @@ export const testNode = suite('property collection', [
         return scope.assert.collect();
     }),
     test('rejects bodyless policy that differs from its collected declaration', function (scope: TestScope) {
-        const plan = resolveTestPlanPropertyPolicy(
-            planFor(property({ title: 'law', generator: unexecutedGenerator<number>(), test: unexpectedBody })),
-            collectionPolicy
-        );
+        const plan = resolveTestPlanPropertyPolicy(lawPlan(), collectionPolicy);
         const collected = collectedRunPlanFromTestPlan(plan);
         const file = collected.discoveredFiles[0];
         scope.require.defined(file);
@@ -223,7 +229,7 @@ export const testNode = suite('property collection', [
         }));
         scope.assert.throws(function collectAuthoredCapture() {
             resolveTestPlanPropertyPolicy(plan, collectionPolicy);
-        }, { message: /authored capture controls/ });
+        }, { message: /authored capture controls/u });
         return scope.assert.collect();
     }),
     test('rejects invalid case deadlines and permits the profile deadline', function (scope) {
@@ -237,7 +243,7 @@ export const testNode = suite('property collection', [
             }));
             scope.assert.throws(function collectInvalidDeadline() {
                 resolveTestPlanPropertyPolicy(plan, collectionPolicy);
-            }, { message: /expected positive safe integer <= 1000/ });
+            }, { message: /expected positive safe integer <= 1000/u });
         }
         const plan = planFor(createTestCase({
             title: 'profile deadline',
@@ -254,7 +260,7 @@ export const testNode = suite('property collection', [
         stampTestNodeFamily(missing, 'property');
         scope.assert.throws(function collectMissingDeclaration() {
             resolveTestPlanPropertyPolicy(planFor(missing), collectionPolicy);
-        }, { message: /requires a collected property declaration/ });
+        }, { message: /requires a collected property declaration/u });
         const skipped = createSkippedTestCase({
             title: 'skipped',
             annotations: {},
@@ -315,7 +321,7 @@ export const testNode = suite('property collection', [
             const conflict = planFor(subjectTest('conflict', withProperties(body, { maxWork: 100 })));
             scope.assert.throws(function collectReconfiguredProperty() {
                 resolveTestPlanPropertyPolicy(conflict, collectionPolicy);
-            }, { message: /cannot reconfigure/ });
+            }, { message: /cannot reconfigure/u });
             return scope.assert.collect();
         }
     ),
@@ -333,7 +339,7 @@ export const testNode = suite('property collection', [
         }));
         scope.assert.throws(function collectInvalidDiscoveredProperty() {
             resolveTestPlanPropertyPolicy({ ...plan, cases: selected.cases }, collectionPolicy);
-        }, { message: /Invalid property policy/ });
+        }, { message: /Invalid property policy/u });
         return scope.assert.collect();
     }),
     test(
@@ -351,16 +357,13 @@ export const testNode = suite('property collection', [
                 }
                 scope.assert.throws(function validateMalformedSettings() {
                     resolveTestPlanPropertyPolicy(planFor(node), collectionPolicy);
-                }, { message: /Invalid property policy/ });
+                }, { message: /Invalid property policy/u });
             }
             return scope.assert.collect();
         }
     ),
     test('transports resolved policy and detects re-import drift', function (scope: TestScope) {
-        const plan = resolveTestPlanPropertyPolicy(
-            planFor(property({ title: 'law', generator: unexecutedGenerator<number>(), test: unexpectedBody })),
-            collectionPolicy
-        );
+        const plan = resolveTestPlanPropertyPolicy(lawPlan(), collectionPolicy);
         const collected = collectedRunPlanSchema.parse(collectedRunPlanFromTestPlan(plan));
         const policy = collected.files[0]?.cases[0]?.property?.policy;
         scope.require.defined(policy);
@@ -369,13 +372,13 @@ export const testNode = suite('property collection', [
         assertAssignedPropertyPolicies(plan, [ { work: plan.cases[0].workId, policy: defaultPropertyPolicy } ]);
         scope.assert.throws(function checkMissingAssignment() {
             assertAssignedPropertyPolicies(plan, []);
-        }, { message: /changed between collection and execution/ });
+        }, { message: /changed between collection and execution/u });
         scope.assert.throws(function checkChangedAssignment() {
             assertAssignedPropertyPolicies(plan, [ {
                 work: plan.cases[0].workId,
                 policy: { ...defaultPropertyPolicy, maxWork: 1 }
             } ]);
-        }, { message: /changed between collection and execution/ });
+        }, { message: /changed between collection and execution/u });
         return scope.assert.collect();
     })
 ]);

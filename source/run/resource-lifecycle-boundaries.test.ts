@@ -114,10 +114,11 @@ export const testNode = suite('Resource lifecycle boundaries', [
         const attachments = {
             ...source.resourceAttachments,
             resourceGraph: [ resource ],
-            directResources: [ { key: 'one', resourceName: 'database' }, { key: 'two', resourceName: 'database' }, {
-                key: 'absent',
-                resourceName: 'absent'
-            } ]
+            directResources: [
+                { key: 'one', resourceName: 'database' },
+                { key: 'two', resourceName: 'database' },
+                { key: 'absent', resourceName: 'absent' }
+            ]
         };
         const testCase = { ...source, resourceAttachments: { ...attachments, runtimeGraphs: [] } };
         scope.assert.equal(caseResourceBoundaryKeys(testCase, new Set([ 'per-run' ])).length, 1);
@@ -249,17 +250,20 @@ export const testNode = suite('Resource lifecycle boundaries', [
         };
         const defaultedNode = resourceDescriptorCacheIdentityNode(bindResourceScenarios(database, {}));
 
-        scope.assert.deepEqual([
-            resourceAcquisitionCacheIdentity(empty),
-            resourceHandleCacheIdentity(empty),
-            resourceAcquisitionCacheIdentity(emptyDependency),
-            resourceAcquisitionCacheIdentity(serverNode).includes('replica'),
-            resourceHandleCacheIdentity(serverNode).includes('replica'),
-            resourceAcquisitionCacheIdentity(defaultedNode).includes('primary'),
-            resourceAcquisitionCacheIdentity(routed),
-            resourceHandleCacheIdentity(routed).includes('replica'),
-            resourceHandleCacheIdentity(ordered) === resourceHandleCacheIdentity(reorderedCacheNode(ordered))
-        ], [ '', '', '', true, true, true, '', true, true ]);
+        scope.assert.deepEqual(
+            [
+                resourceAcquisitionCacheIdentity(empty),
+                resourceHandleCacheIdentity(empty),
+                resourceAcquisitionCacheIdentity(emptyDependency),
+                resourceAcquisitionCacheIdentity(serverNode).includes('replica'),
+                resourceHandleCacheIdentity(serverNode).includes('replica'),
+                resourceAcquisitionCacheIdentity(defaultedNode).includes('primary'),
+                resourceAcquisitionCacheIdentity(routed),
+                resourceHandleCacheIdentity(routed).includes('replica'),
+                resourceHandleCacheIdentity(ordered) === resourceHandleCacheIdentity(reorderedCacheNode(ordered))
+            ],
+            [ '', '', '', true, true, true, '', true, true ]
+        );
 
         return scope.assert.collect();
     })

@@ -116,7 +116,7 @@ export const testNode = suite('history locking', [
                 await store.withLock(async function () {
                     return undefined;
                 });
-            }, { message: /already being held/ });
+            }, { message: /already being held/u });
         } finally {
             await release();
         }

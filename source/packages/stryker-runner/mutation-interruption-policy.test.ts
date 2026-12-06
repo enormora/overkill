@@ -21,10 +21,12 @@ export const testNode = suite('interrupted mutation adapter replies', [
                 await fixture.record(fixture.failed, []);
             }
             const data = { ...mutationLifecycleDataSchema.parse(fixture.lifecycle.snapshot()), bailed: true };
-            const result = interruptedMutantResult('/project', { kind: 'timeout', artifacts: [], data }, {
-                ...fixture.expectation,
-                disableBail: false
-            }, mutationLifecycleDataSchema.safeParse(data));
+            const result = interruptedMutantResult(
+                '/project',
+                { kind: 'timeout', artifacts: [], data },
+                { ...fixture.expectation, disableBail: false },
+                mutationLifecycleDataSchema.safeParse(data)
+            );
             scope.assert.equal(result.status, confirmedKill ? MutantRunStatus.Timeout : MutantRunStatus.Error);
             if (result.status === MutantRunStatus.Error) {
                 scope.assert.includes(
@@ -63,9 +65,10 @@ export const testNode = suite('interrupted mutation adapter replies', [
                     } ]
                 }
             };
-            scope.assert.deepEqual<unknown, unknown>({ kind: hitLimitCollectionReply(guarded, data)?.kind ?? null }, {
-                kind: kind === 'loader' ? 'timeout' : null
-            });
+            scope.assert.deepEqual<unknown, unknown>(
+                { kind: hitLimitCollectionReply(guarded, data)?.kind ?? null },
+                { kind: kind === 'loader' ? 'timeout' : null }
+            );
             return scope.assert.collect();
         }
     })

@@ -1,9 +1,15 @@
 import { table, suite, test } from '@overkill-dev/test';
-import * as ast from 'typescript-beta/ast';
+import {
+    type ArrowFunction,
+    type ObjectLiteralExpression,
+    factory,
+    TokenFlags,
+    SyntaxKind,
+    NodeFlags
+} from 'typescript-beta/ast';
 import type { TestPlan } from '../../engine/test-plan.ts';
 
 import { ownedCallback, callbackOrigin as origin } from '../../test-support/callback-source.ts';
-import { testDouble } from '../test/test.entry-point.ts';
 
 import { observationPlan } from '../../test-support/observation-lifetime.ts';
 import {
@@ -13,12 +19,13 @@ import {
     sourceMember,
     sourceProperty
 } from '../../test-support/native-source-fixture.ts';
+import { testDouble } from '../test/test.entry-point.ts';
 import { resolveBodyOrigin } from './source-ownership.ts';
 import { collectOriginalAssertions } from './original-assertions.ts';
 import { nativeReference } from './native-reference.ts';
 
-function bodyOptions(body: ast.ArrowFunction): ast.ObjectLiteralExpression {
-    return ast.factory.createObjectLiteralExpression([ sourceProperty('body', body) ]);
+function bodyOptions(body: ArrowFunction): ObjectLiteralExpression {
+    return factory.createObjectLiteralExpression([ sourceProperty('body', body) ]);
 }
 export const testNode = suite('isolated callback source ownership', [
     test('retains unknown source anchors in translation failures', async function (scope) {
@@ -61,7 +68,7 @@ export const testNode = suite('isolated callback source ownership', [
             const name = scope.parameters;
 
             const fixture = ownedCallback(name, function (body) {
-                return [ ast.factory.createStringLiteral('case', ast.TokenFlags.None), body ];
+                return [ factory.createStringLiteral('case', TokenFlags.None), body ];
             });
             scope.assert.equal(await resolveBodyOrigin(fixture.analysis, origin(fixture)), fixture.body);
             return scope.assert.collect();
@@ -92,7 +99,7 @@ export const testNode = suite('isolated callback source ownership', [
     }),
     test('resolves explicit table callback options', async function (scope) {
         const fixture = ownedCallback('table', function (body) {
-            return [ ast.factory.createObjectLiteralExpression([ sourceProperty('test', body) ]) ];
+            return [ factory.createObjectLiteralExpression([ sourceProperty('test', body) ]) ];
         });
         scope.assert.equal(await resolveBodyOrigin(fixture.analysis, origin(fixture)), fixture.body);
         return scope.assert.collect();
@@ -105,7 +112,7 @@ export const testNode = suite('isolated callback source ownership', [
             await resolveBodyOrigin(empty.analysis, origin(empty));
         }, { message: /no arguments/u });
         const absent = ownedCallback('createTestCase', function () {
-            return [ ast.factory.createObjectLiteralExpression([]) ];
+            return [ factory.createObjectLiteralExpression([]) ];
         });
         await scope.assert.rejects(async function () {
             await resolveBodyOrigin(absent.analysis, origin(absent));
@@ -114,9 +121,9 @@ export const testNode = suite('isolated callback source ownership', [
     }),
     test('rejects options whose later spreads can replace the callback', async function (scope) {
         const fixture = ownedCallback('createTestCase', function (body) {
-            return [ ast.factory.createObjectLiteralExpression([
+            return [ factory.createObjectLiteralExpression([
                 sourceProperty('body', body),
-                ast.factory.createSpreadAssignment(ast.factory.createIdentifier('unknown'))
+                factory.createSpreadAssignment(factory.createIdentifier('unknown'))
             ]) ];
         });
         await scope.assert.rejects(async function () {
@@ -126,7 +133,7 @@ export const testNode = suite('isolated callback source ownership', [
     }),
     test('rejects options with non-object source ownership', async function (scope) {
         const fixture = ownedCallback('createTestCase', function () {
-            return [ ast.factory.createStringLiteral('options', ast.TokenFlags.None) ];
+            return [ factory.createStringLiteral('options', TokenFlags.None) ];
         });
         await scope.assert.rejects(async function () {
             await resolveBodyOrigin(fixture.analysis, origin(fixture));
@@ -135,7 +142,7 @@ export const testNode = suite('isolated callback source ownership', [
     }),
     test('translates owned callback modules and deduplicates their owners', async function (scope) {
         const fixture = ownedCallback('test', function (body) {
-            return [ ast.factory.createStringLiteral('case', ast.TokenFlags.None), body ];
+            return [ factory.createStringLiteral('case', TokenFlags.None), body ];
         });
         const result = await collectOriginalAssertions(fixture.analysis, {
             ...fixture.plan,
@@ -184,14 +191,17 @@ export const testNode = suite('isolated callback source ownership', [
             const symbol = sourceSymbol('types', []);
             fixture.bindName('alias', symbol);
             fixture.addRelationExport(symbol);
-            const actual = ast.factory.createKeywordTypeNode(ast.SyntaxKind.StringKeyword);
-            const expected = ast.factory.createKeywordTypeNode(ast.SyntaxKind.StringKeyword);
-            const reference = sourceTree(ast.factory.createCallExpression(
-                sourceMember(ast.factory.createIdentifier('alias'), scope.parameters),
+            const [ actual, expected ] = [
+                factory.createKeywordTypeNode(SyntaxKind.StringKeyword),
+                factory.createKeywordTypeNode(SyntaxKind.StringKeyword)
+            ];
+            const relation = sourceMember(factory.createIdentifier('alias'), scope.parameters);
+            const reference = sourceTree(factory.createCallExpression(
+                relation,
                 undefined,
                 [ actual, expected ],
                 [],
-                ast.NodeFlags.None
+                NodeFlags.None
             ));
             const result = await nativeReference(fixture.analysis, reference);
             scope.assert.deepEqual(result, {

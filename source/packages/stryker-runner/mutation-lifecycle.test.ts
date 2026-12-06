@@ -2,9 +2,9 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { z } from 'zod/v4';
 
-import { workIdentityKey, type PerTestResult } from '../run/run.entry-point.ts';
 import { runResultFactory } from '../../test-support/run-result-factory.ts';
 import { collectedMutationPlan } from '../../test-support/mutation-plan-fixture.ts';
+import { workIdentityKey, type PerTestResult } from '../run/run.entry-point.ts';
 import { createMutationLifecycle } from './mutation-lifecycle.ts';
 import { eligibleMutationCatalog } from './mutation-catalog.ts';
 
@@ -93,7 +93,7 @@ export const testNode = suite('mutation case admission', [
             const stopped = await lifecycle.completeCase(result, []);
             scope.assert.equal(
                 stopped,
-                scope.parameters.mode !== 'dry' && !scope.parameters.disableBail ? 'stop' : 'continue'
+                scope.parameters.mode === 'dry' || scope.parameters.disableBail ? 'continue' : 'stop'
             );
             scope.assert.partialDeepEqual<unknown, unknown>(lifecycle.snapshot(), {
                 completed: [ workIdentityKey(result.workId) ],

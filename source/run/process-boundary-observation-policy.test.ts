@@ -17,11 +17,14 @@ export const testNode = suite('process boundary policy observation', [
         fixture.events.on('message', function () {
             return undefined;
         });
-        scope.assert.deepEqual({
-            observers: fixture.events.listenerCount('newListener'),
-            listeners: fixture.events.listenerCount('message'),
-            messages: fixture.messages.length
-        }, { observers: 0, listeners: 3, messages: 1 });
+        scope.assert.deepEqual(
+            {
+                observers: fixture.events.listenerCount('newListener'),
+                listeners: fixture.events.listenerCount('message'),
+                messages: fixture.messages.length
+            },
+            { observers: 0, listeners: 3, messages: 1 }
+        );
         fixture.stopExit();
         return scope.assert.collect();
     }),

@@ -16,32 +16,32 @@ The current first-party reporter set should be treated as part of the
 settled concept:
 
 - `@overkill-dev/reporter-dot`
-  - real-time, raw stdout
-  - minimal progress output for local or CI runs where compactness matters
+    - real-time, raw stdout
+    - minimal progress output for local or CI runs where compactness matters
 - `@overkill-dev/reporter-brief`
-  - real-time, managed stdout primary
-  - sparse progress, final counts, and compact failure diagnostics for
-    token-conscious agent and CI logs
+    - real-time, managed stdout primary
+    - sparse progress, final counts, and compact failure diagnostics for
+        token-conscious agent and CI logs
 - `@overkill-dev/reporter-brief` final-result factory
-  - final-result, managed stdout primary
-  - compact summary output for merged results and other final-only
-    workflows
+    - final-result, managed stdout primary
+    - compact summary output for merged results and other final-only
+        workflows
 - `@overkill-dev/reporter-line`
-  - real-time, raw stdout
-  - default human reporter for ordinary test runs
+    - real-time, raw stdout
+    - default human reporter for ordinary test runs
 - `@overkill-dev/reporter-tap`
-  - real-time, raw stdout
-  - TAP-compatible stream for existing tooling ecosystems
+    - real-time, raw stdout
+    - TAP-compatible stream for existing tooling ecosystems
 - `@overkill-dev/reporter-json`
-  - final-result
-  - canonical machine-readable run result
+    - final-result
+    - canonical machine-readable run result
 - `@overkill-dev/reporter-html`
-  - final-result
-  - generic artifact/failure report for ordinary test families
+    - final-result
+    - generic artifact/failure report for ordinary test families
 - `@overkill-dev/reporter-benchmark-html`
-  - final-result
-  - benchmark-specific report with metric tables, comparisons, baseline
-    deltas, machine metadata, and plotting-oriented output
+    - final-result
+    - benchmark-specific report with metric tables, comparisons, baseline
+        deltas, machine metadata, and plotting-oriented output
 
 The benchmark HTML reporter should show at least:
 
@@ -52,7 +52,7 @@ The benchmark HTML reporter should show at least:
 - budget/baseline deltas and pass/fail policy outcomes
 - machine/runtime metadata relevant to comparability
 - visual comparison output such as distributions or workload comparison
-  plots
+    plots
 
 ## Two Lifecycles
 
@@ -140,17 +140,17 @@ hard process termination is best effort.
 
 ```ts
 type ReporterEvent =
-    | { kind: 'resource-check-progress'; snapshot: ResourceCheckSnapshot; }
-    | {
+    { kind: 'resource-check-progress'; snapshot: ResourceCheckSnapshot; } |
+    {
         kind: 'run-start';
         facts: RunFacts;
         root: { name: string; annotations: TestAnnotations; };
         startedAt: string;
-    }
-    | { kind: 'suite-start'; suitePath: ReadonlyArray<string>; }
-    | { kind: 'test-start'; case: CaseId; workId: WorkId; attempt: number; }
-    | { kind: 'test-progress'; case: CaseId; workId: WorkId; attempt: number; note: string; }
-    | {
+    } |
+    { kind: 'suite-start'; suitePath: ReadonlyArray<string>; } |
+    { kind: 'test-start'; case: CaseId; workId: WorkId; attempt: number; } |
+    { kind: 'test-progress'; case: CaseId; workId: WorkId; attempt: number; note: string; } |
+    {
         kind: 'test-end';
         completion: 'retry' | 'final';
         case: CaseId;
@@ -159,10 +159,10 @@ type ReporterEvent =
         outcome: TestOutcome | null;
         verdict: TestVerdict;
         durationMicroseconds: number;
-    }
-    | { kind: 'suite-end'; suitePath: ReadonlyArray<string>; }
-    | { kind: 'runner-error'; error: RunnerError; }
-    | { kind: 'run-end'; result: RunResult; };
+    } |
+    { kind: 'suite-end'; suitePath: ReadonlyArray<string>; } |
+    { kind: 'runner-error'; error: RunnerError; } |
+    { kind: 'run-end'; result: RunResult; };
 ```
 
 Each event carries enough structured data that a reporter never has
@@ -201,28 +201,28 @@ A reporter declares the sinks it intends to write to:
 
 ```ts
 type SinkDeclaration =
-    | { kind: 'stdout-raw'; }
-    | { kind: 'stderr-raw'; }
-    | { kind: 'stdout-managed-primary'; }
-    | { kind: 'stderr-managed-primary'; }
-    | { kind: 'stdout-managed-supplemental'; }
-    | { kind: 'stderr-managed-supplemental'; }
-    | { kind: 'file'; path: string; }
-    | { kind: 'directory'; path: string; }
-    | { kind: 'memory'; }
-    | { kind: 'stream'; provided: WritableStream; };
+    { kind: 'stdout-raw'; } |
+    { kind: 'stderr-raw'; } |
+    { kind: 'stdout-managed-primary'; } |
+    { kind: 'stderr-managed-primary'; } |
+    { kind: 'stdout-managed-supplemental'; } |
+    { kind: 'stderr-managed-supplemental'; } |
+    { kind: 'file'; path: string; } |
+    { kind: 'directory'; path: string; } |
+    { kind: 'memory'; } |
+    { kind: 'stream'; provided: WritableStream; };
 ```
 
 Resolution rules at run start:
 
 - a raw stream sink owns the underlying stream directly and conflicts with
-  every other raw or managed reporter for that same stream
+    every other raw or managed reporter for that same stream
 - a stream may have at most one managed primary reporter
 - managed supplemental reporters may share the same stream with the managed
-  primary and with other managed supplemental reporters
+    primary and with other managed supplemental reporters
 - raw and managed reporters never share one stream
 - `file` and `directory` sinks are always exclusive; two reporters
-  pointing at the same exact declared path is a configuration error
+    pointing at the same exact declared path is a configuration error
 - `memory` and `stream` sinks are always per-reporter-private
 
 Direct engine execution validates this subset before emitting
@@ -321,19 +321,19 @@ Multiple reporters may run in the same execution. The orchestration
 layer:
 
 - delivers each event to every real-time reporter in registration
-  order
+    order
 - serializes delivery **per reporter**: a reporter never receives
-  event `n+1` until its `onEvent` for event `n` has settled (or hit
-  the timeout). Async reporters therefore provide natural
-  backpressure and preserve event order within that reporter
+    event `n+1` until its `onEvent` for event `n` has settled (or hit
+    the timeout). Async reporters therefore provide natural
+    backpressure and preserve event order within that reporter
 - awaits async event handlers but with a per-handler timeout
-  (default 100 ms; longer is a reporter bug, the run continues)
+    (default 100 ms; longer is a reporter bug, the run continues)
 - isolates errors: a reporter throwing or rejecting does not
-  affect other reporters or the run result. The error is surfaced
-  as a `runner-error` event with subtype `reporter` to _other_
-  reporters
+    affect other reporters or the run result. The error is surfaced
+    as a `runner-error` event with subtype `reporter` to _other_
+    reporters
 - delivers `RunResult` to every final-result reporter exactly once
-  after run completion
+    after run completion
 
 The serialization guarantee is **per reporter**, not global. A slow
 reporter does not block sibling reporters from observing the same
@@ -353,7 +353,7 @@ The reporter owns how it turns those events into a live UI:
 - a terminal reporter may render inline on the same event loop
 - an IDE or web reporter may buffer events and repaint on its own cadence
 - a heavyweight live UI may forward events to a separate worker,
-  subprocess, or external process that owns the animation loop
+    subprocess, or external process that owns the animation loop
 
 The default concept does **not** introduce a dedicated UI thread/process
 for live reporters. That would add overhead to the cheapest microtest
@@ -375,20 +375,20 @@ It provides three presentation variants:
 - `createLineReporter` renders the real-time event stream in completion order
 - `createLineTreeReporter` renders the final logical result tree
 - `createLineProgressReporter` renders compact live progress followed by the
-  same final logical result tree
+    same final logical result tree
 
 The default `createLineReporter` behavior is:
 
 - passing tests render one compact line with the case identity and duration
 - failing tests render a compact header, then one detail block for each
-  structured failure in `outcome.failures`
+    structured failure in `outcome.failures`
 - assertion failures render every failed check, not only the first check
 - body errors render the normalized name, message, and a capped dimmed stack
 - test-contract failures render the contract summary
 - captured stdout and stderr need a separate output concept and are not part
-  of the first failure-rendering pass
+    of the first failure-rendering pass
 - the final summary includes compact run timing data from `RunResult.timings`
-  when available
+    when available
 
 The failure header intentionally omits the first assertion summary:
 
@@ -469,11 +469,11 @@ It renders:
 
 - one run-start line
 - sparse progress lines, currently every 100 completed tests, with `?` as the
-  denominator when the plan count is unavailable
+    denominator when the plan count is unavailable
 - no per-test passing lines
 - one compact line per top-level failure cause
 - one final count line with discovered, planned, executed, passed, failed,
-  skipped, inconclusive, and compact timing data
+    skipped, inconclusive, and compact timing data
 
 Failure lines include source location when a structured failure has one.
 Located failure intents carry annotations so renderers can adapt them for CI
@@ -557,13 +557,13 @@ Reporter-facing locations use one shape:
 
 ```ts
 type SourceLocation =
-    | {
+    {
         readonly column: number | null;
         readonly file: string;
         readonly kind: 'known';
         readonly line: number | null;
-    }
-    | { readonly kind: 'unknown'; };
+    } |
+    { readonly kind: 'unknown'; };
 ```
 
 Reporters and output renderers should not implement their own project-root
@@ -614,14 +614,14 @@ shutting down, so they are not sent back through reporters.
 ## What This Doc Is Not
 
 - not a concrete reporter (terminal, JSON, HTML, TAP) - those are
-  separate packages with their own documentation
+    separate packages with their own documentation
 - not a guarantee that every event includes every conceivable
-  field; reporters that need richer data declare it through
-  additional artifacts (debug, witness, baselines), not by
-  expanding events
+    field; reporters that need richer data declare it through
+    additional artifacts (debug, witness, baselines), not by
+    expanding events
 - not a recommendation to write a custom reporter - first-party
-  reporters cover the common cases; third-party reporters exist
-  for specialised pipelines
+    reporters cover the common cases; third-party reporters exist
+    for specialised pipelines
 
 ## Compatibility
 
@@ -631,9 +631,9 @@ compatibility requirements over the resolved run facts or result shape.
 Examples:
 
 - generic reporters such as `dot`, `line`, `tap`, `json`, and generic
-  `html` can attach to ordinary test-family runs
+    `html` can attach to ordinary test-family runs
 - `benchmark-html` requires benchmark result data and benchmark-specific
-  metrics
+    metrics
 
 If a configuration attaches an incompatible reporter, orchestration should
 reject it before execution with a configuration error rather than attempting
@@ -643,11 +643,11 @@ to render nonsense.
 
 - [Package Architecture § Reporters](./package-architecture.md#reporters) - the package-family stance
 - [Runtime Behavior § Console Output Capture](./runtime-behavior.md#console-output-capture) - how reporters
-  interact with captured stdout/stderr
+    interact with captured stdout/stderr
 - [Run Timings](./run-timings.md) - timing summary and precise timing output
 - [Failure Artifacts](../authoring/failure-artifacts.md) - the artifacts reporters consume
 - [Types Index](../reference/types-index.md) - `RunFacts`, `RunResult`, `TestOutcome`,
-  `RunnerError`, `CaseId`, `TestDebugArtifact`
+    `RunnerError`, `CaseId`, `TestDebugArtifact`
 
 ## Benchmark HTML Rendering
 

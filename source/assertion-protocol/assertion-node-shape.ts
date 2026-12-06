@@ -9,7 +9,7 @@ export const assertionSources = [ 'assert', 'require' ] as const;
 
 export type NonEmptyReadonlyArray<Item> = readonly [Item, ...(readonly Item[])];
 
-export type AssertionSource = (typeof assertionSources)[number];
+export type AssertionSource = typeof assertionSources[number];
 
 type PrimitiveValueByType = {
     readonly bigint: bigint;

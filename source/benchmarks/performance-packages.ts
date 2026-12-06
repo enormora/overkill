@@ -15,37 +15,45 @@ const measuredPackages = new Set([
     '@overkill-dev/type-test'
 ]);
 
+const rootsSchema = z.record(
+    z.string(),
+    z.object({
+        javaScript: z.string().endsWith('.js'),
+        declarationFile: z.string().nullable().default(null)
+    })
+);
+const modulesSchema = z.array(z.object({ export: z.string(), root: z.string() }));
+const executablesSchema = z.array(z.object({ name: z.string(), root: z.string() }));
+const packageInterfaceSchema = z
+    .object({
+        modules: modulesSchema,
+        executables: executablesSchema.default([])
+    });
+const additionalFilesSchema = z.array(z.object({ inputFilePath: z.string(), targetFilePath: z.string() }));
 const packageSchema = z.object({
     name: z.string(),
-    roots: z.record(
-        z.string(),
-        z.object({
-            javaScript: z.string().endsWith('.js'),
-            declarationFile: z.string().nullable().default(null)
-        })
-    ),
+    roots: rootsSchema,
     defaultModuleRoot: z.string().default('main'),
-    packageInterface: z
-        .object({
-            modules: z.array(z.object({ export: z.string(), root: z.string() })),
-            executables: z.array(z.object({ name: z.string(), root: z.string() })).default([])
-        })
+    packageInterface: packageInterfaceSchema
         .nullable()
         .default(null),
-    additionalFiles: z.array(z.object({ inputFilePath: z.string(), targetFilePath: z.string() }))
+    additionalFiles: additionalFilesSchema
 });
 
+const mainPackageManifestSchema = z.object({
+    name: z.string(),
+    version: z.string(),
+    dependencies: z.record(z.string(), z.string())
+});
+const commonPackageSettingsSchema = z.object({
+    mainPackageManifest: mainPackageManifestSchema
+});
+const configuration2Schema = z.object({
+    packages: z.array(packageSchema),
+    commonPackageSettings: commonPackageSettingsSchema
+});
 const configurationSchema = z.object({
-    configuration: z.object({
-        packages: z.array(packageSchema),
-        commonPackageSettings: z.object({
-            mainPackageManifest: z.object({
-                name: z.string(),
-                version: z.string(),
-                dependencies: z.record(z.string(), z.string())
-            })
-        })
-    })
+    configuration: configuration2Schema
 });
 
 type BuildPackage = Readonly<z.infer<typeof packageSchema>>;

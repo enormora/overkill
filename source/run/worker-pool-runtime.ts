@@ -301,14 +301,13 @@ function createEmptyExecutionPool(
 function createExecutionWorkerPool(
     input: WorkerPoolRuntimeInput,
     execution: WorkerPoolExecutionFacts,
-    workerCount: number,
     workerLifecycle: WorkerPoolCreationOptions['workerLifecycle']
 ): CreatedWorkerPool {
     const options = workerPoolOptions({
         execution,
         resolvedRun: input.resolvedRun,
         timing: input.timing ?? null,
-        workerCount,
+        workerCount: 1,
         workerLifecycle
     });
 
@@ -341,7 +340,7 @@ function runResourceOwnerRoutes(
     return [
         {
             lane: workerPoolRunResourceOwnerLane,
-            pool: createExecutionWorkerPool(input, execution, 1, 'reuse'),
+            pool: createExecutionWorkerPool(input, execution, 'reuse'),
             workerLifecycle: 'reuse'
         }
     ];
@@ -354,15 +353,15 @@ function shareableSingleLaneLifecycle(
 ): WorkerPoolCreationOptions['workerLifecycle'] | null {
     const [ lane ] = placementPlan.lanes;
 
-    if (placementPlan.lanes.length !== 1 || lane === undefined) {
+    if (lane === undefined || placementPlan.lanes.length !== 1) {
         return null;
     }
 
     const workerLifecycle = laneLifecycles.get(lane.id);
 
-    return workerLifecycle !== undefined && !needsInfrastructureOwner
-        ? workerLifecycle
-        : null;
+    return workerLifecycle === undefined || needsInfrastructureOwner
+        ? null
+        : workerLifecycle;
 }
 
 function placementNeedsInfrastructureOwner(placementPlan: PlacementPlan): boolean {
@@ -399,7 +398,7 @@ function executionRoutes(
         }
         return {
             lane: lane.id,
-            pool: shared ?? createExecutionWorkerPool(input, execution, 1, workerLifecycle),
+            pool: shared ?? createExecutionWorkerPool(input, execution, workerLifecycle),
             workerLifecycle
         };
     });
@@ -422,7 +421,7 @@ function createLaneExecutionPool(
         const shared = reusableCollectionPool(input.createdPool, singleLaneLifecycle);
         return {
             destroyPool: shared === null,
-            pool: shared ?? createExecutionWorkerPool(input, execution, 1, singleLaneLifecycle)
+            pool: shared ?? createExecutionWorkerPool(input, execution, singleLaneLifecycle)
         };
     }
 
@@ -481,8 +480,7 @@ export async function createWorkerPoolRuntime(
     const placementPlan = workerPoolPlacementPlan(resolvedRun);
     const execution = workerPoolExecutionFacts(resolvedRun);
     const taskResults: RunResult[] = [];
-    const executionPool = createExecutionPool(input, placementPlan);
-    const { destroyPool, pool } = executionPool;
+    const { destroyPool, pool } = createExecutionPool(input, placementPlan);
     const placementTrace = createPlacementTraceRecorder();
 
     pool.setHostOutputSink?.(function recordHostOutput(stream, chunk) {

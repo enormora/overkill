@@ -17,7 +17,7 @@ export function createProcessEvidenceReader(result: RunResult): (work: WorkId) =
             runtimes: artifact.id.runtimes,
             workload: artifact.id.workload
         };
-        return [ { owner: workIdentityKey(artifactWork), artifact } ];
+        return { owner: workIdentityKey(artifactWork), artifact };
     });
     const byWork = Map.groupBy(owned, function workOwner(entry) {
         return entry.owner;

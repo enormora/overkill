@@ -37,8 +37,7 @@ type SetShape<Value, Mode extends ShapeMode> = Value extends ReadonlySet<infer E
 
 type ArrayShape<EntryValue, Mode extends ShapeMode> = readonly ArgumentShape<EntryValue, Mode>[];
 
-type ArrayValueShape<Value, Mode extends ShapeMode> = Value extends readonly (infer EntryValue)[]
-    ? ArrayShape<EntryValue, Mode>
+type ArrayValueShape<Value, Mode extends ShapeMode> = Value extends readonly unknown[] ? ArrayShape<Value[number], Mode>
     : ObjectShape<Value, Mode>;
 
 type ObjectShape<Value, Mode extends ShapeMode> = Value extends Readonly<Record<PropertyKey, unknown>>

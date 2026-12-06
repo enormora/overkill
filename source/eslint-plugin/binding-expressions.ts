@@ -25,7 +25,8 @@ function ownField(operands: NonNullable<State['operands']>, allocation: Allocati
 
 export function fieldRead(state: State, receiver: Value | undefined, key: string | undefined): OperandSlot | null {
     const { operands } = state;
-    return operands !== null && receiver?.kind === 'object' && key !== undefined
+    const hasOperandsAndIsObjectReceiverKind = operands !== null && receiver?.kind === 'object';
+    return hasOperandsAndIsObjectReceiverKind && key !== undefined
         ? ownField(operands, receiver.allocation, key)
         : null;
 }
@@ -46,7 +47,8 @@ export function ownFields(state: State, node: Readonly<Tree.ObjectExpression>): 
         const key = property.type === NodeType.Property
             ? propertyKey(state, property.key, property.computed)
             : undefined;
-        if (property.type === NodeType.Property && key !== undefined) {
+        const hasMatchingPropertyType = property.type === NodeType.Property;
+        if (hasMatchingPropertyType && key !== undefined) {
             fields.set(key, property.value);
         } else {
             fields.clear();

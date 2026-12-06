@@ -2,7 +2,6 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { selectTestProfile } from '../run/test-profile.ts';
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { defaultMicrotestProfile } from '../test-support/run-command-factory.ts';
 import {
@@ -11,13 +10,14 @@ import {
     createSingleConfigModuleLoader,
     resolvedConfigFixturePath
 } from '../test-support/run-config-module-loader.ts';
+
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import {
     defineConfig,
     type LoadedConfig,
     type ProfileConfig,
     type MicrotestProfileConfig
 } from '../packages/run/run.entry-point.ts';
-
 import { normalizeCoveragePolicy } from './profile-normalization.ts';
 
 type ConfigModule = {
@@ -335,7 +335,7 @@ export const testNode = suite('Configuration loading', [
     test('rejects unknown config keys', async function (scope) {
         await scope.assert.rejects(async function loadInvalidConfig() {
             await loadConfigValue({ include: [ 'source' ] });
-        }, { message: /unexpected additional property: "include"/ });
+        }, { message: /unexpected additional property: "include"/u });
 
         return scope.assert.collect();
     }),
@@ -344,7 +344,7 @@ export const testNode = suite('Configuration loading', [
             await loadConfigValue({
                 profiles: { microtest: {} }
             });
-        }, { message: /testFamily/ });
+        }, { message: /testFamily/u });
 
         return scope.assert.collect();
     }),
@@ -355,7 +355,7 @@ export const testNode = suite('Configuration loading', [
                     backend: { testFamily: 'unknown-family' }
                 }
             });
-        }, { message: /testFamily/ });
+        }, { message: /testFamily/u });
 
         return scope.assert.collect();
     }),
@@ -371,7 +371,7 @@ export const testNode = suite('Configuration loading', [
                     }
                 }
             });
-        }, { message: /Invalid config file/ });
+        }, { message: /Invalid config file/u });
 
         return scope.assert.collect();
     }),
@@ -388,7 +388,7 @@ export const testNode = suite('Configuration loading', [
                     }
                 }
             });
-        }, { message: /positive safe integer/ });
+        }, { message: /positive safe integer/u });
 
         return scope.assert.collect();
     }),
@@ -406,7 +406,7 @@ export const testNode = suite('Configuration loading', [
                     }
                 }
             });
-        }, { message: /unexpected additional property/ });
+        }, { message: /unexpected additional property/u });
 
         return scope.assert.collect();
     }),
@@ -417,7 +417,7 @@ export const testNode = suite('Configuration loading', [
                     'backend/http': { testFamily: 'microtest' }
                 }
             });
-        }, { message: /Invalid profile name "backend\/http"/ });
+        }, { message: /Invalid profile name "backend\/http"/u });
 
         return scope.assert.collect();
     })

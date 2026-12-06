@@ -9,21 +9,22 @@ import { runArtifactSchema, testAttemptSchema, verdictSchema } from './run-artif
 import { processUsageSchema, runTimingsSchema } from './run-runtime-schema.ts';
 import { benchmarkResultSchema } from './benchmark-result-schema.ts';
 
+const perTestSchema = z.strictObject({
+    property: propertyEvidenceSchema.nullable().default(null),
+    benchmark: benchmarkResultSchema.nullable().default(null),
+    attempts: z.tuple([ testAttemptSchema ]).rest(testAttemptSchema),
+    retried: z.strictObject({ attempts: z.number(), finalVerdict: verdictSchema }).nullable(),
+    definitionLocations: sourceLocationsSchema,
+    id: caseIdSchema,
+    outcome: testOutcomeSchema.nullable(),
+    verdict: verdictSchema,
+    workId: workIdSchema,
+    durationMicroseconds: z.number()
+});
 const diagnosticFields = {
     resourceChecks: z.array(resourceCheckSnapshotSchema).default([]),
     artifacts: z.array(runArtifactSchema),
-    perTest: z.array(z.strictObject({
-        property: propertyEvidenceSchema.nullable().default(null),
-        benchmark: benchmarkResultSchema.nullable().default(null),
-        attempts: z.tuple([ testAttemptSchema ]).rest(testAttemptSchema),
-        retried: z.strictObject({ attempts: z.number(), finalVerdict: verdictSchema }).nullable(),
-        definitionLocations: sourceLocationsSchema,
-        id: caseIdSchema,
-        outcome: testOutcomeSchema.nullable(),
-        verdict: verdictSchema,
-        workId: workIdSchema,
-        durationMicroseconds: z.number()
-    })),
+    perTest: z.array(perTestSchema),
     runnerErrors: z.array(runnerErrorSchema)
 };
 export const runDiagnosticsSchema: z.ZodType<
@@ -66,22 +67,24 @@ export const runObservationFields = {
     timings: runTimingsSchema.pick({ summary: true })
 };
 
+const bySuiteSchema = z.record(
+    z.string(),
+    z.strictObject({ discovered: z.number(), executed: z.number(), planned: z.number() })
+);
+const orphansSchema = z.array(
+    z.strictObject({
+        definitionLocations: sourceLocationsSchema,
+        file: z.string().nullable(),
+        kind: z.enum([ 'suite', 'table', 'test' ]),
+        title: z.string()
+    })
+);
 export const runResultSchema: z.ZodType<RunResult> = z.strictObject({
     ...diagnosticFields,
     ...runObservationFields,
     preparationFacts: z.record(z.string(), z.json()).nullable(),
-    bySuite: z.record(
-        z.string(),
-        z.strictObject({ discovered: z.number(), executed: z.number(), planned: z.number() })
-    ),
-    orphans: z.array(
-        z.strictObject({
-            definitionLocations: sourceLocationsSchema,
-            file: z.string().nullable(),
-            kind: z.enum([ 'suite', 'table', 'test' ]),
-            title: z.string()
-        })
-    ),
+    bySuite: bySuiteSchema,
+    orphans: orphansSchema,
     planStatus: z.enum([ 'empty-selection', 'empty-shard', 'planned' ]),
     processUsage: processUsageSchema.nullable(),
     status: z.enum([ 'failed', 'passed' ]),

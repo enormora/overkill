@@ -2,19 +2,26 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 import type { EngineCaseBody } from '../../test-support/create-test-engine.ts';
 
-import * as subjectAuthoring from '../test/test.entry-point.ts';
+import { defineMacro, suite as subjectAuthoringSuite } from '../test/test.entry-point.ts';
 import {
+    createRoot,
+    createTestPlan,
+    execute,
     captureSourceLocation,
     resolveSourceLocation,
     type RunResult,
     type SourceLocation,
-    type TestPlan,
-    createRoot,
-    createTestPlan,
-    execute
+    type TestPlan
 } from '../engine/engine.entry-point.ts';
 
-import * as bench from './bench.entry-point.ts';
+import {
+    benchmark,
+    workload,
+    wallClockMeasurement,
+    defineMacro as benchDefineMacro,
+    type TestCase,
+    test as benchTest
+} from './bench.entry-point.ts';
 
 type FailingBodyAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'equal'>; };
 
@@ -31,11 +38,11 @@ type LocatedMacroPlan = {
 };
 
 function createNestedMacroPlan(): LocatedMacroPlan {
-    const inner = subjectAuthoring.defineMacro(function failingBenchCase() {
-        return bench.benchmark('fails', {
+    const inner = defineMacro(function failingBenchCase() {
+        return benchmark('fails', {
             kind: 'runtime',
-            workloads: [ bench.workload('one', {}) ],
-            measurement: bench.wallClockMeasurement(),
+            workloads: [ workload('one', {}) ],
+            measurement: wallClockMeasurement(),
             measure({ sample }) {
                 sample.measure(function () {
                     return 2;
@@ -46,8 +53,8 @@ function createNestedMacroPlan(): LocatedMacroPlan {
             budgets: { one: { value: { maximum: 1 } } }
         });
     });
-    const outer = bench.defineMacro(function nestedOrdinarySuite() {
-        return subjectAuthoring.suite('nested', [ inner() ]);
+    const outer = benchDefineMacro(function nestedOrdinarySuite() {
+        return subjectAuthoringSuite('nested', [ inner() ]);
     });
     const callSite = captureSourceLocation();
     const subtree = outer();
@@ -87,12 +94,12 @@ const assertFailureLocation = defineCompositeAssertion({
 
 type LocatedMacroCase = {
     readonly applicationLocation: SourceLocation;
-    readonly child: bench.TestCase;
+    readonly child: TestCase;
 };
 
 function subsequentMacroCase(): LocatedMacroCase {
-    const subsequent = subjectAuthoring.defineMacro(function laterBenchCase() {
-        return bench.test('later macro', failingBody);
+    const subsequent = defineMacro(function laterBenchCase() {
+        return benchTest('later macro', failingBody);
     });
     const callSite = captureSourceLocation();
     const child = subsequent();
@@ -112,7 +119,7 @@ export const testNode = suite('Benchmark macro source locations', [
         return scope.assert.collect();
     }),
     test('restores macro locations after a factory throws', function (scope) {
-        const broken = bench.defineMacro(function failingFactory() {
+        const broken = benchDefineMacro(function failingFactory() {
             throw new Error('factory failed');
         });
 

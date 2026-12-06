@@ -1,6 +1,6 @@
 import { table, suite } from '@overkill-dev/test';
 
-import * as ast from 'typescript-beta/ast';
+import { type Statement, factory, TokenFlags } from 'typescript-beta/ast';
 
 import {
     sourceFixture,
@@ -13,30 +13,30 @@ import { bindAuthoringCall } from '../../test-support/callback-source.ts';
 import { supportedCall, validateCallbackStorage } from './source-options.ts';
 
 type ImportForm = 'default' | 'equals' | 'named' | 'namespace' | 'side-effect';
-function importStatement(form: ImportForm): ast.Statement {
-    const module = ast.factory.createStringLiteral('library', ast.TokenFlags.None);
+function importStatement(form: ImportForm): Statement {
+    const module = factory.createStringLiteral('library', TokenFlags.None);
     if (form === 'equals') {
-        return ast.factory.createImportEqualsDeclaration(
+        return factory.createImportEqualsDeclaration(
             undefined,
             false,
-            ast.factory.createIdentifier('library'),
-            ast.factory.createExternalModuleReference(module)
+            factory.createIdentifier('library'),
+            factory.createExternalModuleReference(module)
         );
     }
     if (form === 'side-effect') {
-        return ast.factory.createImportDeclaration(undefined, undefined, module);
+        return factory.createImportDeclaration(undefined, undefined, module);
     }
     const bindings = form === 'namespace'
-        ? ast.factory.createNamespaceImport(ast.factory.createIdentifier('library'))
-        : ast.factory.createNamedImports([
-            ast.factory.createImportSpecifier(false, undefined, ast.factory.createIdentifier('imported'))
+        ? factory.createNamespaceImport(factory.createIdentifier('library'))
+        : factory.createNamedImports([
+            factory.createImportSpecifier(false, undefined, factory.createIdentifier('imported'))
         ]);
-    const clause = ast.factory.createImportClause(
+    const clause = factory.createImportClause(
         undefined,
-        form === 'default' ? ast.factory.createIdentifier('defaultExport') : undefined,
+        form === 'default' ? factory.createIdentifier('defaultExport') : undefined,
         form === 'default' ? undefined : bindings
     );
-    return ast.factory.createImportDeclaration(undefined, clause, module);
+    return factory.createImportDeclaration(undefined, clause, module);
 }
 export const testNode = suite(
     'callback options alongside module imports',
@@ -46,16 +46,16 @@ export const testNode = suite(
         caseTitle: String,
         async test(scope) {
             const fixture = sourceFixture();
-            const binding = sourceConstant('options', ast.factory.createObjectLiteralExpression([]), false);
-            const reference = ast.factory.createIdentifier('options');
-            const call = sourceCall(ast.factory.createIdentifier('test'), [
-                ast.factory.createParenthesizedExpression(reference)
+            const binding = sourceConstant('options', factory.createObjectLiteralExpression([]), false);
+            const reference = factory.createIdentifier('options');
+            const call = sourceCall(factory.createIdentifier('test'), [
+                factory.createParenthesizedExpression(reference)
             ]);
             fixture.addFile(
                 sourceFile([
                     importStatement(scope.parameters),
                     binding,
-                    ast.factory.createExpressionStatement(call)
+                    factory.createExpressionStatement(call)
                 ], '/project/case.ts')
             );
             fixture.bindName('options', sourceSymbol('options', binding.declarationList.declarations));

@@ -1,4 +1,3 @@
-import { defaultFailureArtifactPolicy, type CaseId, type RunResult } from '../packages/engine/engine.entry-point.ts';
 import type { CreatedWorkerPool, RunOrchestratorDependencies } from '../run/run-orchestrator-dependencies.ts';
 import {
     createStoredRunValue,
@@ -12,6 +11,7 @@ import {
     type WorkerPoolRunRuntime,
     type WorkerPoolTaskRun
 } from '../run/worker-pool-runtime.ts';
+import { defaultFailureArtifactPolicy, type CaseId, type RunResult } from '../packages/engine/engine.entry-point.ts';
 import { defaultRunConfig, defaultRunRequest } from './run-command-factory.ts';
 import { fakeWorkerPoolRuntimeDependencies } from './worker-pool-runtime-fixtures.ts';
 

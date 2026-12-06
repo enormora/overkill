@@ -3,12 +3,11 @@ import { suite, test } from '@overkill-dev/test';
 
 import { decodePropertyInput } from '../property/property-graph.ts';
 
-import type { RunResult, PropertyWitnessFile } from '../packages/engine/engine.entry-point.ts';
-
-import { gen, property } from '../packages/property/property.entry-point.ts';
-import { model, modelScenario } from '../packages/model/model.entry-point.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 
+import type { RunResult, PropertyWitnessFile } from '../packages/engine/engine.entry-point.ts';
+import { gen, property } from '../packages/property/property.entry-point.ts';
+import { model, modelScenario } from '../packages/model/model.entry-point.ts';
 import type { ModelScenarioDefinition } from './model-definition.ts';
 
 function modelWitness(result: RunResult): PropertyWitnessFile {
@@ -67,11 +66,13 @@ const pristineModelOperations = defineCompositeAssertion({
         ]);
     }
 });
+const reconstructCallback: () => unknown = function reconstruct() {
+    return null;
+};
+
 export const testNode = suite('model-based testing', [
     test('reconstruction retains aliases and expires after cleanup', async function (scope) {
-        let reconstruct: () => unknown = function () {
-            return null;
-        };
+        let reconstruct: () => unknown = reconstructCallback;
         let cleanupCopies = 0;
         const result = await executePropertyNode(
             property({

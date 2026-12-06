@@ -255,7 +255,7 @@ async function createWebRequest(request: SimulationRequest, url: URL): Promise<R
         method: request.method ?? 'GET'
     };
 
-    return body === null ? new Request(url, init) : new Request(url, { ...init, body });
+    return new Request(url, body === null ? init : { ...init, body });
 }
 
 function disposalError(error: unknown): Error {
@@ -409,6 +409,7 @@ function createServer<Scenario extends string | null>(
 ): Server {
     const http = process.getBuiltinModule('node:http');
     const server = http.createServer(function handleRequest(request, response) {
+        const address = readListenAddress(server, options.host);
         startGuardedRoute(
             serveSimulatedHttpRequest({
                 request: {
@@ -419,7 +420,7 @@ function createServer<Scenario extends string | null>(
                 },
                 response,
                 route: options.route,
-                baseUrl: httpBaseUrl(readListenAddress(server, options.host)),
+                baseUrl: httpBaseUrl(address),
                 recordError: options.recordError,
                 scope: options.scope,
                 transcript: options.transcript

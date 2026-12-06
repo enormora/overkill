@@ -1,7 +1,7 @@
 import {
+    type HttpTranscript,
     captureErrorHttpTranscript,
-    emptyTranscriptView,
-    type HttpTranscript
+    emptyTranscriptView
 } from '../packages/simulation/transcript.entry-point.ts';
 import { observeHttpFailureArtifacts, type HttpFailureCapture } from './local-http-failure-capture.ts';
 import type {

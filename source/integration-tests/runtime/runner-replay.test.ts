@@ -8,7 +8,6 @@ import {
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import type { ReplayRunRecord } from '../../run/replay-record-types.ts';
-import { orchestrator, type ReplayRunCommand } from '../../packages/run/run.entry-point.ts';
 import {
     replayProject,
     replayProfile,
@@ -18,6 +17,7 @@ import {
     executeReplayCli,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
+import { orchestrator, type ReplayRunCommand } from '../../packages/run/run.entry-point.ts';
 
 function replayInput(project: ReplayProject, runId: string): ReplayRunCommand {
     return {

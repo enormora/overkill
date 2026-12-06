@@ -8,11 +8,13 @@ import { z } from 'zod/v4';
 import { collectCoverageScript, withCoverageSources } from '../../../test-support/coverage-source-fixture.ts';
 import { generateCoverageReports } from '../../../run/coverage-reporting.ts';
 
+const bSchema = z.record(z.string(), z.array(z.number()));
+const branchCountsVariantSchema = z.object({
+    b: bSchema
+});
 const branchCountsSchema = z.record(
     z.string(),
-    z.object({
-        b: z.record(z.string(), z.array(z.number()))
-    })
+    branchCountsVariantSchema
 );
 const declarations = [
     {
@@ -77,14 +79,15 @@ type ExpectedBranchReport = {
 const assertBranchReports = defineCompositeAssertion({
     name: 'branch reports',
     async assert(check, directory: string, expected: ExpectedBranchReport) {
+        const fileContents = await readFile(
+            path.join(directory, 'coverage-final.json'),
+            'utf8'
+        );
         const json = branchCountsSchema.parse(JSON.parse(
-            await readFile(
-                path.join(directory, 'coverage-final.json'),
-                'utf8'
-            )
+            fileContents
         ));
         const lcov = await readFile(path.join(directory, 'lcov.info'), 'utf8');
-        return check.group([
+        const checks = [
             check.deepEqual(Object.keys(json), [ expected.file ]),
             check.deepEqual(
                 Object.values(json).map(function branchCounts(entry) {
@@ -99,7 +102,8 @@ const assertBranchReports = defineCompositeAssertion({
                 }),
                 expected.counts
             )
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

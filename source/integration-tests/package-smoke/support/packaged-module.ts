@@ -1,4 +1,5 @@
 import { realpath } from 'node:fs/promises';
+
 // eslint-disable-next-line node/no-unsupported-features/node-builtins -- Resolver hooks enforce the packed dependency boundary.
 import { registerHooks } from 'node:module';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';

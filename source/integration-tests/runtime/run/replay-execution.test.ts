@@ -51,11 +51,16 @@ const assertReplayedWork = defineCompositeAssertion({
         ]);
     }
 });
+function fixtureSource(file: DiscoveredRunFile): DiscoveredRunFile {
+    return { ...file, href: `virtual:${file.file}` };
+}
+
 export const testNode = suite('public replay execution', [
     test('restores a recorded selection without invoking current discovery', async function (scope) {
         await withMemoryCoverageRecordFixture(config, [], async function recordedProject(fixture) {
             const files = new Map<string, string>();
             let replaying = false;
+
             const { orchestrator } = createRunCoordinator({
                 ...fixture.request.dependencies,
                 startSupervisedChild,
@@ -88,9 +93,7 @@ export const testNode = suite('public replay execution', [
                             return undefined;
                         }
                     });
-                    const asVirtual = function fixtureSource(file: DiscoveredRunFile): DiscoveredRunFile {
-                        return { ...file, href: `virtual:${file.file}` };
-                    };
+                    const asVirtual = fixtureSource;
                     return await load([ asVirtual(modules[0]), ...modules.slice(1).map(asVirtual) ], engine);
                 }
             });

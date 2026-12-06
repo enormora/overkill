@@ -4,13 +4,13 @@ import { dirname, join, relative } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { suite, test } from '@overkill-dev/test';
 
-import { ConfigError } from '../../../../packages/run/config.entry-point.ts';
 import {
     assertExcludedMutationFiles,
     assertExcludedAdapter,
     createMutationSandbox,
     sandboxRunnerOptions
 } from '../../../../packages/stryker-runner/mutation-sandbox.ts';
+import { ConfigError } from '../../../../packages/run/config.entry-point.ts';
 
 type ProjectDirectories = {
     readonly originalRoot: string;
@@ -18,7 +18,8 @@ type ProjectDirectories = {
 };
 
 async function withSandbox(operation: (paths: ProjectDirectories) => Promise<void>): Promise<void> {
-    const directory = await realpath(await mkdtemp(join(tmpdir(), 'overkill-sandbox-origins-')));
+    const createdDirectory = await mkdtemp(join(tmpdir(), 'overkill-sandbox-origins-'));
+    const directory = await realpath(createdDirectory);
     const originalRoot = join(directory, 'original');
     const cwd = join(directory, 'sandbox');
     try {
@@ -45,7 +46,7 @@ export const testNode = suite('mutation sandbox origins', [
         });
         await scope.assert.rejects(async function rejectAdapterTarget() {
             await assertExcludedAdapter(sandbox);
-        }, { type: ConfigError, message: /Exclude adapter code from Stryker mutate/ });
+        }, { type: ConfigError, message: /Exclude adapter code from Stryker mutate/u });
         scope.assert.equal(sandbox.files[0]?.file, relative(originalRoot, adapterPath).replaceAll('\\', '/'));
         return scope.assert.collect();
     }),
@@ -84,7 +85,7 @@ export const testNode = suite('mutation sandbox origins', [
                         artifactPersistence: 'off',
                         seed: '42'
                     });
-                }, { type: ConfigError, message: /escapes the Stryker sandbox/ });
+                }, { type: ConfigError, message: /escapes the Stryker sandbox/u });
                 scope.assert.throws(function rejectParentTraversal() {
                     sandboxRunnerOptions(sandbox, {
                         configPath: '../original/policy.mjs',
@@ -94,7 +95,7 @@ export const testNode = suite('mutation sandbox origins', [
                         artifactPersistence: 'off',
                         seed: '42'
                     });
-                }, { type: ConfigError, message: /escapes the Stryker sandbox/ });
+                }, { type: ConfigError, message: /escapes the Stryker sandbox/u });
             });
             return scope.assert.collect();
         }
@@ -117,14 +118,14 @@ export const testNode = suite('mutation sandbox origins', [
                     }
                 });
                 for (
-                    const [ file, role ] of [ [ 'policy.mjs', 'configuration' ], [
-                        'case.test.mjs',
-                        'test definitions'
-                    ] ] as const
+                    const [ file, role ] of [
+                        [ 'policy.mjs', 'configuration' ],
+                        [ 'case.test.mjs', 'test definitions' ]
+                    ] as const
                 ) {
                     await scope.assert.rejects(async function rejectProtectedFile() {
                         await assertExcludedMutationFiles(sandbox, [ join(paths.cwd, file) ], role);
-                    }, { type: ConfigError, message: new RegExp(`Exclude ${role} from Stryker mutate`) });
+                    }, { type: ConfigError, message: new RegExp(`Exclude ${role} from Stryker mutate`, 'u') });
                 }
                 await assertExcludedMutationFiles(
                     sandbox,
@@ -158,7 +159,7 @@ export const testNode = suite('mutation sandbox origins', [
             });
             await scope.assert.rejects(async function selectedAlias() {
                 await assertExcludedMutationFiles(sandbox, [ testPath ], 'test definitions');
-            }, { type: ConfigError, message: /Exclude test definitions from Stryker mutate: case.test.mjs/ });
+            }, { type: ConfigError, message: /Exclude test definitions from Stryker mutate: case.test.mjs/u });
         });
         return scope.assert.collect();
     }),
@@ -171,7 +172,7 @@ export const testNode = suite('mutation sandbox origins', [
                         [join(paths.cwd, 'case.test.mjs')]: { mutate: false }
                     }
                 });
-            }, { type: ConfigError, message: /Invalid Stryker project file origin/ });
+            }, { type: ConfigError, message: /Invalid Stryker project file origin/u });
         });
         return scope.assert.collect();
     })

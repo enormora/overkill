@@ -1,37 +1,37 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import {
     defineCompositeAssertion,
     defineNarrowingCompositeAssertion,
+    type CompositeCheckBuilder,
     type AssertReferenceArguments,
-    type AssertReferenceReturn,
-    type CompositeCheckBuilder
+    type AssertReferenceReturn
 } from '../assert/assert.entry-point.ts';
-import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type {
+    captureSourceLocation,
+    createThrowingTestCase,
+    unknownSourceLocation,
     AssertAssertionFacade,
     AssertAssertionNode,
     AssertionNode,
     AssertionResult,
-    AssertionSource,
-    captureSourceLocation,
-    createThrowingTestCase,
-    DeepComparable,
-    ErrorMatcher,
-    ExactThrownMatcher,
-    NonEmptyReadonlyArray,
-    RequireAssertionFacade,
     RequireAssertionNode,
+    AssertionSource,
+    DeepComparable,
+    NonEmptyReadonlyArray,
     ResolvableSourceLocation,
     SourceLocation,
     SourceLocationProvider,
+    ErrorMatcher,
+    ExactThrownMatcher,
+    ThrownMatcher,
+    RequireAssertionFacade,
     TestDebugScope,
     ThrowingTestBody,
     TestRandom,
-    ThrowingTestScope,
-    ThrownMatcher,
-    unknownSourceLocation
+    ThrowingTestScope
 } from './engine.entry-point.ts';
 
 type SyncAssertionReturn = ReturnType<() => void>;
@@ -69,6 +69,18 @@ declare const unknownValue: unknown;
 declare const unknownValues: readonly unknown[];
 
 declare const createThrowingTestCaseUnderTest: typeof createThrowingTestCase;
+
+async function rejectUnexpectedValue(): Promise<void> {
+    await Promise.reject(new Error('expected'));
+}
+
+function returnValue(): undefined {
+    return undefined;
+}
+
+function throwUnexpectedValue(): void {
+    throw new Error('expected');
+}
 
 export const testNode = suite('Assertion operands and engine contracts', [
     suite('Assertion protocol', [
@@ -253,34 +265,25 @@ export const testNode = suite('Assertion operands and engine contracts', [
             return scope.assert.collect();
         }),
         test('rejects ambiguous thrown matcher calls', function (scope) {
-            async function rejectValue(): Promise<void> {
-                await Promise.reject(new Error('expected'));
-            }
             scope.assert(
                 types.rejectsCall('argument-type'),
                 function () {
-                    assertFacade.throws(rejectValue, { type: Error, message: 'expected' });
+                    assertFacade.throws(rejectUnexpectedValue, { type: Error, message: 'expected' });
                 }
             );
-            function returnValue(): undefined {
-                return undefined;
-            }
             scope.assert(
                 types.rejectsCall('argument-type'),
                 async function () {
                     return assertFacade.rejects(returnValue, { type: Error, message: 'expected' });
                 }
             );
-            function throwValue(): void {
-                throw new Error('expected');
-            }
             scope.assert(types.rejectsCall('argument-type'), function () {
-                assertFacade.throws(throwValue, {});
+                assertFacade.throws(throwUnexpectedValue, {});
             });
             scope.assert(
                 types.rejectsCall('argument-type'),
                 function () {
-                    assertFacade.throws(throwValue, { exact: 'raw', message: 'expected' });
+                    assertFacade.throws(throwUnexpectedValue, { exact: 'raw', message: 'expected' });
                 }
             );
             return scope.assert.collect();

@@ -15,7 +15,7 @@ Overkill uses separate data channels instead of a single broad metadata bag:
 - **Facts**: runner-collected or engine-assigned information about a run.
 - **Observed results**: data produced by execution.
 - **Requirements**: future declarations for required environment or
-  capabilities.
+    capabilities.
 
 Annotations and controls are authored on roots, suites, tables, and tests.
 Facts are not authored. Observed results are not inputs. Requirements are not

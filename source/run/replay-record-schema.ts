@@ -18,6 +18,13 @@ const replayRequestSchema = frozenMicrotestPolicySchema.shape.request.extend({
     seed: z.strictObject({ value: z.string().regex(/^\d+$/u) }),
     workers: z.number().int().positive().nullable()
 });
+const resultSchema = z
+    .object({
+        resourceChecks: z.array(resourceCheckSnapshotSchema).default([]),
+        planStatus: z.enum([ 'planned', 'empty-selection', 'empty-shard' ]),
+        perTest: z.array(z.object({ workId: workIdSchema }))
+    });
+const versionsSchema = z.object({ node: z.string(), packages: z.record(z.string(), z.string()) });
 const replayRecordData = z
     .object({
         version: z.literal(currentRunRecordVersion),
@@ -35,14 +42,9 @@ const replayRecordData = z
         identities: z.array(workIdSchema),
         facts: replayPlanningSchema,
         placementTrace: replayTraceSchema.nullable(),
-        result: z
-            .object({
-                resourceChecks: z.array(resourceCheckSnapshotSchema).default([]),
-                planStatus: z.enum([ 'planned', 'empty-selection', 'empty-shard' ]),
-                perTest: z.array(z.object({ workId: workIdSchema }))
-            })
+        result: resultSchema
             .nullable(),
-        versions: z.object({ node: z.string(), packages: z.record(z.string(), z.string()) })
+        versions: versionsSchema
     })
     .refine(function familyRecord(record) {
         return record.facts.family !== null;

@@ -3,8 +3,8 @@ import { join, relative } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
 import { createPerformanceBaselineStore, type PerformanceBaselineStore } from '../baselines/performance-store.ts';
 import { createNullReporter } from '../reporters/null-reporter.ts';
-import { normalizeConfig, type RunCommand } from '../packages/run/run.entry-point.ts';
 import { createCalibrationReferenceStore, type CalibrationReferenceStore } from '../baselines/calibration-store.ts';
+import { normalizeConfig, type RunCommand } from '../packages/run/run.entry-point.ts';
 import { normalizationBaselineAdapter } from './normalization-baseline-adapter.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
 

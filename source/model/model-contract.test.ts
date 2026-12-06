@@ -4,8 +4,8 @@ import { table, suite, test, type TestScope } from '@overkill-dev/test';
 import type { Writable } from 'type-fest';
 import { generatorContext, shrinkDescendants, retainedGeneratorInput } from '../test-support/generator-execution.ts';
 
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import type { PropertyInvocationEvidence } from '../packages/engine/engine.entry-point.ts';
-
 import {
     gen,
     property,
@@ -13,7 +13,6 @@ import {
     type Generator as PropertyGenerator
 } from '../packages/property/property.entry-point.ts';
 import { model, modelScenario, type ModelDefinition } from '../packages/model/model.entry-point.ts';
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 
 function counterDefinition(): ModelDefinition<number, number, number[]> {
     return {

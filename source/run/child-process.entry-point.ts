@@ -11,8 +11,6 @@ import {
     startAnalysisOwnerMonitor
 } from './supervised-process-group.ts';
 
-export const childProcessEntryPointUrl = import.meta.url;
-
 async function runSupervisedRole(): Promise<void> {
     if (process.argv.includes(analysisProcessGroupArgument)) {
         await startAnalysisOwnerMonitor();
@@ -41,9 +39,6 @@ async function runChildProcessRole(role: string | null): Promise<void> {
     }
 }
 
-runChildProcessRole(
-    process.argv[1] === fileURLToPath(childProcessEntryPointUrl) ? childRole(process.argv) : null
-)
-    .catch(function throwChildProcessRoleError(error: unknown) {
-        throw error;
-    });
+await runChildProcessRole(
+    process.argv[1] === fileURLToPath(import.meta.url) ? childRole(process.argv) : null
+);

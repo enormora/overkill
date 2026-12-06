@@ -9,10 +9,10 @@ function snapshotFailure(
     attempt: AttemptId
 ): readonly ResourceCheckFailure[] {
     const { interval } = snapshot;
-    if (interval.kind !== 'attempt' || interval.attempt.index !== attempt.index) {
-        return [];
-    }
-    if (workIdentityKey(interval.work) !== workIdentityKey(work)) {
+    if (
+        interval.kind !== 'attempt' || interval.attempt.index !== attempt.index ||
+        workIdentityKey(interval.work) !== workIdentityKey(work)
+    ) {
         return [];
     }
     const [ first, ...remaining ] = snapshot.failures;

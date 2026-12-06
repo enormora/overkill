@@ -208,7 +208,7 @@ export function resourceProjectionRecordsFromStores(stores: ManagedLifecycleStor
 
             return payload === null
                 ? []
-                : [ { boundaryKey: record.boundary.key, payload: payload.payload } ];
+                : { boundaryKey: record.boundary.key, payload: payload.payload };
         })
     };
 }
@@ -328,14 +328,16 @@ function replayScenario(
         : null;
 }
 
+async function acquireBeforeReady(): Promise<never> {
+    throw resourceWrapperLifecycleError('Resource lifecycle is not ready.', null);
+}
+
 export function createManagedResourceAcquirer(
     stores: ManagedLifecycleStores,
     options: ResourceLifecycleStoreOptions
 ): ManagedResourceAcquirer {
     const externalProjections = projectionRecords(options.projectedResources);
-    let acquireResource: ManagedResourceAcquirer['acquire'] = async function acquireBeforeReady() {
-        throw resourceWrapperLifecycleError('Resource lifecycle is not ready.', null);
-    };
+    let acquireResource: ManagedResourceAcquirer['acquire'] = acquireBeforeReady;
 
     async function acquireDependencyContext(
         resource: AnyResourceDefinition,

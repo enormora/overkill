@@ -6,11 +6,11 @@ import { createDeterministicClock } from '@enormora/clock';
 import { createTimedTestEngine } from '../test-support/create-test-engine.ts';
 
 import {
+    createRoot,
+    createTestPlan,
     serializeValue,
     type ExecuteOptions,
-    type RunResult,
-    createRoot,
-    createTestPlan
+    type RunResult
 } from '../packages/engine/engine.entry-point.ts';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
@@ -70,11 +70,12 @@ const assertDeadlineEvidence = defineCompositeAssertion({
         if (evidence === undefined) {
             return check.defined(evidence);
         }
-        return check.group([
+        const checks = [
             check.equal(evidence.shrinkStatus, 'interrupted'),
             check.equal(JSON.stringify(evidence.original?.input), JSON.stringify(serializeValue(100))),
             check.includes(JSON.stringify(evidence.retained?.failure), 'original failure before deadline')
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
@@ -153,9 +154,10 @@ export const testNode = suite('shrink lifecycle', [
             return value >= 100;
         }));
         scope.assert.true(seen.length >= 2);
+        const minimumInput = new Map([ [ 'value', 100 ] ]);
         scope.assert.equal(
             JSON.stringify(result.perTest[0]?.property?.invocations[0]?.retained?.input),
-            JSON.stringify(serializeValue(new Map([ [ 'value', 100 ] ])))
+            JSON.stringify(serializeValue(minimumInput))
         );
         return scope.assert.collect();
     }),

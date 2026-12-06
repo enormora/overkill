@@ -51,7 +51,8 @@ async function collectSelectedFamily(
     const source = familySource(metadata, input.command.cwd);
     const family = { ...metadata.definition, selection };
     const { collectWorkerPoolRun: collectWorkers } = input;
-    if (run.plan.kind === 'worker-pool' && collectWorkers === null) {
+    const isWorkerPoolPlanKind = run.plan.kind === 'worker-pool';
+    if (isWorkerPoolPlanKind && collectWorkers === null) {
         throw new TypeError('Expected a worker-pool family collector.');
     }
     const collection = collectWorkers === null

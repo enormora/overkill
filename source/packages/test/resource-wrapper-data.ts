@@ -1,13 +1,13 @@
 import type { WorkloadInput } from '../../engine/workload-input.ts';
 import {
     isDefinedResource,
-    createWorkloadResourceBinding,
-    bindRuntimeWorkload,
     isDefinedRuntimeGraph,
     runtimeGraphLeaves,
     type AnyResourceDefinition,
     type ResourceMap,
-    type RuntimeGraph
+    type RuntimeGraph,
+    createWorkloadResourceBinding,
+    bindRuntimeWorkload
 } from '../resources/resources.entry-point.ts';
 import type { TestBody, TestScope } from '../engine/engine.entry-point.ts';
 

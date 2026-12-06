@@ -1,11 +1,11 @@
-import type * as TypeScript from 'typescript-beta/ast';
+import type { Expression, Node, Identifier, CallExpression } from 'typescript-beta/ast';
 import type { SourceAnalysis } from './source-analysis-port.ts';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import { sourceSymbol, sourceChildren } from './source-analysis.ts';
 import { typesMember } from './native-reference.ts';
 import type { SourceBody } from './source-ownership.ts';
 
-function annotatedReceiver(analysis: SourceAnalysis, initial: TypeScript.Expression): TypeScript.Expression {
+function annotatedReceiver(analysis: SourceAnalysis, initial: Expression): Expression {
     const { compiler } = analysis;
     let expression = initial;
     while (
@@ -18,16 +18,16 @@ function annotatedReceiver(analysis: SourceAnalysis, initial: TypeScript.Express
 }
 async function isScope(
     analysis: SourceAnalysis,
-    node: TypeScript.Node,
-    scope: TypeScript.Identifier | null
+    node: Node,
+    scope: Identifier | null
 ): Promise<boolean> {
     return scope !== null && analysis.compiler.isIdentifier(node) && node.text === scope.text &&
         await sourceSymbol(analysis, node) === await sourceSymbol(analysis, scope);
 }
 async function scopeTarget(
     analysis: SourceAnalysis,
-    initial: TypeScript.Expression,
-    scope: TypeScript.Identifier | null
+    initial: Expression,
+    scope: Identifier | null
 ): Promise<string | null> {
     let expression = annotatedReceiver(analysis, initial);
     const members: string[] = [];
@@ -39,9 +39,9 @@ async function scopeTarget(
 }
 async function assertionCall(
     analysis: SourceAnalysis,
-    node: TypeScript.Node,
-    scope: TypeScript.Identifier | null
-): Promise<TypeScript.CallExpression | null> {
+    node: Node,
+    scope: Identifier | null
+): Promise<CallExpression | null> {
     if (!analysis.compiler.isCallExpression(node)) {
         return null;
     }
@@ -57,7 +57,7 @@ async function assertionCall(
     }
     return null;
 }
-async function rejectUnownedReference(analysis: SourceAnalysis, node: TypeScript.Node): Promise<void> {
+async function rejectUnownedReference(analysis: SourceAnalysis, node: Node): Promise<void> {
     if (
         (analysis.compiler.isIdentifier(node) || analysis.compiler.isPropertyAccessExpression(node)) &&
         await typesMember(analysis, node) !== null
@@ -70,27 +70,28 @@ async function rejectUnownedReference(analysis: SourceAnalysis, node: TypeScript
 }
 function allowedScopeUse(
     analysis: SourceAnalysis,
-    node: TypeScript.Node,
-    scope: TypeScript.Identifier | null
+    node: Node,
+    scope: Identifier | null
 ): boolean {
     const { compiler } = analysis;
+    const isIdentifier = compiler.isIdentifier(node);
     if (
-        compiler.isIdentifier(node) && node === scope || compiler.isTypeQueryNode(node.parent) ||
+        isIdentifier && node === scope || compiler.isTypeQueryNode(node.parent) ||
         compiler.isQualifiedName(node.parent)
     ) {
         return true;
     }
     return compiler.isPropertyAccessExpression(node.parent) && node.parent.expression === node;
 }
-function boundAssertionUse(analysis: SourceAnalysis, node: TypeScript.Node): boolean {
+function boundAssertionUse(analysis: SourceAnalysis, node: Node): boolean {
     const { parent } = node;
     return (analysis.compiler.isCallExpression(parent) || analysis.compiler.isPropertyAccessExpression(parent)) &&
         parent.expression === node;
 }
 async function rejectDetachedAssertion(
     analysis: SourceAnalysis,
-    node: TypeScript.Node,
-    scope: TypeScript.Identifier | null
+    node: Node,
+    scope: Identifier | null
 ): Promise<void> {
     if (!analysis.compiler.isPropertyAccessExpression(node)) {
         return;
@@ -109,8 +110,8 @@ async function rejectDetachedAssertion(
 }
 async function rejectScopeForwarding(
     analysis: SourceAnalysis,
-    node: TypeScript.Node,
-    scope: TypeScript.Identifier | null
+    node: Node,
+    scope: Identifier | null
 ): Promise<void> {
     if (await isScope(analysis, node, scope) && !allowedScopeUse(analysis, node, scope)) {
         throw new UnsupportedEvidenceError('Scope forwarding is unsupported in checker-backed bodies.', undefined);
@@ -119,8 +120,8 @@ async function rejectScopeForwarding(
 }
 async function rejectNestedAssertions(
     analysis: SourceAnalysis,
-    node: TypeScript.Node,
-    scope: TypeScript.Identifier | null
+    node: Node,
+    scope: Identifier | null
 ): Promise<void> {
     if (await assertionCall(analysis, node, scope) !== null) {
         throw new UnsupportedEvidenceError('Nested native assertion boundaries are unsupported.', undefined);
@@ -133,8 +134,8 @@ async function rejectNestedAssertions(
 }
 async function validateOperands(
     analysis: SourceAnalysis,
-    call: TypeScript.CallExpression,
-    scope: TypeScript.Identifier | null
+    call: CallExpression,
+    scope: Identifier | null
 ): Promise<void> {
     for (const operand of call.arguments.slice(1)) {
         await rejectNestedAssertions(analysis, operand, scope);
@@ -142,9 +143,9 @@ async function validateOperands(
 }
 async function checkedScopeNode(
     analysis: SourceAnalysis,
-    node: TypeScript.Node,
-    scope: TypeScript.Identifier | null
-): Promise<TypeScript.CallExpression | null> {
+    node: Node,
+    scope: Identifier | null
+): Promise<CallExpression | null> {
     const call = await assertionCall(analysis, node, scope);
     if (call === null) {
         await rejectScopeForwarding(analysis, node, scope);
@@ -158,13 +159,13 @@ async function checkedScopeNode(
 export async function scopeAssertions(
     analysis: SourceAnalysis,
     body: SourceBody,
-    scope: TypeScript.Identifier | null,
-    unsupported: (node: TypeScript.Node, error: UnsupportedEvidenceError) => void
-): Promise<readonly TypeScript.CallExpression[]> {
-    const calls: TypeScript.CallExpression[] = [];
+    scope: Identifier | null,
+    unsupported: (node: Node, error: UnsupportedEvidenceError) => void
+): Promise<readonly CallExpression[]> {
+    const calls: CallExpression[] = [];
     async function inspect(
-        node: TypeScript.Node
-    ): Promise<TypeScript.CallExpression | null | undefined> {
+        node: Node
+    ): Promise<CallExpression | null | undefined> {
         try {
             return await checkedScopeNode(analysis, node, scope);
         } catch (error: unknown) {
@@ -175,7 +176,7 @@ export async function scopeAssertions(
             return undefined;
         }
     }
-    async function visit(node: TypeScript.Node): Promise<void> {
+    async function visit(node: Node): Promise<void> {
         const call = await inspect(node);
         if (call === undefined) {
             return;
@@ -193,7 +194,7 @@ export async function scopeAssertions(
 }
 export async function assertionAnnotation(
     analysis: SourceAnalysis,
-    call: TypeScript.CallExpression
+    call: CallExpression
 ): Promise<string | null> {
     const prefix = call.expression;
     if (!analysis.compiler.isCallExpression(prefix)) {

@@ -1,9 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { RunnerError } from '../../../packages/engine/engine.entry-point.ts';
 import { createRuntimeCapabilityPolicy, type RuntimeCapabilityPolicy } from '../../../run/capability-policy.ts';
 import { observeProcessExit, observeProcessIpcListeners } from '../../../run/node-process-policy-observation.ts';
 import { readProcessEnvironment } from '../../../run/node-host-readers.ts';
+import type { RunnerError } from '../../../packages/engine/engine.entry-point.ts';
 
 const registrationMethods = [ 'on', 'once', 'addListener', 'prependListener', 'prependOnceListener' ] as const;
 type NativePolicyState = { readonly methods: readonly unknown[]; readonly listeners: readonly number[]; };

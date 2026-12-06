@@ -1,7 +1,7 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import * as simulationSubpath from './simulation.entry-point.ts';
+const simulationSubpath = await import('./simulation.entry-point.ts');
 
 function sortedKeys(value: Readonly<Record<string, unknown>>): readonly string[] {
     return Object.keys(value).toSorted(function compareExportNames(left, right) {

@@ -3,11 +3,11 @@ import { suite, test } from '@overkill-dev/test';
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import type { CaseId } from '../engine/identity.ts';
 import type { RealTimeReporter } from '../engine/reporter.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createDotReporter, type DotReporterDependencies } from './dot-reporter.ts';
 import type { TerminalOutput } from './terminal.ts';
 

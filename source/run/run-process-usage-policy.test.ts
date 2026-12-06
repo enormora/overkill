@@ -1,9 +1,9 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { defineOutputRenderer } from '../packages/engine/engine.entry-point.ts';
 import { createDeterministicRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
 import type { NormalizedConfig } from '../config/types.ts';
+import { defineOutputRenderer } from '../packages/engine/engine.entry-point.ts';
 import type { RunCommand, RunRequest } from './run-types.ts';
 
 const passingFixturePath = 'source/integration-tests/runtime/fixtures/passing.test.ts';

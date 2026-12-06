@@ -6,7 +6,6 @@ import {
 
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { orchestrator } from '../../../packages/run/run.entry-point.ts';
 import {
     createOrdinaryBaselineFixture,
     ordinaryBaselineFixtureFile,
@@ -18,6 +17,7 @@ import type {
     CommandLineRunnerResult
 } from '../../../run/command-line-command.ts';
 import { createBaselineCommands } from '../../../run/baseline-commands.ts';
+import { orchestrator } from '../../../packages/run/run.entry-point.ts';
 
 type CommandFixture = {
     readonly data: OrdinaryBaselineFixture;

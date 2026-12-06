@@ -175,10 +175,10 @@ function weightedTwoLanePlacement(): PlacementPlan {
         capacityWeight: 2
     });
 
-    return twoLanePlacement([
-        { lane: 'worker-1', unit: small.id },
-        { lane: 'worker-2', unit: large.id }
-    ], [ small, large ]);
+    return twoLanePlacement(
+        [ { lane: 'worker-1', unit: small.id }, { lane: 'worker-2', unit: large.id } ],
+        [ small, large ]
+    );
 }
 
 function faultDomainPlacement(): PlacementPlan {
@@ -189,10 +189,10 @@ function faultDomainPlacement(): PlacementPlan {
         faultDomains: [ 'database' ]
     });
 
-    return twoLanePlacement([
-        { lane: 'worker-1', unit: small.id },
-        { lane: 'worker-2', unit: faultDomain.id }
-    ], [ small, faultDomain ]);
+    return twoLanePlacement(
+        [ { lane: 'worker-1', unit: small.id }, { lane: 'worker-2', unit: faultDomain.id } ],
+        [ small, faultDomain ]
+    );
 }
 
 function hardKeyPlacement(): PlacementPlan {
@@ -205,10 +205,10 @@ function hardKeyPlacement(): PlacementPlan {
         singleWorkerKeys: [ 'database' ]
     });
 
-    return twoLanePlacement([
-        { lane: 'worker-1', unit: first.id },
-        { lane: 'worker-2', unit: second.id }
-    ], [ first, second ]);
+    return twoLanePlacement(
+        [ { lane: 'worker-1', unit: first.id }, { lane: 'worker-2', unit: second.id } ],
+        [ first, second ]
+    );
 }
 
 function durationHistoryPlacement(): DurationHistoryPlacement {
@@ -228,10 +228,10 @@ function durationHistoryPlacement(): DurationHistoryPlacement {
 
     return {
         fast,
-        placement: twoLanePlacement([
-            { lane: 'worker-1', unit: fast.id },
-            { lane: 'worker-2', unit: slowWithFallback.id }
-        ], [ fast, slowWithFallback ]),
+        placement: twoLanePlacement(
+            [ { lane: 'worker-1', unit: fast.id }, { lane: 'worker-2', unit: slowWithFallback.id } ],
+            [ fast, slowWithFallback ]
+        ),
         slow: slowWithFallback
     };
 }

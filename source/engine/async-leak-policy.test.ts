@@ -25,16 +25,17 @@ export const testNode = suite('async leak diagnostic policy', [
     }),
     table({
         title: 'ignores unchanged and released resources',
-        cases: [ { description: 'released timer', input: { before: [ 'Timeout', 'Timeout' ], after: [ 'Timeout' ] } }, {
-            description: 'ignored pipe',
-            input: { before: [], after: [ 'PipeWrap' ] }
-        }, {
-            description: 'unchanged socket',
-            input: {
-                before: [ 'TCPWRAP' ],
-                after: [ 'TCPWRAP' ]
+        cases: [
+            { description: 'released timer', input: { before: [ 'Timeout', 'Timeout' ], after: [ 'Timeout' ] } },
+            { description: 'ignored pipe', input: { before: [], after: [ 'PipeWrap' ] } },
+            {
+                description: 'unchanged socket',
+                input: {
+                    before: [ 'TCPWRAP' ],
+                    after: [ 'TCPWRAP' ]
+                }
             }
-        } ] as const,
+        ] as const,
         caseTitle({ description }) {
             return description;
         },

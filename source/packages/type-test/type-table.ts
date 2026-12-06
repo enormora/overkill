@@ -1,10 +1,10 @@
 import {
-    attachTestBodyOrigin,
-    captureSourceLocation,
     createTable,
+    attachTestBodyOrigin,
+    type TestBodyOrigin,
+    captureSourceLocation,
     type NonEmptyReadonlyArray,
-    type Table,
-    type TestBodyOrigin
+    type Table
 } from '../engine/engine.entry-point.ts';
 import { readAuthoringString } from '../test/authoring-input.ts';
 import {
@@ -48,12 +48,13 @@ function assertTypeTableCases(cases: TypeTableDefinition['cases']): void {
     }
 }
 
+function requiresTypeTestFamily(): never {
+    throw new Error('This table requires the type-test family. Run it with a type-test profile.');
+}
+
 export function typeTable(definition: TypeTableDefinition): Table {
     const location = captureSourceLocation();
     assertTypeTableCases(definition.cases);
-    function requiresTypeTestFamily(): never {
-        throw new Error('This table requires the type-test family. Run it with a type-test profile.');
-    }
     tableBodies.add(requiresTypeTestFamily);
     const origin = { body: requiresTypeTestFamily, location };
     const sourceLocations = activeMacroSourceLocations();

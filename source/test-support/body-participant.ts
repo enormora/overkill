@@ -1,11 +1,10 @@
 import { defineBodyReference, type BodyReference } from '../engine/body-reference.ts';
 
-import type { AssertionResult } from '../packages/engine/engine.entry-point.ts';
-
 import { implementationFacts } from '../implementation-reference.ts';
 import { caseParticipants } from '../engine/body-reference-participants.ts';
 import type { TestPlanCaseExecution } from '../engine/test-plan.ts';
 import { readImplementationParticipants, type ImplementationParticipant } from '../implementation-participant.ts';
+import type { AssertionResult } from '../packages/engine/engine.entry-point.ts';
 import { observationCase } from './observation-lifetime.ts';
 
 export type BodyParticipantMode = 'builder' | 'throwing';

@@ -1,13 +1,13 @@
 import type { PropertyWitnessFile } from '../engine/witness-file.ts';
 import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../engine/property-corpus.ts';
 import {
+    createRoot,
+    createTestPlan,
     type TestNode,
     type DefinedReporter,
     type PropertyPolicy,
     type ExecuteExecution,
-    type RunResult,
-    createRoot,
-    createTestPlan
+    type RunResult
 } from '../packages/engine/engine.entry-point.ts';
 
 import { defaultPropertyPolicy } from '../engine/property-policy.ts';

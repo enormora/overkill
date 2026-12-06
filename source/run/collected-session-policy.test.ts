@@ -11,10 +11,10 @@ export const testNode = suite('reused collected session policy', [
             scope.assert.equal(fixture.collections(), 0);
             const first = await fixture.session.execute(fixture.call);
             const second = await fixture.session.execute(fixture.call);
-            scope.assert.deepEqual({ lifetime: fixture.session.lifetime, collections: fixture.collections() }, {
-                lifetime: 'reused',
-                collections: 1
-            });
+            scope.assert.deepEqual(
+                { lifetime: fixture.session.lifetime, collections: fixture.collections() },
+                { lifetime: 'reused', collections: 1 }
+            );
             scope.assert.deepEqual(fixture.runs, [ { selection: { kind: 'all' } }, { selection: { kind: 'all' } } ]);
             scope.assert.partialDeepEqual(first, {
                 kind: 'result',

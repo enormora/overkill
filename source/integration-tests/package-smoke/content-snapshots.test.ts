@@ -44,7 +44,7 @@ try {
 }
 `;
 
-const consumerFacade = packageConsumer(
+const { test } = packageConsumer(
     'compares content snapshots across packaged execution boundaries',
     function consumerFixture(consumerDirectory) {
         async function executeConsumer(file: string): Promise<string> {
@@ -65,7 +65,6 @@ const consumerFacade = packageConsumer(
         return { consumerDirectory, executeConsumer };
     }
 );
-const { test } = consumerFacade;
 
 export const testNode = test(
     'compares content snapshots across packaged execution boundaries',

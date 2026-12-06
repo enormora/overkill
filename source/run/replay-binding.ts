@@ -107,12 +107,15 @@ export function bindRecordedTestPlan(current: TestPlan, saved: CollectedRunPlan)
         return selectRecordedCase(current, candidates, entry);
     });
     const [ first = current.cases[0], ...rest ] = cases;
-    return withImplementationPlan({
-        ...current,
-        defined: saved.defined,
-        cases: [ first, ...rest ],
-        orphans: saved.orphans,
-        discoveredCases: restoredDiscovery(first, saved),
-        root: { ...current.root, ...saved.root }
-    }, { catalog: saved.implementations, admission: 'all' });
+    return withImplementationPlan(
+        {
+            ...current,
+            defined: saved.defined,
+            cases: [ first, ...rest ],
+            orphans: saved.orphans,
+            discoveredCases: restoredDiscovery(first, saved),
+            root: { ...current.root, ...saved.root }
+        },
+        { catalog: saved.implementations, admission: 'all' }
+    );
 }

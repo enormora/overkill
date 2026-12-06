@@ -1,11 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { RunResult, TestOutcome } from '../packages/engine/engine.entry-point.ts';
 import { lateAssertionDiagnostic } from '../engine/assertion-lifetime.ts';
 import { completedHistoryRecord, historyWork } from '../test-support/history-record-fixture.ts';
 import { canonicalJson } from '../canonical-identity.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 
+import type { RunResult, TestOutcome } from '../packages/engine/engine.entry-point.ts';
 import { compactRunRecord } from './compact-run-record.ts';
 import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 import {
@@ -80,21 +80,24 @@ function resultWithOpaqueEvidence(): RunResult {
     const outcome = opaqueFailure();
     return {
         ...result,
-        perTest: [ {
-            ...testResult,
-            definitionLocations: [ function () {
-                return { kind: 'known', file: 'case.test.ts', line: 1, column: 1 };
-            } ],
-            attempts: [ {
-                property: null,
-                benchmark: null,
-                attempt: { index: 0 },
-                durationMicroseconds: 1,
-                outcome,
-                verdict: 'fail'
-            } ],
-            outcome
-        }, { ...testResult, outcome: null } ],
+        perTest: [
+            {
+                ...testResult,
+                definitionLocations: [ function () {
+                    return { kind: 'known', file: 'case.test.ts', line: 1, column: 1 };
+                } ],
+                attempts: [ {
+                    property: null,
+                    benchmark: null,
+                    attempt: { index: 0 },
+                    durationMicroseconds: 1,
+                    outcome,
+                    verdict: 'fail'
+                } ],
+                outcome
+            },
+            { ...testResult, outcome: null }
+        ],
         runnerErrors: [ {
             attributedToAttempt: null,
             attributedTo: null,
@@ -190,7 +193,8 @@ function retainedLateAssertion(): RetainedLateAssertion {
         ...original,
         result: { ...original.result, status: 'failed', runnerErrors }
     })));
-    const compact = historyRecordSchema.parse(JSON.parse(canonicalJson(compactRunRecord(detailed))));
+    const parsedContent: unknown = JSON.parse(canonicalJson(compactRunRecord(detailed)));
+    const compact = historyRecordSchema.parse(parsedContent);
 
     return { detailed, compact, runnerErrors };
 }

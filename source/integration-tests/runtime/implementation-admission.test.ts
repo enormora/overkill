@@ -6,16 +6,16 @@ import { table, suite, test, testDouble } from '@overkill-dev/test';
 
 import { z } from 'zod/v4';
 
+import { withImplementationGraph } from '../../implementation-graph.ts';
+import { withModuleLoadingScope, isDeliveredModuleImport } from '../../module-loading-scope.ts';
 import {
     defineImplementationReference,
+    type ImplementationReference,
     prepareImplementation,
     withPreparedImplementation,
     type ImplementationPreparation,
-    type ImplementationReference,
     type PreparedImplementation
 } from '../../packages/engine/engine.entry-point.ts';
-import { withImplementationGraph } from '../../implementation-graph.ts';
-import { withModuleLoadingScope, isDeliveredModuleImport } from '../../module-loading-scope.ts';
 
 function preparation(
     directory: string,
@@ -93,6 +93,12 @@ async function withChangedResolution<Value>(
     }, operation);
 }
 
+function removeBuildIdentity(url: URL): URL {
+    const changed = new URL(url);
+    changed.search = '';
+    return changed;
+}
+
 export const testNode = suite('native implementation admission boundaries', [
     table({
         title: 'rejects remapped URLs before evaluating implementations',
@@ -107,11 +113,7 @@ export const testNode = suite('native implementation admission boundaries', [
             const project = await dependencyProject(directory.path);
             const input = preparation(directory.path, 'body.mjs', 'host');
             const prepared = await prepareImplementation(input);
-            const change = function removeBuildIdentity(url: URL): URL {
-                const changed = new URL(url);
-                changed.search = '';
-                return changed;
-            };
+            const change = removeBuildIdentity;
             await scope.assert.rejects(async function changedLoader() {
                 await withChangedResolution(project[kind], change, async function load() {
                     return await nativeValue(input, prepared);

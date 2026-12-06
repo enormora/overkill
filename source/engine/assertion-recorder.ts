@@ -22,9 +22,9 @@ import { RequireFailedSignalError } from './assertion-control-error.ts';
 import { recordDebugEntry, recordDebugAssertion } from './test-debug-recording.ts';
 import { createPropertyEvidenceRecorder } from './property-evidence.ts';
 import type { PropertyInvocationEvidence } from './property-failure-evidence.ts';
-import type { TestContractFailure } from './run-result.ts';
 
 import { createAssertionContext, type AssertionContext, type AssertionOrigin } from './assertion-lifetime.ts';
+import type { TestContractFailure } from './run-result.ts';
 
 type RecordedAssertion = {
     readonly assertion: AssertionNode | null;
@@ -388,7 +388,7 @@ export function createAssertionRecorder(origin: AssertionOrigin): AssertionRecor
         plan(count) {
             lifetime.assertRecording('set an assertion plan');
             if (
-                !Number.isSafeInteger(count) || count <= 0 || plannedCount !== null ||
+                plannedCount !== null || !Number.isSafeInteger(count) || count <= 0 ||
                 recordedAssertions.length > 0
             ) {
                 failContract(createInvalidPlanFailure(count));

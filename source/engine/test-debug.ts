@@ -40,6 +40,20 @@ const timelineEntrySchema = z.strictObject({
     reason: serializedValueSchema.nullable()
 });
 export type TimelineEntry = ReadonlyDeep<z.infer<typeof timelineEntrySchema>>;
+const recordingsSchema = z.array(
+    z.strictObject({
+        name: z.string(),
+        events: z.array(serializedValueSchema),
+        error: serializedValueSchema.nullable()
+    })
+);
+const moduleLoadsSchema = z.array(z.strictObject({
+    phase: z.enum([ 'resolve', 'load' ]),
+    specifier: z.string(),
+    resolvedUrl: z.string().nullable(),
+    atNanoseconds: z.string(),
+    durationMicroseconds: z.number()
+}));
 export const testDebugPayloadSchema = z.strictObject({
     kind: z.literal('debug'),
     schemaVersion: z.literal(1),
@@ -47,20 +61,8 @@ export const testDebugPayloadSchema = z.strictObject({
     outcome: z.enum([ 'pass', 'fail', 'skip', 'inconclusive' ]).nullable(),
     durationMicroseconds: z.number(),
     timeline: z.array(timelineEntrySchema),
-    recordings: z.array(
-        z.strictObject({
-            name: z.string(),
-            events: z.array(serializedValueSchema),
-            error: serializedValueSchema.nullable()
-        })
-    ),
-    moduleLoads: z.array(z.strictObject({
-        phase: z.enum([ 'resolve', 'load' ]),
-        specifier: z.string(),
-        resolvedUrl: z.string().nullable(),
-        atNanoseconds: z.string(),
-        durationMicroseconds: z.number()
-    })),
+    recordings: recordingsSchema,
+    moduleLoads: moduleLoadsSchema,
     cpuTimeMs: measurement,
     heapBeforeBytes: measurement,
     heapAfterBytes: measurement,

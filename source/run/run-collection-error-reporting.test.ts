@@ -1,12 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { NormalizedConfig, RunCommand, RunRequest } from '../packages/run/run.entry-point.ts';
-
 import type { DefinedReporter } from '../engine/reporter.ts';
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defineFixedReporter } from '../test-support/reporter-definition.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
 
+import type { NormalizedConfig, RunCommand, RunRequest } from '../packages/run/run.entry-point.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import { createResultFromResolutionError, reportCollectionErrorResult } from './run-collection-error-result.ts';
 import { RunCollectionError } from './run-errors.ts';
@@ -209,10 +208,11 @@ export const testNode = suite('Run collection error reporting', [
         'orchestrator.runWithReporterDelivery() tracks terminal collection-error delivery',
         async function (scope) {
             const runOrchestrator = createUnitRunOrchestrator();
+            const terminalFinishReporter = createTerminalFinishReporter();
             const result = await runOrchestrator.runWithReporterDelivery(createRunCommand({
                 config: defaultRunConfig({
                     profiles: supervisedCollectionConfig.profiles,
-                    reporters: [ createTerminalFinishReporter() ]
+                    reporters: [ terminalFinishReporter ]
                 }),
                 cwd: process.cwd(),
                 engine: { kind: 'default' },

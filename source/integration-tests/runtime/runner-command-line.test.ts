@@ -3,13 +3,6 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import {
-    type Reporter,
-    defaultFailureArtifactPolicy,
-    defineOutputRenderer,
-    defineReporter
-} from '../../packages/engine/engine.entry-point.ts';
-
-import {
     createCommandLineRunner,
     type CommandLineRunnerDependencies,
     type CommandLineRunnerResult
@@ -26,6 +19,12 @@ import type {
 } from '../../config/types.ts';
 
 import { defaultIntegrationProfile, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
+import {
+    type Reporter,
+    defineReporter,
+    defaultFailureArtifactPolicy,
+    defineOutputRenderer
+} from '../../packages/engine/engine.entry-point.ts';
 
 const emptySuiteFixturePath = 'source/integration-tests/runtime/fixtures/empty-suite.test.ts';
 const missingTestNodeFixturePath = 'source/integration-tests/runtime/fixtures/missing-test-node.test.ts';

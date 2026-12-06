@@ -25,7 +25,7 @@ const nonErrorCapture: TranscriptCaptureErrorEntry = [
 ];
 
 const recordedBodiesChecks = function (check: CompositeCheckBuilder<'assert'>): CompositeAssertionReturn<'assert'> {
-    return check.group([
+    const checks = [
         check.deepEqual(recordedHttpBody(null), { kind: 'absent' }),
         check.deepEqual(recordedHttpBody(new Uint8Array()), { kind: 'absent' }),
         check.deepEqual(recordedHttpBody(textEncoder.encode('body')), {
@@ -40,7 +40,8 @@ const recordedBodiesChecks = function (check: CompositeCheckBuilder<'assert'>): 
                 originalByteLength: httpTranscriptBodyByteLimit + 1
             }
         )
-    ]);
+    ] as const;
+    return check.group(checks);
 };
 
 const emptyTranscriptViewChecks = function (

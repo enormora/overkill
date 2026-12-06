@@ -1,9 +1,9 @@
 import { test } from '@overkill-dev/test';
 
 import {
-    type TestNode as SubjectTestNode,
     createSuite,
-    createTestCase
+    createTestCase,
+    type TestNode as SubjectTestNode
 } from '../packages/engine/engine.entry-point.ts';
 
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';

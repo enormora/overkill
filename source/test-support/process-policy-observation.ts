@@ -11,6 +11,10 @@ type ProcessPolicyFixture = {
     readonly stopIpc: () => void;
     readonly owned: (message: unknown) => void;
 };
+const ownedCallback = function owned(): void {
+    return undefined;
+};
+
 export function processPolicyObservation(failure: Error | null, attributed: boolean): ProcessPolicyFixture {
     const events = new EventEmitter();
     const messages: string[] = [];
@@ -30,9 +34,7 @@ export function processPolicyObservation(failure: Error | null, attributed: bool
             writes.push(Buffer.from(bytes).toString());
         }
     });
-    const owned = function (): void {
-        return undefined;
-    };
+    const owned = ownedCallback;
     const listeners = new WeakSet([ owned ]);
     function record(message: string): void {
         if (failure !== null) {

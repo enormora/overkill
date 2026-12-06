@@ -5,7 +5,7 @@ import { workIdentityKey } from './identity.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import { reportSuiteTransition } from './reporter-event-queue.ts';
 import { reportRunnerErrors } from './runner-error-reporting.ts';
-import { singleAttemptResult, type PerTestResult, type RunArtifact, type RunnerError } from './run-result.ts';
+import { singleAttemptResult, type RunArtifact, type RunnerError, type PerTestResult } from './run-result.ts';
 import type { FamilyAnalysisContext, FamilyEvent } from './test-family.ts';
 import type { TestPlan, TestPlanCase } from './test-plan.ts';
 
@@ -140,14 +140,17 @@ async function completeSkips(
         return testCase.execution.kind === 'skip';
     });
     for (const testCase of skips) {
-        const result = singleAttemptResult({
-            id: testCase.id,
-            workId: testCase.workId,
-            definitionLocations: testCase.definitionLocations,
-            outcome: { kind: 'skip', reason: testCase.execution.reason },
-            verdict: 'skip',
-            durationMicroseconds: 0
-        }, { index: 0 });
+        const result = singleAttemptResult(
+            {
+                id: testCase.id,
+                workId: testCase.workId,
+                definitionLocations: testCase.definitionLocations,
+                outcome: { kind: 'skip', reason: testCase.execution.reason },
+                verdict: 'skip',
+                durationMicroseconds: 0
+            },
+            { index: 0 }
+        );
         await delivery.start(testCase);
         await delivery.end(testCase, result, []);
         results.set(workIdentityKey(testCase.workId), result);

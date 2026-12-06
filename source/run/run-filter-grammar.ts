@@ -132,12 +132,13 @@ function readDimension(state: ParserState): ParseResult<string> {
 }
 
 function readOperator(state: ParserState): ParseResult<RunFilterOperator> {
-    const value = currentChar(state);
-
-    if (value !== '=' && value !== '~' && value !== ':') {
+    const character = currentChar(state);
+    const value = ([ '=', '~', ':' ] as const).find(function matchesOperator(candidate) {
+        return candidate === character;
+    });
+    if (value === undefined) {
         throw parseError(state, 'Expected one of =, ~, or : after run filter dimension.');
     }
-
     return { state: advance(state), value };
 }
 
@@ -236,51 +237,53 @@ function parseParenthesized(state: ParserState, parseExpression: FilterParser): 
     return { state: advance(closeState), value: expression.value };
 }
 
-function parseTerm(state: ParserState, parseExpression: FilterParser): ParseResult<RunFilter> {
-    const termState = skipWhitespace(state);
-
-    if (isDone(termState)) {
-        throw parseError(termState, 'Expected a filter term.');
-    }
-
-    if (currentChar(termState) === '!') {
-        const term = parseTerm(advance(termState), parseExpression);
-
-        return { state: term.state, value: not(term.value) };
-    }
-
-    return currentChar(termState) === '('
-        ? parseParenthesized(termState, parseExpression)
-        : parseComparison(termState);
-}
-
 function isAndBoundary(state: ParserState): boolean {
     return isDone(state) || currentChar(state) === ')' || currentChar(state) === '|';
 }
 
-function parseAnd(state: ParserState, parseExpression: FilterParser): ParseResult<RunFilter> {
-    let term = parseTerm(state, parseExpression);
-    const filters: RunFilter[] = [ term.value ];
+const filterParser = {
+    parseTerm(state: ParserState): ParseResult<RunFilter> {
+        const termState = skipWhitespace(state);
 
-    while (!isAndBoundary(skipWhitespace(term.state))) {
-        term = parseTerm(term.state, parseExpression);
-        filters.push(term.value);
+        if (isDone(termState)) {
+            throw parseError(termState, 'Expected a filter term.');
+        }
+
+        if (currentChar(termState) === '!') {
+            const term = filterParser.parseTerm(advance(termState));
+
+            return { state: term.state, value: not(term.value) };
+        }
+
+        return currentChar(termState) === '('
+            ? parseParenthesized(termState, filterParser.parseOr)
+            : parseComparison(termState);
+    },
+
+    parseAnd(state: ParserState): ParseResult<RunFilter> {
+        let term = filterParser.parseTerm(state);
+        const filters: RunFilter[] = [ term.value ];
+
+        while (!isAndBoundary(skipWhitespace(term.state))) {
+            term = filterParser.parseTerm(term.state);
+            filters.push(term.value);
+        }
+
+        return { state: term.state, value: combineAll(filters) };
+    },
+
+    parseOr(state: ParserState): ParseResult<RunFilter> {
+        let term = filterParser.parseAnd(state);
+        const filters: RunFilter[] = [ term.value ];
+
+        while (currentChar(skipWhitespace(term.state)) === '|') {
+            term = filterParser.parseAnd(advance(skipWhitespace(term.state)));
+            filters.push(term.value);
+        }
+
+        return { state: term.state, value: combineAny(filters) };
     }
-
-    return { state: term.state, value: combineAll(filters) };
-}
-
-function parseOr(state: ParserState): ParseResult<RunFilter> {
-    let term = parseAnd(state, parseOr);
-    const filters: RunFilter[] = [ term.value ];
-
-    while (currentChar(skipWhitespace(term.state)) === '|') {
-        term = parseAnd(advance(skipWhitespace(term.state)), parseOr);
-        filters.push(term.value);
-    }
-
-    return { state: term.state, value: combineAny(filters) };
-}
+};
 
 export function parseRunFilterExpression(expression: string): RunFilter {
     const initialState = skipWhitespace({ expression, position: 0 });
@@ -289,7 +292,7 @@ export function parseRunFilterExpression(expression: string): RunFilter {
         throw new TypeError('Run filter expression must not be empty.');
     }
 
-    const parsed = parseOr(initialState);
+    const parsed = filterParser.parseOr(initialState);
     const endState = skipWhitespace(parsed.state);
 
     if (!isDone(endState)) {

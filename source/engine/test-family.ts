@@ -5,7 +5,7 @@ import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node
 import { snapshotPortableValue, type PortableValue } from '../portable-value.ts';
 import type { TestPlan } from './test-plan.ts';
 import type { WorkId, TestFamilyId } from './identity.ts';
-import type { PerTestResult, RunArtifact, RunnerError } from './run-result.ts';
+import type { RunArtifact, RunnerError, PerTestResult } from './run-result.ts';
 
 const familyBrand: unique symbol = Symbol('TestFamily');
 const familyDefinitionsKey = Symbol.for('@overkill-dev/engine/TestFamilyDefinitions');
@@ -159,6 +159,13 @@ export function snapshotFamilyValue<Value extends FamilyValue>(value: Value): Va
     }
 }
 
+const featuresSchema = z.strictObject({
+    execution: z.enum([ 'runtime', 'analysis' ]),
+    processModels: z
+        .tuple([ z.enum([ 'in-process', 'supervised-process', 'worker-pool' ]) ])
+        .rest(z.enum([ 'in-process', 'supervised-process', 'worker-pool' ])),
+    profileOptions: z.array(z.enum([ 'coverage', 'capture', 'resources', 'retries' ]))
+});
 const metadataSchema = z.object({
     id: z.string().refine(function (value) {
         return value.trim().length > 0;
@@ -167,13 +174,7 @@ const metadataSchema = z.object({
         return value.trim().length > 0;
     }),
     module: z.strictObject({ moduleUrl: z.url(), exportName: z.string().min(1) }).nullable(),
-    features: z.strictObject({
-        execution: z.enum([ 'runtime', 'analysis' ]),
-        processModels: z
-            .tuple([ z.enum([ 'in-process', 'supervised-process', 'worker-pool' ]) ])
-            .rest(z.enum([ 'in-process', 'supervised-process', 'worker-pool' ])),
-        profileOptions: z.array(z.enum([ 'coverage', 'capture', 'resources', 'retries' ]))
-    }),
+    features: featuresSchema,
     parseSettings: z.custom<(...arguments_: readonly never[]) => unknown>(function (value) {
         return typeof value === 'function';
     }),

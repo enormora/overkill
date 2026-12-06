@@ -1,13 +1,14 @@
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { posix as path } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
+import type { RunArtifact } from '../engine/run-result.ts';
+import type { PerformanceBaselineAdapter } from '../baselines/performance-adapter.ts';
 import {
     normalizeConfig,
     orchestrator,
     type RunCommand,
     type BenchmarkExecution
 } from '../packages/run/run.entry-point.ts';
-import type { PerformanceBaselineAdapter } from '../baselines/performance-adapter.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
 
 export const performanceBaselineFixtureFile =
@@ -19,17 +20,23 @@ export type BaselineFixture = {
     readonly setOffset: (offset: number) => void;
 };
 
+function durationValue(payload: RunArtifact['payload']): number | null {
+    if (payload.kind !== 'runtime-attachment' || payload.name !== 'duration') {
+        return null;
+    }
+    const { content } = payload;
+    return content.kind === 'json' && typeof content.value === 'number' ? content.value : null;
+}
+
 export function durationAdapter(readOffset: () => number): PerformanceBaselineAdapter {
     return {
         id: 'duration',
         observe({ artifacts }) {
             for (const artifact of artifacts) {
                 const { payload } = artifact;
-                if (payload.kind === 'runtime-attachment' && payload.name === 'duration') {
-                    const { content } = payload;
-                    if (content.kind === 'json' && typeof content.value === 'number') {
-                        return { kind: 'observed', value: content.value + readOffset() };
-                    }
+                const value = durationValue(payload);
+                if (value !== null) {
+                    return { kind: 'observed', value: value + readOffset() };
                 }
             }
             return { kind: 'missing', reason: 'Duration observation missing.' };

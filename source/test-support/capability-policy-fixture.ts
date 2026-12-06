@@ -1,9 +1,9 @@
 import diagnosticsChannel from 'node:diagnostics_channel';
-import type { NormalizedConfig, RunCommand, RunRequest } from '../packages/run/run.entry-point.ts';
-import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 import { createDefaultWorkId } from '../engine/identity.ts';
 import type { RuntimeCapabilityPolicy } from '../run/capability-policy.ts';
 import type { WebStorageLike } from '../run/capability-policy-snapshots.ts';
+import type { NormalizedConfig, RunCommand, RunRequest } from '../packages/run/run.entry-point.ts';
+import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
 
 type RunCommandParts = {
     readonly config: NormalizedConfig;

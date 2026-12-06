@@ -1,8 +1,8 @@
 import {
     serializeRunDiagnostics,
     parseSerializedRunDiagnostics,
-    type RunExecutionReply,
-    type SerializedRunDiagnostics
+    type SerializedRunDiagnostics,
+    type RunExecutionReply
 } from '../run/run.entry-point.ts';
 import { canonicalWork, mutationLifecycleDataSchema } from './mutation-catalog.ts';
 

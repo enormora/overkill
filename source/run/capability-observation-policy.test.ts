@@ -22,11 +22,10 @@ export const testNode = suite('injected capability observation', [
             fixture.ipc('IPC blocked');
         });
         const errors = fixture.policy.takePendingRunErrors();
-        scope.assert.partialDeepEqual(errors, [ {
-            message: 'process blocked',
-            attributedTo: null,
-            cause: { capability: 'process-execute', phase: 'load' }
-        }, { message: 'IPC blocked', attributedTo: null, cause: { capability: 'child-process', phase: 'load' } } ]);
+        scope.assert.partialDeepEqual(errors, [
+            { message: 'process blocked', attributedTo: null, cause: { capability: 'process-execute', phase: 'load' } },
+            { message: 'IPC blocked', attributedTo: null, cause: { capability: 'child-process', phase: 'load' } }
+        ]);
         return scope.assert.collect();
     }),
     test('attributes injected process violations to the active attempt', async function (scope) {

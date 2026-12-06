@@ -54,7 +54,7 @@ function defineRuntimeReporter<ReporterValue extends FinalResultReporter | RealT
 function runnerErrorMessages(reporter: InMemoryRealTimeReporter): readonly string[] {
     return reporter.getRecordedEntries().flatMap(function toRunnerError(entry) {
         if (entry.event?.kind === 'runner-error') {
-            return [ entry.event.error.message ];
+            return entry.event.error.message;
         }
 
         return [];
@@ -83,10 +83,12 @@ type FinalPhaseReporterFixture = {
     readonly reporters: readonly DefinedReporter[];
 };
 
+function notifyUnsetSignal(): void {
+    return undefined;
+}
+
 function createReporterSignal(): ReporterSignal {
-    let notify: () => void = function notifyUnsetSignal(): void {
-        return undefined;
-    };
+    let notify: () => void = notifyUnsetSignal;
     const promise = new Promise<void>(function resolveOnNotify(resolve) {
         notify = resolve;
     });
@@ -358,7 +360,7 @@ export const testNode = suite('Reporter delivery', [
 
         scope.assert.match(
             firstRunnerError(await execution).message,
-            /slow: slow reporter callback timed out after 100 ms\./
+            /slow: slow reporter callback timed out after 100 ms\./u
         );
 
         return scope.assert.collect();

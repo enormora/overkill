@@ -7,10 +7,10 @@ import {
     type CompositeCheckBuilder
 } from '@overkill-dev/test/assert';
 
-import { normalizeConfig, orchestrator, type PerTestResult } from '../../packages/run/run.entry-point.ts';
 import { createLineReporter } from '../../packages/reporter-line/reporter-line.entry-point.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { mutationModes, type MutationMode } from '../runtime/fixtures/mutation-evidence/mutation-project.test.ts';
+import { normalizeConfig, orchestrator, type PerTestResult } from '../../packages/run/run.entry-point.ts';
 
 const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
 const benchmarkUrl = new URL(
@@ -129,12 +129,15 @@ export const testNode = suite(
                 reporters: [ createLineReporter() ],
                 runtimeStateDir: join(directory, 'state')
             });
-            const result = await orchestrator.bench.run({
-                config,
-                cwd: process.cwd(),
-                engine: { kind: 'default' },
-                request: defaultRunRequest({ profile: 'costs', order: 'lexical' })
-            }, { timing: null });
+            const result = await orchestrator.bench.run(
+                {
+                    config,
+                    cwd: process.cwd(),
+                    engine: { kind: 'default' },
+                    request: defaultRunRequest({ profile: 'costs', order: 'lexical' })
+                },
+                { timing: null }
+            );
             assertContext(mutationCostEvidence, result, mode);
             return assertContext.collect();
         }

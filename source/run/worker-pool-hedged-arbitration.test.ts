@@ -6,17 +6,17 @@ import {
 
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import {
-    isTestDebugArtifact,
-    type PerTestResult,
-    type HedgedConflictArtifactPayload,
-    type TestOutcome,
-    type RunResult
-} from '../packages/engine/engine.entry-point.ts';
 import { workIdentityKey } from '../engine/identity.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { debugArtifactFixture } from '../test-support/debug-artifact-fixture.ts';
 import { createCollectedPlan, createTaskRun, fakeWorkerRuntime } from '../test-support/worker-pool-execution-state.ts';
+import {
+    isTestDebugArtifact,
+    type HedgedConflictArtifactPayload,
+    type RunResult,
+    type PerTestResult,
+    type TestOutcome
+} from '../packages/engine/engine.entry-point.ts';
 import { createSupervisedRunState } from './supervised-run-state.ts';
 import {
     recordCancelledHedgedTaskRun,
@@ -252,8 +252,9 @@ async function matchingHedgedDuplicateResult(): Promise<{
     const authorityTask = taskRunWithLane('worker-1', runtime);
     const duplicateTask = taskRunWithLane('worker-2', runtime);
 
+    const passResult2 = passResult();
     await recordCompletedHedgedTaskRun(
-        authorityMap(authorityTask, runResult(passResult())),
+        authorityMap(authorityTask, runResult(passResult2)),
         runResult(passResult()),
         duplicateTask,
         runtime
@@ -280,6 +281,16 @@ async function conflictingHedgedResult(
     return runtime;
 }
 
+async function recordDifferentDebugArtifacts(
+    authority: WorkerPoolTaskRun,
+    conflicting: WorkerPoolTaskRun
+): Promise<void> {
+    const { artifact } = await debugArtifactFixture('first');
+    const id = { ...artifact.id, scope: { ...artifact.id.scope, case: firstCaseId() } };
+    authority.state.recordArtifact({ ...artifact, id: { ...id, sequence: 1 } });
+    conflicting.state.recordArtifact({ ...artifact, id: { ...id, sequence: 2 } });
+}
+
 async function conflictingDebugEvidence(): Promise<WorkerPoolRunRuntime> {
     const base = hedgedRuntime();
     const runtime: WorkerPoolRunRuntime = {
@@ -291,12 +302,10 @@ async function conflictingDebugEvidence(): Promise<WorkerPoolRunRuntime> {
     };
     const authority = taskRunWithLane('worker-1', runtime);
     const conflicting = taskRunWithLane('worker-2', runtime);
-    const { artifact } = await debugArtifactFixture('first');
-    const id = { ...artifact.id, scope: { ...artifact.id.scope, case: firstCaseId() } };
-    authority.state.recordArtifact({ ...artifact, id: { ...id, sequence: 1 } });
-    conflicting.state.recordArtifact({ ...artifact, id: { ...id, sequence: 2 } });
+    await recordDifferentDebugArtifacts(authority, conflicting);
+    const passingAuthority = authorityMap(authority, runResult(passResult()));
     await recordCompletedHedgedTaskRun(
-        authorityMap(authority, runResult(passResult())),
+        passingAuthority,
         runResult(failResult()),
         conflicting,
         runtime
@@ -408,11 +417,10 @@ const assertRetriedConflict = defineCompositeAssertion({
             throw new Error('Expected hedged conflict evidence.');
         }
         return check.group([
-            check.deepEqual([ result.verdict, result.retried?.finalVerdict, artifact.id.attempt?.index ], [
-                'fail',
-                'fail',
-                1
-            ]),
+            check.deepEqual(
+                [ result.verdict, result.retried?.finalVerdict, artifact.id.attempt?.index ],
+                [ 'fail', 'fail', 1 ]
+            ),
             check.deepEqual(
                 result.attempts.map(function verdict(attempt) {
                     return attempt.verdict;

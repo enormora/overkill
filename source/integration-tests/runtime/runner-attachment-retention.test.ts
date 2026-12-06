@@ -10,8 +10,6 @@ import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { z } from 'zod/v4';
 
-import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
-
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
 import type { RetryArtifactPolicy } from '../../config/execution.ts';
 import {
@@ -19,10 +17,12 @@ import {
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
 
+const resultSchema = z.object({ artifacts: z.array(z.unknown()) });
 const recordSchema = z.object({
     status: z.literal('completed'),
-    result: z.object({ artifacts: z.array(z.unknown()) })
+    result: resultSchema
 });
 
 const fixture = 'source/integration-tests/runtime/fixtures/attachment-retention.test.ts';
@@ -119,11 +119,15 @@ const assertRetryFiles = defineCompositeAssertion({
 export const testNode = suite('Runner attachment retention', [
     table({
         title: 'retains files according to attachment policy',
-        cases: [ [ 'first-failure-and-final', [ 0, 2 ] ], [ 'last-failure-and-final', [ 1, 2 ] ], [ 'all', [
-            0,
-            1,
-            2
-        ] ] ] as const,
+        cases: [
+            [ 'first-failure-and-final', [ 0, 2 ] ],
+            [ 'last-failure-and-final', [ 1, 2 ] ],
+            [ 'all', [
+                0,
+                1,
+                2
+            ] ]
+        ] as const,
         caseTitle([ policy ]) {
             return policy;
         },

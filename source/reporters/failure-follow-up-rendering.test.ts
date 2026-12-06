@@ -1,7 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
 import type { CapturedOutputArtifact } from '../engine/run-artifact.ts';
-import type { FailureFollowUp } from '../engine/run-result.ts';
 import {
     followUpArtifact,
     followUpResult,
@@ -10,6 +9,7 @@ import {
     replayFollowUp,
     witnessArtifact
 } from '../test-support/failure-follow-up-fixture.ts';
+import type { FailureFollowUp } from '../engine/run-result.ts';
 import { failureArtifactReferenceLines, failureFollowUpLines } from './failure-follow-up-rendering.ts';
 
 export const testNode = suite('failure follow-up rendering', [
@@ -24,14 +24,14 @@ export const testNode = suite('failure follow-up rendering', [
                 filter: 'title="has $HOME"'
             }
         };
-        const [ replay, run ] = failureFollowUpLines([ replayFollowUp, benchmark ]);
-        scope.assert.includes(replay ?? '', "overkill replay-witness '/project/witness.json'");
-        scope.assert.includes(run ?? '', "overkill bench run '/project/file'\\''s test.ts'");
+        const [ replay = '', run = '' ] = failureFollowUpLines([ replayFollowUp, benchmark ]);
+        scope.assert.includes(replay, "overkill replay-witness '/project/witness.json'");
+        scope.assert.includes(run, String.raw`overkill bench run '/project/file'\''s test.ts'`);
         scope.assert.includes(
-            run ?? '',
+            run,
             "--filter 'title=\"has $HOME\"' --runtime 'cache' --runtime 'browser:chromium'"
         );
-        scope.assert.includes(run ?? '', "--seed '42' --config '/project/overkill.config.ts' --profile 'integration'");
+        scope.assert.includes(run, "--seed '42' --config '/project/overkill.config.ts' --profile 'integration'");
         return scope.assert.collect();
     }),
     test('labels a broader scope without emitting a shell command', function (scope) {
@@ -51,10 +51,10 @@ export const testNode = suite('failure follow-up rendering', [
         const inline = witnessArtifact({ kind: 'json', byteLength: 4, value: null }, followUpWork);
         const omitted = witnessArtifact({ kind: 'omitted', reason: 'byte-limit', limit: 1 }, followUpWork);
         const result = followUpResult(followUpWork, [ followUpArtifact, inline, omitted, followUpArtifact ]);
-        const [ file, json, lost, remaining ] = failureArtifactReferenceLines(result);
-        scope.assert.includes(file ?? '', 'attempt 0: witness "property-witness" "witness.json" (complete)');
-        scope.assert.true(json?.endsWith('attempt 0: witness "property-witness"'));
-        scope.assert.includes(lost ?? '', 'omitted: byte-limit');
+        const [ file = '', json = '', lost = '', remaining ] = failureArtifactReferenceLines(result);
+        scope.assert.includes(file, 'attempt 0: witness "property-witness" "witness.json" (complete)');
+        scope.assert.true(json.endsWith('attempt 0: witness "property-witness"'));
+        scope.assert.includes(lost, 'omitted: byte-limit');
         scope.assert.true(remaining?.startsWith('1 artifact references omitted'));
         return scope.assert.collect();
     }),

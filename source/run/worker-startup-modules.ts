@@ -118,7 +118,8 @@ function isModuleSource(format: unknown): format is SourceFormat {
 
 export function readStartupModuleSource(url: string, loaded: LoadFnOutput): StartupModuleSource | null {
     const { format, source } = loaded;
-    if (!url.startsWith('file:') || !isModuleSource(format) || source === undefined) {
+    const doesNotPassesStartsWithOrIsNotModuleSource = !url.startsWith('file:') || !isModuleSource(format);
+    if (doesNotPassesStartsWithOrIsNotModuleSource || source === undefined) {
         return null;
     }
     if (typeof source === 'string') {

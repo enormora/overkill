@@ -201,7 +201,7 @@ export function hasPropertyReplay(
 }
 
 export function assertReplaySelection(command: RunCommand, valid: boolean): void {
-    if (hasPropertyReplay(command) && !valid) {
+    if (!valid && hasPropertyReplay(command)) {
         throw new RunCollectionError(
             'Witness replay requires exactly one executable property case.',
             { cause: null },

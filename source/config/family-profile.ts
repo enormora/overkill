@@ -41,7 +41,7 @@ function validateHardDeadline(
     processModel: DefinedFamilyProfile['execution']['processModel']
 ): void {
     if (
-        profile.testFamily.features.execution === 'analysis' && processModel === 'in-process' &&
+        processModel === 'in-process' && profile.testFamily.features.execution === 'analysis' &&
         profile.timeouts?.hardMilliseconds !== undefined
     ) {
         throw new ConfigError('In-process analysis does not support an explicit hard timeout.');

@@ -120,10 +120,12 @@ function recordValueRequireNodes(facade: RequireAssertionFacade): void {
     facade.instanceOf(new Error('boom'), Error);
 }
 
+function value(): void {
+    return undefined;
+}
+
 function recordTypeRequireNodes(facade: RequireAssertionFacade): void {
-    const actualFunction = function value(): void {
-        return undefined;
-    };
+    const actualFunction = value;
 
     facade.function(actualFunction);
     facade.notNull('value');

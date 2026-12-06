@@ -11,7 +11,7 @@ The core idea is simple:
 - avoid normalizing bad testing habits
 - keep the core small enough that other tools can build on it cleanly
 - pick one first-party answer per layer instead of shipping overlapping
-  first-party styles
+    first-party styles
 
 ## Why It Exists
 
@@ -45,64 +45,64 @@ and `@overkill-dev/test` as the standard user-facing distribution.
 Core package families:
 
 - `@overkill-dev/engine`: runner contracts, test definitions, frozen plans,
-  execution sessions, events, results, reporter integration points, and
-  the first-party injected assertion surface
+    execution sessions, events, results, reporter integration points, and
+    the first-party injected assertion surface
 - `@overkill-dev/assert`: reusable assertion-extension helpers such as
-  composite assertion builders, foreign-assertion bridges, and packaged
-  assertion adapters that produce imported assertion reference values
+    composite assertion builders, foreign-assertion bridges, and packaged
+    assertion adapters that produce imported assertion reference values
 - `@overkill-dev/test`: standard user-facing package and default
-  first-party authoring layer built on top of the engine. It ships the
-  `overkill` binary, re-exports the standard authoring surface, and keeps
-  semantic ownership in the underlying packages
+    first-party authoring layer built on top of the engine. It ships the
+    `overkill` binary, re-exports the standard authoring surface, and keeps
+    semantic ownership in the underlying packages
 - `@overkill-dev/doubles`: explicit, function-first test doubles centered on a single `testDouble()` concept
 - `@overkill-dev/resources`: typed runtimes, resource composition, and execution requirements
 - higher-layer runtime patterns for deterministic services, browser page
-  objects, explicit attachments, and runtime scenarios
+    objects, explicit attachments, and runtime scenarios
 - small advanced ergonomics in `@overkill-dev/test`, such as harnesses,
-  interaction transcripts, reusable multi-case macros, and async queue
-  helpers
+    interaction transcripts, reusable multi-case macros, and async queue
+    helpers
 - reporter packages such as `@overkill-dev/reporter-line`,
-  `@overkill-dev/reporter-brief`, `@overkill-dev/reporter-tap`,
-  `@overkill-dev/reporter-json`, and `@overkill-dev/reporter-html`
+    `@overkill-dev/reporter-brief`, `@overkill-dev/reporter-tap`,
+    `@overkill-dev/reporter-json`, and `@overkill-dev/reporter-html`
 - output renderer packages such as
-  `@overkill-dev/output-renderer-github-actions` for adapting managed
-  reporter output to CI log protocols
+    `@overkill-dev/output-renderer-github-actions` for adapting managed
+    reporter output to CI log protocols
 - `@overkill-dev/run`: orchestration for discovery, filtering, seeds, shard
-  selection, sharded result merging, debug/coverage/watch intent, terminal
-  workflows, and the command implementation behind the `overkill` binary
+    selection, sharded result merging, debug/coverage/watch intent, terminal
+    workflows, and the command implementation behind the `overkill` binary
 - `@overkill-dev/baselines`: shared baseline model for snapshots and performance expectations
 - `@overkill-dev/bench`: benchmark-specific package family included in the
-  standard distribution but not loaded by ordinary test-file imports
+    standard distribution but not loaded by ordinary test-file imports
 - `@overkill-dev/type-test`: optional native type assertions and an executable
-  family for original-source compiler analysis, installed separately from the
-  standard distribution
+    family for original-source compiler analysis, installed separately from the
+    standard distribution
 - a first-party Stryker plugin
 - `@overkill-dev/eslint-test` for ESLint rule suites, configuration checks,
-  fixture regressions, and generated safety properties
+    fixture regressions, and generated safety properties
 - `@overkill-dev/eslint-plugin` for Overkill-specific static authoring rules
 - coverage as an explicit, easy-to-enable capability rather than part of
-  the default run mode
+    the default run mode
 - watch mode leaning on Node's built-in `--watch` wherever that is
-  sufficient
+    sufficient
 - machine-readable APIs stable enough for IDE and MCP consumers
 - optional JS/TS configuration files that stay small and orchestration-focused
 
 Future package families already counted into the concept:
 
 - browser and visual testing
-  - browser-executed integration bodies and host-driven browser automation,
-    built on shared resources, runtimes, baselines, artifacts, and reporters
-  - provider-native controllers such as Playwright through explicit
-    integrations, without a competing action/locator framework
+    - browser-executed integration bodies and host-driven browser automation,
+        built on shared resources, runtimes, baselines, artifacts, and reporters
+    - provider-native controllers such as Playwright through explicit
+        integrations, without a competing action/locator framework
 - property-based and model-based testing
-  - centered on integrated shrinking, replayable witnesses, persistent
-    corpora, first-class edge cases, and finite-domain exhaustive modes
-  - state-machine and linearisability layers should sit above that core,
-    not replace it
+    - centered on integrated shrinking, replayable witnesses, persistent
+        corpora, first-class edge cases, and finite-domain exhaustive modes
+    - state-machine and linearisability layers should sit above that core,
+        not replace it
 - remote execution and distributed orchestration helpers
-  - preserving the same stable identities, result shapes, and artifact
-    contracts while allowing work to be planned or executed outside one
-    local process tree
+    - preserving the same stable identities, result shapes, and artifact
+        contracts while allowing work to be planned or executed outside one
+        local process tree
 
 These are not just vague possibilities. The current concept already assumes
 their constraints when it talks about stable identity, layered runtimes,
@@ -129,7 +129,7 @@ The preferred first-party authoring shape should be tests-as-values:
 - exported suite trees
 - direct-file execution through `overkill run foo.test.ts`
 - explicit `runIfMain(import.meta, testNode, options?)` support for
-  `node foo.test.ts`
+    `node foo.test.ts`
 - trivial machine-readable discovery
 
 Module-load registration DSLs are still valid ideas, but they should not be
@@ -139,11 +139,11 @@ Its assertion model should be explicit:
 
 - `scope.assert` for ordinary assertions recorded into the test result
 - `scope.require` for gating assertions that short-circuit and support
-  TypeScript
-  narrowing
+    TypeScript
+    narrowing
 - `return scope.assert.collect()` as builder-mode syntax sugar
 - optional custom assertion references for domain-specific types such as
-  `Result` or `Maybe`, imported where tests need them
+    `Result` or `Maybe`, imported where tests need them
 
 ### Integration-Style Tests
 
@@ -165,9 +165,9 @@ They may also justify controlled retries and richer failure artifacts in ways th
 The two modes describe where the authored body runs:
 
 - **Browser-executed**: the integration or benchmark body runs inside a browser
-  document, using the Overkill-owned harness and browser-compatible imports.
+    document, using the Overkill-owned harness and browser-compatible imports.
 - **Host-driven browser automation**: the body runs on the execution host and
-  uses provider-native controllers such as Playwright.
+    uses provider-native controllers such as Playwright.
 
 Both use shared provisioning and may combine browser-local and host-owned
 collectors. A controller can observe a browser-executed body; a host-driven
@@ -339,9 +339,9 @@ The concept currently assumes:
 - TypeScript focus rather than general JavaScript coverage
 - single-process concurrent execution by default for ordinary microtests
 - Node-first process budgeting, with hard attribution requiring supervised
-  process boundaries
+    process boundaries
 - seeded randomized order by default, with lexical order as an explicit
-  opt-out
+    opt-out
 - stable identity and selection annotations as first-class concepts
 - coverage is off by default, but should be easy to enable through explicit tooling
 - watch mode should lean on Node's built-in `--watch` behavior by default

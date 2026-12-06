@@ -57,7 +57,8 @@ export async function withCoverageSources(
     sources: readonly CoverageFixtureSource[],
     body: (fixture: CoverageSourceFixture) => Promise<void>
 ): Promise<void> {
-    const projectRoot = await realpath(await mkdtemp(path.join(tmpdir(), 'overkill-coverage-sources-')));
+    const createdDirectory = await mkdtemp(path.join(tmpdir(), 'overkill-coverage-sources-'));
+    const projectRoot = await realpath(createdDirectory);
 
     try {
         await body(await createCoverageFixture(projectRoot, sources));
@@ -94,14 +95,15 @@ export async function cacheCoverageSourceMap(
         const location = path.join(fixture.rawDataDirectory, entry);
         const data = z.record(z.string(), z.unknown()).parse(JSON.parse(await readFile(location, 'utf8')));
 
+        const contents = JSON.stringify({
+            ...data,
+            'source-map-cache': {
+                [pathToFileURL(path.join(fixture.projectRoot, file)).href]: { data: map }
+            }
+        });
         await writeFile(
             location,
-            JSON.stringify({
-                ...data,
-                'source-map-cache': {
-                    [pathToFileURL(path.join(fixture.projectRoot, file)).href]: { data: map }
-                }
-            })
+            contents
         );
     }
 }

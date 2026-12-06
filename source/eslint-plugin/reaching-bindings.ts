@@ -115,11 +115,15 @@ function reachingInputs(frame: Frame, entry: State, apply: ApplyEvent): Readonly
         }
     }
 
+    function propagatePendingSegment(segment: TSESLint.CodePathSegment): void {
+        pending.delete(segment);
+        propagate(segment);
+    }
+
     while (pending.size > 0) {
         const segment = pending.values().next().value;
         if (segment !== undefined) {
-            pending.delete(segment);
-            propagate(segment);
+            propagatePendingSegment(segment);
         }
     }
     return inputs;

@@ -11,7 +11,7 @@ import {
     type PropertyRunContext
 } from './property-execution-host.ts';
 import type { TestBody, TestScope } from './test-scope.ts';
-import { CaseRunnerError, type PropertyCaseEvidence, type RunnerError } from './run-result.ts';
+import { CaseRunnerError, type RunnerError, type PropertyCaseEvidence } from './run-result.ts';
 import type { TestPlanCase } from './test-plan.ts';
 import { createPropertyTrialScope } from './test-scope-lifecycle.ts';
 

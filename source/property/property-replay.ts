@@ -1,3 +1,4 @@
+import type { PropertyWitnessFile } from '../engine/witness-file.ts';
 import {
     CaseRunnerError,
     stopPropertyExecution,
@@ -5,7 +6,6 @@ import {
     type AssertAssertionNode,
     type DefinitionLocations
 } from '../packages/engine/engine.entry-point.ts';
-import type { PropertyWitnessFile } from '../engine/witness-file.ts';
 import type { PropertyWork } from './property-work.ts';
 import type { PropertyExecution } from './property-trial-phases.ts';
 import type { NormalizedPropertyInvocation } from './property-definition.ts';

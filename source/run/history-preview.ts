@@ -9,7 +9,7 @@ function escapeTerminalControls(text: string): string {
             return character;
         }
         const code = (character.codePointAt(0) ?? 0).toString(hexadecimal).padStart(escapeWidth, '0');
-        return `\\x${code}`;
+        return String.raw`\x${code}`;
     });
 }
 

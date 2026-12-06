@@ -1,7 +1,7 @@
 import { test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type { TestScope } from '../engine/engine.entry-point.ts';
 
+import type { TestScope } from '../engine/engine.entry-point.ts';
 import type { types as sourceTypes } from './type-test.entry-point.ts';
 
 declare const testScope: TestScope;

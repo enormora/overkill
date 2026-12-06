@@ -63,7 +63,7 @@ export const testNode = suite('Configuration reporters', [
         await scope.assert.rejects(async function loadInvalidConfig() {
             await loadConfigValue({ reporters: [] });
         }, {
-            message: /at reporters\[0\]/
+            message: /at reporters\[0\]/u
         });
 
         return scope.assert.collect();

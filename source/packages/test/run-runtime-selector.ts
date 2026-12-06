@@ -1,9 +1,4 @@
-import {
-    runtime,
-    runtimeDimension,
-    runtimeVariant,
-    type RunFilter
-} from '../run/filters.entry-point.ts';
+import { runtime, runtimeDimension, runtimeVariant, type RunFilter } from '../run/filters.entry-point.ts';
 
 function invalidRuntimeSelector(expression: string): TypeError {
     const syntax = '<runtime>, <runtime>:<variant>, or <runtime>.<dimension>=<value>';

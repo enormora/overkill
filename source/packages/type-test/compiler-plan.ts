@@ -1,15 +1,15 @@
 import type { JsonValue, ReadonlyDeep } from 'type-fest';
+import { parseAdapterFacts } from '../../config/adapter-facts.ts';
+import { packageVersion, type PackageVersion } from '../../package-version.ts';
 import {
     createRunResult,
     workIdentityKey,
-    type FamilyPreparationInput,
     type RuntimeId,
     type WorkloadId,
+    type FamilyPreparationInput,
     type TestPlan,
     type RunResult
 } from '../engine/engine.entry-point.ts';
-import { parseAdapterFacts } from '../../config/adapter-facts.ts';
-import { packageVersion, type PackageVersion } from '../../package-version.ts';
 import {
     checkCompilerCancellation,
     loadProject,
@@ -53,7 +53,7 @@ function frozenWorkloadIdentity(workload: WorkloadId | null): WorkloadId | null 
 
 function compilerVariant(testCase: TestPlan['cases'][number], version: string): TestPlan['cases'][number] {
     const id = Object.freeze({ ...testCase.id, suite: Object.freeze(Array.from(testCase.id.suite)) });
-    return Object.freeze({
+    const contents = {
         ...testCase,
         id,
         annotations: Object.freeze({
@@ -68,7 +68,8 @@ function compilerVariant(testCase: TestPlan['cases'][number], version: string): 
             workload: frozenWorkloadIdentity(testCase.workId.workload),
             familyVariant: Object.freeze({ family: '@overkill-dev/type-test', key: `typescript@${version}` })
         })
-    });
+    };
+    return Object.freeze(contents);
 }
 
 function frozenTestPlan(plan: TestPlan): TestPlan {

@@ -8,8 +8,6 @@ import {
 
 import { table, suite } from '@overkill-dev/test';
 
-import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 import {
     type ReplayProject,
     replayProject,
@@ -18,6 +16,8 @@ import {
     replayAuthoringUrl,
     replayPropertyUrl
 } from '../../test-support/replay-project-fixture.ts';
+import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
+import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
 const modelEntryPoint = new URL('../../packages/model/model.entry-point.ts', import.meta.url);
 const modelUrl = modelEntryPoint.href;

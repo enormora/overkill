@@ -7,13 +7,15 @@ import { z } from 'zod/v4';
 import { collectCoverageScript, withCoverageSources } from '../../../test-support/coverage-source-fixture.ts';
 import { generateCoverageReports } from '../../../run/coverage-reporting.ts';
 
+const bSchema = z.record(z.string(), z.array(z.number()));
+const countersVariantSchema = z.object({
+    b: bSchema,
+    f: z.record(z.string(), z.number()),
+    s: z.record(z.string(), z.number())
+});
 const countersSchema = z.record(
     z.string(),
-    z.object({
-        b: z.record(z.string(), z.array(z.number())),
-        f: z.record(z.string(), z.number()),
-        s: z.record(z.string(), z.number())
-    })
+    countersVariantSchema
 );
 const body = [
     '    const nested = (item) => item?.value ?? 0;',
@@ -62,8 +64,9 @@ async function coverageSnapshot(header: string, extension: string): Promise<{
             outputs: [ 'json' ],
             sourceScope: { exclude: [], excludedFiles: new Set(), mode: 'loaded' }
         });
+        const fileContents = await readFile(path.join(fixture.coverageDirectory, 'coverage-final.json'), 'utf8');
         const counters = countersSchema.parse(JSON.parse(
-            await readFile(path.join(fixture.coverageDirectory, 'coverage-final.json'), 'utf8')
+            fileContents
         ));
 
         snapshot = { summary: report.summary, counters: Object.values(counters) };

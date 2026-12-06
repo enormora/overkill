@@ -3,17 +3,18 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
 import {
-    type TestCase,
-    type TestPlan,
     createRoot,
     createTestPlan,
     execute,
-    ownsTestNode
+    ownsTestNode,
+    type TestCase,
+    type TestPlan
 } from '../engine/engine.entry-point.ts';
 
-import * as compatibilitySubpath from './compatibility.entry-point.ts';
 import { throwingTest } from './compatibility.entry-point.ts';
-import * as rootSubpath from './test.entry-point.ts';
+
+const compatibilitySubpath = await import('./compatibility.entry-point.ts');
+const rootSubpath = await import('./test.entry-point.ts');
 
 type FailOutcome = Extract<
     Awaited<ReturnType<typeof execute>>['perTest'][number]['outcome'],

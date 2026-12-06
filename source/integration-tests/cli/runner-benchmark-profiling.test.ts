@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { suite, table, test, type TestScope } from '@overkill-dev/test';
 import { z } from 'zod/v4';
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import {
     normalizeConfig,
     orchestrator,
@@ -13,7 +14,6 @@ import {
     type RunnerResult,
     type RunSelection
 } from '../../packages/run/run.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 
 const fixtures = 'source/integration-tests/runtime/fixtures';
 const profileCases = [
@@ -67,8 +67,9 @@ async function createCommand(cleanup: TestScope['cleanup'], scenario: ProfileCas
 async function isNativeProfile(path: string, kind: 'cpu' | 'heap'): Promise<boolean> {
     const bytes = await readFile(path, 'utf8');
     const key = kind === 'cpu' ? 'nodes' : 'head';
+    const keySchema = z.union([ z.array(z.unknown()), z.record(z.string(), z.unknown()) ]);
     const nativeProfile = z.looseObject({
-        [key]: z.union([ z.array(z.unknown()), z.record(z.string(), z.unknown()) ])
+        [key]: keySchema
     });
     return nativeProfile.safeParse(JSON.parse(bytes)).success;
 }

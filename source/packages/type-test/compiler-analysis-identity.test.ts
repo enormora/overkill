@@ -51,8 +51,9 @@ export const testNode = suite('compiler analysis identity', [
             ];
             const identity = await compilerAnalysisIdentityUsing(createRuntime(mixed, readingFiles));
             scope.assert.match(identity ?? '', /^[a-f0-9]{64}$/u);
+            const actual = await compilerAnalysisIdentityUsing(createRuntime(backend.toReversed(), readingFiles));
             scope.assert.equal(
-                await compilerAnalysisIdentityUsing(createRuntime(backend.toReversed(), readingFiles)),
+                actual,
                 identity
             );
             return scope.assert.collect();

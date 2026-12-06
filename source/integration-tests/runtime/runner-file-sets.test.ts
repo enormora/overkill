@@ -1,11 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { defaultHistoryPolicy } from '../../config/history-policy.ts';
-import {
-    defaultFailureArtifactPolicy,
-    defineOutputRenderer,
-    defineReporter
-} from '../../packages/engine/engine.entry-point.ts';
 
 import type { Reporter } from '../../engine/reporter.ts';
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
@@ -14,6 +9,11 @@ import type { RunCommand, RunRequest } from '../../run/run-types.ts';
 import type { NormalizedConfig } from '../../config/types.ts';
 
 import { isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
+import {
+    defaultFailureArtifactPolicy,
+    defineOutputRenderer,
+    defineReporter
+} from '../../packages/engine/engine.entry-point.ts';
 
 const integrationFixturePath = 'source/integration-tests/runtime/fixtures/discovery/integration.test.ts';
 const unitFixturePath = 'source/integration-tests/runtime/fixtures/discovery/unit.test.ts';

@@ -120,7 +120,7 @@ Progressive disclosure should be intentional:
 - beginners see tests, assertions, and running
 - intermediate users see doubles, macros, baselines, and reporters
 - advanced users find harnesses, recording, flush helpers, mutation,
-  browser-performance metrics, and custom assertion references
+    browser-performance metrics, and custom assertion references
 
 ## Examples
 
@@ -144,9 +144,9 @@ The documentation should avoid:
 - assuming users want framework-level ceremony for small tests
 - mixing settled product guidance with exploratory or research-stage notes
 - presenting concepts as Q&A or discussion transcripts instead of declarative
-  contracts and explicit non-goals
+    contracts and explicit non-goals
 - embedding project plans, milestone order, or completion checklists in desired
-  concept documents; those belong in the implementation issue
+    concept documents; those belong in the implementation issue
 
 Overkill should feel smaller than its internal architecture.
 
@@ -160,10 +160,10 @@ canonical section order:
 3. `## Position` - where the document fits inside a larger system flow
 4. Body sections in title case
 5. `## Cross-References` - relative links to sibling concept
-   documents, grouped under one H2 with H3 subsections when several
-   are needed
+    documents, grouped under one H2 with H3 subsections when several
+    are needed
 6. `## Influences` - prior art whose ideas informed the design;
-   always plural
+    always plural
 7. `## Sources` - external references cited inline; always last
 
 Every section except the title is optional.
@@ -171,8 +171,8 @@ Every section except the title is optional.
 ### Heading Conventions
 
 - Title-case all headings, including short words like "And", "Or",
-  "For", "With", "Of".
+    "For", "With", "Of".
 - Filenames are lowercase-hyphenated and should match the H1
-  closely.
+    closely.
 - Do not embed markdown links in heading text; keep headings plain
-  and link in the body.
+    and link in the body.

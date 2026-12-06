@@ -79,7 +79,7 @@ export const testNode = suite('brief failure excerpts', [
             {
                 name: 'changed pair',
                 diff: stringDiff([ 'before\u{1B}' ], [ 'after' ]),
-                expected: [ '- before\\u{1b} | + after' ]
+                expected: [ String.raw`- before\u{1b} | + after` ]
             },
             {
                 name: 'omitted changes',

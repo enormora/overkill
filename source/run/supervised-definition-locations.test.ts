@@ -1,7 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { test } from '@overkill-dev/test';
-import type { ReporterEvent } from '../packages/engine/engine.entry-point.ts';
 
 import {
     createChildRun,
@@ -10,6 +9,7 @@ import {
 } from '../test-support/supervised-child-fixture.ts';
 import { createVirtualRunDiscovery } from '../test-support/virtual-run-discovery.ts';
 
+import type { ReporterEvent } from '../packages/engine/engine.entry-point.ts';
 import { runSupervisedChild, type SupervisedChildHost } from './supervised-child.ts';
 import { supervisedChildMessageSchema } from './supervised-child-message-schema.ts';
 
@@ -51,8 +51,9 @@ const resolvedTransportLocations = defineCompositeAssertion({
     ) {
         const transported = transportedLocationsEvents.map(function (message) {
             const { event } = message;
+            const parsedContent = supervisedChildMessageSchema.parse(structuredClone(message));
             const roundtrip = check.true(
-                isDeepStrictEqual(supervisedChildMessageSchema.parse(structuredClone(message)), message)
+                isDeepStrictEqual(parsedContent, message)
             );
             return event.kind === 'test-start'
                 ? check.group([

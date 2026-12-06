@@ -1,6 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { orchestrator, RunCollectionError, type InitializedRun } from '../../../packages/run/run.entry-point.ts';
 import { collectedRunCommand, collectLifecycleRun } from '../../../test-support/collected-run-fixtures.ts';
 import {
     isolatedRunStateDirectory,
@@ -8,6 +7,7 @@ import {
     defaultRunConfig
 } from '../../../test-support/run-command-factory.ts';
 import { equals } from '../../../run/run-selection-filters.ts';
+import { orchestrator, RunCollectionError, type InitializedRun } from '../../../packages/run/run.entry-point.ts';
 
 const all = { selection: { kind: 'all' } } as const;
 
@@ -156,20 +156,23 @@ export const testNode = suite('collected runner boundaries', [
         });
         state.mode = 'pass';
         const passed = await collected.run(all);
-        scope.assert.deepEqual({
-            cleanupCount: state.cleanupCount,
-            scopesClosed: state.scopes.every(function closed(caseScope) {
-                return caseScope.signal.aborted;
-            }),
-            statuses: [ timedOut.status, passed.status ],
-            failures: timedOut.perTest.flatMap(function timeoutFailures(result) {
-                return result.outcome?.kind === 'fail'
-                    ? result.outcome.failures.map(function failureKind(failure) {
-                        return failure.kind;
-                    })
-                    : [];
-            })
-        }, { cleanupCount: 3, scopesClosed: true, statuses: [ 'failed', 'passed' ], failures: [ 'timeout' ] });
+        scope.assert.deepEqual(
+            {
+                cleanupCount: state.cleanupCount,
+                scopesClosed: state.scopes.every(function closed(caseScope) {
+                    return caseScope.signal.aborted;
+                }),
+                statuses: [ timedOut.status, passed.status ],
+                failures: timedOut.perTest.flatMap(function timeoutFailures(result) {
+                    return result.outcome?.kind === 'fail'
+                        ? result.outcome.failures.map(function failureKind(failure) {
+                            return failure.kind;
+                        })
+                        : [];
+                })
+            },
+            { cleanupCount: 3, scopesClosed: true, statuses: [ 'failed', 'passed' ], failures: [ 'timeout' ] }
+        );
         return scope.assert.collect();
     })
 ]);

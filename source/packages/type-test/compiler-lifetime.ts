@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { ChildProcess } from 'node:child_process';
 import { channel } from 'node:diagnostics_channel';
-import * as timers from 'node:timers';
+import { setTimeout as scheduleTimeout, clearTimeout as cancelTimeout } from 'node:timers';
 import { z } from 'zod';
 import { withRunnerInfrastructure } from '../../execution-ownership.ts';
 
@@ -75,11 +75,11 @@ export function createCompilerLifetime(): CompilerLifetime {
         async [asyncDispose]() {
             closed.abort(new Error('Compiler lifetime is disposed.'));
             try {
-                const timer = timers.setTimeout(terminate, compilerShutdownMilliseconds);
+                const timer = scheduleTimeout(terminate, compilerShutdownMilliseconds);
                 try {
                     await Promise.all(children.values());
                 } finally {
-                    timers.clearTimeout(timer);
+                    cancelTimeout(timer);
                 }
             } finally {
                 processChannel.unsubscribe(observe);
@@ -133,14 +133,14 @@ export async function runCompilerOperation<Value>(
 
 export async function closeCompilerConnection(lifetime: CompilerLifetime, release: () => Promise<void>): Promise<void> {
     const expired = Promise.withResolvers<never>();
-    const timer = timers.setTimeout(function endCompilerShutdown() {
+    const timer = scheduleTimeout(function endCompilerShutdown() {
         lifetime.terminate();
         expired.reject(new Error('Native TypeScript compiler shutdown exceeded its deadline.'));
     }, compilerCloseMilliseconds);
     try {
         await Promise.race([ release(), expired.promise ]);
     } finally {
-        timers.clearTimeout(timer);
+        cancelTimeout(timer);
         expired.reject(lifetime.closed.reason);
     }
 }

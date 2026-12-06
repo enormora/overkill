@@ -52,11 +52,10 @@ export const testNode = suite('compiler analysis cache storage', [
         }
         scope.assert.deepEqual(restored.compiler, compiler);
         scope.assert.deepEqual<unknown, unknown>(restored.project, project);
-        scope.assert.deepEqual<unknown, unknown>([ restored.preparation, restored.collection, restored.execution ], [
-            entry.preparation,
-            entry.collection,
-            entry.execution
-        ]);
+        scope.assert.deepEqual<unknown, unknown>(
+            [ restored.preparation, restored.collection, restored.execution ],
+            [ entry.preparation, entry.collection, entry.execution ]
+        );
         scope.assert.deepEqual(restored.work, entry.work);
         return scope.assert.collect();
     }),

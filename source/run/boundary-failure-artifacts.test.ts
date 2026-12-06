@@ -1,8 +1,6 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { defaultMicrotestProfile } from '../test-support/run-command-factory.ts';
-import { defaultFailureArtifactPolicy, workIdentityKey } from '../packages/engine/engine.entry-point.ts';
-import { parseRunArtifacts } from '../packages/run/run.entry-point.ts';
 import { createBoundaryFailureArtifact, type BoundaryFailure, type BoundaryMetadata } from '../engine/run-artifact.ts';
 import {
     work,
@@ -14,6 +12,8 @@ import {
     sharedExhaustion,
     capturedRetryOutput
 } from '../test-support/boundary-failure-fixture.ts';
+import { defaultFailureArtifactPolicy, workIdentityKey } from '../packages/engine/engine.entry-point.ts';
+import { parseRunArtifacts } from '../packages/run/run.entry-point.ts';
 import { recordedReplayProfile } from './run-record-input.ts';
 import { restoreReplayProfile } from './replay-profile.ts';
 import { createSupervisedRunState } from './supervised-run-state.ts';
@@ -147,8 +147,9 @@ export const testNode = suite('boundary failure artifacts', [
                 activeWork: [ { work, attempt: crashedAttempt } ]
             }
         });
+        const actual = jsonWireValue(parseRunArtifacts(state.artifacts()));
         scope.assert.deepEqual(
-            jsonWireValue(parseRunArtifacts(state.artifacts())),
+            actual,
             jsonWireValue(state.artifacts())
         );
         return scope.assert.collect();
@@ -168,8 +169,9 @@ export const testNode = suite('boundary failure artifacts', [
                 samples: [ sample ]
             }
         });
+        const actual2 = jsonWireValue(parseRunArtifacts(state.artifacts()));
         scope.assert.deepEqual(
-            jsonWireValue(parseRunArtifacts(state.artifacts())),
+            actual2,
             jsonWireValue(state.artifacts())
         );
         return scope.assert.collect();

@@ -48,6 +48,7 @@ export function createLocalResolvedRunFromTestPlan(
     assertTestPlanMatchesTestFamily(plannedTestPlan, input.profile);
     assertTestPlanCasesMatchProfilePolicy(plannedTestPlan, input.profile);
 
+    const files = fileSetForDiscoveredFiles(input.files);
     const facts = freezeValue({
         ...propertyReplayContext(command),
         ...createRunFacts({
@@ -59,7 +60,7 @@ export function createLocalResolvedRunFromTestPlan(
             selectedIdentities: plannedTestPlan.cases.map(function identity(entry) {
                 return entry.workId;
             }),
-            cases: runCaseFactsFromTestPlan(plannedTestPlan, fileSetForDiscoveredFiles(input.files)),
+            cases: runCaseFactsFromTestPlan(plannedTestPlan, files),
             config: input.config,
             dependencies,
             durationHistory: null,

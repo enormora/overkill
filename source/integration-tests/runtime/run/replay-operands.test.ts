@@ -1,8 +1,8 @@
 import { table, suite, test } from '@overkill-dev/test';
 
 import { normalizeConfig } from '../../../config/config.ts';
-import { orchestrator } from '../../../packages/run/run.entry-point.ts';
 import { createReplayCommands } from '../../../run/replay-commands.ts';
+import { orchestrator } from '../../../packages/run/run.entry-point.ts';
 
 export const testNode = suite('replay command operands', [
     table({

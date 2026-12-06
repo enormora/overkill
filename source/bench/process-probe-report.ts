@@ -18,23 +18,23 @@ export type ProbeReportRuntime = {
     readonly open: (path: string) => Promise<ProbeReportFile>;
     readonly remove: (directory: string) => Promise<void>;
 };
-export function createProbeReportStorage(runtime: ProbeReportRuntime): () => Promise<ProcessProbeReportStorage> {
-    async function boundedReportBytes(file: ProbeReportFile): Promise<Buffer> {
-        const buffer = Buffer.alloc(nodeProbeMaximumReportBytes + 1);
-        let length = 0;
-        while (length < buffer.length) {
-            const read = await file.read(buffer, length, buffer.length - length, null);
-            if (read.bytesRead === 0) {
-                break;
-            }
-            length += read.bytesRead;
+async function boundedReportBytes(file: ProbeReportFile): Promise<Buffer> {
+    const buffer = Buffer.alloc(nodeProbeMaximumReportBytes + 1);
+    let length = 0;
+    while (length < buffer.length) {
+        const read = await file.read(buffer, length, buffer.length - length, null);
+        if (read.bytesRead === 0) {
+            break;
         }
-        if (length > nodeProbeMaximumReportBytes) {
-            throw new Error('Node probe exceeded the final report limit.');
-        }
-        return buffer.subarray(0, length);
+        length += read.bytesRead;
     }
+    if (length > nodeProbeMaximumReportBytes) {
+        throw new Error('Node probe exceeded the final report limit.');
+    }
+    return buffer.subarray(0, length);
+}
 
+export function createProbeReportStorage(runtime: ProbeReportRuntime): () => Promise<ProcessProbeReportStorage> {
     async function readFinalProbeReport(path: string): Promise<NodeProbeReport> {
         await using file = await runtime.open(path);
         const bytes = await boundedReportBytes(file);

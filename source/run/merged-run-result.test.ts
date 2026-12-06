@@ -55,10 +55,10 @@ export const testNode = suite('merged run results', [
         return scope.assert.collect();
     }),
     test('retains global counts and sums shard-local counts and timings', function (scope) {
-        const result = mergedRunResult([ { path: '/first', record: mergeRecordFixture('first', 1, 2) }, {
-            path: '/second',
-            record: mergeRecordFixture('second', 2, 3)
-        } ]);
+        const result = mergedRunResult([
+            { path: '/first', record: mergeRecordFixture('first', 1, 2) },
+            { path: '/second', record: mergeRecordFixture('second', 2, 3) }
+        ]);
 
         scope.assert.equal(result.summary.defined, 10);
         scope.assert.equal(result.summary.discovered, 8);

@@ -12,6 +12,10 @@ class PropertyInconclusiveSignalError extends Error {
     }
 }
 
+const stopCallback = function stop(reason: string): never {
+    throw new Error(reason);
+};
+
 export const testNode = suite('property inconclusive control', [
     test('recognizes inconclusive control across engine copies', async function (scope) {
         const signal = Object.assign(new Error('Foreign search incomplete.'), {
@@ -59,9 +63,7 @@ export const testNode = suite('property inconclusive control', [
         return scope.assert.collect();
     }),
     test('expires the inconclusive callback after trial completion', async function (scope) {
-        let stop = function (reason: string): never {
-            throw new Error(reason);
-        };
+        let stop = stopCallback;
         await executePropertyNode(
             property({
                 title: 'capture control',

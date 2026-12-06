@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
 import {
     normalizeConfig,
@@ -14,7 +15,6 @@ import {
     type RunExecutionFacts,
     type BenchmarkGarbageCollectionPolicy
 } from '../../packages/run/run.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 
 const fixture = 'source/integration-tests/runtime/fixtures/garbage-collection.bench.test.ts';
 type Boundary = 'fresh-worker-per-unit' | 'reuse' | 'supervised-process';
@@ -166,14 +166,17 @@ export const testNode = suite('benchmark GC process boundaries', [
     test('derives each shard host from its own selected benchmark work', async function (scope) {
         const command = await commandFor(scope.cleanup, 'reuse', 'off', 'after-sample');
         const listed = await Promise.all([ 1, 2 ].map(async function (index) {
-            return await orchestrator.bench.list({
-                ...command,
-                request: {
-                    ...command.request,
-                    selection: { kind: 'all' },
-                    shard: { index, total: 2 }
-                }
-            }, { timing: null });
+            return await orchestrator.bench.list(
+                {
+                    ...command,
+                    request: {
+                        ...command.request,
+                        selection: { kind: 'all' },
+                        shard: { index, total: 2 }
+                    }
+                },
+                { timing: null }
+            );
         }));
         for (const shard of listed) {
             scope.assert(assertShardHost, shard.facts);

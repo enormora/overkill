@@ -315,7 +315,7 @@ function groupWorkUnit(
     return buckets.flatMap(function toGroupUnit(bucket) {
         const work = orderedNonEmptyWork(bucket, policy, input.seed);
 
-        return [ {
+        return {
             group: group.name,
             id: groupWorkUnitId(group, work[0]),
             order: policy.order,
@@ -323,7 +323,7 @@ function groupWorkUnit(
             scheduling: policy.scheduling,
             work,
             workerLifecycle: policy.workerLifecycle
-        } ];
+        };
     });
 }
 

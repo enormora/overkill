@@ -251,14 +251,14 @@ the invocation is different from the default verdict:
 - `replay` re-produces a past verdict
 - `replay-witness` re-produces a single failure
 - `merge-results` produces a derived aggregate record and final-result
-  reporter output from completed shard records
+    reporter output from completed shard records
 - `history <verb>` inspects or maintains runtime-owned run history
 - `baseline <verb>` produces or inspects baseline files (`update`,
-  `apply`, and `bootstrap` write; `list` and `diff` do not write
-  fresh content but operate inside the baseline namespace because
-  the user's primary artifact is still baselines, not a verdict)
+    `apply`, and `bootstrap` write; `list` and `diff` do not write
+    fresh content but operate inside the baseline namespace because
+    the user's primary artifact is still baselines, not a verdict)
 - `bench <verb>` produces benchmark plans, measurements, policies, and
-  performance baseline artifacts
+    performance baseline artifacts
 
 A flag refines or augments a `run`. It does not change what the user
 asks for: they still want a verdict; the flag just shapes how the run
@@ -316,14 +316,14 @@ compatible retained witness takes precedence.
 ## Capability And Execution
 
 - `--profile <name>` selects an ordinary runner profile, such as `unit`,
-  `backend-http`, or `ui-browser`. A selected benchmark family requires
-  `overkill bench`; the name `benchmark` is valid for ordinary families.
-  See [Microtests And Capabilities](../authoring/microtests-and-capabilities.md).
+    `backend-http`, or `ui-browser`. A selected benchmark family requires
+    `overkill bench`; the name `benchmark` is valid for ordinary families.
+    See [Microtests And Capabilities](../authoring/microtests-and-capabilities.md).
 - Process model and scheduling come from the selected profile. There is no
-  first-party request-level execution override in the current concept.
+    first-party request-level execution override in the current concept.
 - `--coverage` requests aggregate V8 coverage for this run. It preserves the
-  microtest profile's process model and scheduling, and is rejected for every
-  other test family before discovery starts.
+    microtest profile's process model and scheduling, and is rejected for every
+    other test family before discovery starts.
 
 Process usage measurement and budgets come from the selected profile's
 `processUsage` configuration. Budgets require `measure: true`.
@@ -368,7 +368,7 @@ Color, animation, and progress UI obey:
 - `FORCE_COLOR`: forces color and chooses depth
 - `TERM=dumb`: disables ANSI control sequences
 - not-a-TTY (`stdout.isTTY === false`): disables progress UI, defaults
-  to a non-animated reporter
+    to a non-animated reporter
 
 Terminal width detection uses `process.stdout.columns`; updates on
 `SIGWINCH`. Reporters wrap or truncate diff output accordingly.

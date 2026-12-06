@@ -4,13 +4,12 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { defineMacro, suite, test, type TestScope } from '@overkill-dev/test';
 
 import {
+    withResources,
     defineResource,
     withFailureArtifacts,
-    withResources,
     createSimulatedHttpServerResource,
     createLocalProcessServiceResource
 } from '../../../packages/test/resources.entry-point.ts';
-import { defineSimulatedHttpServer } from '../../../packages/simulation/simulation.entry-point.ts';
 import {
     executeEvidence,
     assertPreparedFile,
@@ -20,6 +19,7 @@ import {
 } from '../../../test-support/failure-evidence-fixture.ts';
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
 import { resultWithRuntimeAttachments } from '../../../run/attachment-results.ts';
+import { defineSimulatedHttpServer } from '../../../packages/simulation/simulation.entry-point.ts';
 
 const evidence = { name: 'evidence', mediaType: 'application/json' };
 

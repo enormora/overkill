@@ -1,11 +1,10 @@
 import { suite, test } from '@overkill-dev/test';
+
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
-
 import type { RunResult, PropertyWitnessFile } from '../packages/engine/engine.entry-point.ts';
-
 import { gen, property, withProperties } from '../packages/property/property.entry-point.ts';
 import { differential } from '../packages/differential/differential.entry-point.ts';
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 
 function confirmedWitness(result: RunResult): PropertyWitnessFile {
     const witness = result.perTest[0]?.property?.invocations[0]?.confirmedWitness;
@@ -15,14 +14,18 @@ function confirmedWitness(result: RunResult): PropertyWitnessFile {
     return witness;
 }
 
+function returnFixtureValue(): number {
+    return 1;
+}
+
+function rejectUnexpectedComparison(): never {
+    throw new Error('must not run');
+}
+
 export const testNode = suite('differential comparisons', [
     test('rejects malformed JavaScript declarations before executing callbacks', function (scope) {
-        const run = function (): number {
-            return 1;
-        };
-        const check = function (): never {
-            throw new Error('must not run');
-        };
+        const run = returnFixtureValue;
+        const check = rejectUnexpectedComparison;
         const invalid = [
             null,
             {},
@@ -153,11 +156,14 @@ export const testNode = suite('differential comparisons', [
                         }
                     ],
                     check(observations, sample) {
+                        function verifyThrownObservation(error: unknown): void {
+                            sample.assert.equal(error instanceof Error ? error.message : null, 'expected error');
+                        }
+
                         for (const observation of observations) {
                             sample.assert.equal(observation.outcome.kind, 'threw');
                             if (observation.outcome.kind === 'threw') {
-                                const { error } = observation.outcome;
-                                sample.assert.equal(error instanceof Error ? error.message : null, 'expected error');
+                                verifyThrownObservation(observation.outcome.error);
                             }
                         }
                         return sample.assert.collect();

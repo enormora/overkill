@@ -3,14 +3,14 @@ import { table, suite, test } from '@overkill-dev/test';
 import { z } from 'zod/v4';
 import { TestStatus, DryRunStatus, MutantRunStatus } from '@stryker-mutator/api/test-runner';
 
+import { runResultFactory } from '../../test-support/run-result-factory.ts';
+
 import {
     workIdentityKey,
     type PerTestResult,
     type RunnerError,
     type RunExecutionReply
 } from '../run/run.entry-point.ts';
-import { runResultFactory } from '../../test-support/run-result-factory.ts';
-
 import { mutantExecutionResult } from './mutation-results.ts';
 import { dryMutationResult } from './dry-run-results.ts';
 import type { MutationInvocationExpectation } from './mutation-observation.ts';
@@ -263,14 +263,18 @@ export const testNode = suite('Stryker result ownership', [
         return scope.assert.collect();
     }),
     test('keeps tracked hit limits and deadlines ahead of kills', function (scope) {
-        scope.assert.equal(
+        const actual =
             mutantExecutionResult(root, failedReply([], true, false), mutantExpectation(failedReply([], true, false)))
-                .status,
+                .status;
+        scope.assert.equal(
+            actual,
             'timeout'
         );
-        scope.assert.equal(
+        const actual2 =
             mutantExecutionResult(root, failedReply([], false, true), mutantExpectation(failedReply([], false, true)))
-                .status,
+                .status;
+        scope.assert.equal(
+            actual2,
             'timeout'
         );
         return scope.assert.collect();

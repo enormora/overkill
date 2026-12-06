@@ -4,13 +4,13 @@ import type { Hunk } from './diff-shape.ts';
 
 function addedLines(lines: readonly string[]): readonly string[] {
     return lines.flatMap(function added(line) {
-        return line.startsWith('+') && !line.startsWith('+++') ? [ line.slice(1) ] : [];
+        return line.startsWith('+') && !line.startsWith('+++') ? line.slice(1) : [];
     });
 }
 
 function removedLines(lines: readonly string[]): readonly string[] {
     return lines.flatMap(function removed(line) {
-        return line.startsWith('-') && !line.startsWith('---') ? [ line.slice(1) ] : [];
+        return line.startsWith('-') && !line.startsWith('---') ? line.slice(1) : [];
     });
 }
 

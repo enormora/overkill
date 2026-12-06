@@ -35,15 +35,18 @@ function rawCoverageEntry(url: string, scriptId: string, sourceLength: number): 
 
 async function writeRawCoverage(rawDataDirectory: string, source: string): Promise<void> {
     await mkdir(rawDataDirectory, { recursive: true });
+    const coveredSource = pathToFileURL(path.resolve(sourcePath)).href;
+    const excludedSource = path.resolve(excludedSourcePath);
+    const dependencySource = pathToFileURL(path.resolve('node_modules/js-tokens/index.js')).href;
     await writeFile(
         path.join(rawDataDirectory, 'coverage-test.json'),
         JSON.stringify({
             result: [
-                rawCoverageEntry(pathToFileURL(path.resolve(sourcePath)).href, '1', source.length),
-                rawCoverageEntry(path.resolve(excludedSourcePath), '2', source.length),
+                rawCoverageEntry(coveredSource, '1', source.length),
+                rawCoverageEntry(excludedSource, '2', source.length),
                 rawCoverageEntry('relative-source.ts', '3', source.length),
                 rawCoverageEntry(
-                    pathToFileURL(path.resolve('node_modules/js-tokens/index.js')).href,
+                    dependencySource,
                     '4',
                     source.length
                 )

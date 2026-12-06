@@ -57,7 +57,8 @@ if (isMainThread && endpoint !== undefined && token !== undefined && reportPath 
     delete process.env.OVERKILL_BENCH_PROBE_REPORT;
     const kind = process.env.OVERKILL_BENCH_PROFILE_KIND;
     const location = process.env.OVERKILL_BENCH_PROFILE_LOCATION;
-    const stopProfile = (kind === 'cpu' || kind === 'heap') && location !== undefined
+    const isCpuKindOrIsHeapKind = kind === 'cpu' || kind === 'heap';
+    const stopProfile = isCpuKindOrIsHeapKind && location !== undefined
         ? await startChildProfiling(kind, location)
         : function () {
             return undefined;

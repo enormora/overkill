@@ -1,5 +1,5 @@
-import { orchestrator, type CollectedRun, type RunCommand } from '../packages/run/run.entry-point.ts';
 import type { LifecycleFixtureState } from '../integration-tests/runtime/fixtures/collected-lifecycle-state.test.ts';
+import { orchestrator, type CollectedRun, type RunCommand } from '../packages/run/run.entry-point.ts';
 import {
     isolatedRunStateDirectory,
     defaultMicrotestProfile,

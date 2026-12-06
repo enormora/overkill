@@ -2,8 +2,8 @@ import type { TSESLint } from '@typescript-eslint/utils';
 import type { IsEqual } from 'type-fest';
 import { test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type { Suite } from '../engine/engine.entry-point.ts';
 import { isEqualTo } from '../../test-support/type-relations.ts';
+import type { Suite } from '../engine/engine.entry-point.ts';
 import { defineRuleTests } from './eslint-test.entry-point.ts';
 
 export const testNode = test(

@@ -86,10 +86,10 @@ export const testNode = suite('history retention publication', [
         const fixture = await historyRetention({ ...historyRetentionScenario, expired: true });
         const result = await applyHistoryRetention(fixture.context, { dryRun: false }, fixture.runtime);
         const index = await readCompactHistory(fixture.context.store, fixture.context.directory);
-        scope.assert.deepEqual<unknown, unknown>({ summaries: result.removedSummaries, cases: result.removedCases }, {
-            summaries: 2,
-            cases: 1
-        });
+        scope.assert.deepEqual<unknown, unknown>(
+            { summaries: result.removedSummaries, cases: result.removedCases },
+            { summaries: 2, cases: 1 }
+        );
         scope.assert.deepEqual<unknown, unknown>(index?.summaries, []);
         scope.assert.deepEqual<unknown, unknown>(index?.cases, []);
         return scope.assert.collect();

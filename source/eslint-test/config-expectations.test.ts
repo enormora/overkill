@@ -133,10 +133,10 @@ export const testNode = suite('ESLint config expectation evaluation', [
             'Configuration matches',
             observeRule(function () {
                 checkResolvedConfig(actual, expectation);
-                checkResolvedConfig({ ...actual, rules: { eqeqeq: [ 2, 'always' ] } }, {
-                    ...expectation,
-                    rules: { eqeqeq: [ 'error', 'always' ] }
-                });
+                checkResolvedConfig(
+                    { ...actual, rules: { eqeqeq: [ 2, 'always' ] } },
+                    { ...expectation, rules: { eqeqeq: [ 'error', 'always' ] } }
+                );
             }, scope.signal)
         );
         return scope.assert.collect();
@@ -168,10 +168,10 @@ export const testNode = suite('ESLint config expectation evaluation', [
             settings: { domain: 'application' }
         });
         scope.assert.throws(function () {
-            checkResolvedConfig({ ...actual, languageOptions: { parser: {} } }, {
-                ...expectation,
-                languageOptions: { parser }
-            });
+            checkResolvedConfig(
+                { ...actual, languageOptions: { parser: {} } },
+                { ...expectation, languageOptions: { parser } }
+            );
         }, { message: /Parser identity differs/u });
         scope.assert.throws(function () {
             checkResolvedConfig(actual, { ...expectation, settings: { domain: 'application' } });

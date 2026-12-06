@@ -187,6 +187,10 @@ async function collectInvalidOwnedPool(timing: RunTimingMeasurement): Promise<In
     return { destroyed, options, thrownError };
 }
 
+function missingTimeoutCallback(): never {
+    throw new Error('Expected collection timeout.');
+}
+
 export const testNode = suite('Worker pool collection', [
     test('uses a provided pool without destroying it', async function (scope) {
         let destroyed = false;
@@ -271,9 +275,7 @@ export const testNode = suite('Worker pool collection', [
     test(
         'reports collection timeouts as terminal failures',
         async function (scope) {
-            let timeoutCallback: TimeoutCallback = function missingTimeoutCallback() {
-                throw new Error('Expected collection timeout.');
-            };
+            let timeoutCallback: TimeoutCallback = missingTimeoutCallback;
             const runState = createSupervisedRunState('first-failure-and-final');
             let thrownError: unknown = null;
 

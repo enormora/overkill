@@ -1,41 +1,41 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import { defineSimulatedHttpServer } from '../simulation/simulation.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
+import { defineSimulatedHttpServer } from '../simulation/simulation.entry-point.ts';
 import {
     type assertPerCaseResourceGraph,
-    createLocalHttpServiceResource,
-    createLocalProcessServiceResource,
-    createSimulatedHttpServerResource,
     createTemporaryDirectoryResource,
-    defineLocalServiceResource,
     defineResource,
     defineRuntime,
     defineRuntimeMatrix,
+    createLocalHttpServiceResource,
+    type LocalHttpResourceHandle,
+    type LocalHttpServiceHandle,
+    createLocalProcessServiceResource,
+    createSimulatedHttpServerResource,
+    type SimulatedHttpServerResourceHandle,
+    defineLocalServiceResource,
     type ResourceLifecycleError,
+    type ResourceLifecycleFailure,
     startResources,
+    type ResourceSession,
     startRuntime,
+    type RuntimeSession,
     type ExecutionRequirement,
     type ResourceContext,
     type ResourceCreationContext,
-    type RuntimeAttachments,
     type ResourceDefinitionInput,
     type ResourceDisposalContext,
     type ResourceHandle,
-    type ResourceLifecycleFailure,
-    type ResourceSession,
     type ResourceProjectionContext,
     type ResourceScope,
     type RuntimeContext,
     type RuntimeDimensions,
     type RuntimeId,
     type RuntimeScopeContext,
-    type RuntimeSession,
-    type LocalHttpResourceHandle,
-    type LocalHttpServiceHandle,
-    type SimulatedHttpServerResourceHandle,
     type TemporaryDirectoryHandle,
+    type RuntimeAttachments,
     type TranscriptView
 } from './resources.entry-point.ts';
 
@@ -277,36 +277,38 @@ const projectedDatabase = defineResource({
 
 declare const assertPerCaseResourceGraphUnderTest: typeof assertPerCaseResourceGraph;
 
+const infersResourceHandlesRuntimeContextCases = types.table({
+    title: 'infers resource handles and runtime context from descriptors',
+    cases: [
+        {
+            title: 'infers handles from descriptors',
+            assertions: [
+                types.equal<IsEqual<ResourceHandle<typeof database>, Database>, true>(),
+                types.equal<IsEqual<ResourceHandle<typeof server>, Server>, true>(),
+                types.equal<
+                    IsEqual<ResourceContext<typeof server.dependencies>, ExpectedDatabaseResourceContext>,
+                    true
+                >(),
+                types.equal<IsEqual<typeof server.dependencies.database, typeof database>, true>(),
+                types.equal<IsEqual<typeof database.dependencies, Readonly<Record<PropertyKey, never>>>, true>()
+            ]
+        },
+        {
+            title: 'infers runtime and resource contexts',
+            assertions: [
+                types.equal<IsEqual<RuntimeContext<typeof runtime>, ExpectedRuntimeContext>, true>(),
+                types.equal<IsEqual<RuntimeContext<typeof runtime>['database'], Database>, true>(),
+                types.equal<IsEqual<RuntimeContext<typeof runtime>['server'], Server>, true>(),
+                types.equal<IsEqual<RuntimeScopeContext<typeof runtime>, ExpectedRuntimeScopeContext>, true>(),
+                types.equal<typeof runtime.name, 'api'>()
+            ]
+        }
+    ]
+});
+
 export const testNode = suite('Resource descriptors, scenarios, and attachments', [
     suite('Resource descriptors and runtime context inference', [
-        types.table({
-            title: 'infers resource handles and runtime context from descriptors',
-            cases: [
-                {
-                    title: 'infers handles from descriptors',
-                    assertions: [
-                        types.equal<IsEqual<ResourceHandle<typeof database>, Database>, true>(),
-                        types.equal<IsEqual<ResourceHandle<typeof server>, Server>, true>(),
-                        types.equal<
-                            IsEqual<ResourceContext<typeof server.dependencies>, ExpectedDatabaseResourceContext>,
-                            true
-                        >(),
-                        types.equal<IsEqual<typeof server.dependencies.database, typeof database>, true>(),
-                        types.equal<IsEqual<typeof database.dependencies, Readonly<Record<PropertyKey, never>>>, true>()
-                    ]
-                },
-                {
-                    title: 'infers runtime and resource contexts',
-                    assertions: [
-                        types.equal<IsEqual<RuntimeContext<typeof runtime>, ExpectedRuntimeContext>, true>(),
-                        types.equal<IsEqual<RuntimeContext<typeof runtime>['database'], Database>, true>(),
-                        types.equal<IsEqual<RuntimeContext<typeof runtime>['server'], Server>, true>(),
-                        types.equal<IsEqual<RuntimeScopeContext<typeof runtime>, ExpectedRuntimeScopeContext>, true>(),
-                        types.equal<typeof runtime.name, 'api'>()
-                    ]
-                }
-            ]
-        }),
+        infersResourceHandlesRuntimeContextCases,
         test('infers projected resource handles', function (scope) {
             scope.assert(types.equal<IsEqual<ResourceHandle<typeof projectedDatabase>, ProjectedDatabase>, true>());
             scope.assert(types.equal<typeof projectedDatabase.name, 'projected-database'>());

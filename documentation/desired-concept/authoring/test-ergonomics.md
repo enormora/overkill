@@ -277,9 +277,9 @@ choreography.
 
 - generated tests must have strong explicit names
 - helper failures and definition-site data should point back to the
-  user-authored macro application callsite where practical
+    user-authored macro application callsite where practical
 - the first-party concept should care about stack quality, not only about
-  case expansion
+    case expansion
 
 This matters especially for schema, parser, and law-style generated suites,
 where failures must still point back to the meaningful authored callsite.
@@ -302,26 +302,26 @@ Recommended helpers:
 Semantics:
 
 - `scope.drainMicrotasks()` drains the current microtask queue once. Use it
-  when the code under test schedules follow-up work with
-  `Promise.resolve()`, `queueMicrotask`, or an already-resolved async
-  continuation.
+    when the code under test schedules follow-up work with
+    `Promise.resolve()`, `queueMicrotask`, or an already-resolved async
+    continuation.
 - `scope.yieldToNextTurn()` yields one event-loop turn. Use it when the
-  code under test crosses a macrotask boundary and a microtask flush is not
-  enough.
+    code under test crosses a macrotask boundary and a microtask flush is not
+    enough.
 - `scope.settleAsyncWork()` is the bounded "settle the currently-triggered
-  cascade" helper. It alternates microtask and next-turn checkpoints a small
-  fixed number of times, then stops so a live loop cannot spin forever.
+    cascade" helper. It alternates microtask and next-turn checkpoints a small
+    fixed number of times, then stops so a live loop cannot spin forever.
 - `scope.startInFlight(...)` starts a Promise-returning operation now and
-  returns a handle with `wait()` and `rejects(...)`. The task must settle and
-  must be observed before the test ends.
+    returns a handle with `wait()` and `rejects(...)`. The task must settle and
+    must be observed before the test ends.
 - `scope.cleanup(...)` registers teardown callbacks. Registration is
-  synchronous; the callback itself may be async. Cleanups run after the test
-  body, after `scope.signal` is aborted, and in reverse registration order.
-  If an observable fatal error or timeout ends the attempt while the body is
-  pending, registered cleanups run without waiting for it. Finalization runs
-  once, and closed scopes reject new cleanup callbacks and in-flight tasks.
-  A body may resume after closure; its settlement cannot repeat cleanup.
-  Native process termination cannot guarantee cleanup.
+    synchronous; the callback itself may be async. Cleanups run after the test
+    body, after `scope.signal` is aborted, and in reverse registration order.
+    If an observable fatal error or timeout ends the attempt while the body is
+    pending, registered cleanups run without waiting for it. Finalization runs
+    once, and closed scopes reject new cleanup callbacks and in-flight tasks.
+    A body may resume after closure; its settlement cannot repeat cleanup.
+    Native process termination cannot guarantee cleanup.
 
 These are useful because they do **not** require global time monkey
 patching or a mandatory production-side clock abstraction.
@@ -333,9 +333,9 @@ Typical use:
 
 - `drainMicrotasks()` for promise chains and "one more await" state updates
 - `yieldToNextTurn()` for observer/event-loop handoff where work lands on
-  the next turn rather than the current microtask queue
+    the next turn rather than the current microtask queue
 - `settleAsyncWork()` for queue-driven components where the test wants the
-  currently-triggered cascade to settle before asserting
+    currently-triggered cascade to settle before asserting
 
 Examples:
 

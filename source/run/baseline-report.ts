@@ -15,15 +15,16 @@ const changeSchema = z.discriminatedUnion('kind', [
         previous: storedOrdinaryBaselineSchema
     })
 ]);
+const writeOutcomeSchema = z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('blocked') }),
+    z.strictObject({ kind: z.literal('read-only') }),
+    z.strictObject({ kind: z.literal('written'), changes: z.array(changeSchema) }),
+    z.strictObject({ kind: z.literal('failed'), writtenChanges: z.array(changeSchema) })
+]);
 export const reportSchema: z.ZodType<OrdinaryBaselineReport> = z.strictObject({
     changes: z.array(changeSchema),
     warnings: z.array(z.string()),
-    writeOutcome: z.discriminatedUnion('kind', [
-        z.strictObject({ kind: z.literal('blocked') }),
-        z.strictObject({ kind: z.literal('read-only') }),
-        z.strictObject({ kind: z.literal('written'), changes: z.array(changeSchema) }),
-        z.strictObject({ kind: z.literal('failed'), writtenChanges: z.array(changeSchema) })
-    ])
+    writeOutcome: writeOutcomeSchema
 });
 export function withOrdinaryBaselineReport(
     result: RunResult,

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { ConfigError, loadConfig } from '../packages/run/config.entry-point.ts';
+import { loadConfig, ConfigError } from '../packages/run/config.entry-point.ts';
 import { runExecutionFailure } from './execution-failure.ts';
 import { currentExecutionSession } from './execution-session-context.ts';
 import { freezeResolvedRunPolicy } from './freeze-run-policy.ts';

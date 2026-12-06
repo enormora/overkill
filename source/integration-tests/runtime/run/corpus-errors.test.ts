@@ -63,13 +63,16 @@ export const testNode = suite('corpus error handling', [
         const cwd = await corpusDirectory(scope.cleanup);
         const witness = replayableWitness();
         for (
-            const entries of [ [], [ witness, {
-                ...witness,
-                counterexample: {
-                    ...witness.counterexample,
-                    payload: []
-                }
-            } ] ]
+            const entries of [
+                [],
+                [ witness, {
+                    ...witness,
+                    counterexample: {
+                        ...witness.counterexample,
+                        payload: []
+                    }
+                } ]
+            ]
         ) {
             await writeCorpusIndex(path.join(cwd, 'cache.json'), entries);
             await scope.assert.rejects(async function unselected() {
@@ -106,10 +109,10 @@ export const testNode = suite('corpus error handling', [
         const cwd = await corpusDirectory(scope.cleanup);
         const original = replayableWitness();
         for (
-            const counterexample of [ { ...original.counterexample, codec: { name: 'custom', version: 1 } }, {
-                ...original.counterexample,
-                payload: {}
-            } ]
+            const counterexample of [
+                { ...original.counterexample, codec: { name: 'custom', version: 1 } },
+                { ...original.counterexample, payload: {} }
+            ]
         ) {
             await writeFile(path.join(cwd, 'witness.json'), JSON.stringify({ ...original, counterexample }));
             await scope.assert.rejects(async function incompatible() {

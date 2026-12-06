@@ -360,7 +360,7 @@ const assertSplitLeases = defineCompositeAssertion({
             dynamicWorkUnitId(firstMember.traceUnit),
             dynamicWorkUnitId(secondMember.traceUnit)
         ];
-        return check.group([
+        const checks = [
             check.equal(firstMember.unit.work.length, 1),
             check.equal(secondMember.unit.work.length, 1),
             check.deepEqual(
@@ -380,7 +380,8 @@ const assertSplitLeases = defineCompositeAssertion({
             ),
             check.deepEqual(expectation.traceEntry.children, traces),
             check.deepEqual(expectation.traceEntry.parent, expectation.unit.id)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

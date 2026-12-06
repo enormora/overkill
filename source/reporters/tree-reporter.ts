@@ -84,13 +84,17 @@ function appendSuiteLines(state: TreeLineState, suite: readonly string[]): TreeL
     const lines = Array.from(state.lines);
     let currentSuite = previousSuite;
 
+    function appendChangedSuite(index: number, title: string | undefined): void {
+        currentSuite = suite.slice(0, index + 1);
+        lines.push(`${indent(index + 1)}${title}`);
+    }
+
     for (let index = 0; index < suite.length; index += 1) {
         const [ title ] = suite.slice(index, index + 1);
         const previous = currentSuite[index];
 
         if (title !== previous) {
-            currentSuite = suite.slice(0, index + 1);
-            lines.push(`${indent(index + 1)}${title}`);
+            appendChangedSuite(index, title);
         }
     }
 

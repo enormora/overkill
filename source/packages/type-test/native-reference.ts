@@ -1,4 +1,4 @@
-import type * as TypeScript from 'typescript-beta/ast';
+import type { TypeNode, CallExpression, Expression, Block } from 'typescript-beta/ast';
 import type { Relation } from './relation-evidence.ts';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import type { AnalyzedSymbol, SourceAnalysis } from './source-analysis-port.ts';
@@ -11,23 +11,23 @@ type NativeRelationReference = {
     readonly kind: 'relation';
     readonly relation: Relation;
     readonly negated: boolean;
-    readonly actual: TypeScript.TypeNode;
-    readonly expected: TypeScript.TypeNode;
+    readonly actual: TypeNode;
+    readonly expected: TypeNode;
 };
 export type CallProbe = {
     readonly kind: 'call';
     readonly relation: CallRelation;
     readonly negated: false;
     readonly reason: CallRejection | null;
-    readonly probe: TypeScript.CallExpression;
+    readonly probe: CallExpression;
 };
 export type KeyReference = {
     readonly kind: 'key';
     readonly relation: 'hasKey' | 'lacksKey';
     readonly negated: false;
-    readonly actual: TypeScript.TypeNode;
-    readonly key: TypeScript.TypeNode;
-    readonly expression: TypeScript.CallExpression;
+    readonly actual: TypeNode;
+    readonly key: TypeNode;
+    readonly expression: CallExpression;
 };
 export type NativeReference = CallProbe | KeyReference | NativeRelationReference;
 
@@ -41,7 +41,7 @@ const typeMembers = new Set([ ...comparisons.keys(), 'hasKey', 'lacksKey', 'acce
 
 async function expressionSymbol(
     analysis: SourceAnalysis,
-    expression: TypeScript.Expression
+    expression: Expression
 ): Promise<AnalyzedSymbol | undefined> {
     const node = analysis.compiler.isPropertyAccessExpression(expression) ? expression.name : expression;
     return await sourceSymbol(analysis, node);
@@ -49,7 +49,7 @@ async function expressionSymbol(
 
 export async function typesMember(
     analysis: SourceAnalysis,
-    expression: TypeScript.Expression
+    expression: Expression
 ): Promise<string | null> {
     if (!analysis.compiler.isPropertyAccessExpression(expression) || !typeMembers.has(expression.name.text)) {
         return null;
@@ -60,12 +60,12 @@ export async function typesMember(
 }
 
 type ReferenceSyntax = {
-    readonly expression: TypeScript.Expression;
-    readonly types: readonly TypeScript.TypeNode[];
-    readonly operands: readonly TypeScript.Expression[];
+    readonly expression: Expression;
+    readonly types: readonly TypeNode[];
+    readonly operands: readonly Expression[];
     readonly called: boolean;
 };
-function referenceSyntax(analysis: SourceAnalysis, node: TypeScript.Expression): ReferenceSyntax {
+function referenceSyntax(analysis: SourceAnalysis, node: Expression): ReferenceSyntax {
     return analysis.compiler.isCallExpression(node)
         ? {
             expression: node.expression,
@@ -75,9 +75,9 @@ function referenceSyntax(analysis: SourceAnalysis, node: TypeScript.Expression):
         }
         : { expression: node, types: [], operands: [], called: false };
 }
-type TypeOperands = readonly [actual: TypeScript.TypeNode, expected: TypeScript.TypeNode];
+type TypeOperands = readonly [actual: TypeNode, expected: TypeNode];
 
-function typeOperands(syntax: ReferenceSyntax, operands: readonly TypeScript.Expression[]): TypeOperands {
+function typeOperands(syntax: ReferenceSyntax, operands: readonly Expression[]): TypeOperands {
     const [ actual, expected, ...extra ] = syntax.types;
     if (
         actual === undefined || expected === undefined || extra.length > 0 ||
@@ -110,7 +110,7 @@ function callReason(
     if (relation === 'acceptsCall') {
         return null;
     }
-    if (syntax.operands.length !== 1 || reason === undefined || !compiler.isStringLiteral(reason)) {
+    if (reason === undefined || syntax.operands.length !== 1 || !compiler.isStringLiteral(reason)) {
         throw new UnsupportedEvidenceError('Call rejection requires one literal reason.', undefined);
     }
     return rejectionReason(reason.text);
@@ -118,10 +118,10 @@ function callReason(
 
 function blockProbe(
     compiler: SourceAnalysis['compiler'],
-    body: TypeScript.Block
-): TypeScript.Expression | undefined {
+    body: Block
+): Expression | undefined {
     const [ statement ] = body.statements;
-    if (body.statements.length !== 1 || statement === undefined) {
+    if (statement === undefined || body.statements.length !== 1) {
         return undefined;
     }
     if (compiler.isExpressionStatement(statement) || compiler.isReturnStatement(statement)) {
@@ -132,8 +132,8 @@ function blockProbe(
 
 function callbackProbe(
     compiler: SourceAnalysis['compiler'],
-    callback: TypeScript.Expression
-): TypeScript.Expression | undefined {
+    callback: Expression
+): Expression | undefined {
     if (
         !compiler.isArrowFunction(callback) && !compiler.isFunctionExpression(callback) ||
         callback.parameters.length > 0 || callback.asteriskToken !== undefined
@@ -146,10 +146,10 @@ function callbackProbe(
 
 function probeExpression(
     compiler: SourceAnalysis['compiler'],
-    operands: readonly TypeScript.Expression[]
-): TypeScript.CallExpression {
+    operands: readonly Expression[]
+): CallExpression {
     const [ callback ] = operands;
-    if (operands.length === 1 && callback !== undefined) {
+    if (callback !== undefined && operands.length === 1) {
         const call = callbackProbe(compiler, callback);
         if (call !== undefined && compiler.isCallExpression(call)) {
             return call;
@@ -162,7 +162,7 @@ function callProbe(
     analysis: SourceAnalysis,
     relation: CallRelation,
     syntax: ReferenceSyntax,
-    operands: readonly TypeScript.Expression[]
+    operands: readonly Expression[]
 ): CallProbe {
     if (syntax.types.length > 0 || syntax.called !== (relation === 'rejectsCall')) {
         throw new UnsupportedEvidenceError('Invalid native call assertion reference.', undefined);
@@ -180,7 +180,7 @@ function modernReference(
     analysis: SourceAnalysis,
     member: string,
     syntax: ReferenceSyntax,
-    operands: readonly TypeScript.Expression[]
+    operands: readonly Expression[]
 ): NativeReference {
     if (member === 'acceptsCall' || member === 'rejectsCall') {
         return callProbe(analysis, member, syntax, operands);
@@ -201,9 +201,9 @@ function modernReference(
 
 function keyComparison(
     member: KeyReference['relation'],
-    expression: TypeScript.CallExpression,
+    expression: CallExpression,
     syntax: ReferenceSyntax,
-    operands: readonly TypeScript.Expression[]
+    operands: readonly Expression[]
 ): KeyReference {
     const [ actual, key ] = typeOperands(syntax, operands);
     return { kind: 'key', relation: member, negated: false, actual, key, expression };
@@ -211,8 +211,8 @@ function keyComparison(
 
 export async function nativeReference(
     analysis: SourceAnalysis,
-    node: TypeScript.Expression,
-    operands: readonly TypeScript.Expression[] = []
+    node: Expression,
+    operands: readonly Expression[] = []
 ): Promise<NativeReference> {
     const syntax = referenceSyntax(analysis, node);
     const member = await typesMember(analysis, syntax.expression);

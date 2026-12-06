@@ -147,7 +147,7 @@ export function createBriefReporter(): DefinedReporter<RealTimeReporter<BriefRep
                     return [ runStartIntent(event) ];
                 }
 
-                if (event.kind === 'test-end' && groups !== null) {
+                if (groups !== null && event.kind === 'test-end') {
                     const update = testEndUpdate(state, event, context, groups);
                     state = update.state;
 

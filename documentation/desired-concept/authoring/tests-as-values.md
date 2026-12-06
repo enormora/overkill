@@ -15,13 +15,13 @@ This works, and it has historical reasons (xUnit, RSpec, etc.). It is also
 the source of several recurring problems:
 
 - "discover only" without "execute" requires running the whole import
-  graph
+    graph
 - ordering of `describe` / `test` calls becomes load-bearing in subtle
-  ways
+    ways
 - conditional registration (`if (env) test('only on linux', ...)`) is
-  hidden from external tools
+    hidden from external tools
 - IDE outlines, MCP servers, mutation testers, coverage UIs all need to
-  re-evaluate the file or run a parser to see the test list
+    re-evaluate the file or run a parser to see the test list
 - parallel collection from many files races over the same global registry
 
 The alternative, validated by `elm-test`, Haskell `tasty`, ZIO Test, and
@@ -248,7 +248,7 @@ node as an obligation to appear in every final suite tree. What matters is:
 - nodes are plain values that may be named, stored, exported, and reused
 - only nodes reachable from the execution root are part of the run
 - unreachable nodes may be a mistake, but they may also be a legitimate
-  unused subset of a reusable catalog
+    unused subset of a reusable catalog
 
 That is why the value-oriented model is preferred over a more restrictive
 builder API that tries to make every detached node impossible. The stricter
@@ -330,8 +330,8 @@ type TestCase = {
     readonly annotations: TestAnnotations;
     readonly controls: TestControls;
     readonly execution:
-        | { readonly kind: 'body'; readonly body: TestBody; }
-        | { readonly kind: 'skip'; readonly reason: string; };
+        { readonly kind: 'body'; readonly body: TestBody; } |
+        { readonly kind: 'skip'; readonly reason: string; };
 };
 
 type ParameterizedTestScope<TParameters> = TestScope & {
@@ -365,9 +365,9 @@ The important typing rule is:
 
 - plain tests receive `TestScope`
 - parameterized/generated cases receive a refined context with
-  `scope.parameters`
+    `scope.parameters`
 - `parameters` is not part of the ordinary top-level case API for
-  non-parameterized tests
+    non-parameterized tests
 
 ## Tables As Local Convenience
 
@@ -400,13 +400,13 @@ The settled semantics should be:
 - `caseTitle` is optional and derives each expanded child case title
 - `caseTitle` receives the original row value and a zero-based index
 - if `caseTitle` is omitted, Overkill generates deterministic fallback
-  titles such as `case 1`, `case 2`, ...
+    titles such as `case 1`, `case 2`, ...
 - the callback is named `test` and receives the ordinary `scope` object
-  refined with `scope.parameters`
+    refined with `scope.parameters`
 - reachable tables must contain at least two rows
 - tables are authoring sugar over the same underlying expansion model as
-  other parameterized helpers; whether that shares macro machinery
-  internally is an implementation detail
+    other parameterized helpers; whether that shares macro machinery
+    internally is an implementation detail
 
 After expansion, sibling concrete test titles must be unique. If two table
 cases, macro expansions, or generated cases produce the same final sibling
@@ -445,7 +445,7 @@ But the first-party stance should stay strict:
 - tests-as-values is the chosen first-party high-level authoring model
 - alternative registration DSLs are valid third-party directions
 - Overkill should not ship several co-equal first-party DSLs at the same
-  level
+    level
 
 ## Macros And Parameterized Tests
 
@@ -495,7 +495,7 @@ That helper should stay optional sugar only:
 - it does not change execution semantics
 - plain functions returning `TestNode` remain equally valid macros
 - its value is source-location forwarding, clearer typing/tooling, and a
-  recognizable first-party declaration form, not a second macro system
+    recognizable first-party declaration form, not a second macro system
 
 `defineParameterizedTestBody(...)` covers the narrower case where only a test
 body is reused with one explicit data value:
@@ -579,10 +579,10 @@ The concept should therefore commit to this rule:
 
 - node-construction data is captured at macro application time
 - listings, failures, and tooling should prefer the macro application site
-  over the macro implementation site where practical
+    over the macro implementation site where practical
 - a generated subtree may have many internal test nodes, but the user-
-  authored application call remains the meaningful definition location for
-  the bundle as a whole
+    authored application call remains the meaningful definition location for
+    the bundle as a whole
 
 This is a callsite-capture rule on `test(...)`, `suite(...)`, `table(...)`,
 and related helpers, not a reason to invent a second macro runtime type.
@@ -759,7 +759,7 @@ Because the test definitions are values, an external tool can:
 - import the file and walk `testNode` to enumerate tests
 - call `test.run(scope)` for individual tests with a custom scope
 - compute a stable identity for each test (file + path-in-tree + name +
-  parameterization) without parsing source code
+    parameterization) without parsing source code
 - diff two runs by comparing tree shapes
 
 This makes Overkill's machine-readable surface (named in
@@ -769,24 +769,24 @@ free, rather than a reporter-output parser kludge.
 ## Influences
 
 - Elm `elm-test`: the cleanest existing realization of tests-as-values in
-  a popular runner
+    a popular runner
 - Haskell `tasty`: `TestTree` is the canonical name for the same idea
 - ZIO Test value-oriented test definitions
 - ScalaCheck: `Prop` values
 - Jane Street's `inline_test`: tests are first-class values registered by
-  a parsetree extension
+    a parsetree extension
 - Rust 1.0+: `#[test]` produces values consumed by a test harness, not
-  registered into a global
+    registered into a global
 
 ## Recommendation
 
 - `@overkill-dev/engine` exposes `TestNode` as a stable branded type
 - `@overkill-dev/test` exports `suite`, `test`, `table`, and the imperative
-  sugar layer; both produce the same `TestNode` value
+    sugar layer; both produce the same `TestNode` value
 - files export their root node as named `testNode`
 - the runner walks the value; nothing relies on module-load side effects
 - listing, filtering, IDE introspection, MCP servers, and remote
-  execution all consume `TestNode` directly
+    execution all consume `TestNode` directly
 
 ## Sources
 

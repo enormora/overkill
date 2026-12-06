@@ -37,7 +37,7 @@ async function runNode(argumentsList: readonly string[], cwd: string): Promise<S
     });
 }
 
-const consumerFacade = packageConsumer('packaged property authoring', function consumerFixture(consumerDirectory) {
+const { test } = packageConsumer('packaged property authoring', function consumerFixture(consumerDirectory) {
     async function standardConsumer(): Promise<string> {
         const directory = await mkdtemp(path.join(consumerDirectory, 'overkill-property-consumer-'));
 
@@ -50,7 +50,6 @@ const consumerFacade = packageConsumer('packaged property authoring', function c
     }
     return { consumerDirectory, standardConsumer };
 });
-const { test } = consumerFacade;
 
 export const testNode = suite('packaged property authoring', [
     test('packaged witness replay preserves lifecycle and input graphs', async function (scope) {

@@ -41,19 +41,19 @@ function workUnit(key: string, file: string | null, runtimeName: string): WorkUn
     };
 }
 
-function freshWorkerUnit(key: string, file: string): WorkUnit {
+function freshWorkerUnit(key: string): WorkUnit {
     return {
-        ...workUnit(key, file, 'fresh-runtime'),
+        ...workUnit(key, 'source/fresh/case.test.ts', 'fresh-runtime'),
         workerLifecycle: 'fresh-worker-per-unit'
     };
 }
 
-function unitWithAffinityKey(key: string, affinityKey: string): WorkUnit {
+function databaseAffinityUnit(key: string): WorkUnit {
     return {
         ...workUnit(key, `source/${key}/case.test.ts`, 'affinity-runtime'),
         resourceConstraints: {
             ...emptyWorkUnitResourceConstraints,
-            affinityKeys: [ affinityKey ]
+            affinityKeys: [ 'database' ]
         }
     };
 }
@@ -99,7 +99,7 @@ export const testNode = suite('Worker pool warm lane affinity', [
 
         affinity.learn(workerLane, [
             workUnit('file', 'case.test.ts', 'file-runtime'),
-            unitWithAffinityKey('affinity', 'database'),
+            databaseAffinityUnit('affinity'),
             unitWithWorkload('workload')
         ]);
 
@@ -110,7 +110,7 @@ export const testNode = suite('Worker pool warm lane affinity', [
                 score: 17
             }
         );
-        scope.assert.deepEqual(affinity.match(workerLane, unitWithAffinityKey('affinity-match', 'database')), {
+        scope.assert.deepEqual(affinity.match(workerLane, databaseAffinityUnit('affinity-match')), {
             kinds: [ 'affinity', 'runtime-workload' ],
             score: 3
         });
@@ -126,12 +126,12 @@ export const testNode = suite('Worker pool warm lane affinity', [
         const workerLane = lane();
 
         affinity.learn(workerLane, [
-            freshWorkerUnit('fresh', 'source/fresh/case.test.ts'),
+            freshWorkerUnit('fresh'),
             workUnit('fileless', null, 'fileless-runtime')
         ]);
 
         scope.assert.equal(
-            affinity.match(workerLane, freshWorkerUnit('fresh-match', 'source/fresh/case.test.ts')).score,
+            affinity.match(workerLane, freshWorkerUnit('fresh-match')).score,
             0
         );
         scope.assert.deepEqual(

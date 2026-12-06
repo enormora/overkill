@@ -101,8 +101,8 @@ export const testNode = suite('benchmark baseline session ownership', [
             const request = {
                 ...fixture.input.request,
                 paths: selection === 'paths' ? [ 'subject.bench.ts' ] : [],
-                selection: selection === 'selection' ? { kind: 'none' as const } : { kind: 'all' as const },
-                shard: selection === 'shard' ? { index: 1, total: 2 } : { index: 1, total: 1 }
+                selection: { kind: selection === 'selection' ? 'none' as const : 'all' as const },
+                shard: { index: 1, total: selection === 'shard' ? 2 : 1 }
             };
             const session = await openBenchmarkBaselineSession({ ...fixture.input, request }, fixture.store);
             const result = await session.finalize(baselineCaseResult);

@@ -7,14 +7,13 @@ import { z } from 'zod/v4';
 import { type EngineCaseBody, createTestEngine } from '../../../test-support/create-test-engine.ts';
 import { createTemporaryDirectoryResource, startResources } from '../../../packages/resources/resources.entry-point.ts';
 
+import { withImplementationPlan } from '../../../engine/body-reference-plan.ts';
 import {
     defineBodyReference,
     defineTestFamily,
     type Engine,
     type TestPlan
 } from '../../../packages/engine/engine.entry-point.ts';
-
-import { withImplementationPlan } from '../../../engine/body-reference-plan.ts';
 
 const nodeMetadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 const family = defineTestFamily({
@@ -44,7 +43,8 @@ const family = defineTestFamily({
 });
 
 function plan(engine: Engine, directory: string): TestPlan {
-    return engine.createTestPlan(engine.createRoot({
+    const bodyUrl = pathToFileURL(join(directory, 'body.mjs')).href;
+    const root = engine.createRoot({
         ...nodeMetadata,
         title: 'root',
         children: [
@@ -52,7 +52,7 @@ function plan(engine: Engine, directory: string): TestPlan {
                 ...nodeMetadata,
                 title: 'portable body',
                 body: defineBodyReference({
-                    module: { moduleUrl: pathToFileURL(join(directory, 'body.mjs')).href, exportName: 'body' },
+                    module: { moduleUrl: bodyUrl, exportName: 'body' },
                     realm: 'host',
                     version: '1',
                     input: { expected: 42 },
@@ -63,7 +63,8 @@ function plan(engine: Engine, directory: string): TestPlan {
                 })
             })
         ]
-    }));
+    });
+    return engine.createTestPlan(root);
 }
 
 async function fixture<Value>(

@@ -31,14 +31,17 @@ export const family = defineTestFamily({
                                     await report({
                                         kind: 'case-end',
                                         artifacts: [],
-                                        result: singleAttemptResult({
-                                            id: workId.case,
-                                            workId,
-                                            definitionLocations: [ { kind: 'unknown' } ],
-                                            outcome: { kind: 'pass' },
-                                            verdict: 'pass',
-                                            durationMicroseconds: 0
-                                        }, { index: 0 })
+                                        result: singleAttemptResult(
+                                            {
+                                                id: workId.case,
+                                                workId,
+                                                definitionLocations: [ { kind: 'unknown' } ],
+                                                outcome: { kind: 'pass' },
+                                                verdict: 'pass',
+                                                durationMicroseconds: 0
+                                            },
+                                            { index: 0 }
+                                        )
                                     });
                                 }
                             }

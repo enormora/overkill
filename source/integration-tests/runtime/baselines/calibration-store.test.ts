@@ -204,8 +204,9 @@ export const testNode = suite('calibration reference persistence', [
         const error = await publicationFailure(fixture.store, [ fixture.first, fixture.second ]);
         const completed = referencePath(fixture, fixture.first);
         scope.assert.deepEqual(error.completed(), [ completed ]);
+        const fileContents = await readFile(path.join(fixture.root, completed), 'utf8');
         const stored = storedCalibrationSchema.parse(
-            JSON.parse(await readFile(path.join(fixture.root, completed), 'utf8'))
+            JSON.parse(fileContents)
         );
         scope.assert.deepEqual(stored.snapshot, fixture.first);
         return scope.assert.collect();

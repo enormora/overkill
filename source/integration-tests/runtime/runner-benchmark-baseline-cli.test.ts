@@ -6,8 +6,6 @@ import {
 } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import type { CommandLineBenchmarkCommands } from '../../packages/run/command-line.entry-point.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 import { createBenchmarkCommands } from '../../run/benchmark-commands.ts';
 import {
     createBenchmarkBaselineFixture,
@@ -16,6 +14,8 @@ import {
 } from '../../test-support/benchmark-baseline-fixture.ts';
 import { createNullReporter } from '../../reporters/null-reporter.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import type { CommandLineBenchmarkCommands } from '../../packages/run/command-line.entry-point.ts';
+import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
 function baselineCommands(fixture: BaselineFixture): CommandLineBenchmarkCommands {
     const defaultReporter = createNullReporter();

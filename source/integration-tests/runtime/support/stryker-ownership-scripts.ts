@@ -1,4 +1,4 @@
-const ownershipProject = `
+const ownershipProject = String.raw`
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { spawn, fork } from 'node:child_process';
@@ -19,7 +19,7 @@ function observeChild(message) {
         let output='';
         child.stdout?.on('data',chunk=>{
             output+=chunk.toString();
-            if(output.includes('owned invocation ready\\n'))ready.resolve(child);
+            if(output.includes('owned invocation ready\n'))ready.resolve(child);
         });
     });
 }
@@ -57,7 +57,7 @@ await writeFile('overkill.config.mjs','import {defineConfig} from '+JSON.stringi
     }}})+');');
 `;
 
-export const strykerCancellationScript = `${ownershipProject}
+export const strykerCancellationScript = String.raw`${ownershipProject}
 const {orchestrator,normalizeConfig} = await import(runApi);
 await writeFile('case.test.mjs','import {createTestCase} from '+JSON.stringify(engine)+';'+
     'export const testNode=createTestCase({annotations:{},controls:{},definitionLocations:[{kind:"unknown"}],'+
@@ -65,7 +65,7 @@ await writeFile('case.test.mjs','import {createTestCase} from '+JSON.stringify(e
 await writeFile('lifecycle.mjs',
     'export async function createLifecycle(mode){return {'+
     'async select(){return {kind:"all"};},async beforeCases(){'+
-    'if(mode === "pending"){process.stdout.write("owned invocation ready\\\\n");while(true){}}},'+
+    'if(mode === "pending"){process.stdout.write("owned invocation ready\\n");while(true){}}},'+
     'async enterCase(){},async completeCase(){return "continue";},snapshot(){return null;},async dispose(){}};}');
 const {config} = await import(pathToFileURL(process.cwd()+'/overkill.config.mjs').href);
 const normalized=normalizeConfig(config);
@@ -118,7 +118,7 @@ try {
 console.log('ownership passed');
 `;
 
-export const strykerDisconnectScript = `${ownershipProject}
+export const strykerDisconnectScript = String.raw`${ownershipProject}
 const {strykerValidationSchema} = await import(adapter);
 const {Instrumenter} = await import(instrumenter);
 const instrumented=await new Instrumenter({info(){},debug(){},isDebugEnabled:()=>false}).instrument([
@@ -131,7 +131,7 @@ await writeFile('case.test.mjs','import {createTestCase} from '+JSON.stringify(e
     'import {value} from "./subject.mjs";'+
     'export const testNode=createTestCase({annotations:{},controls:{},definitionLocations:[{kind:"unknown"}],'+
     'title:"disconnected invocation",body(scope){'+
-    'if(!value()){process.stdout.write("owned invocation ready\\\\n");while(true){}}'+
+    'if(!value()){process.stdout.write("owned invocation ready\\n");while(true){}}'+
     'scope.assert.true(true);return scope.assert.collect();}});');
 const endpoint=strykerValidationSchema.properties.overkillCampaign.default;
 assert.ok(endpoint);

@@ -4,10 +4,10 @@ import ansiEscapes from 'ansi-escapes';
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { resolveRootTestAnnotations } from '../engine/test-data.ts';
 import type { CaseId } from '../engine/identity.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import type { TerminalOutput } from './terminal.ts';
 import { createProgressReporter } from './progress-reporter.ts';
 
@@ -52,10 +52,10 @@ function suitePathFromCase(
 }
 
 async function reportProgressRun(terminal: FakeTerminal): Promise<void> {
-    const reporter = createProgressReporter({
-        interactive: true,
-        stdout: terminal.output
-    }, { showPassing: false, verbose: false })({
+    const reporter = createProgressReporter(
+        { interactive: true, stdout: terminal.output },
+        { showPassing: false, verbose: false }
+    )({
         failureArtifacts: defaultFailureArtifactPolicy,
         relativizeLocationPath(location) {
             return location.file;
@@ -172,10 +172,10 @@ export const testNode = suite('Progress reporter', [
     }),
     test('prints runner errors in non-interactive output', async function (scope) {
         const terminal = createFakeTerminal();
-        const reporter = createProgressReporter({
-            interactive: false,
-            stdout: terminal.output
-        }, { showPassing: true, verbose: false })({
+        const reporter = createProgressReporter(
+            { interactive: false, stdout: terminal.output },
+            { showPassing: true, verbose: false }
+        )({
             failureArtifacts: defaultFailureArtifactPolicy,
             relativizeLocationPath(location) {
                 return location.file;
@@ -200,10 +200,10 @@ export const testNode = suite('Progress reporter', [
     }),
     test('skips live bars in non-interactive output', async function (scope) {
         const terminal = createFakeTerminal();
-        const reporter = createProgressReporter({
-            interactive: false,
-            stdout: terminal.output
-        }, { showPassing: true, verbose: false })({
+        const reporter = createProgressReporter(
+            { interactive: false, stdout: terminal.output },
+            { showPassing: true, verbose: false }
+        )({
             failureArtifacts: defaultFailureArtifactPolicy,
             relativizeLocationPath(location) {
                 return location.file;
@@ -223,10 +223,10 @@ export const testNode = suite('Progress reporter', [
     }),
     test('keeps interactive runner errors for the final tree', async function (scope) {
         const terminal = createFakeTerminal();
-        const reporter = createProgressReporter({
-            interactive: true,
-            stdout: terminal.output
-        }, { showPassing: true, verbose: false })({
+        const reporter = createProgressReporter(
+            { interactive: true, stdout: terminal.output },
+            { showPassing: true, verbose: false }
+        )({
             failureArtifacts: defaultFailureArtifactPolicy,
             relativizeLocationPath(location) {
                 return location.file;
@@ -258,19 +258,19 @@ export const testNode = suite('Progress reporter', [
     test('renders unknown and empty planned counts', async function (scope) {
         const unknownTerminal = createFakeTerminal();
         const emptyTerminal = createFakeTerminal();
-        const unknownReporter = createProgressReporter({
-            interactive: true,
-            stdout: unknownTerminal.output
-        }, { showPassing: true, verbose: false })({
+        const unknownReporter = createProgressReporter(
+            { interactive: true, stdout: unknownTerminal.output },
+            { showPassing: true, verbose: false }
+        )({
             failureArtifacts: defaultFailureArtifactPolicy,
             relativizeLocationPath(location) {
                 return location.file;
             }
         });
-        const emptyReporter = createProgressReporter({
-            interactive: true,
-            stdout: emptyTerminal.output
-        }, { showPassing: true, verbose: false })({
+        const emptyReporter = createProgressReporter(
+            { interactive: true, stdout: emptyTerminal.output },
+            { showPassing: true, verbose: false }
+        )({
             failureArtifacts: defaultFailureArtifactPolicy,
             relativizeLocationPath(location) {
                 return location.file;

@@ -51,7 +51,7 @@ export const testNode = suite('capability policy snapshots', [
             environment.TEST_VALUE = 'changed';
         });
         const value = await checkpoints.observe('attempt', async function () {
-            return await Promise.resolve('repeated');
+            return 'repeated';
         });
         scope.assert.deepEqual(changes, [ 'environment' ]);
         scope.assert.equal(value, 'repeated');

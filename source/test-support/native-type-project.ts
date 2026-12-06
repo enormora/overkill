@@ -11,6 +11,33 @@ const readOnlyProjectMode = 0o555;
 const writableProjectMode = 0o755;
 
 const checkerFactsVersion = 3;
+const completionsSchema = z.array(z.object({ title: z.string(), verdict: z.string() }));
+const identitiesVariantSchema = z.object({ case: z.object({ title: z.string() }) });
+const identitiesSchema = z.array(identitiesVariantSchema);
+const issuesVariantSchema = z.object({ reason: z.string(), location: z.object({ kind: z.string() }) });
+const issuesSchema = z.array(issuesVariantSchema);
+const ownersVariantSchema = z.object({ case: z.object({ title: z.string() }) });
+const ownersSchema = z.array(ownersVariantSchema);
+const evidenceVariantSchema = z.object({
+    path: z.string(),
+    line: z.number(),
+    column: z.number(),
+    owners: ownersSchema
+});
+const evidenceSchema = z
+    .array(evidenceVariantSchema);
+const compilersVariantSchema = z.object({
+    issues: issuesSchema,
+    evidence: evidenceSchema
+        .optional()
+});
+const compilersSchema = z.array(compilersVariantSchema);
+const checkerFactsSchema = z
+    .object({
+        version: z.literal(checkerFactsVersion),
+        identities: identitiesSchema,
+        compilers: compilersSchema
+    });
 const resultSchema = z
     .object({
         status: z.enum([ 'passed', 'failed' ]),
@@ -25,23 +52,8 @@ const resultSchema = z
         durations: z.array(z.number()),
         events: z.array(z.string()),
         phase: z.enum([ 'prepare', 'collect', 'execute' ]),
-        completions: z.array(z.object({ title: z.string(), verdict: z.string() })),
-        checkerFacts: z
-            .object({
-                version: z.literal(checkerFactsVersion),
-                identities: z.array(z.object({ case: z.object({ title: z.string() }) })),
-                compilers: z.array(z.object({
-                    issues: z.array(z.object({ reason: z.string(), location: z.object({ kind: z.string() }) })),
-                    evidence: z
-                        .array(z.object({
-                            path: z.string(),
-                            line: z.number(),
-                            column: z.number(),
-                            owners: z.array(z.object({ case: z.object({ title: z.string() }) }))
-                        }))
-                        .optional()
-                }))
-            })
+        completions: completionsSchema,
+        checkerFacts: checkerFactsSchema
             .nullable()
     })
     .readonly();
@@ -62,7 +74,7 @@ function executionSource(request: ProjectRequest): string {
             ? 'prepared.testPlan.cases.map(c=>c.workId)'
             : `${JSON.stringify(request.titles)}.flatMap(title=>prepared.testPlan.cases
                 .filter(c=>c.id.title===title).map(c=>c.workId))`;
-        return `let result;
+        return String.raw`let result;
 try {
 const signal = new AbortController().signal;
 await using prepared = await engine.prepareFamily({testPlan:engine.createTestPlan(root),testFamily:family,
@@ -73,7 +85,7 @@ phase='collect';
 const collected=await prepared.collect({workIds,signal});
 if(process.argv[2]==='edit-after-collection') {
     const {appendFile}=await import('node:fs/promises');
-    await appendFile(import.meta.dirname+'/dependency.ts','\\nexport const invalid: number = "wrong";');
+    await appendFile(import.meta.dirname+'/dependency.ts','\nexport const invalid: number = "wrong";');
 }
 phase='execute';
 result=await engine.execute(collected,{signal,debug:{mode:'off'},retryPolicy:null,reporters:[reporter],
@@ -88,7 +100,7 @@ result=engine.createRunResult(engine.createTestPlan(root),[],[{subtype:'loader',
     const change = request.change === 'identity'
         ? `plan={...plan,cases:[{...plan.cases[0],workId:{...plan.cases[0].workId,
     familyVariant:{family:'@overkill-dev/type-test',key:'typescript@0.0.0'}}},...plan.cases.slice(1)]};`
-        : `await appendFile(${path},'\\n');`;
+        : String.raw`await appendFile(${path},'\n');`;
     return `const settings={projectConfigPath:import.meta.dirname+'/tsconfig.json',
     compiler:{kind:'package',specifier:'typescript-beta',version:'7.1.0-beta'}};
 const signal=new AbortController().signal;

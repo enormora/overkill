@@ -71,7 +71,8 @@ export const testNode = createSuite({ ...metadata, title: 'structural > suite / 
 }
 
 export async function createMutationProject(cleanup: TestScope['cleanup'], prefix: string): Promise<string> {
-    const cwd = await realpath(await mkdtemp(join(tmpdir(), prefix)));
+    const createdDirectory = await mkdtemp(join(tmpdir(), prefix));
+    const cwd = await realpath(createdDirectory);
     cleanup(async function removeMutationProject() {
         await rm(cwd, { recursive: true, force: true });
     });

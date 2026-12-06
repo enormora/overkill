@@ -1,4 +1,13 @@
-import type * as TypeScript from 'typescript-beta/ast';
+import type {
+    CallExpression,
+    Expression,
+    BindingName,
+    NamedImportBindings,
+    ImportClause,
+    SourceFile,
+    Node,
+    Declaration
+} from 'typescript-beta/ast';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import type { AnalyzedSymbol, SourceAnalysis } from './source-analysis-port.ts';
 import {
@@ -11,29 +20,29 @@ import {
     transparentExpression
 } from './source-analysis.ts';
 
-export async function supportedCall(analysis: SourceAnalysis, call: TypeScript.CallExpression): Promise<boolean> {
+export async function supportedCall(analysis: SourceAnalysis, call: CallExpression): Promise<boolean> {
     const signature = await analysis.checker.getResolvedSignature(call);
     const declaration = await signature.declaration?.resolve();
     const path = declaration?.getSourceFile().fileName.replaceAll('\\', '/') ?? '';
     return /\/(?:source\/(?:engine|authoring|packages\/(?:engine|test))|node_modules\/@overkill-dev\/(?:engine|test))\//u
         .test(path);
 }
-function storageUse(analysis: SourceAnalysis, node: TypeScript.Expression): TypeScript.Expression {
+function storageUse(analysis: SourceAnalysis, node: Expression): Expression {
     const { parent } = node;
     return analysis.compiler.isExpression(parent) && transparentExpression(analysis, parent) === node
         ? storageUse(analysis, parent)
         : node;
 }
-function declarationUse(analysis: SourceAnalysis, node: TypeScript.Expression): boolean {
+function declarationUse(analysis: SourceAnalysis, node: Expression): boolean {
     return analysis.compiler.isIdentifier(node) && analysis.compiler.isVariableDeclaration(node.parent) &&
         node.parent.name === node;
 }
-function staticReference(analysis: SourceAnalysis, node: TypeScript.Expression): boolean {
+function staticReference(analysis: SourceAnalysis, node: Expression): boolean {
     const { compiler } = analysis;
     return compiler.isImportSpecifier(node.parent) || compiler.isTypeQueryNode(node.parent) ||
         compiler.isQualifiedName(node.parent);
 }
-async function allowedUse(analysis: SourceAnalysis, node: TypeScript.Expression): Promise<boolean> {
+async function allowedUse(analysis: SourceAnalysis, node: Expression): Promise<boolean> {
     const use = storageUse(analysis, node);
     const { parent } = use;
     const { compiler } = analysis;
@@ -44,7 +53,7 @@ async function allowedUse(analysis: SourceAnalysis, node: TypeScript.Expression)
         return argument === use;
     }) && await supportedCall(analysis, parent);
 }
-function storageAlias(analysis: SourceAnalysis, node: TypeScript.Expression): TypeScript.BindingName | undefined {
+function storageAlias(analysis: SourceAnalysis, node: Expression): BindingName | undefined {
     const use = storageUse(analysis, node);
     const { parent } = use;
     if (
@@ -58,7 +67,7 @@ function storageAlias(analysis: SourceAnalysis, node: TypeScript.Expression): Ty
 }
 function addBindingNames(
     compiler: SourceAnalysis['compiler'],
-    bindings: TypeScript.NamedImportBindings,
+    bindings: NamedImportBindings,
     addName: (name: string) => void
 ): void {
     if (compiler.isNamespaceImport(bindings)) {
@@ -71,7 +80,7 @@ function addBindingNames(
 }
 function addImportNames(
     compiler: SourceAnalysis['compiler'],
-    clause: TypeScript.ImportClause,
+    clause: ImportClause,
     addName: (name: string) => void
 ): void {
     if (clause.name !== undefined) {
@@ -83,7 +92,7 @@ function addImportNames(
 }
 function referenceNames(
     analysis: SourceAnalysis,
-    file: TypeScript.SourceFile,
+    file: SourceFile,
     symbol: AnalyzedSymbol
 ): ReadonlySet<string> {
     const names = new Set([ symbol.name ]);
@@ -101,8 +110,8 @@ function referenceNames(
 }
 async function validateStorageReference(
     analysis: SourceAnalysis,
-    node: TypeScript.Expression,
-    validate: (node: TypeScript.Node) => Promise<void>
+    node: Expression,
+    validate: (node: Node) => Promise<void>
 ): Promise<void> {
     const alias = storageAlias(analysis, node);
     if (alias !== undefined) {
@@ -116,16 +125,16 @@ async function validateStorageReference(
 }
 async function validateFileReferences(
     analysis: SourceAnalysis,
-    file: TypeScript.SourceFile,
+    file: SourceFile,
     symbol: AnalyzedSymbol,
-    validate: (node: TypeScript.Node) => Promise<void>
+    validate: (node: Node) => Promise<void>
 ): Promise<void> {
     const names = referenceNames(analysis, file, symbol);
     const identifiers = sourceIdentifiers(analysis, file).filter(function matchingName(node) {
         return names.has(node.text);
     });
     await loadSourceSymbols(analysis, identifiers);
-    async function visit(node: TypeScript.Node): Promise<void> {
+    async function visit(node: Node): Promise<void> {
         if (
             analysis.compiler.isIdentifier(node) && names.has(node.text) &&
             await sourceSymbol(analysis, node) === symbol
@@ -141,7 +150,7 @@ async function validateFileReferences(
 async function validateReferences(
     analysis: SourceAnalysis,
     symbol: AnalyzedSymbol,
-    validate: (node: TypeScript.Node) => Promise<void>
+    validate: (node: Node) => Promise<void>
 ): Promise<void> {
     const names = await analysis.program.getSourceFileNames();
     const paths = names.filter(function applicationSource(path) {
@@ -154,7 +163,7 @@ async function validateReferences(
         }
     }
 }
-function exportedStorage(analysis: SourceAnalysis, declaration: TypeScript.Declaration): boolean {
+function exportedStorage(analysis: SourceAnalysis, declaration: Declaration): boolean {
     const { compiler } = analysis;
     if (!compiler.isVariableDeclaration(declaration) || !compiler.isVariableDeclarationList(declaration.parent)) {
         return false;
@@ -171,7 +180,7 @@ function exportedStorage(analysis: SourceAnalysis, declaration: TypeScript.Decla
 async function validateInitializers(
     analysis: SourceAnalysis,
     symbol: AnalyzedSymbol,
-    validate: (node: TypeScript.Node) => Promise<void>
+    validate: (node: Node) => Promise<void>
 ): Promise<void> {
     const declarations = await sourceDeclarations(symbol);
     for (const declaration of declarations) {
@@ -184,9 +193,9 @@ async function validateInitializers(
         }
     }
 }
-export async function validateCallbackStorage(analysis: SourceAnalysis, initial: TypeScript.Node): Promise<void> {
+export async function validateCallbackStorage(analysis: SourceAnalysis, initial: Node): Promise<void> {
     const seen = new Set<AnalyzedSymbol>();
-    async function validate(input: TypeScript.Node): Promise<void> {
+    async function validate(input: Node): Promise<void> {
         const inner = transparentExpression(analysis, input);
         if (inner !== undefined) {
             await validate(inner);

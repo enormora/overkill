@@ -55,10 +55,10 @@ async function openAndRemoveDirectory(fixture: DirectoryFixture): Promise<Direct
         signal: controller.signal
     };
     const handle = await fixture.resource.acquire(context);
-    const observation = { frozen: Object.isFrozen(handle), path: handle.path };
     if (fixture.resource.dispose === null) {
         throw new Error('Expected temporary directory disposal.');
     }
+    const observation = { frozen: Object.isFrozen(handle), path: handle.path };
     await fixture.resource.dispose(handle, context);
     return observation;
 }

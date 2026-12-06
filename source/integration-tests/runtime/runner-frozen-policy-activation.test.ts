@@ -7,8 +7,8 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import { INSTRUMENTER_CONSTANTS } from '@stryker-mutator/api/core';
 
 import { createPlainOutputRenderer } from '../../engine/reporter-output.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 import { initializeMutationPolicy } from '../../packages/stryker-runner/mutation-policy-process.ts';
+import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
 async function createInstrumentedProject(cwd: string): Promise<void> {
     await writeFile(join(cwd, 'case.test.mjs'), 'throw new Error("collected a test before policy validation");');
@@ -60,7 +60,7 @@ const assertStaticPolicy = defineCompositeAssertion({
                     invocation: { seed: { value: 1n }, selection: { kind: 'all' } },
                     reporting: { reporters: [], outputRenderer: createPlainOutputRenderer() }
                 });
-            }, { message: /Frozen policy changed: execution/ }),
+            }, { message: /Frozen policy changed: execution/u }),
             check.equal(staticCoverage['0'], 1)
         ]);
     }

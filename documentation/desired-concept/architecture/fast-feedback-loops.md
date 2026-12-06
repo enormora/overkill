@@ -28,39 +28,39 @@ Use the pinned runtime's [TypeScript support](https://nodejs.org/api/typescript.
 
 - `--experimental-strip-types` was unflagged by default in Node 22.18.0 / 23.6.0.
 - Type stripping is stable in Node 25.2.0 / 24.12.0. Earlier releases removed
-  the warning separately; lack of a warning did not establish stable support.
+    the warning separately; lack of a warning did not establish stable support.
 - Node 26 removed `--experimental-transform-types`. Non-erasable syntax needs
-  an explicitly configured external transform or precompiled JavaScript.
+    an explicitly configured external transform or precompiled JavaScript.
 - `.tsx` and JSX transformation are not supported by Node's type stripper.
-  Browser harness transforms are a separate explicit integration.
+    Browser harness transforms are a separate explicit integration.
 - `--no-strip-types` disables the feature.
 - Decorators are TC39 Stage 3, not yet implemented in V8, and currently a parser
-  error in Node’s type stripper. Node will not transform them until the runtime
-  natively supports decorators.
+    error in Node’s type stripper. Node will not transform them until the runtime
+    natively supports decorators.
 - Files inside `node_modules` are _not_ stripped by default. Only the top-level
-  application graph is.
+    application graph is.
 - Node intentionally ignores `tsconfig.json` at runtime. There is no path to
-  configure TS semantics through Node.
+    configure TS semantics through Node.
 
 Performance characteristics:
 
 - The transformer is `amaro`, which wraps `@swc/wasm-typescript`. Whitespace-
-  preserving stripping makes source maps unnecessary for line-accurate stack
-  traces in the strip-only mode.
+    preserving stripping makes source maps unnecessary for line-accurate stack
+    traces in the strip-only mode.
 - Strip-only mode avoids JavaScript generation for erasable syntax. Measure
-  its actual overhead on the pinned runtime rather than assuming a universal
-  per-file cost or ranking against other tools.
+    its actual overhead on the pinned runtime rather than assuming a universal
+    per-file cost or ranking against other tools.
 - Node v24+ ships a **module compile cache** (`require(esm)` related work) that
-  caches V8 bytecode. It does **not** cache the strip output.
+    caches V8 bytecode. It does **not** cache the strip output.
 
 Practical bottom line for Overkill:
 
 - Strip-only mode is the default fast path. The `node test/foo.test.ts`
-  invocation works directly; no loader required.
+    invocation works directly; no loader required.
 - For any code that uses enums, parameter properties, namespaces or JSX, Overkill
-  reports a clear unsupported-syntax diagnostic unless the project explicitly
-  configured a compatible transform. No automatic fallback changes the loader.
-  Validate the native path with TypeScript's `erasableSyntaxOnly` setting.
+    reports a clear unsupported-syntax diagnostic unless the project explicitly
+    configured a compatible transform. No automatic fallback changes the loader.
+    Validate the native path with TypeScript's `erasableSyntaxOnly` setting.
 
 ## 2. Node Built-Ins First
 
@@ -70,7 +70,7 @@ The current concept should stay conservative here:
 - prefer Node’s native watch mode
 - avoid custom loader hooks in the default story
 - avoid building a bespoke module graph or runner daemon as part of the
-  core feedback-loop promise
+    core feedback-loop promise
 
 External tools may still matter for edge cases, but the baseline concept
 should not assume an Overkill-owned loader pipeline.
@@ -92,22 +92,22 @@ that a particular transform is too expensive.
 Inside a single Node process:
 
 - Node’s ESM loader already caches modules by canonical URL. Once a `.ts` file
-  is stripped and compiled, importing it again from another test module is
-  free: same module record, same exports, no re-parse.
+    is stripped and compiled, importing it again from another test module is
+    free: same module record, same exports, no re-parse.
 - Across workers / subprocesses, Node's module compile cache can handle
-  bytecode reuse on the user's behalf for `require()` and `import`, but only
-  if the runner enables it and shares the cache directory with child workers
-  (`NODE_COMPILE_CACHE` or `module.enableCompileCache()`). If the parent wants
-  workers created in the same run to benefit from modules it just compiled, it
-  must flush the cache before spawning them. Lower-level
-  `vm.Script#createCachedData()` and `vm.SourceTextModule#createCachedData()`
-  exist for advanced cases but are not needed in the common path.
+    bytecode reuse on the user's behalf for `require()` and `import`, but only
+    if the runner enables it and shares the cache directory with child workers
+    (`NODE_COMPILE_CACHE` or `module.enableCompileCache()`). If the parent wants
+    workers created in the same run to benefit from modules it just compiled, it
+    must flush the cache before spawning them. Lower-level
+    `vm.Script#createCachedData()` and `vm.SourceTextModule#createCachedData()`
+    exist for advanced cases but are not needed in the common path.
 - The strip output itself is not cached across processes by Node. The
-  compile cache and in-memory module cache should be measured before introducing
-  another cache layer.
+    compile cache and in-memory module cache should be measured before introducing
+    another cache layer.
 - If native type stripping fails, the runner should surface the module-load
-  failure directly. Supporting non-erasable TypeScript syntax requires a
-  deliberate Node or project-level transform outside Overkill's default path.
+    failure directly. Supporting non-erasable TypeScript syntax requires a
+    deliberate Node or project-level transform outside Overkill's default path.
 
 Recommendation: lean on Node's compile cache. Overkill should not ship its
 own strip or bytecode cache by default; consider one only if measurement on a
@@ -149,11 +149,11 @@ in-source test support is already solved.
 Node’s built-in `--watch` is parent-process based. On change:
 
 - In default `--test-isolation=process` mode, Node re-spawns child processes
-  per affected test file. This is robust, but pays full process startup per
-  re-run.
+    per affected test file. This is robust, but pays full process startup per
+    re-run.
 - In `--test-isolation=none` mode, Node re-evaluates within the same process.
-  Faster on small changes, but vulnerable to module-graph staleness because
-  Node cannot un-register an already-evaluated module.
+    Faster on small changes, but vulnerable to module-graph staleness because
+    Node cannot un-register an already-evaluated module.
 - `--watch` itself is filtered out of the flag forwarding to children.
 
 Affected-test rerun is _not_ part of Node’s built-in behavior, and Overkill
@@ -171,7 +171,7 @@ Why not:
 - they add a version-bound build artifact and boot path of their own
 - snapshot-safe state is constrained and easy to get subtly wrong
 - the concept should not depend on warm-start tactics that still need proof
-  on real Overkill workloads
+    on real Overkill workloads
 
 The current concept therefore keeps startup-snapshot work out of the settled
 plan. If future measurements show that a snapshot materially improves the
@@ -189,28 +189,28 @@ node ./foo.test.ts
 That's it. No flag, no `--experimental-*`, no loader. Caveats:
 
 - A self-running Overkill file calls `runIfMain(import.meta, testNode, options?)`.
-  `@overkill-dev/test` exposes this as a lazy re-export so imported modules
-  return before loading runner config or reporters. Entrypoint modules delegate
-  to `@overkill-dev/run`, match the current file to a profile, and use default
-  reporters when none are configured.
+    `@overkill-dev/test` exposes this as a lazy re-export so imported modules
+    return before loading runner config or reporters. Entrypoint modules delegate
+    to `@overkill-dev/run`, match the current file to a profile, and use default
+    reporters when none are configured.
 - The matched profile keeps its configured process model. For supervised and
-  worker-pool profiles, the isolated import must export a `testNode` whose
-  normalized plan matches the value passed to `runIfMain(...)`.
+    worker-pool profiles, the isolated import must export a `testNode` whose
+    normalized plan matches the value passed to `runIfMain(...)`.
 - Node evaluates the direct entrypoint once before `runIfMain(...)` can create
-  an isolation boundary. Use `overkill run <file>` when that bootstrap import
-  must also be isolated.
+    an isolation boundary. Use `overkill run <file>` when that bootstrap import
+    must also be isolated.
 - Files on the native path must use erasable syntax. Non-erasable syntax and
-  TSX/JSX require an explicit project transform or precompiled entrypoint.
+    TSX/JSX require an explicit project transform or precompiled entrypoint.
 - ESM extensions: `.ts` is treated as ESM by default if the nearest
-  `package.json` has `"type": "module"`, otherwise as CJS. This mirrors `.js`
-  behaviour. `.mts` is always ESM, `.cts` always CJS, regardless of
-  `package.json`. Overkill should default to `"type": "module"` in scaffolds
-  and document `.mts` as the unambiguous explicit form.
+    `package.json` has `"type": "module"`, otherwise as CJS. This mirrors `.js`
+    behaviour. `.mts` is always ESM, `.cts` always CJS, regardless of
+    `package.json`. Overkill should default to `"type": "module"` in scaffolds
+    and document `.mts` as the unambiguous explicit form.
 - Imports must include the file extension (`./util.ts`, not `./util`). Node’s
-  type stripper does not invent extensions and does not consult `tsconfig`’s
-  `paths` or `baseUrl`. Use `imports` in `package.json` for path aliases.
+    type stripper does not invent extensions and does not consult `tsconfig`’s
+    `paths` or `baseUrl`. Use `imports` in `package.json` for path aliases.
 - `import type` statements must use the `type` keyword. Otherwise the strip
-  leaves a runtime `import` that resolves to a value-less module and fails.
+    leaves a runtime `import` that resolves to a value-less module and fails.
 
 ## 10. Fast assertion / equality libraries
 
@@ -221,21 +221,21 @@ output.
 Notes:
 
 - `pretty-format` and `jest-diff` are the canonical formatters in the Jest /
-  Vitest world. Both are sizeable and parse a graph of plugins on import.
-  Loading them at the moment of failure (lazy `await import`) keeps the
-  success path free.
+    Vitest world. Both are sizeable and parse a graph of plugins on import.
+    Loading them at the moment of failure (lazy `await import`) keeps the
+    success path free.
 - Equality / structural diff libraries (e.g. `@vitest/expect`, `dequal`,
-  `expect-type`) vary widely. `dequal` is small and synchronous; the Jest
-  family is heavier.
+    `expect-type`) vary widely. `dequal` is small and synchronous; the Jest
+    family is heavier.
 - For Overkill, the assertion library should be split into:
-  - a tiny core (`assertEqual`, `assertThrows`, value-vs-value comparison,
-    strictly typed) loaded eagerly,
-  - a deferred presentation layer (pretty-printed diffs, ANSI colour,
-    snapshot serializers) imported lazily on first failure or first
-    snapshot mismatch.
+    - a tiny core (`assertEqual`, `assertThrows`, value-vs-value comparison,
+        strictly typed) loaded eagerly,
+    - a deferred presentation layer (pretty-printed diffs, ANSI colour,
+        snapshot serializers) imported lazily on first failure or first
+        snapshot mismatch.
 - Because Overkill builds on [Assertions And Results](../authoring/assertions-and-results.md)’s “tests as values”
-  direction, the diff producer never runs unless a result is observed. The
-  runner can short-circuit fully when a filter excludes a test.
+    direction, the diff producer never runs unless a result is observed. The
+    runner can short-circuit fully when a filter excludes a test.
 
 ## 11. Out-of-the-box ideas for fast startup
 
@@ -246,48 +246,48 @@ minimal direct-file startup principle. Every idea below is consistent with
 keeping the cold path short and not requiring a hot daemon to feel fast.
 
 - **Eval-free, no-bundler, no-source-map-rewrite microtest path.** Run
-  test files directly through Node's native type stripping; never emit a
-  temporary file, never call `vm.runInThisContext`. The simplest path is
-  also the fastest.
+    test files directly through Node's native type stripping; never emit a
+    temporary file, never call `vm.runInThisContext`. The simplest path is
+    also the fastest.
 - **Tests-as-values + explicit lazy execution dependencies.** Evaluate the
-  authoritative definition catalog before selection. Expensive body-only
-  dependencies can use `import defer` for deferred synchronous evaluation on a
-  compatible runtime/loader, or `import()` for asynchronous loading. The former
-  still loads/links its graph and does not defer asynchronous dependencies.
-  Cross-realm implementations use explicit references. These forms do not defer
-  test discovery, hide constructed nodes, or make incompatible imports portable.
-  See [Deferred Module Evaluation](../authoring/tests-as-values.md#deferred-module-evaluation).
+    authoritative definition catalog before selection. Expensive body-only
+    dependencies can use `import defer` for deferred synchronous evaluation on a
+    compatible runtime/loader, or `import()` for asynchronous loading. The former
+    still loads/links its graph and does not defer asynchronous dependencies.
+    Cross-realm implementations use explicit references. These forms do not defer
+    test discovery, hide constructed nodes, or make incompatible imports portable.
+    See [Deferred Module Evaluation](../authoring/tests-as-values.md#deferred-module-evaluation).
 - **Original-source type analysis.** The optional type-test family analyzes
-  the real TypeScript project, retaining compiler programs where reuse is useful.
-  Read assertion operands in their original lexical context without temporary
-  files, virtual replacement files, or code generation. Reuse public dependency
-  APIs where they fit; TypeScript owns language checking. Runtime and compiler
-  loops stay independent, and ordinary runtime imports do not load the checker.
-  See [Native Type-Test Integration](../authoring/testing-models.md#native-type-test-integration).
+    the real TypeScript project, retaining compiler programs where reuse is useful.
+    Read assertion operands in their original lexical context without temporary
+    files, virtual replacement files, or code generation. Reuse public dependency
+    APIs where they fit; TypeScript owns language checking. Runtime and compiler
+    loops stay independent, and ordinary runtime imports do not load the checker.
+    See [Native Type-Test Integration](../authoring/testing-models.md#native-type-test-integration).
 - **Pre-resolved file lists.** Save the result of glob expansion (and gitignore
-  application) between runs. Re-validate via inotify/FSEvents or a short
-  `git status` rather than rewalking the tree.
+    application) between runs. Re-validate via inotify/FSEvents or a short
+    `git status` rather than rewalking the tree.
 - **O(1) test-file load.** Reuse ESM module records across runs in the same
-  process. Keep the common path focused on module-record reuse and avoid
-  inventing custom bytecode-cache layers unless measurement later proves
-  they are worth the complexity.
+    process. Keep the common path focused on module-record reuse and avoid
+    inventing custom bytecode-cache layers unless measurement later proves
+    they are worth the complexity.
 - **Narrow standard-distribution imports.** The root `@overkill-dev/test`
-  import is the authoring hot path. It may load default authoring helpers,
-  minimal engine construction, and lightweight doubles, but not command
-  parsing, configuration loading, reporters, resources, baselines, benchmark
-  measurement code, coverage tooling, browser support, or optional adapters.
+    import is the authoring hot path. It may load default authoring helpers,
+    minimal engine construction, and lightweight doubles, but not command
+    parsing, configuration loading, reporters, resources, baselines, benchmark
+    measurement code, coverage tooling, browser support, or optional adapters.
 - **Command-selected modules.** The `overkill` binary should parse argv to the
-  command name and `--config`, then load only the selected command
-  implementation.
-  `overkill run` should not load benchmark measurement or baseline writer
-  modules unless the selected command or configuration needs them.
+    command name and `--config`, then load only the selected command
+    implementation.
+    `overkill run` should not load benchmark measurement or baseline writer
+    modules unless the selected command or configuration needs them.
 - **Inotify-driven run targeting.** When the watcher fires, classify the
-  change (test file / source file / configuration / fixture) and run only the
-  relevant subset.
+    change (test file / source file / configuration / fixture) and run only the
+    relevant subset.
 - **No transitive optional-package imports at startup.** Optional packages load
-  only through explicit imports, selected configuration values, or selected
-  command paths. There is no package scan or dynamic plugin registry on the
-  startup path.
+    only through explicit imports, selected configuration values, or selected
+    command paths. There is no package scan or dynamic plugin registry on the
+    startup path.
 
 ## Sources
 

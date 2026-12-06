@@ -2,14 +2,13 @@ import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { table, suite } from '@overkill-dev/test';
 
-import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
-
-import type { SingleRunRecord, RunRequest, MicrotestExecution } from '../../packages/run/run.entry-point.ts';
 import {
     defaultMicrotestProfile,
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
+import type { SingleRunRecord, RunRequest, MicrotestExecution } from '../../packages/run/run.entry-point.ts';
 import { coverageSubject } from './support/coverage-subject.ts';
 
 const coverageFile = 'source/integration-tests/runtime/fixtures/coverage.test.ts';

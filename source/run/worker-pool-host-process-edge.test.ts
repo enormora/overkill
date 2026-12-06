@@ -23,11 +23,7 @@ export const testNode = suite('Worker pool host process edge', [
         });
 
         await scope.assert.rejects(async function runInvalidTask() {
-            await pool.run({}, {
-                name: 'invalid',
-                signal: controller.signal,
-                transferList: []
-            });
+            await pool.run({}, { name: 'invalid', signal: controller.signal, transferList: [] });
         }, { message: 'Hosted worker-pool received an invalid task.' });
 
         return scope.assert.collect();

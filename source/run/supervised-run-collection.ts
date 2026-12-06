@@ -120,7 +120,8 @@ async function observeCollection(
             terminalFailure: runtime.terminalFailure,
             wallClock: runtime.dependencies.wallClock
         });
-        if (runtime.command.analysis && signal !== null) {
+        const hasAnalysis = runtime.command.analysis;
+        if (hasAnalysis && signal !== null) {
             function cancel(): void {
                 interrupt('Supervised analysis collection cancelled.');
             }

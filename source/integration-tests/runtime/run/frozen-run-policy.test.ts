@@ -1,12 +1,12 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { normalizeConfig } from '../../../packages/run/config.entry-point.ts';
-import { orchestrator, parseFrozenMicrotestPolicy, type RunCommand } from '../../../packages/run/run.entry-point.ts';
 import { createMutationRunCommand } from '../../../packages/stryker-runner/mutation-execution-policy.ts';
 import { defaultRunEngine } from '../../../run/default-run-engine.ts';
 import { policyBaselineCommand } from '../../../run/frozen-run-policy.ts';
 import { createSupervisedRunCommand } from '../../../run/run-isolated-command.ts';
 import { frozenSupervisedCommandSchema } from '../../../run/frozen-supervised-command-schema.ts';
+import { normalizeConfig } from '../../../packages/run/config.entry-point.ts';
+import { orchestrator, parseFrozenMicrotestPolicy, type RunCommand } from '../../../packages/run/run.entry-point.ts';
 
 const file = 'source/integration-tests/runtime/fixtures/throws-on-import.test.ts';
 
@@ -147,13 +147,13 @@ export const testNode = suite('frozen microtest policy', [
         scope.assert.deepEqual(frozenSupervisedCommandSchema.parse(transported), transported);
         scope.assert.throws(function rejectWeakenedPermissions() {
             frozenSupervisedCommandSchema.parse({ ...supervised, capabilityRestrictions: { mode: 'disabled' } });
-        }, { message: /conflicts with frozen policy/ });
+        }, { message: /conflicts with frozen policy/u });
         scope.assert.throws(function rejectWeakenedResources() {
             frozenSupervisedCommandSchema.parse({
                 ...supervised,
                 processUsageSamplingIntervalMilliseconds: 999
             });
-        }, { message: /conflicts with frozen policy/ });
+        }, { message: /conflicts with frozen policy/u });
         return scope.assert.collect();
     }),
     test('invocation selection cannot enlarge frozen eligibility', async function (scope) {
@@ -205,7 +205,7 @@ export const testNode = suite('frozen microtest policy', [
                     selection: { kind: 'filter', filter: { kind: 'equals', field: 'tag', value: 'Slow' } }
                 }
             });
-        }, { message: /matched no test cases/ });
+        }, { message: /matched no test cases/u });
         return scope.assert.collect();
     }),
     test('rejects non-microtest policy and engine instances before discovery', async function (scope) {
@@ -218,14 +218,14 @@ export const testNode = suite('frozen microtest policy', [
                 command: { ...command(), config },
                 source: { kind: 'memory' }
             });
-        }, { message: /requires a Node microtest profile/ });
+        }, { message: /requires a Node microtest profile/u });
         await scope.assert.rejects(async function freezeInstance() {
             await orchestrator.freezePolicy({
                 moduleBoundary: null,
                 command: { ...command(), engine: { kind: 'instance', engine: defaultRunEngine } },
                 source: { kind: 'memory' }
             });
-        }, { message: /portable engine/ });
+        }, { message: /portable engine/u });
         return scope.assert.collect();
     })
 ]);

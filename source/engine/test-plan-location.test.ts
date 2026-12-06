@@ -1,5 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
+import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
 import {
     attachTestBodyFamily,
     attachTestBodyOrigin,
@@ -8,7 +9,6 @@ import {
     readTestBodyOrigin,
     resolveSourceLocation
 } from '../packages/engine/engine.entry-point.ts';
-import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
 import type { Engine } from './engine.ts';
 import type { DefinitionLocations } from './test-node.ts';
 
@@ -48,7 +48,7 @@ function createLocatedPlan(
     suiteLocation: SourceLocation,
     testLocation: SourceLocation
 ): ReturnType<Engine['createTestPlan']> {
-    return engine.createTestPlan(engine.createRoot({
+    const root = engine.createRoot({
         children: [
             engine.createSuite({
                 children: [ createLocatedPassingCase(engine, 'located test', testLocation) ],
@@ -61,7 +61,8 @@ function createLocatedPlan(
         annotations: {},
         controls: {},
         title: 'root'
-    }));
+    });
+    return engine.createTestPlan(root);
 }
 
 function createPlanWithOrphans(
@@ -88,6 +89,22 @@ function createPlanWithOrphans(
 }
 
 type FamilyConflictAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'true'>; };
+
+const bodyCallback = function body(): null {
+    return null;
+};
+
+const bodyCallback2 = function body(): null {
+    return null;
+};
+
+const bodyCallback3 = function body(): null {
+    return null;
+};
+
+const unownedCallback = function unowned(): null {
+    return null;
+};
 
 export const testNode = suite('Test plan location', [
     test('preserves supplied definition locations', function (scope) {
@@ -131,9 +148,7 @@ export const testNode = suite('Test plan location', [
         }
     ),
     test('preserves ownership when the same origin is attached again', function (scope) {
-        const body = function (): null {
-            return null;
-        };
+        const body = bodyCallback;
         const origin = captureTestBodyOrigin(body);
         attachTestBodyOrigin(body, origin);
 
@@ -143,9 +158,7 @@ export const testNode = suite('Test plan location', [
         return scope.assert.collect();
     }),
     test('rejects replacing the authored body or source location', function (scope) {
-        const body = function (): null {
-            return null;
-        };
+        const body = bodyCallback2;
         const origin = captureTestBodyOrigin(body);
         attachTestBodyOrigin(body, origin);
 
@@ -164,14 +177,10 @@ export const testNode = suite('Test plan location', [
         return scope.assert.collect();
     }),
     test('leaves ownership unchanged when forwarding to itself or from a nonfunction', function (scope) {
-        const body = function (): null {
-            return null;
-        };
+        const body = bodyCallback3;
         const origin = captureTestBodyOrigin(body);
         attachTestBodyOrigin(body, origin);
-        const unowned = function (): null {
-            return null;
-        };
+        const unowned = unownedCallback;
 
         scope.assert.equal(forwardTestBodyOrigin(body, body), body);
         scope.assert.equal(readTestBodyOrigin(body), origin);

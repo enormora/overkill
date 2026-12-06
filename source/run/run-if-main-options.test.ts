@@ -2,9 +2,9 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import {
+    createTestCase as createDirectTestCase,
     type TestPlan,
-    defaultFailureArtifactPolicy,
-    createTestCase as createDirectTestCase
+    defaultFailureArtifactPolicy
 } from '../packages/engine/engine.entry-point.ts';
 
 import { createReportingContext } from '../engine/reporting-context.ts';
@@ -13,8 +13,8 @@ import {
     defineFixedReporter,
     type FixedDefinedReporter
 } from '../test-support/reporter-definition.ts';
-import { normalizeConfig, type LoadedConfig, type MicrotestProfileConfig } from '../packages/run/run.entry-point.ts';
 
+import { normalizeConfig, type LoadedConfig, type MicrotestProfileConfig } from '../packages/run/run.entry-point.ts';
 import { defaultRunEngine } from './default-run-engine.ts';
 import { directRunFacts, runConfig } from './run-if-main-facts.ts';
 import {
@@ -135,12 +135,12 @@ const assertReporterSelection = defineCompositeAssertion({
         const optionReporter = createReporter('option');
         const profileReporter = createReporter('profile');
         const configReporter = createReporter('config');
-        const defaultReporters = await selectedReporters(
+        const [ defaultReporter ] = await selectedReporters(
             directProfile(null, 'concurrent'),
             loadedConfig(null),
             undefined
         );
-        const initialChecks = check.group([
+        const checks = [
             check.deepEqual(
                 await selectedReporters(directProfile(null, 'concurrent'), loadedConfig([ configReporter ]), {
                     reporters: [ optionReporter ]
@@ -155,23 +155,24 @@ const assertReporterSelection = defineCompositeAssertion({
                 await selectedReporters(directProfile(null, 'concurrent'), loadedConfig([ configReporter ]), undefined),
                 [ configReporter ]
             )
-        ]);
-        const defaultReporter = defaultReporters[0];
+        ] as const;
+        const initialChecks = check.group(checks);
         if (defaultReporter === undefined) {
             return check.group([ initialChecks, check.defined(defaultReporter) ]);
         }
-        return check.group([
+        const checks2 = [
             initialChecks,
             check.defined(defaultReporter),
             check.equal(defaultReporter(createReportingContext({ projectRoot: null })).name, 'line')
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 
 const assertOutputAndRootOptions = defineCompositeAssertion({
     name: 'output and root options',
     assert(check) {
-        return check.group([
+        const checks3 = [
             check.equal(selectedOutputRenderer(loadedConfig(null), undefined), outputRenderer),
             check.equal(selectedOutputRenderer(loadedConfig(null), { outputRenderer, reporters: [] }), outputRenderer),
             check.deepEqual(rootAnnotations(undefined), {}),
@@ -204,7 +205,8 @@ const assertOutputAndRootOptions = defineCompositeAssertion({
                 }, '/project'),
                 'root'
             )
-        ]);
+        ] as const;
+        return check.group(checks3);
     }
 });
 

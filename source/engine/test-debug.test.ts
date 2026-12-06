@@ -2,6 +2,7 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { type EngineCaseBody, createTestEngine } from '../test-support/create-test-engine.ts';
 
+import { parseRunArtifacts } from '../run/run-artifact-schema.ts';
 import {
     defineReporter,
     type DefinedReporter,
@@ -10,8 +11,6 @@ import {
     type ExecuteDebugSelection,
     type TestDebugArtifact
 } from '../packages/engine/engine.entry-point.ts';
-
-import { parseRunArtifacts } from '../run/run-artifact-schema.ts';
 
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 async function executeProbe(

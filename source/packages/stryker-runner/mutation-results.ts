@@ -3,10 +3,7 @@ import {
     MutantRunStatus,
     type MutantRunResult
 } from '@stryker-mutator/api/test-runner';
-import {
-    workIdentityKey,
-    type RunExecutionReply
-} from '../run/run.entry-point.ts';
+import { workIdentityKey, type RunExecutionReply } from '../run/run.entry-point.ts';
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';
 import { mutationObservationError, type MutationInvocationExpectation } from './mutation-observation.ts';
 import { mutationDiagnostics, hasMutationExecutionError, observeMutationCases } from './mutation-diagnostics.ts';

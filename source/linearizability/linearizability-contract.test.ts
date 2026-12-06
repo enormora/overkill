@@ -1,5 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import { gen, property } from '../packages/property/property.entry-point.ts';
 import {
     linearizability,
@@ -8,23 +9,25 @@ import {
     type LinearizabilityObservation,
     type LinearizabilityTransition
 } from '../packages/linearizability/linearizability.entry-point.ts';
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 
 type MalformedProgram = { readonly title: string; readonly input: () => unknown; };
 
-const readModel: LinearizabilityModel<number, number, number> = Object.defineProperties({
-    initial(): number {
-        return 0;
+const readModel: LinearizabilityModel<number, number, number> = Object.defineProperties(
+    {
+        initial(): number {
+            return 0;
+        },
+        transition(
+            state: number,
+            observation: Readonly<LinearizabilityObservation<number, number>>
+        ): LinearizabilityTransition<number> {
+            const matches = observation.operation === 0 && observation.outcome.kind === 'returned' &&
+                observation.outcome.value === state;
+            return matches ? { kind: 'enabled', state } : { kind: 'disabled' };
+        }
     },
-    transition(
-        state: number,
-        observation: Readonly<LinearizabilityObservation<number, number>>
-    ): LinearizabilityTransition<number> {
-        const matches = observation.operation === 0 && observation.outcome.kind === 'returned' &&
-            observation.outcome.value === state;
-        return matches ? { kind: 'enabled', state } : { kind: 'disabled' };
-    }
-}, { initial: { enumerable: false }, transition: { enumerable: false } });
+    { initial: { enumerable: false }, transition: { enumerable: false } }
+);
 
 function sparseArray(): unknown[] {
     const values: unknown[] = [];
@@ -78,21 +81,23 @@ const definition: LinearizabilityDefinition<number, number, unknown, null> = {
 
 export const testNode = suite('linearizability authoring contracts', [
     test('preserves non-enumerable model callbacks', async function (scope) {
+        const caseGenerator = gen.tuple(gen.tuple(gen.constant(0)));
+        const propertyCase = property({
+            title: 'non-enumerable model',
+            generator: caseGenerator,
+            test: linearizability({
+                create() {
+                    return null;
+                },
+                run(operation: number) {
+                    return operation;
+                },
+                model: readModel,
+                maxWork: 100
+            })
+        });
         const result = await executePropertyNode(
-            property({
-                title: 'non-enumerable model',
-                generator: gen.tuple(gen.tuple(gen.constant(0))),
-                test: linearizability({
-                    create() {
-                        return null;
-                    },
-                    run(operation: number) {
-                        return operation;
-                    },
-                    model: readModel,
-                    maxWork: 100
-                })
-            }),
+            propertyCase,
             propertyExecutionDefaults
         );
         scope.assert.equal(result.summary.passed, 1);
@@ -158,45 +163,51 @@ export const testNode = suite('linearizability authoring contracts', [
     }),
     table({
         title: 'preserves synchronous output',
-        cases: [ { description: 'null', input: null }, { description: 'undefined', input: undefined }, {
-            description: 'returned function',
-            input: function returnedFunction() {
-                return 1;
+        cases: [
+            { description: 'null', input: null },
+            { description: 'undefined', input: undefined },
+            {
+                description: 'returned function',
+                input: function returnedFunction() {
+                    return 1;
+                }
             }
-        } ],
+        ],
         caseTitle({ description }) {
             return description;
         },
         async test(scope) {
             const expected = scope.parameters.input;
 
+            const caseGenerator2 = gen.tuple(gen.tuple(gen.constant(0)));
+            const propertyCase2 = property({
+                title: 'synchronous output',
+                generator: caseGenerator2,
+                test: linearizability({
+                    create() {
+                        return null;
+                    },
+                    run(operation: number) {
+                        if (operation !== 0) {
+                            throw new Error('Unexpected operation.');
+                        }
+                        return expected;
+                    },
+                    model: {
+                        initial() {
+                            return 0;
+                        },
+                        transition(state, observation) {
+                            const matches = observation.outcome.kind === 'returned' &&
+                                observation.outcome.value === expected;
+                            return matches ? { kind: 'enabled', state } : { kind: 'disabled' };
+                        }
+                    },
+                    maxWork: 100
+                })
+            });
             const result = await executePropertyNode(
-                property({
-                    title: 'synchronous output',
-                    generator: gen.tuple(gen.tuple(gen.constant(0))),
-                    test: linearizability({
-                        create() {
-                            return null;
-                        },
-                        run(operation: number) {
-                            if (operation !== 0) {
-                                throw new Error('Unexpected operation.');
-                            }
-                            return expected;
-                        },
-                        model: {
-                            initial() {
-                                return 0;
-                            },
-                            transition(state, observation) {
-                                const matches = observation.outcome.kind === 'returned' &&
-                                    observation.outcome.value === expected;
-                                return matches ? { kind: 'enabled', state } : { kind: 'disabled' };
-                            }
-                        },
-                        maxWork: 100
-                    })
-                }),
+                propertyCase2,
                 propertyExecutionDefaults
             );
             scope.assert.equal(result.summary.passed, 1);

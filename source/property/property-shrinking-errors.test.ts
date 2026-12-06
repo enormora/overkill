@@ -1,9 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
-import { serializeValue, defineReporter, type PropertyCaseEvidence } from '../packages/engine/engine.entry-point.ts';
 import { propertyEvidenceSchema } from '../run/property-evidence-schema.ts';
 import { formatPropertyDiagnostics } from '../reporters/failure-summary.ts';
+import { serializeValue, defineReporter, type PropertyCaseEvidence } from '../packages/engine/engine.entry-point.ts';
 import { gen } from './generators.ts';
 import { property } from './property-authoring.ts';
 

@@ -1,12 +1,12 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { ProcessUsageSnapshot } from '../packages/engine/engine.entry-point.ts';
 import type { WorkerLifecycle } from '../config/types.ts';
 import {
     fakeDependencies,
     mixedLifecycleResolvedRun,
     type CreatedWorkerPools
 } from '../test-support/worker-pool-lifecycle-routing-fixture.ts';
+import type { ProcessUsageSnapshot } from '../packages/engine/engine.entry-point.ts';
 import type {
     CreatedWorkerPool,
     WorkerPoolCreationOptions,

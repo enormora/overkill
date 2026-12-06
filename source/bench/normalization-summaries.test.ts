@@ -99,24 +99,30 @@ export const testNode = suite('normalization summaries', [
     test('scales displayed observations and budgets while retaining raw evidence', function (scope) {
         const result = normalizedResult();
         const evidence = summarizeNormalization(result, 1);
-        scope.assert.deepEqual({ summary: evidence?.metrics.latency?.summary }, {
-            summary: {
-                ...result.metrics.latency,
-                minimum: 2,
-                maximum: 8,
-                mean: 5,
-                median: 5
+        scope.assert.deepEqual(
+            { summary: evidence?.metrics.latency?.summary },
+            {
+                summary: {
+                    ...result.metrics.latency,
+                    minimum: 2,
+                    maximum: 8,
+                    mean: 5,
+                    median: 5
+                }
             }
-        });
-        scope.assert.deepEqual({ budget: evidence?.metrics.latency?.budgets[0] }, {
-            budget: {
-                ...result.budgets[0],
-                minimum: null,
-                maximum: 10,
-                estimate: 5,
-                interval: { lower: 2, upper: 8 }
+        );
+        scope.assert.deepEqual(
+            { budget: evidence?.metrics.latency?.budgets[0] },
+            {
+                budget: {
+                    ...result.budgets[0],
+                    minimum: null,
+                    maximum: 10,
+                    estimate: 5,
+                    interval: { lower: 2, upper: 8 }
+                }
             }
-        });
+        );
         scope.assert.equal(result.metrics.latency?.median, 2.5);
         return scope.assert.collect();
     }),
@@ -136,12 +142,15 @@ export const testNode = suite('normalization summaries', [
             scope.require.defined(metric);
             const raw = { ...result, metrics: { latency: { ...metric, maximum: Number.MAX_VALUE } } };
             const evidence = summarizeNormalization(raw, 1);
-            scope.assert.deepEqual({ comparability: evidence?.comparability }, {
-                comparability: {
-                    kind: 'non-comparable',
-                    reason: 'Normalized benchmark value is not finite.'
+            scope.assert.deepEqual(
+                { comparability: evidence?.comparability },
+                {
+                    comparability: {
+                        kind: 'non-comparable',
+                        reason: 'Normalized benchmark value is not finite.'
+                    }
                 }
-            });
+            );
             scope.assert.equal(evidence?.metrics, result.normalization?.metrics);
             scope.assert.equal(raw.metrics.latency.maximum, Number.MAX_VALUE);
             return scope.assert.collect();

@@ -11,14 +11,15 @@ export type WorkerImplementationLifetime = {
     ) => Promise<Value>;
     readonly close: (key: string) => Promise<void>;
 };
+function freshSignal(): AbortSignal {
+    const { signal } = new AbortController();
+    return signal;
+}
+
 export function createWorkerImplementationLifetime(
     startLease: typeof startBodyPlanLease
 ): WorkerImplementationLifetime {
     const implementationLeases = new Map<string, BodyPlanLease[]>();
-    function freshSignal(): AbortSignal {
-        const { signal } = new AbortController();
-        return signal;
-    }
     async function runWithWorkerImplementations<Value>(
         key: string,
         operation: () => Promise<Value>

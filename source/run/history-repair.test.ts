@@ -86,15 +86,18 @@ export const testNode = suite('history schema compatibility', [
         const durations = index?.durations;
         scope.require.defined(index);
         scope.require.defined(durations);
-        scope.assert.deepEqual({
-            rebuilt: repaired.rebuiltRunCount,
-            dataLoss: repaired.dataLoss,
-            summaries: index.summaries.length,
-            runId: index.summaries[0]?.id,
-            passes: index.cases[0]?.counters.passed,
-            receipts: index.receipts.length,
-            durations: durations.entries[0]?.count
-        }, { rebuilt: 1, dataLoss: false, summaries: 1, runId: 'legacy', passes: 1, receipts: 1, durations: 1 });
+        scope.assert.deepEqual(
+            {
+                rebuilt: repaired.rebuiltRunCount,
+                dataLoss: repaired.dataLoss,
+                summaries: index.summaries.length,
+                runId: index.summaries[0]?.id,
+                passes: index.cases[0]?.counters.passed,
+                receipts: index.receipts.length,
+                durations: durations.entries[0]?.count
+            },
+            { rebuilt: 1, dataLoss: false, summaries: 1, runId: 'legacy', passes: 1, receipts: 1, durations: 1 }
+        );
         return scope.assert.collect();
     }),
     test('ingestion rejects older schemas without overwriting them', async function (scope: TestScope) {
@@ -105,7 +108,7 @@ export const testNode = suite('history schema compatibility', [
         await store.write(`${directory}/history/index.json`, JSON.stringify({ ...index, version: 0 }));
         await scope.assert.rejects(async function unsupportedIndex() {
             await updateCompactHistory(store, { ...completedHistoryRecord('new'), status: 'started' }, context);
-        }, { message: /overkill history compact/ });
+        }, { message: /overkill history compact/u });
         scope.assert.equal(
             await store.read(`${directory}/history/index.json`),
             JSON.stringify({

@@ -18,39 +18,42 @@ const rawSamplesSchema = z.strictObject({
     reference: z.string().nullable(),
     reason: z.string().nullable()
 });
+const warmupSchema = z.strictObject({
+    samples: z.number().int().nonnegative(),
+    metrics: z.record(z.string(), metricSummarySchema),
+    rawSamples: rawSamplesSchema
+});
+const cooldownSchema = z.discriminatedUnion('mode', [
+    z.strictObject({ mode: z.literal('off') }),
+    z.strictObject({
+        mode: z.literal('runtime'),
+        strategy: z.literal('event-loop-utilization-v1'),
+        completed: z.number().int().nonnegative(),
+        windows: z.number().int().nonnegative(),
+        durationMicroseconds: z.number().nonnegative(),
+        lastUtilization: z.number().min(0).max(1).nullable(),
+        outcome: z.enum([ 'pending', 'settled', 'timed-out', 'cancelled', 'unavailable' ])
+    })
+]);
 const lifecycleEvidenceSchema = z.strictObject({
     policy: legacyLifecyclePolicySchema,
-    warmup: z.strictObject({
-        samples: z.number().int().nonnegative(),
-        metrics: z.record(z.string(), metricSummarySchema),
-        rawSamples: rawSamplesSchema
-    }),
+    warmup: warmupSchema,
     cleanup: z.strictObject({ callbacks: z.number().int().nonnegative(), failures: z.number().int().nonnegative() }),
-    cooldown: z.discriminatedUnion('mode', [
+    cooldown: cooldownSchema
+});
+const garbageCollectionSchema = z
+    .discriminatedUnion('mode', [
         z.strictObject({ mode: z.literal('off') }),
         z.strictObject({
-            mode: z.literal('runtime'),
-            strategy: z.literal('event-loop-utilization-v1'),
+            mode: z.literal('after-sample'),
             completed: z.number().int().nonnegative(),
-            windows: z.number().int().nonnegative(),
-            durationMicroseconds: z.number().nonnegative(),
-            lastUtilization: z.number().min(0).max(1).nullable(),
-            outcome: z.enum([ 'pending', 'settled', 'timed-out', 'cancelled', 'unavailable' ])
+            failures: z.number().int().nonnegative()
         })
-    ])
-});
+    ]);
 const lifecycleResultSchema = lifecycleEvidenceSchema.extend({
     measurement: measurementEvidenceSchema.nullable(),
     policy: resolvedLifecyclePolicySchema,
-    garbageCollection: z
-        .discriminatedUnion('mode', [
-            z.strictObject({ mode: z.literal('off') }),
-            z.strictObject({
-                mode: z.literal('after-sample'),
-                completed: z.number().int().nonnegative(),
-                failures: z.number().int().nonnegative()
-            })
-        ])
+    garbageCollection: garbageCollectionSchema
         .nullable()
 });
 

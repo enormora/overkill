@@ -2,14 +2,14 @@ import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { table, suite, test } from '@overkill-dev/test';
 
-import * as parser from '@typescript-eslint/parser';
 import { ESLintUtils } from '@typescript-eslint/utils';
+import { eslintTypeScriptParser as parser } from '../../../test-support/eslint-typescript-parser.ts';
 
-import { gen } from '../../../packages/property/property.entry-point.ts';
-import { defineConfigTests, type ConfigInput } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { configDefinition, emptyConfigProject, executeConfigNode } from '../../../test-support/eslint-config.ts';
 import { executePropertyNode, integrationPropertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import { nativeRule } from '../../../eslint-test/rule-implementation.ts';
+import { gen } from '../../../packages/property/property.entry-point.ts';
+import { defineConfigTests, type ConfigInput } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 const typedRule = ESLintUtils.RuleCreator.withoutDocs({
     defaultOptions: [],
@@ -82,7 +82,7 @@ export const testNode = suite('config project contexts', [
         for (const root of roots) {
             await scope.assert.rejects(async function removed() {
                 await access(root);
-            }, { message: /ENOENT/ });
+            }, { message: /ENOENT/u });
         }
         return scope.assert.collect();
     }),
@@ -119,7 +119,7 @@ export const testNode = suite('config project contexts', [
     }),
     table({
         title: 'rejects unsafe project filenames',
-        cases: [ '/absolute.js', '../escape.js', 'a/../../escape.js', 'a\\b.js', '' ],
+        cases: [ '/absolute.js', '../escape.js', 'a/../../escape.js', String.raw`a\b.js`, '' ],
         caseTitle(value) {
             return JSON.stringify(value);
         },
@@ -131,15 +131,18 @@ export const testNode = suite('config project contexts', [
                     ...configDefinition([]),
                     project: { ...emptyConfigProject, files: { [value]: '' } }
                 });
-            }, { message: /Project filenames/ });
+            }, { message: /Project filenames/u });
             return scope.assert.collect();
         }
     }),
     table({
         title: 'rejects conflicting project files',
-        cases: [ { a: '', 'a/b.js': '' }, { 'same.js': '', './same.js': '' }, { 'node_modules/file.js': '' }, {
-            'NODE_MODULES/file.js': ''
-        } ],
+        cases: [
+            { a: '', 'a/b.js': '' },
+            { 'same.js': '', './same.js': '' },
+            { 'node_modules/file.js': '' },
+            { 'NODE_MODULES/file.js': '' }
+        ],
         caseTitle(value) {
             return JSON.stringify(value);
         },
@@ -151,7 +154,7 @@ export const testNode = suite('config project contexts', [
                     ...configDefinition([]),
                     project: { ...emptyConfigProject, files: value }
                 });
-            }, { message: /Project file/ });
+            }, { message: /Project file/u });
             return scope.assert.collect();
         }
     })

@@ -13,13 +13,13 @@ import {
     performanceBaselineFixtureFile as fixture,
     type BaselineFixture
 } from '../../test-support/benchmark-baseline-fixture.ts';
+import { createPerformanceBaselineStore } from '../../baselines/performance-store.ts';
 import {
     normalizeConfig,
     orchestrator,
     type BenchmarkExecution,
     type BenchmarkBaselineRunResult
 } from '../../packages/run/run.entry-point.ts';
-import { createPerformanceBaselineStore } from '../../baselines/performance-store.ts';
 
 const successfulWriteChecks = function (
     check: CompositeCheckBuilder<'assert'>,

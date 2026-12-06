@@ -1,6 +1,5 @@
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 import { defaultFailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
-import type { RunProcessUsageTracker } from '../packages/engine/engine.entry-point.ts';
 import type { SupervisedChildDependencies, SupervisedChildHost } from '../run/supervised-child.ts';
 import type {
     SupervisedAssignmentCommand,
@@ -9,6 +8,7 @@ import type {
 } from '../run/supervised-protocol.ts';
 import { createNodeProcessUsageTracker } from '../run/process-usage.ts';
 import { readProcessEnvironment } from '../run/node-host-readers.ts';
+import type { RunProcessUsageTracker } from '../packages/engine/engine.entry-point.ts';
 
 export function readNativeEnvironment(): ReturnType<typeof readProcessEnvironment> {
     return readProcessEnvironment(process);
@@ -124,6 +124,8 @@ export function nativeChildDependencies(): SupervisedChildDependencies {
     return { ...supervisedChildDependencies(), createProcessUsageTracker: createNodeProcessUsageTracker };
 }
 
+const supervisedCommandKinds = { collect: { kind: 'collect' }, run: { kind: 'run' } } as const;
+
 export function supervisedChildCommand(kind: 'collect' | 'run', path: string): SupervisedChildCommand {
     return {
         implementations: null,
@@ -147,7 +149,7 @@ export function supervisedChildCommand(kind: 'collect' | 'run', path: string): S
         engine: { kind: 'default' },
         hardTimeoutMilliseconds: 2000,
         maxConcurrency: 5,
-        ...kind === 'collect' ? { kind: 'collect' as const } : { kind: 'run' as const },
+        ...supervisedCommandKinds[kind],
         paths: [ path ],
         processBudgets: {
             activeResourceCount: null,

@@ -132,7 +132,8 @@ function statement(value: string, kind: number, generation: RuleGeneration, mode
     if (kind < classicStatementCount) {
         return classicStatement(value, kind);
     }
-    if (kind < classicStatementCount + modernStatementCount && modern) {
+    const isKindBelowLimit = kind < classicStatementCount + modernStatementCount;
+    if (isKindBelowLimit && modern) {
         return modernStatement(value, kind - classicStatementCount);
     }
     if (generation.syntax === 'typescript') {

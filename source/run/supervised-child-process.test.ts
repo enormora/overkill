@@ -33,10 +33,12 @@ type StarterFixture = {
     readonly startSupervisedChild: SupervisedChildProcessStarter;
 };
 
+function ignoreOutput(): undefined {
+    return undefined;
+}
+
 function createOutputRecord(): OutputRecord {
-    let listener: (chunk: Uint8Array) => void = function ignoreOutput() {
-        return undefined;
-    };
+    let listener: (chunk: Uint8Array) => void = ignoreOutput;
 
     return {
         emit(text) {

@@ -468,8 +468,9 @@ const assertAcquireFailureCleanup = defineCompositeAssertion({
     name: 'acquire failure cleanup',
     async assert(check) {
         const scenario = acquireFailureScenario();
+        const rejection = await rejectedValue(startRuntime({ runtime: scenario.runtime, signal: testSignal() }));
         const error = assertLifecycleError(
-            await rejectedValue(startRuntime({ runtime: scenario.runtime, signal: testSignal() }))
+            rejection
         );
         return check.group([
             check.deepEqual(scenario.events.values(), [ 'database acquire', 'server acquire', 'database dispose' ]),
@@ -486,7 +487,8 @@ const assertDisposalFailure = defineCompositeAssertion({
     async assert(check) {
         const scenario = disposalFailureScenario();
         const session = await startRuntime({ runtime: scenario.runtime, signal: testSignal() });
-        const error = assertLifecycleError(await rejectedValue(session.disposeOnce({ signal: testSignal() })));
+        const rejection2 = await rejectedValue(session.disposeOnce({ signal: testSignal() }));
+        const error = assertLifecycleError(rejection2);
         const repeatedError = await rejectedValue(session.disposeOnce({ signal: testSignal() }));
         return check.group([
             check.equal(repeatedError, error),
@@ -502,8 +504,10 @@ const assertDisposalFailure = defineCompositeAssertion({
 const assertGraphFailures = defineCompositeAssertion({
     name: 'graph failures',
     async assert(check) {
-        const duplicateError = assertLifecycleError(await rejectedValue(startRuntime(duplicateRuntimeRequest())));
-        const cycleError = assertLifecycleError(await rejectedValue(startRuntime(cycleRuntimeRequest())));
+        const rejection3 = await rejectedValue(startRuntime(duplicateRuntimeRequest()));
+        const duplicateError = assertLifecycleError(rejection3);
+        const rejection4 = await rejectedValue(startRuntime(cycleRuntimeRequest()));
+        const cycleError = assertLifecycleError(rejection4);
         return check.group([
             check.deepEqual(duplicateError.failures().map(graphFailureSummary), [ [ 'graph', 'database' ] ]),
             check.deepEqual(cycleError.failures().map(graphFailureSummary), [ [ 'graph', 'cycle' ] ])

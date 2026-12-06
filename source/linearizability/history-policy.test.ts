@@ -171,11 +171,11 @@ export const testNode = suite('linearizability history policy', [
     }),
     test('rejects invalid histories before model execution', async function (scope) {
         for (
-            const history of [ [ write, write ], [ response('absent', 0) ], [
-                write,
-                response('write', 0),
-                response('write', 0)
-            ] ]
+            const history of [
+                [ write, write ],
+                [ response('absent', 0) ],
+                [ write, response('write', 0), response('write', 0) ]
+            ]
         ) {
             let called = false;
             await scope.assert.rejects(async function () {

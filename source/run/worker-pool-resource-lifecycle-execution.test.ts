@@ -6,9 +6,9 @@ import {
 
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import type { WorkId } from '../packages/engine/engine.entry-point.ts';
 import type { ResourceScope } from '../resources/resources.ts';
 import { createCollectedPlan, fakeWorkerRuntime, createTaskRun } from '../test-support/worker-pool-execution-state.ts';
+import type { WorkId } from '../packages/engine/engine.entry-point.ts';
 import { createResourceOwnershipPlan } from './execution-plan-resolution.ts';
 import {
     acquireWorkerPoolResourceLifecycle,
@@ -203,14 +203,16 @@ const preparationResponseChecks = function (
         check.equal(reply.kind, 'resource-artifacts-prepared'),
         check.equal(reply.request, 'request-2')
     ]);
-    return failed
-        ? check.group([
-            initialChecks,
-            check.equal(reply.runnerErrors.length, 1),
-            check.equal(reply.runnerErrors[0]?.subtype, 'artifact'),
-            check.equal(reply.runnerErrors[0]?.attributedToAttempt?.index, 2)
-        ])
-        : check.group([ initialChecks, check.deepEqual(reply.runnerErrors, []) ]);
+    return check.group(
+        failed
+            ? [
+                initialChecks,
+                check.equal(reply.runnerErrors.length, 1),
+                check.equal(reply.runnerErrors[0]?.subtype, 'artifact'),
+                check.equal(reply.runnerErrors[0]?.attributedToAttempt?.index, 2)
+            ]
+            : [ initialChecks, check.deepEqual(reply.runnerErrors, []) ]
+    );
 };
 
 type PreparationExchange = {
@@ -274,10 +276,11 @@ export const testNode = suite({
         table({
             ...testCaseMetadata,
             title: 'resource preparation replies preserve request identity',
-            cases: [ { description: 'successful response', input: { runnerErrors: [] } }, {
-                description: 'missing response',
-                input: null
-            }, { description: 'disconnected owner', input: new Error('owner disconnected') } ],
+            cases: [
+                { description: 'successful response', input: { runnerErrors: [] } },
+                { description: 'missing response', input: null },
+                { description: 'disconnected owner', input: new Error('owner disconnected') }
+            ],
             caseTitle({ description }) {
                 return description;
             },

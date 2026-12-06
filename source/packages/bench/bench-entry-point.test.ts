@@ -4,16 +4,17 @@ import { type EngineCaseBody, createTestEngine } from '../../test-support/create
 
 import { benchmarkAuthoringExports } from '../../test-support/benchmark-authoring-exports.ts';
 import {
-    createEngine,
-    type RunResult,
-    type TestPlan,
     createRoot,
     createTestPlan,
-    ownsTestNode
+    ownsTestNode,
+    createEngine,
+    type RunResult,
+    type TestPlan
 } from '../engine/engine.entry-point.ts';
 
 import { suite as subjectSuite, test as subjectTest } from '../test/test.entry-point.ts';
-import * as bench from './bench.entry-point.ts';
+
+const bench = await import('./bench.entry-point.ts');
 
 type PassingBodyAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'true'>; };
 
@@ -42,7 +43,7 @@ async function executeMixedTree(): Promise<MixedAuthoringExecution> {
         controls: { capture: 'buffered', timeoutMilliseconds: 100 },
         title: 'parameterized'
     });
-    const plan = createTestPlan(createRoot({
+    const rootOptions = {
         annotations: {},
         children: [ bench.suite({
             annotations: { tags: [ 'suite' ] },
@@ -72,7 +73,9 @@ async function executeMixedTree(): Promise<MixedAuthoringExecution> {
         }) ],
         controls: {},
         title: 'root'
-    }));
+    };
+    const root = createRoot(rootOptions);
+    const plan = createTestPlan(root);
     const engine = createTestEngine();
     return { plan, result: await engine.execute(plan), rows };
 }

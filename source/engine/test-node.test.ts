@@ -5,6 +5,13 @@ import { isTestNode, isTestRoot, stampTestNodeFamily } from './test-node.ts';
 
 type TestNodeAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'true'>; };
 
+const validBodyCallback = function validBody(
+    testScope: TestNodeAssertions
+): ReturnType<EngineCaseBody> {
+    testScope.assert.true(true, { message: 'passes' });
+    return testScope.assert.collect();
+};
+
 export const testNode = suite('Test node construction', [
     test('createRoot() creates a branded test root', function (scope) {
         const engine = createEngine();
@@ -212,12 +219,7 @@ export const testNode = suite('Test node construction', [
     }),
     test('createTestCase() rejects invalid title and definition location values', function (scope) {
         const engine = createEngine();
-        const validBody = function (
-            testScope: TestNodeAssertions
-        ): ReturnType<EngineCaseBody> {
-            testScope.assert.true(true, { message: 'passes' });
-            return testScope.assert.collect();
-        };
+        const validBody = validBodyCallback;
 
         scope.assert.throws(function createTestCaseWithNonStringTitle() {
             engine.createTestCase({

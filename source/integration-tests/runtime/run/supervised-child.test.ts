@@ -6,7 +6,6 @@ import {
     supervisedChildCommand,
     supervisedChildDependencies
 } from '../../../test-support/supervised-child-fixture.ts';
-import type { RunnerError, TestPlan } from '../../../packages/engine/engine.entry-point.ts';
 import { loadDeterministicRunTestModules } from '../../../test-support/deterministic-run-fixtures.ts';
 import { createVirtualRunDiscovery } from '../../../test-support/virtual-run-discovery.ts';
 import { runSupervisedChild, type SupervisedChildHost } from '../../../run/supervised-child.ts';
@@ -16,6 +15,7 @@ import {
     runObservedSupervisedChildCommand
 } from '../../../run/supervised-child-test-plan.ts';
 import type { SupervisedAssignmentCommand, SupervisedChildMessage } from '../../../run/supervised-protocol.ts';
+import type { RunnerError, TestPlan } from '../../../packages/engine/engine.entry-point.ts';
 
 const cwd = '/project';
 const passingFixturePath = 'source/integration-tests/runtime/fixtures/passing.test.ts';

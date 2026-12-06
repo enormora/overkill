@@ -17,14 +17,14 @@ process or worker.
 Overkill should distinguish three artifact sources:
 
 - **native artifacts** - produced directly by the engine or assertion
-  system, such as diffs, plan mismatches, witnesses, retry metadata, and
-  benchmark metrics
+    system, such as diffs, plan mismatches, witnesses, retry metadata, and
+    benchmark metrics
 - **boundary-captured artifacts** - captured because the runner owns a
-  subprocess or worker boundary, such as stdout/stderr, exit signals, and
-  crash metadata
+    subprocess or worker boundary, such as stdout/stderr, exit signals, and
+    crash metadata
 - **instrumented artifacts** - captured through explicit observability or
-  interception, such as same-process console events or selected protocol
-  traces
+    interception, such as same-process console events or selected protocol
+    traces
 
 Examples:
 
@@ -53,9 +53,9 @@ That means:
 
 - a failing assertion is not the same thing as an internal runner error
 - the engine preserves enough data for either a human-oriented reporter
-  or a machine-oriented reporter
+    or a machine-oriented reporter
 - reporters may choose very different presentations of the same
-  underlying failure
+    underlying failure
 
 Examples:
 
@@ -74,12 +74,12 @@ The runner should also preserve provenance:
 A clear conceptual distinction:
 
 - **test failure** - the test ran and reported unmet expectations. The
-  test produced a failed structured assertion result (or threw a
-  recognised assertion failure through the throwing adapter).
+    test produced a failed structured assertion result (or threw a
+    recognised assertion failure through the throwing adapter).
 - **runner or infrastructure error** - the system could not execute or
-  observe the test correctly. Examples: fixture setup threw, a worker
-  crashed, an unhandled rejection escaped the test window, a Node
-  permission was denied unexpectedly, a loader hook errored.
+    observe the test correctly. Examples: fixture setup threw, a worker
+    crashed, an unhandled rejection escaped the test window, a Node
+    permission was denied unexpectedly, a loader hook errored.
 
 The two categories are reported separately so reporters present them
 differently. CI pipelines may treat them with different gating policies
@@ -95,15 +95,15 @@ Async errors and out-of-band events need a clear owner. The default
 attribution policy:
 
 - an unhandled rejection or uncaught exception emitted **during** a
-  test's `run` is attributed to that test as a runner error and aborts
-  the current execution boundary
+    test's `run` is attributed to that test as a runner error and aborts
+    the current execution boundary
 - an error emitted between tests but during run-level setup/teardown is
-  attributed to the run
+    attributed to the run
 - async work that fires after its originating test ended is reported as
-  `attribution-drift`; the original case may appear in the structured
-  cause, but `attributedTo` stays `null`
+    `attribution-drift`; the original case may appear in the structured
+    cause, but `attributedTo` stays `null`
 - an error from the runner's own machinery is a runner crash, surfaced
-  as a top-level diagnostic
+    as a top-level diagnostic
 
 Attribution is best-effort and uses `AsyncLocalStorage` to correlate async
 work with the originating test. `AsyncLocalStorage` is for attribution, not
@@ -127,7 +127,7 @@ must include:
 
 - the violated policy, such as `fs-write-denied` or `console-output-denied`
 - the observed operation, such as `fs.writeFile`, `process.stdout.write`, or
-  `console.log`
+    `console.log`
 - the active `CaseId` when the violation happened during a test body
 - `null` attribution only when the violation happened outside any active test
 - a source location or stack when the runtime can provide it
@@ -179,11 +179,11 @@ from the test that triggered it.
 Artifacts are:
 
 - explicitly associated with stable test identities (see
-  [Artifact Identity](../architecture/artifact-identity.md))
+    [Artifact Identity](../architecture/artifact-identity.md))
 - clearly typed (subtype tag in `ArtifactId`)
 - reviewable where appropriate (snapshots, baselines)
 - discoverable by reporters and integrations (declared in the run
-  record)
+    record)
 - optional when the run mode does not need them
 - size-bounded with explicit truncation markers
 
@@ -214,7 +214,7 @@ directories:
 
 - `test-baselines/` - all baseline subtypes
 - `.overkill/witnesses/` - replay witnesses (gitignored by default; can
-  be promoted into the repository when valuable)
+    be promoted into the repository when valuable)
 - `.overkill/corpus/` - fuzzing/property regression corpus
 - `.overkill/runs/` - detailed run records and per-run artifacts
 
@@ -228,12 +228,12 @@ artifact subtypes.
 Size caps:
 
 - captured stdout/stderr per test: 1 MiB by default, truncated with
-  marker
+    marker
 - trace/event timeline per test: 10 MiB by default
 - structured assertion value serialization: bounded by engine policy before
-  reporter delivery
+    reporter delivery
 - structured diff rendering: capped at 100 lines / 8 KiB in human reporter
-  output
+    output
 
 All caps are configurable per profile.
 
@@ -356,7 +356,7 @@ state rather than only on source code:
 
 - property tests record the failing generated input and shrink state
 - deterministic-simulation tests record the seed, scenario, and
-  simulation-owned replay payload
+    simulation-owned replay payload
 
 Run-record and replay semantics live in
 [Reproducibility](../architecture/reproducibility.md). This doc owns only
@@ -381,8 +381,8 @@ type EncodedPropertyInput = {
 };
 
 type PropertyWitnessTarget =
-    | { readonly kind: 'property-value'; }
-    | {
+    { readonly kind: 'property-value'; } |
+    {
         readonly kind: 'forall';
         readonly location: SourceLocation;
         readonly occurrence: number;
@@ -455,22 +455,22 @@ with subtly-different shrinking semantics.
 Default policy (covered in [Runtime Behavior](../architecture/runtime-behavior.md)):
 
 - owned-boundary runs may capture stdout/stderr per test and attribute it
-  via `AsyncLocalStorage` correlation plus worker/process ownership
+    via `AsyncLocalStorage` correlation plus worker/process ownership
 - same-process runs should not promise universal ambient stdout capture by
-  default
+    default
 - `console.*` usage may be observed through Node diagnostics channels in
-  modern Node and attached as instrumented artifacts when the profile
-  enables it
+    modern Node and attached as instrumented artifacts when the profile
+    enables it
 - captured output is suppressed in default reporter for passing tests and
-  printed for failing tests inline with the failure summary
+    printed for failing tests inline with the failure summary
 - case-scoped captured data is delivered with the test completion event;
-  run-scoped captured data is delivered through the final run result
-  available on the run completion event
+    run-scoped captured data is delivered through the final run result
+    available on the run completion event
 - captured data uses a JSON-safe UTF-8 text payload with byte length,
-  capture time, stream, and truncation metadata; future storage backends may
-  preserve exact bytes for richer artifact files
+    capture time, stream, and truncation metadata; future storage backends may
+    preserve exact bytes for richer artifact files
 - captured data is preserved in machine-readable reporting regardless of
-  terminal rendering
+    terminal rendering
 
 ## Hedged Duplicate Conflicts
 
@@ -513,10 +513,10 @@ Failure artifacts preserve:
 - which attempt failed (`AttemptId`)
 - which attempt finally passed or failed
 - whether artifacts come from the first failure, last failure, or all
-  attempts (configurable; default keeps first-failure artifacts plus
-  final-attempt artifacts)
+    attempts (configurable; default keeps first-failure artifacts plus
+    final-attempt artifacts)
 - a `retried: { attempts: number, finalVerdict: TestVerdict }`
-  summary on the test result
+    summary on the test result
 
 This prevents retries from hiding useful debugging evidence. The default
 configuration is conservative: keep the first failure (often the most
@@ -563,12 +563,12 @@ When a worker process dies mid-test (segfault, OOM, native-addon crash):
 - captured output up to the crash is preserved
 - the worker's exit signal and any core-dump pointer are included
 - a `WorkerCrash` artifact is attached, including:
-  - timestamp
-  - exit signal (SIGSEGV, SIGABRT, etc.)
-  - identifier of the worker (PID, pool index)
-  - the test active at the time of the crash
-  - any environment metadata helpful for triage (Node version,
-    loaded native addons)
+    - timestamp
+    - exit signal (SIGSEGV, SIGABRT, etc.)
+    - identifier of the worker (PID, pool index)
+    - the test active at the time of the crash
+    - any environment metadata helpful for triage (Node version,
+        loaded native addons)
 
 See [Runtime Behavior § Process Crash Handling](../architecture/runtime-behavior.md#process-crash-handling) for the run-level
 policy (replacement workers, crash-budget abort).
@@ -579,7 +579,7 @@ When a supervised worker exceeds an enforced process budget:
 
 - the test is recorded with verdict `process-exhausted`
 - a runner error with subtype `process-exhaustion` is attributed to the
-  active test
+    active test
 - captured output and the latest process usage samples are preserved
 - a `ProcessExhaustion` artifact is attached
 

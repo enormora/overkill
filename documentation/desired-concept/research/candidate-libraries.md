@@ -124,7 +124,7 @@ Assessment:
 
 - idea donor and secondary candidate
 - worth studying closely, but probably not the direct foundation for the
-  built-in assertion surface in `@overkill-dev/engine`
+    built-in assertion surface in `@overkill-dev/engine`
 
 Source:
 
@@ -187,10 +187,10 @@ Recommended direction:
 
 - keep the public assertion surface in `@overkill-dev/engine`
 - use `@overkill-dev/assert` for reusable assertion-extension helpers and
-  adapter-building utilities
+    adapter-building utilities
 - expose low-level `AssertionNode` values from `@overkill-dev/engine` for
-  direct engine consumers, without adding a separate assertion-protocol
-  package yet
+    direct engine consumers, without adding a separate assertion-protocol
+    package yet
 - use `fast-equals` for built-in deep equality
 - borrow ideas from `tcompare`, `earljs`, `chai`, and `unexpected`
 - do not adopt a whole third-party assertion framework as the foundation
@@ -198,8 +198,8 @@ Recommended direction:
 Library decision:
 
 - `fast-equals@6.0.2` is the first runtime dependency for deep equality.
-  It is ESM-compatible, typed, MIT licensed, and focused enough to avoid
-  importing a whole assertion framework.
+    It is ESM-compatible, typed, MIT licensed, and focused enough to avoid
+    importing a whole assertion framework.
 
 ## Doubles And Spying
 
@@ -318,8 +318,8 @@ Pros:
 Cons:
 
 - its long-term model does not line up exactly with Overkill's desired
-  direction around integrated shrinking guarantees, persistent corpora,
-  and the fuller model/state-machine story
+    direction around integrated shrinking guarantees, persistent corpora,
+    and the fuller model/state-machine story
 
 Freshness note:
 
@@ -328,11 +328,11 @@ Freshness note:
 Assessment:
 
 - selected initial generator and contextual-shrinking backend, behind the
-  independent Overkill API
+    independent Overkill API
 - Overkill owns execution, reconstruction, budgets, corpus workflows, and
-  reporting rather than adopting the foreign runner
+    reporting rather than adopting the foreign runner
 - see [Property-Based Testing Resolution](../authoring/higher-test-layers.md#property-based-testing-resolution)
-  for the contract and probe limitations
+    for the contract and probe limitations
 
 Source:
 
@@ -353,7 +353,7 @@ Pros:
 Cons:
 
 - still needs direct evaluation for whether its generator model lines up
-  cleanly with the exact split/derive semantics Overkill wants
+    cleanly with the exact split/derive semantics Overkill wants
 
 Freshness note:
 
@@ -372,20 +372,20 @@ Source:
 What it is:
 
 - a smaller generator/property library that is especially useful as a
-  design reference for keeping the generator algebra compact
+    design reference for keeping the generator algebra compact
 
 Pros:
 
 - strong reminder to keep the primitive generator surface small and
-  compositional
+    compositional
 - useful reference for `map` / `flatMap` / tuple / object-shape style
-  composition and explicit sampling
+    composition and explicit sampling
 
 Cons:
 
 - not a TypeScript-first modern foundation candidate for Overkill
 - more useful as a philosophy and API-shape donor than as an adopted
-  implementation dependency
+    implementation dependency
 
 Assessment:
 
@@ -400,13 +400,13 @@ Source:
 Recommended direction:
 
 - use `fast-check` as the initial internal generator/shrinking backend while
-  preserving Overkill's execution and replay contracts
+    preserving Overkill's execution and replay contracts
 - evaluate `pure-rand` for the seeded/splittable randomness layer
 - treat `gentest` as an API-shape donor for keeping generator primitives
-  small and compositional
+    small and compositional
 - do not commit the future `@overkill-dev/property` package to `fast-check`'s
-  current model if it conflicts with integrated shrinking, edge-case
-  semantics, exhaustive finite domains, or witness/corpus workflows
+    current model if it conflicts with integrated shrinking, edge-case
+    semantics, exhaustive finite domains, or witness/corpus workflows
 
 ## Coverage
 
@@ -654,13 +654,13 @@ Source:
 Recommended direction:
 
 - equality:
-  - Node `util.isDeepStrictEqual`
-  - `fast-equals`
-  - `tcompare` as a test-specific comparison candidate
+    - Node `util.isDeepStrictEqual`
+    - `fast-equals`
+    - `tcompare` as a test-specific comparison candidate
 - serialization:
-  - `pretty-format`
+    - `pretty-format`
 - diffs:
-  - `jest-diff`
+    - `jest-diff`
 
 ## Worker Pools And Scheduling
 
@@ -719,9 +719,9 @@ Source:
 Recommended direction:
 
 - use `tinypool` for the first Node worker-thread substrate because
-  `isolateWorkers` supports fresh workers without wave-scoped pools
+    `isolateWorkers` supports fresh workers without wave-scoped pools
 - keep `piscina` as the upgrade path if richer pool instrumentation becomes
-  more valuable than built-in worker recycling
+    more valuable than built-in worker recycling
 
 ## Subprocesses And PTYs
 
@@ -962,9 +962,9 @@ Recommended direction:
 - evaluate `@tapjs/snapshot`
 - evaluate `@vitest/snapshot`
 - otherwise build `@overkill-dev/baselines` on top of:
-  - `pretty-format`
-  - `jest-diff`
-  - Overkill-owned identity, update, and stale-detection logic
+    - `pretty-format`
+    - `jest-diff`
+    - Overkill-owned identity, update, and stale-detection logic
 
 ## ESLint Tooling
 
@@ -979,7 +979,7 @@ Pros:
 - current
 - explicit TypeScript typings
 - directly relevant to `@overkill-dev/eslint-plugin` utility work such as
-  scope-aware binding analysis
+    scope-aware binding analysis
 
 Cons:
 
@@ -1013,9 +1013,9 @@ Pros:
 Cons:
 
 - still shaped around the ESLint `RuleTester` world rather than Overkill's
-  own suite/macro model
+    own suite/macro model
 - better as a compatibility and case-shape reference than as the final
-  Overkill API
+    Overkill API
 
 Freshness note:
 
@@ -1035,18 +1035,18 @@ Source:
 Recommended direction:
 
 - evaluate `@eslint-community/eslint-utils` for the future
-  `@overkill-dev/eslint-plugin`
+    `@overkill-dev/eslint-plugin`
 - study `@typescript-eslint/rule-tester` as the strongest current
-  compatibility reference for `@overkill-dev/eslint-test`
+    compatibility reference for `@overkill-dev/eslint-test`
 - keep Overkill's public rule-test authoring surface macro/suite-based
-  rather than exposing raw `RuleTester` as the first-class primitive
+    rather than exposing raw `RuleTester` as the first-class primitive
 - use public ESLint `Linter` for in-memory example and property execution;
-  native `RuleTester` reads source files when formatting failures, while the
-  TypeScript wrapper does not expose every ESLint 10 rule-context API in its types
+    native `RuleTester` reads source files when formatting failures, while the
+    TypeScript wrapper does not expose every ESLint 10 rule-context API in its types
 - use Overkill generators and TypeScript syntax tools for source construction;
-  let ESLint validate generated option candidates
+    let ESLint validate generated option candidates
 - use ESLint's project APIs for configuration resolution and fixture execution,
-  with fresh virtual projects for generated type-aware inputs
+    with fresh virtual projects for generated type-aware inputs
 
 ## HTML, XML, And Machine-Readable Reporting
 
@@ -1239,7 +1239,7 @@ Pros:
 
 - focused terminal interactivity detection
 - keeps `NO_COLOR`, `FORCE_COLOR`, `TERM`, TTY, and CI conventions out of
-  reporter-specific code
+    reporter-specific code
 
 Freshness note:
 
@@ -1288,7 +1288,7 @@ Cons:
 
 - redraws the frame on ordinary updates
 - too costly for dot progress in large suites where each completed test should
-  be an O(1) append
+    be an O(1) append
 
 Freshness note:
 
@@ -1332,7 +1332,7 @@ Important caveat:
 
 - Node intentionally ignores `tsconfig.json`
 - Node 26 removed `--experimental-transform-types`; non-erasable syntax and
-  TSX/JSX require an explicit external transform or precompiled input
+    TSX/JSX require an explicit external transform or precompiled input
 
 Assessment:
 
@@ -1545,41 +1545,41 @@ general module loader.
 If Overkill had to choose a strict shortlist today, it would be:
 
 - assertions:
-  - evaluate `tcompare`
-  - study `earljs`
+    - evaluate `tcompare`
+    - study `earljs`
 - equality:
-  - `fast-equals`
-  - Node `util.isDeepStrictEqual`
+    - `fast-equals`
+    - Node `util.isDeepStrictEqual`
 - serialization and diffs:
-  - `pretty-format`
-  - `jest-diff`
+    - `pretty-format`
+    - `jest-diff`
 - property testing:
-  - `pure-rand`
-  - `fast-check` as the main JS comparison point
-  - `gentest` as an API-shape donor
+    - `pure-rand`
+    - `fast-check` as the main JS comparison point
+    - `gentest` as an API-shape donor
 - worker pools:
-  - `tinypool`
-  - `piscina`
+    - `tinypool`
+    - `piscina`
 - subprocesses and PTYs:
-  - `tinyexec`
-  - `nano-spawn`
-  - `execa` as richer fallback
-  - `foreground-child` for supervised profiles
-  - `node-pty`
+    - `tinyexec`
+    - `nano-spawn`
+    - `execa` as richer fallback
+    - `foreground-child` for supervised profiles
+    - `node-pty`
 - snapshots:
-  - `@tapjs/snapshot`
-  - `@vitest/snapshot`
-  - otherwise build on lower-level pieces
+    - `@tapjs/snapshot`
+    - `@vitest/snapshot`
+    - otherwise build on lower-level pieces
 - ESLint tooling:
-  - `@eslint-community/eslint-utils`
-  - `@typescript-eslint/rule-tester`
+    - `@eslint-community/eslint-utils`
+    - `@typescript-eslint/rule-tester`
 - terminal:
-  - `ansis`
-  - `yoctocolors`
-  - `log-symbols`
-  - `chalk` as the broader maintained fallback
+    - `ansis`
+    - `yoctocolors`
+    - `log-symbols`
+    - `chalk` as the broader maintained fallback
 - source maps:
-  - Node built-ins first
+    - Node built-ins first
 - execution and discovery:
 - Node built-in type stripping first
 - Node `--watch` first

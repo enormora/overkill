@@ -8,20 +8,17 @@ type RunShardText = {
 };
 
 const positiveDecimalPattern = /^[1-9]\d*$/u;
-const shardPartCount = 2;
 
 function isPositiveDecimal(value: string | undefined): value is string {
     return value !== undefined && positiveDecimalPattern.test(value);
 }
 
+const maximumShardParts = 3;
+
 function parseRunShardText(value: string): RunShardText {
-    const [ index, total, extra ] = value.split('/');
+    const [ index, total, extra ] = value.split('/', maximumShardParts);
 
-    if (value.split('/').length !== shardPartCount || !isPositiveDecimal(index) || !isPositiveDecimal(total)) {
-        throw new TypeError(`Run shard must use i/n syntax with positive integers: ${value}`);
-    }
-
-    if (extra !== undefined) {
+    if (extra !== undefined || !isPositiveDecimal(index) || !isPositiveDecimal(total)) {
         throw new TypeError(`Run shard must use i/n syntax with positive integers: ${value}`);
     }
 

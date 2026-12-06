@@ -1,7 +1,7 @@
 import { suite, table, test } from '@overkill-dev/test';
 
 import { resolveFailureFollowUp } from '../engine/failure-follow-up-context.ts';
-import type { FailureFollowUpAction, RunResult } from '../engine/run-result.ts';
+import type { RunResult, FailureFollowUpAction } from '../engine/run-result.ts';
 import {
     completeWitness,
     followUpArtifact,
@@ -82,7 +82,7 @@ const unsupported = { kind: 'unavailable', reason: 'unsupported-execution', scop
 const witnessEvidence = { ...ordinaryEvidence, result: followUpResult(followUpWork, [ followUpArtifact ]) };
 const runtimeWork = {
     ...followUpWork,
-    case: { ...followUpWork.case, title: 'a "quoted" \\ title', suite: [ 'group' ], params: '["tuple"]' },
+    case: { ...followUpWork.case, title: String.raw`a "quoted" \ title`, suite: [ 'group' ], params: '["tuple"]' },
     runtimes: [
         {
             name: 'browser',
@@ -158,7 +158,7 @@ export const testNode = suite('runner failure follow-up', [
         scope.assert.partialDeepEqual(await resolveActions({ ...ordinaryEvidence, run, result }, 'test'), [ {
             kind: 'rerun',
             runtimes: [ 'browser:webkit', 'browser.locale=en', 'cache', 'worker' ],
-            filter: 'title="a \\"quoted\\" \\\\ title" suite="group" params="[\\"tuple\\"]" workload="small"'
+            filter: String.raw`title="a \"quoted\" \\ title" suite="group" params="[\"tuple\"]" workload="small"`
         } ]);
         return scope.assert.collect();
     }),

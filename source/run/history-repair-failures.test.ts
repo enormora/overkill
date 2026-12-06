@@ -52,7 +52,7 @@ export const testNode = suite('history repair failures', [
             await store.write(filePath, '{');
             await scope.assert.rejects(async function automaticCorruption() {
                 await repairHistory(store, { ...context, mode: 'automatic' });
-            }, { message: /overkill history compact/ });
+            }, { message: /overkill history compact/u });
             scope.assert.equal(await store.read(filePath), '{');
             return scope.assert.collect();
         }
@@ -89,7 +89,7 @@ export const testNode = suite('history repair failures', [
             await store.write(`${directory}/runs/unresolved.json`, JSON.stringify(record));
             await scope.assert.rejects(async function insufficientIdentity() {
                 await repairHistory(store, { ...context, mode: 'automatic' });
-            }, { message: /overkill history compact/ });
+            }, { message: /overkill history compact/u });
             const repaired = await repairHistory(store, context);
             scope.assert.equal(repaired.dataLoss, true);
             scope.assert.equal(repaired.diagnostics.length, 1);
@@ -108,7 +108,7 @@ export const testNode = suite('history repair failures', [
             };
             await scope.assert.rejects(async function vanishedRecord() {
                 await repairHistory(store, context);
-            }, { message: /overkill history compact/ });
+            }, { message: /overkill history compact/u });
             scope.assert.equal(await store.read(`${directory}/history/index.json`), null);
             return scope.assert.collect();
         }
@@ -129,7 +129,7 @@ export const testNode = suite('history repair failures', [
         };
         await scope.assert.rejects(async function exhaustedBudget() {
             await repair(store, { ...context, mode: 'automatic' });
-        }, { message: /overkill history compact/ });
+        }, { message: /overkill history compact/u });
         scope.assert.equal(await store.read(`${directory}/history/index.json`), null);
         return scope.assert.collect();
     }),

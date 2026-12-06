@@ -346,14 +346,17 @@ function buildPerTestResult(overrides: PerTestResultOverrides = {}): RunResult['
     const outcome = buildPerTestOutcome(overrides);
     const id = overrides.id ?? defaultCaseId;
 
-    return singleAttemptResult({
-        definitionLocations: overrides.definitionLocations ?? [ defaultLocation ],
-        id,
-        outcome,
-        verdict: buildPerTestVerdict(overrides, outcome),
-        workId: overrides.workId ?? createDefaultWorkId(id),
-        durationMicroseconds: overrides.durationMicroseconds ?? 0
-    }, { index: 0 });
+    return singleAttemptResult(
+        {
+            definitionLocations: overrides.definitionLocations ?? [ defaultLocation ],
+            id,
+            outcome,
+            verdict: buildPerTestVerdict(overrides, outcome),
+            workId: overrides.workId ?? createDefaultWorkId(id),
+            durationMicroseconds: overrides.durationMicroseconds ?? 0
+        },
+        { index: 0 }
+    );
 }
 
 function buildOrphanedNode(overrides: OrphanedNodeOverrides = {}): OrphanedNode {

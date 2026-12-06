@@ -1,6 +1,14 @@
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import * as ast from 'typescript-beta/ast';
+import {
+    type Node,
+    type Identifier,
+    type Statement,
+    factory,
+    SyntaxKind,
+    TokenFlags,
+    NodeFlags
+} from 'typescript-beta/ast';
 import { SymbolFlags } from 'typescript-beta/async';
 
 import {
@@ -28,51 +36,50 @@ import {
 } from './source-analysis-port.ts';
 import { namedBodyParameter } from './source-ownership.ts';
 
-function incompleteSymbols(node: ast.Node): Promise<undefined>;
-function incompleteSymbols(nodes: readonly ast.Node[]): Promise<readonly undefined[]>;
-async function incompleteSymbols(input: ast.Node | readonly ast.Node[]): Promise<readonly undefined[] | undefined> {
+function incompleteSymbols(node: Node): Promise<undefined>;
+function incompleteSymbols(nodes: readonly Node[]): Promise<readonly undefined[]>;
+async function incompleteSymbols(input: Node | readonly Node[]): Promise<readonly undefined[] | undefined> {
     return isSourceNode(input) ? undefined : [];
 }
 type BindingUse = 'assign' | 'compare' | 'read' | 'type';
-function bindingStatement(reference: ast.Identifier, use: BindingUse): ast.Statement {
+function bindingStatement(reference: Identifier, use: BindingUse): Statement {
     if (use === 'type') {
-        return ast.factory.createTypeAliasDeclaration(
+        return factory.createTypeAliasDeclaration(
             undefined,
-            ast.factory.createIdentifier('Callback'),
+            factory.createIdentifier('Callback'),
             undefined,
-            ast.factory.createTypeQueryNode(reference)
+            factory.createTypeQueryNode(reference)
         );
     }
     const value = use === 'read'
         ? reference
-        : ast.factory.createBinaryExpression(
+        : factory.createBinaryExpression(
             undefined,
             reference,
             undefined,
-            ast.factory.createToken(
+            factory.createToken(
                 use === 'assign'
-                    ? ast
-                        .SyntaxKind
+                    ? SyntaxKind
                         .EqualsToken
-                    : ast.SyntaxKind.EqualsEqualsEqualsToken
+                    : SyntaxKind.EqualsEqualsEqualsToken
             ),
-            ast.factory.createIdentifier('replacement')
+            factory.createIdentifier('replacement')
         );
-    return ast.factory.createExpressionStatement(value);
+    return factory.createExpressionStatement(value);
 }
-function functionBinding(use: BindingUse): SourceFixture & { readonly name: ast.Identifier; } {
+function functionBinding(use: BindingUse): SourceFixture & { readonly name: Identifier; } {
     const fixture = sourceFixture();
-    const name = ast.factory.createIdentifier('callback');
-    const declaration = ast.factory.createFunctionDeclaration(
+    const name = factory.createIdentifier('callback');
+    const declaration = factory.createFunctionDeclaration(
         undefined,
         undefined,
         name,
         undefined,
         [],
         undefined,
-        ast.factory.createBlock([])
+        factory.createBlock([])
     );
-    const reference = ast.factory.createIdentifier('callback');
+    const reference = factory.createIdentifier('callback');
     Reflect.set(reference, 'pos', 1);
     Reflect.set(reference, 'end', 2);
     fixture.addFile(sourceFile([ declaration, bindingStatement(reference, use) ], '/project/case.ts'));
@@ -100,9 +107,9 @@ export const testNode = suite('source analysis evidence', [
     test('preserves symbol identity across analyses of the same program', async function (scope: TestScope) {
         const fixture = sourceFixture();
         fixture.bindName('shared', sourceSymbol('shared', []));
-        const nodes = [ ast.factory.createIdentifier('shared'), ast.factory.createIdentifier('shared') ] as const;
-        sourceTree(ast.factory.createBlock(nodes.map(function (node) {
-            return ast.factory.createExpressionStatement(node);
+        const nodes = [ factory.createIdentifier('shared'), factory.createIdentifier('shared') ] as const;
+        sourceTree(factory.createBlock(nodes.map(function (node) {
+            return factory.createExpressionStatement(node);
         })));
         const input = {
             ...fixture.analysis,
@@ -149,7 +156,7 @@ export const testNode = suite('source analysis evidence', [
         return scope.assert.collect();
     }),
     test('filters declarations that the compiler cannot resolve', async function (scope) {
-        const declaration = ast.factory.createVariableDeclaration(ast.factory.createIdentifier('value'));
+        const declaration = factory.createVariableDeclaration(factory.createIdentifier('value'));
         const result = await sourceDeclarations({
             declarations: [ {
                 async resolve() {
@@ -166,8 +173,8 @@ export const testNode = suite('source analysis evidence', [
     }),
     test('rejects incomplete batched compiler symbol evidence', async function (scope) {
         const fixture = sourceFixture();
-        const node = ast.factory.createIdentifier('value');
-        sourceTree(ast.factory.createExpressionStatement(node));
+        const node = factory.createIdentifier('value');
+        sourceTree(factory.createExpressionStatement(node));
         const analysis = {
             ...fixture.analysis,
             checker: { ...fixture.analysis.checker, getSymbolAtLocation: incompleteSymbols }
@@ -179,8 +186,8 @@ export const testNode = suite('source analysis evidence', [
     }),
     test('retains unresolved aliases as missing evidence', async function (scope) {
         const fixture = sourceFixture();
-        const node = ast.factory.createIdentifier('alias');
-        sourceTree(ast.factory.createExpressionStatement(node));
+        const node = factory.createIdentifier('alias');
+        sourceTree(factory.createExpressionStatement(node));
         fixture.bindName('alias', { ...sourceSymbol('alias', []), flags: SymbolFlags.Alias });
         scope.assert.equal(await analyzedSymbol(fixture.analysis, node), undefined);
         return scope.assert.collect();
@@ -201,14 +208,14 @@ export const testNode = suite('source analysis evidence', [
     }),
     test('unwraps all supported type-only expression wrappers', function (scope) {
         const { analysis } = sourceFixture();
-        const value = ast.factory.createIdentifier('value');
-        const type = ast.factory.createKeywordTypeNode(ast.SyntaxKind.UnknownKeyword);
+        const value = factory.createIdentifier('value');
+        const type = factory.createKeywordTypeNode(SyntaxKind.UnknownKeyword);
         const wrappers = [
-            ast.factory.createAsExpression(value, type),
-            ast.factory.createSatisfiesExpression(value, type),
-            ast.factory.createTypeAssertion(type, value),
-            ast.factory.createExpressionWithTypeArguments(value, []),
-            ast.factory.createParenthesizedExpression(value)
+            factory.createAsExpression(value, type),
+            factory.createSatisfiesExpression(value, type),
+            factory.createTypeAssertion(type, value),
+            factory.createExpressionWithTypeArguments(value, []),
+            factory.createParenthesizedExpression(value)
         ];
         for (const wrapper of wrappers) {
             scope.assert.equal(transparentExpression(analysis, wrapper), value);
@@ -217,21 +224,21 @@ export const testNode = suite('source analysis evidence', [
     }),
     test('recognizes only immutable variable initializers', function (scope) {
         const { analysis } = sourceFixture();
-        const value = ast.factory.createStringLiteral('value', ast.TokenFlags.None);
-        const declaration = ast.factory.createVariableDeclaration(
-            ast.factory.createIdentifier('options'),
+        const value = factory.createStringLiteral('value', TokenFlags.None);
+        const declaration = factory.createVariableDeclaration(
+            factory.createIdentifier('options'),
             undefined,
             undefined,
             value
         );
-        const declarations = ast.factory.createVariableDeclarationList([ declaration ], ast.NodeFlags.Const);
+        const declarations = factory.createVariableDeclarationList([ declaration ], NodeFlags.Const);
         sourceTree(declarations);
         Reflect.set(declarations, 'getFirstToken', function keyword() {
-            return ast.factory.createToken(ast.SyntaxKind.ConstKeyword);
+            return factory.createToken(SyntaxKind.ConstKeyword);
         });
         scope.assert.equal(immutableInitializer(analysis, declaration), value);
         Reflect.set(declarations, 'getFirstToken', function keyword() {
-            return ast.factory.createToken(ast.SyntaxKind.LetKeyword);
+            return factory.createToken(SyntaxKind.LetKeyword);
         });
         scope.assert.equal(immutableInitializer(analysis, declaration), undefined);
         return scope.assert.collect();
@@ -239,12 +246,12 @@ export const testNode = suite('source analysis evidence', [
     test('rejects destructured checker scope parameters', function (scope) {
         const { analysis } = sourceFixture();
         const body = sourceBody([]);
-        const parameter = ast.factory.createParameterDeclaration(
+        const parameter = factory.createParameterDeclaration(
             undefined,
             undefined,
-            ast.factory.createObjectBindingPattern([])
+            factory.createObjectBindingPattern([])
         );
-        const changed = ast.factory.updateArrowFunction(
+        const changed = factory.updateArrowFunction(
             body,
             undefined,
             undefined,

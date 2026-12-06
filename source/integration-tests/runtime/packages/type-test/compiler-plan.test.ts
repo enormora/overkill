@@ -2,13 +2,12 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { createEngine, type TestPlan } from '../../../../packages/engine/engine.entry-point.ts';
-
 import { frozenTypeProject } from '../../../../test-support/frozen-type-project.ts';
 import { observationPlan } from '../../../../test-support/observation-lifetime.ts';
 import type { CheckerPreparation } from '../../../../packages/type-test/checker-plan.ts';
 import { prepare } from '../../../../packages/type-test/compiler-plan.ts';
 import { typeTestSettingsSchema, type TypeTestSettings } from '../../../../packages/type-test/profile-settings.ts';
+import { createEngine, type TestPlan } from '../../../../packages/engine/engine.entry-point.ts';
 
 const sourceFileCount = 300;
 type PreparedProject = {

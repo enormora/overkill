@@ -1,19 +1,18 @@
 import { suite, test } from '@overkill-dev/test';
 import { type EngineCaseBody, createTestEngine } from '../../../test-support/create-test-engine.ts';
 
-import { workload } from '../../../packages/bench/bench.entry-point.ts';
-
 import {
+    withResource,
     defineResource,
     defineRuntime,
-    startRuntime,
-    withResource
+    startRuntime
 } from '../../../packages/test/resources.entry-point.ts';
-import { startResources as startResourceSession } from '../../../packages/resources/resources.entry-point.ts';
 import type { TestPlan } from '../../../engine/test-plan.ts';
 import type { Engine } from '../../../engine/engine.ts';
 
 import type { WorkloadInput, WorkloadParameters } from '../../../engine/workload-input.ts';
+import { workload } from '../../../packages/bench/bench.entry-point.ts';
+import { startResources as startResourceSession } from '../../../packages/resources/resources.entry-point.ts';
 
 type PackageParameters = { readonly packages: number; };
 

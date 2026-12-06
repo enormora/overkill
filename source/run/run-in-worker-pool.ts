@@ -134,8 +134,7 @@ export async function createWorkerPoolResolvedRun(
             profile: input.profile,
             source: options.source
         }),
-        dependencies,
-        null
+        dependencies
     ));
     const durationHistoryIndex = await readWorkerPoolDurationHistory(input, dependencies);
 
@@ -186,7 +185,8 @@ type WorkerProfileRun = {
 
 async function profileWorkerPoolResult(profile: WorkerProfileRun): Promise<RunResult> {
     const { collection, measured, options, resolvedRun, durationHistoryIndex } = profile;
-    if (options.input.profile.testFamily !== 'benchmark' || collection === null) {
+    const isNotBenchmarkTestFamily = options.input.profile.testFamily !== 'benchmark';
+    if (isNotBenchmarkTestFamily || collection === null) {
         return measured;
     }
     const { command, dependencies, input } = options;

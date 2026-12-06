@@ -88,10 +88,10 @@ export const testNode = suite('atomic runtime-state file storage', [
             failure = error;
         }
         scope.require.instanceOf(failure, AggregateError);
-        scope.assert.deepEqual({ errors: failure.errors, cause: failure.cause }, {
-            errors: [ publication, cleanup ],
-            cause: cleanup
-        });
+        scope.assert.deepEqual(
+            { errors: failure.errors, cause: failure.cause },
+            { errors: [ publication, cleanup ], cause: cleanup }
+        );
         return scope.assert.collect();
     }),
     test('reports failed staging cleanup after successful publication', async function (scope) {
@@ -110,10 +110,7 @@ export const testNode = suite('atomic runtime-state file storage', [
             Array.from(fixture.files).toSorted(function ([ left ], [ right ]) {
                 return left.localeCompare(right);
             }),
-            [ [ '/project/one', 'one' ], [
-                '/project/two',
-                'two'
-            ] ]
+            [ [ '/project/one', 'one' ], [ '/project/two', 'two' ] ]
         );
         return scope.assert.collect();
     })

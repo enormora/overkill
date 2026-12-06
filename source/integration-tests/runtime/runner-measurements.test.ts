@@ -8,18 +8,17 @@ import {
 
 import { createTestFacade, suite } from '@overkill-dev/test';
 
-import { defineReporter, type ReporterEvent } from '../../packages/engine/engine.entry-point.ts';
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { artifactReferenceKey } from '../../engine/run-artifact.ts';
 
+import { testWorkspace } from '../../test-support/test-workspace.ts';
+import { defineReporter, type ReporterEvent } from '../../packages/engine/engine.entry-point.ts';
 import {
     normalizeConfig,
     orchestrator,
     type BenchmarkExecution,
     type RunCommand
 } from '../../packages/run/run.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
-import { artifactReferenceKey } from '../../engine/run-artifact.ts';
-
-import { testWorkspace } from '../../test-support/test-workspace.ts';
 
 const { table } = createTestFacade({ resources: { workspace: testWorkspace } });
 const fixtureUrl = new URL('./fixtures/measurement.bench.test.ts', import.meta.url);

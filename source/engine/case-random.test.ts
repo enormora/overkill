@@ -2,9 +2,8 @@ import { Hash } from 'node:crypto';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, testDouble, type TestRandom } from '@overkill-dev/test';
 
-import type { ExecuteExecution, RunResult } from '../packages/engine/engine.entry-point.ts';
-
 import { createTestEngine } from '../test-support/create-test-engine.ts';
+import type { ExecuteExecution, RunResult } from '../packages/engine/engine.entry-point.ts';
 import { createTestRandom } from './case-random.ts';
 
 type RandomCaseRun = { readonly records: ReadonlyMap<string, RandomEvidence>; readonly result: RunResult; };
@@ -122,11 +121,10 @@ export const testNode = suite('case random streams', [
         const firstValues = draw(first);
         draw(first);
         const secondValues = draw(second);
-        scope.assert.deepEqual({ first: firstValues, second: secondValues, parent: draw(root) }, {
-            first: draw(firstReplay),
-            second: draw(secondReplay),
-            parent: draw(replay)
-        });
+        scope.assert.deepEqual(
+            { first: firstValues, second: secondValues, parent: draw(root) },
+            { first: draw(firstReplay), second: draw(secondReplay), parent: draw(replay) }
+        );
         scope.assert.notDeepEqual(firstValues, secondValues);
         return scope.assert.collect();
     }),
@@ -202,22 +200,23 @@ export const testNode = suite('case random streams', [
     test('resets the stream for each retry and supports throwing bodies', async function (scope) {
         const engine = createTestEngine();
         const observations: RandomEvidence[] = [];
-        const result = await engine.execute(
-            engine.createTestPlan(engine.createRoot({
-                title: 'retry random',
+        const plan = engine.createTestPlan(engine.createRoot({
+            title: 'retry random',
+            annotations: {},
+            controls: {},
+            children: [ engine.createThrowingTestCase({
+                title: 'case',
                 annotations: {},
                 controls: {},
-                children: [ engine.createThrowingTestCase({
-                    title: 'case',
-                    annotations: {},
-                    controls: {},
-                    definitionLocations: [ { kind: 'unknown' } ],
-                    body(testScope) {
-                        observations.push({ seed: testScope.seed.toString(), values: draw(testScope.random) });
-                        testScope.assert.true(observations.length > 1);
-                    }
-                }) ]
-            })),
+                definitionLocations: [ { kind: 'unknown' } ],
+                body(testScope) {
+                    observations.push({ seed: testScope.seed.toString(), values: draw(testScope.random) });
+                    testScope.assert.true(observations.length > 1);
+                }
+            }) ]
+        }));
+        const result = await engine.execute(
+            plan,
             {
                 debug: { mode: 'off' },
                 seed: 42n,

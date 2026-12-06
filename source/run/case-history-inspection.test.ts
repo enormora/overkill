@@ -39,11 +39,12 @@ async function retainedCaseStore(): Promise<RetainedRecordStore> {
     const files = createMemoryHistoryStorage();
     const prunedRecord = { ...completedHistoryRecord('pruned'), detail: 'compact', detailAvailability: 'pruned' };
     const detailedRecord = { ...mergeRecordFixture('detailed', 1, 1), startedAt: historyTimestamp };
-    await Promise.all([
+    const pending = [
         files.write(indexPath, JSON.stringify(retainedCaseIndex())),
         files.write(runPath('pruned'), JSON.stringify(prunedRecord)),
         files.write(runPath('detailed'), JSON.stringify(detailedRecord))
-    ]);
+    ] as const;
+    await Promise.all(pending);
     return {
         read: files.read,
         async status(file) {
@@ -59,7 +60,7 @@ async function retainedCaseStore(): Promise<RetainedRecordStore> {
     };
 }
 
-export const testNode = suite('retained case inspection', [
+const cases2 = [
     test('preserves counters and orders exact case observations by time and run ID', async function (scope) {
         const store = await retainedCaseStore();
         const inspected = await readCaseHistory(store, request);
@@ -150,4 +151,5 @@ export const testNode = suite('retained case inspection', [
             return scope.assert.collect();
         }
     })
-]);
+] as const;
+export const testNode = suite('retained case inspection', cases2);

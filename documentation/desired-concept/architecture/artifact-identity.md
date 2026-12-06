@@ -35,23 +35,23 @@ must establish compatible semantics and selected runtime identity.
 Overkill distinguishes:
 
 - **engine identity** — the minimal stable identity known to
-  `@overkill-dev/engine`, independent of files or any specific authoring DSL
+    `@overkill-dev/engine`, independent of files or any specific authoring DSL
 - **authoring identity** — the richer identity derived by a DSL or package
-  such as `@overkill-dev/test`
+    such as `@overkill-dev/test`
 - **case identity** - the concrete logical case after parameterization
-  and macro instantiation
+    and macro instantiation
 - **work identity** - the schedulable case after runtime and workload
-  expansion
+    expansion
 - **work-unit identity** - the placement unit used for worker assignment
-  and sharding
+    and sharding
 - **runtime identities** - the resolved runtime targets (browser variant,
-  OS, Node version, configuration profile)
+    OS, Node version, configuration profile)
 - **workload identity** - for benchmarks, the resolved workload
-  parameters
+    parameters
 - **attempt identity** - for retries (integration profiles only), the
-  attempt number
+    attempt number
 - **artifact identity** - derived from the above, with a subtype tag
-  naming the artifact kind
+    naming the artifact kind
 
 ## Engine Versus DSL Identity
 
@@ -126,34 +126,34 @@ type WorkUnitId = {
 type AttemptId = { readonly index: number; }; // 0-indexed
 
 type ArtifactScope =
-    | { readonly kind: 'run'; }
-    | {
+    { readonly kind: 'run'; } |
+    {
         readonly kind: 'case';
         readonly case: CaseId;
     };
 
 type ArtifactSubtype =
-    | 'content-snapshot'
-    | 'visual-snapshot'
-    | 'terminal-snapshot'
-    | 'performance-baseline'
-    | 'witness'
-    | 'log-capture'
-    | 'coverage'
-    | 'trace'
-    | 'worker-crash'
-    | 'process-exhaustion';
+    'content-snapshot' |
+    'visual-snapshot' |
+    'terminal-snapshot' |
+    'performance-baseline' |
+    'witness' |
+    'log-capture' |
+    'coverage' |
+    'trace' |
+    'worker-crash' |
+    'process-exhaustion';
 
 type ArtifactId =
-    & {
+    {
         readonly familyVariant: WorkId['familyVariant'];
         readonly runtimes: readonly RuntimeId[];
         readonly workload: WorkloadId | null;
         readonly subtype: ArtifactSubtype;
-    }
-    & (
-        | { readonly scope: { readonly kind: 'run'; }; readonly attempt: null; }
-        | { readonly scope: Extract<ArtifactScope, { readonly kind: 'case'; }>; readonly attempt: AttemptId; }
+    } &
+    (
+        { readonly scope: { readonly kind: 'run'; }; readonly attempt: null; } |
+        { readonly scope: Extract<ArtifactScope, { readonly kind: 'case'; }>; readonly attempt: AttemptId; }
     );
 ```
 
@@ -180,7 +180,7 @@ with:
 - names URL-encoded for filesystem safety
 - missing optional parts collapsed (no trailing `__`)
 - subtype-specific extension (`.snap.json`, `.png`, `.benchmark.json`,
-  `.witness.json`, `.log`)
+    `.witness.json`, `.log`)
 
 Example:
 
@@ -211,20 +211,20 @@ metrics.
 To make identity stable across machines and runs:
 
 - **file paths** are repository-relative (relative to the resolved project
-  root for the run; see Resolved Identity Rules) and use forward
-  slashes regardless of OS
+    root for the run; see Resolved Identity Rules) and use forward
+    slashes regardless of OS
 - **suite paths** are ordered arrays; identity is structural, not
-  string-joined
+    string-joined
 - **names** are taken verbatim from the source (no automatic
-  transformation), but disallow control characters
+    transformation), but disallow control characters
 - **params** are canonicalised by sorting object keys, then JSON-stringifying
-  with stable ordering; arrays preserve order
+    with stable ordering; arrays preserve order
 - **runtime names** are taken from the runtime factory's declared name,
-  not derived from process state
+    not derived from process state
 - **runtime dimensions** are sorted by key before path derivation and
-  serialization
+    serialization
 - **workload names** are taken from the workload definition, not from
-  fixture state
+    fixture state
 
 Authored benchmark workload parameters are immutable JSON records.
 `WorkloadId.params` retains its string-record shape: each top-level parameter
@@ -250,13 +250,13 @@ requires a migration; the rules should be considered stable.
 Without stable identities, Overkill cannot do these cleanly:
 
 - stale-baseline detection (which baselines no longer correspond to
-  collected tests)
+    collected tests)
 - deterministic randomization replay (per-test seed derivation needs a
-  stable key)
+    stable key)
 - benchmark budget lookup (a budget belongs to a workload + runtime, not a
-  file path)
+    file path)
 - multi-runtime reporting (the same logical test runs in many
-  runtimes)
+    runtimes)
 - failure artifact naming (witnesses, traces, captures)
 - IDE jump-to-test from a CI log
 - selection by structured filter
@@ -323,7 +323,7 @@ A run record includes the resolved set of identities. Replaying a run with
 
 - the same selection
 - the same seed (per-test seeds are derived from the run seed plus
-  `WorkId`)
+    `WorkId`)
 - the same work-unit identities and shard partition
 - the same baseline lookup decisions
 - the same workload parameters
@@ -343,16 +343,16 @@ re-parsing the file.
 ## Resolved Identity Rules
 
 - Unicode normalisation uses canonical composed form before identity hashing
-  and path derivation.
+    and path derivation.
 - Suite path is **explicit only**. Folders contribute to `file`, not to
-  `suite`.
+    `suite`.
 - In monorepos, `file` remains **repository-relative** to the resolved project
-  root chosen for the run. There is no dedicated package/workspace field.
+    root chosen for the run. There is no dedicated package/workspace field.
 - If the runner cannot determine the project root unambiguously, it should
-  fail rather than invent unstable identities.
+    fail rather than invent unstable identities.
 - The engine does **not** define a tiny generic `origin` shape right now.
-  Keep engine identity generic and let authoring packages attach origin
-  metadata explicitly.
+    Keep engine identity generic and let authoring packages attach origin
+    metadata explicitly.
 
 ## Influences
 

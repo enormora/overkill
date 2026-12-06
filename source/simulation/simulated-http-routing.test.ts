@@ -8,13 +8,16 @@ const simulation = defineSimulatedHttpServer({
     name: 'service',
     scenarios: { default: { title: 'available', status: 200 }, unavailable: { title: 'unavailable', status: 503 } },
     async handle(request, scenario) {
-        return Response.json({
-            url: request.url,
-            method: request.method,
-            body: await request.text(),
-            headers: Array.from(request.headers),
-            scenario: scenario.key
-        }, { status: scenario.descriptor.status });
+        return Response.json(
+            {
+                url: request.url,
+                method: request.method,
+                body: await request.text(),
+                headers: Array.from(request.headers),
+                scenario: scenario.key
+            },
+            { status: scenario.descriptor.status }
+        );
     }
 });
 function responseText(body: Uint8Array | string | null): string {
@@ -49,10 +52,10 @@ export const testNode = suite('simulated HTTP request routing', [
         scope.assert.equal(responseText(fixture.response.body), 'Missing simulation scenario.');
         const entry = fixture.transcript.firstEntry;
         const interaction = entry?.[0] === 'http' ? entry[1] : null;
-        scope.assert.deepEqual({ context: interaction?.context, url: interaction?.request.url }, {
-            context: { scenario: null },
-            url: 'https://service.test:42/'
-        });
+        scope.assert.deepEqual(
+            { context: interaction?.context, url: interaction?.request.url },
+            { context: { scenario: null }, url: 'https://service.test:42/' }
+        );
         scope.assert.deepEqual(fixture.errors, []);
         return scope.assert.collect();
     }),
@@ -123,10 +126,10 @@ export const testNode = suite('simulated HTTP request routing', [
         scope.assert.deepEqual(fixture.errors, []);
         const entry = fixture.transcript.firstEntry;
         const interaction = entry?.[0] === 'http' ? entry[1] : null;
-        scope.assert.deepEqual({ context: interaction?.context, url: interaction?.request.url }, {
-            context: { scenario: 'missing' },
-            url: 'https://service.test:42/missing/'
-        });
+        scope.assert.deepEqual(
+            { context: interaction?.context, url: interaction?.request.url },
+            { context: { scenario: 'missing' }, url: 'https://service.test:42/missing/' }
+        );
         return scope.assert.collect();
     }),
     test('combines incoming body chunks and repeated headers', async function (scope) {

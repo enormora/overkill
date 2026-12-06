@@ -7,13 +7,13 @@ import { suite, test } from '@overkill-dev/test';
 import { mergeRecordFixture } from '../../../test-support/merge-record-fixture.ts';
 
 import { isolatedRunStateDirectory, defaultRunConfig } from '../../../test-support/run-command-factory.ts';
+import { mergeResultsCommand } from '../../../run/merge-results-command.ts';
 import {
     mergeResults,
     RunCollectionError,
     RunResolutionError,
     type NormalizedConfig
 } from '../../../packages/run/run.entry-point.ts';
-import { mergeResultsCommand } from '../../../run/merge-results-command.ts';
 
 async function populateMergeDirectory(directory: string): Promise<void> {
     await writeFile(join(directory, 'second.json'), JSON.stringify(mergeRecordFixture('second', 2, 3)));
@@ -21,6 +21,17 @@ async function populateMergeDirectory(directory: string): Promise<void> {
     await writeFile(join(directory, 'notes.txt'), 'not json');
     await mkdir(join(directory, 'artifacts'));
     await writeFile(join(directory, 'artifacts', 'payload.json'), 'not json');
+}
+
+async function loadIsolatedMergeConfig(): Promise<
+    NormalizedConfig & { readonly configPath: null; }
+> {
+    return {
+        ...defaultRunConfig({
+            runtimeStateDir: isolatedRunStateDirectory()
+        }),
+        configPath: null
+    };
 }
 
 export const testNode = suite('merge results inputs and CLI', [
@@ -49,13 +60,16 @@ export const testNode = suite('merge results inputs and CLI', [
                         configPath: null
                     };
                 }, { cwd: directory, configPath: null, paths: [ 'historical.json' ] });
-                scope.assert.deepEqual({
-                    exitCode: result.exitCode,
-                    runResult: result.runResult,
-                    regeneration: result.fallbackDiagnostics.some(function regeneration(message) {
-                        return message.includes('Regenerate shard records with selection evidence.');
-                    })
-                }, { exitCode: 2, runResult: null, regeneration: true });
+                scope.assert.deepEqual(
+                    {
+                        exitCode: result.exitCode,
+                        runResult: result.runResult,
+                        regeneration: result.fallbackDiagnostics.some(function regeneration(message) {
+                            return message.includes('Regenerate shard records with selection evidence.');
+                        })
+                    },
+                    { exitCode: 2, runResult: null, regeneration: true }
+                );
                 return scope.assert.collect();
             } finally {
                 await rm(directory, { recursive: true, force: true });
@@ -87,10 +101,10 @@ export const testNode = suite('merge results inputs and CLI', [
             cwd: directory,
             inputs: [ { kind: 'directory', path: '.' } ]
         });
-        scope.assert.deepEqual({ status: merged.result.status, passed: merged.result.summary.passed }, {
-            status: 'failed',
-            passed: 1
-        });
+        scope.assert.deepEqual(
+            { status: merged.result.status, passed: merged.result.summary.passed },
+            { status: 'failed', passed: 1 }
+        );
         const result = await mergeResultsCommand(async function config() {
             return {
                 ...defaultRunConfig({
@@ -99,13 +113,16 @@ export const testNode = suite('merge results inputs and CLI', [
                 configPath: null
             };
         }, { cwd: directory, configPath: null, paths: [ '.' ] });
-        scope.assert.deepEqual({
-            exitCode: result.exitCode,
-            runResult: result.runResult?.status,
-            diagnostic: result.fallbackDiagnostics.some(function seed(message) {
-                return message.includes('seed');
-            })
-        }, { exitCode: 2, runResult: 'failed', diagnostic: true });
+        scope.assert.deepEqual(
+            {
+                exitCode: result.exitCode,
+                runResult: result.runResult?.status,
+                diagnostic: result.fallbackDiagnostics.some(function seed(message) {
+                    return message.includes('seed');
+                })
+            },
+            { exitCode: 2, runResult: 'failed', diagnostic: true }
+        );
         return scope.assert.collect();
     }),
     test('preserves invalid-request errors when an operand has the wrong kind', async function (scope) {
@@ -185,16 +202,7 @@ export const testNode = suite('merge results inputs and CLI', [
         return scope.assert.collect();
     }),
     test('maps missing operands and unreadable inputs to CLI diagnostics', async function (scope) {
-        const loadConfig = async function config(): Promise<
-            NormalizedConfig & { readonly configPath: null; }
-        > {
-            return {
-                ...defaultRunConfig({
-                    runtimeStateDir: isolatedRunStateDirectory()
-                }),
-                configPath: null
-            };
-        };
+        const loadConfig = loadIsolatedMergeConfig;
         const missing = await mergeResultsCommand(loadConfig, {
             cwd: process.cwd(),
             configPath: null,

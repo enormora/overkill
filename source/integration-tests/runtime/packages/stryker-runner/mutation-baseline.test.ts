@@ -160,13 +160,13 @@ export const testNode = suite('mutation baseline evidence', [
         Reflect.deleteProperty(missingMode, 'coverageAnalysis');
         Reflect.deleteProperty(missingCounters, 'coverage');
         for (
-            const value of [ missingMode, missingCounters, { ...baseline, catalog: [] }, {
-                ...baseline,
-                catalog: [ ...baseline.catalog, ...baseline.catalog ]
-            }, {
-                ...baseline,
-                coverage: { static: {}, perTest: { unknown: { mutant: 1 } } }
-            } ]
+            const value of [
+                missingMode,
+                missingCounters,
+                { ...baseline, catalog: [] },
+                { ...baseline, catalog: [ ...baseline.catalog, ...baseline.catalog ] },
+                { ...baseline, coverage: { static: {}, perTest: { unknown: { mutant: 1 } } } }
+            ]
         ) {
             scope.assert.equal(campaignBaselineSchema.safeParse(value).success, false);
         }

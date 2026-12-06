@@ -112,20 +112,24 @@ export const timingProfilePolicySchema = z
     })
     .readonly();
 
+const schedulingSchema = z.optional(z.union([ z.literal('concurrent'), z.literal('serial') ]));
+const microtestExecutionVariantSchema = z
+    .strictObject({
+        maxConcurrency: z.optional(maxConcurrencySchema),
+        processModel: z.literal('in-process'),
+        scheduling: schedulingSchema
+    });
+const scheduling2Schema = z.optional(z.union([ z.literal('concurrent'), z.literal('serial') ]));
+const microtestExecutionVariant2Schema = z
+    .strictObject({
+        maxConcurrency: z.optional(maxConcurrencySchema),
+        processModel: z.literal('supervised-process'),
+        scheduling: scheduling2Schema
+    });
 export const microtestExecutionSchema = z.discriminatedUnion('processModel', [
-    z
-        .strictObject({
-            maxConcurrency: z.optional(maxConcurrencySchema),
-            processModel: z.literal('in-process'),
-            scheduling: z.optional(z.union([ z.literal('concurrent'), z.literal('serial') ]))
-        })
+    microtestExecutionVariantSchema
         .readonly(),
-    z
-        .strictObject({
-            maxConcurrency: z.optional(maxConcurrencySchema),
-            processModel: z.literal('supervised-process'),
-            scheduling: z.optional(z.union([ z.literal('concurrent'), z.literal('serial') ]))
-        })
+    microtestExecutionVariant2Schema
         .readonly()
 ]);
 
@@ -196,6 +200,13 @@ export const workGroupSchema = z
     })
     .readonly();
 
+const unmatchedSchema = z.optional(z.union([ z.literal('file'), z.literal('reject') ]));
+const groupSchema = z
+    .strictObject({
+        groups: z.tuple([ workGroupSchema ]).rest(workGroupSchema).readonly(),
+        mode: z.literal('group'),
+        unmatched: unmatchedSchema
+    });
 const workDistributionSchema = z.discriminatedUnion('mode', [
     z
         .strictObject({
@@ -207,12 +218,7 @@ const workDistributionSchema = z.discriminatedUnion('mode', [
             mode: z.literal('case')
         })
         .readonly(),
-    z
-        .strictObject({
-            groups: z.tuple([ workGroupSchema ]).rest(workGroupSchema).readonly(),
-            mode: z.literal('group'),
-            unmatched: z.optional(z.union([ z.literal('file'), z.literal('reject') ]))
-        })
+    groupSchema
         .readonly()
 ]);
 
@@ -228,13 +234,14 @@ const workerPoolExecutionFields = {
     workerLifecycle: z.optional(workerLifecycleSchema)
 };
 
+const integrationExecutionVariantSchema = z
+    .strictObject({
+        maxConcurrency: z.optional(maxConcurrencySchema),
+        processModel: z.literal('supervised-process'),
+        scheduling: z.optional(z.enum([ 'concurrent', 'serial' ]))
+    });
 export const integrationExecutionSchema = z.discriminatedUnion('processModel', [
-    z
-        .strictObject({
-            maxConcurrency: z.optional(maxConcurrencySchema),
-            processModel: z.literal('supervised-process'),
-            scheduling: z.optional(z.enum([ 'concurrent', 'serial' ]))
-        })
+    integrationExecutionVariantSchema
         .readonly(),
     z.strictObject(workerPoolExecutionFields).readonly()
 ]);
@@ -244,17 +251,20 @@ const benchmarkAdmissionFields = {
     scheduling: z.optional(z.literal('serial'))
 };
 
+const hedgingSchema = z.optional(z.strictObject({ mode: z.literal('off') }).readonly());
+const benchmarkExecutionVariantSchema = z
+    .strictObject({
+        ...workerPoolExecutionFields,
+        ...benchmarkAdmissionFields,
+        hedging: hedgingSchema
+    });
 const benchmarkExecutionSchema = z.discriminatedUnion('processModel', [
     z.strictObject({ ...benchmarkAdmissionFields, processModel: z.literal('supervised-process') }).readonly(),
-    z
-        .strictObject({
-            ...workerPoolExecutionFields,
-            ...benchmarkAdmissionFields,
-            hedging: z.optional(z.strictObject({ mode: z.literal('off') }).readonly())
-        })
+    benchmarkExecutionVariantSchema
         .readonly()
 ]);
 
+const runRecordsSchema = z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) }));
 export const microtestProfileSchema = z
     .strictObject({
         baselines: z.optional(ordinaryBaselinePolicySchema),
@@ -264,7 +274,7 @@ export const microtestProfileSchema = z
         reporters: z.optional(z.tuple([ reporterSchema ]).rest(reporterSchema).readonly()),
         processUsage: z.optional(processUsageSchema),
         testFamily: z.literal('microtest'),
-        runRecords: z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) })),
+        runRecords: runRecordsSchema,
         failureArtifacts: failureArtifactPolicySchema,
         timings: z.optional(timingProfilePolicySchema),
         timeouts: z.optional(timeoutSchema)
@@ -273,6 +283,7 @@ export const microtestProfileSchema = z
 
 export type ProjectAttachmentLimits = z.input<typeof attachmentLimitsSchema>;
 
+const runRecords2Schema = z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) }));
 export const integrationProfileSchema = z
     .strictObject({
         property: z.optional(propertySettingsSchema),
@@ -284,13 +295,14 @@ export const integrationProfileSchema = z
         retries: z.optional(integrationRetryPolicySchema),
         processUsage: z.optional(processUsageSchema),
         testFamily: z.literal('integration'),
-        runRecords: z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) })),
+        runRecords: runRecords2Schema,
         failureArtifacts: failureArtifactPolicySchema,
         timings: z.optional(timingProfilePolicySchema),
         timeouts: z.optional(timeoutSchema)
     })
     .readonly();
 
+const runRecords3Schema = z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) }));
 const benchmarkProfileSchema = z
     .strictObject({
         garbageCollection: z.enum([ 'off', 'after-sample' ]).default('off'),
@@ -302,7 +314,7 @@ const benchmarkProfileSchema = z
         reporters: z.optional(z.tuple([ reporterSchema ]).rest(reporterSchema).readonly()),
         processUsage: z.optional(processUsageSchema),
         testFamily: z.literal('benchmark'),
-        runRecords: z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) })),
+        runRecords: runRecords3Schema,
         failureArtifacts: failureArtifactPolicySchema,
         timings: z.optional(timingProfilePolicySchema),
         timeouts: z.optional(timeoutSchema)
@@ -311,6 +323,7 @@ const benchmarkProfileSchema = z
 
 export type ProjectBenchmarkProfileConfig = z.input<typeof benchmarkProfileSchema>;
 
+const runRecords4Schema = z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) }));
 export const propertyProfileSchema = z
     .strictObject({
         baselines: z.optional(ordinaryBaselinePolicySchema),
@@ -323,7 +336,7 @@ export const propertyProfileSchema = z
             return resolvePropertySettings(defaultPropertyPolicy, settings);
         }),
         testFamily: z.literal('property'),
-        runRecords: z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) })),
+        runRecords: runRecords4Schema,
         failureArtifacts: failureArtifactPolicySchema,
         timings: z.optional(timingProfilePolicySchema),
         timeouts: z.optional(timeoutSchema)
@@ -332,6 +345,7 @@ export const propertyProfileSchema = z
 
 export type ProjectPropertyProfileConfig = z.input<typeof propertyProfileSchema>;
 
+const runRecords5Schema = z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) }));
 export const familyProfileSchema = z
     .strictObject({
         testFamily: z.custom<DefinedTestFamily>(isDefinedTestFamily, 'Import a defined test family for testFamily.'),
@@ -343,7 +357,7 @@ export const familyProfileSchema = z
         failureArtifacts: failureArtifactPolicySchema,
         timings: z.optional(timingProfilePolicySchema),
         timeouts: z.optional(timeoutSchema),
-        runRecords: z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) }))
+        runRecords: runRecords5Schema
     })
     .readonly();
 

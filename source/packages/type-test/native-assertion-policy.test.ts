@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import * as ast from 'typescript-beta/ast';
+import { factory, type Expression, SyntaxKind, NodeFlags, type CallExpression, TokenFlags } from 'typescript-beta/ast';
 
 import {
     rejectUnsupportedSite,
@@ -20,10 +20,10 @@ import { namedBodyParameter } from './source-ownership.ts';
 const adapterSource = '/project/packages/type-test/type-test.entry-point.ts';
 function matcher(declarationPath: string, exported: boolean): SourceFixture {
     const fixture = sourceFixture();
-    const declaration = ast.factory.createFunctionDeclaration(
+    const declaration = factory.createFunctionDeclaration(
         undefined,
         undefined,
-        ast.factory.createIdentifier('types'),
+        factory.createIdentifier('types'),
         undefined,
         []
     );
@@ -35,41 +35,27 @@ function matcher(declarationPath: string, exported: boolean): SourceFixture {
     }
     return fixture;
 }
-function referenceCall(member: string, called: boolean): ast.Expression {
-    const expression = sourceMember(ast.factory.createIdentifier('types'), member);
+function referenceCall(member: string, called: boolean): Expression {
+    const expression = sourceMember(factory.createIdentifier('types'), member);
     const node = called
-        ? ast.factory.createCallExpression(
+        ? factory.createCallExpression(
             expression,
             undefined,
             [
-                ast.factory.createKeywordTypeNode(ast.SyntaxKind.StringKeyword),
-                ast.factory.createKeywordTypeNode(ast.SyntaxKind.NumberKeyword)
+                factory.createKeywordTypeNode(SyntaxKind.StringKeyword),
+                factory.createKeywordTypeNode(SyntaxKind.NumberKeyword)
             ],
             [],
-            ast.NodeFlags.None
+            NodeFlags.None
         )
         : expression;
-    sourceTree(ast.factory.createExpressionStatement(node));
+    sourceTree(factory.createExpressionStatement(node));
     return node;
 }
-function annotatedCall(messages: readonly ast.Expression[]): ast.CallExpression {
-    return sourceTree(
-        sourceCall(
-            sourceCall(
-                sourceMember(
-                    sourceMember(
-                        ast
-                            .factory
-                            .createIdentifier('scope'),
-                        'assert'
-                    ),
-                    'annotated'
-                ),
-                messages
-            ),
-            []
-        )
-    );
+function annotatedCall(messages: readonly Expression[]): CallExpression {
+    const assertion = sourceMember(factory.createIdentifier('scope'), 'assert');
+    const annotate = sourceMember(assertion, 'annotated');
+    return sourceTree(sourceCall(sourceCall(annotate, messages), []));
 }
 export const testNode = suite('native assertion boundary validation', [
     test('recognizes the symbol exported by the installed declaration module', async function (scope) {
@@ -87,15 +73,16 @@ export const testNode = suite('native assertion boundary validation', [
     }),
     test('rejects detached require methods in checker callbacks', async function (scope) {
         const fixture = matcher(adapterSource, true);
-        const body = sourceBody([ ast.factory.createExpressionStatement(sourceMember(
+        const scopeIdentifier2 = factory
+            .createIdentifier('scope');
+        const statements = [ factory.createExpressionStatement(sourceMember(
             sourceMember(
-                ast
-                    .factory
-                    .createIdentifier('scope'),
+                scopeIdentifier2,
                 'require'
             ),
             'equal'
-        )) ]);
+        )) ];
+        const body = sourceBody(statements);
         await scope.assert.rejects(async function () {
             return scopeAssertions(
                 fixture.analysis,
@@ -110,9 +97,10 @@ export const testNode = suite('native assertion boundary validation', [
         'retains ordinary property reads without treating them as assertion calls',
         async function (scope) {
             const fixture = matcher(adapterSource, true);
-            const body = sourceBody([
-                ast.factory.createExpressionStatement(sourceMember(ast.factory.createIdentifier('scope'), 'signal'))
-            ]);
+            const statements2 = [
+                factory.createExpressionStatement(sourceMember(factory.createIdentifier('scope'), 'signal'))
+            ];
+            const body = sourceBody(statements2);
             scope.assert.deepEqual(
                 await scopeAssertions(
                     fixture.analysis,
@@ -127,10 +115,10 @@ export const testNode = suite('native assertion boundary validation', [
     ),
     test('accepts comparisons at direct native assertion boundaries', async function (scope) {
         const fixture = matcher(adapterSource, true);
-        const call = sourceCall(sourceMember(ast.factory.createIdentifier('scope'), 'assert'), [
+        const call = sourceCall(sourceMember(factory.createIdentifier('scope'), 'assert'), [
             referenceCall('equal', true)
         ]);
-        const body = sourceBody([ ast.factory.createExpressionStatement(call) ]);
+        const body = sourceBody([ factory.createExpressionStatement(call) ]);
         scope.assert.deepEqual(
             await scopeAssertions(
                 fixture.analysis,
@@ -148,8 +136,8 @@ export const testNode = suite('native assertion boundary validation', [
         if (result.kind !== 'relation') {
             throw new Error('Expected a type relation.');
         }
-        scope.assert.equal(result.actual.kind, ast.SyntaxKind.StringKeyword);
-        scope.assert.equal(result.expected.kind, ast.SyntaxKind.NumberKeyword);
+        scope.assert.equal(result.actual.kind, SyntaxKind.StringKeyword);
+        scope.assert.equal(result.expected.kind, SyntaxKind.NumberKeyword);
         scope.assert.false(result.negated);
         return scope.assert.collect();
     }),
@@ -184,7 +172,7 @@ export const testNode = suite('native assertion boundary validation', [
             return nativeReference(fixture.analysis, referenceCall('unknown', false));
         }, { message: /not an export of the type-test package/u });
         const nested = sourceMember(referenceCall('equal', false), 'extra');
-        sourceTree(ast.factory.createExpressionStatement(nested));
+        sourceTree(factory.createExpressionStatement(nested));
         await scope.assert.rejects(async function () {
             return nativeReference(fixture.analysis, nested);
         }, { message: /not an export of the type-test package/u });
@@ -192,12 +180,13 @@ export const testNode = suite('native assertion boundary validation', [
     }),
     test('rejects runtime operands on reference factories', async function (scope) {
         const fixture = matcher(adapterSource, true);
+        const tree2 = sourceCall(sourceMember(factory.createIdentifier('types'), 'equal'), [
+            factory.createStringLiteral('value', TokenFlags.None)
+        ]);
         const reference = sourceTree(
-            sourceCall(sourceMember(ast.factory.createIdentifier('types'), 'equal'), [
-                ast.factory.createStringLiteral('value', ast.TokenFlags.None)
-            ])
+            tree2
         );
-        sourceTree(ast.factory.createExpressionStatement(reference));
+        sourceTree(factory.createExpressionStatement(reference));
         await scope.assert.rejects(async function () {
             return nativeReference(fixture.analysis, reference);
         }, { message: /require two type arguments and no runtime operands/u });
@@ -208,7 +197,7 @@ export const testNode = suite('native assertion boundary validation', [
         async function (scope) {
             const fixture = matcher(adapterSource, true);
             const body = sourceBody([
-                ast.factory.createExpressionStatement(referenceCall('equal', true))
+                factory.createExpressionStatement(referenceCall('equal', true))
             ]);
             await scope.assert.rejects(async function () {
                 return scopeAssertions(
@@ -223,8 +212,8 @@ export const testNode = suite('native assertion boundary validation', [
     ),
     test('accepts annotated assertion boundaries with a static message', async function (scope) {
         const fixture = matcher(adapterSource, true);
-        const call = annotatedCall([ ast.factory.createStringLiteral('type contract', ast.TokenFlags.None) ]);
-        const body = sourceBody([ ast.factory.createExpressionStatement(call) ]);
+        const call = annotatedCall([ factory.createStringLiteral('type contract', TokenFlags.None) ]);
+        const body = sourceBody([ factory.createExpressionStatement(call) ]);
         const analysis = {
             ...fixture.analysis,
             checker: {
@@ -248,13 +237,16 @@ export const testNode = suite('native assertion boundary validation', [
     }),
     table({
         title: 'rejects annotation arity',
-        cases: [ { description: 'missing annotation', input: [] }, {
-            description: 'multiple annotations',
-            input: [
-                ast.factory.createStringLiteral('one', ast.TokenFlags.None),
-                ast.factory.createStringLiteral('two', ast.TokenFlags.None)
-            ]
-        } ],
+        cases: [
+            { description: 'missing annotation', input: [] },
+            {
+                description: 'multiple annotations',
+                input: [
+                    factory.createStringLiteral('one', TokenFlags.None),
+                    factory.createStringLiteral('two', TokenFlags.None)
+                ]
+            }
+        ],
         caseTitle({ description }) {
             return description;
         },
@@ -271,7 +263,7 @@ export const testNode = suite('native assertion boundary validation', [
     test('rejects annotations without a statically known string', async function (scope) {
         const fixture = sourceFixture();
         await scope.assert.rejects(async function () {
-            return assertionAnnotation(fixture.analysis, annotatedCall([ ast.factory.createIdentifier('dynamic') ]));
+            return assertionAnnotation(fixture.analysis, annotatedCall([ factory.createIdentifier('dynamic') ]));
         }, { message: /statically known string message/u });
         return scope.assert.collect();
     }),
@@ -279,15 +271,15 @@ export const testNode = suite('native assertion boundary validation', [
         'allows nested callbacks that do not capture native scope operations',
         async function (scope) {
             const fixture = sourceFixture();
-            const nested = ast.factory.createArrowFunction(
+            const nested = factory.createArrowFunction(
                 undefined,
                 undefined,
                 [],
                 undefined,
-                ast.factory.createToken(ast.SyntaxKind.EqualsGreaterThanToken),
-                ast.factory.createStringLiteral('value', ast.TokenFlags.None)
+                factory.createToken(SyntaxKind.EqualsGreaterThanToken),
+                factory.createStringLiteral('value', TokenFlags.None)
             );
-            const body = sourceBody([ ast.factory.createExpressionStatement(nested) ]);
+            const body = sourceBody([ factory.createExpressionStatement(nested) ]);
             scope.assert.deepEqual(
                 await scopeAssertions(
                     fixture.analysis,
@@ -302,15 +294,15 @@ export const testNode = suite('native assertion boundary validation', [
     ),
     test('rejects assertion references detached inside nested callbacks', async function (scope) {
         const fixture = sourceFixture();
-        const nested = ast.factory.createArrowFunction(
+        const nested = factory.createArrowFunction(
             undefined,
             undefined,
             [],
             undefined,
-            ast.factory.createToken(ast.SyntaxKind.EqualsGreaterThanToken),
-            sourceMember(ast.factory.createIdentifier('scope'), 'assert')
+            factory.createToken(SyntaxKind.EqualsGreaterThanToken),
+            sourceMember(factory.createIdentifier('scope'), 'assert')
         );
-        const body = sourceBody([ ast.factory.createExpressionStatement(nested) ]);
+        const body = sourceBody([ factory.createExpressionStatement(nested) ]);
         await scope.assert.rejects(async function () {
             return scopeAssertions(
                 fixture.analysis,

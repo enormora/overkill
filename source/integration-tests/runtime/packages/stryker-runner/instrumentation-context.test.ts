@@ -89,14 +89,17 @@ function assertBlockedProperties(error: unknown): boolean {
 }
 
 function blockedHitPolicy(cleanup: TestScope['cleanup']): CoveredContext {
-    const context = new Proxy({ mutantCoverage: { static: {}, perTest: {} } }, {
-        set(target, key, value: unknown) {
-            if (key === 'hitLimit') {
-                throw new Error('Cannot install hit limit.');
+    const context = new Proxy(
+        { mutantCoverage: { static: {}, perTest: {} } },
+        {
+            set(target, key, value: unknown) {
+                if (key === 'hitLimit') {
+                    throw new Error('Cannot install hit limit.');
+                }
+                return Reflect.set(target, key, value);
             }
-            return Reflect.set(target, key, value);
         }
-    });
+    );
     installContext(cleanup, context);
     return context;
 }

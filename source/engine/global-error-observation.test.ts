@@ -94,10 +94,10 @@ export const testNode = suite('global execution error ownership', [
         });
         const error = fixture.observer.takeErrors()[0];
         scope.require.defined(error);
-        scope.assert.deepEqual({ attributedTo: error.attributedTo, subtype: error.subtype }, {
-            attributedTo: null,
-            subtype: 'unhandled-rejection'
-        });
+        scope.assert.deepEqual(
+            { attributedTo: error.attributedTo, subtype: error.subtype },
+            { attributedTo: null, subtype: 'unhandled-rejection' }
+        );
         scope.assert.includes(error.message, 'Collection failed.');
         scope.assert.deepEqual<unknown, unknown>(error.cause, {
             boundary: 'in-process',
@@ -162,10 +162,10 @@ export const testNode = suite('global execution error ownership', [
         fixture.events.emit('unhandledRejection', new Error('Unowned failure.'));
         completed.resolve(undefined);
         await Promise.all([ first, second ]);
-        scope.assert.deepEqual([ fixture.observer.takeErrors()[0]?.subtype, sibling.takeErrors()[0]?.subtype ], [
-            'attribution-drift',
-            'attribution-drift'
-        ]);
+        scope.assert.deepEqual(
+            [ fixture.observer.takeErrors()[0]?.subtype, sibling.takeErrors()[0]?.subtype ],
+            [ 'attribution-drift', 'attribution-drift' ]
+        );
         return scope.assert.collect();
     }),
     test(
@@ -175,11 +175,12 @@ export const testNode = suite('global execution error ownership', [
             const trigger = Promise.withResolvers<undefined>();
             const pending: Promise<void>[] = [];
             await fixture.observer.runBoundary(async function () {
+                async function observeAfterAttempt(): Promise<void> {
+                    await trigger.promise;
+                    fixture.events.emit('unhandledRejection', new Error('Late failure.'));
+                }
+
                 await fixture.observer.runCase(fixture.testCase, { index: 0 }, async function () {
-                    async function observeAfterAttempt(): Promise<void> {
-                        await trigger.promise;
-                        fixture.events.emit('unhandledRejection', new Error('Late failure.'));
-                    }
                     pending.push(observeAfterAttempt());
                 });
                 trigger.resolve(undefined);

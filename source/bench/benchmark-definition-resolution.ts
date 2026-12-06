@@ -93,6 +93,19 @@ function validateNormalizedMetrics(
     }
 }
 
+function summarizeNormalization(
+    normalization: ResolvedBenchmarkDefinition['normalization']
+): BenchmarkDefinitionSummary['normalization'] {
+    const normalizationSummary = Object.entries(normalization).map(function summarizeRule([ name, rule ]) {
+        return [ name, {
+            calibration: rule.calibration.calibration,
+            scaling: rule.scaling,
+            garbageCollection: rule.calibration.garbageCollection
+        } ] as const;
+    });
+    return Object.freeze(Object.fromEntries(normalizationSummary));
+}
+
 export function resolveBenchmarkDefinition(
     definition: BenchmarkDefinitionData,
     options: BenchmarkOptions
@@ -119,19 +132,7 @@ export function resolveBenchmarkDefinition(
 
     const summary = Object.freeze({
         timeline: measurementTimelinePolicy(measurement),
-        normalization: Object.freeze(
-            Object.fromEntries(
-                Object
-                    .entries(normalization)
-                    .map(function normalizationSummary([ name, rule ]) {
-                        return [ name, {
-                            calibration: rule.calibration.calibration,
-                            scaling: rule.scaling,
-                            garbageCollection: rule.calibration.garbageCollection
-                        } ];
-                    })
-            )
-        ),
+        normalization: summarizeNormalization(normalization),
         lifecycle: resolveBenchmarkLifecyclePolicy(options.lifecycle),
         kind: definition.kind,
         workloads: Object.freeze(workloads.map(function workloadSummary(work) {

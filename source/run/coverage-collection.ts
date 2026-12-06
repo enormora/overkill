@@ -188,7 +188,7 @@ function thresholdFailures(
         const actualPercentage = coveragePercentage(summary[metric]);
 
         return actualPercentage < requiredPercentage
-            ? [ { actualPercentage, metric, requiredPercentage } ]
+            ? { actualPercentage, metric, requiredPercentage }
             : [];
     });
 }

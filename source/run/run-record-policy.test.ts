@@ -12,6 +12,10 @@ import { readCompactHistory } from './history-storage.ts';
 
 type RunResult = Awaited<ReturnType<typeof executeRecordedRun>>;
 
+async function executePassingRun(): Promise<RunResult> {
+    return runResultFactory.build({ status: 'passed' });
+}
+
 export const testNode = suite('run record policy', [
     test('maintenance startup failures remain non-fatal', async function (scope) {
         const fixture = runRecordPolicyFixture('always', false);
@@ -84,11 +88,8 @@ export const testNode = suite('run record policy', [
     }),
     test('repeated executions receive separate record identities', async function (scope) {
         const fixture = runRecordPolicyFixture('always', false);
-        const execute = async function execute(): Promise<RunResult> {
-            return runResultFactory.build({ status: 'passed' });
-        };
-        await executeRecordedRun('/project', fixture.input, fixture.dependencies, execute);
-        await executeRecordedRun('/project', fixture.input, fixture.dependencies, execute);
+        await executeRecordedRun('/project', fixture.input, fixture.dependencies, executePassingRun);
+        await executeRecordedRun('/project', fixture.input, fixture.dependencies, executePassingRun);
         scope.assert.equal(fixture.writes.length, 4);
         scope.assert.notEqual(fixture.writes[0]?.id, fixture.writes[2]?.id);
         return scope.assert.collect();

@@ -1,21 +1,21 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { executeCompilerMatrix } from '../../../../packages/type-test/compiler-plan.ts';
+import { nativeCheckResult } from '../../../../packages/type-test/native-results.ts';
+import { observationPlan } from '../../../../test-support/observation-lifetime.ts';
+import { runMatrixTypeProject } from '../../../../test-support/native-type-project.ts';
 import {
     createRunResult,
     singleAttemptResult,
     type RunResult,
     type TestPlan
 } from '../../../../packages/engine/engine.entry-point.ts';
-import { executeCompilerMatrix } from '../../../../packages/type-test/compiler-plan.ts';
-import { nativeCheckResult } from '../../../../packages/type-test/native-results.ts';
-import { observationPlan } from '../../../../test-support/observation-lifetime.ts';
-import { runMatrixTypeProject } from '../../../../test-support/native-type-project.ts';
 
 const sharedBody = `const nodes=[table({title:'rows',cases:[1,2],test:scope=>{
     bodyCalls++;scope.assert(types.equal<typeof scope.parameters,number>());return scope.assert.collect();
 }})];`;
 
-const changedAfterChecking = `const nodes=[test('passing',scope=>{
+const changedAfterChecking = String.raw`const nodes=[test('passing',scope=>{
     bodyCalls++;scope.assert(types.equal<string,string>());return scope.assert.collect();
 })];
 const {Program}=await import('typescript-beta/async');
@@ -29,7 +29,7 @@ Program.prototype.getSemanticDiagnostics=async function readDiagnostics(
     events.push('compiler-diagnostics');
     const diagnostics=await semanticDiagnostics.apply(this,args);
     if(!changed){
-        changed=true;appendFileSync(import.meta.filename,'\\n');
+        changed=true;appendFileSync(import.meta.filename,'\n');
     }
     return diagnostics;
 };`;
@@ -54,14 +54,17 @@ function compilerResults(plan: TestPlan): readonly [RunResult, RunResult] {
         error: new Error('Compiler project failed'),
         started: performance.now()
     });
-    const passingCase = singleAttemptResult({
-        id: passed.id,
-        workId: passed.workId,
-        definitionLocations: passed.definitionLocations,
-        outcome: { kind: 'pass' },
-        verdict: 'pass',
-        durationMicroseconds: 0
-    }, { index: 0 });
+    const passingCase = singleAttemptResult(
+        {
+            id: passed.id,
+            workId: passed.workId,
+            definitionLocations: passed.definitionLocations,
+            outcome: { kind: 'pass' },
+            verdict: 'pass',
+            durationMicroseconds: 0
+        },
+        { index: 0 }
+    );
     const passedRun = createRunResult({ ...plan, cases: [ passed ] }, [ passingCase ], [], {
         startedAtMicroseconds: 0,
         completedAtMicroseconds: 0,

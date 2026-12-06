@@ -66,7 +66,7 @@ const assertRoutedLifecycleRuns = defineCompositeAssertion({
         routedLifecycles: readonly WorkerLifecycle[],
         routedHostOutputSinks: readonly WorkerLifecycle[]
     ) {
-        const initialChecks = check.group([
+        const checks = [
             check.equal(runtime.pool.options.maxThreads, 2),
             check.equal(await runtime.pool.run(lifecycleTask('reuse', 'worker-1'), runOptions()), 'reuse'),
             check.equal(
@@ -84,7 +84,8 @@ const assertRoutedLifecycleRuns = defineCompositeAssertion({
                 ),
                 'fresh-worker-per-unit'
             )
-        ]);
+        ] as const;
+        const initialChecks = check.group(checks);
         runtime.pool.setHostOutputSink?.(null);
         return check.group([
             initialChecks,
@@ -190,12 +191,15 @@ export const testNode = suite('Worker pool lifecycle routing', [
             await runtime.pool.run(lifecycleTask('fresh-worker-per-unit', 'worker-2'), runOptions()),
             'fresh-worker-per-unit'
         );
-        scope.assert.deepEqual({
-            maxThreads: runtime.pool.options.maxThreads,
-            created: calls.createdPools.map(function lifecycle(pool) {
-                return pool.workerLifecycle;
-            })
-        }, { maxThreads: 2, created: [ 'fresh-worker-per-unit' ] });
+        scope.assert.deepEqual(
+            {
+                maxThreads: runtime.pool.options.maxThreads,
+                created: calls.createdPools.map(function lifecycle(pool) {
+                    return pool.workerLifecycle;
+                })
+            },
+            { maxThreads: 2, created: [ 'fresh-worker-per-unit' ] }
+        );
         await runtime.pool.destroy();
         scope.assert.deepEqual(calls.destroyedPools, []);
         return scope.assert.collect();

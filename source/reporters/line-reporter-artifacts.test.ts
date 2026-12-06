@@ -3,11 +3,11 @@ import { suite, test, doubleUsage, testDouble, type TestDouble } from '@overkill
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import type { RealTimeReporter } from '../engine/reporter.ts';
 import type { CapturedOutputArtifact } from '../engine/run-artifact.ts';
 import type { RunArtifact } from '../engine/run-result.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createLineReporter, type LineReporterDependencies } from './line-reporter.ts';
 
 type LogFunction = (...values: readonly unknown[]) => void;

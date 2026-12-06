@@ -46,12 +46,15 @@ export const testNode = suite('property reporting', [
             seed: '42',
             cases: 1
         });
-        scope.assert.deepEqual([
-            propertyEvidenceSchema.parse(structuredClone(evidence)),
-            formatPropertyDiagnostics(evidence).some(function phases(line) {
-                return line.includes('exploration=3');
-            })
-        ], [ evidence, true ]);
+        scope.assert.deepEqual(
+            [
+                propertyEvidenceSchema.parse(structuredClone(evidence)),
+                formatPropertyDiagnostics(evidence).some(function phases(line) {
+                    return line.includes('exploration=3');
+                })
+            ],
+            [ evidence, true ]
+        );
         return scope.assert.collect();
     }),
     test('does not call partial exhaustive execution complete', async function (scope: TestScope) {

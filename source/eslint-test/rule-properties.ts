@@ -150,7 +150,8 @@ function propertyNode(
             const example = examples.find(function original(value) {
                 return value.title === input.example;
             });
-            if (input.example !== null && example === undefined) {
+            const hasExample = input.example !== null;
+            if (hasExample && example === undefined) {
                 throw new Error('The replayed example no longer exists.');
             }
             const context = {

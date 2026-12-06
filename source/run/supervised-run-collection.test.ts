@@ -1,8 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createFakeSupervisedChildProcess } from '../test-support/fake-supervised-child-process.ts';
 import { fakeWorkerPoolRuntimeDependencies } from '../test-support/worker-pool-runtime-fixtures.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import type { SupervisedChildProcess } from './supervised-child-process.ts';
 import type { CollectedRunPlan } from './run-types.ts';
@@ -170,11 +170,13 @@ async function createEventChild(): Promise<SupervisedChildProcess> {
     };
 }
 
+function missingTimeoutCallback(): never {
+    throw new Error('Expected timeout callback.');
+}
+
 function timeoutDependencies(): RunOrchestratorDependencies {
     const baseDependencies = fakeWorkerPoolRuntimeDependencies();
-    let timeoutCallback: TimeoutCallback = function missingTimeoutCallback() {
-        throw new Error('Expected timeout callback.');
-    };
+    let timeoutCallback: TimeoutCallback = missingTimeoutCallback;
 
     return {
         ...baseDependencies,

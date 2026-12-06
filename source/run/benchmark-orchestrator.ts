@@ -15,6 +15,20 @@ function isProfiledInvocation(options: BenchmarkInvocationOptions): options is B
     return Object.hasOwn(options, 'profiling');
 }
 
+async function withProfiling<Output>(
+    options: BenchmarkInvocationOptions,
+    execute: () => Promise<Output>
+): Promise<Output> {
+    if (!isProfiledInvocation(options)) {
+        return execute();
+    }
+    const [ first, ...rest ] = z
+        .tuple([ z.enum([ 'cpu', 'heap' ]) ])
+        .rest(z.enum([ 'cpu', 'heap' ]))
+        .parse(options.profiling.kinds);
+    return benchmarkProfilingRequest.run({ kinds: [ first, ...rest ] }, execute);
+}
+
 export function createBenchmarkOrchestrator(
     dependencies: RunOrchestratorDependencies,
     isolation: RunIsolation
@@ -29,19 +43,6 @@ export function createBenchmarkOrchestrator(
             const { runBenchmarkBaselineVerb } = await import('./benchmark-baseline-execution.ts');
             return await runBenchmarkBaselineVerb({ command, operations: benchmark, options, verb });
         };
-    }
-    async function withProfiling<Output>(
-        options: BenchmarkInvocationOptions,
-        execute: () => Promise<Output>
-    ): Promise<Output> {
-        if (!isProfiledInvocation(options)) {
-            return execute();
-        }
-        const [ first, ...rest ] = z
-            .tuple([ z.enum([ 'cpu', 'heap' ]) ])
-            .rest(z.enum([ 'cpu', 'heap' ]))
-            .parse(options.profiling.kinds);
-        return benchmarkProfilingRequest.run({ kinds: [ first, ...rest ] }, execute);
     }
 
     return {

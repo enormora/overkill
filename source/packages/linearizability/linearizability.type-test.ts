@@ -1,9 +1,9 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import type { IsAssignable } from '../../test-support/type-relations.ts';
 import type { PropertyBody } from '../property/property.entry-point.ts';
 import type { ModelTransition } from '../model/model.entry-point.ts';
-import type { IsAssignable } from '../../test-support/type-relations.ts';
 import {
     checkLinearizability,
     linearizability,
@@ -17,11 +17,10 @@ export const testNode = suite('Checking concurrent operation histories', [
         scope.assert(types.equal<IsAssignable<ModelTransition<number>, LinearizabilityTransition<number>>, true>());
         const controller = new AbortController();
         const result = checkLinearizability({
-            history: [ { kind: 'invoke', id: 'one', operation: 1 }, {
-                kind: 'respond',
-                id: 'one',
-                outcome: { kind: 'returned', value: 'one' }
-            } ],
+            history: [
+                { kind: 'invoke', id: 'one', operation: 1 },
+                { kind: 'respond', id: 'one', outcome: { kind: 'returned', value: 'one' } }
+            ],
             model: {
                 initial() {
                     return 0;

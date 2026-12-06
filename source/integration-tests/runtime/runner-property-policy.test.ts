@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 import { propertyTrialCounter } from './fixtures/property-console-state.ts';
 
 const fixtureDirectory = 'source/integration-tests/runtime/fixtures/';
@@ -111,7 +111,7 @@ export const testNode = suite('property runner policy', [
 
             await scope.assert.rejects(async function collectInvalidProperty() {
                 await orchestrator.resolve(propertyCommand(scope.cleanup, 'property-invalid-settings', processModel));
-            }, { message: /Invalid property policy/ });
+            }, { message: /Invalid property policy/u });
             return scope.assert.collect();
         }
     }),

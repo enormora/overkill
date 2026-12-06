@@ -18,20 +18,26 @@ function cliExitCode(error: Readonly<ExecException> | null): number | null {
 
 const fixture = 'attachment-smoke.test.mjs';
 const configuration = 'attachment-overkill.config.js';
+const runtimesSchema = z.array(z.object({ name: z.string() }));
+const idSchema = z.object({ runtimes: runtimesSchema });
+const contentSchema = z.union([
+    z.object({ kind: z.literal('text'), text: z.string() }),
+    z.object({ kind: z.literal('json'), value: z.json() }),
+    z.object({ kind: z.literal('file'), path: z.string() })
+]);
+const runtimeAttachmentPayloadSchema = z.object({
+    kind: z.literal('runtime-attachment'),
+    name: z.string(),
+    content: contentSchema
+});
+const artifactsVariantSchema = z.object({
+    id: idSchema,
+    payload: runtimeAttachmentPayloadSchema
+});
+const artifactsSchema = z.array(artifactsVariantSchema);
 const reportSchema = z.object({
     status: z.literal('passed'),
-    artifacts: z.array(z.object({
-        id: z.object({ runtimes: z.array(z.object({ name: z.string() })) }),
-        payload: z.object({
-            kind: z.literal('runtime-attachment'),
-            name: z.string(),
-            content: z.union([
-                z.object({ kind: z.literal('text'), text: z.string() }),
-                z.object({ kind: z.literal('json'), value: z.json() }),
-                z.object({ kind: z.literal('file'), path: z.string() })
-            ])
-        })
-    }))
+    artifacts: artifactsSchema
 });
 
 const fixtureScript = [
@@ -89,15 +95,17 @@ const failureReportSchema = z.object({
     runnerErrors: z.array(z.unknown()),
     artifacts: z.array(failureArtifactSchema)
 });
+const payloadSchema = z.object({ version: z.literal(1), interactions: z.array(z.unknown()) });
+const apiSimulationSchema = z.object({
+    name: z.literal('api'),
+    payload: payloadSchema
+});
 const witnessSchema = z.object({
     version: z.literal(1),
     seed: z.null(),
     kind: z.literal('simulation'),
     producedBy: z.object({ library: z.literal('@overkill-dev/resources'), libraryVersion: z.literal('0.0.0') }),
-    simulation: z.object({
-        name: z.literal('api'),
-        payload: z.object({ version: z.literal(1), interactions: z.array(z.unknown()) })
-    })
+    simulation: apiSimulationSchema
 });
 const failureScript = [
     "import {suite, test} from '@overkill-dev/test';",
@@ -155,12 +163,13 @@ const consumerFacade = packageConsumer('Installed attachment support', function 
                 '--config',
                 failureConfiguration
             ], 0);
-            return check.group([
+            const checks = [
                 check.equal(artifact.source, 'native'),
                 check.equal(witness.simulation.payload.interactions.length, 1),
                 check.true(content.path.includes('witnesses/')),
                 check.equal(reportSchema.parse(JSON.parse(replay)).status, 'passed')
-            ]);
+            ] as const;
+            return check.group(checks);
         }
     });
     return { directory, executeNode, binary, assertPackagedWitness };
@@ -171,7 +180,7 @@ const sharedAttachmentEvidence = defineCompositeAssertion({
     name: 'fixtures and bodies retain their runtime attachments',
     async assert(check, report: Readonly<z.infer<typeof reportSchema>>, directory: string) {
         const textArtifacts = report.artifacts.flatMap(function textContent(artifact) {
-            return artifact.payload.content.kind === 'text' ? [ artifact.payload.content.text ] : [];
+            return artifact.payload.content.kind === 'text' ? artifact.payload.content.text : [];
         });
         const fileBytes = await Promise.all(report.artifacts.flatMap(function fileContent(artifact) {
             return artifact.payload.content.kind === 'file'

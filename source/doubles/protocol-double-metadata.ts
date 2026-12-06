@@ -24,7 +24,10 @@ function isProtocolMetadata(value: unknown): value is ProtocolMetadata {
         typeof Reflect.get(value, 'kind') === 'string';
 }
 
-export function installProtocolMetadata(target: NonNullable<unknown>, metadata: ProtocolMetadata): void {
+export function installProtocolMetadata(target: unknown, metadata: ProtocolMetadata): void {
+    if (!isRecord(target)) {
+        throw new TypeError('Protocol double metadata requires an object.');
+    }
     Object.defineProperty(target, protocolMetadataSymbol, {
         enumerable: false,
         value: metadata

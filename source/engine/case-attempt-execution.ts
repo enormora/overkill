@@ -7,7 +7,7 @@ import {
 } from './execution-async-leak-policy.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import { reportRunnerErrorEvents } from './runner-error-reporting.ts';
-import type { PerTestResult, RunnerError, TestContractFailure } from './run-result.ts';
+import type { RunnerError, PerTestResult, TestContractFailure } from './run-result.ts';
 import { retryPolicyAllowsAttempt } from './retry-policy.ts';
 import { appendAttempt, resourceCheckedAttemptResult, caseResultWithPolicyErrors } from './case-attempt-result.ts';
 
@@ -131,7 +131,7 @@ async function completionErrors(
 
 async function completeLogicalCase(input: ExecuteCaseInput, executed: ReportedCase): Promise<ReportedCase> {
     const policy = input.context.dependencies.runtimePolicy;
-    if (input.testCase.execution.kind === 'skip' || policy === null || policy === undefined) {
+    if (policy === null || policy === undefined || input.testCase.execution.kind === 'skip') {
         return executed;
     }
     const errors = attributeCaseAttempt(
@@ -181,7 +181,8 @@ function retainLateAssertionFailures(
         return executed;
     }
     const verdict = [ 'pass', 'inconclusive' ].includes(result.verdict) ? 'fail' : result.verdict;
-    const caseOutcome = result.outcome === null && verdict !== 'fail' ? null : outcome;
+    const isMissingOutcome = result.outcome === null;
+    const caseOutcome = isMissingOutcome && verdict !== 'fail' ? null : outcome;
     return {
         ...executed,
         result: {
@@ -242,7 +243,8 @@ export async function executeCase(input: ExecuteCaseInput, started: boolean): Pr
                 });
                 let attempt = retainLateAssertionFailures(observed.completed, body.lateFailures());
                 const willRetry = observed.retry && canRetryCase(current.current, attempt);
-                if (observed.retry && !willRetry) {
+                const hasRetry = observed.retry;
+                if (hasRetry && !willRetry) {
                     attempt = retainLateAssertionFailures(
                         await completeLogicalCase(current.current, attempt),
                         body.lateFailures()

@@ -1,13 +1,13 @@
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import type { TestDebugArtifact } from './run-artifact.ts';
 import type {
-    PropertyCaseEvidence,
     RunReport,
     RunResult,
     RunnerError,
+    RunArtifact,
+    PropertyCaseEvidence,
     TestOutcome,
-    TestVerdict,
-    RunArtifact
+    TestVerdict
 } from './run-result.ts';
 import type { BenchmarkExecutionResult } from './benchmark-result.ts';
 import type { CaseId, WorkId } from './identity.ts';
@@ -385,8 +385,8 @@ function standardOutputRole(sink: ManagedStandardOutputSinkDeclaration): OutputI
     return 'supplemental';
 }
 
-function standardOutputSinkConflictMessage(stream: 'stderr' | 'stdout'): string {
-    return `Reporter sink conflict: ${stream} is claimed by incompatible reporters.`;
+function standardOutputSinkConflict(stream: 'stderr' | 'stdout'): ReporterSinkConflictError {
+    return new ReporterSinkConflictError(`Reporter sink conflict: ${stream} is claimed by incompatible reporters.`);
 }
 
 function nextClaimedStandardOutputRole(
@@ -413,7 +413,7 @@ function validateRawStandardOutputSink(
     const key = standardOutputStream(sink);
 
     if (claimedSinks.has(key)) {
-        throw new ReporterSinkConflictError(standardOutputSinkConflictMessage(key));
+        throw standardOutputSinkConflict(key);
     }
 
     return claimStandardOutputSink(claimedSinks, key, { mode: 'raw', role: null });
@@ -427,8 +427,9 @@ function validateManagedStandardOutputSink(
     const existingSink = claimedSinks.get(key);
     const sinkRole = standardOutputRole(sink);
 
-    if (existingSink?.mode === 'raw' || existingSink?.role === 'primary' && sinkRole === 'primary') {
-        throw new ReporterSinkConflictError(standardOutputSinkConflictMessage(key));
+    const isRawExistingSinkMode = existingSink?.mode === 'raw';
+    if (isRawExistingSinkMode || sinkRole === 'primary' && existingSink?.role === 'primary') {
+        throw standardOutputSinkConflict(key);
     }
 
     return claimStandardOutputSink(claimedSinks, key, {

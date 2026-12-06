@@ -1,17 +1,16 @@
 import { suite, test } from '@overkill-dev/test';
 
-import {
-    defaultFailureArtifactPolicy,
-    serializeValue,
-    type FailureArtifactPolicy,
-    type RunResult,
-    type TestFailure
-} from '../packages/engine/engine.entry-point.ts';
-
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { microtestProfileSchema } from '../config/schema.ts';
 import { formatFailure } from '../reporters/line-failure-rendering.ts';
 
+import {
+    defaultFailureArtifactPolicy,
+    type FailureArtifactPolicy,
+    serializeValue,
+    type RunResult,
+    type TestFailure
+} from '../packages/engine/engine.entry-point.ts';
 import { createReportingContext } from './reporting-context.ts';
 
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;

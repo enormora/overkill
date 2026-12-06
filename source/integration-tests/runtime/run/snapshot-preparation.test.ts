@@ -1,6 +1,5 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { normalizeConfig, type IntegrationProfileConfig } from '../../../packages/run/run.entry-point.ts';
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
 import { attachmentFixture } from '../../../test-support/attachment-fixture.ts';
 import { defaultMicrotestProfile, defaultRunRequest } from '../../../test-support/run-command-factory.ts';
@@ -9,6 +8,7 @@ import type { ResolvedRunInput } from '../../../run/run-input-resolution.ts';
 import { createOrdinaryBaselineStore } from '../../../run/baseline-store.ts';
 import { currentSnapshotRun } from '../../../run/execution-session-context.ts';
 import { withSnapshotRun } from '../../../run/snapshot-preparation.ts';
+import { normalizeConfig, type IntegrationProfileConfig } from '../../../packages/run/run.entry-point.ts';
 
 type PreparationInput = ResolvedRunInput & { readonly profile: IntegrationProfileConfig; };
 

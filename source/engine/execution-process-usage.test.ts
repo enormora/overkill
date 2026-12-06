@@ -2,13 +2,13 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
-import type { RunResult, ProcessUsageSnapshot, RunProcessUsageTracker } from '../packages/engine/engine.entry-point.ts';
 import {
     createInMemoryFinalResultReporter,
     createInMemoryRealTimeReporter,
     type InMemoryRealTimeReporter
 } from '../reporters/in-memory-reporter.ts';
 import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
+import type { RunResult, ProcessUsageSnapshot, RunProcessUsageTracker } from '../packages/engine/engine.entry-point.ts';
 import { executeCasesAndMeasureProcessUsage } from './execution-process-tracked-cases.ts';
 import {
     createExecutionSupervision,
@@ -54,7 +54,7 @@ function plainDataShape(value: unknown): unknown {
 function recordedRunnerErrorMessages(reporter: InMemoryRealTimeReporter): readonly string[] {
     return reporter.getRecordedEntries().flatMap(function toMessage(entry) {
         return entry.event?.kind === 'runner-error'
-            ? [ entry.event.error.message ]
+            ? entry.event.error.message
             : [];
     });
 }
@@ -148,8 +148,8 @@ function createBreachingProcessUsageTracker(): BreachingProcessUsageTracker {
                     }
                 };
             },
-            start(onSample) {
-                recordSample = onSample ?? null;
+            start(onSample: ((sample: ProcessUsageSnapshot) => void) | null = null) {
+                recordSample = onSample;
             }
         }
     };

@@ -1,8 +1,8 @@
 import { suite, test, testDouble } from '@overkill-dev/test';
 
 import { frozenPolicyValidation } from '../test-support/frozen-policy-validation.ts';
-import { ConfigError } from '../packages/run/config.entry-point.ts';
 
+import { ConfigError } from '../packages/run/config.entry-point.ts';
 import { revalidateFrozenPolicy } from './frozen-policy-validation.ts';
 
 export const testNode = suite('frozen policy source validation', [

@@ -74,16 +74,13 @@ function parseGroupChildren(group: unknown): readonly [unknown, ...unknown[]] {
     return nonEmptyProtocolItems(dataField(group, 'children', 'group.children'), 'group.children');
 }
 
-function groupResult<Source extends AssertionSource>(
-    group: unknown,
-    source: Source
-): NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>> {
+function groupResult(group: unknown): NonEmptyReadonlyArray<CompositeAssertionChildNode<'assert'>> {
     const [ first, ...rest ] = parseGroupChildren(group);
-    assertCompositeChild(first, source, 'group.children[0]');
+    assertCompositeChild(first, 'assert', 'group.children[0]');
     return [
         first,
         ...rest.map(function validate(child, index) {
-            assertCompositeChild(child, source, `group.children[${index + 1}]`);
+            assertCompositeChild(child, 'assert', `group.children[${index + 1}]`);
             return child;
         })
     ];
@@ -99,7 +96,7 @@ function normalizeCompositeChildren(
 ): NonEmptyReadonlyArray<CompositeAssertionChildNode<'assert'>> {
     if (isProtocolGroup(result)) {
         try {
-            return groupResult(result, 'assert');
+            return groupResult(result);
         } catch (error) {
             if (!(error instanceof InvalidAssertionProtocolError)) {
                 throw error;
@@ -123,7 +120,7 @@ function flattenValidatedGroup(
     const children = nonEmptyProtocolItems(items, 'group').flatMap(function prepareItem(item, index) {
         assertOwner(item);
         if (isProtocolGroup(item)) {
-            const group = groupResult(item, 'assert');
+            const group = groupResult(item);
             group.forEach(assertOwner);
             return group;
         }

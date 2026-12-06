@@ -67,24 +67,24 @@ The seven runtime requirements are now settled in their owning concept
 documents:
 
 - [Runtime Assertion Integrity](../authoring/assertions-and-results.md#runtime-assertion-integrity):
-  durable contract failures, recording lifetime, assertion-time operand meaning,
-  returned builder ownership, protocol validation, and nested context ownership.
+    durable contract failures, recording lifetime, assertion-time operand meaning,
+    returned builder ownership, protocol validation, and nested context ownership.
 - [Tests As Values](../authoring/tests-as-values.md#what-it-looks-like):
-  discovery rejects additional runtime exports in test entry modules.
+    discovery rejects additional runtime exports in test entry modules.
 
 Implementation status remains unverified. Source inspection identified these
 audit targets; it does not establish that every example currently fails:
 
 - `source/engine/assertion-recorder.ts`: contract signals thrown without a
-  durable failure record, missing explicit closed state, inclusion-only checks
-  on returned assertions, and repeated recorded node identities.
+    durable failure record, missing explicit closed state, inclusion-only checks
+    on returned assertions, and repeated recorded node identities.
 - `source/engine/assertion-facade.ts` and assertion evaluation: live operand
-  references passed to later evaluation, including mutations between checks.
+    references passed to later evaluation, including mutations between checks.
 - `source/engine/test-scope-lifecycle.ts` and property trial execution:
-  late callbacks, interrupted contexts, wrong active context, and cleanup
-  attribution.
+    late callbacks, interrupted contexts, wrong active context, and cleanup
+    attribution.
 - `source/assertion-protocol/evaluation.ts`: structural validation before
-  evaluator dispatch and recursive traversal.
+    evaluator dispatch and recursive traversal.
 - `source/run/run-test-modules.ts`: rejecting additional runtime export names.
 
 Implementation work should reproduce these cases and verify enforcement at
@@ -97,22 +97,22 @@ concern limited to test bodies; custom assertion implementations may branch.
 Reviewed these primary rule catalogs as inspiration, not as compatible presets:
 
 - [eslint-node-test](https://github.com/sindresorhus/eslint-node-test#rules):
-  error-callback setup, compound assertions, constant checks, adjacent duplicate
-  checks, conditional checks, and runtime/API overlap.
+    error-callback setup, compound assertions, constant checks, adjacent duplicate
+    checks, conditional checks, and runtime/API overlap.
 - [eslint-plugin-node-assert](https://github.com/enormora/eslint-plugin-node-assert#rules):
-  semantic assertions, constant actual operands, constant-outcome checks,
-  strictness, and callback signatures.
+    semantic assertions, constant actual operands, constant-outcome checks,
+    strictness, and callback signatures.
 - [eslint-plugin-mocha](https://github.com/lo1tuma/eslint-plugin-mocha#rules):
-  completion protocols, test structure, timeout/retry policies, and titles.
+    completion protocols, test structure, timeout/retry policies, and titles.
 - [eslint-plugin-ava](https://github.com/avajs/eslint-plugin-ava#rules):
-  context use, nested assertions, test imports, assertion counts, and conditional
-  checks.
+    context use, nested assertions, test imports, assertion counts, and conditional
+    checks.
 - [eslint-plugin-vitest](https://github.com/vitest-dev/eslint-plugin-vitest#rules):
-  semantic matcher selection, standalone expectations, snapshot policy, and
-  integration with typed linting.
+    semantic matcher selection, standalone expectations, snapshot policy, and
+    integration with typed linting.
 - [eslint-plugin-jest](https://github.com/jest-community/eslint-plugin-jest#rules):
-  table authoring, assertion placement, type-based restrictions, and matcher
-  policy.
+    table authoring, assertion placement, type-based restrictions, and matcher
+    policy.
 
 Useful individual references:
 

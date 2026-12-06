@@ -41,9 +41,11 @@ export const testNode = suite('coverage report backend policy', [
     test('initializes a filtered empty cache from native V8 entries', async function (scope) {
         const fixture = coverageReportBackend(false, { summary }, true);
         await collectCoverageReports(request, fixture.runtime);
-        scope.assert.deepEqual(fixture.calls.slice(1), [ { directory: '/project/raw' }, {
-            batch: [ { url: 'file:///project/source/value.js' } ]
-        }, 'generate' ]);
+        scope.assert.deepEqual(fixture.calls.slice(1), [
+            { directory: '/project/raw' },
+            { batch: [ { url: 'file:///project/source/value.js' } ] },
+            'generate'
+        ]);
         return scope.assert.collect();
     }),
     test('rejects a run without native coverage data', async function (scope: TestScope) {

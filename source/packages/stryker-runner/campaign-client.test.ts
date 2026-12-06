@@ -1,12 +1,12 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { createInvocationBudget } from '../run/run.entry-point.ts';
 import {
     memoryCampaignClient,
     memoryCampaignEndpoint,
     memoryCampaignSocket
 } from '../../test-support/memory-campaign-connection.ts';
 
+import { createInvocationBudget } from '../run/run.entry-point.ts';
 import { attachCampaignClient, connectCampaign } from './campaign-client.ts';
 import { campaignProtocolVersion } from './campaign-protocol.ts';
 

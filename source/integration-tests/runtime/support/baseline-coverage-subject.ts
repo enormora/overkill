@@ -1,8 +1,8 @@
 import { serialize } from 'node:v8';
 import type { OrdinaryBaselineEntry } from '../../../run/baseline-record.ts';
+import { ordinaryBaselineProject } from '../../../test-support/ordinary-baseline-fixture.ts';
 import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 import { orchestrator, type BaselineRunResult } from '../../../packages/run/run.entry-point.ts';
-import { ordinaryBaselineProject } from '../../../test-support/ordinary-baseline-fixture.ts';
 
 export type CoveredBaselineResult = {
     readonly updated: BaselineRunResult;

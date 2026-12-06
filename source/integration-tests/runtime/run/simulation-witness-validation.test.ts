@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { defineResource, withFailureArtifacts, withResources } from '../../../packages/test/resources.entry-point.ts';
+import { withResources, defineResource, withFailureArtifacts } from '../../../packages/test/resources.entry-point.ts';
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
 import { executeInlineEvidence } from '../../../test-support/failure-evidence-fixture.ts';
 

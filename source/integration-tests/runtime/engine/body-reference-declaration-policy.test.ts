@@ -101,10 +101,10 @@ export const testNode = suite('body implementation declarations', [
             if (value?.kind !== 'invalid') {
                 throw new Error('Expected invalid declaration.');
             }
-            scope.assert.deepEqual({ name: value.failure.name, message: value.failure.message }, {
-                name: 'Error',
-                message: 'Rejected by loader.'
-            });
+            scope.assert.deepEqual(
+                { name: value.failure.name, message: value.failure.message },
+                { name: 'Error', message: 'Rejected by loader.' }
+            );
             return scope.assert.collect();
         }
     ),

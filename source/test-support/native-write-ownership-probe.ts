@@ -52,18 +52,20 @@ function authorNativeWriteOwnershipSuite(): Suite {
                 const monitor = createAsyncLeakMonitor();
                 scope.cleanup(monitor.stop);
                 const resources: string[] = [];
+                function createWriteRequest(): AsyncResource {
+                    const request = Object.assign(new AsyncResource('WRITEWRAP'), {
+                        oncomplete: ignoreWriteCompletion
+                    });
+                    if (initialized) {
+                        Object.assign(request, { async: false, handle: null });
+                    }
+                    return request;
+                }
+
                 const observed = await observeCaseResourceOwners(function readResources() {
                     return resources;
                 }, async function allocateWriteRequest() {
-                    const createRequest = function createWriteRequest(): AsyncResource {
-                        const request = Object.assign(new AsyncResource('WRITEWRAP'), {
-                            oncomplete: ignoreWriteCompletion
-                        });
-                        if (initialized) {
-                            Object.assign(request, { async: false, handle: null });
-                        }
-                        return request;
-                    };
+                    const createRequest = createWriteRequest;
                     const request = infrastructure ? withRunnerInfrastructure(createRequest) : createRequest();
                     scope.cleanup(function closeWriteRequest() {
                         request.emitDestroy();

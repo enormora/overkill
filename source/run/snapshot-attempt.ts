@@ -1,11 +1,11 @@
+import { baselineIdentityKey } from '../baselines/baseline-planning.ts';
+import type { WorkId } from '../engine/identity.ts';
 import {
     runWithSnapshotContext,
     type SnapshotInput,
     type SnapshotComparison
 } from '../packages/baselines/execution-context.entry-point.ts';
 import { attachmentsForProducer } from '../packages/resources/attachment-context.entry-point.ts';
-import { baselineIdentityKey } from '../baselines/baseline-planning.ts';
-import type { WorkId } from '../engine/identity.ts';
 import { markSnapshotExecutionError } from './snapshot-error.ts';
 import { ordinaryBaselineIdentity } from './baseline-record.ts';
 import type { SnapshotExecution } from './execution-session-context.ts';
@@ -36,12 +36,10 @@ async function captureNamedSnapshot(
 ): Promise<SnapshotComparison> {
     const payload = captureSnapshot(input, wire.maxBytes);
     const existing = snapshotExpectation(wire, work, input.name, input.kind);
-    await attachmentsForProducer({ kind: 'case' }).json({ name: input.name, mediaType: snapshotMediaType }, {
-        version: 1,
-        name: input.name,
-        format: input.kind,
-        payload
-    });
+    await attachmentsForProducer({ kind: 'case' }).json(
+        { name: input.name, mediaType: snapshotMediaType },
+        { version: 1, name: input.name, format: input.kind, payload }
+    );
     if (acceptsProposal(wire.mode, existing)) {
         return { kind: 'accepted' };
     }

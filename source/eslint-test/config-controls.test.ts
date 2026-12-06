@@ -1,8 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
 import { captureThrownError } from '../test-support/captured-error.ts';
 
-import { ResourceLifecycleError } from '../packages/resources/resources.entry-point.ts';
 import { emptyConfigProject } from '../test-support/eslint-config.ts';
+import { ResourceLifecycleError } from '../packages/resources/resources.entry-point.ts';
 import { projectFailure, propagateConfigControls } from './config-errors.ts';
 import { trialCandidates } from './config-seeds.ts';
 

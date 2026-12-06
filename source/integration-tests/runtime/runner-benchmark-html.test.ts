@@ -3,16 +3,7 @@ import { join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import {
-    orchestrator,
-    normalizeConfig,
-    type BenchmarkExecution,
-    type RunCommand,
-    type BenchmarkProfileConfig,
-    type BenchmarkBaselineRunResult
-} from '../../packages/run/run.entry-point.ts';
 import { withBenchmarkErrorMetadata } from '../../run/benchmark-report-metadata.ts';
-import { createBenchmarkHtmlReporter } from '../../packages/reporter-benchmark-html/reporter-benchmark-html.entry-point.ts';
 import {
     createBenchmarkBaselineFixture,
     durationAdapter,
@@ -21,6 +12,15 @@ import {
 } from '../../test-support/benchmark-baseline-fixture.ts';
 import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 import { readPerformanceBaselineReport } from '../../baselines/performance-report.ts';
+import {
+    orchestrator,
+    normalizeConfig,
+    type BenchmarkExecution,
+    type BenchmarkProfileConfig,
+    type RunCommand,
+    type BenchmarkBaselineRunResult
+} from '../../packages/run/run.entry-point.ts';
+import { createBenchmarkHtmlReporter } from '../../packages/reporter-benchmark-html/reporter-benchmark-html.entry-point.ts';
 
 function benchmarkProfile(fixture: BaselineFixture): BenchmarkProfileConfig {
     const profile = fixture.command.config.profiles.startup;

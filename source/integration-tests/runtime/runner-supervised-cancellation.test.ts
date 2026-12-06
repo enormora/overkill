@@ -1,19 +1,18 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
+import { createCurrentProcessRunOrchestrator } from '../../run/current-process-run-orchestrator.entry-point.ts';
+import { defaultRunEngine } from '../../run/default-run-engine.ts';
+import { loadRunEngineModule, loadRunTestModules, runDiscovery } from '../../run/node-run-dependencies.entry-point.ts';
+import { startSupervisedChild, startWorkerPoolHost } from '../../run/node-child-process-starters.ts';
+import { isolatedRunStateDirectory, defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { defineReporter, type DefinedReporter } from '../../packages/engine/engine.entry-point.ts';
-
 import {
     normalizeConfig,
     orchestrator,
     type RunCommand,
     type RunOrchestrator
 } from '../../packages/run/run.entry-point.ts';
-import { createCurrentProcessRunOrchestrator } from '../../run/current-process-run-orchestrator.entry-point.ts';
-import { defaultRunEngine } from '../../run/default-run-engine.ts';
-import { loadRunEngineModule, loadRunTestModules, runDiscovery } from '../../run/node-run-dependencies.entry-point.ts';
-import { startSupervisedChild, startWorkerPoolHost } from '../../run/node-child-process-starters.ts';
-import { isolatedRunStateDirectory, defaultRunRequest } from '../../test-support/run-command-factory.ts';
 
 const passing = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const wedged = 'source/integration-tests/runtime/fixtures/cancellation-cases.test.ts';
@@ -90,12 +89,15 @@ export const testNode = suite('public supervised cancellation', [
             signal: controller.signal
         });
         scope.assert.deepEqual(processIds, []);
-        scope.assert.deepEqual({
-            status: result.status,
-            subtype: result.runnerErrors[0]?.subtype,
-            attribution: result.runnerErrors[0]?.attributedTo,
-            executed: result.perTest.length
-        }, { status: 'failed', subtype: 'crash', attribution: null, executed: 0 });
+        scope.assert.deepEqual(
+            {
+                status: result.status,
+                subtype: result.runnerErrors[0]?.subtype,
+                attribution: result.runnerErrors[0]?.attributedTo,
+                executed: result.perTest.length
+            },
+            { status: 'failed', subtype: 'crash', attribution: null, executed: 0 }
+        );
         scope.assert.match(result.runnerErrors[0]?.message ?? '', /cancelled/u);
         return scope.assert.collect();
     }),
@@ -136,20 +138,22 @@ export const testNode = suite('public supervised cancellation', [
         const runner = observedRunner(function record(pid) {
             processIds.push(pid);
         });
-        const delivery = await runner.runWithReporterDelivery(
+        const { result } = await runner.runWithReporterDelivery(
             command(wedged, 'supervised-process', [ reporter ]),
             { timing: null, signal: controller.signal }
         );
-        const { result } = delivery;
         scope.assert(assertReaped, processIds);
-        scope.assert.deepEqual({
-            status: result.status,
-            failures: result.summary.failed,
-            crashes: result.summary.crashed,
-            executed: result.perTest.map(function executedCase(testCase) {
-                return testCase.id.title;
-            })
-        }, { status: 'failed', failures: 1, crashes: 1, executed: [ 'earlier failure', 'wedged case' ] });
+        scope.assert.deepEqual(
+            {
+                status: result.status,
+                failures: result.summary.failed,
+                crashes: result.summary.crashed,
+                executed: result.perTest.map(function executedCase(testCase) {
+                    return testCase.id.title;
+                })
+            },
+            { status: 'failed', failures: 1, crashes: 1, executed: [ 'earlier failure', 'wedged case' ] }
+        );
         scope.assert.true(result.runnerErrors.some(function cancellation(error) {
             return error.subtype === 'crash' && error.attributedTo === null &&
                 error.message.includes('cancelled');

@@ -40,8 +40,8 @@ function callInvocation(parameters: readonly unknown[], index: number): Invocati
     return { arguments: parameters, index, kind: 'call' };
 }
 
-function constructionInvocation(parameters: readonly unknown[], index: number): Invocation {
-    return { arguments: parameters, index, kind: 'construction' };
+function constructionInvocation(parameters: readonly unknown[]): Invocation {
+    return { arguments: parameters, index: 0, kind: 'construction' };
 }
 
 function behaviorRuntime(entries: readonly unknown[]): BehaviorRuntime {
@@ -151,7 +151,7 @@ export const testNode = suite({
 
             body(scope) {
                 const call = callInvocation([ 'match' ], 0);
-                const construction = constructionInvocation([], 0);
+                const construction = constructionInvocation([]);
                 const callBehavior = rule.returns('value');
 
                 scope.assert.deepEqual(answerFromBehavior(callBehavior, construction, behaviorRuntime([])), {
@@ -181,7 +181,7 @@ export const testNode = suite({
                 const argumentRule = rule.when({ id: 'expected' }).returns('value');
                 const indexRule = rule.onCall(1).returns('value');
 
-                scope.assert.equal(ruleMatches(argumentRule, constructionInvocation([ { id: 'expected' } ], 0)), false);
+                scope.assert.equal(ruleMatches(argumentRule, constructionInvocation([ { id: 'expected' } ])), false);
                 scope.assert.equal(ruleMatches(argumentRule, callInvocation([], 0)), false);
                 scope.assert.equal(
                     ruleMatches(argumentRule, callInvocation([ { id: 'expected', extra: true } ], 0)),
@@ -202,7 +202,7 @@ export const testNode = suite({
 
                 scope.assert.equal(fallbackForInvocation(directFallback, callInvocation([], 0)), directFallback);
                 scope.assert.equal(fallbackForInvocation({ call: callFallback }, callInvocation([], 0)), callFallback);
-                scope.assert.equal(fallbackForInvocation({ call: callFallback }, constructionInvocation([], 0)), null);
+                scope.assert.equal(fallbackForInvocation({ call: callFallback }, constructionInvocation([])), null);
 
                 return scope.assert.collect();
             }

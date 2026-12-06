@@ -1,5 +1,6 @@
 import { table, suite } from '@overkill-dev/test';
 
+import { createTestEngine } from '../test-support/create-test-engine.ts';
 import {
     defineReporter,
     type ReporterEvent,
@@ -8,17 +9,19 @@ import {
     type RunProcessUsageTracker
 } from '../packages/engine/engine.entry-point.ts';
 
-import { createTestEngine } from '../test-support/create-test-engine.ts';
-
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
-const schedulingCases = [ { mode: 'serial-in-process' }, {
-    mode: 'concurrent-in-process',
-    maxConcurrency: 1
-} ] as const;
+const schedulingCases = [
+    { mode: 'serial-in-process' },
+    { mode: 'concurrent-in-process', maxConcurrency: 1 }
+] as const;
 
 type ProcessLimitProbe = {
     readonly emit: () => void;
     readonly tracker: RunProcessUsageTracker;
+};
+
+const recordSampleCallback: (sample: ProcessUsageSnapshot) => void = function recordSample() {
+    return undefined;
 };
 
 function processLimitProbe(sampleAtStart: boolean): ProcessLimitProbe {
@@ -29,9 +32,7 @@ function processLimitProbe(sampleAtStart: boolean): ProcessLimitProbe {
         javaScriptEngineHeapBytes: 0,
         residentSetBytes: 2
     };
-    let recordSample: (sample: ProcessUsageSnapshot) => void = function () {
-        return undefined;
-    };
+    let recordSample: (sample: ProcessUsageSnapshot) => void = recordSampleCallback;
     return {
         emit() {
             recordSample(sample);
@@ -176,11 +177,7 @@ export const testNode = suite('Retry admission', [
                 runFacts: {},
                 startedAt: '1970-01-01T00:00:00.000Z'
             });
-            scope.assert.deepEqual([ runs, result.summary.crashed, result.perTest[0]?.attempts.length ], [
-                1,
-                1,
-                2
-            ]);
+            scope.assert.deepEqual([ runs, result.summary.crashed, result.perTest[0]?.attempts.length ], [ 1, 1, 2 ]);
             scope.assert.equal(result.status, 'failed');
             return scope.assert.collect();
         }

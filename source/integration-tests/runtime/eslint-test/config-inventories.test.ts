@@ -1,7 +1,7 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { defineConfigTests, type ConfigInventory } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { configDefinition, executeConfigNode } from '../../../test-support/eslint-config.ts';
+import { defineConfigTests, type ConfigInventory } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 const inventory: ConfigInventory<'basic'> = {
     title: 'catalog',
@@ -120,10 +120,10 @@ export const testNode = suite('config inventories', [
     test(
         'validates exclusions and distinguishes declaration from filename applicability',
         async function (scope) {
-            const base = configDefinition([ { files: [ '**/*.js' ], rules: { 'no-debugger': 'off' } }, {
-                files: [ '**/*.ts' ],
-                rules: { 'no-alert': 'off' }
-            } ]);
+            const base = configDefinition([
+                { files: [ '**/*.js' ], rules: { 'no-debugger': 'off' } },
+                { files: [ '**/*.ts' ], rules: { 'no-alert': 'off' } }
+            ]);
             const definitions = defineConfigTests({
                 ...base,
                 inventories: [ inventory, {
@@ -139,7 +139,7 @@ export const testNode = suite('config inventories', [
                     ...base,
                     inventories: [ { ...inventory, exclusions: [ { ruleId: 'no-alert', reason: '' } ] } ]
                 });
-            }, { message: /Too small/ });
+            }, { message: /Too small/u });
             return scope.assert.collect();
         }
     ),

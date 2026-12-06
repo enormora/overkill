@@ -1,8 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
-import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 
 import { TestContractSignalError } from '../engine/assertion-control-error.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { property, withProperties } from './property-authoring.ts';
 import { createCoverage, coverageRequirements } from './property-coverage.ts';
 import { enumerateDomain } from './generator-enumeration.ts';
@@ -95,14 +95,14 @@ export const testNode = suite('exhaustive input coverage', [
             coverageControlMessage(function () {
                 trial.cover('second', true);
             }),
-            /label limit/
+            /label limit/u
         );
         trial.finish(true);
         scope.assert.match(
             coverageControlMessage(function () {
                 trial.cover('first', true);
             }),
-            /outlived/
+            /outlived/u
         );
         return scope.assert.collect();
     }),
@@ -209,20 +209,21 @@ export const testNode = suite('exhaustive input coverage', [
         'deduplicates exhaustive outputs and checks percentages over the complete domain',
         async function (scope) {
             const seen: number[] = [];
+            const propertyCase = property({
+                title: 'distinct domain',
+                generator: gen.choice(gen.constant(0), gen.constant(0), gen.constant(1)),
+                settings: { maxExhaustiveValues: 10 },
+                coverage: [ { label: 'positive', minimumPercent: 50 } ],
+                test(value, sample) {
+                    seen.push(value);
+                    sample.cover('positive', value > 0);
+                    sample.cover('positive', false);
+                    sample.assert.true(value >= 0);
+                    return sample.assert.collect();
+                }
+            });
             const result = await executePropertyNode(
-                property({
-                    title: 'distinct domain',
-                    generator: gen.choice(gen.constant(0), gen.constant(0), gen.constant(1)),
-                    settings: { maxExhaustiveValues: 10 },
-                    coverage: [ { label: 'positive', minimumPercent: 50 } ],
-                    test(value, sample) {
-                        seen.push(value);
-                        sample.cover('positive', value > 0);
-                        sample.cover('positive', false);
-                        sample.assert.true(value >= 0);
-                        return sample.assert.collect();
-                    }
-                }),
+                propertyCase,
                 propertyExecutionDefaults
             );
             scope.assert.equal(result.summary.passed, 1);
@@ -253,20 +254,21 @@ export const testNode = suite('exhaustive input coverage', [
     }),
     test('reconstructs mapped products without retaining body mutations', async function (scope) {
         const seen: number[][] = [];
-        const result = await executePropertyNode(
-            property({
-                title: 'product',
-                generator: gen.tuple(gen.boolean(), gen.boolean()).map(function (values) {
-                    return { values };
-                }),
-                settings: { maxExhaustiveValues: 20 },
-                test(value, sample) {
-                    seen.push(value.values.map(Number));
-                    sample.assert.equal(value.values.length, 2);
-                    value.values.push(true);
-                    return sample.assert.collect();
-                }
+        const propertyCase2 = property({
+            title: 'product',
+            generator: gen.tuple(gen.boolean(), gen.boolean()).map(function (values) {
+                return { values };
             }),
+            settings: { maxExhaustiveValues: 20 },
+            test(value, sample) {
+                seen.push(value.values.map(Number));
+                sample.assert.equal(value.values.length, 2);
+                value.values.push(true);
+                return sample.assert.collect();
+            }
+        });
+        const result = await executePropertyNode(
+            propertyCase2,
             propertyExecutionDefaults
         );
         scope.assert.equal(result.summary.passed, 1);

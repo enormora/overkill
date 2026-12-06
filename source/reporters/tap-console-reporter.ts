@@ -1,5 +1,5 @@
 import { formatCaseId } from '../engine/identity.ts';
-import type { PerTestResult, RunResult, RunnerError } from '../engine/run-result.ts';
+import type { RunResult, RunnerError, PerTestResult } from '../engine/run-result.ts';
 import {
     defineReporter,
     type DefinedReporter,

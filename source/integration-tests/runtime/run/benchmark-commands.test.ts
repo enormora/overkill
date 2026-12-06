@@ -1,11 +1,5 @@
 import { table, suite } from '@overkill-dev/test';
 
-import {
-    normalizeConfig,
-    type Config,
-    type ConfigLoader,
-    type ConfigLoadRequest
-} from '../../../packages/run/config.entry-point.ts';
 import { createNullReporter } from '../../../reporters/null-reporter.ts';
 import { createDeterministicRunOrchestrator } from '../../../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultRunRequest } from '../../../test-support/run-command-factory.ts';
@@ -13,6 +7,12 @@ import { configFixtureCwd, createSingleConfigModuleLoader } from '../../../test-
 import { createBenchmarkCommands } from '../../../run/benchmark-commands.ts';
 import type { CommandLineBenchmarkCommands, CommandLineRunnerResult } from '../../../run/command-line-command.ts';
 import type { RunCommandInput } from '../../../run/run-types.ts';
+import {
+    normalizeConfig,
+    type Config,
+    type ConfigLoader,
+    type ConfigLoadRequest
+} from '../../../packages/run/config.entry-point.ts';
 
 const benchmark = {
     testFamily: 'benchmark',

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
+
 // eslint-disable-next-line node/no-unsupported-features/node-builtins -- Match native V8 offsets.
 import { stripTypeScriptTypes } from 'node:module';
 import type { V8CoverageEntry } from 'monocart-coverage-reports';

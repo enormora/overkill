@@ -78,10 +78,11 @@ const assertSimulatedHttpResource = defineMacro(function (title: string) {
 
         scope.assert(assertSimulatedHttpResourceDescriptor, resource);
         await scope.assert(assertSimulatedHttpResourceResponses, defaultResponse, outageResponse);
-        scope.assert(httpScenarioEvidence, {
-            count: session.context.api.transcript.entryCount,
-            entry: session.context.api.transcript.lastEntry
-        }, { count: 2, scenario: 'outage', url: null });
+        scope.assert(
+            httpScenarioEvidence,
+            { count: session.context.api.transcript.entryCount, entry: session.context.api.transcript.lastEntry },
+            { count: 2, scenario: 'outage', url: null }
+        );
 
         await session.disposeOnce({ signal: testSignal() });
 
@@ -213,10 +214,13 @@ const assertScenarioContextFallbacks = defineMacro(function (title: string) {
             { scenarios: { api: 1 } }
         ]);
 
-        scope.assert.deepEqual([
-            typeof Reflect.get(withoutScenarios as Readonly<Record<string, unknown>>, 'baseUrl'),
-            typeof Reflect.get(invalidScenario as Readonly<Record<string, unknown>>, 'baseUrl')
-        ], [ 'string', 'string' ]);
+        scope.assert.deepEqual(
+            [
+                typeof Reflect.get(withoutScenarios as Readonly<Record<string, unknown>>, 'baseUrl'),
+                typeof Reflect.get(invalidScenario as Readonly<Record<string, unknown>>, 'baseUrl')
+            ],
+            [ 'string', 'string' ]
+        );
         if (resource.dispose === null) {
             throw new Error('Expected resource disposal.');
         }

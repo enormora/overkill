@@ -2,8 +2,8 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { runResultFactory } from '../../test-support/run-result-factory.ts';
 import { exchangedAttachment } from '../../test-support/attachment-exchange.ts';
-import { serializeRunDiagnostics } from '../run/run.entry-point.ts';
 
+import { serializeRunDiagnostics } from '../run/run.entry-point.ts';
 import { mutationDiagnosticEvidence } from './mutation-diagnostic-evidence.ts';
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';
 
@@ -72,15 +72,18 @@ export const testNode = suite('mutation diagnostic evidence identity', [
             data: null,
             deadlineExceeded: false
         });
-        scope.assert.partialDeepEqual(diagnostics.artifacts, [ {
-            id: {
-                scope: {
-                    kind: 'case',
-                    case: { file: 'source/failure.test.ts' },
-                    activeCases: [ { file: 'source/failure.test.ts' } ]
+        scope.assert.partialDeepEqual(diagnostics.artifacts, [
+            {
+                id: {
+                    scope: {
+                        kind: 'case',
+                        case: { file: 'source/failure.test.ts' },
+                        activeCases: [ { file: 'source/failure.test.ts' } ]
+                    }
                 }
-            }
-        }, { id: { scope: { kind: 'run' } } } ]);
+            },
+            { id: { scope: { kind: 'run' } } }
+        ]);
         return scope.assert.collect();
     }),
     test('uses checkpoint diagnostics when a result is unavailable', function (scope) {
@@ -105,17 +108,18 @@ export const testNode = suite('mutation diagnostic evidence identity', [
     }),
     table({
         title: 'handles missing checkpoint evidence',
-        cases: [ { description: 'missing outcome', input: null }, {
-            description: 'missing checkpoint data',
-            input: { kind: 'timeout', artifacts: [], data: null }
-        }, {
-            description: 'unrecognized checkpoint data',
-            input: {
-                kind: 'timeout',
-                artifacts: [],
-                data: { invalid: true }
+        cases: [
+            { description: 'missing outcome', input: null },
+            { description: 'missing checkpoint data', input: { kind: 'timeout', artifacts: [], data: null } },
+            {
+                description: 'unrecognized checkpoint data',
+                input: {
+                    kind: 'timeout',
+                    artifacts: [],
+                    data: { invalid: true }
+                }
             }
-        } ] as const,
+        ] as const,
         caseTitle({ description }) {
             return description;
         },

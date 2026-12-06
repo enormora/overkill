@@ -14,11 +14,11 @@ Overkill needs a result model that is:
 The core accepts two first-party styles:
 
 - **builder/result mode** - the primary concept; tests receive injected
-  `scope.assert`, `scope.require`, and `scope.plan`; most tests return
-  `scope.assert.collect()` to hand recorded assertions to the engine
+    `scope.assert`, `scope.require`, and `scope.plan`; most tests return
+    `scope.assert.collect()` to hand recorded assertions to the engine
 - **throwing mode** - an explicit alternate test API such as
-  `throwingTest` from `@overkill-dev/test/compatibility`; tests may return
-  `void`
+    `throwingTest` from `@overkill-dev/test/compatibility`; tests may return
+    `void`
 
 Both produce the same internal `TestOutcome` value.
 
@@ -88,7 +88,7 @@ still lives directly in `@overkill-dev/engine`. The engine is the home for:
 - diffing and serializer logic
 - public low-level assertion-protocol values used between authoring and engine
 - implementation shared between the default test authoring layer and direct
-  engine-level consumers
+    engine-level consumers
 
 `@overkill-dev/assert` owns reusable assertion-extension helpers such as
 `defineCompositeAssertion(...)` and foreign-assertion bridge builders. The
@@ -103,24 +103,24 @@ concept should therefore commit to these constraints:
 
 - one strict assertion surface only; no loose/coercive equality variants
 - no positional overloading where a later argument might mean matcher,
-  options, or custom message depending on type
+    options, or custom message depending on type
 - if human annotation support is provided, it should be a prefix assertion
-  context such as `scope.assert.annotated('...').equal(actual, expected)`,
-  not an extra positional message argument and not a postfix
-  `.annotate(...)` on the result of an assertion call
+    context such as `scope.assert.annotated('...').equal(actual, expected)`,
+    not an extra positional message argument and not a postfix
+    `.annotate(...)` on the result of an assertion call
 - no public import-style split between several overlapping assertion entry
-  points
+    points
 - semantic first-class assertions should be preferred over generic boolean
-  wrappers such as `ok(predicate())`
+    wrappers such as `ok(predicate())`
 - rich built-ins should exist for deep equality, partial matching, regex
-  matching, and call assertions so users do not need to encode intent via
-  low-signal boolean checks
+    matching, and call assertions so users do not need to encode intent via
+    low-signal boolean checks
 - async error assertions such as `throws` / `rejects` should avoid weak or
-  ambiguous forms; matcher requirements should be expressed explicitly by
-  signature or by separate APIs rather than by overloaded optional
-  arguments
+    ambiguous forms; matcher requirements should be expressed explicitly by
+    signature or by separate APIs rather than by overloaded optional
+    arguments
 - custom assertions should follow the same rules: explicit names, no
-  collisions, and no silent shadowing of built-ins
+    collisions, and no silent shadowing of built-ins
 
 This does not eliminate every possible lint rule. A team may still want
 policy rules, and generic equality-style APIs can still be misused by
@@ -137,12 +137,12 @@ or a placeholder. Treating it as a pass quietly hides defects.
 Default policy:
 
 - if a test body records no assertion at all, the runner reports it as
-  `fail` with reason `no-assertions`
+    `fail` with reason `no-assertions`
 - there is no `plan(0, ...)` escape hatch in the current concept; plans
-  should describe a positive number of checks
+    should describe a positive number of checks
 - tests that perform side-effect-only work and assert via the recorded
-  effect log are _not_ zero-assertion: the equality check on the
-  recorded log is itself an assertion
+    effect log are _not_ zero-assertion: the equality check on the
+    recorded log is itself an assertion
 
 There is no opt-out. A test that asserts nothing is broken; the
 default policy is the only policy. This is one of the smallest changes
@@ -167,8 +167,8 @@ test('parses three rows', (scope) => {
 Semantics:
 
 - `plan(n)` must be the first call in the test body. Calling it after any
-  `assert.*` or `require.*` invocation, or calling it more than once, is a
-  test error
+    `assert.*` or `require.*` invocation, or calling it more than once, is a
+    test error
 - `n` must be greater than `0`
 - the test must record exactly `n` assertion boundaries before completion
 - both more and fewer fail
@@ -189,7 +189,7 @@ Two namespaces exist:
 
 - `scope.assert.*` - broad assertion surface; records and continues
 - `scope.require.*` - narrow gating surface; records and short-circuits,
-  primarily for type narrowing
+    primarily for type narrowing
 
 ### `scope.require`
 
@@ -222,52 +222,52 @@ test assertion vocabulary.
 Recommended built-ins:
 
 - equality
-  - `equal(actual, expected)`
-  - `notEqual(actual, expected)`
-  - `deepEqual(actual, expected)`
-  - `notDeepEqual(actual, expected)`
+    - `equal(actual, expected)`
+    - `notEqual(actual, expected)`
+    - `deepEqual(actual, expected)`
+    - `notDeepEqual(actual, expected)`
 - partial / subset
-  - `partialDeepEqual(actual, expectedSubset)`
-  - `arrayContainsPartial(actual, expectedSubset)`
-  - `membersPartialDeepEqual(actual, expectedMembers)`
+    - `partialDeepEqual(actual, expectedSubset)`
+    - `arrayContainsPartial(actual, expectedSubset)`
+    - `membersPartialDeepEqual(actual, expectedMembers)`
 - presence / boolean
-  - `defined(value)`
-  - `undefined(value)`
-  - `null(value)`
-  - `notNull(value)`
-  - `true(value)`
-  - `false(value)`
+    - `defined(value)`
+    - `undefined(value)`
+    - `null(value)`
+    - `notNull(value)`
+    - `true(value)`
+    - `false(value)`
 - type / shape
-  - `string(value)`
-  - `number(value)`
-  - `boolean(value)`
-  - `function(value)`
-  - `object(value)`
-  - `array(value)`
-  - `instanceOf(value, ctor)`
-  - `hasProperty(value, key)`
+    - `string(value)`
+    - `number(value)`
+    - `boolean(value)`
+    - `function(value)`
+    - `object(value)`
+    - `array(value)`
+    - `instanceOf(value, ctor)`
+    - `hasProperty(value, key)`
 - numeric
-  - `greaterThan(actual, threshold)`
-  - `greaterThanOrEqual(actual, threshold)`
-  - `lessThan(actual, threshold)`
-  - `lessThanOrEqual(actual, threshold)`
-  - `between(actual, min, max)`
+    - `greaterThan(actual, threshold)`
+    - `greaterThanOrEqual(actual, threshold)`
+    - `lessThan(actual, threshold)`
+    - `lessThanOrEqual(actual, threshold)`
+    - `between(actual, min, max)`
 - string / regex
-  - `match(actual, pattern)`
-  - `notMatch(actual, pattern)`
-  - `includes(actual, part)`
-  - `startsWith(actual, prefix)`
-  - `endsWith(actual, suffix)`
+    - `match(actual, pattern)`
+    - `notMatch(actual, pattern)`
+    - `includes(actual, part)`
+    - `startsWith(actual, prefix)`
+    - `endsWith(actual, suffix)`
 - collection
-  - `length(actual, expectedLength)`
-  - `empty(value)`
-  - `notEmpty(value)`
+    - `length(actual, expectedLength)`
+    - `empty(value)`
+    - `notEmpty(value)`
 - async error checks
-  - `throws(fn, matcher)`
-  - `rejects(thunk, matcher)`
+    - `throws(fn, matcher)`
+    - `rejects(thunk, matcher)`
 - control / metadata
-  - `fail(reason?)`
-  - `annotated(text).<assertion>(...)`
+    - `fail(reason?)`
+    - `annotated(text).<assertion>(...)`
 
 `scope.assert.collect()` is not an assertion protocol primitive. It belongs to
 builder/result mode only: it returns the non-empty assert-source assertion list
@@ -744,14 +744,14 @@ type ExactThrownMatcher = {
 };
 
 type ErrorMatcher =
-    & RequireAtLeastOne<{
+    RequireAtLeastOne<{
         readonly type: abstract new (...args: never[]) => Error;
         readonly message: string | RegExp;
         readonly code: string;
         readonly name: string;
         readonly cause: ThrownMatcher;
-    }>
-    & {
+    }> &
+    {
         readonly exact?: never;
     };
 
@@ -849,15 +849,15 @@ zero-assertion detection and `plan(n)`. The advanced composition primitive
 `scope.forall(generator, body)` follows the same boundary rule:
 
 - on success: `scope.forall` records one assertion's worth of
-  activity in the case's log; a property test that completes
-  successfully therefore satisfies § Zero-Assertion Detection
-  without forcing the author to write `scope.plan(1)`
+    activity in the case's log; a property test that completes
+    successfully therefore satisfies § Zero-Assertion Detection
+    without forcing the author to write `scope.plan(1)`
 - on assertion-target failure: the executor records one primary `FailedCheck` for
-  the retained shrunk counterexample, regardless of how many failing
-  inputs were seen during shrinking
+    the retained shrunk counterexample, regardless of how many failing
+    inputs were seen during shrinking
 - `plan(n)` counts boundary assertions: a test with one
-  `scope.forall` call satisfies `scope.plan(1)`; a test with two
-  `scope.forall` calls satisfies `scope.plan(2)`
+    `scope.forall` call satisfies `scope.plan(1)`; a test with two
+    `scope.forall` calls satisfies `scope.plan(2)`
 
 Body errors and native lifecycle or supervision failures retain their own
 outcome kinds; they are not converted into assertion checks. Other failed
@@ -911,9 +911,9 @@ path. That has several costs:
 - the success path still depends on exception-oriented machinery
 - stack walking becomes part of ordinary failure rendering
 - machine-readable integrations must reconstruct meaning from error
-  objects and strings
+    objects and strings
 - "test failed" and "runner could not execute the test correctly" are
-  easy to muddle together
+    easy to muddle together
 
 Overkill's structured outcome model avoids that at the architectural
 level. Reporters, IDEs, MCP servers, and remote executors consume
@@ -947,27 +947,27 @@ type Inconclusive = {
 };
 
 type TestFailure =
-    | ResourceCheckFailure
-    | {
+    ResourceCheckFailure |
+    {
         readonly kind: 'assertion';
         readonly checks: NonEmptyReadonlyArray<FailedCheck>;
-    }
-    | {
+    } |
+    {
         readonly kind: 'body-error';
         readonly error: {
             readonly name: string;
             readonly message: string;
             readonly stack: string | null;
         };
-    }
-    | {
+    } |
+    {
         readonly kind: 'test-contract';
         readonly code:
-            | 'no-assertions'
-            | 'plan-mismatch'
-            | 'invalid-plan'
-            | 'invalid-assertion-context'
-            | 'invalid-assertion-protocol';
+            'no-assertions' |
+            'plan-mismatch' |
+            'invalid-plan' |
+            'invalid-assertion-context' |
+            'invalid-assertion-protocol';
         readonly message: string;
     };
 ```
@@ -992,8 +992,8 @@ test('user shape', (scope) => {
 
 - `assert.*` records ordinary assertions
 - `require.*` records gating assertions and short-circuits on failure;
-  `require` exists because TypeScript narrowing matters in
-  straight-line tests
+    `require` exists because TypeScript narrowing matters in
+    straight-line tests
 
 Builder mode does not invalidate the underlying result-oriented
 protocol - it is simply a friendlier way to produce it. `throwingTest`
@@ -1012,20 +1012,20 @@ The public concept therefore stays simpler:
 
 - day-to-day tests use injected `scope.assert` / `scope.require`
 - property helpers such as `scope.forall(...)` use a nested injected
-  assertion context
+    assertion context
 - direct returned protocol nodes are assert-source only
 - direct returned protocol nodes carry explicit source-location metadata; direct
-  authors use `captureSourceLocation()` for accurate lazy locations or
-  `unknownSourceLocation` when no source is available
+    authors use `captureSourceLocation()` for accurate lazy locations or
+    `unknownSourceLocation` when no source is available
 - engine-created require nodes are carried through the test session, count
-  toward `plan(n)` once the normal completion has a valid assert-source
-  result, and expose `source: 'require'` on failed checks
+    toward `plan(n)` once the normal completion has a valid assert-source
+    result, and expose `source: 'require'` on failed checks
 - the engine evaluates structured `AssertionNode` data into `FailedCheck`
-  failures, diffs, and counts without ordinary users constructing protocol
-  nodes directly
+    failures, diffs, and counts without ordinary users constructing protocol
+    nodes directly
 - a builder test that records assert nodes must return those same node
-  objects in order; dropping them is a `dead-builder-assertion` contract
-  failure
+    objects in order; dropping them is a `dead-builder-assertion` contract
+    failure
 
 Custom assertion protocol nodes remain a separate design question. Extension
 helpers may wrap built-ins, create composite assertion boundaries, or bridge
@@ -1164,18 +1164,18 @@ caused the failed check.
 Policy:
 
 - built-in `scope.assert.*` and `scope.require.*` failures point to that public
-  assertion call
+    assertion call
 - custom, composite, and narrowing failures point to the outer
-  `scope.assert(reference, ...)` or `scope.require(reference, ...)` call
+    `scope.assert(reference, ...)` or `scope.require(reference, ...)` call
 - composite children inherit that same boundary location by default, because
-  child checks are diagnostics inside one assertion boundary
+    child checks are diagnostics inside one assertion boundary
 - foreign bridge failures use the Overkill boundary location; the thrown
-  foreign error keeps its own stack in the structured error diagnostic
+    foreign error keeps its own stack in the structured error diagnostic
 - the first entry is the primary location reporters use in compact output
 - later entries represent forwarding context when an authoring helper or macro
-  intentionally forwards the caller location
+    intentionally forwards the caller location
 - helper and macro forwarding remains a separate public API decision; the
-  baseline captures the immediate assertion boundary
+    baseline captures the immediate assertion boundary
 
 Assertion nodes may carry `SourceLocation` directly or a lazy
 `SourceLocationProvider`. Failed checks always expose a non-empty resolved
@@ -1188,9 +1188,9 @@ The protocol model sharpens an important distinction:
 - **assertion failure**: structured test outcome
 - **body error**: an ordinary exception or rejection from the test body
 - **test-contract error**: invalid assertion protocol usage such as no
-  assertions, invalid `plan(n)`, or plan mismatch
+    assertions, invalid `plan(n)`, or plan mismatch
 - **runner error**: infrastructure failure outside the test outcome path,
-  such as reporter failure, crash, permission denial, or runtime failure
+    such as reporter failure, crash, permission denial, or runtime failure
 
 This separation is part of the core concept. Assertion failures, ordinary
 body errors, and runner infrastructure errors should not travel through the
@@ -1239,7 +1239,7 @@ This split should be explicit in the documentation.
 
 - records a gating assertion
 - supports narrowing-style APIs such as
-  `require.defined(value): asserts value is NonNullable<T>`
+    `require.defined(value): asserts value is NonNullable<T>`
 - short-circuits the current flow on failure
 
 This is inspired in part by Swift Testing’s split between expectation-style
@@ -1282,12 +1282,12 @@ Key points:
 
 - `assert` between awaits is fine; the test body keeps running on success
 - `require` between awaits short-circuits on failure: subsequent awaits
-  and assertions never run, the recorded log up to that point is reported
+    and assertions never run, the recorded log up to that point is reported
 - if an awaited operation rejects, that rejection is a runner error
-  (see [Failure Artifacts](./failure-artifacts.md)), not an assertion failure; the test
-  is recorded as such and the plan's expected count does not apply
+    (see [Failure Artifacts](./failure-artifacts.md)), not an assertion failure; the test
+    is recorded as such and the plan's expected count does not apply
 - the plan count covers only `assert.*` and `require.*` invocations;
-  awaits do not count
+    awaits do not count
 
 ## Throwing Mode
 
@@ -1391,7 +1391,7 @@ child diagnostics. It is distinct from a test macro:
 
 - a test macro builds `TestNode`s
 - a composite assertion stays inside one test body and names one reusable
-  invariant
+    invariant
 
 Definition shape:
 
@@ -1425,9 +1425,9 @@ test('publishes the release', async (scope) => {
 Important rule:
 
 - a composite assertion counts as **one** assertion boundary for
-  zero-assertion detection and `plan(n)`
+    zero-assertion detection and `plan(n)`
 - the child checks inside `check.group([...])` are grouped diagnostics, not
-  extra plan units
+    extra plan units
 
 This keeps `plan(n)` stable and prevents assertion-counting from depending
 on how a custom assertion happens to be implemented internally.
@@ -1479,11 +1479,11 @@ Overkill assertion boundary:
 - success records one passed assertion boundary
 - failure records one `FailedCheck`
 - injected bridges capture any thrown value as bounded structured diagnostics
-  at the child boundary. Live results identify the payload with
-  `error.thrownEncoding: 'serialized'`. Run records store the captured
-  `error.thrown` value directly.
+    at the child boundary. Live results identify the payload with
+    `error.thrownEncoding: 'serialized'`. Run records store the captured
+    `error.thrown` value directly.
 - source location points to the Overkill assertion boundary, not to the
-  foreign assertion library internals
+    foreign assertion library internals
 
 The callback may internally run a complex foreign assertion library, but the
 Overkill boundary remains explicit and stable.
@@ -1512,7 +1512,7 @@ The rule should therefore be:
 
 - no generic third-party assertion plug-in surface
 - yes to package-specific adapters built on one normalized foreign
-  assertion bridge
+    assertion bridge
 
 ### Package-Specific Assertion Adapters
 
@@ -1570,13 +1570,13 @@ type FailedCheck = {
 };
 
 type Diff =
-    | { kind: 'value'; expected: SerializedValue; actual: SerializedValue; }
-    | { kind: 'string'; expected: string; actual: string; hunks: ReadonlyArray<Hunk>; }
-    | { kind: 'object'; operations: ReadonlyArray<ObjectDiffOperation>; }
-    | { kind: 'array'; operations: ReadonlyArray<ArrayDiffOperation>; }
-    | { kind: 'map'; operations: ReadonlyArray<MapDiffOperation>; }
-    | { kind: 'set'; operations: ReadonlyArray<SetDiffOperation>; }
-    | {
+    { kind: 'value'; expected: SerializedValue; actual: SerializedValue; } |
+    { kind: 'string'; expected: string; actual: string; hunks: ReadonlyArray<Hunk>; } |
+    { kind: 'object'; operations: ReadonlyArray<ObjectDiffOperation>; } |
+    { kind: 'array'; operations: ReadonlyArray<ArrayDiffOperation>; } |
+    { kind: 'map'; operations: ReadonlyArray<MapDiffOperation>; } |
+    { kind: 'set'; operations: ReadonlyArray<SetDiffOperation>; } |
+    {
         kind: 'binary';
         expectedSize: number;
         actualSize: number;
@@ -1642,37 +1642,37 @@ reporter cap is in addition to the engine serializer cap above.
 For the product concept:
 
 - core supports structured assertion results and explicit throwing-mode
-  tests
+    tests
 - first-party assertion semantics live in `@overkill-dev/engine`
 - reusable assertion reference helpers such as
-  `defineCompositeAssertion(...)` live in `@overkill-dev/assert`
+    `defineCompositeAssertion(...)` live in `@overkill-dev/assert`
 - `@overkill-dev/test` may re-expose that engine-owned assertion surface, but it
-  is not required for assertion usage
+    is not required for assertion usage
 - primary authoring shape: builder/context API, usually ending with
-  `return scope.assert.collect()`
+    `return scope.assert.collect()`
 - `AssertionNode` exists as a public low-level engine protocol, but not as a
-  separate package or the day-to-day authoring surface
+    separate package or the day-to-day authoring surface
 - zero-assertion detection: failure, no opt-out
 - `plan(n)` is the assertion-count contract; no `atMost`, no `atLeast`,
-  and `n > 0`
+    and `n > 0`
 - optional global assertion budgets are allowed as a centrally configured
-  policy; they count assertion boundaries, so composite assertions and
-  `scope.forall(...)` each count as 1
+    policy; they count assertion boundaries, so composite assertions and
+    `scope.forall(...)` each count as 1
 - diff data is structured, not stack-mined, and assertion value formatting is
-  resource-bounded before reporter delivery
+    resource-bounded before reporter delivery
 - ordinary async/app errors remain distinct from assertion failures
 - `require` exists because narrowing and straight-line ergonomics matter
 - builder control flow is explicit: `assert` records and continues;
-  `require` records and short-circuits
+    `require` records and short-circuits
 - aggregate assertion composition should be explicit rather than the silent
-  default
+    default
 
 ## Assertion Influences
 
 - AVA - zero-assertion detection as default failure
 - `node-tap` - `t.plan()` precedent
 - `elm-test` - returned-value expectations as inspiration for the protocol
-  layer
+    layer
 - ZIO Test - `Assertion` as a value
 - ScalaCheck - `Prop` as a value
 - Swift Testing - explicit split between non-gating and gating checks

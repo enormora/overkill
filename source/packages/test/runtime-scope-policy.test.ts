@@ -46,10 +46,11 @@ export const testNode = suite('runtime wrapper scope composition', [
     }),
     table({
         title: 'rejects invalid runtime scope map',
-        cases: [ { description: 'null', input: null }, { description: 'array', input: [] }, {
-            description: 'string',
-            input: 'invalid'
-        } ],
+        cases: [
+            { description: 'null', input: null },
+            { description: 'array', input: [] },
+            { description: 'string', input: 'invalid' }
+        ],
         caseTitle({ description }) {
             return description;
         },

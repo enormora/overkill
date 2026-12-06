@@ -87,23 +87,23 @@ function captureStream(
     return replaceStreamWrite(streams, streamName, writeCapturedOutput);
 }
 
+function writeSuppressedOutput(_chunk: WriteChunk, callback?: WriteCallback): boolean;
+function writeSuppressedOutput(
+    _chunk: WriteChunk,
+    encoding?: string,
+    callback?: WriteCallback
+): boolean;
+function writeSuppressedOutput(
+    _chunk: WriteChunk,
+    encodingOrCallback?: WriteEncodingOrCallback,
+    callback?: WriteCallback
+): boolean {
+    invokeWriteCallbacks(encodingOrCallback, callback);
+
+    return true;
+}
+
 function suppressStream(streams: WorkerOutputStreams, streamName: WorkerPoolStreamName): () => void {
-    function writeSuppressedOutput(_chunk: WriteChunk, callback?: WriteCallback): boolean;
-    function writeSuppressedOutput(
-        _chunk: WriteChunk,
-        encoding?: string,
-        callback?: WriteCallback
-    ): boolean;
-    function writeSuppressedOutput(
-        _chunk: WriteChunk,
-        encodingOrCallback?: WriteEncodingOrCallback,
-        callback?: WriteCallback
-    ): boolean {
-        invokeWriteCallbacks(encodingOrCallback, callback);
-
-        return true;
-    }
-
     return replaceStreamWrite(streams, streamName, writeSuppressedOutput);
 }
 

@@ -10,12 +10,12 @@ import type {
     BenchmarkTimelineEvidence,
     BenchmarkTimelinePolicy
 } from '../engine/benchmark-timeline.ts';
+import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import {
     attachmentsForProducer,
     currentAttachmentLimits,
     defaultAttachmentLimits
 } from '../packages/resources/attachment-context.entry-point.ts';
-import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import type { TimelineRecording } from './timeline-context.ts';
 import { benchmarkTimelineMediaType } from './timeline-report.ts';
 import { microsecondsPerMillisecond } from './measurement-units.ts';

@@ -108,10 +108,12 @@ type SupervisedLiveRun = {
     readonly timing: RunTimingMeasurement | null;
 };
 
+function missingSignalResolver(): undefined {
+    return undefined;
+}
+
 function createSignal(): Signal {
-    let resolveSignal: () => void = function missingSignalResolver() {
-        return undefined;
-    };
+    let resolveSignal: () => void = missingSignalResolver;
     const promise = new Promise<void>(function waitForSignal(resolve) {
         resolveSignal = resolve;
     });
@@ -286,11 +288,8 @@ function validRunResult(
         message.result.perTest.length === runtime.resolvedRun.facts.cases.length;
 }
 function validChildEvent(message: SupervisedChildMessage, running: boolean): boolean {
-    if (message.kind !== 'event') {
-        return true;
-    }
-    return ![ 'run-start', 'run-end' ].includes(message.event.kind) &&
-        (running || message.event.kind === 'runner-error');
+    return message.kind !== 'event' ||
+        ![ 'run-start', 'run-end' ].includes(message.event.kind) && (running || message.event.kind === 'runner-error');
 }
 function matchesRunPhase(
     message: SupervisedChildMessage,

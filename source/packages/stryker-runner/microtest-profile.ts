@@ -1,8 +1,4 @@
-import {
-    RunResolutionError,
-    type MicrotestProfileConfig,
-    type NormalizedConfig
-} from '../run/run.entry-point.ts';
+import { RunResolutionError, type MicrotestProfileConfig, type NormalizedConfig } from '../run/run.entry-point.ts';
 
 export type SelectedMicrotestProfile = {
     readonly name: string;
@@ -30,7 +26,7 @@ function namedMicrotestProfile(config: NormalizedConfig, name: string): Selected
 
 function inferMicrotestProfile(config: NormalizedConfig): SelectedMicrotestProfile {
     const eligible = Object.entries(config.profiles).flatMap(function microtestEntry([ profileName, profile ]) {
-        return profile.testFamily === 'microtest' ? [ { name: profileName, profile } ] : [];
+        return profile.testFamily === 'microtest' ? { name: profileName, profile } : [];
     });
     const [ selected ] = eligible;
 

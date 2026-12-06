@@ -4,7 +4,7 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, table } from '@overkill-dev/test';
 
 import { fromObject } from 'convert-source-map';
-import * as typescript from 'typescript';
+import typescript from 'typescript';
 import { createCoverageTranspiler } from '../../../test-support/coverage-transpilation.ts';
 
 import {

@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { frozenTypeProject } from '../../../../test-support/frozen-type-project.ts';
-import { createEngine } from '../../../../packages/engine/engine.entry-point.ts';
 import {
     resolveCompilerEvidence,
     resolveInstalledCompiler,
@@ -12,6 +11,7 @@ import {
 } from '../../../../packages/type-test/installed-compiler.ts';
 import { typeTestSettingsSchema } from '../../../../packages/type-test/profile-settings.ts';
 import { prepare } from '../../../../packages/type-test/compiler-plan.ts';
+import { createEngine } from '../../../../packages/engine/engine.entry-point.ts';
 
 const installed = dirname(createRequire(import.meta.url).resolve('typescript-beta/package.json'));
 async function project(cleanup: TestScope['cleanup']): Promise<string> {
@@ -131,17 +131,20 @@ export const testNode = suite('installed compiler selection', [
                     ]
                 })
             );
-            const prepared = await prepare(plan, {
-                projectConfigPath: 'tsconfig.json',
-                compiler: {
-                    kind: 'matrix',
-                    compilers: [ { kind: 'local' }, {
-                        kind: 'package',
-                        specifier: 'compiler-alias',
-                        version: '7.1.0-beta'
-                    } ]
-                }
-            }, { projectRoot: root, signal: scope.signal, expandVariants: null });
+            const prepared = await prepare(
+                plan,
+                {
+                    projectConfigPath: 'tsconfig.json',
+                    compiler: {
+                        kind: 'matrix',
+                        compilers: [
+                            { kind: 'local' },
+                            { kind: 'package', specifier: 'compiler-alias', version: '7.1.0-beta' }
+                        ]
+                    }
+                },
+                { projectRoot: root, signal: scope.signal, expandVariants: null }
+            );
             scope.cleanup(async function () {
                 await prepared.dispose();
             });
@@ -150,17 +153,20 @@ export const testNode = suite('installed compiler selection', [
             await symlink(`${dirname(installed)}/@typescript`, join(root, 'node_modules', '@typescript'), 'dir');
             await scope.assert.rejects(
                 async function () {
-                    return prepare(plan, {
-                        projectConfigPath: 'tsconfig.json',
-                        compiler: {
-                            kind: 'matrix',
-                            compilers: [ { kind: 'local' }, {
-                                kind: 'package',
-                                specifier: 'other-compiler',
-                                version: '7.1.0-beta'
-                            } ]
-                        }
-                    }, { projectRoot: root, signal: scope.signal, expandVariants: null });
+                    return prepare(
+                        plan,
+                        {
+                            projectConfigPath: 'tsconfig.json',
+                            compiler: {
+                                kind: 'matrix',
+                                compilers: [
+                                    { kind: 'local' },
+                                    { kind: 'package', specifier: 'other-compiler', version: '7.1.0-beta' }
+                                ]
+                            }
+                        },
+                        { projectRoot: root, signal: scope.signal, expandVariants: null }
+                    );
                 },
                 { message: /Conflicting compiler/u }
             );

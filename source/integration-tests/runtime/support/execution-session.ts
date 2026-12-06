@@ -1,8 +1,3 @@
-import {
-    orchestrator,
-    type RunExecutionSessionOptions,
-    type RunExecutionSession
-} from '../../../packages/run/run.entry-point.ts';
 import { collectedRunCommand } from '../../../test-support/collected-run-fixtures.ts';
 import {
     createChildRun,
@@ -12,6 +7,11 @@ import {
 import { loadRunTestModules } from '../../../run/node-run-dependencies.entry-point.ts';
 import { createSupervisedRunCommand } from '../../../run/run-isolated-command.ts';
 import { policyBaselineCommand } from '../../../run/frozen-run-policy.ts';
+import {
+    orchestrator,
+    type RunExecutionSessionOptions,
+    type RunExecutionSession
+} from '../../../packages/run/run.entry-point.ts';
 
 export const passingFiles = [ 'source/integration-tests/runtime/fixtures/passing.test.ts' ] as const;
 

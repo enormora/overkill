@@ -1,7 +1,7 @@
-import type { FailureFollowUp } from '../engine/run-result.ts';
 import type { BenchmarkProfileKind, BenchmarkProfileOutcome } from '../engine/benchmark-profiling.ts';
 import type { WorkId } from '../engine/identity.ts';
 import type { FailedCheck, SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
+import type { FailureFollowUp } from '../engine/run-result.ts';
 import type { RunRecordArtifact, RunRecordTestFailure } from './run-record-outcomes.ts';
 import type { RunRecord, RunRecordResult } from './run-record-types.ts';
 import type { HistoryRecord } from './history-record.ts';

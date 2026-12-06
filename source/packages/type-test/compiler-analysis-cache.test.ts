@@ -64,14 +64,17 @@ function prepareInput(signal: AbortSignal): FamilyPreparationInput<TypeTestSetti
 
 function passingResult(selected: TestPlan): CheckerExecution {
     const cases = selected.cases.map(function pass(testCase) {
-        return singleAttemptResult({
-            id: testCase.id,
-            workId: testCase.workId,
-            definitionLocations: metadata.definitionLocations,
-            outcome: { kind: 'pass' },
-            verdict: 'pass',
-            durationMicroseconds: 0
-        }, { index: 0 });
+        return singleAttemptResult(
+            {
+                id: testCase.id,
+                workId: testCase.workId,
+                definitionLocations: metadata.definitionLocations,
+                outcome: { kind: 'pass' },
+                verdict: 'pass',
+                durationMicroseconds: 0
+            },
+            { index: 0 }
+        );
     });
     return { facts: executionFacts, result: createRunResult(selected, cases, [], timing) };
 }

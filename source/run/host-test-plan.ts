@@ -63,12 +63,7 @@ function validateFamilyHostCommand(input: HostPlanInput): void {
     if (family?.id !== testFamily) {
         throw new TypeError('Frozen family command identity is inconsistent.');
     }
-    if (family.processModel === input.processModel) {
-        return;
-    }
-    if (
-        allowsFreshReplayHost(input, family.processModel, replay)
-    ) {
+    if (family.processModel === input.processModel || allowsFreshReplayHost(input, family.processModel, replay)) {
         return;
     }
     throw new TypeError('Frozen family placement is inconsistent.');

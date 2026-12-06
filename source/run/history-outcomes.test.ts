@@ -13,10 +13,10 @@ export const testNode = suite('history outcomes', [
             const record = completedHistoryRecord('run');
             const result = record.result.perTest[0];
             scope.require.defined(result);
-            const variants = [ { ...result, verdict: 'fail' as const }, {
-                ...result,
-                workId: { ...result.workId, workload: { name: 'alternate', params: {} } }
-            } ];
+            const variants = [
+                { ...result, verdict: 'fail' as const },
+                { ...result, workId: { ...result.workId, workload: { name: 'alternate', params: {} } } }
+            ];
             const next = ingestCompactRecord(emptyCompactHistory(historyTimestamp), {
                 ...record,
                 result: { ...record.result, perTest: variants }
@@ -72,11 +72,15 @@ export const testNode = suite('history outcomes', [
         scope.assert.equal(index.cases[0]?.observations.length, 20);
         scope.assert.equal(index.cases[0]?.counters.passed, observations);
         const later = '2027-02-01T00:00:00.000Z';
-        const retained = ingestCompactRecord(index, {
-            ...completedHistoryRecord('empty'),
-            startedAt: later,
-            result: { ...completedHistoryRecord('empty').result, perTest: [] }
-        }, { ...context, now: later });
+        const retained = ingestCompactRecord(
+            index,
+            {
+                ...completedHistoryRecord('empty'),
+                startedAt: later,
+                result: { ...completedHistoryRecord('empty').result, perTest: [] }
+            },
+            { ...context, now: later }
+        );
         scope.assert.deepEqual(retained.cases, []);
         return scope.assert.collect();
     }),

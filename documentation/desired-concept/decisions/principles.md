@@ -65,7 +65,7 @@ This does **not** mean every layer has only one API surface. It means:
 
 - the engine may expose low-level building blocks
 - a higher layer may expose one opinionated first-party authoring model on
-  top
+    top
 - a third layer may expose orchestration or CLI conveniences
 
 But at any one layer, Overkill should choose one first-party answer instead
@@ -89,7 +89,7 @@ place to live:
 
 - persistent project policy lives in the configuration file
 - per-run intent lives on the CLI (for example `--coverage`,
-  `--watch`, `--filter`)
+    `--watch`, `--filter`)
 - no setting is reachable from both surfaces
 
 This avoids precedence bugs, duplicated documentation, and the ambient
@@ -116,9 +116,9 @@ That means:
 - common paths should use a small number of obvious entrypoints
 - advanced mechanics should stay opt-in and documented as advanced
 - first-party packages should resist adding a second noun when one
-  concept can cover the job
+    concept can cover the job
 - helper APIs should earn their place by removing repeated choreography
-  across real tests, not by making every local pattern framework-shaped
+    across real tests, not by making every local pattern framework-shaped
 
 The documentation strategy should reinforce this principle: show the common
 path first, keep advanced topics discoverable, and avoid presenting the full
@@ -134,9 +134,9 @@ That means:
 
 - first-party packages pick one preferred model
 - the engine and integration contracts stay open enough for others to build
-  different DSLs, reporters, assertion styles, or authoring systems
+    different DSLs, reporters, assertion styles, or authoring systems
 - Overkill should not block experimentation just because it declines to
-  bless multiple first-party solutions itself
+    bless multiple first-party solutions itself
 
 ## Keep Production Code Clean
 
@@ -176,11 +176,11 @@ Overkill therefore rejects mechanisms that signal "red tests are
 acceptable":
 
 - no quarantine workflow that lets a known-flaky test fail without
-  gating
+    gating
 - no flaky-test retry as a microtest mode - a flaky microtest is a
-  design failure, not an expected state
+    design failure, not an expected state
 - no `allowEmpty` escape hatch - a test that asserts nothing is
-  broken, and an opt-out hides defects
+    broken, and an opt-out hides defects
 
 The shape is the same in each case: there is no "exit ramp" from the
 contract. A test that cannot give a single honest verdict is fixed or
@@ -233,11 +233,11 @@ Concrete consequences:
 - Node built-ins are preferred over loader hooks or custom transforms
 - installed package set is not the loaded module graph
 - root `@overkill-dev/test` imports stay narrow enough for ordinary test
-  files and single-process microtests
+    files and single-process microtests
 - command modules are selected deterministically by the typed command being
-  executed; common paths avoid module-graph scans
+    executed; common paths avoid module-graph scans
 - optional package code loads only through explicit imports, selected config,
-  or selected command paths
+    or selected command paths
 - platform-provided warm optimizations are acceptable only when they do not penalize the cold path
 
 Warm-mode optimizations may exist but never _replace_ a fast cold start as the primary target.

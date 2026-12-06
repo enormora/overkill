@@ -11,23 +11,23 @@ import { table, type TestScope, suite } from '@overkill-dev/test';
 
 import { runWithAttachmentContext } from '../../../attachments/attachment-context.ts';
 import {
-    type RunResult,
-    type PerTestResult,
     createRoot,
     createTestPlan,
-    execute
+    execute,
+    type RunResult,
+    type PerTestResult
 } from '../../../packages/engine/engine.entry-point.ts';
 import {
     benchmark,
     moduleMeasurement,
+    type ModuleImportRequest,
+    type ModuleSample,
     rawMeasurement,
     timelineMeasurement,
     workload,
     defaultSamplingPolicy,
     defaultBenchmarkLifecyclePolicy,
     readBenchmarkTimeline,
-    type ModuleImportRequest,
-    type ModuleSample,
     type BenchmarkMeasureContext
 } from '../../../packages/bench/bench.entry-point.ts';
 
@@ -86,10 +86,11 @@ async function runModule(
     record: (event: string) => void,
     mode: Mode
 ): Promise<RunResult> {
+    const startupMeasurement = rawMeasurement(moduleMeasurement());
     const node = benchmark('module contract', {
         kind: 'startup',
         workloads: [ workload('one', {}) ],
-        measurement: timelineMeasurement(rawMeasurement(moduleMeasurement()), { maximumEvents: 64 }),
+        measurement: timelineMeasurement(startupMeasurement, { maximumEvents: 64 }),
         async measure(context) {
             registerCleanup(context, record, mode);
             await importForMode(context, request, mode);
@@ -169,9 +170,14 @@ const assertInterrupted = defineCompositeAssertion({
             check.equal(tested.benchmark?.status, 'incomplete'),
             check.deepEqual(lifecycle, [ 'body', 'second', 'first', 'attempt' ])
         ]);
-        return mode === 'cleanup-failure'
-            ? check.group([ initialChecks, cleanupFailureChecks(check.annotated('cleanup failure'), tested) ])
-            : check.group([ initialChecks, check.equal(tested.outcome?.kind, 'inconclusive') ]);
+        return check.group(
+            [
+                initialChecks,
+                mode === 'cleanup-failure'
+                    ? cleanupFailureChecks(check.annotated('cleanup failure'), tested)
+                    : check.equal(tested.outcome?.kind, 'inconclusive')
+            ]
+        );
     }
 });
 

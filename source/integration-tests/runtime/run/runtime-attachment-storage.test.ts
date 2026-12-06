@@ -102,7 +102,7 @@ export const testNode = suite('Runtime attachment storage', [
             scope.assert.deepEqual(await store.finish('test'), []);
             scope.assert.equal(
                 store.selectedArtifacts().length,
-                !unknownAttemptPrefixClosed && unknownAttemptPrefixKind !== 'json' ? 1 : 0
+                unknownAttemptPrefixClosed || unknownAttemptPrefixKind === 'json' ? 0 : 1
             );
 
             return scope.assert.collect();

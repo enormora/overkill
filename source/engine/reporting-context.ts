@@ -193,7 +193,7 @@ function formatLocationChain(
 
         const label = index === locations.length - secondToLastOffset ? labels.final : labels.intermediate;
 
-        return [ `${label} ${renderedLocation}` ];
+        return `${label} ${renderedLocation}`;
     });
 
     return { details, primary };

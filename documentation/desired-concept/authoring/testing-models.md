@@ -255,8 +255,8 @@ for inference setup or narrowing. Call probes also use ordinary callbacks.
 
 ```ts
 type CompilerSelection =
-    | { readonly kind: 'local'; }
-    | {
+    { readonly kind: 'local'; } |
+    {
         readonly kind: 'package';
         readonly specifier: string;
         readonly version: string;
@@ -520,30 +520,30 @@ reusable comparison API are recorded in
 ### Planning And Execution
 
 1. Collect the ordinary Overkill tree and validate it against the selected family.
-   Resolve original source bodies and assertion ownership without invoking them.
+    Resolve original source bodies and assertion ownership without invoking them.
 2. Prepare the actual compiler project for each selected exact compiler version.
-   Preserve its compiler options, references, resolution settings, and original
-   source files. Compiler variants expand `WorkId.familyVariant`, not logical
-   `CaseId`.
+    Preserve its compiler options, references, resolution settings, and original
+    source files. Compiler variants expand `WorkId.familyVariant`, not logical
+    `CaseId`.
 3. Freeze project inputs and expanded case identities before filtering, sharding,
-   and ordering. Collect evidence ownership for the selected plan. Never discover
-   extra cases from compiler traversal during execution.
+    and ordering. Collect evidence ownership for the selected plan. Never discover
+    extra cases from compiler traversal during execution.
 4. Read operand types and diagnostics from the original program and evaluate only
-   selected assertion sites. Reuse shared static evidence within that program
-   while retaining each selected case's ownership and selected result order.
+    selected assertion sites. Reuse shared static evidence within that program
+    while retaining each selected case's ownership and selected result order.
 5. Return evidence through the engine's common assertion, result, reporter, timing,
-   and artifact contracts. The engine validates identities and completeness.
-   Compiler setup and unattributed project diagnostics remain run-level failures;
-   missing or ambiguous evidence never becomes a successful empty check.
+    and artifact contracts. The engine validates identities and completeness.
+    Compiler setup and unattributed project diagnostics remain run-level failures;
+    missing or ambiguous evidence never becomes a successful empty check.
 6. Dispose compiler resources on success, failure, and cancellation. Apply deadlines
-   to preparation and checking. A hard deadline requires an owned terminable
-   execution boundary; an in-process cancellation request cannot preempt arbitrary
-   synchronous compiler work. Direct callers supply cooperative deadlines using
-   the existing phase signals. Runner profiles apply the collection timeout to
-   preparation and collection and the soft timeout to checking. In supervised
-   analysis, one hard deadline runs from assignment through snapshot reconstruction,
-   checking, validation, and compiler shutdown. The runner owns the entire compiler
-   process group on Linux and macOS.
+    to preparation and checking. A hard deadline requires an owned terminable
+    execution boundary; an in-process cancellation request cannot preempt arbitrary
+    synchronous compiler work. Direct callers supply cooperative deadlines using
+    the existing phase signals. Runner profiles apply the collection timeout to
+    preparation and collection and the soft timeout to checking. In supervised
+    analysis, one hard deadline runs from assignment through snapshot reconstruction,
+    checking, validation, and compiler shutdown. The runner owns the entire compiler
+    process group on Linux and macOS.
 
 Coverage, runtime/resource attachment, body retries, and ordinary case execution
 controls are unsupported for the type-test family. Reject them before checking.

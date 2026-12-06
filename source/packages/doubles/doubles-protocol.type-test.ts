@@ -10,12 +10,12 @@ import {
     testIterable,
     testIterator,
     type TestAsyncDisposable,
+    type TestDisposable,
     type TestAsyncIterable,
     type TestAsyncIterator,
-    type TestDisposable,
-    type TestDouble,
     type TestIterable,
-    type TestIterator
+    type TestIterator,
+    type TestDouble
 } from './doubles.entry-point.ts';
 
 export const testNode = suite('Protocol doubles and member inference', [

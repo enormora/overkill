@@ -1,16 +1,16 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import type { TestScope } from '@overkill-dev/test';
+import { createOrdinaryBaselineStore, type OrdinaryBaselineStore } from '../run/baseline-store.ts';
+import type { OrdinaryBaselineEntry } from '../run/baseline-record.ts';
 import {
     defineBaselineAdapter,
     normalizeConfig,
+    type ProjectProfileFiles,
     orchestrator,
     type RunCommand,
-    type ProjectProfileFiles,
     type OrdinaryBaselineAdapter
 } from '../packages/run/run.entry-point.ts';
-import { createOrdinaryBaselineStore, type OrdinaryBaselineStore } from '../run/baseline-store.ts';
-import type { OrdinaryBaselineEntry } from '../run/baseline-record.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
 
 export const ordinaryBaselineFixtureFile = 'source/integration-tests/runtime/fixtures/ordinary-baselines.test.ts';

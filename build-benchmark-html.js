@@ -10,7 +10,7 @@ async function readLibraryAttribution(library) {
     const files = await readdir(folder, { recursive: true });
     const licenseFiles = files
         .filter(function attributionFile(file) {
-            return /^(?:LICENSE|NOTICE)(?:[.-].*)?$/i.test(basename(file));
+            return /^(?:LICENSE|NOTICE)(?:[.-].*)?$/iu.test(basename(file));
         })
         .toSorted(function (left, right) {
             return left.localeCompare(right);
@@ -36,7 +36,7 @@ const compiler = createCompiler({
     performance: { maxAssetSize: maximumClientBytes, maxEntrypointSize: maximumClientBytes, hints: 'error' },
     module: {
         rules: [ {
-            test: /\.ts$/,
+            test: /\.ts$/u,
             loader: 'builtin:swc-loader',
             options: { jsc: { parser: { syntax: 'typescript' }, target: 'esnext' } }
         } ]
@@ -45,7 +45,7 @@ const compiler = createCompiler({
         runtimeChunk: false,
         splitChunks: false,
         minimize: true,
-        minimizer: [ new JavaScriptMinimizer({ test: /\.txt$/, extractComments: false }) ]
+        minimizer: [ new JavaScriptMinimizer({ test: /\.txt$/u, extractComments: false }) ]
     }
 });
 const stats = await promisify(compiler.run.bind(compiler))().finally(promisify(compiler.close.bind(compiler)));

@@ -180,7 +180,8 @@ function createCaptureState(attachments: RuntimeAttachments, name: string, media
 }
 function registerAttemptStream(context: ResourceFailureContext, stream: FailureArtifactStream): void {
     const streams = currentFailureStreams();
-    if (context.condition.kind === 'attempt' && streams !== null) {
+    const isAttemptConditionKind = context.condition.kind === 'attempt';
+    if (isAttemptConditionKind && streams !== null) {
         const key = attemptKey(context.condition.work, context.condition.attempt);
         const owned = streams.get(key) ?? new Set<FailureArtifactStream>();
         streams.set(key, new Set([ ...owned, stream ]));

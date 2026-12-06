@@ -1,10 +1,10 @@
 import { workIdentityKey } from '../engine/identity.ts';
 import {
     isTestDebugArtifact,
-    type PerTestResult,
     type RunResult,
     type HedgedConflictArtifact,
-    type RunArtifact
+    type RunArtifact,
+    type PerTestResult
 } from '../engine/run-result.ts';
 import {
     replayPlacementResult,

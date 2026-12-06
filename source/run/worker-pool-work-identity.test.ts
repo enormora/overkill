@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { CaseId } from '../packages/engine/engine.entry-point.ts';
 import type { WorkDistribution } from '../config/types.ts';
+import type { CaseId } from '../packages/engine/engine.entry-point.ts';
 import { collectedCasesByKey } from './supervised-run-state.ts';
 import { emptyWorkUnitResourceConstraints, type CollectedRunPlan } from './run-types.ts';
 import { type WorkUnitPlanningInput, workUnitsFromCollectedPlan } from './work-unit-planning.ts';
@@ -125,15 +125,18 @@ export const testNode = suite('Worker pool work identity', [
         };
         const work = { familyVariant: null, case: firstCaseId(), runtimes: [], workload };
 
+        const firstCase = collectedCase(firstCaseId());
+        const secondCase = collectedCase(secondCaseId());
+        const actual = workUnitsFromCollectedPlan(planningInput(
+            collectedPlan([
+                { cases: [], file: 'source/integration-tests/runtime/fixtures/empty.test.ts' },
+                { cases: [ firstCase ], file: firstPath },
+                { cases: [ secondCase ], file: secondPath }
+            ]),
+            { mode: 'file' }
+        ));
         scope.assert.deepEqual(
-            workUnitsFromCollectedPlan(planningInput(
-                collectedPlan([
-                    { cases: [], file: 'source/integration-tests/runtime/fixtures/empty.test.ts' },
-                    { cases: [ collectedCase(firstCaseId()) ], file: firstPath },
-                    { cases: [ collectedCase(secondCaseId()) ], file: secondPath }
-                ]),
-                { mode: 'file' }
-            )),
+            actual,
             [
                 {
                     group: null,
@@ -151,13 +154,15 @@ export const testNode = suite('Worker pool work identity', [
                 }
             ]
         );
+        const workloadCase = collectedCaseWithWorkload();
+        const actual2 = workUnitsFromCollectedPlan(planningInput(
+            collectedPlan([
+                { cases: [ workloadCase ], file: firstPath }
+            ]),
+            { mode: 'file' }
+        ));
         scope.assert.deepEqual(
-            workUnitsFromCollectedPlan(planningInput(
-                collectedPlan([
-                    { cases: [ collectedCaseWithWorkload() ], file: firstPath }
-                ]),
-                { mode: 'file' }
-            )),
+            actual2,
             [ {
                 group: null,
                 id: { familyVariant: null, key: firstPath, mode: 'file', runtimes: [], workload },

@@ -26,10 +26,7 @@ function parallelMeasurement(definition: BenchmarkDefinitionSummary | null): boo
         return false;
     }
     const { measurement } = definition;
-    if (!isRegionMeasurement(measurement)) {
-        return false;
-    }
-    if (measurement.collectors.length > 0) {
+    if (!isRegionMeasurement(measurement) || measurement.collectors.length > 0) {
         return false;
     }
     const metrics = [

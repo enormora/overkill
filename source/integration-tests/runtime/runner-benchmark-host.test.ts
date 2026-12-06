@@ -24,7 +24,7 @@ export const testNode = suite('benchmark host observer integration', [
             const signal = scope.parameters ? AbortSignal.abort() : probe.cancellation.signal;
             const spawned = channel('child_process');
             function observeChild(message: unknown): void {
-                if (probe.context.getStore() !== true || typeof message !== 'object' || message === null) {
+                if (message === null || typeof message !== 'object' || probe.context.getStore() !== true) {
                     return;
                 }
                 const child: unknown = Reflect.get(message, 'process');

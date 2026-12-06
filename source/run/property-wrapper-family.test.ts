@@ -1,6 +1,4 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
-import { test as subjectTest } from '../packages/test/test.entry-point.ts';
-import { property, withProperties } from '../packages/test/property.entry-point.ts';
 import {
     createRoot,
     createTestPlan,
@@ -10,6 +8,8 @@ import {
 import { defaultPropertyPolicy } from '../engine/property-policy.ts';
 import { unexecutedGenerator } from '../test-support/property-generator.ts';
 import type { EngineCaseBody } from '../test-support/create-test-engine.ts';
+import { test as subjectTest } from '../packages/test/test.entry-point.ts';
+import { property, withProperties } from '../packages/test/property.entry-point.ts';
 import { resolveTestPlanPropertyPolicy, testCasePropertyPolicy } from './property-collection.ts';
 
 const collectionPolicy = {
@@ -45,8 +45,9 @@ export const testNode = suite('Integration property wrapper families', [
         function (scope: TestScope) {
             const body = integrationPropertyBody();
             const policy = { ...collectionPolicy, testFamily: 'integration' } as const;
+            const plan = planFor(subjectTest('wrapped', withProperties(body)));
             const resolved = resolveTestPlanPropertyPolicy(
-                planFor(subjectTest('wrapped', withProperties(body))),
+                plan,
                 policy
             );
             const resolvedPolicy = testCasePropertyPolicy(resolved.cases[0]);
@@ -54,11 +55,12 @@ export const testNode = suite('Integration property wrapper families', [
             scope.assert.equal(resolved.cases[0].testFamily, 'integration');
             scope.assert.deepEqual(resolvedPolicy, defaultPropertyPolicy);
             scope.assert.throws(function rejectReconfiguration() {
+                const plan2 = planFor(subjectTest('configured', withProperties(body, { maxWork: 1 })));
                 resolveTestPlanPropertyPolicy(
-                    planFor(subjectTest('configured', withProperties(body, { maxWork: 1 }))),
+                    plan2,
                     policy
                 );
-            }, { message: /withProperties\(\) cannot reconfigure/ });
+            }, { message: /withProperties\(\) cannot reconfigure/u });
             return scope.assert.collect();
         }
     )

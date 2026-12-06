@@ -31,6 +31,7 @@ export function propertyRegressionInputs<Value>(
             return decodePropertyInput(entry.counterexample, codec, work.consumeWork);
         }
         const value = decodePropertyInput(entry.counterexample, null, work.consumeWork);
+
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Reviewed regression inputs deliberately bypass the current generator domain.
         return value as Value;
     }

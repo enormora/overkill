@@ -62,43 +62,44 @@ const metadataSchema = z.object({
 const base64Quantum = 3;
 const base64Chars = 4;
 const maxEncodedChunk = Math.ceil(attachmentChunkBytes / base64Quantum) * base64Chars;
+const operationSchema = z.discriminatedUnion('kind', [
+    z.object({
+        branch: z.string().nullable(),
+        contentKind: z.enum([ 'binary', 'json', 'text' ]),
+        kind: z.literal('open'),
+        metadata: metadataSchema,
+        owner: ownerSchema,
+        producer: producerSchema
+    }),
+    z.object({ kind: z.literal('resource-failure'), boundary: z.string() }),
+    z.object({ kind: z.literal('resource-consumer'), boundary: z.string(), work: workSchema }),
+    z.object({
+        branch: z.string().nullable(),
+        contentKind: z.enum([ 'binary', 'json', 'text' ]),
+        kind: z.literal('prepare'),
+        metadata: metadataSchema,
+        owner: ownerSchema,
+        producer: producerSchema,
+        condition: conditionSchema,
+        source: z.enum([ 'instrumented', 'boundary-captured', 'native' ]),
+        subtype: z.enum([ 'attachment', 'witness' ])
+    }),
+    z.object({
+        data: z.string().max(maxEncodedChunk).regex(/^[A-Za-z0-9+/]*={0,2}$/u),
+        kind: z.literal('write'),
+        writer: writerSchema
+    }),
+    z.object({ kind: z.literal('omit'), writer: writerSchema }),
+    z.object({
+        kind: z.literal('close'),
+        reason: z.enum([ 'complete', 'unclosed', 'write-error', 'capture-limit' ]),
+        writer: writerSchema
+    })
+]);
 export const attachmentRequestSchema: z.ZodType<AttachmentRequest> = z.object({
     request: writerSchema,
     token: z.string(),
-    operation: z.discriminatedUnion('kind', [
-        z.object({
-            branch: z.string().nullable(),
-            contentKind: z.enum([ 'binary', 'json', 'text' ]),
-            kind: z.literal('open'),
-            metadata: metadataSchema,
-            owner: ownerSchema,
-            producer: producerSchema
-        }),
-        z.object({ kind: z.literal('resource-failure'), boundary: z.string() }),
-        z.object({ kind: z.literal('resource-consumer'), boundary: z.string(), work: workSchema }),
-        z.object({
-            branch: z.string().nullable(),
-            contentKind: z.enum([ 'binary', 'json', 'text' ]),
-            kind: z.literal('prepare'),
-            metadata: metadataSchema,
-            owner: ownerSchema,
-            producer: producerSchema,
-            condition: conditionSchema,
-            source: z.enum([ 'instrumented', 'boundary-captured', 'native' ]),
-            subtype: z.enum([ 'attachment', 'witness' ])
-        }),
-        z.object({
-            data: z.string().max(maxEncodedChunk).regex(/^[A-Za-z0-9+/]*={0,2}$/u),
-            kind: z.literal('write'),
-            writer: writerSchema
-        }),
-        z.object({ kind: z.literal('omit'), writer: writerSchema }),
-        z.object({
-            kind: z.literal('close'),
-            reason: z.enum([ 'complete', 'unclosed', 'write-error', 'capture-limit' ]),
-            writer: writerSchema
-        })
-    ])
+    operation: operationSchema
 });
 const completionSchema = z.union([
     z.object({ kind: z.literal('complete') }),
@@ -129,42 +130,51 @@ const artifactBaseSchema = z.object({
     subtype: z.enum([ 'attachment', 'witness' ]),
     workload: workloadSchema.nullable()
 });
-const artifactIdSchema = z.union([
-    artifactBaseSchema.extend({ attempt: z.null(), scope: z.object({ kind: z.literal('run') }) }),
-    artifactBaseSchema.extend({
-        attempt: attemptSchema,
-        scope: z.object({
-            activeCases: z.array(caseSchema),
-            case: caseSchema,
-            confidence: z.enum([ 'active-case', 'concurrent-active' ]),
-            kind: z.literal('case')
-        })
+const artifactIdVariantSchema = artifactBaseSchema.extend({
+    attempt: z.null(),
+    scope: z.object({ kind: z.literal('run') })
+});
+const artifactIdVariant2Schema = artifactBaseSchema.extend({
+    attempt: attemptSchema,
+    scope: z.object({
+        activeCases: z.array(caseSchema),
+        case: caseSchema,
+        confidence: z.enum([ 'active-case', 'concurrent-active' ]),
+        kind: z.literal('case')
     })
+});
+const artifactIdSchema = z.union([
+    artifactIdVariantSchema,
+    artifactIdVariant2Schema
 ]);
+const runtimeAttachmentPayloadVariantVariantSchema = z.object({
+    capture: z.literal('automatic'),
+    retention: z.object({ condition: conditionSchema, state: z.enum([ 'prepared', 'retained' ]) })
+});
+const runtimeAttachmentPayloadVariantSchema = z.discriminatedUnion('capture', [
+    z.object({ capture: z.literal('opt-in') }),
+    runtimeAttachmentPayloadVariantVariantSchema
+]);
+const runtimeAttachmentPayloadSchema = metadataSchema
+    .extend({
+        capturedAtMicroseconds: z.number(),
+        content: contentSchema,
+        kind: z.literal('runtime-attachment'),
+        producer: producerSchema
+    })
+    .and(runtimeAttachmentPayloadVariantSchema);
 export const runtimeAttachmentArtifactSchema: z.ZodType<RuntimeAttachmentArtifact> = z.object({
     id: artifactIdSchema,
-    payload: metadataSchema
-        .extend({
-            capturedAtMicroseconds: z.number(),
-            content: contentSchema,
-            kind: z.literal('runtime-attachment'),
-            producer: producerSchema
-        })
-        .and(z.discriminatedUnion('capture', [
-            z.object({ capture: z.literal('opt-in') }),
-            z.object({
-                capture: z.literal('automatic'),
-                retention: z.object({ condition: conditionSchema, state: z.enum([ 'prepared', 'retained' ]) })
-            })
-        ])),
+    payload: runtimeAttachmentPayloadSchema,
     source: z.enum([ 'instrumented', 'boundary-captured', 'native' ])
 });
+const resultSchema = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('opened'), writer: writerSchema }),
+    z.object({ kind: z.literal('written') }),
+    z.object({ artifact: runtimeAttachmentArtifactSchema, kind: z.literal('closed') }),
+    z.object({ kind: z.literal('error'), message: z.string(), reason: z.string() })
+]);
 export const attachmentReplySchema: z.ZodType<AttachmentReply> = z.object({
     request: writerSchema,
-    result: z.discriminatedUnion('kind', [
-        z.object({ kind: z.literal('opened'), writer: writerSchema }),
-        z.object({ kind: z.literal('written') }),
-        z.object({ artifact: runtimeAttachmentArtifactSchema, kind: z.literal('closed') }),
-        z.object({ kind: z.literal('error'), message: z.string(), reason: z.string() })
-    ])
+    result: resultSchema
 });

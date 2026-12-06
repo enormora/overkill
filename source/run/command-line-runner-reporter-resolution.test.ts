@@ -1,14 +1,5 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import {
-    type LoadedConfig,
-    type ConfiguredRunCommand,
-    type RunCommand,
-    type RunRequest,
-    RunResolutionError
-} from '../packages/run/run.entry-point.ts';
-import type { DefinedReporter } from '../packages/engine/engine.entry-point.ts';
-
 import { defineFixedOutputRenderer, defineFixedReporter } from '../test-support/reporter-definition.ts';
 import { runnerResultFactory } from '../test-support/runner-result-factory.ts';
 import {
@@ -17,6 +8,14 @@ import {
     defaultMicrotestProfile,
     defaultRunRequest
 } from '../test-support/run-command-factory.ts';
+import {
+    type LoadedConfig,
+    type ConfiguredRunCommand,
+    type RunCommand,
+    type RunRequest,
+    RunResolutionError
+} from '../packages/run/run.entry-point.ts';
+import type { DefinedReporter } from '../packages/engine/engine.entry-point.ts';
 import { snapshotRunCommand } from './frozen-run-command.ts';
 import {
     createCommandLineRunner,

@@ -1,11 +1,6 @@
 import type { TestScope } from '@overkill-dev/test';
 import { createDeterministicClock } from '@enormora/clock';
 import { createDefaultWorkId } from '../engine/identity.ts';
-import {
-    defaultFailureArtifactPolicy,
-    type ProcessUsageSnapshot,
-    type RunProcessUsage
-} from '../packages/engine/engine.entry-point.ts';
 import type {
     CreatedWorkerPool,
     WorkerPoolCreationOptions,
@@ -15,6 +10,11 @@ import type {
 import type { WorkerPoolCommand, WorkerPoolTask } from '../run/worker-pool-protocol.ts';
 import { serializeWorkerPoolMessage, type WorkerPoolHostCommand } from '../run/worker-pool-host-protocol.ts';
 import { createHostedWorkerPool } from '../run/worker-pool-host-process.ts';
+import {
+    defaultFailureArtifactPolicy,
+    type ProcessUsageSnapshot,
+    type RunProcessUsage
+} from '../packages/engine/engine.entry-point.ts';
 import { createFakeHostChild, type FakeHostChild } from './fake-worker-pool-host-process.ts';
 import {
     createWorkerMessagePortFixture as createFakePort,
@@ -294,11 +294,11 @@ export function createTrackingFixture(cleanup: TestScope['cleanup']): ProcessUsa
         ignoreStartOptions
     );
     const tracker = fixture.pool.createProcessUsageTracker?.({ samplingIntervalMilliseconds: 25 });
-    const observedSamples: number[] = [];
 
     if (tracker === undefined) {
         throw new Error('Expected hosted worker-pool resource tracker.');
     }
+    const observedSamples: number[] = [];
 
     tracker.start(function observeSample(sample) {
         observedSamples.push(sample.capturedAtMicroseconds);

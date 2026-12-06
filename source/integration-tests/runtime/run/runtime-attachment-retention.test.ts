@@ -35,6 +35,10 @@ async function openBinaryEvidence(
     return opened.writer;
 }
 
+async function readAttachmentBytes(file: string): Promise<readonly number[]> {
+    return Array.from(await readFile(path.resolve(file)));
+}
+
 const assertInterruptedFile = defineCompositeAssertion({
     name: 'interrupted file',
     async assert(check, store: Awaited<ReturnType<typeof attachmentFixture>>['store']) {
@@ -47,21 +51,16 @@ const assertInterruptedFile = defineCompositeAssertion({
         if (content.kind !== 'file') {
             throw new Error('Expected a retained file.');
         }
-        const intermediateChecks = check.group([
+        const recordedBytes = await readAttachmentBytes(content.path);
+        const fileChecks = check.group([
             check.deepEqual(content.completion, { kind: 'incomplete', reason: 'interrupted' }),
-            check.deepEqual(Array.from(await readFile(path.resolve(content.path))), [ 1, 2, 3 ])
+            check.deepEqual(recordedBytes, [ 1, 2, 3 ])
         ]);
-        if (artifact.id.attempt === null) {
-            return check.group([ intermediateChecks, check.defined(artifact.id.attempt) ]);
-        }
+        const { attempt } = artifact.id;
         return check.group([
-            intermediateChecks,
-            check.defined(
-                artifact
-                    .id
-                    .attempt
-            ),
-            check.deepEqual(artifact.id.attempt, { index: 1 })
+            fileChecks,
+            check.defined(attempt),
+            ...attempt === null ? [] : [ check.deepEqual(attempt, { index: 1 }) ]
         ]);
     }
 });

@@ -9,13 +9,6 @@ import {
 import { table, suite } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
-import {
-    defineReporter,
-    type RunResult,
-    type RunArtifact,
-    type ReporterEvent
-} from '../../packages/engine/engine.entry-point.ts';
-
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
 import type { IntegrationExecution } from '../../config/types.ts';
 import {
@@ -23,6 +16,13 @@ import {
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import {
+    defineReporter,
+    type ReporterEvent,
+    type RunResult,
+    type RunArtifact
+} from '../../packages/engine/engine.entry-point.ts';
+import { readFixtureJson } from '../../test-support/read-fixture-json.ts';
 
 const fixture = 'source/integration-tests/runtime/fixtures/runtime-attachments.test.ts';
 const failureFixture = 'source/integration-tests/runtime/fixtures/integration-failure-artifacts.test.ts';
@@ -82,13 +82,17 @@ async function runAttachmentFixture(
     return { events, result };
 }
 
+async function readAttachmentText(file: string): Promise<string> {
+    return await readFile(path.resolve(file), 'utf8');
+}
+
 const assertAttemptArtifacts = defineCompositeAssertion({
     name: 'attempt artifacts',
     async assert(check, artifacts: readonly RunArtifact[]) {
         const [ firstLoopCheck, ...remainingLoopChecks ] = await Promise.all(artifacts.map(async function (artifact) {
-            const initialChecksBeforeNextAction = check.equal(artifact.id.scope.kind, 'case');
+            const caseScopeCheck = check.equal(artifact.id.scope.kind, 'case');
             if (artifact.id.attempt === null) {
-                return check.group([ initialChecksBeforeNextAction, check.defined(artifact.id.attempt) ]);
+                return check.group([ caseScopeCheck, check.defined(artifact.id.attempt) ]);
             }
             const intermediateChecks = check.group([
                 check.defined(artifact.id.attempt),
@@ -100,15 +104,12 @@ const assertAttemptArtifacts = defineCompositeAssertion({
                     throw new Error('Expected retained service file.');
                 }
                 return check.group([
-                    initialChecksBeforeNextAction,
+                    caseScopeCheck,
                     intermediateChecks,
-                    check.equal(
-                        await readFile(path.resolve(content.path), 'utf8'),
-                        'retained after teardown'
-                    )
+                    check.equal(await readAttachmentText(content.path), 'retained after teardown')
                 ]);
             }
-            return check.group([ initialChecksBeforeNextAction, intermediateChecks ]);
+            return check.group([ caseScopeCheck, intermediateChecks ]);
         }));
         if (firstLoopCheck === undefined) {
             throw new Error('Expected at least one recorded check.');
@@ -150,7 +151,7 @@ const witnessEvidenceChecks = async function (
     if (artifact.payload.kind !== 'runtime-attachment' || artifact.payload.content.kind !== 'file') {
         throw new Error('Expected witness file.');
     }
-    const witness: unknown = JSON.parse(await readFile(path.resolve(artifact.payload.content.path), 'utf8'));
+    const witness: unknown = await readFixtureJson(path.resolve(artifact.payload.content.path));
     return check.group([
         check.partialDeepEqual(witness, { version: 1, kind: 'simulation', seed: null, scenario: 'default' }),
         check.true(artifact.payload.content.path.includes('witnesses/'))
@@ -215,11 +216,12 @@ const assertCrashEvidence = defineCompositeAssertion({
         if (artifact?.payload.kind !== 'runtime-attachment' || artifact.payload.content.kind !== 'text') {
             throw new Error('Owner crash must retain the checkpointed HTTP transcript prefix.');
         }
-        return check.group([
+        const checks2 = [
             initialChecks,
             check.true(artifact.payload.content.text.includes(Buffer.from('{"ready":true}').toString('base64'))),
             check.deepEqual(artifact.payload.content.completion, { kind: 'incomplete', reason: 'interrupted' })
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 

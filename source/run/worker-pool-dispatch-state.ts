@@ -163,11 +163,11 @@ export function createWorkUnitQueue<T>(initialUnits: readonly T[]): WorkUnitQueu
             });
         },
         takeFirst() {
-            const [ unit, ...remaining ] = units;
+            const [ unit = null, ...remaining ] = units;
 
             units = remaining;
 
-            return unit ?? null;
+            return unit;
         }
     };
 }

@@ -1,15 +1,14 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
+
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import {
     type RunResult,
     type PropertyWitnessFile,
     type PropertyInvocationEvidence,
     serializeValue
 } from '../packages/engine/engine.entry-point.ts';
-
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
-
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import { property, withProperties } from './property-authoring.ts';
 import { gen } from './generators.ts';
 import { relation } from './relation.ts';
@@ -25,13 +24,14 @@ const retainedRelationInput = defineCompositeAssertion({
         check,
         { result, confirmedRelationWitnessEvidence }: RetainedRelationInputEvidence
     ) {
-        return check.group([
+        const checks2 = [
             check.equal(result.summary.failed, 1),
             check.equal(
                 JSON.stringify(confirmedRelationWitnessEvidence?.retained?.input),
                 JSON.stringify(serializeValue(0))
             )
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 

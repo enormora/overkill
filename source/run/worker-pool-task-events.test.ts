@@ -1,15 +1,15 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import {
-    isTestDebugArtifact,
-    type PerTestResult,
-    type ReporterEvent,
-    type RunnerError,
-    type TestDebugArtifact
-} from '../packages/engine/engine.entry-point.ts';
 import { debugArtifactFixture } from '../test-support/debug-artifact-fixture.ts';
 import { createCollectedPlan, createTaskRun, fakeWorkerRuntime } from '../test-support/worker-pool-execution-state.ts';
 
+import {
+    isTestDebugArtifact,
+    type RunnerError,
+    type PerTestResult,
+    type ReporterEvent,
+    type TestDebugArtifact
+} from '../packages/engine/engine.entry-point.ts';
 import { createSupervisedRunState } from './supervised-run-state.ts';
 import type { WorkerPoolWorkDispatcher } from './worker-pool-dispatch-state.ts';
 import { handleWorkerMessage, recordTaskPermissionFailure } from './worker-pool-task-events.ts';
@@ -97,14 +97,16 @@ function eventMessage(event: ReporterEvent): WorkerPoolMessage {
     return { event, kind: 'event' };
 }
 
-function taskRunWithLane(lane: string, runtime: WorkerPoolRunRuntime): WorkerPoolTaskRun {
+function taskRunWithLane(runtime: WorkerPoolRunRuntime): WorkerPoolTaskRun {
     const taskRun = createTaskRun(createSupervisedRunState('first-failure-and-final'));
     const member = taskRun.members[0];
-    const attempt = runtime.placementTrace.assignAttempt(member.traceUnit, member.unit.work, lane, { kind: 'initial' });
+    const attempt = runtime.placementTrace.assignAttempt(member.traceUnit, member.unit.work, 'worker-1', {
+        kind: 'initial'
+    });
 
     return {
         ...taskRun,
-        lane,
+        lane: 'worker-1',
         members: [ { ...member, attempt } ],
         reporterEventsBuffered: true
     };
@@ -200,7 +202,7 @@ function recordPermissionFailureForTask(taskRun: WorkerPoolTaskRun, runtime: Wor
 
 function runLevelPermissionFailure(): RunLevelPermissionFailure {
     const runtime = hedgedRuntime();
-    const taskRun = taskRunWithLane('worker-1', runtime);
+    const taskRun = taskRunWithLane(runtime);
     const actions: string[] = [];
     const recordAction = function recordAction(action: string): void {
         actions.push(action);
@@ -238,7 +240,7 @@ async function workerCheckpointCompletion(hasCompletedArtifact: boolean): Promis
     readonly end: Extract<ReporterEvent, { readonly kind: 'test-end'; }> | undefined;
 }> {
     const runtime = hedgedRuntime();
-    const taskRun = taskRunWithLane('worker-1', runtime);
+    const taskRun = taskRunWithLane(runtime);
     const { artifact } = await debugArtifactFixture('first');
     const completed = { ...artifact, id: { ...artifact.id, scope: { ...artifact.id.scope, case: firstCaseId() } } };
     const checkpoint: TestDebugArtifact = {
@@ -306,7 +308,7 @@ export const testNode = suite({
             title: 'worker-pool task events buffer starts and clear completed timeouts',
             body(scope) {
                 const runtime = hedgedRuntime();
-                const taskRun = taskRunWithLane('worker-1', runtime);
+                const taskRun = taskRunWithLane(runtime);
 
                 handleWorkerMessage(eventMessage(startEvent()), taskRun, runtime);
                 handleWorkerMessage(eventMessage(endEvent()), taskRun, runtime);
@@ -334,7 +336,7 @@ export const testNode = suite({
             title: 'worker-pool task events complete the active placement attempt',
             body(scope) {
                 const runtime = hedgedRuntime();
-                const taskRun = taskRunWithLane('worker-1', runtime);
+                const taskRun = taskRunWithLane(runtime);
                 const { attempt } = taskRun.members[0];
 
                 handleWorkerMessage(
@@ -366,7 +368,7 @@ export const testNode = suite({
             title: 'worker-pool task events ignore ordinary task errors for permission handling',
             body(scope) {
                 const runtime = hedgedRuntime();
-                const taskRun = taskRunWithLane('worker-1', runtime);
+                const taskRun = taskRunWithLane(runtime);
                 const actions: string[] = [];
 
                 const recorded = recordTaskPermissionFailure(
@@ -406,7 +408,7 @@ export const testNode = suite({
                 scope: TestScope
             ) {
                 const runtime = hedgedRuntime();
-                const taskRun = taskRunWithLane('worker-1', runtime);
+                const taskRun = taskRunWithLane(runtime);
                 const activeCase = firstCaseId();
 
                 taskRun.state.addActiveCase(

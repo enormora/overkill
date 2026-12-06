@@ -4,15 +4,15 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { createClock } from '@enormora/clock';
 import type { TestScope } from '@overkill-dev/test';
+import type { MutationDiagnosticContext } from '../packages/stryker-runner/mutation-diagnostic-storage.ts';
 import {
     createInvocationBudget,
-    parseSerializedRunDiagnostics,
     type InvocationBudget,
+    parseSerializedRunDiagnostics,
+    type SerializedRunDiagnostics,
     type RunExecutionLifecycle,
-    type RunExecutionReply,
-    type SerializedRunDiagnostics
+    type RunExecutionReply
 } from '../packages/run/run.entry-point.ts';
-import type { MutationDiagnosticContext } from '../packages/stryker-runner/mutation-diagnostic-storage.ts';
 import { mutationCoverageFixture } from './mutation-coverage-fixture.ts';
 import { createMutationEvidenceFixture } from './mutation-evidence-fixture.ts';
 
@@ -121,11 +121,12 @@ export const assertMutationDiagnosticDocuments = defineCompositeAssertion({
 export const assertMutationDiagnosticCheckpoint = defineCompositeAssertion({
     name: 'mutation diagnostic checkpoint',
     assert(check, diagnostic: SerializedRunDiagnostics) {
-        return check.group([
+        const checks = [
             check.equal(diagnostic.perTest[0]?.outcome?.kind, 'fail'),
             check.equal(diagnostic.artifacts.length, 1),
             check.equal(JSON.stringify(parseSerializedRunDiagnostics(diagnostic)), JSON.stringify(diagnostic))
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

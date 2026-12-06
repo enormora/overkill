@@ -228,13 +228,16 @@ export const testNode = suite('retained run comparison', [
                 const conditions = new Map(compared.conditions.map(function (entry) {
                     return [ entry.field, entry ];
                 }));
-                scope.assert.deepEqual([
-                    conditions.get('seed')?.after,
-                    conditions.get('runtimes')?.kind,
-                    conditions.get('workloads')?.kind,
-                    conditions.get('runtimeMetadata')?.kind,
-                    conditions.has('selectedIdentities')
-                ], [ '99', 'changed', 'changed', 'unknown', false ]);
+                scope.assert.deepEqual(
+                    [
+                        conditions.get('seed')?.after,
+                        conditions.get('runtimes')?.kind,
+                        conditions.get('workloads')?.kind,
+                        conditions.get('runtimeMetadata')?.kind,
+                        conditions.has('selectedIdentities')
+                    ],
+                    [ '99', 'changed', 'changed', 'unknown', false ]
+                );
             }
         });
         return scope.assert.collect();

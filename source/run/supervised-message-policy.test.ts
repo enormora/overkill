@@ -235,10 +235,10 @@ export const testNode = suite('supervised child message policy', [
                 return event.kind === 'test-end';
             });
             scope.require.defined(completed);
-            scope.assert.deepEqual({ artifacts: completed.artifacts, active: fixture.runtime.state.activeCases.size }, {
-                artifacts: [ artifact ],
-                active: 0
-            });
+            scope.assert.deepEqual(
+                { artifacts: completed.artifacts, active: fixture.runtime.state.activeCases.size },
+                { artifacts: [ artifact ], active: 0 }
+            );
             return scope.assert.collect();
         }
     )

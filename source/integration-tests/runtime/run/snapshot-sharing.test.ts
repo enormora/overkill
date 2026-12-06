@@ -53,7 +53,8 @@ export const testNode = suite('snapshot package context sharing', [
         const marked = copy.markSnapshotExecutionError(cause);
         scope.assert.equal(marked, cause);
         scope.assert.true(isSnapshotExecutionError(marked));
-        scope.assert.true(copy.isSnapshotExecutionError(markSnapshotExecutionError(new Error('original'))));
+        const actual2 = copy.isSnapshotExecutionError(markSnapshotExecutionError(new Error('original')));
+        scope.assert.true(actual2);
         return scope.assert.collect();
     })
 ]);

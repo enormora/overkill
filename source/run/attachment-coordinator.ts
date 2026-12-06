@@ -60,9 +60,7 @@ function attachmentRunCoordinatorCaseArtifacts(
 ): readonly RuntimeAttachmentArtifact[] {
     const { store } = state;
 
-    const artifacts = branch === null
-        ? store.branchArtifacts(null)
-        : store.branchArtifacts(state.branches.get(branch) ?? null);
+    const artifacts = store.branchArtifacts(branch === null ? null : state.branches.get(branch) ?? null);
     return artifacts.filter(function belongsToAttempt(artifact) {
         return attachmentMatchesAttempt(artifact, work, attempt);
     });

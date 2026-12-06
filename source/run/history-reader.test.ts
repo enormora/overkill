@@ -46,7 +46,7 @@ export const testNode = suite('history reader', [
         await store.write(indexPath, current.replace('"version":1', '"version":0'));
         await scope.assert.rejects(async function unsupportedHistory() {
             await readRequiredCompactHistory(store, directory);
-        }, { message: /overkill history compact/ });
+        }, { message: /overkill history compact/u });
         scope.assert.equal(await store.read(indexPath), current.replace('"version":1', '"version":0'));
         return scope.assert.collect();
     }),
@@ -56,11 +56,11 @@ export const testNode = suite('history reader', [
             const store = createMemoryHistoryStorage();
             await scope.assert.rejects(async function missingHistory() {
                 await readRequiredCompactHistory(store, directory);
-            }, { message: /overkill history compact/ });
+            }, { message: /overkill history compact/u });
             await store.write(`${directory}/history/index.json`, '{');
             await scope.assert.rejects(async function corruptHistory() {
                 await readRequiredCompactHistory(store, directory);
-            }, { message: /overkill history compact/ });
+            }, { message: /overkill history compact/u });
             return scope.assert.collect();
         }
     ),
@@ -88,7 +88,7 @@ export const testNode = suite('history reader', [
         await store.write(`${directory}/history/index.json`, '{');
         await scope.assert.rejects(async function corruptLedger() {
             await readDurationProjection(store, directory);
-        }, { message: /overkill history compact/ });
+        }, { message: /overkill history compact/u });
         return scope.assert.collect();
     }),
     test('IO failures remain runtime-state errors with a repair hint', async function (scope) {
@@ -100,7 +100,7 @@ export const testNode = suite('history reader', [
         };
         await scope.assert.rejects(async function unreadableState() {
             await readDurationProjection(store, directory);
-        }, { message: /overkill history compact/ });
+        }, { message: /overkill history compact/u });
         return scope.assert.collect();
     })
 ]);

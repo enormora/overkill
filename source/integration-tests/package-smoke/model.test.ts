@@ -23,7 +23,7 @@ if (node.title !== 'packaged model') throw new Error('Invalid model node');
 console.log('model package loaded');
 `;
 
-const consumerFacade = packageConsumer('packaged model authoring', function consumerFixture(consumerDirectory) {
+const { test } = packageConsumer('packaged model authoring', function consumerFixture(consumerDirectory) {
     async function execute(source: string): Promise<string> {
         return new Promise(function executeConsumer(resolve, reject) {
             execFile(
@@ -42,7 +42,6 @@ const consumerFacade = packageConsumer('packaged model authoring', function cons
     }
     return { execute };
 });
-const { test } = consumerFacade;
 
 export const testNode = suite('packaged model authoring', [
     test('shares property generators across package copies', async function (scope) {

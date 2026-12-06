@@ -8,6 +8,16 @@ import type {
 import { processUsageSchema, processUsageSnapshotSchema, runTimingSpanSchema } from './run-runtime-schema.ts';
 import { reporterEventSchema } from './reporter-event-schema.ts';
 
+const attemptCompletedSchema = z.strictObject({
+    kind: z.literal('attempt-completed'),
+    attempt: z.templateLiteral([ 'attempt-', z.number() ]),
+    durationMicroseconds: z.number()
+});
+const attemptStartedSchema = z.strictObject({
+    kind: z.literal('attempt-started'),
+    attempt: z.templateLiteral([ 'attempt-', z.number() ]),
+    workerId: z.templateLiteral([ z.number(), ':', z.number() ])
+});
 const serializedWorkerMessageSchema: z.ZodType<SerializedWorkerPoolMessage> = z.discriminatedUnion('kind', [
     z.strictObject({
         kind: z.literal('prepare-resource-artifacts'),
@@ -17,16 +27,8 @@ const serializedWorkerMessageSchema: z.ZodType<SerializedWorkerPoolMessage> = z.
     }),
     z.strictObject({ kind: z.literal('event'), event: reporterEventSchema }),
     z.strictObject({ kind: z.literal('timing'), span: runTimingSpanSchema }),
-    z.strictObject({
-        kind: z.literal('attempt-completed'),
-        attempt: z.templateLiteral([ 'attempt-', z.number() ]),
-        durationMicroseconds: z.number()
-    }),
-    z.strictObject({
-        kind: z.literal('attempt-started'),
-        attempt: z.templateLiteral([ 'attempt-', z.number() ]),
-        workerId: z.templateLiteral([ z.number(), ':', z.number() ])
-    }),
+    attemptCompletedSchema,
+    attemptStartedSchema,
     z.strictObject({ kind: z.literal('task-messages-completed') }),
     z.strictObject({
         kind: z.literal('output'),
@@ -35,23 +37,24 @@ const serializedWorkerMessageSchema: z.ZodType<SerializedWorkerPoolMessage> = z.
         stream: z.enum([ 'stderr', 'stdout' ])
     })
 ]);
+const taskErrorSchema = z.strictObject({
+    kind: z.literal('task-error'),
+    error: z.strictObject({
+        code: z.string().nullable(),
+        message: z.string(),
+        name: z.string(),
+        permission: z.string().nullable(),
+        resource: z.string().nullable(),
+        stack: z.string().nullable()
+    }),
+    taskId: z.string()
+});
 export const workerPoolHostMessageSchema: z.ZodType<WorkerPoolHostMessage> = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('runner-error'), error: runnerErrorSchema }),
     z.strictObject({ kind: z.enum([ 'configured', 'destroyed' ]) }),
     z.strictObject({ kind: z.literal('process-usage-sample'), sample: processUsageSnapshotSchema }),
     z.strictObject({ kind: z.literal('process-usage'), processUsage: processUsageSchema }),
-    z.strictObject({
-        kind: z.literal('task-error'),
-        error: z.strictObject({
-            code: z.string().nullable(),
-            message: z.string(),
-            name: z.string(),
-            permission: z.string().nullable(),
-            resource: z.string().nullable(),
-            stack: z.string().nullable()
-        }),
-        taskId: z.string()
-    }),
+    taskErrorSchema,
     z.strictObject({ kind: z.literal('task-message'), message: serializedWorkerMessageSchema, taskId: z.string() }),
     z.strictObject({ kind: z.literal('task-result'), result: z.unknown(), taskId: z.string() })
 ]);

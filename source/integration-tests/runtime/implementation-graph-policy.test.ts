@@ -28,10 +28,10 @@ export const testNode = suite('implementation graph preparation policy', [
             const facts = {
                 ...implementationFacts,
                 module: { moduleUrl: 'node:fs', exportName: 'readFile' },
-                dynamicModules: [ { moduleUrl: 'node:path', exportName: 'resolve' }, {
-                    moduleUrl: 'node:buffer',
-                    exportName: 'Buffer'
-                } ]
+                dynamicModules: [
+                    { moduleUrl: 'node:path', exportName: 'resolve' },
+                    { moduleUrl: 'node:buffer', exportName: 'Buffer' }
+                ]
             };
             const graph = await prepareImplementationGraph([ facts ]);
             scope.assert.deepEqual(graph.modules, []);

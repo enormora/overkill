@@ -96,7 +96,7 @@ function singleActiveCase(taskRun: WorkerPoolTaskRun): ActiveSupervisedCase | nu
     const activeCases = Array.from(taskRun.state.activeCases.values());
     const [ activeCase ] = activeCases;
 
-    return activeCases.length === 1 && activeCase !== undefined ? activeCase : null;
+    return activeCase !== undefined && activeCases.length === 1 ? activeCase : null;
 }
 
 function attributedWork(activeCase: SupervisedCase | null): WorkId | null {

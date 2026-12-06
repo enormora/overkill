@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 import type { SimulationWitnessFile } from '../engine/witness-file.ts';
 import { packageVersion } from '../package-version.ts';
-import { httpTranscriptArtifactEntry, type HttpTranscript } from '../packages/simulation/transcript.entry-point.ts';
+import { type HttpTranscript, httpTranscriptArtifactEntry } from '../packages/simulation/transcript.entry-point.ts';
 import { withFailureArtifacts, type FailureArtifactAttachments } from './failure-artifacts.ts';
 import { withWitnessReplay } from './witness-replay.ts';
 import type { AnyResourceDefinition, Awaitable } from './resource-definition-shape.ts';

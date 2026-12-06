@@ -1,10 +1,10 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { defineReporter, defineTestFamily, type TestFamily } from '../packages/engine/engine.entry-point.ts';
-import { normalizeConfig, type RunCommand, type RunRequest } from '../packages/run/run.entry-point.ts';
 import { createUnitRunCoordinator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultRunRequest } from '../test-support/run-command-factory.ts';
 import { analysisFixture, type EvidenceMode } from '../test-support/family-analysis-fixture.ts';
+import { defineReporter, defineTestFamily, type TestFamily } from '../packages/engine/engine.entry-point.ts';
+import { normalizeConfig, type RunCommand, type RunRequest } from '../packages/run/run.entry-point.ts';
 import { selectBenchmarkProfile, selectProfile } from './test-profile.ts';
 import { assertProfileRequestSupported, validateRunInput } from './run-validation.ts';
 import { observeResolvedFamily } from './family-profile-run.ts';

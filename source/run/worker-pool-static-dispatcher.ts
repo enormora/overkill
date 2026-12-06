@@ -40,7 +40,7 @@ function unitsAssignedToLane(plan: PlacementPlan, lane: PlacementLane): readonly
             return [];
         }
 
-        return [ { previousAttempt: null, unit: knownUnit(units, assignment.unit) } ];
+        return { previousAttempt: null, unit: knownUnit(units, assignment.unit) };
     });
 }
 

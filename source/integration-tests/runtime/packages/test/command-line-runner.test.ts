@@ -197,10 +197,10 @@ export const testNode = suite({
 
                         scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                         scope.assert.equal(result.runnerLoadCount, 0);
-                        scope.assert.deepEqual({ run: result.runRequests, list: result.listRequests }, {
-                            run: [],
-                            list: []
-                        });
+                        scope.assert.deepEqual(
+                            { run: result.runRequests, list: result.listRequests },
+                            { run: [], list: [] }
+                        );
                         scope.assert.equal(result.stdout, '');
                         scope.assert.includes(result.stderr, 'Unknown arguments');
                         scope.assert.includes(result.stderr, flagArguments[0]);

@@ -1,5 +1,5 @@
-import { workIdentityKey, type TestPlan } from '../engine/engine.entry-point.ts';
 import { parseAdapterFacts } from '../../config/adapter-facts.ts';
+import { workIdentityKey, type TestPlan } from '../engine/engine.entry-point.ts';
 import type { CheckerExecution } from './checker-plan.ts';
 import {
     verifyFrozenProject,

@@ -15,6 +15,13 @@ async function warmBenchmark(
     lifecycle: BenchmarkLifecycle,
     processes: ProcessSamplingSession | null
 ): Promise<void> {
+    async function finishWarmupBatch(): Promise<void> {
+        if (lifecycle.warmupSamples() < input.lifecycle.warmupSamples) {
+            await state.progress();
+        }
+        await yieldToNextTurn(undefined, { signal: input.scope.signal });
+    }
+
     while (lifecycle.warmupSamples() < input.lifecycle.warmupSamples) {
         await measureBenchmarkInvocation(
             input,
@@ -24,10 +31,7 @@ async function warmBenchmark(
         );
         await lifecycle.settle();
         if (lifecycle.warmupSamples() % maximumSamplesPerTurn === 0) {
-            if (lifecycle.warmupSamples() < input.lifecycle.warmupSamples) {
-                await state.progress();
-            }
-            await yieldToNextTurn(undefined, { signal: input.scope.signal });
+            await finishWarmupBatch();
         }
     }
     await state.progress();

@@ -72,6 +72,26 @@ export const recordedEnvironmentSchema = z.object({
     runtimeStateDir: z.string()
 });
 
+const workDistributionSchema = z.union([
+    z.object({ mode: z.literal('file') }),
+    z.object({ mode: z.literal('case') }),
+    z.object({
+        mode: z.literal('group'),
+        unmatched: z.enum([ 'file', 'reject' ]),
+        groups: z.tuple([ group ]).rest(group)
+    })
+]);
+const executionSchema = z.object({
+    ...execution,
+    processModel: z.literal('worker-pool'),
+    assignmentPolicy: integrationExecutionSchema.options[1].unwrap().shape.assignmentPolicy.unwrap(),
+    dispatchPolicy: z.enum([ 'dynamic-lease', 'static-assignment' ]),
+    hedging: integrationExecutionSchema.options[1].unwrap().shape.hedging.unwrap(),
+    workDistribution: workDistributionSchema,
+    workerLifecycle: z.enum([ 'reuse', 'fresh-worker-per-unit' ]),
+    workerCount: replayPlanningFields.execution.shape.workerCount.unwrap().unwrap(),
+    hostProcess: replayPlanningFields.execution.shape.hostProcess.unwrap().unwrap()
+});
 const baseFacts = {
     ...replayPlanningFields,
     adapter: z.object({ id: z.string(), facts: z.json() }).nullable(),
@@ -90,25 +110,7 @@ const baseFacts = {
     loader: loaderSchema,
     execution: z.union([
         z.object({ ...execution, processModel: z.enum([ 'in-process', 'supervised-process' ]) }),
-        z.object({
-            ...execution,
-            processModel: z.literal('worker-pool'),
-            assignmentPolicy: integrationExecutionSchema.options[1].unwrap().shape.assignmentPolicy.unwrap(),
-            dispatchPolicy: z.enum([ 'dynamic-lease', 'static-assignment' ]),
-            hedging: integrationExecutionSchema.options[1].unwrap().shape.hedging.unwrap(),
-            workDistribution: z.union([
-                z.object({ mode: z.literal('file') }),
-                z.object({ mode: z.literal('case') }),
-                z.object({
-                    mode: z.literal('group'),
-                    unmatched: z.enum([ 'file', 'reject' ]),
-                    groups: z.tuple([ group ]).rest(group)
-                })
-            ]),
-            workerLifecycle: z.enum([ 'reuse', 'fresh-worker-per-unit' ]),
-            workerCount: replayPlanningFields.execution.shape.workerCount.unwrap().unwrap(),
-            hostProcess: replayPlanningFields.execution.shape.hostProcess.unwrap().unwrap()
-        })
+        executionSchema
     ])
 };
 export const mergeFactsSchema: z.ZodType<MergeRunFacts> = z.object(baseFacts).refine(hasRecordedWorkerCapacity);

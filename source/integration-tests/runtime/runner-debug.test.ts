@@ -4,7 +4,6 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { isTestDebugArtifact } from '../../packages/engine/engine.entry-point.ts';
 import type { IntegrationExecution } from '../../config/types.ts';
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
 import {
@@ -13,6 +12,7 @@ import {
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
 import { parseRunArtifacts } from '../../run/run-artifact-schema.ts';
+import { isTestDebugArtifact } from '../../packages/engine/engine.entry-point.ts';
 
 const fixture = 'source/integration-tests/runtime/fixtures/debug-mode.test.ts';
 const crashFixture = 'source/integration-tests/runtime/fixtures/debug-crash.test.ts';

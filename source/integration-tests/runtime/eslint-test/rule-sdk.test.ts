@@ -34,10 +34,11 @@ export const testNode = suite('typed ESLint SDK interoperability', [
                 errors: [ { messageId: 'interface' } ]
             } ]
         });
+        const plan = createTestPlan(
+            createRoot({ title: 'sdk', annotations: {}, controls: {}, children: [ definition.examples() ] })
+        );
         const result = await execute(
-            createTestPlan(
-                createRoot({ title: 'sdk', annotations: {}, controls: {}, children: [ definition.examples() ] })
-            )
+            plan
         );
         scope.assert.equal(result.summary.passed, 2);
         scope.assert.equal(result.summary.failed, 0);

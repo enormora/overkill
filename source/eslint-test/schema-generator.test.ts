@@ -4,7 +4,6 @@ import type { Rule } from 'eslint';
 import { z } from 'zod';
 
 import { sampleGenerator } from '../packages/property/property.entry-point.ts';
-
 import { schemaGenerator } from './schema-generator.ts';
 
 type RuleSchema = NonNullable<Rule.RuleMetaData['schema']>;

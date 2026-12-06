@@ -1,10 +1,10 @@
 import type { RawBenchmarkSample } from '../engine/measurement-evidence.ts';
-import { readRawBenchmarkSamples } from '../packages/bench/bench.entry-point.ts';
 import type {
     PerformanceBaselineAdapter,
     PerformanceObservationInput,
     PerformanceObservation
 } from '../baselines/performance-adapter.ts';
+import { readRawBenchmarkSamples } from '../packages/bench/bench.entry-point.ts';
 
 function observedSampleValue(readings: readonly RawBenchmarkSample[]): PerformanceObservation {
     const first = readings

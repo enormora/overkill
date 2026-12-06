@@ -30,10 +30,10 @@ export const testNode = suite('worker pool shutdown ownership', [
         scope.assert.false(shutdown.settled());
         worker.emit('exit');
         await shutdown.finished;
-        scope.assert.deepEqual({ settled: shutdown.settled(), listeners: worker.listenerCount('exit') }, {
-            settled: true,
-            listeners: 0
-        });
+        scope.assert.deepEqual(
+            { settled: shutdown.settled(), listeners: worker.listenerCount('exit') },
+            { settled: true, listeners: 0 }
+        );
         return scope.assert.collect();
     }),
     test('observes workers first discovered during shutdown', async function (scope) {
@@ -45,10 +45,10 @@ export const testNode = suite('worker pool shutdown ownership', [
         first.emit('exit');
         second.emit('exit');
         await pending;
-        scope.assert.deepEqual({ threads: fixture.pool.threads.length, options: fixture.pool.options }, {
-            threads: 2,
-            options: { isolateWorkers: true, maxThreads: 2 }
-        });
+        scope.assert.deepEqual(
+            { threads: fixture.pool.threads.length, options: fixture.pool.options },
+            { threads: 2, options: { isolateWorkers: true, maxThreads: 2 } }
+        );
         return scope.assert.collect();
     }),
     test('awaits a worker spawned by a task that fails before shutdown', async function (scope) {

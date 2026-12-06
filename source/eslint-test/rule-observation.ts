@@ -9,10 +9,7 @@ function permissionDenied(error: unknown): boolean {
 
 function propagateControl(error: unknown, signal: AbortSignal): void {
     signal.throwIfAborted();
-    if (isTestControlError(error)) {
-        throw error;
-    }
-    if (permissionDenied(error)) {
+    if (isTestControlError(error) || permissionDenied(error)) {
         throw error;
     }
 }

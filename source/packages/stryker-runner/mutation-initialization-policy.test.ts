@@ -42,11 +42,10 @@ export const testNode = suite('mutation adapter initialization', [
         return scope.assert.collect();
     }),
     test('disposes the client when policy resolution times out', async function (scope) {
-        const fixture = await mutationInitialization([ { kind: 'registered', campaign: 'campaign' }, {
-            kind: 'timeout',
-            artifacts: [],
-            data: null
-        } ], null);
+        const fixture = await mutationInitialization([
+            { kind: 'registered', campaign: 'campaign' },
+            { kind: 'timeout', artifacts: [], data: null }
+        ], null);
         await scope.assert.rejects(async function () {
             return await initializeCampaignRunner(fixture.input, fixture.runtime);
         }, { name: 'InvocationDeadlineExceededError' });
@@ -54,9 +53,10 @@ export const testNode = suite('mutation adapter initialization', [
         return scope.assert.collect();
     }),
     test('rejects responses that do not contain a frozen policy', async function (scope) {
-        const fixture = await mutationInitialization([ { kind: 'registered', campaign: 'campaign' }, {
-            kind: 'accepted'
-        } ], null);
+        const fixture = await mutationInitialization([
+            { kind: 'registered', campaign: 'campaign' },
+            { kind: 'accepted' }
+        ], null);
         await scope.assert.rejects(async function () {
             return await initializeCampaignRunner(fixture.input, fixture.runtime);
         }, { message: 'Campaign IPC did not return a frozen execution policy.' });
@@ -64,12 +64,10 @@ export const testNode = suite('mutation adapter initialization', [
         return scope.assert.collect();
     }),
     test('restores campaign policy failures and releases the client', async function (scope) {
-        const fixture = await mutationInitialization([ { kind: 'registered', campaign: 'campaign' }, {
-            kind: 'failure',
-            artifacts: [],
-            data: null,
-            failure: runExecutionFailure(new Error('policy failed'))
-        } ], null);
+        const fixture = await mutationInitialization([
+            { kind: 'registered', campaign: 'campaign' },
+            { kind: 'failure', artifacts: [], data: null, failure: runExecutionFailure(new Error('policy failed')) }
+        ], null);
         await scope.assert.rejects(async function () {
             return await initializeCampaignRunner(fixture.input, fixture.runtime);
         }, { message: 'policy failed' });

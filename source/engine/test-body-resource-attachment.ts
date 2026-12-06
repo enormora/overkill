@@ -197,14 +197,15 @@ function freezeLeafRuntime(runtime: TestBodyLeafRuntimeSummary): TestBodyLeafRun
             });
         })),
         scenarioBindings: Object.freeze(runtime.scenarioBindings.map(function freezeScenarioBinding(binding) {
-            return Object.freeze({
+            const contents = {
                 ...binding,
                 owner: Object.freeze({
                     path: Object.freeze(Array.from(binding.owner.path)),
                     resourceName: binding.owner.resourceName
                 }),
                 values: Object.freeze(Array.from(binding.values))
-            });
+            };
+            return Object.freeze(contents);
         }))
     });
 }

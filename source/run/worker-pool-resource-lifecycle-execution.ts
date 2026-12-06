@@ -125,7 +125,7 @@ function ownerCommand(
         ...command,
         paths: Array.from(
             new Set(work.flatMap(function ownerWorkPath(item) {
-                return item.case.file === null ? [] : [ item.case.file ];
+                return item.case.file ?? [];
             }))
         ),
         workerLifecycle: 'reuse' as const
@@ -422,12 +422,16 @@ async function completeWorkerPoolResourceWork(
 ): Promise<void> {
     const boundaryKeys: string[] = [];
 
+    function completePendingWork(key: string): void {
+        resourceLifecycle.completedWork.add(key);
+        boundaryKeys.push(...resourceLifecycle.ownerBoundaryKeysByWork.get(key) ?? []);
+    }
+
     for (const item of work) {
         const key = workIdentityKey(item);
 
         if (!resourceLifecycle.completedWork.has(key)) {
-            resourceLifecycle.completedWork.add(key);
-            boundaryKeys.push(...resourceLifecycle.ownerBoundaryKeysByWork.get(key) ?? []);
+            completePendingWork(key);
         }
     }
 

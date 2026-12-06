@@ -75,15 +75,19 @@ function reportRenamedImports(
     specifiers: readonly Readonly<Tree.ImportClause>[]
 ): Readonly<WeakSet<Readonly<Tree.Node>>> {
     const references = new WeakSet<Readonly<Tree.Node>>();
+    function recordRenamedAuthor(specifier: Readonly<Tree.ImportClause>, author: Author): void {
+        context.report({ node: specifier, messageId: 'alias', data: { author } });
+        for (const variable of context.sourceCode.getDeclaredVariables(specifier)) {
+            for (const reference of variable.references) {
+                references.add(reference.identifier);
+            }
+        }
+    }
+
     for (const specifier of specifiers) {
         const author = renamedAuthor(specifier);
         if (author !== null) {
-            context.report({ node: specifier, messageId: 'alias', data: { author } });
-            for (const variable of context.sourceCode.getDeclaredVariables(specifier)) {
-                for (const reference of variable.references) {
-                    references.add(reference.identifier);
-                }
-            }
+            recordRenamedAuthor(specifier, author);
         }
     }
     return references;
@@ -148,7 +152,8 @@ function readDirectSupportAuthoring(
     function addCalls(specifier: Readonly<Tree.ImportSpecifier>): boolean {
         const { imported } = specifier;
         const name = imported.type === NodeType.Identifier ? imported.name : imported.value;
-        if (!isAuthor(name) && name !== 'defineMacro') {
+        const isNotAuthor = !isAuthor(name);
+        if (isNotAuthor && name !== 'defineMacro') {
             return true;
         }
         const calls = directImportCalls(sourceCode, specifier);
@@ -181,13 +186,17 @@ function readDirectSupportAuthoring(
 
 function findMacroFactories(analysis: BindingAnalysis, calls: readonly Call[]): ReadonlySet<FunctionNode> {
     const factories = new Set<FunctionNode>();
+    function recordMacroFactory(factory: Tree.CallExpressionArgument): void {
+        const origin = analysis.originOf(factory);
+        if (origin?.root.kind === 'function') {
+            factories.add(origin.root.node);
+        }
+    }
+
     for (const call of calls) {
         const [ factory ] = call.arguments;
         if (factory !== undefined && authoringExport(analysis.originOf(call.callee)) === 'defineMacro') {
-            const origin = analysis.originOf(factory);
-            if (origin?.root.kind === 'function') {
-                factories.add(origin.root.node);
-            }
+            recordMacroFactory(factory);
         }
     }
     return factories;

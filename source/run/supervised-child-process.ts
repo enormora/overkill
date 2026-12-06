@@ -89,9 +89,9 @@ export function isSupervisedAnalysis(run: ResolvedRun): boolean {
 }
 
 function preparationHardTimeout(run: ResolvedRun): number | null {
-    return run.plan.kind !== 'local' && run.plan.collectedPlan.family !== null
-        ? run.facts.execution.timeoutPolicy.hardMilliseconds
-        : null;
+    return run.plan.kind === 'local' || run.plan.collectedPlan.family === null
+        ? null
+        : run.facts.execution.timeoutPolicy.hardMilliseconds;
 }
 export function createSupervisedHardTimeout(
     runtime: SupervisedHardTimeoutRuntime
@@ -282,17 +282,15 @@ async function readPermissionRoots(
     options: SupervisedChildStartOptions,
     dependencies: SupervisedChildProcessStarterDependencies
 ): Promise<readonly string[]> {
+    const candidates = [
+        options.cwd,
+        dependencies.childPackageRoot,
+        ...nodeModulesCandidates(options.cwd),
+        ...nodeModulesCandidates(dependencies.childPackageRoot)
+    ];
+    const roots = await existingPermissionRoots(candidates, dependencies);
     return Array
-        .from(
-            new Set(
-                await existingPermissionRoots([
-                    options.cwd,
-                    dependencies.childPackageRoot,
-                    ...nodeModulesCandidates(options.cwd),
-                    ...nodeModulesCandidates(dependencies.childPackageRoot)
-                ], dependencies)
-            )
-        )
+        .from(new Set(roots))
         .toSorted(function parentRootsFirst(left, right) {
             return left.length - right.length;
         });

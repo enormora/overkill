@@ -3,8 +3,8 @@ import type {
     LengthBounds,
     PropertyCoverageRequirement,
     PropertyExample,
-    PropertyInputCodec,
     PropertySampleScope,
+    PropertyInputCodec,
     PropertySettings
 } from '../packages/property/property.entry-point.ts';
 

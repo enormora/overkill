@@ -60,14 +60,16 @@ export const testNode = suite('Runtime attachment worker', [
             await server.finish();
         });
         await runWithWorkerAttachments(server.endpoint, 'shared-lifecycle', async function acquireSharedResource() {
-            await resourceAttachments('shared-service').json({ name: 'setup', mediaType: 'application/json' }, {
-                phase: 'setup'
-            });
+            await resourceAttachments('shared-service').json(
+                { name: 'setup', mediaType: 'application/json' },
+                { phase: 'setup' }
+            );
         });
         await runWithWorkerAttachments(null, 'shared-lifecycle', async function disposeSharedResource() {
-            await resourceAttachments('shared-service').json({ name: 'teardown', mediaType: 'application/json' }, {
-                phase: 'teardown'
-            });
+            await resourceAttachments('shared-service').json(
+                { name: 'teardown', mediaType: 'application/json' },
+                { phase: 'teardown' }
+            );
         });
         scope.assert.equal(store.artifacts().length, 2);
         for (const artifact of store.artifacts()) {

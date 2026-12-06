@@ -15,8 +15,8 @@ import {
 } from '../test-support/run-record-session-fixture.ts';
 import { trackRunnerErrorDelivery } from '../engine/reporter-error-delivery-tracking.ts';
 
-import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import { createRuntimeCapabilityPolicy } from './capability-policy.ts';
 
 const recordingEnvironment = {};

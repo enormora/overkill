@@ -7,12 +7,12 @@ import {
     expectedPassingFixtureLiveCaseFact
 } from '../test-support/run-facts-expectations.ts';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createInMemoryRealTimeReporter } from '../reporters/in-memory-reporter.ts';
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
 import type { NormalizedConfig } from '../config/types.ts';
 
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { RunResolutionError } from './run-errors.ts';
 import type { RunCommand, RunRequest } from './run-types.ts';
 
@@ -425,7 +425,7 @@ export const testNode = suite({
 
             async body(scope) {
                 const runOrchestrator = createUnitRunOrchestrator();
-                const result = await runOrchestrator.run(createRunCommand({
+                const command = createRunCommand({
                     config: defaultRunConfig({
                         profiles: {
                             microtest: defaultMicrotestProfile({
@@ -436,7 +436,8 @@ export const testNode = suite({
                     cwd: process.cwd(),
                     engine: { kind: 'default' },
                     request: defaultRequest
-                }));
+                });
+                const result = await runOrchestrator.run(command);
 
                 scope.assert.deepEqual(result.runnerErrors, []);
                 scope.assert.deepEqual(result.summary, {

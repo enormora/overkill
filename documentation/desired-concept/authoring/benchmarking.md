@@ -60,7 +60,7 @@ This also implies a few non-goals for an ad hoc benchmark helper:
 - median-only reporting is not enough
 - project-local normalization logic should become a harness concern
 - startup and runtime benchmarks should not have to masquerade as ordinary
-  tests
+    tests
 - memory should not be limited to one simplistic RSS delta metric
 - benchmark-specific reporting and artifact output should exist
 
@@ -137,8 +137,8 @@ The benchmark-specific reporter offering should be considered settled too:
 
 - generic reporters may still render benchmark pass/fail and summary data
 - but Overkill should also ship a dedicated
-  `@overkill-dev/reporter-benchmark-html` package for benchmark-oriented final
-  reports
+    `@overkill-dev/reporter-benchmark-html` package for benchmark-oriented final
+    reports
 
 That reporter should present:
 
@@ -211,7 +211,7 @@ A benchmark definition should be able to describe:
 - pre-measurement fixture preparation that is excluded from timing
 - benchmark-specific cleanup that runs between or after samples
 - benchmark kind metadata such as `throughput`, `responsiveness`,
-  `startup`, `bundle-size`, or `browser-performance`
+    `startup`, `bundle-size`, or `browser-performance`
 
 This is closer to BenchmarkTools benchmark groups and to real workflow benchmarking than to a simple timing loop.
 
@@ -294,16 +294,16 @@ The important shape in this example:
 
 - workload size is explicit and named
 - fixture lifecycle is expressed through existing resource/runtime descriptors,
-  not benchmark-local hooks
+    not benchmark-local hooks
 - the measured action is a real external CLI workflow, not a naked function
 - multiple metrics are recorded from one run
 - the exported value is the conventional `testNode`
 - the benchmark family still composes with ordinary `suite(...)` values
 - the returned object contains measured metrics only
 - every returned metric is either covered by `budgets` or listed in
-  `diagnosticMetrics`
+    `diagnosticMetrics`
 - budgets are checked in as reviewable data instead of buried in ad hoc
-  assertions inside `measure(...)`
+    assertions inside `measure(...)`
 
 `measure(...)` may return either a metric object or a promise for a metric
 object. Synchronous `measure(...)` bodies are important for microbenchmarks
@@ -322,9 +322,9 @@ Budget coverage is strict:
 
 - a benchmark must define at least one budget
 - a returned metric with no matching budget and no `diagnosticMetrics` entry is
-  a definition error
+    a definition error
 - a budget for a metric that is not returned by `measure(...)` is a benchmark
-  failure
+    failure
 - diagnostic metrics are reported and stored, but they never decide pass/fail
 
 Benchmark authoring should not introduce a parallel hook model. In particular,
@@ -363,32 +363,32 @@ Conflicting original inputs cannot share one canonical workload resource boundar
 Settled decisions:
 
 - benchmark authoring is a facade over ordinary Overkill test-node authoring
-  and generated assertions, not a separate runner universe
+    and generated assertions, not a separate runner universe
 - `overkill bench run` remains the public command namespace, but it resolves
-  through the regular runner planning, placement, execution, result, and
-  reporter flow
+    through the regular runner planning, placement, execution, result, and
+    reporter flow
 - `budgets` is the public gate field; `policy`, `assertions`, `slo(...)`, and
-  `budget(...)` are not settled benchmark authoring APIs
+    `budget(...)` are not settled benchmark authoring APIs
 - custom sample metrics come from the `measure(...)` return object; no
-  `context.record(...)` or `context.recordMetric(...)` API is part of the
-  current concept
+    `context.record(...)` or `context.recordMetric(...)` API is part of the
+    current concept
 - `diagnosticMetrics` marks returned metrics that should be reported but never
-  gate pass/fail
+    gate pass/fail
 - benchmark definitions must have at least one budget, so every committed
-  benchmark produces real generated assertions
+    benchmark produces real generated assertions
 - resource/runtime descriptors carry lifecycle, fixture, service, browser,
-  registry, temporary-directory, and PTY needs into planning
+    registry, temporary-directory, and PTY needs into planning
 - host calibration discovers host capacity and noise before measured samples;
-  it does not infer arbitrary per-case workload cost
+    it does not infer arbitrary per-case workload cost
 - parallel benchmark placement is allowed only when the measurement strategy
-  and host calibration agree it is safe
+    and host calibration agree it is safe
 - ambient-noise handling always records metadata where available, may block on
-  opt-in thresholds, and may reduce lanes or switch to serial placement
+    opt-in thresholds, and may reduce lanes or switch to serial placement
 - `hostProcess` is a generic resolved execution shape from the runner's
-  process model, not a benchmark measurement strategy
+    process model, not a benchmark measurement strategy
 - forced V8 garbage collection is opt-in; supervised or hosted benchmark
-  processes may enable `--expose-gc`, but the harness calls
-  `globalThis.gc()` only when requested
+    processes may enable `--expose-gc`, but the harness calls
+    `globalThis.gc()` only when requested
 
 Source:
 
@@ -497,7 +497,7 @@ The settled direction is:
 
 - measurement captures latency, responsiveness, and related metrics
 - budgets evaluate those measurements against explicit service-level or
-  workflow-level budgets
+    workflow-level budgets
 - the same benchmark/reporting infrastructure carries the result
 
 Typical examples:
@@ -511,7 +511,7 @@ So the distinction should stay clear:
 
 - benchmarks measure behavior
 - budgets decide whether measured behavior stays within declared
-  latency/service budgets
+    latency/service budgets
 
 ## Execution Strategy
 
@@ -523,15 +523,15 @@ Typical benchmark preferences may include:
 - preventing unrelated workloads from running concurrently
 - isolating process state between workloads
 - reusing expensive resource/runtime state only where it does not contaminate
-  measurements
+    measurements
 - forking fresh processes for cold-start benchmarks
 - preserving one warmed process for steady-state measurement
 - launching a browser with a controlled runtime profile
 - isolating browser benchmark runs from unrelated system noise where
-  possible
+    possible
 - using a host process when custom Node or V8 flags are needed
 - reducing or disabling benchmark parallelism when the measurement strategy or
-  host calibration says parallel execution would contaminate results
+    host calibration says parallel execution would contaminate results
 
 Overkill should therefore distinguish benchmark shapes such as:
 
@@ -604,7 +604,7 @@ Noise handling has three levels:
 - every benchmark run records noise metadata when available
 - profiles may opt into blocking thresholds for known-bad host conditions
 - high-noise calibration may automatically reduce benchmark parallelism or
-  switch to serial placement before measured samples begin
+    switch to serial placement before measured samples begin
 
 Node APIs are the first source for portable host metadata and process usage,
 such as `os.availableParallelism()`, `os.loadavg()`, `os.freemem()`,
@@ -641,10 +641,10 @@ Warmup, calibration, cleanup, and cooldown are distinct phases:
 
 - warmup prepares the measured code path and records warmup observations
 - host calibration estimates current host capacity and noise before placement
-  and measured samples
+    and measured samples
 - cleanup resets benchmark-owned state between samples where needed
 - cooldown waits for configured runtime or platform signals to settle, with
-  hard caps to avoid hiding hangs
+    hard caps to avoid hiding hangs
 
 Warmup defaults to 32 invocations of the existing `measure(...)` callback for
 each workload attempt. It needs no additional authoring. Lifecycle options may
@@ -899,36 +899,36 @@ measured variant rather than silently replacing a lighter baseline.
 ### Package Ownership
 
 - a dedicated package above `@overkill-dev/bench`:
-  `@overkill-dev/browser-bench`
+    `@overkill-dev/browser-bench`
 - browser-executed benchmark bodies or host-driven journeys through Playwright
-  or another explicit browser controller
+    or another explicit browser controller
 - with metric collection via browser APIs, WebDriver BiDi where it is
-  sufficient, DevTools Protocol surfaces where deeper engine-specific
-  metrics are needed, or Lighthouse-style analysis where appropriate
+    sufficient, DevTools Protocol surfaces where deeper engine-specific
+    metrics are needed, or Lighthouse-style analysis where appropriate
 
 The package split should be:
 
 - `@overkill-dev/bench` owns the generic workload, measurement, budgets,
-  baseline, and reporting contracts
+    baseline, and reporting contracts
 - `@overkill-dev/browser-bench` consumes shared browser resources and runtimes
-  and owns page-flow measurement strategies, browser-specific metric
-  collectors, and browser-specific artifact integration
+    and owns page-flow measurement strategies, browser-specific metric
+    collectors, and browser-specific artifact integration
 
 Concept sketch for `@overkill-dev/browser-bench`:
 
 - benchmark author uses ordinary `benchmark(...)` and `workload(...)` with
-  browser resources/runtimes and a browser measurement strategy
+    browser resources/runtimes and a browser measurement strategy
 - that workload may represent cold page load, route transition, typed
-  interaction flow, or repeated render/update loop
+    interaction flow, or repeated render/update loop
 - the package composes shared browser resources for the controlled runtime and
-  page/session lifecycle around that workload
+    page/session lifecycle around that workload
 - metrics may come from portable browser surfaces first, with deeper
-  engine-specific adapters layered where needed
+    engine-specific adapters layered where needed
 - artifacts may include traces, screenshots, filmstrips, performance-event
-  timelines, and raw metric dumps attached to the benchmark result
+    timelines, and raw metric dumps attached to the benchmark result
 - budgets remain expressed through the shared benchmark model: explicit
-  budgets for paint timing, interaction latency, jank, bundle weight, or
-  other measured dimensions
+    budgets for paint timing, interaction latency, jank, bundle weight, or
+    other measured dimensions
 
 This keeps browser benchmarking inside one benchmark family while still
 giving it a real package boundary and room for browser-specific mechanics.
@@ -943,9 +943,9 @@ The benchmark layer should therefore be **adapter-agnostic** at the concept
 level:
 
 - prefer portable metric/event capabilities, including supported BiDi surfaces,
-  where their semantics and coverage meet the requested measurement
+    where their semantics and coverage meet the requested measurement
 - CDP where richer Chromium-specific performance metrics or tracing are
-  required
+    required
 - Lighthouse-style adapters where page-flow auditing is the better fit
 
 The important conceptual point is that these are still **performance and process

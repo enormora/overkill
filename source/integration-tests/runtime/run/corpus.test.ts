@@ -37,8 +37,10 @@ export const testNode = suite('corpus operations', [
         const { cwd, witness, request } = await fixture(scope.cleanup);
         const result = await inspectCorpus(request);
         scope.assert.equal(result.entries.length, 1);
+        const fileContents = await readFile(path.join(cwd, 'witness.json'), 'utf8');
+        const actual = propertyWitnessSchema.parse(JSON.parse(fileContents));
         scope.assert.deepEqual(
-            propertyWitnessSchema.parse(JSON.parse(await readFile(path.join(cwd, 'witness.json'), 'utf8'))),
+            actual,
             witness
         );
         return scope.assert.collect();
@@ -55,8 +57,9 @@ export const testNode = suite('corpus operations', [
                 scope.assert.deepEqual(preview.output.witness, witness);
             }
         });
+        const actual2 = propertyWitnessSchema.parse(JSON.parse(await readFile(result.destination, 'utf8')));
         scope.assert.deepEqual(
-            propertyWitnessSchema.parse(JSON.parse(await readFile(result.destination, 'utf8'))),
+            actual2,
             witness
         );
         return scope.assert.collect();
@@ -87,8 +90,9 @@ export const testNode = suite('corpus operations', [
             }
         });
         scope.assert.deepEqual(result.entry.witness, witness);
+        const actual3 = propertyWitnessSchema.parse(JSON.parse(await readFile(result.destination, 'utf8')));
         scope.assert.deepEqual(
-            propertyWitnessSchema.parse(JSON.parse(await readFile(result.destination, 'utf8'))),
+            actual3,
             witness
         );
         return scope.assert.collect();

@@ -2,11 +2,11 @@ import { suite, test } from '@overkill-dev/test';
 
 import type { Rule } from 'eslint';
 import {
-    type RunResult,
-    type Suite,
     createRoot,
     createTestPlan,
-    execute
+    execute,
+    type RunResult,
+    type Suite
 } from '../../../packages/engine/engine.entry-point.ts';
 
 import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
@@ -142,7 +142,7 @@ export const testNode = suite('ESLint rule testing', [
                 rule: noFoo,
                 configs: {},
                 valid: [],
-                invalid: [ { code: 'const =', errors: [ { message: /Unexpected token/ } ] } ]
+                invalid: [ { code: 'const =', errors: [ { message: /Unexpected token/u } ] } ]
             });
             const result = await run(rules.examples());
             scope.assert.equal(result.summary.passed, 1);

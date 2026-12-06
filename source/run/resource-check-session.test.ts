@@ -141,11 +141,10 @@ export const testNode = suite('resource observation session policy', [
         });
         await fixture.session.receive({ kind: 'finalize-owner', request: 'finish', owner, interval });
         scope.assert.deepEqual(finalized, [ interval ]);
-        scope.assert.deepEqual(fixture.sent, [ { kind: 'register', owner, resource: 'service', consumers: [ work ] }, {
-            kind: 'finalized',
-            request: 'finish',
-            errors: []
-        } ]);
+        scope.assert.deepEqual(fixture.sent, [
+            { kind: 'register', owner, resource: 'service', consumers: [ work ] },
+            { kind: 'finalized', request: 'finish', errors: [] }
+        ]);
         return scope.assert.collect();
     }),
     test('reports unavailable owners instead of acknowledging success', async function (scope) {
@@ -198,12 +197,10 @@ export const testNode = suite('resource observation session policy', [
         const fixture = scenario();
         fixture.session.delivery.checkpoint(snapshot);
         fixture.session.delivery.stop(owner, interval, 'stop');
-        scope.assert.deepEqual(fixture.sent, [ { kind: 'checkpoint', snapshot }, {
-            kind: 'stop',
-            owner,
-            interval,
-            cause: { kind: 'string', value: 'stop', truncation: null }
-        } ]);
+        scope.assert.deepEqual(fixture.sent, [
+            { kind: 'checkpoint', snapshot },
+            { kind: 'stop', owner, interval, cause: { kind: 'string', value: 'stop', truncation: null } }
+        ]);
         return scope.assert.collect();
     }),
     test('publishes cyclic checkpoint causes as portable evidence', function (scope: TestScope) {

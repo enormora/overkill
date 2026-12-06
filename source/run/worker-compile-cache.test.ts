@@ -42,11 +42,14 @@ export const testNode = suite('fresh worker compile cache ownership', [
         const collection = await cache.claim('collect');
         scope.assert.null(await cache.claim('run'));
         cache.seedCompleted(startup);
-        scope.assert.deepEqual<unknown, unknown>([ collection, await cache.claim('run'), await cache.claim('run') ], [
-            { directory, mode: 'seed', startup: 'capture' },
-            { directory, mode: 'seed', startup },
-            { directory, mode: 'read-only', startup }
-        ]);
+        scope.assert.deepEqual<unknown, unknown>(
+            [ collection, await cache.claim('run'), await cache.claim('run') ],
+            [
+                { directory, mode: 'seed', startup: 'capture' },
+                { directory, mode: 'seed', startup },
+                { directory, mode: 'read-only', startup }
+            ]
+        );
         scope.assert.deepEqual(opens, [ true ]);
         await cache.dispose();
         return scope.assert.collect();
@@ -64,11 +67,14 @@ export const testNode = suite('fresh worker compile cache ownership', [
         cache.seedFailed();
         const retry = await cache.claim('run');
         cache.seedCompleted(null);
-        scope.assert.deepEqual<unknown, unknown>([ first, retry, await cache.claim('run') ], [
-            { directory, mode: 'seed', startup: null },
-            { directory, mode: 'seed', startup: null },
-            { directory, mode: 'read-only', startup: null }
-        ]);
+        scope.assert.deepEqual<unknown, unknown>(
+            [ first, retry, await cache.claim('run') ],
+            [
+                { directory, mode: 'seed', startup: null },
+                { directory, mode: 'seed', startup: null },
+                { directory, mode: 'read-only', startup: null }
+            ]
+        );
         await cache.dispose();
         scope.assert.deepEqual(activity, [ 'opened', 'disposed' ]);
         return scope.assert.collect();

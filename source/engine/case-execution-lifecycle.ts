@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { PerTestResult, RunnerError } from './run-result.ts';
+import type { RunnerError, PerTestResult } from './run-result.ts';
 import type { TestPlanCase } from './test-plan.ts';
 
 export type CaseExecutionLifecycle = {

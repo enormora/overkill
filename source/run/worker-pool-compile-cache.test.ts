@@ -8,8 +8,9 @@ type CacheFixture = {
     readonly observed: readonly unknown[];
 };
 
+const seed: WorkerCompileCacheAccess = { directory: '/cache', mode: 'seed', startup: 'capture' };
+
 function createPoolFixture(
-    access: WorkerCompileCacheAccess | null,
     output: unknown,
     ownsCache: boolean
 ): CacheFixture {
@@ -29,7 +30,7 @@ function createPoolFixture(
         seedTask: 'collect',
         async claim(task) {
             observed.push(task);
-            return access;
+            return seed;
         },
         seedCompleted(startup) {
             observed.push({ captured: startup });
@@ -45,7 +46,6 @@ function createPoolFixture(
 }
 
 const collect = { kind: 'collect' };
-const seed: WorkerCompileCacheAccess = { directory: '/cache', mode: 'seed', startup: 'capture' };
 
 function taskOptions(signal: AbortSignal): Parameters<TinypoolInstance['run']>[1] {
     return { signal, name: 'runTask', transferList: [] };
@@ -59,7 +59,7 @@ export const testNode = suite('worker pool compile cache', [
             resolutions: new Map(),
             sdk: null
         };
-        const { observed, pool } = createPoolFixture(seed, { result: 'collected', startup }, true);
+        const { observed, pool } = createPoolFixture({ result: 'collected', startup }, true);
         scope.assert.equal(await pool.run(collect, taskOptions(scope.signal)), 'collected');
         await pool.destroy();
         scope.assert.deepEqual<unknown, unknown>(observed, [
@@ -85,7 +85,7 @@ export const testNode = suite('worker pool compile cache', [
             return title;
         },
         async test(scope) {
-            const { pool, observed } = createPoolFixture(seed, scope.parameters.reply, false);
+            const { pool, observed } = createPoolFixture(scope.parameters.reply, false);
             await scope.assert.rejects(async function runSeed() {
                 return await pool.run(collect, taskOptions(scope.signal));
             }, { message: scope.parameters.error });
@@ -94,7 +94,7 @@ export const testNode = suite('worker pool compile cache', [
         }
     }),
     test('passes non-execution tasks through even while a seed is available', async function (scope) {
-        const { observed, pool } = createPoolFixture(seed, 'result', false);
+        const { observed, pool } = createPoolFixture('result', false);
         scope.assert.equal(await pool.run('dispose', taskOptions(scope.signal)), 'result');
         await pool.destroy();
         scope.assert.deepEqual<unknown, unknown>(observed, [ { task: 'dispose', name: 'runTask' }, 'destroy' ]);

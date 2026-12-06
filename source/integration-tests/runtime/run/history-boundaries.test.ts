@@ -5,15 +5,15 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
 import { completedHistoryRecord, type CompletedHistoryFixture } from '../../../test-support/history-record-fixture.ts';
+import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
+import { readCompactHistory } from '../../../run/history-storage.ts';
+import type { HistoryStorage } from '../../../run/history-storage-types.ts';
 import {
     createHistory,
     HistoryReadError,
     normalizeConfig,
     type History
 } from '../../../packages/run/run.entry-point.ts';
-import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
-import { readCompactHistory } from '../../../run/history-storage.ts';
-import type { HistoryStorage } from '../../../run/history-storage-types.ts';
 
 type Project = {
     readonly root: string;
@@ -140,7 +140,7 @@ export const testNode = suite('history maintenance boundaries', [
         await withProject(async function olderIndex(project) {
             await storeOlderIndex(project);
             const source = await project.store.read(path.join(project.directory, 'history/index.json'));
-            await scope.assert.rejects(project.history.list, { message: /overkill history compact/ });
+            await scope.assert.rejects(project.history.list, { message: /overkill history compact/u });
             scope.assert.equal(await project.store.read(path.join(project.directory, 'history/index.json')), source);
         });
         return scope.assert.collect();

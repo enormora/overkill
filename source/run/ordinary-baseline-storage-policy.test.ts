@@ -27,11 +27,10 @@ export const testNode = suite('ordinary baseline storage policy', [
             }),
             [ updated ]
         );
-        scope.assert.deepEqual({ outcome: created.outcome.kind, events: fixture.events, files: fixture.files.size }, {
-            outcome: 'written',
-            events: [ 'prepare', 'lock', 'release' ],
-            files: 0
-        });
+        scope.assert.deepEqual(
+            { outcome: created.outcome.kind, events: fixture.events, files: fixture.files.size },
+            { outcome: 'written', events: [ 'prepare', 'lock', 'release' ], files: 0 }
+        );
         return scope.assert.collect();
     }),
     test('rejects stale create, update and removal plans', async function (scope) {
@@ -40,11 +39,11 @@ export const testNode = suite('ordinary baseline storage policy', [
         fixture.seed(file, fixture.storage.encoded(storedBaseline));
         const changed = { ...storedBaseline, payload: { kind: 'text' as const, text: 'changed' } };
         for (
-            const change of [ { kind: 'create' as const, baseline: storedBaseline }, {
-                kind: 'update' as const,
-                previous: changed,
-                baseline: storedBaseline
-            }, { kind: 'remove' as const, baseline: changed } ]
+            const change of [
+                { kind: 'create' as const, baseline: storedBaseline },
+                { kind: 'update' as const, previous: changed, baseline: storedBaseline },
+                { kind: 'remove' as const, baseline: changed }
+            ]
         ) {
             await scope.assert.rejects(async function () {
                 await fixture.store.apply(change);

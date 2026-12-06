@@ -33,12 +33,14 @@ export function configNames(names: readonly string[], selection: ConfigSelection
 
 export function generationContracts(generation: ConfigGeneration<string>): readonly ConfigContract[] {
     if (Object.hasOwn(generation, 'contracts')) {
+        const contractsVariantSchema = z.discriminatedUnion('kind', [
+            z.object({ kind: z.enum([ 'crash-freedom', 'fix-syntax', 'suggestion-syntax', 'repeatability' ]) }),
+            z.object({ kind: z.literal('fix-stability'), maxRounds: z.number().int().positive() })
+        ]);
+        const contractsSchema = z.array(contractsVariantSchema);
         return z
             .object({
-                contracts: z.array(z.discriminatedUnion('kind', [
-                    z.object({ kind: z.enum([ 'crash-freedom', 'fix-syntax', 'suggestion-syntax', 'repeatability' ]) }),
-                    z.object({ kind: z.literal('fix-stability'), maxRounds: z.number().int().positive() })
-                ]))
+                contracts: contractsSchema
             })
             .parse(generation)
             .contracts;

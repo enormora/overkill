@@ -1,6 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { orchestrator, type RunOrchestrator } from '../../../packages/run/run.entry-point.ts';
 import { collectedRunCommand } from '../../../test-support/collected-run-fixtures.ts';
 import {
     isolatedRunStateDirectory,
@@ -15,6 +14,7 @@ import {
     runDiscovery
 } from '../../../run/node-run-dependencies.entry-point.ts';
 import { startSupervisedChild, startWorkerPoolHost } from '../../../run/node-child-process-starters.ts';
+import { orchestrator, type RunOrchestrator } from '../../../packages/run/run.entry-point.ts';
 
 const missingEngineUrl = new URL('../../../run/missing-engine.mjs', import.meta.url);
 

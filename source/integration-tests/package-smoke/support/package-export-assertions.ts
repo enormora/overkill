@@ -8,7 +8,8 @@ import {
 } from '@overkill-dev/test/assert';
 
 import { z } from 'zod/v4';
-import type * as LineReporterPackage from '../../../packages/reporter-line/reporter-line.entry-point.ts';
+
+import { readFixtureJson } from '../../../test-support/read-fixture-json.ts';
 import { resolvePackagedExport } from './packaged-module.ts';
 
 type PackagedFilters = {
@@ -70,8 +71,9 @@ export const assertPackagedFilters = defineCompositeAssertion({
             tag,
             title
         } = filters;
-        return check.group([
-            check.deepEqual(all([ tag('fast'), not(file('source/**')) ]), {
+        const sourceFiles = file('source/**');
+        const checks = [
+            check.deepEqual(all([ tag('fast'), not(sourceFiles) ]), {
                 filters: [
                     { field: 'tag', kind: 'equals', value: 'fast' },
                     {
@@ -104,7 +106,8 @@ export const assertPackagedFilters = defineCompositeAssertion({
                 runtime: 'browser',
                 value: 'chromium'
             })
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
@@ -194,9 +197,10 @@ export const testStandardSubpathExportsChecks = function (
     ]);
 };
 
+const requestSchema = z.object({ record: z.literal(true), paths: z.array(z.string()) });
 const completedRecordSchema = z.object({
     status: z.literal('completed'),
-    request: z.object({ record: z.literal(true), paths: z.array(z.string()) })
+    request: requestSchema
 });
 export const assertCompletedRunRecord = defineCompositeAssertion({
     name: 'completed run record',
@@ -207,7 +211,7 @@ export const assertCompletedRunRecord = defineCompositeAssertion({
             return name.endsWith('.json');
         });
         const records: unknown[] = await Promise.all(names.map(async function readRecord(name) {
-            const value: unknown = JSON.parse(await readFile(path.join(folder, name), 'utf8'));
+            const value: unknown = await readFixtureJson(path.join(folder, name));
             return value;
         }));
         return check.group([ check.true(records.some(function matchingRecord(value) {
@@ -229,7 +233,8 @@ export async function recordedRunId(directory: string, file: string): Promise<st
             return right.localeCompare(left);
         });
     for (const name of names) {
-        const parsed = schema.safeParse(JSON.parse(await readFile(path.join(folder, name), 'utf8')));
+        const fileContents = await readFile(path.join(folder, name), 'utf8');
+        const parsed = schema.safeParse(JSON.parse(fileContents));
         if (parsed.success && parsed.data.request.paths.includes(file)) {
             return parsed.data.id;
         }
@@ -239,7 +244,7 @@ export async function recordedRunId(directory: string, file: string): Promise<st
 
 const { createLineProgressReporter, createLineTreeReporter } = await import(
     await resolvePackagedExport('@overkill-dev/reporter-line')
-) as typeof LineReporterPackage;
+) as typeof import('../../../packages/reporter-line/reporter-line.entry-point.ts');
 
 export const assertLineReporterVariants = defineCompositeAssertion({
     name: 'line reporter variants',

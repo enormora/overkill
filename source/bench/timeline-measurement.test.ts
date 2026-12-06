@@ -10,7 +10,6 @@ import {
     rawMeasurement,
     calibratedMeasurement
 } from '../packages/test/bench.entry-point.ts';
-
 import { measurementTimelinePolicy } from './timeline-measurement.ts';
 import { withBenchmarkTimeline } from './timeline-execution.ts';
 import { sampleTimeline, timelineContext } from './timeline-context.ts';
@@ -29,10 +28,10 @@ const recordAuthoredEvents = defineCompositeAssertion({
             7
         );
         const first = sampleTimeline.span('first', async function () {
-            return await Promise.resolve(1);
+            return 1;
         });
         const second = sampleTimeline.span('second', async function () {
-            return await Promise.resolve(2);
+            return 2;
         });
         const intermediateChecks = check.group([
             check.deepEqual(await Promise.all([ first, second ]), [ 1, 2 ]),

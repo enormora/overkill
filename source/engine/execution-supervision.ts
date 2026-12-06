@@ -12,8 +12,8 @@ import {
     singleAttemptResult,
     isPermissionDeniedRunnerError,
     verdictFromOutcome,
-    type PerTestResult,
     type RunnerError,
+    type PerTestResult,
     type TestFailure
 } from './run-result.ts';
 import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
@@ -32,6 +32,8 @@ import {
     type CrashCause,
     recordNativeBoundaryFailure,
     createCaseCompletion,
+    createTerminalCase,
+    failCase,
     scheduleSupervisionTimeout,
     clearSupervisionTimeout,
     type BenchmarkState,
@@ -54,7 +56,6 @@ export type ExecutionSupervisionDependencies = {
     readonly runtimePolicy?: RunTestCaseOptions['runtimePolicy'];
     readonly wallClock: Clock;
 };
-type TestFailures = readonly [TestFailure, ...TestFailure[]];
 
 export type ExecutionSupervision = ExecutionSupervisionState;
 
@@ -100,47 +101,6 @@ type ProcessUsageSampleInput = {
 
 export const createExecutionSupervision: () => ExecutionSupervision = createExecutionSupervisionState;
 
-function createTerminalCase(
-    testCase: TestPlanCase,
-    verdict: PerTestResult['verdict'],
-    durationMicroseconds: number,
-    benchmark: PerTestResult['benchmark']
-): ConcurrentCase {
-    return {
-        result: singleAttemptResult({
-            benchmark: benchmark === null ? null : { ...benchmark, status: 'incomplete' },
-            definitionLocations: testCase.definitionLocations,
-            id: testCase.id,
-            outcome: null,
-            verdict,
-            workId: testCase.workId,
-            durationMicroseconds
-        }, { index: 0 }),
-        runnerErrors: [],
-        durationMicroseconds
-    };
-}
-function failCase(
-    testCase: Pick<TestPlanCase, 'definitionLocations' | 'id' | 'workId'>,
-    failures: TestFailures,
-    durationMicroseconds: number,
-    benchmark: PerTestResult['benchmark']
-): PerTestResult {
-    const outcome = {
-        failures,
-        kind: 'fail'
-    } as const;
-
-    return singleAttemptResult({
-        benchmark,
-        definitionLocations: testCase.definitionLocations,
-        id: testCase.id,
-        outcome,
-        verdict: verdictFromOutcome(outcome),
-        workId: testCase.workId,
-        durationMicroseconds
-    }, { index: 0 });
-}
 function isPositiveSafeInteger(value: unknown): value is number {
     return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
@@ -210,7 +170,8 @@ function casePolicyResult(executedCase: ConcurrentCase, errors: readonly RunnerE
         return isPermissionDeniedRunnerError(error) || error.subtype === 'runtime-policy';
     });
 
-    if (errors.length === 0 && !hasCasePolicyError) {
+    const hasNoErrors = errors.length === 0;
+    if (hasNoErrors && !hasCasePolicyError) {
         return executedCase;
     }
 
@@ -452,14 +413,17 @@ function createInconclusiveCaseResult(
         reason: `Test execution failed before producing a result: ${reason}`
     } as const;
 
-    return singleAttemptResult({
-        definitionLocations: testCase.definitionLocations,
-        id: testCase.id,
-        outcome,
-        verdict: verdictFromOutcome(outcome),
-        workId: testCase.workId,
-        durationMicroseconds
-    }, { index: 0 });
+    return singleAttemptResult(
+        {
+            definitionLocations: testCase.definitionLocations,
+            id: testCase.id,
+            outcome,
+            verdict: verdictFromOutcome(outcome),
+            workId: testCase.workId,
+            durationMicroseconds
+        },
+        { index: 0 }
+    );
 }
 function isCancelledCompletion(input: CaseBodyInput, result: PerTestResult): boolean {
     if (result.outcome?.kind !== 'fail') {

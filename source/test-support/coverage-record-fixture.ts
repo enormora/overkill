@@ -1,32 +1,37 @@
 import { mkdir, mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
-import type { RunFacts, NormalizedConfig } from '../packages/run/run.entry-point.ts';
 import { selectTestProfile } from '../run/test-profile.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
 import type { RecordedCoverageRequest } from '../run/recorded-coverage-types.ts';
 import { createRunFacts } from '../run/run-facts.ts';
 
+import type { RunFacts, NormalizedConfig } from '../packages/run/run.entry-point.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
 import { fakeWorkerPoolRuntimeDependencies } from './worker-pool-runtime-fixtures.ts';
 
+const filesVariantSchema = z.object({ cases: z.array(z.unknown()) });
+const filesSchema = z.array(filesVariantSchema);
+const discoveredFilesSchema = z.array(z.object({ file: z.string() }));
+const replayPlanSchema = z
+    .object({
+        defined: z.number(),
+        files: filesSchema,
+        discoveredFiles: discoveredFilesSchema
+    });
+const resultSchema = z
+    .object({
+        artifacts: z.array(z.unknown()),
+        runnerErrors: z.array(z.unknown()),
+        status: z.enum([ 'failed', 'passed' ])
+    });
 const recordSnapshotSchema = z.object({
     version: z.number().int().positive(),
-    replayPlan: z
-        .object({
-            defined: z.number(),
-            files: z.array(z.object({ cases: z.array(z.unknown()) })),
-            discoveredFiles: z.array(z.object({ file: z.string() }))
-        })
+    replayPlan: replayPlanSchema
         .nullable(),
     coverage: z.object({ directory: z.string(), rawDataDirectory: z.string() }).nullable(),
     facts: z.unknown(),
-    result: z
-        .object({
-            artifacts: z.array(z.unknown()),
-            runnerErrors: z.array(z.unknown()),
-            status: z.enum([ 'failed', 'passed' ])
-        })
+    result: resultSchema
         .nullable(),
     status: z.enum([ 'completed', 'interrupted', 'started' ])
 });

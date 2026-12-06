@@ -1,8 +1,6 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import type { HedgedConflictArtifact } from '../../../packages/engine/engine.entry-point.ts';
-
 import { runResultFactory } from '../../../test-support/run-result-factory.ts';
 import { attachmentFixture, attachmentWork } from '../../../test-support/attachment-fixture.ts';
 import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../../../engine/runtime-attachment.ts';
@@ -10,6 +8,7 @@ import { childProcessEnvelope, envelopeMessage } from '../../../run/child-proces
 import { ordinarySupervisedParentMessageSchema } from '../../../run/supervised-parent-message-schema.ts';
 import { supervisedChildMessageSchema } from '../../../run/supervised-child-message-schema.ts';
 import type { SupervisedChildMessage } from '../../../run/supervised-protocol.ts';
+import type { HedgedConflictArtifact } from '../../../packages/engine/engine.entry-point.ts';
 
 function decode(message: unknown): SupervisedChildMessage | null {
     return envelopeMessage(childProcessEnvelope('run', message), 'run', supervisedChildMessageSchema);
@@ -104,10 +103,10 @@ export const testNode = suite('child process attachment payloads', [
         async function (scope: TestScope) {
             const { execution, store } = await attachmentFixture(scope.cleanup, defaultAttachmentLimits);
             await execution.runAttempt(attachmentWork, { index: 1 }, async function captureEvidence() {
-                await execution.context.forProducer({ kind: 'case' }).json({
-                    name: 'evidence',
-                    mediaType: 'application/json'
-                }, { ready: true });
+                await execution.context.forProducer({ kind: 'case' }).json(
+                    { name: 'evidence', mediaType: 'application/json' },
+                    { ready: true }
+                );
             });
             const attachment = store.artifacts()[0];
             scope.require.defined(attachment);

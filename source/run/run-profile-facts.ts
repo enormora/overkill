@@ -30,10 +30,6 @@ function disabledProcessBudgets(): ProcessBudgets {
     };
 }
 
-function readBudgetOverride(configValue: number | null, requestValue: number | null): number | null {
-    return requestValue ?? configValue;
-}
-
 function resolveProcessBudgets(
     configBudgets: ProcessBudgets,
     requestOverrides: ProcessBudgets | null
@@ -43,19 +39,12 @@ function resolveProcessBudgets(
     }
 
     return {
-        activeResourceCount: readBudgetOverride(
-            configBudgets.activeResourceCount,
-            requestOverrides.activeResourceCount
-        ),
-        javaScriptEngineHeapBytes: readBudgetOverride(
+        activeResourceCount: requestOverrides.activeResourceCount ?? configBudgets.activeResourceCount,
+        javaScriptEngineHeapBytes: requestOverrides.javaScriptEngineHeapBytes ??
             configBudgets.javaScriptEngineHeapBytes,
-            requestOverrides.javaScriptEngineHeapBytes
-        ),
-        residentSetBytes: readBudgetOverride(configBudgets.residentSetBytes, requestOverrides.residentSetBytes),
-        residentSetGrowthBytesPerSecond: readBudgetOverride(
-            configBudgets.residentSetGrowthBytesPerSecond,
-            requestOverrides.residentSetGrowthBytesPerSecond
-        )
+        residentSetBytes: requestOverrides.residentSetBytes ?? configBudgets.residentSetBytes,
+        residentSetGrowthBytesPerSecond: requestOverrides.residentSetGrowthBytesPerSecond ??
+            configBudgets.residentSetGrowthBytesPerSecond
     };
 }
 
@@ -131,7 +120,7 @@ export function resolveRunRecordPersistence(request: RunRequest, profile: Profil
         [ request.debug.mode !== 'off', 'debug' ]
     ];
     const reasons = candidates.flatMap(function requestedReason([ enabled, reason ]) {
-        return enabled ? [ reason ] : [];
+        return enabled ? reason : [];
     });
     return { persist: true, reasons: reasons.length === 0 ? [ 'history' ] : reasons };
 }

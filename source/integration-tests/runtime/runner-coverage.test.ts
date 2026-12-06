@@ -8,6 +8,8 @@ import {
 
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
+import { generateCoverageReports } from '../../run/coverage-reporting.ts';
+import { isolatedRunStateDirectory, defaultMicrotestProfile } from '../../test-support/run-command-factory.ts';
 import {
     orchestrator,
     normalizeConfig,
@@ -25,9 +27,6 @@ import {
     type CoverageRunnerError,
     type RunResult
 } from '../../packages/engine/engine.entry-point.ts';
-
-import { generateCoverageReports } from '../../run/coverage-reporting.ts';
-import { isolatedRunStateDirectory, defaultMicrotestProfile } from '../../test-support/run-command-factory.ts';
 import { coverageSubject } from './support/coverage-subject.ts';
 import { loadCoverageFixtures } from './fixtures/coverage-files.ts';
 
@@ -241,11 +240,14 @@ const assertCompactOutcomeWithoutCoverage = defineCompositeAssertion({
         ) as CompactRunRecord;
         return check.group([
             initialChecks,
-            check.partialDeepEqual({ record, status: result.status, artifacts: result.artifacts }, {
-                record: { detail: 'compact', status: 'completed', replayPlan: null, result: { status: 'passed' } },
-                status: 'passed',
-                artifacts: []
-            })
+            check.partialDeepEqual(
+                { record, status: result.status, artifacts: result.artifacts },
+                {
+                    record: { detail: 'compact', status: 'completed', replayPlan: null, result: { status: 'passed' } },
+                    status: 'passed',
+                    artifacts: []
+                }
+            )
         ]);
     }
 });

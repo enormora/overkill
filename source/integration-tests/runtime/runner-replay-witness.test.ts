@@ -2,7 +2,6 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 import {
     replayRecords,
     replayProject,
@@ -12,6 +11,7 @@ import {
     replayPropertyUrl,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
+import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
 function propertySource(nested: boolean, generating: boolean): string {
     const generator = generating

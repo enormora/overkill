@@ -1,6 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { PerTestResult, RunResult } from '../packages/engine/engine.entry-point.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { defaultRunRequest } from '../test-support/run-command-factory.ts';
 import {
@@ -11,6 +10,7 @@ import {
     fakeWorkerRuntime,
     workerPoolResolvedRun
 } from '../test-support/worker-pool-execution-state.ts';
+import type { PerTestResult, RunResult } from '../packages/engine/engine.entry-point.ts';
 import { createStoredRunValue, createSupervisedRunState, type SupervisedRunState } from './supervised-run-state.ts';
 import { createEmptyWorkerPoolResult, finishWorkerPoolRun } from './worker-pool-results.ts';
 import type { PlacementTrace } from './placement-trace.ts';

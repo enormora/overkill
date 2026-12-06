@@ -49,13 +49,10 @@ export function describeFailurePreview(
     });
     return failures.map(function describeMember(entry, index) {
         const { failure, owner, position, final } = entry;
-        const repeated = groups.observe({ kind: 'failure', failure }, {
-            kind: 'failure',
-            work: owner.work,
-            attempt: owner.attempt ?? 0,
-            position,
-            final
-        }) === 'suppress';
+        const repeated = groups.observe(
+            { kind: 'failure', failure },
+            { kind: 'failure', work: owner.work, attempt: owner.attempt ?? 0, position, final }
+        ) === 'suppress';
         return describeFailure(entry, function preview() {
             const totals = index === 0 ? Array.from(briefGroupLines(groups, 'retained', record.id)) : [];
             const detail = repeated ? [ 'Repeated diagnostic member' ] : briefFailureExcerpt(failure, context);

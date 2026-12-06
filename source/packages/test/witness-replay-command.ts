@@ -1,6 +1,6 @@
 import { command, flag, multioption, option, positional, string, type Type } from 'cmd-ts';
-import type { CommandLineRunner } from '../run/command-line.entry-point.ts';
 import { parseDebugRequest } from '../../run/run-debug.ts';
+import type { CommandLineRunner } from '../run/command-line.entry-point.ts';
 import { profileSelectionType } from './command-line-selection.ts';
 import { runExecutionArguments } from './run-command-arguments.ts';
 

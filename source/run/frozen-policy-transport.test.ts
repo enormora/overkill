@@ -3,9 +3,9 @@ import { suite, test } from '@overkill-dev/test';
 
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 
+import { createMutationRunCommand } from '../packages/stryker-runner/mutation-execution-policy.ts';
 import { normalizeConfig } from '../packages/run/config.entry-point.ts';
 import { parseFrozenMicrotestPolicy, type FrozenMicrotestPolicy } from '../packages/run/run.entry-point.ts';
-import { createMutationRunCommand } from '../packages/stryker-runner/mutation-execution-policy.ts';
 import { policyBaselineCommand } from './frozen-run-policy.ts';
 import { createSupervisedCollectCommand } from './run-isolated-command.ts';
 import { frozenSupervisedCommandSchema } from './frozen-supervised-command-schema.ts';
@@ -104,10 +104,10 @@ export const testNode = suite('frozen policy transport', [
         }
         scope.assert.throws(function rejectRelativeWorkingDirectory() {
             parseFrozenMicrotestPolicy({ ...policy, cwd: 'relative' });
-        }, { message: /absolute project roots/ });
+        }, { message: /absolute project roots/u });
         scope.assert.throws(function rejectRelativeProjectRoot() {
             parseFrozenMicrotestPolicy({ ...policy, projectRoot: '.' });
-        }, { message: /absolute project roots/ });
+        }, { message: /absolute project roots/u });
         return scope.assert.collect();
     }),
     test('requires named file ownership when discovery uses sets', async function (scope) {
@@ -122,10 +122,10 @@ export const testNode = suite('frozen policy transport', [
         scope.assert.equal(named.files[0].fileSet, 'unit');
         scope.assert.throws(function rejectUnownedFile() {
             parseFrozenMicrotestPolicy({ ...policy, profile });
-        }, { message: /file-set ownership/ });
+        }, { message: /file-set ownership/u });
         scope.assert.throws(function rejectUnknownSet() {
             parseFrozenMicrotestPolicy({ ...policy, profile, files: [ { ...descriptor, fileSet: 'other' } ] });
-        }, { message: /file-set ownership/ });
+        }, { message: /file-set ownership/u });
         scope.assert.equal(
             parseFrozenMicrotestPolicy({ ...policy, profile: { ...policy.profile, files: null } })
                 .files[0]

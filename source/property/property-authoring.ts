@@ -8,18 +8,18 @@ import {
 } from '../engine/test-body.ts';
 import type { BodyReference } from '../engine/body-reference.ts';
 import {
-    attachTestBodyFamily,
-    readPropertyExecutionHost,
     createPropertyTestCase,
-    type AssertionResult,
-    type DefinitionLocations,
-    type PropertySettings,
-    type PropertySettingsDeclaration,
+    attachTestBodyFamily,
     type TestBodyFamilyAttachment,
     readTestBodyFamily,
+    readPropertyExecutionHost,
+    type AssertionResult,
+    type DefinitionLocations,
+    type TestCase,
+    type PropertySettings,
+    type PropertySettingsDeclaration,
     type TestBody,
-    type TestScope,
-    type TestCase
+    type TestScope
 } from '../packages/engine/engine.entry-point.ts';
 import {
     assertionBodyForActiveMacro,
@@ -77,12 +77,10 @@ function declaredPropertyBody<Value>(
 ): BodyReference | TestBody {
     function execution(test: PropertyBody<Value>): TestBody {
         return async function executeDeclaredProperty(scope) {
-            return await runPropertyInvocation({ ...invocation, test }, {
-                scope,
-                signal: scope.signal,
-                identity: 'declared-property',
-                locations
-            });
+            return await runPropertyInvocation(
+                { ...invocation, test },
+                { scope, signal: scope.signal, identity: 'declared-property', locations }
+            );
         };
     }
     return isBodyReference(body)

@@ -3,8 +3,8 @@ import { table, suite, test } from '@overkill-dev/test';
 import { DryRunStatus } from '@stryker-mutator/api/test-runner';
 import { z } from 'zod/v4';
 
-import type { CoverageArtifact } from '../engine/engine.entry-point.ts';
 import { mutationCoverageFixture } from '../../test-support/mutation-coverage-fixture.ts';
+import type { CoverageArtifact } from '../engine/engine.entry-point.ts';
 import { dryMutationResult } from './dry-run-results.ts';
 
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';

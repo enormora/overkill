@@ -89,9 +89,10 @@ async function prepareInlineImplementation(
         ]
             .join('\n')
     );
+    const sourceUrl = pathToFileURL(join(directory, 'body.mjs'));
     return await prepareImplementation({
         reference: defineImplementationReference({
-            module: { moduleUrl: pathToFileURL(join(directory, 'body.mjs')).href, exportName: 'body' },
+            module: { moduleUrl: sourceUrl.href, exportName: 'body' },
             realm: 'host',
             version: '1',
             input: null,

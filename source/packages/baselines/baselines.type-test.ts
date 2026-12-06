@@ -2,18 +2,18 @@ import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type { snapshot as standardSnapshot, BaselineEntry as StandardEntry } from '../test/baselines.entry-point.ts';
-import type { AssertReferenceArguments } from '../engine/assertion-protocol.entry-point.ts';
 import type { IsAssignable } from '../../test-support/type-relations.ts';
+import type { AssertReferenceArguments } from '../engine/assertion-protocol.entry-point.ts';
 import type {
     snapshot,
     BaselineAdapter,
-    BaselineJson,
-    BaselineChange,
     BaselineComparison,
-    BaselineEntry,
     BaselineObservation,
-    BaselineWriteOutcome,
+    BaselineJson,
     PerformanceBaselineAdapter,
+    BaselineChange,
+    BaselineEntry,
+    BaselineWriteOutcome,
     StoredPerformanceBaseline
 } from './baselines.entry-point.ts';
 

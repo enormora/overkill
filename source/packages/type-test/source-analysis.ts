@@ -1,23 +1,23 @@
-import type * as TypeScript from 'typescript-beta/ast';
+import type { Node, SourceFile, Identifier, Declaration } from 'typescript-beta/ast';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import type { SourceAnalysis, AnalyzedSymbol } from './source-analysis-port.ts';
 
 const programSymbols = new WeakMap<
     SourceAnalysis['program'],
-    WeakMap<TypeScript.Node, Promise<AnalyzedSymbol | undefined>>
+    WeakMap<Node, Promise<AnalyzedSymbol | undefined>>
 >();
 
-function sourceSymbols(analysis: SourceAnalysis): WeakMap<TypeScript.Node, Promise<AnalyzedSymbol | undefined>> {
+function sourceSymbols(analysis: SourceAnalysis): WeakMap<Node, Promise<AnalyzedSymbol | undefined>> {
     const existing = programSymbols.get(analysis.program);
     if (existing !== undefined) {
         return existing;
     }
-    const cache = new WeakMap<TypeScript.Node, Promise<AnalyzedSymbol | undefined>>();
+    const cache = new WeakMap<Node, Promise<AnalyzedSymbol | undefined>>();
     programSymbols.set(analysis.program, cache);
     return cache;
 }
 
-async function canonicalSourceFile(analysis: SourceAnalysis, path: string): Promise<TypeScript.SourceFile | undefined> {
+async function canonicalSourceFile(analysis: SourceAnalysis, path: string): Promise<SourceFile | undefined> {
     const canonical = analysis.realpath(path);
     const names = await analysis.program.getSourceFileNames();
     const matches = names.filter(function sameFile(name) {
@@ -32,10 +32,10 @@ async function canonicalSourceFile(analysis: SourceAnalysis, path: string): Prom
 
 export function sourceIdentifiers(
     analysis: SourceAnalysis,
-    file: TypeScript.SourceFile
-): readonly TypeScript.Identifier[] {
-    const identifiers: TypeScript.Identifier[] = [];
-    function visit(node: TypeScript.Node): void {
+    file: SourceFile
+): readonly Identifier[] {
+    const identifiers: Identifier[] = [];
+    function visit(node: Node): void {
         if (analysis.compiler.isIdentifier(node)) {
             identifiers.push(node);
         }
@@ -47,7 +47,7 @@ export function sourceIdentifiers(
 
 export async function loadSourceSymbols(
     analysis: SourceAnalysis,
-    identifiers: readonly TypeScript.Identifier[]
+    identifiers: readonly Identifier[]
 ): Promise<void> {
     const cache = sourceSymbols(analysis);
     const nodes = identifiers.filter(function unresolved(node) {
@@ -76,12 +76,12 @@ export async function loadSourceSymbols(
     await Promise.all(queries);
 }
 
-const analyzedSources = new WeakMap<SourceAnalysis, Map<string, Promise<TypeScript.SourceFile | undefined>>>();
+const analyzedSources = new WeakMap<SourceAnalysis, Map<string, Promise<SourceFile | undefined>>>();
 
 async function readOriginalSource(
     analysis: SourceAnalysis,
     path: string
-): Promise<TypeScript.SourceFile | undefined> {
+): Promise<SourceFile | undefined> {
     const file = await analysis.program.getSourceFile(path) ?? await canonicalSourceFile(analysis, path);
     if (file !== undefined) {
         await loadSourceSymbols(analysis, sourceIdentifiers(analysis, file));
@@ -92,8 +92,8 @@ async function readOriginalSource(
 export async function originalSourceFile(
     analysis: SourceAnalysis,
     path: string
-): Promise<TypeScript.SourceFile | undefined> {
-    const paths = analyzedSources.get(analysis) ?? new Map<string, Promise<TypeScript.SourceFile | undefined>>();
+): Promise<SourceFile | undefined> {
+    const paths = analyzedSources.get(analysis) ?? new Map<string, Promise<SourceFile | undefined>>();
     analyzedSources.set(analysis, paths);
     const lookup = paths.get(path) ?? readOriginalSource(analysis, path);
     paths.set(path, lookup);
@@ -102,7 +102,7 @@ export async function originalSourceFile(
 
 async function referencedSymbol(
     analysis: SourceAnalysis,
-    node: TypeScript.Node
+    node: Node
 ): Promise<AnalyzedSymbol | undefined> {
     const location = analysis.compiler.isIdentifier(node) ? node.parent : node;
     const symbol = await (analysis.compiler.isShorthandPropertyAssignment(location)
@@ -115,7 +115,7 @@ async function referencedSymbol(
 
 export async function sourceSymbol(
     analysis: SourceAnalysis,
-    node: TypeScript.Node
+    node: Node
 ): Promise<AnalyzedSymbol | undefined> {
     const cache = sourceSymbols(analysis);
     const existing = cache.get(node);
@@ -127,8 +127,8 @@ export async function sourceSymbol(
     return await lookup;
 }
 
-export function sourceChildren(node: TypeScript.Node): readonly TypeScript.Node[] {
-    const children: TypeScript.Node[] = [];
+export function sourceChildren(node: Node): readonly Node[] {
+    const children: Node[] = [];
     node.forEachChild(function collect(child) {
         children.push(child);
     });
@@ -137,7 +137,7 @@ export function sourceChildren(node: TypeScript.Node): readonly TypeScript.Node[
 
 export async function sourceDeclarations(
     symbol: Pick<AnalyzedSymbol, 'declarations'>
-): Promise<readonly TypeScript.Declaration[]> {
+): Promise<readonly Declaration[]> {
     const declarations = await Promise.all(symbol.declarations.map(async function resolveDeclaration(handle) {
         return await handle.resolve();
     }));
@@ -146,7 +146,7 @@ export async function sourceDeclarations(
     });
 }
 
-export function immutableInitializer(analysis: SourceAnalysis, node: TypeScript.Node): TypeScript.Node | undefined {
+export function immutableInitializer(analysis: SourceAnalysis, node: Node): Node | undefined {
     const { compiler } = analysis;
     if (!compiler.isVariableDeclaration(node) || !compiler.isVariableDeclarationList(node.parent)) {
         return undefined;
@@ -154,7 +154,7 @@ export function immutableInitializer(analysis: SourceAnalysis, node: TypeScript.
     return node.parent.getFirstToken()?.kind === compiler.SyntaxKind.ConstKeyword ? node.initializer : undefined;
 }
 
-export function transparentExpression(analysis: SourceAnalysis, node: TypeScript.Node): TypeScript.Node | undefined {
+export function transparentExpression(analysis: SourceAnalysis, node: Node): Node | undefined {
     const { compiler } = analysis;
     if (
         compiler.isParenthesizedExpression(node) || compiler.isAsExpression(node) ||
@@ -166,7 +166,7 @@ export function transparentExpression(analysis: SourceAnalysis, node: TypeScript
     return undefined;
 }
 
-function assignmentTarget(analysis: SourceAnalysis, node: TypeScript.Node): TypeScript.Node | undefined {
+function assignmentTarget(analysis: SourceAnalysis, node: Node): Node | undefined {
     if (!analysis.compiler.isBinaryExpression(node)) {
         return undefined;
     }
@@ -176,7 +176,7 @@ function assignmentTarget(analysis: SourceAnalysis, node: TypeScript.Node): Type
         : undefined;
 }
 
-function bindingAssignment(analysis: SourceAnalysis, node: TypeScript.Node): boolean {
+function bindingAssignment(analysis: SourceAnalysis, node: Node): boolean {
     let { parent } = node;
     while (!analysis.compiler.isSourceFile(parent)) {
         if (analysis.compiler.isTypeNode(parent)) {
@@ -191,13 +191,13 @@ function bindingAssignment(analysis: SourceAnalysis, node: TypeScript.Node): boo
     return false;
 }
 
-export async function validateFunctionBinding(analysis: SourceAnalysis, name: TypeScript.Node): Promise<void> {
+export async function validateFunctionBinding(analysis: SourceAnalysis, name: Node): Promise<void> {
     const symbol = await sourceSymbol(analysis, name);
     if (symbol === undefined) {
         throw new UnsupportedEvidenceError('Cannot establish callback function binding.', undefined);
     }
     const bindingName = analysis.compiler.isIdentifier(name) ? name.text : symbol.name;
-    async function visit(node: TypeScript.Node): Promise<void> {
+    async function visit(node: Node): Promise<void> {
         if (
             analysis.compiler.isIdentifier(node) && node.text === bindingName &&
             await sourceSymbol(analysis, node) === symbol && bindingAssignment(analysis, node)

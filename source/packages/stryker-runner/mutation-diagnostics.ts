@@ -47,7 +47,7 @@ export function mutationDiagnostics(
             if (classification.kind === 'pass' || classification.kind === 'skip') {
                 return [];
             }
-            return [ { id, kind: classification.kind, message: classification.message } ];
+            return { id, kind: classification.kind, message: classification.message };
         }),
         infrastructureErrors: errors
             .filter(function unclaimedError(error) {

@@ -4,10 +4,10 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { createTestFacade, suite } from '@overkill-dev/test';
 import { defineResource } from '@overkill-dev/test/resources';
 
+import { initializeMutationPolicy } from '../../packages/stryker-runner/mutation-policy-process.ts';
 import { createPlainOutputRenderer, type RunResult } from '../../packages/engine/engine.entry-point.ts';
 import type { Config, ProjectMicrotestProfileConfig } from '../../packages/run/config.entry-point.ts';
 import { orchestrator, type FrozenMicrotestPolicy, type FrozenRunCommand } from '../../packages/run/run.entry-point.ts';
-import { initializeMutationPolicy } from '../../packages/stryker-runner/mutation-policy-process.ts';
 
 const engineModule = new URL(`../../packages/engine/engine.entry-point${extname(import.meta.url)}`, import.meta.url);
 const engineUrl = engineModule.href;
@@ -72,7 +72,7 @@ const assertResolverReaped = defineCompositeAssertion({
             check.notEqual(pid, process.pid),
             check.throws(function probeReapedResolver() {
                 process.kill(pid, 0);
-            }, { message: /ESRCH/ })
+            }, { message: /ESRCH/u })
         ]);
     }
 });
@@ -205,7 +205,7 @@ export const testNode = suite(
                 if (processModel === 'in-process') {
                     await scope.assert.rejects(async function runChangedPolicy() {
                         await orchestrator.run(invocation(policy));
-                    }, { message: new RegExp(`Frozen policy changed: .*${change.domain}`) });
+                    }, { message: new RegExp(`Frozen policy changed: .*${change.domain}`, 'u') });
                 } else {
                     const result = await orchestrator.run(invocation(policy));
                     scope.assert(rejectsDrift, result, change.domain);

@@ -5,10 +5,10 @@ import {
     transcriptAttempt
 } from '../attachments/resource-failure-context.ts';
 import {
-    observeTranscriptEntries,
-    httpTranscriptArtifactEntry,
     type HttpTranscript,
-    type TranscriptScope
+    type TranscriptScope,
+    observeTranscriptEntries,
+    httpTranscriptArtifactEntry
 } from '../packages/simulation/transcript.entry-point.ts';
 
 export type HttpFailureCapture = { readonly close: () => Promise<void>; };

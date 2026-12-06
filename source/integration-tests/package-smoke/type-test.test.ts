@@ -225,7 +225,7 @@ async function assertCallContractPasses(assert: TestScope['assert'], directory: 
     assert.equal(result.code, 0, { message: result.stdout + result.stderr });
 }
 
-const consumerFacade = packageConsumer('packaged native type tests', function consumerFixture(consumerDirectory) {
+const { table, test } = packageConsumer('packaged native type tests', function consumerFixture(consumerDirectory) {
     async function isolatedConsumer(mode: ConsumerMode): Promise<string> {
         const directory = await mkdtemp(join(consumerDirectory, 'overkill-type-test-consumer-'));
 
@@ -239,7 +239,6 @@ const consumerFacade = packageConsumer('packaged native type tests', function co
     }
     return { isolatedConsumer };
 });
-const { table, test } = consumerFacade;
 
 export const testNode = suite('packaged native type tests', [
     test('checks keys and tuple shapes through a packaged type table', async function (scope) {
@@ -357,7 +356,7 @@ export const testNode = checks.table({
                 record: true,
                 selection: { kind: 'filter', filter: { kind: 'equals', field: 'title', value: 'native' } }
             });
-            const program = `import {commandLineRunner} from '@overkill-dev/run/command-line';
+            const program = String.raw`import {commandLineRunner} from '@overkill-dev/run/command-line';
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 const cwd=process.cwd();
 const source=await readFile('runner.mts','utf8');
@@ -365,7 +364,7 @@ await writeFile('runner.mts',source.replace('types.equal<string,string>()','type
 const original=await commandLineRunner.runTests({cwd,configPath:null,
     runRequest:${request}});
 if(original.exitCode!==1||original.runResult?.summary.failed!==1) {
-    throw new Error(original.fallbackDiagnostics.join('\\n'));
+    throw new Error(original.fallbackDiagnostics.join('\n'));
 }
 const runs='.overkill/runs';
 const [file]=await readdir(runs);

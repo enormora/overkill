@@ -1,14 +1,14 @@
 import { table, suite, test } from '@overkill-dev/test';
 import type { EngineCaseBody } from '../../../../test-support/create-test-engine.ts';
 
+import { mappedResourceScope } from '../../../../test-support/mapped-resource-scope.ts';
+import { captureRejectedError } from '../../../../test-support/captured-error.ts';
+
+import { withResource, defineResource } from '../../../../packages/test/resources.entry-point.ts';
 import {
     attachTestBodyResourceAttachments,
     readTestBodyResourceAttachments
 } from '../../../../packages/engine/engine.entry-point.ts';
-import { mappedResourceScope } from '../../../../test-support/mapped-resource-scope.ts';
-import { captureRejectedError } from '../../../../test-support/captured-error.ts';
-
-import { defineResource, withResource } from '../../../../packages/test/resources.entry-point.ts';
 
 const resource = defineResource({
     name: 'value',
@@ -25,10 +25,11 @@ const body: EngineCaseBody = function (scope) {
 export const testNode = suite('resource wrapper scope validation', [
     table({
         title: 'rejects malformed resource maps',
-        cases: [ { description: 'null', input: null }, { description: 'array', input: [] }, {
-            description: 'string',
-            input: 'invalid'
-        } ],
+        cases: [
+            { description: 'null', input: null },
+            { description: 'array', input: [] },
+            { description: 'string', input: 'invalid' }
+        ],
         caseTitle({ description }) {
             return description;
         },
@@ -82,17 +83,19 @@ export const testNode = suite('resource wrapper scope validation', [
     ),
     table({
         title: 'rejects invalid mapped scope results',
-        cases: [ { description: 'null', input: null }, { description: 'array', input: [] }, {
-            description: 'string',
-            input: 'invalid'
-        }, {
-            description: 'thenable',
-            input: {
-                then() {
-                    return undefined;
+        cases: [
+            { description: 'null', input: null },
+            { description: 'array', input: [] },
+            { description: 'string', input: 'invalid' },
+            {
+                description: 'thenable',
+                input: {
+                    then() {
+                        return undefined;
+                    }
                 }
             }
-        } ],
+        ],
         caseTitle({ description }) {
             return description;
         },

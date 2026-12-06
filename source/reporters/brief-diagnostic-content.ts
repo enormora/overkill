@@ -31,7 +31,7 @@ function isByteArray(value: unknown): value is readonly unknown[] {
 
 function hasBinaryOperand(value: unknown, size: unknown): boolean {
     if (
-        !isRecord(value) || typeof size !== 'number' || readData(value, 'byteLength') !== size ||
+        typeof size !== 'number' || !isRecord(value) || readData(value, 'byteLength') !== size ||
         readData(value, 'truncation') !== null
     ) {
         return false;

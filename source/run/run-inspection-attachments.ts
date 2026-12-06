@@ -139,10 +139,10 @@ async function findWitnessReferences(
     followUp: FailureFollowUp
 ): Promise<readonly RunInspectionArtifact[]> {
     const { action } = followUp;
-    const artifacts = context.record.result?.artifacts ?? [];
     if (action.kind !== 'replay-witness') {
         return [];
     }
+    const artifacts = context.record.result?.artifacts ?? [];
     const ordinal = artifacts.findIndex(function isWitness(artifact) {
         return isDeepStrictEqual(artifact.id, action.artifact);
     });

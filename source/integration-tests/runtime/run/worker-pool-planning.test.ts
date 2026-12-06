@@ -2,7 +2,6 @@ import { setImmediate as scheduleImmediate } from 'node:timers';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import type { CaseId, TestPlan } from '../../../packages/engine/engine.entry-point.ts';
 import { defaultRunEngine } from '../../../run/default-run-engine.ts';
 import { emptyWorkUnitResourceConstraints } from '../../../run/run-types.ts';
 import type { WorkerPoolRunRuntime } from '../../../run/worker-pool-runtime.ts';
@@ -17,6 +16,7 @@ import {
     selectedAssignedCases,
     sendCollectedPlan
 } from '../../../run/worker-pool-worker-plan.ts';
+import type { CaseId, TestPlan } from '../../../packages/engine/engine.entry-point.ts';
 
 const integrationPath = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const secondIntegrationPath = 'source/integration-tests/runtime/fixtures/delayed-pass.test.ts';

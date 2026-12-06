@@ -91,44 +91,44 @@ Current root runtime exports:
 Standard subpaths:
 
 - `@overkill-dev/test/property` re-exports `gen`, `property`, `withProperties`, and
-  property authoring types from [`@overkill-dev/property`](../property/readme.md),
-  included in the standard distribution. Construction and collection are
-  supported; property profiles validate collected policy. Trials run examples,
-  automatic edges, and new exploration sequentially within each property.
-  Property code loads through this subpath, outside ordinary root imports.
+    property authoring types from [`@overkill-dev/property`](../property/readme.md),
+    included in the standard distribution. Construction and collection are
+    supported; property profiles validate collected policy. Trials run examples,
+    automatic edges, and new exploration sequentially within each property.
+    Property code loads through this subpath, outside ordinary root imports.
 - `@overkill-dev/test/config` exports `defineConfig`, `normalizeConfig`, `loadConfig`, `ConfigError`, and project config
-  types.
+    types.
 - `@overkill-dev/test/reporters` exports `createLineReporter`,
-  `createLineTreeReporter`, `createLineProgressReporter`, `createBriefReporter`,
-  `createDotReporter`, and
-  `createGithubActionsOutputRenderer`.
+    `createLineTreeReporter`, `createLineProgressReporter`, `createBriefReporter`,
+    `createDotReporter`, and
+    `createGithubActionsOutputRenderer`.
 - `@overkill-dev/test/assert` re-exports assertion-extension helpers from
-  `@overkill-dev/assert`.
+    `@overkill-dev/assert`.
 - `@overkill-dev/test/compatibility` exports `throwingTest` for explicit
-  throwable-style test authoring.
+    throwable-style test authoring.
 - `@overkill-dev/test/resources` re-exports typed resource and runtime
-  descriptors from `@overkill-dev/resources`, including
-  `createTemporaryDirectoryResource(...)`, `defineLocalServiceResource(...)`,
-  `createLocalHttpServiceResource(...)`, `createLocalProcessServiceResource(...)`,
-  and `createSimulatedHttpServerResource(...)`. It also adds
-  `withRuntime(...)`, `withResource(...)`, and `withResources(...)` for
-  runner-aware binding. HTTP resource handles expose the same normalized,
-  read-only interaction transcripts as `@overkill-dev/resources`.
+    descriptors from `@overkill-dev/resources`, including
+    `createTemporaryDirectoryResource(...)`, `defineLocalServiceResource(...)`,
+    `createLocalHttpServiceResource(...)`, `createLocalProcessServiceResource(...)`,
+    and `createSimulatedHttpServerResource(...)`. It also adds
+    `withRuntime(...)`, `withResource(...)`, and `withResources(...)` for
+    runner-aware binding. HTTP resource handles expose the same normalized,
+    read-only interaction transcripts as `@overkill-dev/resources`.
 - `@overkill-dev/test/simulation` re-exports simulation descriptors from
-  `@overkill-dev/simulation`. Import `@overkill-dev/simulation/http` directly
-  for the standalone HTTP launcher.
+    `@overkill-dev/simulation`. Import `@overkill-dev/simulation/http` directly
+    for the standalone HTTP launcher.
 - `@overkill-dev/test/bench` re-exports benchmark authoring, collectors, calibration,
-  cold-module imports, timelines, and ordinary node-authoring helpers from
-  [`@overkill-dev/bench`](../bench/readme.md), included in the standard
-  distribution. `benchmark(...)` measures named workloads and generates budget
-  assertions. Bench code stays behind this explicit subpath,
-  outside root imports and ordinary microtest startup.
+    cold-module imports, timelines, and ordinary node-authoring helpers from
+    [`@overkill-dev/bench`](../bench/readme.md), included in the standard
+    distribution. `benchmark(...)` measures named workloads and generates budget
+    assertions. Bench code stays behind this explicit subpath,
+    outside root imports and ordinary microtest startup.
 - `@overkill-dev/test/baselines` exports shared adapter, identity, entry, and change
-  contracts plus pure identity, planning, and inventory operations. Existing types
-  retain performance defaults. See [baselines](../baselines/readme.md).
-  Register ordinary adapters with `defineBaselineAdapter` from `@overkill-dev/test/config`;
-  ordinary commands live under `overkill baseline`. Performance baseline commands
-  live under `overkill bench baseline`.
+    contracts plus pure identity, planning, and inventory operations. Existing types
+    retain performance defaults. See [baselines](../baselines/readme.md).
+    Register ordinary adapters with `defineBaselineAdapter` from `@overkill-dev/test/config`;
+    ordinary commands live under `overkill baseline`. Performance baseline commands
+    live under `overkill bench baseline`.
 
 Implemented root authoring forms:
 

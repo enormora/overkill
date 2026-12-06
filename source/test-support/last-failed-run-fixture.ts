@@ -50,14 +50,18 @@ export function lastFailedRunFixture(lastFailed: boolean): LastFailedRunFixture 
         },
         async recordOutcome(verdict) {
             const record = completedHistoryRecord('completed');
-            await updateCompactHistory(store, {
-                ...record,
-                result: {
-                    ...record.result,
-                    summary: { ...record.result.summary, failed: verdict === 'fail' ? 1 : 0 },
-                    perTest: [ { benchmark: null, workId: historyWork, verdict, durationMicroseconds: 10 } ]
-                }
-            }, { directory, now: historyTimestamp, policy: config.history, testFamily: 'microtest' });
+            await updateCompactHistory(
+                store,
+                {
+                    ...record,
+                    result: {
+                        ...record.result,
+                        summary: { ...record.result.summary, failed: verdict === 'fail' ? 1 : 0 },
+                        perTest: [ { benchmark: null, workId: historyWork, verdict, durationMicroseconds: 10 } ]
+                    }
+                },
+                { directory, now: historyTimestamp, policy: config.history, testFamily: 'microtest' }
+            );
         },
         async writeIndex(content) {
             await store.write(`${directory}/history/index.json`, content);

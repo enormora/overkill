@@ -185,37 +185,37 @@ clears inherited duplicate safety for that case.
 Test scope lifecycle:
 
 - `scope.signal` is aborted after the body returns or throws and before
-  cleanup callbacks run.
+    cleanup callbacks run.
 - `scope.cleanup(callback)` registers teardown callbacks. Callbacks run in
-  reverse registration order and may be async.
+    reverse registration order and may be async.
 - `scope.drainMicrotasks()`, `scope.yieldToNextTurn()`, and
-  `scope.settleAsyncWork()` replace ad-hoc queue waits in test bodies.
+    `scope.settleAsyncWork()` replace ad-hoc queue waits in test bodies.
 - `scope.startInFlight(operation)` starts background Promise work now and
-  returns a handle with `wait()` and `rejects(...)`. The task must settle and
-  be observed before the test ends.
+    returns a handle with `wait()` and `rejects(...)`. The task must settle and
+    be observed before the test ends.
 
 Reporter lifecycle:
 
 - `RealTimeReporter` receives `ReporterEvent` values while a run executes.
-  Use it for terminal output, IDE integrations, and other live consumers.
+    Use it for terminal output, IDE integrations, and other live consumers.
 - `FinalResultReporter` receives `{ context, result }` once after the run finishes.
-  `context` contains nullable run identity, start time, and available facts;
-  `result` is the completed `RunResult`. The real-time `onFinish` callback uses
-  the same `RunReport`. Direct engine callers may have no persisted run identity. Use it for reports, archives, and machine-readable output.
+    `context` contains nullable run identity, start time, and available facts;
+    `result` is the completed `RunResult`. The real-time `onFinish` callback uses
+    the same `RunReport`. Direct engine callers may have no persisted run identity. Use it for reports, archives, and machine-readable output.
 - `dispose` is required and nullable on both reporter lifecycles. When
-  present, `execute()` calls it exactly once after the run or after reporter
-  validation fails.
+    present, `execute()` calls it exactly once after the run or after reporter
+    validation fails.
 - Reporter callback failures are returned in `RunResult.runnerErrors` with
-  subtype `reporter`. `run-end` failures are included before final-result
-  `onResult` and real-time `onFinish` callbacks receive the result.
+    subtype `reporter`. `run-end` failures are included before final-result
+    `onResult` and real-time `onFinish` callbacks receive the result.
 - `CaseRunnerError` lets runner-aware wrappers report case-attributed runner
-  errors without turning setup or teardown failures into ordinary body
-  failures.
+    errors without turning setup or teardown failures into ordinary body
+    failures.
 - `onResult`, `onFinish`, and `dispose` failures are added to the returned
-  `RunResult`. Final callbacks are not repeated with sibling final-phase
-  failures, and `dispose` failures are not sent back through reporters.
+    `RunResult`. Final callbacks are not repeated with sibling final-phase
+    failures, and `dispose` failures are not sent back through reporters.
 - A reporter has one lifecycle. If a package needs both modes, expose two
-  reporters that share the same internal formatting or recording logic.
+    reporters that share the same internal formatting or recording logic.
 
 `RunResult.baselineReports` contains typed snapshot and benchmark comparisons.
 `preparationFacts` preserves available context when preparation fails. Core run
@@ -225,77 +225,77 @@ Reporter sinks:
 
 - `stdout-raw` and `stderr-raw` own a stream directly and cannot share it.
 - `stdout-managed-primary` and `stderr-managed-primary` return line intents
-  through the reporter callback. A stream can have one managed primary.
+    through the reporter callback. A stream can have one managed primary.
 - `stdout-managed-supplemental` and `stderr-managed-supplemental` can
-  cooperate with a managed primary and other supplemental reporters.
+    cooperate with a managed primary and other supplemental reporters.
 - Reporters without managed stdout or stderr sinks return only `void` or
-  `Promise<void>` from reporter methods.
+    `Promise<void>` from reporter methods.
 - `file` and `directory` sinks conflict on the same declared path.
 - `stream` sinks are private to each reporter.
 - `memory` sinks are private to each reporter.
 - `execute()` validates declared sink conflicts before emitting `run-start`.
 - Managed output uses one `DefinedOutputRenderer`. `createPlainOutputRenderer()`
-  renders each line intent as plain text.
+    renders each line intent as plain text.
 - Reporter and output renderer definitions receive one `ReportingContext` per
-  delivery. Use it to render known source-location paths with the shared
-  project-root policy.
+    delivery. Use it to render known source-location paths with the shared
+    project-root policy.
 
 Assertion bodies:
 
 - `scope.assert.*` records non-gating assertion nodes and continues.
 - `scope.require.*` records narrow gating assertion nodes and short-circuits
-  when one fails.
+    when one fails.
 - Custom assertions are imported assertion reference values:
-  `scope.assert(resultOk, result)`. Narrowing references may also be used with
-  `scope.require(resultOk, result)`. Define reusable assertion references with
-  `@overkill-dev/assert`.
+    `scope.assert(resultOk, result)`. Narrowing references may also be used with
+    `scope.require(resultOk, result)`. Define reusable assertion references with
+    `@overkill-dev/assert`.
 - Async custom assertions must be awaited before `scope.assert.collect()`.
 - `scope.assert.throws(body, matcher)` checks synchronous thrown values.
-  Promise-returning callbacks belong to `scope.assert.rejects(...)`.
+    Promise-returning callbacks belong to `scope.assert.rejects(...)`.
 - `scope.assert.rejects(thunk, matcher)` checks promise rejections and must be
-  awaited before `scope.assert.collect()`.
+    awaited before `scope.assert.collect()`.
 - Thrown matchers are explicit objects. Use `{ exact: value }` for `Object.is`
-  matching, or structured error fields such as `type`, `message`, `code`,
-  `name`, and recursive `cause`. Structured error matchers require at least
-  one field, and a string `message` is exact. `{ type: Error }` requires
-  another field. A specific subclass can stand on its own.
+    matching, or structured error fields such as `type`, `message`, `code`,
+    `name`, and recursive `cause`. Structured error matchers require at least
+    one field, and a string `message` is exact. `{ type: Error }` requires
+    another field. A specific subclass can stand on its own.
 - `scope.assert.annotated(message).*` and `scope.require.annotated(message).*`
-  record message-scoped checks without positional message overloads.
+    record message-scoped checks without positional message overloads.
 - `scope.assert.annotated(message)(reference, ...)` annotates a custom
-  assertion boundary.
+    assertion boundary.
 - Injected assertions observe operands at the call or async settlement.
-  Native regular-expression checks preserve the caller's `lastIndex`.
+    Native regular-expression checks preserve the caller's `lastIndex`.
 - `scope.assert.collect()` returns the non-empty list of recorded assertion
-  nodes. You can take repeated snapshots while the body is running. Return
-  each recorded node once, at the top level and in recording order. Returning
-  a recorded node from another case, retry, or property trial, repeating a
-  recorded node, or using one as a composite child fails the assertion
-  contract before the plan is checked. Directly authored low-level nodes
-  remain reusable and evaluate during outcome normalization.
+    nodes. You can take repeated snapshots while the body is running. Return
+    each recorded node once, at the top level and in recording order. Returning
+    a recorded node from another case, retry, or property trial, repeating a
+    recorded node, or using one as a composite child fails the assertion
+    contract before the plan is checked. Directly authored low-level nodes
+    remain reusable and evaluate during outcome normalization.
 - Assertion recording ends when the body returns, throws, or is interrupted.
-  Calls made from cleanup or escaped callbacks reject. Before the result is
-  published they fail the owning result. Later calls produce a run diagnostic
-  with the original attempt or trial identity. After run finalization they
-  emit a local warning.
+    Calls made from cleanup or escaped callbacks reject. Before the result is
+    published they fail the owning result. Later calls produce a run diagnostic
+    with the original attempt or trial identity. After run finalization they
+    emit a local warning.
 - Property trials own their injected assertions. Captured assertions from an
-  enclosing scope fail with `invalid-assertion-context`. Each awaited
-  `forall` invocation contributes one assertion to the enclosing plan.
+    enclosing scope fail with `invalid-assertion-context`. Each awaited
+    `forall` invocation contributes one assertion to the enclosing plan.
 - `scope.plan(count)` must be the first test-body call and must declare a
-  positive integer assertion count.
+    positive integer assertion count.
 - `FailedCheck` is discriminated by `kind`. Every failed check carries
-  serialized `actual` and `expected` values, a typed mismatch `path`, and
-  `diff: Diff | null`. Leaf checks carry value comparison data, composite
-  checks carry child diagnostics, and foreign checks carry normalized
-  thrown-error data.
+    serialized `actual` and `expected` values, a typed mismatch `path`, and
+    `diff: Diff | null`. Leaf checks carry value comparison data, composite
+    checks carry child diagnostics, and foreign checks carry normalized
+    thrown-error data.
 - Failed checks carry a non-empty `sourceLocations` chain. Each entry is a
-  `SourceLocation`, either `{ kind: 'known', file, line, column }` or
-  `{ kind: 'unknown' }`. Engine-created assertion nodes capture lazy
-  locations at the public assertion boundary. Direct raw assertion nodes must
-  provide a non-empty `sourceLocations` list. Use `captureSourceLocation()` for accuracy or
-  `unknownSourceLocation` when unavailable. Protocol fields and array entries
-  must be own data properties. Malformed structure, structural cycles, and
-  invalid locations returned by a provider when rendering a failed check
-  produce `invalid-assertion-protocol`. Supported cyclic operands are valid.
+    `SourceLocation`, either `{ kind: 'known', file, line, column }` or
+    `{ kind: 'unknown' }`. Engine-created assertion nodes capture lazy
+    locations at the public assertion boundary. Direct raw assertion nodes must
+    provide a non-empty `sourceLocations` list. Use `captureSourceLocation()` for accuracy or
+    `unknownSourceLocation` when unavailable. Protocol fields and array entries
+    must be own data properties. Malformed structure, structural cycles, and
+    invalid locations returned by a provider when rendering a failed check
+    produce `invalid-assertion-protocol`. Supported cyclic operands are valid.
 
 Benchmark integrations can attach a calibration-only execution body with
 `attachBenchmarkCalibrationBody` and retrieve it with `readBenchmarkCalibrationBody`.

@@ -13,8 +13,8 @@ import type {
 } from '../config/types.ts';
 import type {
     AttemptId,
-    ReporterEvent,
     WorkId,
+    ReporterEvent,
     RunnerError,
     RunResult,
     RunTimingSpan

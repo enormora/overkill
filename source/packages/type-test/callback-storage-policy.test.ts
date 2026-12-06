@@ -1,6 +1,12 @@
 import { suite, test } from '@overkill-dev/test';
 
-import * as ast from 'typescript-beta/ast';
+import {
+    type VariableStatement,
+    isIdentifier,
+    type CallExpression,
+    factory,
+    type Identifier
+} from 'typescript-beta/ast';
 
 import {
     sourceFixture,
@@ -14,18 +20,18 @@ import {
 
 import { validateCallbackStorage, supportedCall } from './source-options.ts';
 
-function bindStorage(fixture: SourceFixture, statement: ast.VariableStatement): void {
+function bindStorage(fixture: SourceFixture, statement: VariableStatement): void {
     const declaration = statement.declarationList.declarations[0];
-    if (declaration === undefined || !ast.isIdentifier(declaration.name)) {
+    if (declaration === undefined || !isIdentifier(declaration.name)) {
         throw new Error('Expected a named storage binding.');
     }
     fixture.bindName(declaration.name.text, sourceSymbol(declaration.name.text, [ declaration ]));
 }
-function bindAuthoring(fixture: SourceFixture, call: ast.CallExpression, path: string): void {
-    const declaration = ast.factory.createFunctionDeclaration(
+function bindAuthoring(fixture: SourceFixture, call: CallExpression, path: string): void {
+    const declaration = factory.createFunctionDeclaration(
         undefined,
         undefined,
-        ast.factory.createIdentifier('test'),
+        factory.createIdentifier('test'),
         undefined,
         []
     );
@@ -40,23 +46,23 @@ function bindAuthoring(fixture: SourceFixture, call: ast.CallExpression, path: s
 }
 function storageUse(
     exported: boolean
-): SourceFixture & { readonly reference: ast.Identifier; readonly call: ast.CallExpression; } {
+): SourceFixture & { readonly reference: Identifier; readonly call: CallExpression; } {
     const fixture = sourceFixture();
-    const binding = sourceConstant('options', ast.factory.createObjectLiteralExpression([]), exported);
-    const reference = ast.factory.createIdentifier('options');
-    const call = sourceCall(ast.factory.createIdentifier('test'), [ reference ]);
-    fixture.addFile(sourceFile([ binding, ast.factory.createExpressionStatement(call) ], '/project/case.ts'));
+    const binding = sourceConstant('options', factory.createObjectLiteralExpression([]), exported);
+    const reference = factory.createIdentifier('options');
+    const call = sourceCall(factory.createIdentifier('test'), [ reference ]);
+    fixture.addFile(sourceFile([ binding, factory.createExpressionStatement(call) ], '/project/case.ts'));
     bindStorage(fixture, binding);
     bindAuthoring(fixture, call, '/project/source/authoring/test.ts');
     return { ...fixture, reference, call };
 }
-function aliasedStorage(): SourceFixture & { readonly reference: ast.Identifier; readonly call: ast.CallExpression; } {
+function aliasedStorage(): SourceFixture & { readonly reference: Identifier; readonly call: CallExpression; } {
     const fixture = sourceFixture();
-    const original = sourceConstant('options', ast.factory.createObjectLiteralExpression([]), false);
-    const alias = sourceConstant('alias', ast.factory.createIdentifier('options'), false);
-    const reference = ast.factory.createIdentifier('alias');
-    const call = sourceCall(ast.factory.createIdentifier('test'), [ reference ]);
-    fixture.addFile(sourceFile([ original, alias, ast.factory.createExpressionStatement(call) ], '/project/case.ts'));
+    const original = sourceConstant('options', factory.createObjectLiteralExpression([]), false);
+    const alias = sourceConstant('alias', factory.createIdentifier('options'), false);
+    const reference = factory.createIdentifier('alias');
+    const call = sourceCall(factory.createIdentifier('test'), [ reference ]);
+    fixture.addFile(sourceFile([ original, alias, factory.createExpressionStatement(call) ], '/project/case.ts'));
     bindStorage(fixture, original);
     bindStorage(fixture, alias);
     bindAuthoring(fixture, call, '/project/source/authoring/test.ts');
@@ -66,7 +72,7 @@ function aliasedStorage(): SourceFixture & { readonly reference: ast.Identifier;
 export const testNode = suite('callback storage ownership', [
     test('leaves unbound option literals unchanged', async function (scope) {
         const fixture = sourceFixture();
-        const value = sourceTree(ast.factory.createObjectLiteralExpression([]));
+        const value = sourceTree(factory.createObjectLiteralExpression([]));
         await validateCallbackStorage(fixture.analysis, value);
         scope.assert.equal(value.properties.length, 0);
         return scope.assert.collect();
@@ -95,16 +101,18 @@ export const testNode = suite('callback storage ownership', [
     }),
     test('rejects authoring calls without declaration evidence', async function (scope) {
         const fixture = sourceFixture();
-        scope.assert.false(await supportedCall(fixture.analysis, sourceCall(ast.factory.createIdentifier('test'), [])));
+        const actual = await supportedCall(fixture.analysis, sourceCall(factory.createIdentifier('test'), []));
+        scope.assert.false(actual);
         return scope.assert.collect();
     }),
     test('rejects callback option values used as callable expressions', async function (scope) {
         const fixture = sourceFixture();
-        const statement = sourceConstant('options', ast.factory.createObjectLiteralExpression([]), false);
-        const reference = ast.factory.createIdentifier('options');
+        const statement = sourceConstant('options', factory.createObjectLiteralExpression([]), false);
+        const reference = factory.createIdentifier('options');
+        const invocation = factory.createExpressionStatement(sourceCall(reference, []));
         fixture.addFile(
             sourceFile(
-                [ statement, ast.factory.createExpressionStatement(sourceCall(reference, [])) ],
+                [ statement, invocation ],
                 '/project/case.ts'
             )
         );
@@ -123,11 +131,11 @@ export const testNode = suite('callback storage ownership', [
     test('ignores unresolved references and transparent option literals', async function (scope) {
         const fixture = sourceFixture();
         const literal = sourceTree(
-            ast.factory.createParenthesizedExpression(ast.factory.createObjectLiteralExpression([]))
+            factory.createParenthesizedExpression(factory.createObjectLiteralExpression([]))
         );
         await validateCallbackStorage(fixture.analysis, literal);
-        const missing = ast.factory.createIdentifier('unknown');
-        sourceTree(ast.factory.createExpressionStatement(missing));
+        const missing = factory.createIdentifier('unknown');
+        sourceTree(factory.createExpressionStatement(missing));
         await validateCallbackStorage(fixture.analysis, missing);
         scope.assert.equal(fixture.analysis.compiler.isParenthesizedExpression(literal), true);
         return scope.assert.collect();

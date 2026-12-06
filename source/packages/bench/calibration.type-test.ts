@@ -1,22 +1,35 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type * as standard from '../test/bench.entry-point.ts';
+import type { calibratedMeasurement } from '../test/bench.entry-point.ts';
 import { defineResource } from '../resources/resources.entry-point.ts';
-import * as bench from './bench.entry-point.ts';
+import {
+    calibratedMeasurement as benchCalibratedMeasurement,
+    wallClockMeasurement,
+    asyncMeasurementStrategy,
+    cpuCalibration,
+    benchmark,
+    workload,
+    type BenchmarkSample,
+    type MeasurementSample,
+    type AsyncMeasurementSample,
+    processMeasurement,
+    type ProcessSample,
+    defineCalibrationResource
+} from './bench.entry-point.ts';
 
 export const testNode = suite('calibrated measurement inference', [
     test('preserves synchronous sample inference', function (scope) {
-        const measurement = bench.calibratedMeasurement(bench.wallClockMeasurement(), {
-            durationMicroseconds: { calibration: bench.cpuCalibration(), scaling: 'proportional' }
+        const measurement = benchCalibratedMeasurement(wallClockMeasurement(), {
+            durationMicroseconds: { calibration: cpuCalibration(), scaling: 'proportional' }
         });
-        bench.benchmark('calibrated', {
+        benchmark('calibrated', {
             kind: 'runtime',
-            workloads: [ bench.workload('one', {}) ],
+            workloads: [ workload('one', {}) ],
             measurement,
             measure({ sample }) {
                 scope.assert(
-                    types.equal<IsEqual<typeof sample, bench.BenchmarkSample<bench.MeasurementSample>>, true>()
+                    types.equal<IsEqual<typeof sample, BenchmarkSample<MeasurementSample>>, true>()
                 );
                 return sample
                     .measure(function readReference() {
@@ -28,37 +41,37 @@ export const testNode = suite('calibrated measurement inference', [
             budgets: { one: { durationMicroseconds: { maximum: 100 } } }
         });
         scope.assert(
-            types.equal<IsEqual<typeof standard.calibratedMeasurement, typeof bench.calibratedMeasurement>, true>()
+            types.equal<IsEqual<typeof calibratedMeasurement, typeof benchCalibratedMeasurement>, true>()
         );
         return scope.assert.collect();
     }),
     test('preserves asynchronous and process sample inference', function (scope) {
-        const calibration = bench.cpuCalibration();
-        const asyncStrategy = bench.calibratedMeasurement(bench.asyncMeasurementStrategy([]), {
+        const calibration = cpuCalibration();
+        const asyncStrategy = benchCalibratedMeasurement(asyncMeasurementStrategy([]), {
             value: { calibration, scaling: 'inverse' }
         });
-        bench.benchmark('async', {
+        benchmark('async', {
             kind: 'runtime',
-            workloads: [ bench.workload('one', {}) ],
+            workloads: [ workload('one', {}) ],
             measurement: asyncStrategy,
             measure({ sample }) {
                 scope.assert(
-                    types.equal<IsEqual<typeof sample, bench.BenchmarkSample<bench.AsyncMeasurementSample>>, true>()
+                    types.equal<IsEqual<typeof sample, BenchmarkSample<AsyncMeasurementSample>>, true>()
                 );
                 return { value: 1 };
             },
             diagnosticMetrics: [],
             budgets: { one: { value: { maximum: 100 } } }
         });
-        const processStrategy = bench.calibratedMeasurement(bench.processMeasurement({ instrumentation: 'off' }), {
+        const processStrategy = benchCalibratedMeasurement(processMeasurement({ instrumentation: 'off' }), {
             durationMicroseconds: { calibration, scaling: 'proportional' }
         });
-        bench.benchmark('process', {
+        benchmark('process', {
             kind: 'startup',
-            workloads: [ bench.workload('one', {}) ],
+            workloads: [ workload('one', {}) ],
             measurement: processStrategy,
             measure({ sample }) {
-                scope.assert(types.equal<IsEqual<typeof sample, bench.BenchmarkSample<bench.ProcessSample>>, true>());
+                scope.assert(types.equal<IsEqual<typeof sample, BenchmarkSample<ProcessSample>>, true>());
                 return { durationMicroseconds: 1 };
             },
             diagnosticMetrics: [],
@@ -77,16 +90,16 @@ export const testNode = suite('calibrated measurement inference', [
                 return 1;
             }
         });
-        bench.defineCalibrationResource({
-            workload: bench.workload('reference', {}),
+        defineCalibrationResource({
+            workload: workload('reference', {}),
             version: '1',
             unit: 'microseconds',
             dependencies: { value },
-            measurement: bench.wallClockMeasurement(),
+            measurement: wallClockMeasurement(),
             measure({ dependencies, sample }) {
                 scope.assert(types.equal<typeof dependencies.value, number>());
                 scope.assert(
-                    types.equal<IsEqual<typeof sample, bench.BenchmarkSample<bench.MeasurementSample>>, true>()
+                    types.equal<IsEqual<typeof sample, BenchmarkSample<MeasurementSample>>, true>()
                 );
                 return sample
                     .measure(function readReference() {

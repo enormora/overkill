@@ -6,8 +6,8 @@ import {
 } from '../packages/stryker-runner/campaign-worker.ts';
 import type { MutationSandbox } from '../packages/stryker-runner/mutation-sandbox.ts';
 import type { FrozenMicrotestPolicy } from '../run/run-types.ts';
-import type { RunExecutionInvocation } from '../packages/run/run.entry-point.ts';
 import type { CampaignBaseline } from '../packages/stryker-runner/mutation-catalog.ts';
+import type { RunExecutionInvocation } from '../packages/run/run.entry-point.ts';
 import { frozenMicrotestPolicy } from './frozen-microtest-policy.ts';
 
 type CampaignWorkerFixture = {

@@ -1,5 +1,12 @@
 import { Linter } from 'eslint';
 
+function preloadRuleOptionValidation(): void {
+    const linter = new Linter();
+    linter.verify('', [ { rules: { 'no-debugger': 'error' } } ]);
+}
+
+preloadRuleOptionValidation();
+
 const managedParser = Symbol('Managed rule parser');
 
 type ParseResult = {

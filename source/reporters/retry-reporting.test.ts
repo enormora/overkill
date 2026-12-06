@@ -2,11 +2,11 @@ import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import figures from 'figures';
 import colors from 'yoctocolors';
-import type { RunResult, ReporterEvent } from '../packages/engine/engine.entry-point.ts';
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { resultWithAttemptHistory } from '../engine/test-attempt-history.ts';
+import type { RunResult, ReporterEvent } from '../packages/engine/engine.entry-point.ts';
 import { createBriefReporter } from './brief-reporter.ts';
 import { createDotReporter } from './dot-reporter.ts';
 
@@ -132,8 +132,7 @@ export const testNode = suite('Retry reporting', [
     test(
         'brief summary reports recovered retries without failure annotations',
         async function (scope: TestScope) {
-            const reporter = createBriefReporter()(context);
-            const { onFinish } = reporter;
+            const { onFinish } = createBriefReporter()(context);
             scope.require.defined(onFinish);
             const output = await onFinish({
                 context: {

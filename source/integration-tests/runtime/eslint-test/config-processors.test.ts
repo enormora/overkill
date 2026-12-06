@@ -2,8 +2,8 @@ import { suite, test } from '@overkill-dev/test';
 
 import type { Linter, Rule } from 'eslint';
 
-import { defineConfigTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { configDefinition, executeConfigNode } from '../../../test-support/eslint-config.ts';
+import { defineConfigTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 const rule: Rule.RuleModule = {
     meta: { schema: [], fixable: 'code' },

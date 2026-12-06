@@ -1,6 +1,9 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
-import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import { formatPropertyDiagnostics } from '../reporters/failure-summary.ts';
+import { propertyEvidenceSchema } from '../run/property-evidence-schema.ts';
+import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import {
     defineReporter,
     readPropertyExecutionHost,
@@ -8,10 +11,6 @@ import {
     type RunResult,
     type TestNode as SubjectTestNode
 } from '../packages/engine/engine.entry-point.ts';
-
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
-import { formatPropertyDiagnostics } from '../reporters/failure-summary.ts';
-import { propertyEvidenceSchema } from '../run/property-evidence-schema.ts';
 import { property, withProperties } from './property-authoring.ts';
 import { normalizePropertyInvocation } from './property-invocation.ts';
 import { replayPropertyInvocation } from './property-replay.ts';
@@ -274,11 +273,10 @@ export const testNode = suite('property diagnostic rendering', [
             }) ]
         });
         scope.assert.equal(casePropertyEvidence(result).invocations[0]?.summary?.status, 'interrupted');
-        scope.assert.deepEqual({ failed: result.summary.failed, calls, errors: result.runnerErrors.length }, {
-            failed: 1,
-            calls: 0,
-            errors: 0
-        });
+        scope.assert.deepEqual(
+            { failed: result.summary.failed, calls, errors: result.runnerErrors.length },
+            { failed: 1, calls: 0, errors: 0 }
+        );
         scope.assert.includes(
             JSON.stringify(result.perTest[0]?.outcome),
             'Property invocation canceled after a scope-contract violation.'

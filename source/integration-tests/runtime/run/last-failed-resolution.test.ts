@@ -9,12 +9,16 @@ import { parseRunSelection } from '../../../run/run-selection-schema.ts';
 export const testNode = suite('last-failed resolution', [
     test('ordinary requests never access history storage', async function (scope) {
         const fixture = lastFailedRunFixture(false);
-        const resolved = await readResolvedRunInput(fixture.invocation, {
-            ...fixture.dependencies,
-            createHistoryStorage() {
-                throw new Error('Ordinary resolution must not access history.');
-            }
-        }, { kind: 'configured-files' });
+        const resolved = await readResolvedRunInput(
+            fixture.invocation,
+            {
+                ...fixture.dependencies,
+                createHistoryStorage() {
+                    throw new Error('Ordinary resolution must not access history.');
+                }
+            },
+            { kind: 'configured-files' }
+        );
         scope.assert.deepEqual(resolved.request.selection, { kind: 'all' });
         return scope.assert.collect();
     }),
@@ -65,7 +69,7 @@ export const testNode = suite('last-failed resolution', [
             }
             await scope.assert.rejects(async function resolveUnavailableHistory() {
                 await readResolvedRunInput(fixture.invocation, fixture.dependencies, { kind: 'configured-files' });
-            }, { message: /overkill history compact/ });
+            }, { message: /overkill history compact/u });
             return scope.assert.collect();
         }
     }),
@@ -83,15 +87,19 @@ export const testNode = suite('last-failed resolution', [
                 ...fixture.invocation.command,
                 request: { ...fixture.invocation.command.request, selection: policy.request.selection }
             };
-            const resolved = await readResolvedRunInput({ ...fixture.invocation, command }, {
-                ...fixture.dependencies,
-                createHistoryStorage() {
-                    throw new Error('Frozen selection must not access history.');
+            const resolved = await readResolvedRunInput(
+                { ...fixture.invocation, command },
+                {
+                    ...fixture.dependencies,
+                    createHistoryStorage() {
+                        throw new Error('Frozen selection must not access history.');
+                    },
+                    async discoverRunFilesWithProjectRoot() {
+                        throw new Error('Frozen selection must not rediscover files.');
+                    }
                 },
-                async discoverRunFilesWithProjectRoot() {
-                    throw new Error('Frozen selection must not rediscover files.');
-                }
-            }, { kind: 'frozen-policy', policy });
+                { kind: 'frozen-policy', policy }
+            );
             scope.assert.deepEqual(resolved.request.selection, policy.request.selection);
             return scope.assert.collect();
         }

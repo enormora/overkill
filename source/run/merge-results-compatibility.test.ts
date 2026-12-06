@@ -42,14 +42,15 @@ export const testNode = suite('merge compatibility', [
             });
         }
         const reference = { path: 'first', record: selected([ first, second ]) };
+        const actual = mergeCompatibilityConflicts([
+            reference,
+            {
+                path: 'second',
+                record: mergeRecordSchema.parse({ ...selected([ second, first ]), identities: [ second ] })
+            }
+        ]);
         scope.assert.deepEqual(
-            mergeCompatibilityConflicts([
-                reference,
-                {
-                    path: 'second',
-                    record: mergeRecordSchema.parse({ ...selected([ second, first ]), identities: [ second ] })
-                }
-            ]),
+            actual,
             []
         );
         for (

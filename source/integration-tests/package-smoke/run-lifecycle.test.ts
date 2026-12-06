@@ -198,7 +198,7 @@ try {
 }
 `;
 
-const consumerFacade = packageConsumer('packaged public runner lifecycle', function consumerFixture(consumerDirectory) {
+const { test } = packageConsumer('packaged public runner lifecycle', function consumerFixture(consumerDirectory) {
     async function executeLifecycleScript(): Promise<string> {
         return new Promise(function launchConsumer(resolve, reject) {
             execFile(process.execPath, [
@@ -221,7 +221,6 @@ const consumerFacade = packageConsumer('packaged public runner lifecycle', funct
     }
     return { consumerDirectory, executeLifecycleScript };
 });
-const { test } = consumerFacade;
 
 export const testNode = suite('packaged public runner lifecycle', [
     test(

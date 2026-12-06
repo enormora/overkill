@@ -1,17 +1,16 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type { DefinedTestFamily, DefinedReporter } from '../engine/engine.entry-point.ts';
 import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
+import type { DefinedTestFamily, DefinedReporter } from '../engine/engine.entry-point.ts';
 import {
-    ConfigError,
     type defineConfig,
     type loadConfig,
     type normalizeConfig,
     type NormalizedConfig,
-    type ProjectBenchmarkProfileConfig,
     type ProfileConfig,
     type TestProfileConfig,
+    type ProjectBenchmarkProfileConfig,
     type LoadedConfig,
     type ConfigLoadRequest,
     type Config,
@@ -20,7 +19,8 @@ import {
     type ProjectIntegrationProfileConfig,
     type ProjectMicrotestProfileConfig,
     type ProjectPropertyProfileConfig,
-    type ProjectTimingProfilePolicy
+    type ProjectTimingProfilePolicy,
+    ConfigError
 } from './config.entry-point.ts';
 
 type ExpectedTestFamily = DefinedTestFamily | 'integration' | 'microtest' | 'property';

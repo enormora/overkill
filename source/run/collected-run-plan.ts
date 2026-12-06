@@ -3,14 +3,14 @@ import { resolveSourceLocations } from '../assertion-protocol/source-location.ts
 import { createCaseId, createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
 import {
     runStatusFromPlan,
-    type PerTestResult,
     type RunPlanStatus,
     type RunResult,
-    type RunnerError
+    type RunnerError,
+    type PerTestResult
 } from '../engine/run-result.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { familyCatalog } from './family-catalog.ts';
-import type { NonEmptyReadonlyArray, RunProcessUsage, TestPlan } from './run-engine-primitives.ts';
+import type { RunProcessUsage, TestPlan } from './run-engine-primitives.ts';
 import { selectedCollectedRunPlan } from './run-selection.ts';
 import { caseDataFacts, collectedCaseExecutionFacts } from './run-case-facts.ts';
 import type {
@@ -240,23 +240,20 @@ function resolvedTestPlanOrphanDefinitionLocations(orphan: TestPlan['orphans'][n
     };
 }
 
-function mapNonEmpty<Item, Result>(
-    items: NonEmptyReadonlyArray<Item>,
-    mapItem: (item: Item) => Result
-): NonEmptyReadonlyArray<Result> {
+function resolvedCaseLocations(items: TestPlan['cases']): TestPlan['cases'] {
     const [ firstItem, ...remainingItems ] = items;
 
     return [
-        mapItem(firstItem),
-        ...remainingItems.map(mapItem)
+        resolvedTestPlanCaseDefinitionLocations(firstItem),
+        ...remainingItems.map(resolvedTestPlanCaseDefinitionLocations)
     ];
 }
 
 export function resolvedTestPlanDefinitionLocations(testPlan: TestPlan): TestPlan {
     return {
         ...testPlan,
-        cases: mapNonEmpty(testPlan.cases, resolvedTestPlanCaseDefinitionLocations),
-        discoveredCases: mapNonEmpty(testPlan.discoveredCases, resolvedTestPlanCaseDefinitionLocations),
+        cases: resolvedCaseLocations(testPlan.cases),
+        discoveredCases: resolvedCaseLocations(testPlan.discoveredCases),
         orphans: testPlan.orphans.map(resolvedTestPlanOrphanDefinitionLocations)
     };
 }

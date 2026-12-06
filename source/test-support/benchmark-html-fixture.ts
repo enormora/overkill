@@ -107,7 +107,8 @@ export function benchmarkHtmlTimelineFixture(title: string, name: string): RunRe
     const result = benchmarkHtmlFixture(title);
     const test = fixtureTest(result);
     const artifact = result.artifacts[0];
-    if (test.benchmark === null || artifact === undefined) {
+    const isMissingBenchmark = test.benchmark === null;
+    if (isMissingBenchmark || artifact === undefined) {
         throw new Error('Timeline fixture requires benchmark evidence.');
     }
     const id = { ...artifact.id, subtype: 'attachment' as const, sequence: 1 };

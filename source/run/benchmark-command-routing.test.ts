@@ -115,10 +115,10 @@ export const testNode = suite('benchmark command routing', [
                 dependencies: fixture.dependencies,
                 request: { configPath: null, cwd: '/project', listRequest: { profile: 'bench', paths: [] } }
             });
-            scope.assert.deepEqual([ run.exitCode, list.exitCode ], [
-                commandLineExitCodes.internalCrash,
-                commandLineExitCodes.internalCrash
-            ]);
+            scope.assert.deepEqual(
+                [ run.exitCode, list.exitCode ],
+                [ commandLineExitCodes.internalCrash, commandLineExitCodes.internalCrash ]
+            );
             scope.assert.includes(run.fallbackDiagnostics.join('\n'), 'Cannot load baseline policy.');
             scope.assert.includes(list.fallbackDiagnostics.join('\n'), 'Cannot load baseline policy.');
             return scope.assert.collect();

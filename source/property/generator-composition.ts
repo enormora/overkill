@@ -1,4 +1,10 @@
-import * as backend from 'fast-check';
+import {
+    array as backendArray,
+    tuple as backendTuple,
+    record as backendRecord,
+    oneof,
+    type Arbitrary
+} from 'fast-check';
 import { productDomain } from './generator-enumeration.ts';
 import { sequenceDomain } from './generator-primitives.ts';
 import { edgeLengths } from './generator-container-edges.ts';
@@ -35,7 +41,7 @@ export function array<Value>(
     const constraints = bounds.length === 0 ? null : lengthBounds(bounds[0]);
     return createGenerator(
         function (context) {
-            return backend.array(
+            return backendArray(
                 prepareGenerator(element, context),
                 { ...effectiveLength(constraints, context), size: 'small' }
             );
@@ -64,7 +70,7 @@ export function tuple(...elements: readonly unknown[]): unknown {
     const components = elements.map(requireGenerator);
     return createGenerator(
         function (context) {
-            return backend.tuple(...components.map(function componentDomain(component) {
+            return backendTuple(...components.map(function componentDomain(component) {
                 context.consumeWork();
                 return prepareGenerator(component, context);
             }));
@@ -101,7 +107,7 @@ export function record(fields: unknown): unknown {
     );
     return createGenerator(
         function (context) {
-            return backend.record(
+            return backendRecord(
                 Object.fromEntries(components.map(function fieldDomain([ key, component ]) {
                     context.consumeWork();
                     return [ key, prepareGenerator(component, context) ];
@@ -143,7 +149,7 @@ export function choice(...alternatives: readonly unknown[]): unknown {
     const components = alternatives.map(requireGenerator);
     return createGenerator(
         function (context) {
-            return backend.oneof(
+            return oneof(
                 { depthSize: 'small' },
                 ...components.map(function alternativeDomain(component) {
                     context.consumeWork();
@@ -177,7 +183,7 @@ export function recursive<Value>(definition: RecursiveGeneratorDefinition<Value>
     });
     const maxDepth = nonnegativeLimit(definition.maxDepth);
     return createGenerator(
-        function recursiveDomain(context): backend.Arbitrary<Value> {
+        function recursiveDomain(context): Arbitrary<Value> {
             const remaining = Math.min(maxDepth, context.maxDepth);
             const leafDomain = prepareGenerator(leaf, { ...context, maxDepth: remaining });
             if (remaining === 0) {
@@ -200,7 +206,7 @@ export function recursive<Value>(definition: RecursiveGeneratorDefinition<Value>
             const expandedDomain = expanded.map<Value>(function recursiveValue(value) {
                 return value;
             });
-            return backend.oneof(
+            return oneof(
                 { withCrossShrink: true, depthSize: 'small' },
                 leafDomain,
                 prepareGenerator(expandedDomain, { ...context, maxDepth: remaining - 1 })

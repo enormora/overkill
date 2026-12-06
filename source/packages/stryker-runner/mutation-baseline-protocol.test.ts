@@ -8,7 +8,7 @@ import type { CampaignResponse } from './campaign-protocol.ts';
 function respondingClient(response: CampaignResponse): CampaignClient {
     return {
         async request() {
-            return await Promise.resolve(response);
+            return response;
         },
         async expireRequests() {
             await Promise.resolve();

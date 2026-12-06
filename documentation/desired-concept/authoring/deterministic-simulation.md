@@ -13,7 +13,7 @@ first-class support for **simulation-aware resources and runtimes**:
 - resources declare execution requirements and replay metadata
 - failures capture seeds, scenarios, and witnesses in a standard shape
 - the same simulator can also be used outside tests for manual or
-  exploratory runs
+    exploratory runs
 
 This is the important distinction. The simulator belongs to the application or
 an adapter package. Overkill owns the resource and runner integration around it.
@@ -89,7 +89,7 @@ A simulation definition declares:
 - its finite scenario catalog
 - a mandatory `default` scenario
 - typed scenario descriptors that include a title and may include
-  simulator-owned data
+    simulator-owned data
 - any manual or exploratory launch surface when relevant
 
 Illustrative shape:
@@ -248,11 +248,11 @@ filtering, reporting, or replay metadata.
 Two scenario timing modes are in scope:
 
 - `request-routed`: the resource can serve multiple scenarios from the same
-  acquired service. The scenario affects the exposed handle, URL builder, or
-  request construction through `exposeHandle(...)`. Distinct bindings reuse
-  one acquired owner handle.
+    acquired service. The scenario affects the exposed handle, URL builder, or
+    request construction through `exposeHandle(...)`. Distinct bindings reuse
+    one acquired owner handle.
 - `acquire`: the scenario changes startup or acquired state. The scenario is
-  part of the acquisition and disposal contexts and the resource cache key.
+    part of the acquisition and disposal contexts and the resource cache key.
 
 A dependent resource's acquisition cache key includes the handle identity of
 its dependencies. A request-routed dependency can therefore reuse its owner
@@ -267,7 +267,7 @@ new test primitive. In other words:
 - tests still look like ordinary tests
 - runtime descriptors make runner-visible scenarios explicit before scheduling
 - handles may expose body-time scenario methods when the scenario does not
-  affect scheduling or acquisition
+    affect scheduling or acquisition
 
 ```ts
 import { test } from '@overkill-dev/test';
@@ -427,4 +427,4 @@ Strong near-term direction:
 3. seed/witness/replay envelope
 4. support for local deterministic services and base-URL swapping
 5. resource-backed runtime authoring for both in-process and local-service
-   simulation
+    simulation

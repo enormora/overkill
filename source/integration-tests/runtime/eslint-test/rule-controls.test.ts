@@ -1,16 +1,15 @@
 import { suite, test } from '@overkill-dev/test';
 import type { Rule } from 'eslint';
-import { test as subjectTest } from '../../../packages/test/test.entry-point.ts';
 
 import { createRoot, createTestPlan, execute } from '../../../packages/engine/engine.entry-point.ts';
 
-import { gen } from '../../../packages/property/property.entry-point.ts';
-
-import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 import { captureThrownError } from '../../../test-support/captured-error.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import { observeRule } from '../../../eslint-test/rule-observation.ts';
 import type { RuleInput } from '../../../eslint-test/rule-definition.ts';
+import { test as subjectTest } from '../../../packages/test/test.entry-point.ts';
+import { gen } from '../../../packages/property/property.entry-point.ts';
+import { defineRuleTests } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
 const input = gen.constant(null).map(function source(): RuleInput {
     return { code: 'first', options: [] };
@@ -25,7 +24,7 @@ const generation = {
 export const testNode = suite('ESLint control and fixer contracts', [
     test('does not resume rule evaluation after a required assertion halts it', async function (scope) {
         let continued = false;
-        const result = await execute(createTestPlan(createRoot({
+        const plan = createTestPlan(createRoot({
             title: 'required control',
             annotations: {},
             controls: {},
@@ -37,7 +36,8 @@ export const testNode = suite('ESLint control and fixer contracts', [
                 continued = true;
                 return inner.assert.collect();
             }) ]
-        })));
+        }));
+        const result = await execute(plan);
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.false(continued);
         return scope.assert.collect();

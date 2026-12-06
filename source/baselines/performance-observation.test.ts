@@ -120,10 +120,10 @@ export const testNode = suite('performance observation normalization', [
             scope.assert.partialDeepEqual(artifact.payload.content, {
                 value: {
                     metrics: {
-                        value: [ { reading: availableMetric(100, provenance), attribution: null }, {
-                            reading: unavailable,
-                            attribution: null
-                        } ]
+                        value: [
+                            { reading: availableMetric(100, provenance), attribution: null },
+                            { reading: unavailable, attribution: null }
+                        ]
                     }
                 }
             });

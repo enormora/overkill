@@ -20,17 +20,18 @@ export const defaultBenchmarkLifecyclePolicy: BenchmarkLifecyclePolicy = Object.
     cooldown: Object.freeze({ mode: 'off' })
 });
 
+const cooldownSchema = z.discriminatedUnion('mode', [
+    z.strictObject({ mode: z.literal('off') }),
+    z.strictObject({
+        mode: z.literal('runtime'),
+        maximumEventLoopUtilization: z.number().min(0).max(1),
+        timeoutMilliseconds: z.number().int().gt(minimumCooldownMilliseconds).max(maximumCooldownMilliseconds)
+    })
+]);
 const benchmarkLifecyclePolicySchema = z.strictObject({
     garbageCollection: z.enum([ 'off', 'after-sample', 'profile-default' ]),
     warmupSamples: z.number().int().min(0).max(maximumRetainedSamples),
-    cooldown: z.discriminatedUnion('mode', [
-        z.strictObject({ mode: z.literal('off') }),
-        z.strictObject({
-            mode: z.literal('runtime'),
-            maximumEventLoopUtilization: z.number().min(0).max(1),
-            timeoutMilliseconds: z.number().int().gt(minimumCooldownMilliseconds).max(maximumCooldownMilliseconds)
-        })
-    ])
+    cooldown: cooldownSchema
 });
 
 export function resolveBenchmarkLifecyclePolicy(

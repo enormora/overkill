@@ -8,6 +8,9 @@ import {
 import { table, suite } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { durationAdapter } from '../../test-support/benchmark-baseline-fixture.ts';
+import { renderResolvedRunList } from '../../run/run-list-renderer.ts';
 import { workIdentityKey, type RunResult } from '../../packages/engine/engine.entry-point.ts';
 import {
     normalizeConfig,
@@ -15,9 +18,6 @@ import {
     type BenchmarkExecution,
     type RunCommand
 } from '../../packages/run/run.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
-import { durationAdapter } from '../../test-support/benchmark-baseline-fixture.ts';
-import { renderResolvedRunList } from '../../run/run-list-renderer.ts';
 
 const fixture = 'source/integration-tests/runtime/fixtures/workloads.bench.test.ts';
 const worker: BenchmarkExecution = {
@@ -91,17 +91,17 @@ const fixtureLifetimesChecks = function (
     result: RunResult,
     count: number
 ): CompositeAssertionReturn<'assert'> {
-    const [ firstCheck, ...remainingChecks ] =
-        ([ [ 'fixture-acquisition', count / 2 ], [ 'fixture-disposal', count / 2 ], [
-            'registry-disposal',
-            1
-        ] ] as const)
-            .map(function ([ name, expected ]) {
-                const artifacts = result.artifacts.filter(function fixtureArtifact(artifact) {
-                    return artifact.payload.kind === 'runtime-attachment' && artifact.payload.name === name;
-                });
-                return check.equal(artifacts.length, expected);
+    const [ firstCheck, ...remainingChecks ] = ([
+        [ 'fixture-acquisition', count / 2 ],
+        [ 'fixture-disposal', count / 2 ],
+        [ 'registry-disposal', 1 ]
+    ] as const)
+        .map(function ([ name, expected ]) {
+            const artifacts = result.artifacts.filter(function fixtureArtifact(artifact) {
+                return artifact.payload.kind === 'runtime-attachment' && artifact.payload.name === name;
             });
+            return check.equal(artifacts.length, expected);
+        });
     if (firstCheck === undefined) {
         throw new Error('Expected at least one recorded check.');
     }
@@ -135,14 +135,14 @@ const workloadShardsChecks = async function (
     check: CompositeCheckBuilder<'assert'>,
     command: RunCommand
 ): Promise<CompositeAssertionReturn<'assert'>> {
-    const first = await orchestrator.bench.list({
-        ...command,
-        request: { ...command.request, shard: { index: 1, total: 2 } }
-    }, { timing: null });
-    const second = await orchestrator.bench.list({
-        ...command,
-        request: { ...command.request, shard: { index: 2, total: 2 } }
-    }, { timing: null });
+    const first = await orchestrator.bench.list(
+        { ...command, request: { ...command.request, shard: { index: 1, total: 2 } } },
+        { timing: null }
+    );
+    const second = await orchestrator.bench.list(
+        { ...command, request: { ...command.request, shard: { index: 2, total: 2 } } },
+        { timing: null }
+    );
     const keys = [ ...first.facts.cases, ...second.facts.cases ].map(function key(entry) {
         return workIdentityKey(entry.workId);
     });

@@ -63,10 +63,10 @@ export async function captureCoordinatedAttachment(
 ): Promise<RuntimeAttachmentArtifact> {
     return await coordinator.execution.runBranch(branch, async function () {
         return await coordinator.execution.runAttempt(work, attempt, async function () {
-            return await coordinator.execution.context.forProducer({ kind: 'case' }).json({
-                name: 'evidence',
-                mediaType: 'application/json'
-            }, { value: 42 });
+            return await coordinator.execution.context.forProducer({ kind: 'case' }).json(
+                { name: 'evidence', mediaType: 'application/json' },
+                { value: 42 }
+            );
         });
     });
 }

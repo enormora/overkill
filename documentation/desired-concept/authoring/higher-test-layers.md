@@ -28,9 +28,9 @@ Typical examples:
 
 - start a deterministic app server, yield a base URL, and always stop it
 - start a temporary registry, yield auth and URL details, and clean up
-  storage afterwards
+    storage afterwards
 - create a browser page-object layer and validate the session after the
-  test
+    test
 
 What Overkill should support:
 
@@ -86,7 +86,7 @@ Examples:
 - browser requests interpreted as domain-event transcripts
 - accessibility-scan JSON attached by a browser fixture
 - integration tests asserting status codes, response bodies, and emitted
-  payload sequences
+    payload sequences
 
 This means Overkill should think in terms of **interaction transcripts** more
 broadly than unit-test spies:
@@ -108,7 +108,7 @@ The repeated lesson is:
 
 - higher-layer tests want domain handles, not only raw browser handles
 - those handles often belong in fixtures/resources rather than in each test
-  file
+    file
 
 Overkill should support this pattern directly through typed runtime/resource
 composition, without prescribing Playwright itself.
@@ -165,7 +165,7 @@ They are a separate authoring family with different needs:
 - shrinking
 - edge-case injection
 - finite-domain exhaustive generation when a domain is small enough to stop
-  pretending randomness is useful
+    pretending randomness is useful
 - reproducibility
 - persistent regression corpus replay before novel generation
 - explicit size/growth control for recursive data
@@ -181,22 +181,22 @@ direction, not merely “fancier unit tests”.
 The settled package split is:
 
 - `@overkill-dev/property` for generator-driven property testing, shrinking,
-  edge cases, witness/corpus workflows, and generated-case reporting
+    edge cases, witness/corpus workflows, and generated-case reporting
 - `@overkill-dev/model` for rule-based/state-machine testing above that
-  property core
+    property core
 
 Property-adjacent testing styles should be layered on top of that family
 rather than treated as unrelated concepts:
 
 - metamorphic testing belongs in the property family as relation-style
-  checks over transformed inputs and outputs, exposed through a helper
-  such as `relation(...)`
+    checks over transformed inputs and outputs, exposed through a helper
+    such as `relation(...)`
 - differential testing belongs above the property family in
-  `@overkill-dev/differential`, exposed through a helper such as
-  `differential(...)`
+    `@overkill-dev/differential`, exposed through a helper such as
+    `differential(...)`
 - linearizability or consistency checking belongs above the model family
-  in `@overkill-dev/linearizability`, exposed through a helper such as
-  `linearizability(...)`
+    in `@overkill-dev/linearizability`, exposed through a helper such as
+    `linearizability(...)`
 
 These styles should reuse the same shrinking, witness, corpus, and
 reporting infrastructure rather than inventing parallel systems.
@@ -217,11 +217,11 @@ Contract testing is part of Overkill's product shape, but not as one
 universal first-party framework. The settled direction is:
 
 - Overkill supports contract-oriented suites through protocol-specific
-  adapters
+    adapters
 - those adapters build on already-settled primitives such as baselines,
-  structured diffs, machine-readable results, and higher-layer runtimes
+    structured diffs, machine-readable results, and higher-layer runtimes
 - Pact-style HTTP/service contract adapters are an obvious first example,
-  but the concept does not commit to one vendor or one protocol family
+    but the concept does not commit to one vendor or one protocol family
 
 This keeps contract testing real without forcing every contract workflow
 through one mandatory `@overkill-dev/contracts` abstraction.
@@ -236,7 +236,7 @@ The settled direction is:
 - a first-party Stryker plugin is part of the product shape
 - scope targets microtests only
 - Overkill contributes stable identities, selection, and
-  machine-readable run results; Stryker remains the mutation engine
+    machine-readable run results; Stryker remains the mutation engine
 
 The [Mutation Runner Contract](#mutation-runner-contract) records the
 integration boundary and execution requirements.
@@ -290,24 +290,24 @@ ecosystems where the foreign library already carries valuable semantics.
 A concrete example is:
 
 - `@overkill-dev/aws-cdk` wrapping `@aws-cdk/assertions` through Overkill's
-  foreign-assertion bridge rather than trying to make third-party matcher
-  interop a generic core feature
+    foreign-assertion bridge rather than trying to make third-party matcher
+    interop a generic core feature
 
 Why this belongs in an adapter package:
 
 - it preserves the familiar case-table shape for rule authors
 - it compiles into ordinary Overkill suites/cases rather than introducing
-  another core test DSL
+    another core test DSL
 - it can enforce stricter, more explicit rule-test case semantics at
-  collection time
+    collection time
 - it avoids forcing framework-global `RuleTester` assumptions into
-  `@overkill-dev/test`
+    `@overkill-dev/test`
 
 Default capability stance:
 
 - string-only rule tests should be microtest-friendly where possible
 - parser-heavy, type-aware, fixture-heavy, or processor-heavy rule tests
-  may need a richer profile or helper preset
+    may need a richer profile or helper preset
 
 So the package should be allowed to expose more than one helper preset, but
 the default authoring story should still be the macro-style suite builder
@@ -375,9 +375,9 @@ The ESLint rule-test adapter should be complemented by a separate
 Its purpose is different:
 
 - `@overkill-dev/eslint-test` adapts an external test-case DSL into
-  ordinary Overkill suites
+    ordinary Overkill suites
 - `@overkill-dev/eslint-plugin` statically enforces Overkill-specific
-  authoring constraints
+    authoring constraints
 
 Use API shape, types, discovery, or runtime enforcement whenever those can
 enforce the intended constraint. Do not add an ESLint equivalent merely to
@@ -516,18 +516,18 @@ unchanged alias both violate `no-reexported-test-node`.
 These checks belong outside the plugin:
 
 - missing or invalid exported `testNode`, or additional runtime exports:
-  [discovery validation](./tests-as-values.md#what-it-looks-like)
+    [discovery validation](./tests-as-values.md#what-it-looks-like)
 - duplicate sibling titles, including expanded table rows: plan validation
 - constructed nodes unreachable from run roots: engine orphan reporting;
-  reusable catalogs remain valid, so reporting does not imply failure
+    reusable catalogs remain valid, so reporting does not imply failure
 - zero assertions, invalid plans, plan mismatches, pending async assertions,
-  and omission of recorded assertions from a returned result: engine checks
+    and omission of recorded assertions from a returned result: engine checks
 - matcher requirements and synchronous/asynchronous callback signatures:
-  assertion API types, with runtime validation for untyped callers
+    assertion API types, with runtime validation for untyped callers
 - assertion budgets: centrally configured runtime policy
 - durable contract failures, assertion-context lifetime and ownership,
-  assertion-time operand meaning, and protocol structure:
-  [runtime assertion integrity](./assertions-and-results.md#runtime-assertion-integrity)
+    assertion-time operand meaning, and protocol structure:
+    [runtime assertion integrity](./assertions-and-results.md#runtime-assertion-integrity)
 
 See [Static Authoring Research](../research/static-authoring-rules.md) for
 additional candidates, conditional-assertion analysis, implementation audit
@@ -537,36 +537,36 @@ remain proposals; the runtime contracts linked above are settled requirements.
 #### Authoring-Layer Coverage
 
 - **Default authoring.** Syntax-only linting recognizes canonical public
-  imports. Case callbacks include `test(title, body)`, `test({ body, ... })`,
-  `table({ test, ... })`, and `throwingTest` from
-  `@overkill-dev/test/compatibility`. Follow the body through recognized
-  `withRuntime`, `withResource`, and `withResources` wrappers. Lint locally
-  resolvable bodies at their declarations, including bodies authored inside
-  macros and callbacks passed to `defineParameterizedTestBody`.
+    imports. Case callbacks include `test(title, body)`, `test({ body, ... })`,
+    `table({ test, ... })`, and `throwingTest` from
+    `@overkill-dev/test/compatibility`. Follow the body through recognized
+    `withRuntime`, `withResource`, and `withResources` wrappers. Lint locally
+    resolvable bodies at their declarations, including bodies authored inside
+    macros and callbacks passed to `defineParameterizedTestBody`.
 - **Custom facades.** With TypeScript parser services, resolve imports,
-  re-exports, and `createTestFacade` members by their canonical Overkill
-  declarations, including declarations available only as `.d.ts` files.
-  Use the resolved Overkill signature to identify the author and its body
-  position. Independently declared wrapper signatures and ambiguous origins
-  produce no match. Binding analysis still decides which value reaches each
-  use, including through aliases, destructuring, shadowing, and reassignment.
+    re-exports, and `createTestFacade` members by their canonical Overkill
+    declarations, including declarations available only as `.d.ts` files.
+    Use the resolved Overkill signature to identify the author and its body
+    position. Independently declared wrapper signatures and ambiguous origins
+    produce no match. Binding analysis still decides which value reaches each
+    use, including through aliases, destructuring, shadowing, and reassignment.
 - **Direct engine.** Recognize public factories and methods on receivers proven
-  to come from `createEngine()`. Case positions include `body` on ordinary,
-  throwing, and property cases, `cases[].body` on engine tables, and
-  `workloads[].body` on workload cases. Recognize declared nested trial scopes
-  such as `scope.forall(...)` separately. Assertion rules require a proven
-  assertion API in the body. Manually assembled assertion-protocol values
-  remain under engine validation.
+    to come from `createEngine()`. Case positions include `body` on ordinary,
+    throwing, and property cases, `cases[].body` on engine tables, and
+    `workloads[].body` on workload cases. Recognize declared nested trial scopes
+    such as `scope.forall(...)` separately. Assertion rules require a proven
+    assertion API in the body. Manually assembled assertion-protocol values
+    remain under engine validation.
 - **Assertion helpers.** Resolve `defineCompositeAssertion` and
-  `defineNarrowingCompositeAssertion` from `@overkill-dev/assert` by binding
-  identity. Use the injected check builder's declared position where present.
-  In a case body, `scope.assert(reference, ...)` is a single assertion boundary
-  regardless of how the reference implements its checks.
+    `defineNarrowingCompositeAssertion` from `@overkill-dev/assert` by binding
+    identity. Use the injected check builder's declared position where present.
+    In a case body, `scope.assert(reference, ...)` is a single assertion boundary
+    regardless of how the reference implements its checks.
 - **Entry modules.** Enable entry-only rules in ESLint flat-config `files`
-  blocks that correspond to the runner's entry selection, including relevant
-  exclusions. The same policies apply to entries authored through the default
-  API, a facade, or the engine. Case bodies and assertion definitions can be
-  linted in both entry and support modules.
+    blocks that correspond to the runner's entry selection, including relevant
+    exclusions. The same policies apply to entries authored through the default
+    API, a facade, or the engine. Case bodies and assertion definitions can be
+    linted in both entry and support modules.
 
 In the matrix, **injected APIs** are proven `assert` and `require` facades,
 including their aliases and annotated variants. **Check builders** are the
@@ -737,7 +737,7 @@ identity, matrix, or placement data. Real examples:
 - a browser-engine dimension such as `{ engine: 'chromium' }`
 - a contract target such as `{ provider: 'payments', version: 'v2' }`
 - a benchmark workload that requires `single-worker` execution without a
-  test-visible handle
+    test-visible handle
 
 Those runtimes do not acquire handles by themselves. Side effects come from
 resources and resource acquisition.
@@ -887,7 +887,7 @@ Examples:
 - an accessibility fixture can attach JSON scan output
 - a browser fixture can attach a screenshot
 - a deterministic server fixture can attach a transcript or scenario
-  witness
+    witness
 
 Overkill should let fixtures and runtimes contribute explicit attachments
 without resorting to hidden global interception.
@@ -901,11 +901,11 @@ into the engine.
 The right split is:
 
 - engine
-  - generic results, artifacts, runtime identity, execution events
+    - generic results, artifacts, runtime identity, execution events
 - resources/runtimes
-  - browser contexts, pages, devices, scenarios
+    - browser contexts, pages, devices, scenarios
 - browser packages
-  - Playwright/BiDi/CDP/Lighthouse-specific implementations
+    - Playwright/BiDi/CDP/Lighthouse-specific implementations
 
 The intended product direction is therefore:
 
@@ -923,7 +923,7 @@ This reinforces:
 - visual regression belongs in the baseline model
 - snapshot naming must incorporate runtime dimensions
 - the runner should understand updates, stale artifacts, and attachments
-  generically
+    generically
 
 ### 7. Accessibility And Compliance Checks Are Good Plugin Shapes
 
@@ -943,10 +943,10 @@ These are strong examples of extension points that should be:
 ## What Overkill Should Not Do
 
 - Overkill should not introduce another broad assertion DSL just for higher
-  layers.
+    layers.
 - Overkill should not hard-code Playwright semantics into the engine.
 - Overkill should not force one browser package, one page-object shape, or
-  one server type.
+    one server type.
 - Overkill should not rely on hidden hooks as the main integration story.
 
 ## Practical Synthesis
@@ -1271,115 +1271,115 @@ test nodes in selected files remain subject to collection-time validation.
 ### Execution And Coverage
 
 - Mutation execution has an explicit adapter-owned policy: serial cases.
-  Preserve the configured profile's process model and
-  restrictions. Stryker parallelizes mutants. Resolve and expose the scheduling
-  override before running through `RunRequest.execution: { mode: 'serial' }`;
-  no dedicated mutation profile is required. The resolved request retains this
-  intent, the configured profile remains unchanged, and
-  `RunFacts.execution.scheduling` exposes the effective scheduling.
+    Preserve the configured profile's process model and
+    restrictions. Stryker parallelizes mutants. Resolve and expose the scheduling
+    override before running through `RunRequest.execution: { mode: 'serial' }`;
+    no dedicated mutation profile is required. The resolved request retains this
+    intent, the configured profile remains unchanged, and
+    `RunFacts.execution.scheduling` exposes the effective scheduling.
 - Reuse the profile's discovery, loader, capability restrictions, and process
-  usage policies. Keep ordinary V8 coverage disabled and disable retries and baseline
-  updates. Use one campaign seed across the dry run, all mutants, workers, and
-  worker replacements. Accept an explicit seed or generate one once for the
-  campaign and expose it for reproduction. Derive case seeds from that seed and
-  stable executable identity, independently of scheduling and filtered selection.
-  `overkill.seed` is a nonnegative decimal string. The plugin contributes a
-  generated JSON Schema default; Stryker resolves and distributes it before
-  worker creation. Workers require the resolved seed, including replacements.
-  Initialization logs the seed through Stryker for reproduction. Multiple
-  programmatic campaigns in one Node process may share that schema default;
-  explicit seeds control reproduction independently of module caching.
+    usage policies. Keep ordinary V8 coverage disabled and disable retries and baseline
+    updates. Use one campaign seed across the dry run, all mutants, workers, and
+    worker replacements. Accept an explicit seed or generate one once for the
+    campaign and expose it for reproduction. Derive case seeds from that seed and
+    stable executable identity, independently of scheduling and filtered selection.
+    `overkill.seed` is a nonnegative decimal string. The plugin contributes a
+    generated JSON Schema default; Stryker resolves and distributes it before
+    worker creation. Workers require the resolved seed, including replacements.
+    Initialization logs the seed through Stryker for reproduction. Multiple
+    programmatic campaigns in one Node process may share that schema default;
+    explicit seeds control reproduction independently of module caching.
 - Freeze authoritative discovery, loader declarations, selection, permissions,
-  and process usage policy during unmutated initialization. Exclude configuration,
-  test definitions, and adapter code from mutation targets. If configuration is
-  evaluated again with a static mutant active, reject conflicting policy facts;
-  unchanged test IDs alone are insufficient validation.
-  Stryker owns the `mutate` exclusions. Initialization rejects overlaps with
-  the loaded config entry, discovered test modules, and executing adapter code;
-  imported macros, suite fragments, and other definition helpers require
-  project-owned exclusions. Keep protected files in the sandbox rather than
-  removing them through `ignorePatterns`.
-  Resolve policy outside the execution module graph and transport the frozen
-  facts into execution hosts. Worker initialization must not import user
-  configuration or its dependencies into that graph before the invocation's
-  activation mode is established. This also applies to replacement workers.
-  Each plugin worker freezes once in a fresh resolver process; replacement
-  workers resolve independently until campaign coordination supplies a shared
-  authority. Transport immutable `FrozenMicrotestPolicy` data through the public
-  runner's `FrozenRunCommand`, with invocation seed, narrowing selection, and
-  reporting supplied separately. Revalidate file-backed configuration in the
-  execution host before collection. Compare effective policy, discovery and
-  loader declarations; ignore reporters, valid unrelated profiles, disabled
-  coverage settings, and overridden scheduling. Retain native module caching.
-  `overkill.paths` supplies explicit discovery input when the selected profile
-  has no file policy and otherwise follows ordinary discovery rules.
-  Capture the original project root when Stryker loads the plugin, before the
-  worker changes cwd. Rebase original absolute config and discovery inputs to
-  sandbox copies; never fall back to original project files. Carry an explicit
-  nullable `FileModuleBoundary` through frozen policy. Native synchronous module
-  hooks enforce sandbox and trusted installed-package roots before configuration
-  revalidation and user imports in each execution process, including symlink
-  resolution. Shared roots must not admit original project files. Hook scopes
-  follow asynchronous operations and close on success or failure. Ordinary runs
-  use `null` and install no hook; preserve native module caching and existing
-  capability permissions.
+    and process usage policy during unmutated initialization. Exclude configuration,
+    test definitions, and adapter code from mutation targets. If configuration is
+    evaluated again with a static mutant active, reject conflicting policy facts;
+    unchanged test IDs alone are insufficient validation.
+    Stryker owns the `mutate` exclusions. Initialization rejects overlaps with
+    the loaded config entry, discovered test modules, and executing adapter code;
+    imported macros, suite fragments, and other definition helpers require
+    project-owned exclusions. Keep protected files in the sandbox rather than
+    removing them through `ignorePatterns`.
+    Resolve policy outside the execution module graph and transport the frozen
+    facts into execution hosts. Worker initialization must not import user
+    configuration or its dependencies into that graph before the invocation's
+    activation mode is established. This also applies to replacement workers.
+    Each plugin worker freezes once in a fresh resolver process; replacement
+    workers resolve independently until campaign coordination supplies a shared
+    authority. Transport immutable `FrozenMicrotestPolicy` data through the public
+    runner's `FrozenRunCommand`, with invocation seed, narrowing selection, and
+    reporting supplied separately. Revalidate file-backed configuration in the
+    execution host before collection. Compare effective policy, discovery and
+    loader declarations; ignore reporters, valid unrelated profiles, disabled
+    coverage settings, and overridden scheduling. Retain native module caching.
+    `overkill.paths` supplies explicit discovery input when the selected profile
+    has no file policy and otherwise follows ordinary discovery rules.
+    Capture the original project root when Stryker loads the plugin, before the
+    worker changes cwd. Rebase original absolute config and discovery inputs to
+    sandbox copies; never fall back to original project files. Carry an explicit
+    nullable `FileModuleBoundary` through frozen policy. Native synchronous module
+    hooks enforce sandbox and trusted installed-package roots before configuration
+    revalidation and user imports in each execution process, including symlink
+    resolution. Shared roots must not admit original project files. Hook scopes
+    follow asynchronous operations and close on success or failure. Ordinary runs
+    use `null` and install no hook; preserve native module caching and existing
+    capability permissions.
 - Performance is the default priority. The Stryker adapter's `freshState`
-  configuration defaults to `false`. Normal in-process runs reuse the loaded
-  module graph and assume the suite can be rerun in the same process. Persistent
-  caches can affect mutation results; document that limitation explicitly.
-  Setting `freshState: true` resets the complete transitive module graph and
-  mutable state for every invocation, accepting startup and collection cost.
-  Do not implement freshness with import URL query parameters.
-  Freshness resets process-local ESM, CommonJS, globals, and mutable state. It
-  does not reset external files, databases, or services. Every fresh invocation
-  collects again, including an invocation following a collection failure.
+    configuration defaults to `false`. Normal in-process runs reuse the loaded
+    module graph and assume the suite can be rerun in the same process. Persistent
+    caches can affect mutation results; document that limitation explicitly.
+    Setting `freshState: true` resets the complete transitive module graph and
+    mutable state for every invocation, accepting startup and collection cost.
+    Do not implement freshness with import URL query parameters.
+    Freshness resets process-local ESM, CommonJS, globals, and mutable state. It
+    does not reset external files, databases, or services. Every fresh invocation
+    collects again, including an invocation following a collection failure.
 - Initialize the Stryker namespace inside the process that executes instrumented
-  code. For static activation, activate before importing any user configuration
-  or test modules. For runtime activation, collect without an active mutant,
-  then activate before executing cases. Honor Stryker's activation mode and
-  hit limit through its instrumented runtime contract.
-  Reset invocation counters, hit-limit state, active mutation, and current test
-  identity at their lifecycle boundaries. Preserve namespace and counter-object
-  identities retained by instrumented modules in a reused graph. Clear active
-  mutation and test identity when an invocation ends, including error paths.
-  Partial setup and reset failures still attempt every independent cleanup
-  operation, including clearing hit-limit state and the activation environment
-  variable. Incomplete reset is an infrastructure error; never replace retained
-  objects to recover. Preserve execution and disposal failures when both occur.
+    code. For static activation, activate before importing any user configuration
+    or test modules. For runtime activation, collect without an active mutant,
+    then activate before executing cases. Honor Stryker's activation mode and
+    hit limit through its instrumented runtime contract.
+    Reset invocation counters, hit-limit state, active mutation, and current test
+    identity at their lifecycle boundaries. Preserve namespace and counter-object
+    identities retained by instrumented modules in a reused graph. Clear active
+    mutation and test identity when an invocation ends, including error paths.
+    Partial setup and reset failures still attempt every independent cleanup
+    operation, including clearing hit-limit state and the activation environment
+    variable. Incomplete reset is an infrastructure error; never replace retained
+    objects to recover. Preserve execution and disposal failures when both occur.
 - During the dry run, set Stryker's `currentTestId` at the local, awaited case
-  start boundary and clear it after case completion, including scope cleanup.
-  Reads outside a case remain in Stryker's static coverage bucket. Parent-side
-  events received through IPC are too late to control child-side attribution.
+    start boundary and clear it after case completion, including scope cleanup.
+    Reads outside a case remain in Stryker's static coverage bucket. Parent-side
+    events received through IPC are too late to control child-side attribution.
 - Return Stryker's mutant counters, not V8 coverage. This is private adapter
-  data, separate from Overkill's aggregate coverage artifacts. Support Stryker's
-  `perTest`, `all`, and `off` modes; the normal optimized path is `perTest`.
-  Static or uncertain attribution requires the full eligible suite. Never infer
-  `NoCoverage` from missing transport data, missing tests, or ordinary coverage.
-  Retain the dry-run mode and unaggregated counters with the original eligible
-  catalog across workers. `all` aggregates counters for Stryker without using
-  per-case selection; `off` omits returned coverage and also selects the full
-  eligible suite. In `perTest`, narrow only when a valid filter includes every
-  recorded covering case. A valid filter that omits a covering case or lacks
-  positive attribution widens to the full frozen catalog. Complete empty
-  counters are valid; a case touching no instrumented code needs no bucket.
-  Missing or malformed transport and incomplete test delivery remain errors.
-  Preserve Stryker's explicit `ignoreStatic` opt-out: it may select runtime-only
-  execution for hybrid mutants. Otherwise recorded import-time hits require
-  static activation. Widening preserves the invocation deadline and bail policy.
+    data, separate from Overkill's aggregate coverage artifacts. Support Stryker's
+    `perTest`, `all`, and `off` modes; the normal optimized path is `perTest`.
+    Static or uncertain attribution requires the full eligible suite. Never infer
+    `NoCoverage` from missing transport data, missing tests, or ordinary coverage.
+    Retain the dry-run mode and unaggregated counters with the original eligible
+    catalog across workers. `all` aggregates counters for Stryker without using
+    per-case selection; `off` omits returned coverage and also selects the full
+    eligible suite. In `perTest`, narrow only when a valid filter includes every
+    recorded covering case. A valid filter that omits a covering case or lacks
+    positive attribution widens to the full frozen catalog. Complete empty
+    counters are valid; a case touching no instrumented code needs no bucket.
+    Missing or malformed transport and incomplete test delivery remain errors.
+    Preserve Stryker's explicit `ignoreStatic` opt-out: it may select runtime-only
+    execution for hybrid mutants. Otherwise recorded import-time hits require
+    static activation. Widening preserves the invocation deadline and bail policy.
 - Honor both the profile's per-case timeouts and Stryker's invocation deadline;
-  the earlier applicable limit wins. The invocation deadline covers startup,
-  collection, execution, and cleanup. Stryker owns enforcement against its
-  plugin worker, including a synchronous infinite loop. Terminate and reap
-  adapter-owned execution hosts on timeout or disposal. Unrelated processes
-  remain outside that ownership boundary. Disable Overkill retries; Stryker
-  retains ownership of its infrastructure recovery.
+    the earlier applicable limit wins. The invocation deadline covers startup,
+    collection, execution, and cleanup. Stryker owns enforcement against its
+    plugin worker, including a synchronous infinite loop. Terminate and reap
+    adapter-owned execution hosts on timeout or disposal. Unrelated processes
+    remain outside that ownership boundary. Disable Overkill retries; Stryker
+    retains ownership of its infrastructure recovery.
 
-  Use one monotonic budget from invocation entry, including initialization when
-  performed lazily within that invocation. Keep the sender's budget active across
-  IPC and transport remaining durations rather than Unix deadlines. Cancellation
-  must bypass queued work and target the current operation; it must not dispose a
-  surviving initialized session. Explicit initialization outside an invocation
-  does not acquire an invented invocation deadline.
+    Use one monotonic budget from invocation entry, including initialization when
+    performed lazily within that invocation. Keep the sender's budget active across
+    IPC and transport remaining durations rather than Unix deadlines. Cancellation
+    must bypass queued work and target the current operation; it must not dispose a
+    surviving initialized session. Explicit initialization outside an invocation
+    does not acquire an invented invocation deadline.
 
 ### Reporting And Persistence
 
@@ -1598,39 +1598,39 @@ Stryker owns score policy, including its treatment of timeouts and errors.
 ### Alternatives And Evidence
 
 - **Stryker with adapter-owned execution:** selected. Its public plugin contract
-  already provides dry runs, exact selection, activation modes, and structured
-  results. Current [Vitest source](https://github.com/stryker-mutator/stryker-js/blob/f2a49ff02437e3b7fe2682dba808ac93039895bf/packages/vitest-runner/src/vitest-test-runner.ts)
-  forces one worker and `maxConcurrency: 1`; its setup hooks attribute per-case
-  counters. It retains a Vitest context, so it does not establish that fresh OS
-  processes are required by Stryker.
+    already provides dry runs, exact selection, activation modes, and structured
+    results. Current [Vitest source](https://github.com/stryker-mutator/stryker-js/blob/f2a49ff02437e3b7fe2682dba808ac93039895bf/packages/vitest-runner/src/vitest-test-runner.ts)
+    forces one worker and `maxConcurrency: 1`; its setup hooks attribute per-case
+    counters. It retains a Vitest context, so it does not establish that fresh OS
+    processes are required by Stryker.
 - **Reuse Jest's execution model:** Jest runs files in band and wraps the test
-  environment for attribution. Its module environment can reload between runs;
-  native Overkill ESM imports provide no equivalent transitive reset guarantee.
-  `runInBand` alone does not establish serial concurrent test bodies.
+    environment for attribution. Its module environment can reload between runs;
+    native Overkill ESM imports provide no equivalent transitive reset guarantee.
+    `runInBand` alone does not establish serial concurrent test bodies.
 - **Execute directly in Stryker's reused worker:** selected for normal
-  in-process runs to avoid mandatory startup overhead. Native ESM can report
-  `reloadEnvironment: false` so Stryker restarts for required reloads.
-  Runtime mutant runs still reuse state; repeatability is a suite requirement.
-  Fresh-state mode is the opt-in alternative for cache-dependent results.
+    in-process runs to avoid mandatory startup overhead. Native ESM can report
+    `reloadEnvironment: false` so Stryker restarts for required reloads.
+    Runtime mutant runs still reuse state; repeatability is a suite requirement.
+    Fresh-state mode is the opt-in alternative for cache-dependent results.
 - **Require fresh execution for every mutant:** rejected as the default because
-  process startup and collection add cost to every mutation invocation. Offer
-  this guarantee through `freshState: true` instead. Stryker's
-  `maxTestRunnerReuse: 1` alone is insufficient: its reuse counter counts mutant
-  runs, leaving the first mutant able to reuse dry-run state.
+    process startup and collection add cost to every mutation invocation. Offer
+    this guarantee through `freshState: true` instead. Stryker's
+    `maxTestRunnerReuse: 1` alone is insufficient: its reuse counter counts mutant
+    runs, leaving the first mutant able to reuse dry-run state.
 - **File-level attribution:** the [TAP adapter used with AVA](https://stryker-mutator.io/docs/stryker-js/tap-runner/)
-  uses a fresh process per file and selects files. This avoids requiring serial
-  cases but loses Overkill's case-level selection and killer identities.
+    uses a fresh process per file and selects files. This avoids requiring serial
+    cases but loses Overkill's case-level selection and killer identities.
 - **Always execute the full suite:** rejected as the complete design because
-  it loses selective reruns. Stryker's `off` mode remains available when a user
-  requests full-suite execution without coverage optimization, retaining the
-  adapter's execution policy.
-  The command runner also loses structured failure classification.
+    it loses selective reruns. Stryker's `off` mode remains available when a user
+    requests full-suite execution without coverage optimization, retaining the
+    adapter's execution policy.
+    The command runner also loses structured failure classification.
 - **Different mutation engine:** [Mutagen](https://github.com/brandoncorrea/mutagen)
-  offers physical source copies and a custom runner, but only `0.1.0` was
-  published at the assessment date. [Mutode](https://github.com/TheSoftwareDesignLab/mutode/commits/master/)
-  has no default-branch commits after January 2020.
-  [LLMorpheus](https://github.com/neu-se/llmorpheus) still executes through a
-  Stryker fork. None currently provides stronger evidence for replacing Stryker.
+    offers physical source copies and a custom runner, but only `0.1.0` was
+    published at the assessment date. [Mutode](https://github.com/TheSoftwareDesignLab/mutode/commits/master/)
+    has no default-branch commits after January 2020.
+    [LLMorpheus](https://github.com/neu-se/llmorpheus) still executes through a
+    Stryker fork. None currently provides stronger evidence for replacing Stryker.
 
 Maintenance assessed on 2026-10-05: [Stryker 10.0.0](https://github.com/stryker-mutator/stryker-js/releases/tag/v10.0.0)
 was released on 2026-08-14, with substantive runner and instrumenter work also
@@ -1713,15 +1713,15 @@ becomes smaller. Decoded regression inputs have the separate replay policy
 below.
 
 - `map` reapplies its pure transformation to source candidates. It does not
-  require an inverse or a separate shrinker for the mapped output.
+    require an inverse or a separate shrinker for the mapped output.
 - Tuples and records preserve each component's declared domain.
 - `flatMap` retains the dependency. When the source changes, candidates come
-  from the dependent generator constructed for that new source. With the
-  source fixed, that dependent generator may shrink its own output.
+    from the dependent generator constructed for that new source. With the
+    source fixed, that dependent generator may shrink its own output.
 - Recursive generators retain declared size and depth limits throughout
-  generation and shrinking.
+    generation and shrinking.
 - Filtering rejects candidates outside the predicate. Rejection is bounded
-  and never counts as a passing trial.
+    and never counts as a passing trial.
 
 For an array and an index generated within its length, shrinking the array
 cannot leave an out-of-range index. The index must be generated or shrunk
@@ -2120,20 +2120,20 @@ clear inherited attachments. Attach the resulting input's codec afterward.
 ### Alternatives And Trade-offs
 
 - Value plus shrinker: supports domain-specific extensions directly, but
-  separate output shrinkers alone cannot recover generic `map` and `flatMap`
-  dependencies. Keep it as a backend baseline when composition retains the
-  necessary context. Reject making authors supply a second shrinker for every
-  first-party composition.
+    separate output shrinkers alone cannot recover generic `map` and `flatMap`
+    dependencies. Keep it as a backend baseline when composition retains the
+    necessary context. Reject making authors supply a second shrinker for every
+    first-party composition.
 - Lazy generation trees: retain source candidates for mapped and dependent
-  composition. They fit the contract, but branch rebuilding and retained
-  state need memory bounds; they do not establish global minimality.
+    composition. They fit the contract, but branch rebuilding and retained
+    state need memory bounds; they do not establish global minimality.
 - Typed choice traces: rerun generation from reduced choices and can share
-  reduction across generator shapes. They fit the contract, but changing
-  dependent bounds and trace compatibility add complexity. Hypothesis uses
-  this representation in its [internals](https://github.com/HypothesisWorks/hypothesis/blob/master/guides/internals.rst).
+    reduction across generator shapes. They fit the contract, but changing
+    dependent bounds and trace compatibility add complexity. Hypothesis uses
+    this representation in its [internals](https://github.com/HypothesisWorks/hypothesis/blob/master/guides/internals.rst).
 - Sampling-only custom generators: simpler extensions, but weaken integrated
-  shrinking and input reconstruction. Excluded from the initial custom API;
-  concrete regression examples remain distinct from generators.
+    shrinking and input reconstruction. Excluded from the initial custom API;
+    concrete regression examples remain distinct from generators.
 
 Use `fast-check` behind Overkill's generator API.
 Its public [`Arbitrary`](https://fast-check.dev/docs/api/classes/Arbitrary/)

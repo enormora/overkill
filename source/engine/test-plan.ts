@@ -468,8 +468,7 @@ export function createTestPlanFactory(owner: TestNodeOwner, constructedNodes: Re
 
         const rootAnnotations = resolveRootTestAnnotations(root.annotations);
         const rootControls = resolveRootTestControls(root.controls);
-        const collection = collectRoot(root, rootAnnotations, rootControls);
-        const { cases, reachedNodes } = collection;
+        const { cases, reachedNodes } = collectRoot(root, rootAnnotations, rootControls);
         assertUniqueCaseIds(cases);
         const discoveredCases = expandWorkloadCases(cases);
         assertNonEmptyCases(discoveredCases);

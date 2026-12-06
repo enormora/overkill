@@ -12,10 +12,13 @@ import { runDebugRequestSchema } from './run-debug.ts';
 import { snapshotRunSchema } from './snapshot-wire.ts';
 import { replayWireSchema } from './replay-wire-schema.ts';
 
+const childSchema = z.strictObject({ kind: z.literal('child'), nodeArguments: z.array(z.string()) });
 export const hostProcessSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('direct') }),
-    z.strictObject({ kind: z.literal('child'), nodeArguments: z.array(z.string()) })
+    childSchema
 ]);
+const annotationsSchema = z
+    .strictObject({ ownership: z.array(z.string()).optional(), tags: z.array(z.string()).optional() });
 export const executionCommandFields = {
     implementations: implementationCatalogSchema.nullable().default(null),
     implementationContext: z.strictObject({ projectRoot: z.string() }),
@@ -57,8 +60,7 @@ export const executionCommandFields = {
     }),
     processUsageSamplingIntervalMilliseconds: z.number(),
     root: z.strictObject({
-        annotations: z
-            .strictObject({ ownership: z.array(z.string()).optional(), tags: z.array(z.string()).optional() })
+        annotations: annotationsSchema
             .transform(function omitAbsentAnnotations({ ownership, tags }) {
                 return { ...ownership === undefined ? {} : { ownership }, ...tags === undefined ? {} : { tags } };
             }),
@@ -90,11 +92,12 @@ export const supervisedCommandFields = {
     capture: z.enum([ 'buffered', 'live' ])
 };
 
+const diagnosticsSchema = z.array(z.strictObject({ path: z.string(), reason: z.string() }));
 const propertyCorpusEntriesSchema = z
     .strictObject({
         checkedIn: z.array(propertyWitnessSchema),
         localCache: z.array(propertyWitnessSchema),
-        diagnostics: z.array(z.strictObject({ path: z.string(), reason: z.string() }))
+        diagnostics: diagnosticsSchema
     });
 export const propertyCorpusSnapshotSchema = z
     .union([

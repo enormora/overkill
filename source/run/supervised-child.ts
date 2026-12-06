@@ -238,48 +238,48 @@ async function executeAssignment(input: SupervisedAssignmentExecution): Promise<
     return await withChildRuntimePolicy(command, host, async function observeChildAssignment(runtimePolicy) {
         const execute = await createSupervisedChildExecute(
             input.wallClock,
-            { command: input.command, assignment: input.assignment },
+            { command, assignment: input.assignment },
             input.collectedPlan.familySource,
             input.dependencies.readActiveResourceTypes
         );
-        const testPlan = input.command.kind === 'run-session'
+        const testPlan = command.kind === 'run-session'
             ? input.collectedPlan.testPlan
             : supervisedAssignedPlan(input.collectedPlan.testPlan, input.assignment);
-        const resourceTiming = createSupervisedResourceLifecycleTiming(input.wallClock, input.host.send);
-        const executionPolicy = input.command.analysis === true
+        const resourceTiming = createSupervisedResourceLifecycleTiming(input.wallClock, host.send);
+        const executionPolicy = command.analysis === true
             ? null
             : createRunResourceRuntimePolicy(testPlan.cases, runtimePolicy, resourceTiming);
-        input.host.dropBodyReadPermission(input.command);
+        host.dropBodyReadPermission(command);
 
         return await execute(
             resolvedTestPlanDefinitionLocations(testPlan),
             {
-                debug: resolveDebugSelection(input.command.debug, testPlan.cases),
-                seed: BigInt(input.command.seed),
-                execution: engineExecution(input.command.scheduling, input.command.maxConcurrency),
-                reporters: [ createSupervisedChildReporter(input.host) ],
-                failureArtifacts: input.command.failureArtifacts,
-                processUsageSamplingIntervalMilliseconds: input.command.processUsageSamplingIntervalMilliseconds,
-                retryPolicy: input.command.retryPolicy,
-                processBudgets: input.command.processBudgets,
+                debug: resolveDebugSelection(command.debug, testPlan.cases),
+                seed: BigInt(command.seed),
+                execution: engineExecution(command.scheduling, command.maxConcurrency),
+                reporters: [ createSupervisedChildReporter(host) ],
+                failureArtifacts: command.failureArtifacts,
+                processUsageSamplingIntervalMilliseconds: command.processUsageSamplingIntervalMilliseconds,
+                retryPolicy: command.retryPolicy,
+                processBudgets: command.processBudgets,
                 processUsageTracker: createForwardingProcessUsageTracker(
-                    input.command,
-                    input.host,
+                    command,
+                    host,
                     input.dependencies,
                     input.wallClock
                 ),
                 runtimePolicy: executionPolicy,
                 propertyRun: {
-                    ...hasPropertyReplay(input.command) ? { replay: input.command.propertyReplay } : {},
+                    ...hasPropertyReplay(command) ? { replay: command.propertyReplay } : {},
                     corpus: assignedPropertyCorpus(input.assignment),
-                    seed: BigInt(input.command.seed),
-                    projectRoot: input.command.cwd
+                    seed: BigInt(command.seed),
+                    projectRoot: command.cwd
                 },
                 runFacts: {},
                 startedAt: startedAtIso(input.startedAtMs),
                 timeoutPolicy: {
-                    hardTimeoutMilliseconds: input.command.hardTimeoutMilliseconds,
-                    timeoutMilliseconds: input.command.timeoutMilliseconds
+                    hardTimeoutMilliseconds: command.hardTimeoutMilliseconds,
+                    timeoutMilliseconds: command.timeoutMilliseconds
                 }
             }
         );

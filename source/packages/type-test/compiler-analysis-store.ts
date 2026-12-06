@@ -10,11 +10,12 @@ import type { CheckerExecution } from './checker-plan.ts';
 import { frozenInputsSchema } from './frozen-inputs.ts';
 
 const compilerFiles = z.array(z.strictObject({ path: z.string(), fingerprint: z.string() }));
+const resolutionsSchema = z.array(z.strictObject({ path: z.string(), target: z.string().nullable() }));
 const compilerManifest = z.object({
     version: z.string(),
     packageUrl: z.string(),
     files: compilerFiles,
-    resolutions: z.array(z.strictObject({ path: z.string(), target: z.string().nullable() }))
+    resolutions: resolutionsSchema
 });
 const projectEvidence = z.object({
     projectConfigPath: z.string(),
@@ -26,7 +27,8 @@ type AnalysisPhaseFacts = Readonly<Record<string, CheckerExecution['facts']>>;
 const analysisPhaseFacts = z.custom<AnalysisPhaseFacts>(function isFactsRecord(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 });
-const phaseSchema = z.looseObject({ compilers: z.tuple([ z.looseObject({ inputs: z.unknown() }) ]) });
+const compilersSchema = z.tuple([ z.looseObject({ inputs: z.unknown() }) ]);
+const phaseSchema = z.looseObject({ compilers: compilersSchema });
 const evidenceSchema = z.strictObject({
     key: z.string(),
     work: z.array(z.string()),

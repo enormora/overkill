@@ -3,7 +3,6 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { orchestrator, type RunnerResult } from '../../packages/run/run.entry-point.ts';
 import {
     executeReplayCli,
     replayProject,
@@ -12,13 +11,14 @@ import {
     replayResourcesUrl,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
+import { orchestrator, type RunnerResult } from '../../packages/run/run.entry-point.ts';
 
 const wrappersEntryPoint = new URL('../../packages/test/resources.entry-point.ts', import.meta.url);
 const wrappersUrl = wrappersEntryPoint.href;
 type RestoreOutcome = 'cancel' | 'fail' | 'pass';
 
 function simulationSource(shared: boolean, outcome: RestoreOutcome): string {
-    return `import {appendFile} from 'node:fs/promises';
+    return String.raw`import {appendFile} from 'node:fs/promises';
 import {test} from ${JSON.stringify(replayAuthoringUrl)};
 import {withResources} from ${JSON.stringify(wrappersUrl)};
 import {defineResource,withWitnessReplay} from ${JSON.stringify(replayResourcesUrl)};
@@ -30,7 +30,7 @@ const counter=withWitnessReplay(defineResource({
         return {value:0};
     },
     async dispose(handle,{scenarios}) {
-        await appendFile(new URL('./disposed.txt',import.meta.url),String(handle.value)+':'+scenarios.counter+'\\n');
+        await appendFile(new URL('./disposed.txt',import.meta.url),String(handle.value)+':'+scenarios.counter+'\n');
         if(${outcome === 'fail'})throw new Error('disposal marker');
     },
     serializeHandle(handle) {
@@ -58,7 +58,7 @@ const consumer=defineResource({
     dispose:null
 });
 export const testNode=test('simulation input',withResources({counter,consumer},async scope=>{
-    await appendFile(new URL('./disposed.txt',import.meta.url),'body\\n');
+    await appendFile(new URL('./disposed.txt',import.meta.url),'body\n');
     scope.assert.equal(scope.resources.counter.value,45);
     scope.assert.equal(scope.resources.consumer,45);
     return scope.assert.collect();

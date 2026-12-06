@@ -3,9 +3,9 @@ import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type { DefinedReporter, FinalResultReporter, RealTimeReporter } from '../engine/engine.entry-point.ts';
 import type {
-    BriefReporterSinks,
     createBriefFinalResultReporter,
-    createBriefReporter
+    createBriefReporter,
+    BriefReporterSinks
 } from './reporter-brief.entry-point.ts';
 
 export const testNode = suite('Brief run reporter options', [

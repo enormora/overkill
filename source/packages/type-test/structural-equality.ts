@@ -218,10 +218,10 @@ async function member(
     const { checker, compiler } = context.analysis;
     const optional = hasCompilerFlag(actual.flags, compiler.SymbolFlags.Optional);
     const expectedOptional = hasCompilerFlag(expected.flags, compiler.SymbolFlags.Optional);
-    if (optional !== expectedOptional) {
-        return established(false);
-    }
-    if (await checker.isReadonlySymbol(actual) !== await checker.isReadonlySymbol(expected)) {
+    if (
+        optional !== expectedOptional ||
+        await checker.isReadonlySymbol(actual) !== await checker.isReadonlySymbol(expected)
+    ) {
         return established(false);
     }
     if (context.binders.size > 0 && !await sameNominalMember(compiler, actual, expected)) {

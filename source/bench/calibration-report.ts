@@ -2,8 +2,9 @@ import { z } from 'zod/v4';
 import type { CalibrationReferenceReport as ReferenceReport } from '../baselines/baseline-values.ts';
 import type { RunResult } from '../engine/run-result.ts';
 
+const changesSchema = z.array(z.strictObject({ kind: z.enum([ 'remove', 'write' ]), path: z.string() }));
 export const calibrationReferenceReportSchema: z.ZodType<ReferenceReport> = z.strictObject({
-    changes: z.array(z.strictObject({ kind: z.enum([ 'remove', 'write' ]), path: z.string() })),
+    changes: changesSchema,
     completed: z.array(z.string()),
     outcome: z.enum([ 'written', 'read-only', 'failed', 'blocked' ])
 });

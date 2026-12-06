@@ -48,10 +48,7 @@ async function prepareRun(
 ): Promise<PreparedRun | RunResult> {
     if ([ 'test', 'baseline' ].includes(invocation.namespace)) {
         const { profile } = options.input;
-        if (typeof profile.testFamily !== 'string') {
-            return { input: options.input, session: null };
-        }
-        if (!needsOrdinaryBaselines(options.input)) {
+        if (typeof profile.testFamily !== 'string' || !needsOrdinaryBaselines(options.input)) {
             return { input: options.input, session: null };
         }
         const { prepareOrdinaryBaselineRun } = await import('./baseline-preparation.ts');

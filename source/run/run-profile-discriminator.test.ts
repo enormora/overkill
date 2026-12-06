@@ -43,13 +43,14 @@ export const testNode = suite('Run profile discriminator', [
     }),
     test('orchestrator.resolve() rejects unsupported profile test families', async function (scope) {
         const orchestrator = createDeterministicRunOrchestrator();
+        const profile = defaultMicrotestProfile();
 
         await scope.assert.rejects(async function resolveInvalidProfile() {
             await orchestrator.resolve(createRunCommand(
                 defaultRunConfig({
                     profiles: {
                         backend: {
-                            ...defaultMicrotestProfile(),
+                            ...profile,
                             testFamily: 'unknown-family'
                         } as unknown as NormalizedConfig['profiles'][string]
                     }

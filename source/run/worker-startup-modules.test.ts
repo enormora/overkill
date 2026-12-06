@@ -83,19 +83,22 @@ export const testNode = suite('worker startup sources', [
             if (captured === null) {
                 throw new Error('Expected captured startup source.');
             }
-            scope.assert.deepEqual([ captured.format, Buffer.from(captured.bytes).toString() ], [
-                'module-typescript',
-                'abc'
-            ]);
+            scope.assert.deepEqual(
+                [ captured.format, Buffer.from(captured.bytes).toString() ],
+                [ 'module-typescript', 'abc' ]
+            );
             return scope.assert.collect();
         }
     }),
     test('leaves built-ins, CommonJS, and missing source to the ordinary loader', function (scope) {
-        scope.assert.deepEqual([
-            readStartupModuleSource('node:path', { format: 'module', source: '' }),
-            readStartupModuleSource(moduleUrl, { format: 'commonjs', source: 'module.exports = 1;' }),
-            readStartupModuleSource(moduleUrl, { format: 'module' })
-        ], [ null, null, null ]);
+        scope.assert.deepEqual(
+            [
+                readStartupModuleSource('node:path', { format: 'module', source: '' }),
+                readStartupModuleSource(moduleUrl, { format: 'commonjs', source: 'module.exports = 1;' }),
+                readStartupModuleSource(moduleUrl, { format: 'module' })
+            ],
+            [ null, null, null ]
+        );
         return scope.assert.collect();
     }),
     test('fits identical modules in one region while retaining their separate formats', function (scope) {
@@ -115,11 +118,14 @@ export const testNode = suite('worker startup sources', [
             [ 'second', { format: 'module-typescript', offset: 0, length: 2 } ],
             [ 'different', { format: 'module', offset: 2, length: 2 } ]
         ]);
-        scope.assert.deepEqual<unknown, unknown>([
-            archive.resolutions.get('./bootstrap.mjs')?.url,
-            shareStartupSources(resolutions, source, 3),
-            shareStartupSources(resolutions, new Map(), 4)
-        ], [ moduleUrl, null, null ]);
+        scope.assert.deepEqual<unknown, unknown>(
+            [
+                archive.resolutions.get('./bootstrap.mjs')?.url,
+                shareStartupSources(resolutions, source, 3),
+                shareStartupSources(resolutions, new Map(), 4)
+            ],
+            [ moduleUrl, null, null ]
+        );
         return scope.assert.collect();
     }),
     test('replays a recorded resolution and source and releases the loader on error', async function (scope) {

@@ -68,19 +68,19 @@ type WorkUnitId = {
 type AttemptId = { readonly index: number; }; // 0-indexed
 
 type ArtifactSubtype =
-    | 'content-snapshot'
-    | 'visual-snapshot'
-    | 'terminal-snapshot'
-    | 'performance-baseline'
-    | 'witness'
-    | 'log-capture'
-    | 'coverage'
-    | 'trace'
-    | 'debug';
+    'content-snapshot' |
+    'visual-snapshot' |
+    'terminal-snapshot' |
+    'performance-baseline' |
+    'witness' |
+    'log-capture' |
+    'coverage' |
+    'trace' |
+    'debug';
 
 type ArtifactScope =
-    | { readonly kind: 'run'; }
-    | { readonly kind: 'case'; readonly case: CaseId; };
+    { readonly kind: 'run'; } |
+    { readonly kind: 'case'; readonly case: CaseId; };
 
 type ArtifactId = {
     readonly scope: ArtifactScope;
@@ -103,9 +103,9 @@ type CapturedOutputArtifact = {
         readonly truncated: boolean;
     };
     readonly attribution:
-        | { readonly confidence: 'active-case'; readonly activeCases: ReadonlyArray<CaseId>; }
-        | { readonly confidence: 'concurrent-active'; readonly activeCases: ReadonlyArray<CaseId>; }
-        | { readonly confidence: 'run-level'; readonly activeCases: readonly []; };
+        { readonly confidence: 'active-case'; readonly activeCases: ReadonlyArray<CaseId>; } |
+        { readonly confidence: 'concurrent-active'; readonly activeCases: ReadonlyArray<CaseId>; } |
+        { readonly confidence: 'run-level'; readonly activeCases: readonly []; };
 };
 
 type CoverageArtifact = {
@@ -158,9 +158,9 @@ type TestCase = {
     readonly controls?: TestControlsInput;
     readonly definitionLocations: NonEmptyReadonlyArray<SourceLocation>;
     readonly execution:
-        | { readonly body: TestBody; readonly bodyMode: 'builder'; readonly kind: 'body'; }
-        | { readonly body: ThrowingTestBody; readonly bodyMode: 'throwing'; readonly kind: 'body'; }
-        | { readonly kind: 'skip'; readonly reason: string; };
+        { readonly body: TestBody; readonly bodyMode: 'builder'; readonly kind: 'body'; } |
+        { readonly body: ThrowingTestBody; readonly bodyMode: 'throwing'; readonly kind: 'body'; } |
+        { readonly kind: 'skip'; readonly reason: string; };
 };
 
 type Suite = {
@@ -275,12 +275,12 @@ type Skip = { kind: 'skip'; reason: string; };
 type Inconclusive = { kind: 'inconclusive'; reason: string; };
 
 type TestFailure =
-    | ResourceCheckFailure
-    | {
+    ResourceCheckFailure |
+    {
         readonly kind: 'assertion';
         readonly checks: NonEmptyReadonlyArray<FailedCheck>;
-    }
-    | {
+    } |
+    {
         readonly kind: 'body-error';
         readonly error: {
             readonly message: string;
@@ -288,8 +288,8 @@ type TestFailure =
             readonly stack: string | null;
             readonly thrown: unknown;
         };
-    }
-    | {
+    } |
+    {
         readonly kind: 'cleanup-error';
         readonly error: {
             readonly message: string;
@@ -297,21 +297,21 @@ type TestFailure =
             readonly stack: string | null;
             readonly thrown: unknown;
         };
-    }
-    | {
+    } |
+    {
         readonly actual: unknown;
         readonly code:
-            | 'invalid-assertion-context'
-            | 'invalid-assertion-protocol'
-            | 'invalid-assertion-reference'
-            | 'invalid-composite-result'
-            | 'invalid-plan'
-            | 'invalid-require-reference'
-            | 'no-assertions'
-            | 'pending-async-assertion'
-            | 'pending-in-flight-task'
-            | 'plan-mismatch'
-            | 'unobserved-in-flight-task';
+            'invalid-assertion-context' |
+            'invalid-assertion-protocol' |
+            'invalid-assertion-reference' |
+            'invalid-composite-result' |
+            'invalid-plan' |
+            'invalid-require-reference' |
+            'no-assertions' |
+            'pending-async-assertion' |
+            'pending-in-flight-task' |
+            'plan-mismatch' |
+            'unobserved-in-flight-task';
         readonly expected: string;
         readonly kind: 'test-contract';
         readonly summary: string;
@@ -329,22 +329,22 @@ type FailedCheckBase = {
 };
 
 type FailedCheck =
-    | (FailedCheckBase & {
+    (FailedCheckBase & {
         readonly kind: 'leaf';
-    })
-    | (FailedCheckBase & {
+    }) |
+    (FailedCheckBase & {
         readonly children: NonEmptyReadonlyArray<FailedCheck>;
         readonly kind: 'composite';
-    })
-    | (FailedCheckBase & {
+    }) |
+    (FailedCheckBase & {
         readonly error:
-            | {
+            {
                 readonly message: string;
                 readonly name: string;
                 readonly stack: string | null;
                 readonly thrown: unknown;
-            }
-            | {
+            } |
+            {
                 readonly message: string;
                 readonly name: string;
                 readonly stack: string | null;
@@ -356,13 +356,13 @@ type FailedCheck =
     });
 
 type Diff =
-    | { kind: 'value'; expected: SerializedValue; actual: SerializedValue; }
-    | { kind: 'string'; expected: string; actual: string; hunks: ReadonlyArray<Hunk>; }
-    | { kind: 'object'; operations: ReadonlyArray<ObjectDiffOperation>; }
-    | { kind: 'array'; operations: ReadonlyArray<ArrayDiffOperation>; }
-    | { kind: 'map'; operations: ReadonlyArray<MapDiffOperation>; }
-    | { kind: 'set'; operations: ReadonlyArray<SetDiffOperation>; }
-    | {
+    { kind: 'value'; expected: SerializedValue; actual: SerializedValue; } |
+    { kind: 'string'; expected: string; actual: string; hunks: ReadonlyArray<Hunk>; } |
+    { kind: 'object'; operations: ReadonlyArray<ObjectDiffOperation>; } |
+    { kind: 'array'; operations: ReadonlyArray<ArrayDiffOperation>; } |
+    { kind: 'map'; operations: ReadonlyArray<MapDiffOperation>; } |
+    { kind: 'set'; operations: ReadonlyArray<SetDiffOperation>; } |
+    {
         kind: 'binary';
         expectedSize: number;
         actualSize: number;
@@ -372,38 +372,38 @@ type Diff =
     };
 
 type DiffPathSegment =
-    | { kind: 'property'; key: SerializedPropertyKey; }
-    | { kind: 'index'; index: number; }
-    | { kind: 'map-key'; key: SerializedValue; }
-    | { kind: 'map-value'; key: SerializedValue; }
-    | { kind: 'set-value'; value: SerializedValue; }
-    | { kind: 'byte'; offset: number; };
+    { kind: 'property'; key: SerializedPropertyKey; } |
+    { kind: 'index'; index: number; } |
+    { kind: 'map-key'; key: SerializedValue; } |
+    { kind: 'map-value'; key: SerializedValue; } |
+    { kind: 'set-value'; value: SerializedValue; } |
+    { kind: 'byte'; offset: number; };
 
 type SerializedPropertyKey =
-    | { kind: 'string'; value: string; }
-    | { kind: 'symbol'; value: string; };
+    { kind: 'string'; value: string; } |
+    { kind: 'symbol'; value: string; };
 
 type DiffOperation =
-    | { operation: 'add'; path: ReadonlyArray<DiffPathSegment>; value: SerializedValue; }
-    | { operation: 'remove'; path: ReadonlyArray<DiffPathSegment>; value: SerializedValue; }
-    | { operation: 'replace'; path: ReadonlyArray<DiffPathSegment>; from: SerializedValue; to: SerializedValue; };
+    { operation: 'add'; path: ReadonlyArray<DiffPathSegment>; value: SerializedValue; } |
+    { operation: 'remove'; path: ReadonlyArray<DiffPathSegment>; value: SerializedValue; } |
+    { operation: 'replace'; path: ReadonlyArray<DiffPathSegment>; from: SerializedValue; to: SerializedValue; };
 
 type ObjectDiffOperation =
-    | DiffOperation
-    | { operation: 'missing-property'; path: ReadonlyArray<DiffPathSegment>; value: SerializedValue; };
+    DiffOperation |
+    { operation: 'missing-property'; path: ReadonlyArray<DiffPathSegment>; value: SerializedValue; };
 
 type ArrayDiffOperation =
-    | DiffOperation
-    | { operation: 'missing-index'; index: number; value: SerializedValue; }
-    | { operation: 'missing-member'; value: SerializedValue; };
+    DiffOperation |
+    { operation: 'missing-index'; index: number; value: SerializedValue; } |
+    { operation: 'missing-member'; value: SerializedValue; };
 
 type MapDiffOperation =
-    | DiffOperation
-    | { operation: 'missing-entry'; key: SerializedValue; value: SerializedValue; };
+    DiffOperation |
+    { operation: 'missing-entry'; key: SerializedValue; value: SerializedValue; };
 
 type SetDiffOperation =
-    | Exclude<DiffOperation, { operation: 'replace'; }>
-    | { operation: 'missing-member'; value: SerializedValue; };
+    Exclude<DiffOperation, { operation: 'replace'; }> |
+    { operation: 'missing-member'; value: SerializedValue; };
 
 type Hunk = {
     readonly expectedStart: number;
@@ -421,13 +421,13 @@ type ByteDiffRange = {
 type SerializedValue = unknown; // bounded JSON-compatible value with explicit truncation metadata when capped
 
 type SourceLocation =
-    | {
+    {
         readonly column: number | null;
         readonly file: string;
         readonly kind: 'known';
         readonly line: number | null;
-    }
-    | { readonly kind: 'unknown'; };
+    } |
+    { readonly kind: 'unknown'; };
 
 type SourceLocationProvider = () => SourceLocation;
 type ResolvableSourceLocation = SourceLocation | SourceLocationProvider;
@@ -463,14 +463,14 @@ type ExactThrownMatcher = {
 };
 
 type ErrorMatcher =
-    & RequireAtLeastOne<{
+    RequireAtLeastOne<{
         readonly type: abstract new (...args: never[]) => Error;
         readonly message: string | RegExp;
         readonly code: string;
         readonly name: string;
         readonly cause: ThrownMatcher;
-    }>
-    & {
+    }> &
+    {
         readonly exact?: never;
     };
 
@@ -640,7 +640,7 @@ type ThrowingTestBody = (scope: ThrowingTestScope) => void | Promise<void>;
 type TestBody = BuilderTestBody;
 
 type RunIfMainOptions =
-    | {
+    {
         readonly outputRenderer?: DefinedOutputRenderer;
         readonly reporters?: ReadonlyArray<DefinedReporter>;
         readonly root?: {
@@ -648,8 +648,8 @@ type RunIfMainOptions =
             readonly controls: AuthoringControls;
             readonly name: string;
         };
-    }
-    | {
+    } |
+    {
         readonly artifact: RunArtifactId;
         readonly kind: 'hedged-duplicate-conflict';
         readonly summary: string;
@@ -678,8 +678,8 @@ type HarnessOverrides<Parts extends object> = {
 };
 
 type ExactHarnessOverrides<Candidate extends object, Shape extends object> =
-    & Candidate
-    & {
+    Candidate &
+    {
         readonly [PartName in Exclude<keyof Candidate, keyof Shape>]: never;
     };
 
@@ -729,9 +729,9 @@ type DisposableTranscript<Entry extends TranscriptEntry = TranscriptEntry> = Dis
 };
 
 type AsyncDisposableTranscript<Entry extends TranscriptEntry = TranscriptEntry> =
-    & AsyncDisposable
-    & Transcript<Entry>
-    & {
+    AsyncDisposable &
+    Transcript<Entry> &
+    {
         readonly asyncDispose: () => Promise<void>;
     };
 
@@ -787,16 +787,16 @@ type FinalResultReporter = {
 };
 
 type SinkDeclaration =
-    | { readonly kind: 'stdout-raw'; }
-    | { readonly kind: 'stderr-raw'; }
-    | { readonly kind: 'stdout-managed-primary'; }
-    | { readonly kind: 'stderr-managed-primary'; }
-    | { readonly kind: 'stdout-managed-supplemental'; }
-    | { readonly kind: 'stderr-managed-supplemental'; }
-    | { readonly kind: 'file'; readonly path: string; }
-    | { readonly kind: 'directory'; readonly path: string; }
-    | { readonly kind: 'memory'; }
-    | { readonly kind: 'stream'; readonly provided: WritableStream; };
+    { readonly kind: 'stdout-raw'; } |
+    { readonly kind: 'stderr-raw'; } |
+    { readonly kind: 'stdout-managed-primary'; } |
+    { readonly kind: 'stderr-managed-primary'; } |
+    { readonly kind: 'stdout-managed-supplemental'; } |
+    { readonly kind: 'stderr-managed-supplemental'; } |
+    { readonly kind: 'file'; readonly path: string; } |
+    { readonly kind: 'directory'; readonly path: string; } |
+    { readonly kind: 'memory'; } |
+    { readonly kind: 'stream'; readonly provided: WritableStream; };
 
 type ReporterOutput = ReadonlyArray<OutputLineIntent>;
 
@@ -855,8 +855,8 @@ type WorkloadInput = {
 };
 
 type WorkloadTestCaseVariant =
-    | { readonly id: WorkloadId; readonly body: TestBody; }
-    | (WorkloadInput & { readonly body: TestBody; });
+    { readonly id: WorkloadId; readonly body: TestBody; } |
+    (WorkloadInput & { readonly body: TestBody; });
 
 type WorkloadTestCaseOptions = {
     readonly title: string;
@@ -926,10 +926,10 @@ type RunRecordProfilePolicy = {
 type ProfileConfig = BenchmarkProfileConfig | TestProfileConfig;
 
 type TestProfileConfig =
-    | MicrotestProfileConfig
-    | IntegrationProfileConfig
-    | PropertyProfileConfig
-    | DefinedFamilyProfile;
+    MicrotestProfileConfig |
+    IntegrationProfileConfig |
+    PropertyProfileConfig |
+    DefinedFamilyProfile;
 
 type MicrotestProfileConfig = {
     readonly testFamily: 'microtest';
@@ -975,13 +975,13 @@ type DefinedTestFamily = import('@overkill-dev/engine').DefinedTestFamily;
 type DefinedFamilyProfile = import('@overkill-dev/run').DefinedFamilyProfile;
 
 type BenchmarkExecution =
-    & (
-        | Extract<IntegrationExecutionConfig, { processModel: 'supervised-process'; }>
-        | (Extract<IntegrationExecutionConfig, { processModel: 'worker-pool'; }> & {
+    (
+        Extract<IntegrationExecutionConfig, { processModel: 'supervised-process'; }> |
+        (Extract<IntegrationExecutionConfig, { processModel: 'worker-pool'; }> & {
             readonly hedging: { readonly mode: 'off'; };
         })
-    )
-    & { readonly scheduling: 'serial'; readonly maxConcurrency: 1; };
+    ) &
+    { readonly scheduling: 'serial'; readonly maxConcurrency: 1; };
 
 type BenchmarkPlacementFacts = import('@overkill-dev/run').BenchmarkPlacementFacts;
 type BenchmarkPlacementLimit = import('@overkill-dev/run').BenchmarkPlacementLimit;
@@ -1044,8 +1044,8 @@ type MicrotestExecutionConfig = {
 };
 
 type IntegrationExecutionConfig =
-    | SupervisedIntegrationExecutionConfig
-    | WorkerPoolIntegrationExecutionConfig;
+    SupervisedIntegrationExecutionConfig |
+    WorkerPoolIntegrationExecutionConfig;
 
 type SupervisedIntegrationExecutionConfig = {
     readonly maxConcurrency: MaxConcurrency;
@@ -1069,21 +1069,21 @@ type WorkerPoolIntegrationExecutionConfig = {
 type MaxConcurrency = number | 'unlimited';
 
 type WorkerPoolHedgingPolicy =
-    | { readonly mode: 'off'; }
-    | {
+    { readonly mode: 'off'; } |
+    {
         readonly durationMultiplier: number;
         readonly minimumDelayMilliseconds: number;
         readonly mode: 'on';
     };
 
 type WorkerPoolAssignmentPolicy =
-    | 'stable'
-    | 'case-count-balanced'
-    | 'duration-history-balanced';
+    'stable' |
+    'case-count-balanced' |
+    'duration-history-balanced';
 
 type WorkerPoolDispatchPolicy =
-    | 'static-assignment'
-    | 'dynamic-lease';
+    'static-assignment' |
+    'dynamic-lease';
 
 type HostProcess = { readonly kind: 'direct'; } | {
     readonly kind: 'child';
@@ -1091,9 +1091,9 @@ type HostProcess = { readonly kind: 'direct'; } | {
 };
 
 type WorkDistribution =
-    | { readonly mode: 'file'; }
-    | { readonly mode: 'case'; }
-    | {
+    { readonly mode: 'file'; } |
+    { readonly mode: 'case'; } |
+    {
         readonly mode: 'group';
         readonly groups: NonEmptyReadonlyArray<WorkGroup>;
         readonly unmatched: 'reject' | 'file';
@@ -1122,8 +1122,8 @@ type TimeoutPolicy = {
 type MicrotestCoveragePolicy = {
     readonly outputs?: ReadonlyArray<'html' | 'json' | 'lcov' | 'text' | 'v8'>;
     readonly sources?:
-        | { readonly mode: 'loaded'; readonly exclude?: ReadonlyArray<string>; }
-        | {
+        { readonly mode: 'loaded'; readonly exclude?: ReadonlyArray<string>; } |
+        {
             readonly mode: 'all';
             readonly include: NonEmptyReadonlyArray<string>;
             readonly exclude?: ReadonlyArray<string>;
@@ -1150,37 +1150,37 @@ declare function normalizeConfig(config: Config): NormalizedConfig;
 declare function loadConfig(request: ConfigLoadRequest): Promise<LoadedConfig>;
 
 type RunStringFilterField =
-    | 'file'
-    | 'owner'
-    | 'params'
-    | 'suite'
-    | 'tag'
-    | 'title'
-    | 'workload';
+    'file' |
+    'owner' |
+    'params' |
+    'suite' |
+    'tag' |
+    'title' |
+    'workload';
 
 type RunFilter =
-    | { readonly id: WorkId; readonly kind: 'work-id'; }
-    | { readonly filters: NonEmptyReadonlyArray<RunFilter>; readonly kind: 'all'; }
-    | { readonly filters: NonEmptyReadonlyArray<RunFilter>; readonly kind: 'any'; }
-    | { readonly filter: RunFilter; readonly kind: 'not'; }
-    | { readonly id: CaseId; readonly kind: 'case-id'; }
-    | { readonly kind: 'family-variant'; readonly variant: WorkId['familyVariant']; }
-    | { readonly field: RunStringFilterField; readonly kind: 'equals'; readonly value: string; }
-    | { readonly field: RunStringFilterField; readonly kind: 'contains'; readonly value: string; }
-    | { readonly field: RunStringFilterField; readonly kind: 'glob'; readonly pattern: string; }
-    | { readonly kind: 'runtime'; readonly runtime: string; }
-    | {
+    { readonly id: WorkId; readonly kind: 'work-id'; } |
+    { readonly filters: NonEmptyReadonlyArray<RunFilter>; readonly kind: 'all'; } |
+    { readonly filters: NonEmptyReadonlyArray<RunFilter>; readonly kind: 'any'; } |
+    { readonly filter: RunFilter; readonly kind: 'not'; } |
+    { readonly id: CaseId; readonly kind: 'case-id'; } |
+    { readonly kind: 'family-variant'; readonly variant: WorkId['familyVariant']; } |
+    { readonly field: RunStringFilterField; readonly kind: 'equals'; readonly value: string; } |
+    { readonly field: RunStringFilterField; readonly kind: 'contains'; readonly value: string; } |
+    { readonly field: RunStringFilterField; readonly kind: 'glob'; readonly pattern: string; } |
+    { readonly kind: 'runtime'; readonly runtime: string; } |
+    {
         readonly kind: 'runtime-variant';
         readonly runtime: string;
         readonly variantId: string;
-    }
-    | {
+    } |
+    {
         readonly dimension: string;
         readonly kind: 'runtime-dimension';
         readonly runtime: string;
         readonly value: string;
-    }
-    | {
+    } |
+    {
         readonly kind: 'runtime-scenario';
         readonly runtime: string;
         readonly scenario: string;
@@ -1194,9 +1194,9 @@ declare function workload(name: string): RunFilter;
 declare function runtimeScenario(runtime: string, scenario: string, value: string): RunFilter;
 
 type RunSelection =
-    | { readonly kind: 'all'; }
-    | { readonly kind: 'none'; }
-    | { readonly filter: RunFilter; readonly kind: 'filter'; };
+    { readonly kind: 'all'; } |
+    { readonly kind: 'none'; } |
+    { readonly filter: RunFilter; readonly kind: 'filter'; };
 
 type RunRequest = {
     readonly diagnosticVolume: 'bounded' | 'unbounded';
@@ -1223,13 +1223,13 @@ type RunRequest = {
 };
 
 type RunExecutionRequest =
-    | { readonly mode: 'profile-default'; }
-    | { readonly mode: 'serial'; };
+    { readonly mode: 'profile-default'; } |
+    { readonly mode: 'serial'; };
 
 type RunEngineSelection =
-    | { readonly kind: 'default'; }
-    | { readonly kind: 'instance'; readonly engine: Engine; }
-    | {
+    { readonly kind: 'default'; } |
+    { readonly kind: 'instance'; readonly engine: Engine; } |
+    {
         readonly kind: 'module';
         readonly moduleUrl: string;
         readonly exportName: string;
@@ -1244,8 +1244,8 @@ type RunCommand = {
 };
 
 type RunPolicySource =
-    | { readonly kind: 'memory'; }
-    | {
+    { readonly kind: 'memory'; } |
+    {
         readonly kind: 'config-file';
         readonly request: ConfigLoadRequest;
         readonly resolvedPath: string | null;
@@ -1305,9 +1305,9 @@ declare function withFileModuleBoundary<Result>(
 ): Promise<Result>;
 
 type MergeResultsInput =
-    | { readonly kind: 'path'; readonly path: string; }
-    | { readonly kind: 'file'; readonly path: string; }
-    | { readonly kind: 'directory'; readonly path: string; };
+    { readonly kind: 'path'; readonly path: string; } |
+    { readonly kind: 'file'; readonly path: string; } |
+    { readonly kind: 'directory'; readonly path: string; };
 
 type MergeResultsCommand = {
     readonly config: NormalizedConfig;
@@ -1377,13 +1377,13 @@ type RunExecutionBaseFacts = {
 };
 
 type RunRecordPersistenceReason =
-    | 'profile'
-    | 'request'
-    | 'debug'
-    | 'coverage'
-    | 'last-failed'
-    | 'merge'
-    | 'artifact';
+    'profile' |
+    'request' |
+    'debug' |
+    'coverage' |
+    'last-failed' |
+    'merge' |
+    'artifact';
 
 type RunRecordPersistenceFacts = {
     readonly persist: boolean;
@@ -1411,12 +1411,12 @@ type HostProcessFacts = { readonly kind: 'direct'; } | {
     readonly kind: 'child';
     readonly nodeArguments: ReadonlyArray<string>;
     readonly reasons: NonEmptyReadonlyArray<
-        | 'benchmark-isolation'
-        | 'debugging'
-        | 'forced-garbage-collection'
-        | 'host-isolation'
-        | 'node-arguments'
-        | 'profiling'
+        'benchmark-isolation' |
+        'debugging' |
+        'forced-garbage-collection' |
+        'host-isolation' |
+        'node-arguments' |
+        'profiling'
     >;
 };
 
@@ -1523,9 +1523,9 @@ type ResourceOwnershipPlan = {
         readonly scope: 'per-run' | 'per-file' | 'per-suite';
         readonly work: readonly [WorkId, ...WorkId[]];
         readonly placement:
-            | { readonly id: 'resource-owner'; readonly kind: 'infrastructure-worker'; }
-            | { readonly kind: 'executor-lane'; readonly lane: string; }
-            | { readonly kind: 'work-unit'; readonly unit: WorkUnitId; };
+            { readonly id: 'resource-owner'; readonly kind: 'infrastructure-worker'; } |
+            { readonly kind: 'executor-lane'; readonly lane: string; } |
+            { readonly kind: 'work-unit'; readonly unit: WorkUnitId; };
     }>;
 };
 
@@ -1555,75 +1555,75 @@ type WarmLaneAffinityKeyKind = 'file' | 'directory' | 'affinity' | 'runtime-work
 type PlacementAttemptId = string;
 type PlacementWorkerId = string;
 type PlacementAttemptReason =
-    | { readonly kind: 'initial'; }
-    | { readonly kind: 'recovery'; readonly previousAttempt: PlacementAttemptId; }
-    | { readonly kind: 'hedge'; readonly primaryAttempt: PlacementAttemptId; };
+    { readonly kind: 'initial'; } |
+    { readonly kind: 'recovery'; readonly previousAttempt: PlacementAttemptId; } |
+    { readonly kind: 'hedge'; readonly primaryAttempt: PlacementAttemptId; };
 type PlacementAttemptInterruptionCause =
-    | 'hard-timeout'
-    | 'hedge-cancelled'
-    | 'host-failure'
-    | 'run-stopped'
-    | 'runtime-policy'
-    | 'worker-crash';
+    'hard-timeout' |
+    'hedge-cancelled' |
+    'host-failure' |
+    'run-stopped' |
+    'runtime-policy' |
+    'worker-crash';
 type PlacementRecoveryDecision =
-    | { readonly kind: 'retry'; readonly retryWork: NonEmptyReadonlyArray<WorkId>; }
-    | { readonly kind: 'abandon'; readonly abandonedWork: NonEmptyReadonlyArray<WorkId>; }
-    | {
+    { readonly kind: 'retry'; readonly retryWork: NonEmptyReadonlyArray<WorkId>; } |
+    { readonly kind: 'abandon'; readonly abandonedWork: NonEmptyReadonlyArray<WorkId>; } |
+    {
         readonly kind: 'partial';
         readonly retryWork: NonEmptyReadonlyArray<WorkId>;
         readonly abandonedWork: NonEmptyReadonlyArray<WorkId>;
     };
 
 type PlacementTraceEntry =
-    | {
+    {
         readonly attempt: PlacementAttemptId;
         readonly kind: 'attempt-assigned';
         readonly unit: TraceWorkUnitId;
         readonly lane: string;
         readonly work: NonEmptyReadonlyArray<WorkId>;
         readonly reason: PlacementAttemptReason;
-    }
-    | { readonly attempt: PlacementAttemptId; readonly kind: 'attempt-started'; readonly workerId: PlacementWorkerId; }
-    | {
+    } |
+    { readonly attempt: PlacementAttemptId; readonly kind: 'attempt-started'; readonly workerId: PlacementWorkerId; } |
+    {
         readonly attempt: PlacementAttemptId;
         readonly kind: 'attempt-completed';
         readonly durationMicroseconds: number;
-    }
-    | {
+    } |
+    {
         readonly attempt: PlacementAttemptId;
         readonly cause: PlacementAttemptInterruptionCause;
         readonly kind: 'attempt-interrupted';
-    }
-    | {
+    } |
+    {
         readonly attempt: PlacementAttemptId;
         readonly cause: PlacementAttemptInterruptionCause;
         readonly decision: PlacementRecoveryDecision;
         readonly kind: 'recovery-decided';
-    }
-    | {
+    } |
+    {
         readonly activeAttempt: PlacementAttemptId | null;
         readonly kind: 'worker-crashed';
         readonly lane: string;
         readonly workerId: PlacementWorkerId | null;
-    }
-    | {
+    } |
+    {
         readonly children: NonEmptyReadonlyArray<DynamicWorkUnitId>;
         readonly kind: 'unit-split';
         readonly parent: WorkUnitId;
-    }
-    | {
+    } |
+    {
         readonly envelopeId: string;
         readonly kind: 'batch-started';
         readonly lane: string;
         readonly attempts: NonEmptyReadonlyArray<PlacementAttemptId>;
-    }
-    | {
+    } |
+    {
         readonly envelopeId: string;
         readonly kind: 'batch-completed';
         readonly lane: string;
         readonly attempts: NonEmptyReadonlyArray<PlacementAttemptId>;
-    }
-    | {
+    } |
+    {
         readonly kind: 'warm-lane-affinity-selected';
         readonly lane: string;
         readonly selectedUnit: TraceWorkUnitId;
@@ -1631,14 +1631,14 @@ type PlacementTraceEntry =
         readonly candidateUnits: NonEmptyReadonlyArray<TraceWorkUnitId>;
         readonly matchedWarmKeys: NonEmptyReadonlyArray<WarmLaneAffinityKeyKind>;
         readonly score: number;
-    }
-    | {
+    } |
+    {
         readonly authoritativeAttempt: PlacementAttemptId;
         readonly discardedAttempt: PlacementAttemptId;
         readonly kind: 'hedge-resolved';
         readonly outcome: 'cancelled' | 'matched';
-    }
-    | {
+    } |
+    {
         readonly authoritativeAttempt: PlacementAttemptId;
         readonly conflictingAttempt: PlacementAttemptId;
         readonly kind: 'hedge-conflict';
@@ -1669,8 +1669,8 @@ type CollectedRunPlan = {
 };
 
 type ResolvedRunPlan =
-    | { readonly kind: 'local'; readonly testPlan: TestPlan; }
-    | { readonly kind: 'supervised'; readonly collectedPlan: CollectedRunPlan; };
+    { readonly kind: 'local'; readonly testPlan: TestPlan; } |
+    { readonly kind: 'supervised'; readonly collectedPlan: CollectedRunPlan; };
 
 type ResolvedRun = {
     readonly request: RunRequest;
@@ -1715,36 +1715,36 @@ type RunExecutionInvocation = {
 };
 
 type RunExecutionFailure =
-    & {
+    {
         readonly name: string;
         readonly message: string;
         readonly cause: unknown;
         readonly stack: string | null;
-    }
-    & (
-        | { readonly kind: 'config-error'; }
-        | { readonly kind: 'error'; }
-        | {
+    } &
+    (
+        { readonly kind: 'config-error'; } |
+        { readonly kind: 'error'; } |
+        {
             readonly kind: 'resolution-error';
             readonly code: 'invalid-request' | 'no-tests-collected' | 'unsupported-request';
-        }
-        | { readonly kind: 'collection-error'; readonly errors: NonEmptyReadonlyArray<RunnerError>; }
+        } |
+        { readonly kind: 'collection-error'; readonly errors: NonEmptyReadonlyArray<RunnerError>; }
     );
 
 type RunExecutionReply =
-    | {
+    {
         readonly kind: 'result';
         readonly result: RunResult;
         readonly data: JsonValue;
         readonly deadlineExceeded: boolean;
-    }
-    | {
+    } |
+    {
         readonly kind: 'failure';
         readonly failure: RunExecutionFailure;
         readonly artifacts: ReadonlyArray<RunArtifact>;
         readonly data: JsonValue;
-    }
-    | { readonly kind: 'timeout'; readonly artifacts: ReadonlyArray<RunArtifact>; readonly data: JsonValue; };
+    } |
+    { readonly kind: 'timeout'; readonly artifacts: ReadonlyArray<RunArtifact>; readonly data: JsonValue; };
 
 type RunExecutionSession = {
     readonly environmentLifetime: 'reused' | 'fresh';
@@ -1894,17 +1894,17 @@ type MergedRunRecord = {
 type RunRecord = SingleRunRecord | MergedRunRecord;
 
 type HistoryRunStatus =
-    | 'passed'
-    | 'failed'
-    | 'runner-error'
-    | 'interrupted'
-    | 'inconclusive';
+    'passed' |
+    'failed' |
+    'runner-error' |
+    'interrupted' |
+    'inconclusive';
 
 type HistoryReplayAvailability =
-    | 'available'
-    | 'available-interrupted'
-    | 'pruned'
-    | 'unavailable';
+    'available' |
+    'available-interrupted' |
+    'pruned' |
+    'unavailable';
 
 type HistoryRunSummary = {
     readonly origins: NonEmptyReadonlyArray<RunOrigin>;
@@ -2033,56 +2033,56 @@ type AmbientNoiseEstimate = 'low' | 'medium' | 'high' | 'unknown';
 type TimingSpanStatus = 'success' | 'failure' | 'cancelled' | 'timeout';
 
 type RunTimingSpanKind =
-    | 'command.parse'
-    | 'config.load'
-    | 'config.validate'
-    | 'profile.resolve'
-    | 'reporter.resolve'
-    | 'file.discovery'
-    | 'collection.import'
-    | 'collection.resolve'
-    | 'test-data.propagate'
-    | 'runtime.expand'
-    | 'filter.apply'
-    | 'work-unit.construct'
-    | 'shard.apply'
-    | 'order.apply'
-    | 'resource.lower'
-    | 'placement.plan'
-    | 'resolution.freeze'
-    | 'host.entry-startup'
-    | 'supervised-process.spawn'
-    | 'supervised-process.ready'
-    | 'supervised-process.teardown'
-    | 'supervised-process.exit'
-    | 'worker-pool.start'
-    | 'worker-pool.ready'
-    | 'worker-pool.shutdown'
-    | 'worker.create'
-    | 'worker.ready'
-    | 'worker.import-startup'
-    | 'worker.assign-work'
-    | 'worker.teardown'
-    | 'resource.acquire'
-    | 'resource.dispose'
-    | 'reporter.deliver'
-    | 'reporter.finish'
-    | 'cleanup';
+    'command.parse' |
+    'config.load' |
+    'config.validate' |
+    'profile.resolve' |
+    'reporter.resolve' |
+    'file.discovery' |
+    'collection.import' |
+    'collection.resolve' |
+    'test-data.propagate' |
+    'runtime.expand' |
+    'filter.apply' |
+    'work-unit.construct' |
+    'shard.apply' |
+    'order.apply' |
+    'resource.lower' |
+    'placement.plan' |
+    'resolution.freeze' |
+    'host.entry-startup' |
+    'supervised-process.spawn' |
+    'supervised-process.ready' |
+    'supervised-process.teardown' |
+    'supervised-process.exit' |
+    'worker-pool.start' |
+    'worker-pool.ready' |
+    'worker-pool.shutdown' |
+    'worker.create' |
+    'worker.ready' |
+    'worker.import-startup' |
+    'worker.assign-work' |
+    'worker.teardown' |
+    'resource.acquire' |
+    'resource.dispose' |
+    'reporter.deliver' |
+    'reporter.finish' |
+    'cleanup';
 
 type RunnerError = {
     readonly subtype:
-        | 'fixture'
-        | 'coverage'
-        | 'crash'
-        | 'unhandled-rejection'
-        | 'uncaught-exception'
-        | 'permission'
-        | 'runtime-policy'
-        | 'loader'
-        | 'merge'
-        | 'reporter'
-        | 'attribution-drift'
-        | 'process-exhaustion';
+        'fixture' |
+        'coverage' |
+        'crash' |
+        'unhandled-rejection' |
+        'uncaught-exception' |
+        'permission' |
+        'runtime-policy' |
+        'loader' |
+        'merge' |
+        'reporter' |
+        'attribution-drift' |
+        'process-exhaustion';
     readonly attributedTo: CaseId | null; // null when run-level
     readonly attributedToWork: WorkId | null;
     readonly attributedToAttempt: AttemptId | null;
@@ -2153,9 +2153,9 @@ type PropertyShrinkStatus = (readonly [
 
 type PropertyFailureObservation = {
     readonly capture:
-        | { readonly kind: 'unavailable'; }
-        | { readonly kind: 'encoded'; readonly input: EncodedPropertyInput; }
-        | { readonly kind: 'codec-error'; readonly reason: string; };
+        { readonly kind: 'unavailable'; } |
+        { readonly kind: 'encoded'; readonly input: EncodedPropertyInput; } |
+        { readonly kind: 'codec-error'; readonly reason: string; };
     readonly trial: PropertyTrialPosition | null;
     readonly input: SerializedValue;
     readonly failure: SerializedValue;
@@ -2173,8 +2173,8 @@ type PropertyInvocationDetails = {
 };
 
 type PropertyObservations =
-    | { readonly original: null; readonly retained: null; }
-    | { readonly original: PropertyFailureObservation; readonly retained: PropertyFailureObservation; };
+    { readonly original: null; readonly retained: null; } |
+    { readonly original: PropertyFailureObservation; readonly retained: PropertyFailureObservation; };
 type PropertyInvocationEvidence = PropertyInvocationDetails & PropertyObservations;
 
 type PropertyCaseEvidence = {
@@ -2201,12 +2201,12 @@ type PerTestResult = {
 };
 
 type CoverageRunnerErrorCause =
-    | {
+    {
         readonly error: unknown;
         readonly kind: 'coverage-operation';
         readonly phase: 'collect' | 'dispose' | 'report' | 'setup';
-    }
-    | {
+    } |
+    {
         readonly failures: NonEmptyReadonlyArray<{
             readonly actualPercentage: number;
             readonly metric: 'branches' | 'functions' | 'lines';
@@ -2217,11 +2217,11 @@ type CoverageRunnerErrorCause =
 
 type PermissionDeniedRunnerErrorCause = {
     readonly boundary:
-        | 'in-process'
-        | 'supervised-child'
-        | 'worker-pool-host'
-        | 'worker-pool-worker'
-        | null;
+        'in-process' |
+        'supervised-child' |
+        'worker-pool-host' |
+        'worker-pool-worker' |
+        null;
     readonly capability: string | null; // normalized Overkill capability such as `fs-read`
     readonly diagnosticChannel: string | null; // Node diagnostics channel when source is `diagnostic-channel`
     readonly error: {
@@ -2241,14 +2241,14 @@ type PermissionDeniedRunnerErrorCause = {
 };
 
 type AsyncLeakRunnerErrorCause =
-    | {
+    {
         readonly capability: 'async-leak';
         readonly leak: 'promise';
         readonly pendingPromiseCount: number;
         readonly phase: 'body';
         readonly strictness: 'observed';
-    }
-    | {
+    } |
+    {
         readonly capability: 'async-leak';
         readonly leak: 'active-resource';
         readonly phase: 'body' | 'run';
@@ -2258,17 +2258,17 @@ type AsyncLeakRunnerErrorCause =
 
 type RuntimePolicyViolation = {
     readonly attribution:
-        | { readonly kind: 'direct'; readonly case: CaseId; }
-        | { readonly kind: 'active-case'; readonly case: CaseId; }
-        | { readonly kind: 'unknown'; };
+        { readonly kind: 'direct'; readonly case: CaseId; } |
+        { readonly kind: 'active-case'; readonly case: CaseId; } |
+        { readonly kind: 'unknown'; };
     readonly operation: string;
     readonly policy:
-        | 'console-output-denied'
-        | 'fs-write-denied'
-        | 'net-denied'
-        | 'process-exit-denied'
-        | 'worker-denied'
-        | 'child-process-denied';
+        'console-output-denied' |
+        'fs-write-denied' |
+        'net-denied' |
+        'process-exit-denied' |
+        'worker-denied' |
+        'child-process-denied';
     readonly source: SourceLocation | null;
 };
 ```
@@ -2355,11 +2355,11 @@ type FileSystem = unknown; // placeholder; out of concept scope
 type HttpClient = unknown; // placeholder; out of concept scope
 
 type RecordedEvent =
-    | { kind: 'clock.now'; at: bigint; }
-    | { kind: 'random.uuid'; produced: string; }
-    | { kind: 'fs.write'; path: string; bytes: number; contentHash: string; }
-    | { kind: 'log.info'; msg: string; fields?: Fields; }
-    | { kind: 'http.request'; method: string; url: string; bodyHash?: string; };
+    { kind: 'clock.now'; at: bigint; } |
+    { kind: 'random.uuid'; produced: string; } |
+    { kind: 'fs.write'; path: string; bytes: number; contentHash: string; } |
+    { kind: 'log.info'; msg: string; fields?: Fields; } |
+    { kind: 'http.request'; method: string; url: string; bodyHash?: string; };
 
 type RuntimeSnapshot = unknown; // simulation-specific replay payload
 ```
@@ -2409,12 +2409,12 @@ type ProcessExhaustion = BoundaryFailureEvidence & {
 
 // see runtime-behavior.md § Test Debug Mode
 type RunDebugRequest =
-    | { readonly mode: 'off' | 'all'; readonly selectors: readonly []; }
-    | { readonly mode: 'selected'; readonly selectors: NonEmptyReadonlyArray<string>; };
+    { readonly mode: 'off' | 'all'; readonly selectors: readonly []; } |
+    { readonly mode: 'selected'; readonly selectors: NonEmptyReadonlyArray<string>; };
 
 type ExecuteDebugSelection =
-    | { readonly mode: 'off' | 'all'; }
-    | { readonly mode: 'selected'; readonly work: readonly WorkId[]; };
+    { readonly mode: 'off' | 'all'; } |
+    { readonly mode: 'selected'; readonly work: readonly WorkId[]; };
 type DebugRecordingProvider = {
     readonly name: string;
     readonly recorded: () => readonly unknown[];
@@ -2423,8 +2423,8 @@ type TestDebugScope = {
     readonly includeRecording: (provider: DebugRecordingProvider) => void;
 };
 type DebugMeasurement =
-    | { readonly availability: 'unavailable'; readonly reason: string; }
-    | {
+    { readonly availability: 'unavailable'; readonly reason: string; } |
+    {
         readonly availability: 'available';
         readonly value: number;
         readonly method: string;
@@ -2503,8 +2503,8 @@ type EncodedPropertyInput = {
 };
 
 type PropertyWitnessTarget =
-    | { readonly kind: 'property-value'; }
-    | {
+    { readonly kind: 'property-value'; } |
+    {
         readonly kind: 'forall';
         readonly location: SourceLocation;
         readonly occurrence: number;
@@ -2555,20 +2555,20 @@ type PropertyPolicy = {
 type PropertySettings = Readonly<Partial<Omit<PropertyPolicy, 'version'>>>;
 
 type PropertyCodecPayload =
-    | null
-    | undefined
-    | boolean
-    | string
-    | number
-    | bigint
-    | ReadonlyArray<PropertyCodecPayload>
-    | { readonly [key: string]: PropertyCodecPayload; }
-    | Date
-    | RegExp
-    | ReadonlyMap<PropertyCodecPayload, PropertyCodecPayload>
-    | ReadonlySet<PropertyCodecPayload>
-    | ArrayBuffer
-    | ArrayBufferView;
+    null |
+    undefined |
+    boolean |
+    string |
+    number |
+    bigint |
+    ReadonlyArray<PropertyCodecPayload> |
+    { readonly [key: string]: PropertyCodecPayload; } |
+    Date |
+    RegExp |
+    ReadonlyMap<PropertyCodecPayload, PropertyCodecPayload> |
+    ReadonlySet<PropertyCodecPayload> |
+    ArrayBuffer |
+    ArrayBufferView;
 
 type PropertyCodecDecoder<Value> = {
     readonly version: number;
@@ -2665,22 +2665,22 @@ type PropertyInvocationBody<Value> = {
 };
 
 type PropertyInvocation<Value> =
-    | PropertyInvocationBody<Value>
-    | (PropertyInvocationBody<Value> & {
+    PropertyInvocationBody<Value> |
+    (PropertyInvocationBody<Value> & {
         readonly examples: ReadonlyArray<PropertyExample<Value>>;
-    })
-    | (PropertyInvocationBody<Value> & {
+    }) |
+    (PropertyInvocationBody<Value> & {
         readonly coverage: ReadonlyArray<PropertyCoverageRequirement>;
-    })
-    | (PropertyInvocationBody<Value> & {
+    }) |
+    (PropertyInvocationBody<Value> & {
         readonly examples: ReadonlyArray<PropertyExample<Value>>;
         readonly coverage: ReadonlyArray<PropertyCoverageRequirement>;
     });
 
 type PropertyDefinitionBody<Value> = PropertyInvocation<Value> & { readonly title: string; };
 type PropertyDefinition<Value> =
-    | PropertyDefinitionBody<Value>
-    | (PropertyDefinitionBody<Value> & {
+    PropertyDefinitionBody<Value> |
+    (PropertyDefinitionBody<Value> & {
         readonly settings: PropertySettings;
     });
 
@@ -2803,28 +2803,28 @@ declare function startFixedSimulatedHttpServer<const Scenario extends string>(
 ): Promise<FixedSimulatedHttpServerHandle>;
 
 type RecordedHttpBody =
-    | { readonly kind: 'absent'; }
-    | { readonly bytes: Uint8Array; readonly kind: 'complete'; }
-    | { readonly bytes: Uint8Array; readonly kind: 'truncated'; readonly originalByteLength: number; }
-    | {
+    { readonly kind: 'absent'; } |
+    { readonly bytes: Uint8Array; readonly kind: 'complete'; } |
+    { readonly bytes: Uint8Array; readonly kind: 'truncated'; readonly originalByteLength: number; } |
+    {
         readonly kind: 'unavailable';
         readonly reason: 'body-not-observed' | 'transport-does-not-expose-body';
     };
 
 type HttpTranscript<Context = null> = TranscriptView<
-    | readonly ['http', HttpInteraction<Context>]
-    | readonly ['capture-error', { readonly message: string; readonly source: string; }]
+    readonly ['http', HttpInteraction<Context>] |
+    readonly ['capture-error', { readonly message: string; readonly source: string; }]
 >;
 
 type ExecutionRequirement =
-    | { kind: 'serial'; }
-    | { kind: 'single-worker'; }
-    | { kind: 'exclusive-resource'; name: string; }
-    | { kind: 'capacity-weight'; weight: number; }
-    | { kind: 'affinity-key'; key: string; }
-    | { kind: 'duplicate-execution'; safety: 'idempotent' | 'disposable-isolated'; }
-    | { kind: 'fault-domain'; key: string; }
-    | { kind: 'startup-budget-milliseconds'; minimumMilliseconds: number; };
+    { kind: 'serial'; } |
+    { kind: 'single-worker'; } |
+    { kind: 'exclusive-resource'; name: string; } |
+    { kind: 'capacity-weight'; weight: number; } |
+    { kind: 'affinity-key'; key: string; } |
+    { kind: 'duplicate-execution'; safety: 'idempotent' | 'disposable-isolated'; } |
+    { kind: 'fault-domain'; key: string; } |
+    { kind: 'startup-budget-milliseconds'; minimumMilliseconds: number; };
 ```
 
 Canonical: [Deterministic Simulation Testing](../authoring/deterministic-simulation.md).
@@ -2899,11 +2899,11 @@ type ResourceCheckOwner = {
     readonly scope: ResourceScope;
 };
 type ResourceCheckInterval =
-    | { readonly kind: 'lifetime'; }
-    | { readonly kind: 'attempt'; readonly work: WorkId; readonly attempt: AttemptId; };
+    { readonly kind: 'lifetime'; } |
+    { readonly kind: 'attempt'; readonly work: WorkId; readonly attempt: AttemptId; };
 type ResourceCheckCompleteness =
-    | { readonly kind: 'complete'; }
-    | { readonly kind: 'incomplete'; readonly reasons: ReadonlyArray<string>; };
+    { readonly kind: 'complete'; } |
+    { readonly kind: 'incomplete'; readonly reasons: ReadonlyArray<string>; };
 type ResourceCheckSnapshot = {
     readonly owner: ResourceCheckOwner;
     readonly resource: string;
@@ -3029,12 +3029,12 @@ type ResourceHandleExposureContext<
 };
 
 type ResourceProjectionPayload =
-    | boolean
-    | null
-    | number
-    | string
-    | readonly ResourceProjectionPayload[]
-    | { readonly [key: string]: ResourceProjectionPayload; };
+    boolean |
+    null |
+    number |
+    string |
+    readonly ResourceProjectionPayload[] |
+    { readonly [key: string]: ResourceProjectionPayload; };
 
 type ResourceProjectionContext<Dependencies extends ResourceDependencies = Readonly<Record<never, never>>> = {
     readonly dependencies: ResourceContext<Dependencies>;
@@ -3061,14 +3061,14 @@ type ResourceDefinition<
         context: ResourceProjectionContext<Dependencies>
     ) => ConsumerHandle;
     readonly dispose:
-        | null
-        | ((
+        null |
+        ((
             handle: OwnerHandle,
             context: ResourceDisposalContext<Dependencies, Scenarios, Parameters>
         ) => void | Promise<void>);
     readonly exposeHandle:
-        | null
-        | ((handle: ConsumerHandle, context: ResourceHandleExposureContext<Scenarios>) => ConsumerHandle);
+        null |
+        ((handle: ConsumerHandle, context: ResourceHandleExposureContext<Scenarios>) => ConsumerHandle);
     readonly serializeHandle?: (
         handle: OwnerHandle,
         context: ResourceProjectionContext<Dependencies>
@@ -3125,15 +3125,15 @@ type RuntimeMatrix<
     Variants extends Readonly<
         Record<
             string,
-            | RuntimeMatrixVariant<
+            RuntimeMatrixVariant<
                 string,
                 RuntimeDefinition<
                     string,
                     Readonly<Record<string, ResourceDefinition<unknown>>>,
                     ResourceScenarioSlots
                 >
-            >
-            | RuntimeVariantBody<
+            > |
+            RuntimeVariantBody<
                 Readonly<Record<string, ResourceDefinition<unknown>>>,
                 ResourceScenarioSlots
             >
@@ -3146,12 +3146,12 @@ type RuntimeMatrix<
 };
 
 type RuntimeGraph =
-    | RuntimeDefinition<
+    RuntimeDefinition<
         string,
         Readonly<Record<string, ResourceDefinition<unknown>>>,
         ResourceScenarioSlots
-    >
-    | RuntimeMatrix<
+    > |
+    RuntimeMatrix<
         string,
         Readonly<
             Record<
@@ -3162,8 +3162,8 @@ type RuntimeGraph =
                 >
             >
         >
-    >
-    | ComposedRuntimes<readonly [RuntimeGraph, ...RuntimeGraph[]]>;
+    > |
+    ComposedRuntimes<readonly [RuntimeGraph, ...RuntimeGraph[]]>;
 
 type ComposedRuntimes<Runtimes extends readonly [RuntimeGraph, ...RuntimeGraph[]]> = {
     readonly kind: 'composed-runtimes';
@@ -3209,8 +3209,8 @@ type RuntimeSessionDisposalContext = {
 type RuntimeSession<
     Runtime extends RuntimeDefinition<string, Readonly<Record<string, ResourceDefinition<unknown>>>>
 > =
-    & AsyncDisposable
-    & {
+    AsyncDisposable &
+    {
         readonly context: RuntimeContext<Runtime>;
         readonly disposeOnce: (context: RuntimeSessionDisposalContext) => Promise<void>;
     };
@@ -3234,8 +3234,8 @@ type RuntimeTestBody<Graph extends RuntimeGraph, Scope extends TestScope = TestS
 ) => ReturnType<TestBody>;
 
 type ResourceAttachedTestBody<Body, AttachmentMarker> =
-    & Body
-    & Readonly<Record<never, AttachmentMarker>>;
+    Body &
+    Readonly<Record<never, AttachmentMarker>>;
 
 type RuntimeWrappedTestBody<Graph extends RuntimeGraph, Scope extends TestScope = TestScope> = ResourceAttachedTestBody<
     (scope: Scope) => ReturnType<TestBody>,
@@ -3340,8 +3340,8 @@ declare function defineSimulatedHttpServer<const Scenario extends string>(
 ): SimulatedHttpServerDefinition<Scenario>;
 
 type LocalServiceAddressRequest =
-    | { readonly kind: 'loopback'; readonly port: number; }
-    | { readonly host: string; readonly kind: 'host'; readonly port: number; };
+    { readonly kind: 'loopback'; readonly port: number; } |
+    { readonly host: string; readonly kind: 'host'; readonly port: number; };
 
 type SimulatedHttpServerResourceHandle<Scenario extends string> = {
     readonly baseUrl: string;
@@ -3399,13 +3399,13 @@ not part of the Overkill API surface; treat them as `unknown` unless the
 sample explicitly defines them.
 
 - `User`, `UserInput`, `Saved`: appear in [Capability Handles](../authoring/capability-handles.md)'s
-  illustrative `saveUser` example
+    illustrative `saveUser` example
 - `arbitrary.user`, `arbitrary.bytes`, `gen.user`: placeholder generator
-  references in property-test snippets
+    references in property-test snippets
 - `linearizability`:
-  a settled helper name for a higher-layer family; owning
-  documentation defines the package home and concept-level semantics, but
-  this index does not own their full signatures
+    a settled helper name for a higher-layer family; owning
+    documentation defines the package home and concept-level semantics, but
+    this index does not own their full signatures
 
 Browser benchmarks use ordinary `benchmark`/`workload` authoring with browser
 runtime and measurement strategies; no separate `browserBenchmark` helper is

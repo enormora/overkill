@@ -4,8 +4,6 @@ import { table, suite } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { checkedInCorpusChecks, capturedPropertyFailure } from '../../test-support/property-evidence-assertions.ts';
 
-import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 import {
     captureReplayWitness,
     type ReplayProject,
@@ -15,6 +13,8 @@ import {
     replayAuthoringUrl,
     replayPropertyUrl
 } from '../../test-support/replay-project-fixture.ts';
+import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
+import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
 const linearizabilityEntryPoint = new URL(
     '../../packages/linearizability/linearizability.entry-point.ts',

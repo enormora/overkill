@@ -12,16 +12,16 @@ import {
     type SinkDeclaration,
     validateReporterSinks
 } from './reporter.ts';
-import { createPlainOutputRenderer, type DefinedOutputRenderer, type OutputLineIntent } from './reporter-output.ts';
+import { createPlainOutputRenderer, type OutputLineIntent } from './reporter-output.ts';
 import { createReporterDispatcher, type ReporterDispatcher } from './reporter-dispatcher.ts';
 import type { RunnerError } from './run-result.ts';
 
 const definitionLocation = { kind: 'unknown' as const };
 
-function suiteStartEvent(title: string): Extract<ReporterEvent, { readonly kind: 'suite-start'; }> {
+function suiteStartEvent(): Extract<ReporterEvent, { readonly kind: 'suite-start'; }> {
     return {
         kind: 'suite-start',
-        suitePath: [ { definitionLocations: [ definitionLocation ], title } ]
+        suitePath: [ { definitionLocations: [ definitionLocation ], title: 'suite' } ]
     };
 }
 
@@ -46,10 +46,9 @@ type RecordingDispatcher = {
 async function reportEvent(
     dispatcher: ReporterDispatcher,
     reporters: readonly Reporter[],
-    event: ReporterEvent,
-    outputRenderer: DefinedOutputRenderer = createPlainOutputRenderer()
+    event: ReporterEvent
 ): Promise<readonly RunnerError[]> {
-    const delivery = await dispatcher.createDelivery(reporters.map(defineFixedReporter), outputRenderer);
+    const delivery = await dispatcher.createDelivery(reporters.map(defineFixedReporter), createPlainOutputRenderer());
 
     return await delivery.reportEvent(event);
 }
@@ -276,7 +275,7 @@ export const testNode = suite('Reporter', [
                     return await reportEvent(
                         dispatcher,
                         [ failingReporter, terminalReporter ],
-                        suiteStartEvent('suite')
+                        suiteStartEvent()
                     );
                 }
             );
@@ -320,7 +319,7 @@ export const testNode = suite('Reporter', [
             const errors = await reportEvent(
                 dispatcher,
                 [ failingReporter, notifyingReporter ],
-                suiteStartEvent('suite')
+                suiteStartEvent()
             );
 
             scope.assert.deepEqual(
@@ -360,7 +359,7 @@ export const testNode = suite('Reporter', [
         const errors = await reportEvent(
             dispatcher,
             [ failingReporter ],
-            suiteStartEvent('suite')
+            suiteStartEvent()
         );
 
         scope.assert.equal(errors[0]?.message, 'broken-non-error: string failure');

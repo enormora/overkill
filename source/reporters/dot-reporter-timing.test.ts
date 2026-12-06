@@ -3,9 +3,9 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { preciseTimingReport, runTimingSummary } from '../engine/run-timings.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createDotReporter } from './dot-reporter.ts';
 import type { TerminalOutput } from './terminal.ts';
 

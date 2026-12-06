@@ -39,10 +39,10 @@ async function measuredImport(url: string): Promise<ImportResult> {
 async function flushOutput(stream: WriteStream): Promise<void> {
     await new Promise<void>(function flushed(resolve, reject) {
         stream.write('', function written(error) {
-            if (error !== null && error !== undefined) {
-                reject(error);
-            } else {
+            if (error === null || error === undefined) {
                 resolve();
+            } else {
+                reject(error);
             }
         });
     });
@@ -66,6 +66,7 @@ async function importRequestedModule(port: number, token: string, url: string): 
     await new Promise<void>(function reported(resolve) {
         socket.end(`${JSON.stringify(report)}\n`, resolve);
     });
+
     // eslint-disable-next-line node/no-process-exit, unicorn/no-process-exit -- Imported modules may leave handles open; this isolated child exits after reporting.
     process.exit(measured.failure === null ? 0 : 1);
 }

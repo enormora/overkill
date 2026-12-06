@@ -38,12 +38,10 @@ export const testNode = suite('worker task output and batch boundaries', [
         task.envelopeId.write('envelope-1');
         recordBatchStarted(task, runtime);
         recordBatchCompleted(task, runtime);
-        scope.assert.partialDeepEqual(runtime.placementTrace.entries(), [ {
-            kind: 'batch-started',
-            attempts: [ 'attempt-1' ],
-            envelopeId: 'envelope-1',
-            lane: 'worker-1'
-        }, { kind: 'batch-completed', attempts: [ 'attempt-1' ], envelopeId: 'envelope-1', lane: 'worker-1' } ]);
+        scope.assert.partialDeepEqual(runtime.placementTrace.entries(), [
+            { kind: 'batch-started', attempts: [ 'attempt-1' ], envelopeId: 'envelope-1', lane: 'worker-1' },
+            { kind: 'batch-completed', attempts: [ 'attempt-1' ], envelopeId: 'envelope-1', lane: 'worker-1' }
+        ]);
         return scope.assert.collect();
     }),
     test('omits batch boundaries for individual task dispatch', function (scope) {

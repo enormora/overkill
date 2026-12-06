@@ -3,12 +3,12 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 import { runSnapshotInFixture, snapshotWire } from '../../../test-support/snapshot-fixture.ts';
 
-import { defaultAttachmentLimits } from '../../../packages/resources/attachment-context.entry-point.ts';
 import { evaluateSnapshot } from '../../../baselines/snapshot-context.ts';
 import { attachmentFixture, attachmentWork, type AttachmentFixture } from '../../../test-support/attachment-fixture.ts';
 import { snapshotEvidence } from '../../../run/snapshot-evidence.ts';
 import { captureSnapshot, snapshotComparisonValue } from '../../../run/snapshot-value.ts';
 import { isSnapshotExecutionError } from '../../../run/snapshot-error.ts';
+import { defaultAttachmentLimits } from '../../../packages/resources/attachment-context.entry-point.ts';
 
 const duplicateNames = defineCompositeAssertion({
     name: 'duplicate snapshot identities',

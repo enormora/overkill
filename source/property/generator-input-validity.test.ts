@@ -122,10 +122,11 @@ function recursiveCandidates(maxDepth: number, seed: number): readonly Generated
 const recursiveBounds = defineCompositeAssertion({
     name: 'retained recursive limits',
     assert(check, candidate: GeneratedInput<Tree>, maxDepth: number) {
-        return check.group([
+        const checks = [
             check.equal(treeDepth(candidate.reconstruct()) <= Math.min(maxDepth, 3), true),
             check.equal(treeWidth(candidate.reconstruct()) <= 3, true)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

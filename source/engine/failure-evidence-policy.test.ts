@@ -1,7 +1,6 @@
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { defaultFailureArtifactPolicy, type RunnerError } from '../packages/engine/engine.entry-point.ts';
-
 import {
     boundaryArtifacts,
     caseBoundaryArtifacts,

@@ -167,6 +167,18 @@ async function retainHostErrors(runtime: WorkerPoolRunRuntime): Promise<void> {
     }
 }
 
+function completedExecutionTime(
+    runtime: WorkerPoolRunRuntime,
+    completedTaskRuns: readonly WorkerPoolTaskRun[]
+): number {
+    return Math.max(
+        runtime.runState.testExecutionWallTimeMicroseconds(),
+        ...completedTaskRuns.map(function toExecutionTime(taskRun) {
+            return taskRun.state.testExecutionWallTimeMicroseconds();
+        })
+    );
+}
+
 export async function finishWorkerPoolRun(
     runtime: WorkerPoolRunRuntime,
     completedTaskRuns: readonly WorkerPoolTaskRun[],
@@ -199,12 +211,7 @@ export async function finishWorkerPoolRun(
                 planStatus: 'planned',
                 processUsage: finishPoolProcessUsage(runtime),
                 startedAtMicroseconds,
-                testExecutionWallTimeMicroseconds: Math.max(
-                    runtime.runState.testExecutionWallTimeMicroseconds(),
-                    ...completedTaskRuns.map(function toExecutionTime(taskRun) {
-                        return taskRun.state.testExecutionWallTimeMicroseconds();
-                    })
-                )
+                testExecutionWallTimeMicroseconds: completedExecutionTime(runtime, completedTaskRuns)
             }
         ),
         [
@@ -220,10 +227,11 @@ export async function finishWorkerPoolRun(
         ]
     );
 
+    const resourceChecks = currentResourceCheckBroker()?.snapshots() ?? [];
     return await reportFinalResult(
         await runtime.finalizeResult({
             placementTrace: workerPoolPlacementTrace(runtime).finish(),
-            result: finalizedResourceCheckResult(result, currentResourceCheckBroker()?.snapshots() ?? [])
+            result: finalizedResourceCheckResult(result, resourceChecks)
         }),
         runtime,
         completedTaskRuns

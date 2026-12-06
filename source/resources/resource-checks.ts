@@ -18,6 +18,7 @@ import type {
 import { createResourceCheckSupervision, type ResourceCheckSupervision } from './resource-check-supervision.ts';
 import type { ResourceAcquiredHandle } from './resource-definition-types.ts';
 import type { AnyResourceDefinition, Awaitable } from './resource-definition-shape.ts';
+
 // eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
 import { createResourceCheckLedger, type ResourceCheckLedger } from './resource-check-ledger.ts';
 
@@ -240,9 +241,10 @@ async function prepare(state: ObservationState, interval: ResourceCheckInterval)
         throw new AggregateError(errors.read(), 'Resource preparation failed.');
     }
 }
+const incompleteSchema = z.strictObject({ kind: z.literal('incomplete'), reasons: z.array(z.string()) });
 const observationCompletenessSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('complete') }),
-    z.strictObject({ kind: z.literal('incomplete'), reasons: z.array(z.string()) })
+    incompleteSchema
 ]);
 async function finalizeObservation(
     state: ObservationState,

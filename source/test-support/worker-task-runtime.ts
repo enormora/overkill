@@ -1,6 +1,5 @@
 import { EventEmitter } from 'node:events';
 import { createDeterministicClock } from '@enormora/clock';
-import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import type {
     WorkerPoolCommand,
     WorkerRunTask,
@@ -9,6 +8,7 @@ import type {
 } from '../run/worker-pool-protocol.ts';
 import type { WorkerTaskRuntime } from '../run/worker-pool-worker.ts';
 import type { RuntimeExecute } from '../engine/execution.ts';
+import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createTestEngine } from './create-test-engine.ts';
 import { runResultFactory } from './run-result-factory.ts';
 

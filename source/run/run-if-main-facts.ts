@@ -1,7 +1,7 @@
 import { implementationPlan } from '../engine/body-reference-plan.ts';
 import { profileFamilyId, type NormalizedConfig } from '../config/types.ts';
-import type { DefinedReporter, RunResult, TestPlan } from '../packages/engine/engine.entry-point.ts';
 import type { LoadedConfig } from '../config/config-loader.ts';
+import type { DefinedReporter, RunResult, TestPlan } from '../packages/engine/engine.entry-point.ts';
 import { profileFamilyFacts } from './family-run-facts.ts';
 
 import { runCaseFactsFromTestPlan } from './run-case-facts.ts';

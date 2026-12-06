@@ -47,7 +47,7 @@ const assertSimulatedHttpDescriptor = defineCompositeAssertion({
                 });
             }
         });
-        return check.group([
+        const checks = [
             check.equal(simulation.kind, 'simulated-http-server'),
             check.equal(isDefinedSimulation(simulation), true),
             check.equal(isDefinedSimulatedHttpServer(simulation), true),
@@ -58,7 +58,8 @@ const assertSimulatedHttpDescriptor = defineCompositeAssertion({
                 }) instanceof Response,
                 true
             )
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

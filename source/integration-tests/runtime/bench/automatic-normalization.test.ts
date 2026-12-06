@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { runWithAttachmentContext } from '../../../attachments/attachment-context.ts';
+import { options, measuredMachine, firstBenchmark, executeMachine } from '../../../test-support/normalized-machine.ts';
+import { createRoot, createTestPlan, execute, type TestCase } from '../../../packages/engine/engine.entry-point.ts';
 import {
     benchmark,
     wallClockMeasurement,
@@ -12,23 +14,25 @@ import {
     timelineMeasurement,
     workload
 } from '../../../packages/bench/bench.entry-point.ts';
-import { options, measuredMachine, firstBenchmark, executeMachine } from '../../../test-support/normalized-machine.ts';
-import { type TestCase, createRoot, createTestPlan, execute } from '../../../packages/engine/engine.entry-point.ts';
 
 function durationBenchmark(garbageCollection: 'after-sample' | 'off'): TestCase {
-    return benchmark('automatic duration', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement: wallClockMeasurement(),
-        measure({ sample }) {
-            const measured = sample.measure(function () {
-                return 1;
-            });
-            return { durationMicroseconds: measured.metrics.durationMicroseconds };
+    return benchmark(
+        'automatic duration',
+        {
+            kind: 'runtime',
+            workloads: [ workload('one', {}) ],
+            measurement: wallClockMeasurement(),
+            measure({ sample }) {
+                const measured = sample.measure(function () {
+                    return 1;
+                });
+                return { durationMicroseconds: measured.metrics.durationMicroseconds };
+            },
+            diagnosticMetrics: [],
+            budgets: { one: { durationMicroseconds: { maximum: 1000, statistic: { kind: 'observed-maximum' } } } }
         },
-        diagnosticMetrics: [],
-        budgets: { one: { durationMicroseconds: { maximum: 1000, statistic: { kind: 'observed-maximum' } } } }
-    }, { ...options, lifecycle: { ...options.lifecycle, garbageCollection } });
+        { ...options, lifecycle: { ...options.lifecycle, garbageCollection } }
+    );
 }
 async function moduleImportBenchmark(cleanup: TestScope['cleanup']): Promise<TestCase> {
     const directory = await mkdtemp(join(tmpdir(), 'overkill-normalized-import-'));

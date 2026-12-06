@@ -2,8 +2,8 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { isDefinedFamilyProfile } from '../../config/types.ts';
 
-import { normalizeConfig, orchestrator, type NormalizedConfig } from '../../packages/run/run.entry-point.ts';
 import { defaultRunRequest, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
+import { normalizeConfig, orchestrator, type NormalizedConfig } from '../../packages/run/run.entry-point.ts';
 import { family as analysisFamily } from './fixtures/imported-analysis-family.ts';
 import { family } from './fixtures/imported-runtime-family.ts';
 import { family as stalledFamily } from './fixtures/stalled-family.ts';
@@ -159,8 +159,8 @@ export const testNode = suite('imported family transport', [
                     .map(function variant(item) {
                         return item.workId.familyVariant?.key;
                     })
-                    .toSorted(function variantOrder(left, right) {
-                        return (left ?? '').localeCompare(right ?? '');
+                    .toSorted(function variantOrder(left = '', right = '') {
+                        return left.localeCompare(right);
                     }),
                 [ 'first', 'second' ]
             );

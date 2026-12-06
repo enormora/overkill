@@ -39,9 +39,9 @@ const budgetSchema = z
     });
 
 function immutableStatistic(statistic: BudgetStatistic): BudgetStatistic {
-    return statistic.kind === 'mean'
-        ? Object.freeze({ ...statistic, range: Object.freeze(statistic.range) })
-        : Object.freeze(statistic);
+    return Object.freeze(
+        statistic.kind === 'mean' ? { ...statistic, range: Object.freeze(statistic.range) } : statistic
+    );
 }
 
 export function normalizeMetricBudget(metric: string, budget: MetricBudget): NormalizedMetricBudget {

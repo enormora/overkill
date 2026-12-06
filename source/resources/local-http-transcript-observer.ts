@@ -1,10 +1,6 @@
 import diagnosticsChannel from 'node:diagnostics_channel';
 import type { IncomingHttpHeaders, IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import {
-    createHttpTranscriptRecorder,
-    httpTranscriptBodyByteLimit,
-    recordedHttpBody,
-    recordedHttpError,
     type HttpHeadersSnapshot,
     type HttpInteraction,
     type HttpRequestSnapshot,
@@ -12,7 +8,11 @@ import {
     type HttpTranscript,
     type HttpTranscriptRecorder,
     type RecordedHttpBody,
-    type TranscriptScope
+    type TranscriptScope,
+    createHttpTranscriptRecorder,
+    httpTranscriptBodyByteLimit,
+    recordedHttpBody,
+    recordedHttpError
 } from '../packages/simulation/transcript.entry-point.ts';
 import { createHttpRequestAttribution, type HttpRequestAttribution } from './http-request-attribution.ts';
 
@@ -108,7 +108,8 @@ function createBodyCapture(): BodyCapture {
         body(): RecordedHttpBody {
             const bytes = chunks.length === 0 ? null : Buffer.concat(chunks);
 
-            return byteLength > httpTranscriptBodyByteLimit && bytes !== null
+            const isByteLengthAboveLimit = byteLength > httpTranscriptBodyByteLimit;
+            return isByteLengthAboveLimit && bytes !== null
                 ? { bytes: Uint8Array.from(bytes), kind: 'truncated', originalByteLength: byteLength }
                 : recordedHttpBody(bytes);
         }
@@ -556,19 +557,23 @@ function disposeObservers(state: ObserverState): void {
         diagnosticsChannel.unsubscribe(name, listener);
     }
 
+    function retainIncompleteInteraction(observation: RequestObservation, request: IncomingMessage): void {
+        const interaction: HttpInteraction<null> = {
+            context: null,
+            outcome: { kind: 'incomplete', reason: 'resource-disposed' },
+            request: { ...observation.request, body: observation.body.body() },
+            sequence: observation.sequence
+        };
+
+        state.recorder.record(interaction, observation.scope);
+        state.activeRequests.delete(request);
+    }
+
     for (const request of Array.from(state.activeRequests.values())) {
         const observation = state.requests.get(request);
 
         if (observation !== undefined) {
-            const interaction: HttpInteraction<null> = {
-                context: null,
-                outcome: { kind: 'incomplete', reason: 'resource-disposed' },
-                request: { ...observation.request, body: observation.body.body() },
-                sequence: observation.sequence
-            };
-
-            state.recorder.record(interaction, observation.scope);
-            state.activeRequests.delete(request);
+            retainIncompleteInteraction(observation, request);
         }
     }
 }

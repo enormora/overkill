@@ -22,11 +22,11 @@ function complete(): void {
 export const testNode = suite('native resource observation records', [
     table({
         title: 'recognizes write completion ownership',
-        cases: [ { async: true, handle: {}, active: true }, { async: false, handle: {}, active: false }, {
-            async: false,
-            handle: null,
-            active: true
-        } ] as const,
+        cases: [
+            { async: true, handle: {}, active: true },
+            { async: false, handle: {}, active: false },
+            { async: false, handle: null, active: true }
+        ] as const,
         caseTitle(scenario) {
             return `${scenario.async}, ${
                 scenario.handle === null

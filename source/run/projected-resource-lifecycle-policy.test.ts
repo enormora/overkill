@@ -8,10 +8,10 @@ export const testNode = suite('projected resource session ownership', [
     test('merges later projections by owner boundary before acquisition', async function (scope) {
         const fixture = projectedResourceLifecycle();
         fixture.session.updateProjectedResources({
-            resources: [ { boundaryKey: 'unrelated', payload: 'other' }, {
-                boundaryKey: fixture.boundary,
-                payload: 'replacement'
-            } ]
+            resources: [
+                { boundaryKey: 'unrelated', payload: 'other' },
+                { boundaryKey: fixture.boundary, payload: 'replacement' }
+            ]
         });
         scope.assert.equal(await fixture.use(scope.signal), 'consumer:replacement');
         scope.assert.deepEqual(fixture.session.projectionRecords(), { resources: [] });
@@ -30,10 +30,10 @@ export const testNode = suite('projected resource session ownership', [
     test('rejects work outside the owning session without affecting valid work', async function (scope) {
         const fixture = projectedResourceLifecycle();
         await scope.assert.rejects(async function () {
-            await fixture.session.prepareAttempt({
-                ...fixture.testCase.workId,
-                case: { ...fixture.testCase.id, title: 'unknown' }
-            }, { index: 0 });
+            await fixture.session.prepareAttempt(
+                { ...fixture.testCase.workId, case: { ...fixture.testCase.id, title: 'unknown' } },
+                { index: 0 }
+            );
         }, { message: 'Resource preparation is outside the owner session.' });
         scope.assert.deepEqual(await fixture.session.prepareAttempt(fixture.testCase.workId, { index: 1 }), []);
         await fixture.session.disposeAll(scope.signal);

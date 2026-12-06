@@ -51,10 +51,12 @@ type LimitedConcurrencyScenario = LimitedConcurrencySignals & {
     readonly state: LimitedConcurrencyState;
 };
 
+function notifyUnsetSignal(): void {
+    return undefined;
+}
+
 function createReporterSignal(): ReporterSignal {
-    let notify: () => void = function notifyUnsetSignal(): void {
-        return undefined;
-    };
+    let notify: () => void = notifyUnsetSignal;
     const promise = new Promise<void>(function resolveOnNotify(resolve) {
         notify = resolve;
     });
@@ -64,7 +66,7 @@ function createReporterSignal(): ReporterSignal {
 
 function eventCaseTitles(events: readonly ReporterEvent[], kind: 'test-end' | 'test-start'): readonly string[] {
     return events.flatMap(function toMatchingCaseTitle(event) {
-        return event.kind === kind ? [ event.case.title ] : [];
+        return event.kind === kind ? event.case.title : [];
     });
 }
 

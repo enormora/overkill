@@ -34,6 +34,10 @@ export async function createLocalTestPlan(input: LocalTestPlanInput): Promise<Lo
     const controller = new AbortController();
     const globalErrorObserver = createExecutionGlobalErrorObserver('in-process');
     try {
+        function ignoreReject(): undefined {
+            return undefined;
+        }
+
         return await globalErrorObserver.runBoundary(async function runObservedCollection() {
             if (
                 typeof input.profile.testFamily !== 'string' &&
@@ -58,9 +62,7 @@ export async function createLocalTestPlan(input: LocalTestPlanInput): Promise<Lo
                     );
                 }
             }
-            let rejectCollection: (error: RunCollectionError) => void = function ignoreReject() {
-                return undefined;
-            };
+            let rejectCollection: (error: RunCollectionError) => void = ignoreReject;
             const collectionTimeout = new Promise<never>(function rejectOnCollectionTimeout(_resolve, reject) {
                 rejectCollection = reject;
             });

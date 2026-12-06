@@ -3,11 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 
-import { createHistory, normalizeConfig, type History } from '../../../packages/run/run.entry-point.ts';
 import { completedHistoryRecord } from '../../../test-support/history-record-fixture.ts';
 import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
 import { readCompactHistory } from '../../../run/history-storage.ts';
 import type { HistoryStorage } from '../../../run/history-storage-types.ts';
+import { createHistory, normalizeConfig, type History } from '../../../packages/run/run.entry-point.ts';
 
 type PruningProject = { readonly directory: string; readonly history: History; readonly store: HistoryStorage; };
 async function withPruningProject(operation: (project: PruningProject) => Promise<void>): Promise<void> {

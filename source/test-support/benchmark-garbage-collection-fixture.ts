@@ -1,8 +1,9 @@
 import { createClock } from '@enormora/clock';
 import { createExecute } from '../engine/execution.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
-import { type TestCase, type RunResult, createRoot, createTestPlan } from '../packages/engine/engine.entry-point.ts';
+import { createRoot, createTestPlan, type TestCase, type RunResult } from '../packages/engine/engine.entry-point.ts';
 
+import type { BenchmarkExecutionEnvironment } from '../engine/benchmark-environment.ts';
 import {
     benchmark,
     defaultSamplingPolicy,
@@ -13,7 +14,6 @@ import {
     type BenchmarkMetrics,
     type BenchmarkLifecyclePolicy
 } from '../packages/bench/bench.entry-point.ts';
-import type { BenchmarkExecutionEnvironment } from '../engine/benchmark-environment.ts';
 
 const epoch = new Date(0);
 

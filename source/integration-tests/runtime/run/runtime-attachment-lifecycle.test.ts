@@ -1,12 +1,12 @@
 import { defineMacro, suite, test } from '@overkill-dev/test';
 
-import type { Engine, TestNode as SubjectTestNode } from '../../../packages/engine/engine.entry-point.ts';
-import { defineResource, withResources } from '../../../packages/test/resources.entry-point.ts';
+import { withResources, defineResource } from '../../../packages/test/resources.entry-point.ts';
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
 import { inlineAttachmentFixture } from '../../../test-support/attachment-fixture.ts';
 import { createResourceLifecycleRuntimePolicy } from '../../../run/resource-lifecycle.ts';
 import { runWithAttachmentExecution } from '../../../run/resource-lifecycle-state.ts';
+import type { Engine, TestNode as SubjectTestNode } from '../../../packages/engine/engine.entry-point.ts';
 
 const definition = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 const evidence = { name: 'phase', mediaType: 'application/json' };

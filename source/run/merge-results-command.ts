@@ -10,6 +10,10 @@ import { executeMergeResults } from './merge-results.ts';
 import type { MergeResultsInput } from './merge-results-types.ts';
 
 export type MergeResultsRequest = ConfigLoadRequest & { readonly paths: readonly string[]; };
+function classify(path: string): MergeResultsInput {
+    return { kind: 'path', path };
+}
+
 async function executeMergeCommand(
     loadConfig: ConfigLoader,
     request: MergeResultsRequest
@@ -19,9 +23,6 @@ async function executeMergeCommand(
         return invalidRequest('Merge results requires at least one path.');
     }
     const config = await loadConfig(request);
-    function classify(path: string): MergeResultsInput {
-        return { kind: 'path', path };
-    }
     const outcome = await executeMergeResults({
         config,
         cwd: request.cwd,

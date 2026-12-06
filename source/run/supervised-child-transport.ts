@@ -41,6 +41,10 @@ type SupervisedObserver = {
 function successfulChildExit(child: SupervisedChildProcess): boolean {
     return (child.exitCode === null || child.exitCode === 0) && child.signalCode === null;
 }
+function failureReport(message: SupervisedChildMessage): boolean {
+    return message.kind === 'event' && message.event.kind === 'runner-error';
+}
+
 function createSupervisedObserver(transport: SupervisedTransport): SupervisedObserver {
     const observations = { reportedFailure: false, boundaryFailure: false, analysisCancelled: false };
     function recordFailure(reason: string, restricted: boolean, termination: 'cancelled' | 'transport'): void {
@@ -62,9 +66,6 @@ function createSupervisedObserver(transport: SupervisedTransport): SupervisedObs
         recordFailure(reason, restricted, 'transport');
         kill(transport.child);
         transport.interrupted();
-    }
-    function failureReport(message: SupervisedChildMessage): boolean {
-        return message.kind === 'event' && message.event.kind === 'runner-error';
     }
     function acceptsAfterFailure(message: SupervisedChildMessage): boolean {
         if (transport.analysis !== true) {
@@ -267,7 +268,7 @@ export async function sendAssignmentForPlan(runtime: SupervisedRunRuntime, retai
         propertyPolicies: runtime.resolvedRun.facts.cases.flatMap(function propertyAssignment(testCase) {
             return testCase.propertyPolicy === null
                 ? []
-                : [ { work: testCase.workId, policy: testCase.propertyPolicy } ];
+                : { work: testCase.workId, policy: testCase.propertyPolicy };
         }),
         workloadInputs: supervisedWorkloadInputs(runtime.resolvedRun),
         kind: 'assign',

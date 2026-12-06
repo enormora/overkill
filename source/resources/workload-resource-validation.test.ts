@@ -1,9 +1,9 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { workload } from '../packages/bench/bench.entry-point.ts';
 import { snapshotWorkloadInput } from '../engine/workload-input.ts';
 
 import { defineResource, startResources, ResourceLifecycleError } from '../packages/resources/resources.entry-point.ts';
+import { workload } from '../packages/bench/bench.entry-point.ts';
 import { defineLocalServiceResource } from './local-service-resource.ts';
 
 async function rejectedResourceAcquisition(acquire: () => Promise<unknown>): Promise<unknown> {
@@ -50,10 +50,10 @@ export const testNode = suite('workload resource validation', [
         scope.require.instanceOf(result.cause, AggregateError);
         scope.assert.deepEqual(result.cause.errors, [ failures.ready, failures.cleanup ]);
         scope.assert.equal(inputs[0], inputs[1]);
-        scope.assert.partialDeepEqual({ count: inputs.length, workload: inputs[0] }, {
-            count: 2,
-            workload: { parameters: { count: 2 } }
-        });
+        scope.assert.partialDeepEqual(
+            { count: inputs.length, workload: inputs[0] },
+            { count: 2, workload: { parameters: { count: 2 } } }
+        );
         return scope.assert.collect();
     }),
     test('rejects malformed identity records before binding resources', function (scope) {

@@ -155,7 +155,7 @@ suffix. The chosen direction is:
 - builder-style `assert.*` for recorded non-gating assertions
 - builder-style `require.*` for gating assertions and narrowing
 - explicit aggregation blocks such as `assert.all(() => { ... })` when a
-  suite wants "run all" semantics
+    suite wants "run all" semantics
 
 That keeps the richer result protocol without making soft or non-fail-fast
 behavior the invisible default. See [Assertions And Results](../authoring/assertions-and-results.md) and
@@ -315,23 +315,23 @@ design axis is usually **not** whether the surface says `describe()` or
 Across ecosystems, at least these distinct DSL families show up:
 
 - **function or attribute discovery**
-  - Rust `#[test]`
-  - Go `TestXxx`, `BenchmarkXxx`, `FuzzXxx`, `ExampleXxx`
-  - JUnit `@Test`, `@ParameterizedTest`, `@TestFactory`
+    - Rust `#[test]`
+    - Go `TestXxx`, `BenchmarkXxx`, `FuzzXxx`, `ExampleXxx`
+    - JUnit `@Test`, `@ParameterizedTest`, `@TestFactory`
 - **registration DSLs**
-  - Jest, Vitest, Mocha, ExUnit
+    - Jest, Vitest, Mocha, ExUnit
 - **tests-as-values / tree DSLs**
-  - Haskell `tasty`
-  - RackUnit suites as values
+    - Haskell `tasty`
+    - RackUnit suites as values
 - **submodule-based colocated tests**
-  - Racket `module+ test`
+    - Racket `module+ test`
 - **documentation/example DSLs**
-  - Go `ExampleXxx`
-  - Rust doctests
+    - Go `ExampleXxx`
+    - Rust doctests
 - **property / model / relation DSLs**
-  - QuickCheck-style properties
-  - model-based testing DSLs
-  - metamorphic relations
+    - QuickCheck-style properties
+    - model-based testing DSLs
+    - metamorphic relations
 
 Overkill should therefore avoid treating TDD/BDD trees as the only serious
 shape. The architecture should be able to host multiple authoring families
@@ -476,11 +476,11 @@ attributes, decorators, and factory hooks instead of nested BDD trees.
 Important ideas:
 
 - JUnit `@TestFactory` dynamic tests are produced by factory methods, not
-  only by fixed annotations
+    only by fixed annotations
 - pytest parametrization and `pytest_generate_tests` push test expansion
-  into decorators and collection hooks
+    into decorators and collection hooks
 - both frameworks make metadata and generation first-class without needing
-  `describe()` as the universal grouping concept
+    `describe()` as the universal grouping concept
 
 This matters for Overkill because it suggests the DSL space is broader than
 "tree of imperative registration calls" versus "flat test functions". There
@@ -666,17 +666,17 @@ browser runtime and richer metric sources.
 Two especially relevant influences:
 
 - **WebDriver BiDi**
-  - important long-term cross-browser automation/control direction
-  - good fit for portable event-driven browser benchmarking
-  - not obviously sufficient on its own yet for the deepest
-    engine-specific performance/tracing metrics
+    - important long-term cross-browser automation/control direction
+    - good fit for portable event-driven browser benchmarking
+    - not obviously sufficient on its own yet for the deepest
+        engine-specific performance/tracing metrics
 - **Chrome DevTools Protocol**
-  - exposes performance metrics programmatically
-  - useful for browser-oriented benchmark adapters
+    - exposes performance metrics programmatically
+    - useful for browser-oriented benchmark adapters
 - **Lighthouse / DevTools performance workflows**
-  - validate the idea of user-flow and timespan performance analysis
-  - support the broader concept of workflow benchmarks rather than only
-    single-step microbenchmarks
+    - validate the idea of user-flow and timespan performance analysis
+    - support the broader concept of workflow benchmarks rather than only
+        single-step microbenchmarks
 
 Sources:
 
@@ -702,7 +702,7 @@ Important lessons:
 - generators and shrinking are core user experience, not add-ons
 - model-based testing can express workflow validity better than brittle examples
 - metamorphic relations are a real alternative to example-by-example
-  oracle assertions
+    oracle assertions
 - testing code itself can be wrong, so richer structure sometimes matters
 
 These ideas should shape future Overkill package families even if they do not enter the first default DSL.
@@ -746,14 +746,14 @@ The main conclusions for Overkill are:
 - treat baselines as a broader concept than string snapshots
 - treat benchmarking as its own package family
 - absorb benchmark concepts such as benchmark groups, warmup, forks,
-  diagnosers, parameter scans, setup/prepare/cleanup phases, and custom
-  measurements rather than exposing only a timer loop
+    diagnosers, parameter scans, setup/prepare/cleanup phases, and custom
+    measurements rather than exposing only a timer loop
 - treat browser performance metrics and bundle-size budgets as natural
-  extensions of the benchmark family
+    extensions of the benchmark family
 - keep browser benchmark collection backend-agnostic: BiDi where possible,
-  CDP/Lighthouse where deeper metric access is required
+    CDP/Lighthouse where deeper metric access is required
 - keep room for tests-as-values, property DSLs, model/state-machine DSLs,
-  and documentation/example test DSLs
+    and documentation/example test DSLs
 - explore future DSLs and package families without forcing them into the first default runner
 
 ## Influences
@@ -770,57 +770,57 @@ say so.
 ### Testing And DSL Design
 
 - **AVA** - macros as a serious reuse model rather than a novelty;
-  assertion-count discipline and failure on zero assertions as a quality
-  signal.
+    assertion-count discipline and failure on zero assertions as a quality
+    signal.
 - **Swift Testing** - the explicit split between ordinary assertions and
-  gating checks inspired Overkill's `assert` / `require` distinction.
+    gating checks inspired Overkill's `assert` / `require` distinction.
 - **Haskell `tasty`** - tests as explicit values and unified trees consumed
-  by one runner.
+    by one runner.
 - **RackUnit / Racket** - tests as suites-as-values and the broader idea
-  that authoring does not need to begin from side-effectful registration.
+    that authoring does not need to begin from side-effectful registration.
 - **Rust** - structured test outcomes and the idea that throwing/panic-style
-  tests can coexist with richer result models.
+    tests can coexist with richer result models.
 
 ### Doubles And Interaction Testing
 
 - **Sinon** - strong direct introspection on doubles (`callCount`,
-  `firstCall`, ordering); small behavior helpers such as `returns`,
-  `resolves`, `rejects`, `throws`. Overkill intentionally borrows these
-  strengths while rejecting the larger surface and patching culture.
+    `firstCall`, ordering); small behavior helpers such as `returns`,
+    `resolves`, `rejects`, `throws`. Overkill intentionally borrows these
+    strengths while rejecting the larger surface and patching culture.
 - **testdouble.js** - useful precedent for argument-based behavior
-  definitions such as `when(...)`.
+    definitions such as `when(...)`.
 
 ### Property, Model, And Advanced Testing
 
 - **QuickCheck and related property-testing work** - the importance of
-  generators, shrinking, and properties as a distinct testing family.
+    generators, shrinking, and properties as a distinct testing family.
 - **Model-based and metamorphic testing literature** - the idea that
-  relation-based checks matter more than surface-level DSL style in
-  advanced testing.
+    relation-based checks matter more than surface-level DSL style in
+    advanced testing.
 
 ### Browser, Runtime, And Platform Philosophy
 
 - **Platform-first web framework work** - the broader philosophy of
-  building on platform primitives rather than replacing them with
-  framework-local concepts.
+    building on platform primitives rather than replacing them with
+    framework-local concepts.
 - **Node.js and Web Platform APIs** - direct use of platform capabilities
-  such as `AbortSignal`, diagnostics channels, `perf_hooks`, and typed
-  runtime contexts.
+    such as `AbortSignal`, diagnostics channels, `perf_hooks`, and typed
+    runtime contexts.
 
 ### Benchmarking
 
 - **JMH** - warmup / measurement separation and execution policy as part of
-  the benchmark definition; forks, measurement iterations, and harness
-  discipline against misleading numbers.
+    the benchmark definition; forks, measurement iterations, and harness
+    discipline against misleading numbers.
 - **Criterion.rs** - grouped benchmarks, parameterized benchmark identities,
-  and richer measurement vocabulary; throughput annotations and custom
-  measurement backends.
+    and richer measurement vocabulary; throughput annotations and custom
+    measurement backends.
 - **BenchmarkDotNet** - benchmark jobs / execution profiles and
-  diagnoser-style metric collection; multiple run strategies such as
-  `Throughput` and `ColdStart`.
+    diagnoser-style metric collection; multiple run strategies such as
+    `Throughput` and `ColdStart`.
 - **pytest-benchmark** - compare mode, pedantic/manual control mode, and
-  benchmark-result JSON with machine metadata.
+    benchmark-result JSON with machine metadata.
 - **hyperfine** - external-process benchmarking as a primary workflow.
 - **Real-world benchmark suites** - practical evidence that projects need
-  workload files, checked-in thresholds, PTY-aware CLI benchmarks, and
-  richer metrics than runtime alone.
+    workload files, checked-in thresholds, PTY-aware CLI benchmarks, and
+    richer metrics than runtime alone.

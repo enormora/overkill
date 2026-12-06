@@ -1,6 +1,6 @@
-import { resourceAttachments } from '../packages/resources/attachment-context.entry-point.ts';
 import { closeAttemptFailureStreams } from '../attachments/failure-artifact-stream.ts';
 import { callableResourceDefinition } from '../resources/resource-graph.ts';
+import { resourceAttachments } from '../packages/resources/attachment-context.entry-point.ts';
 import { resourceDisposalErrors, resourceDisposalCauses } from './resource-disposal-error.ts';
 import {
     prepareLifetimeResource,

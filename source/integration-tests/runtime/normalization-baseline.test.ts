@@ -6,11 +6,6 @@ import {
     defineCompositeAssertion
 } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
-import {
-    type CalibrationReferenceReport,
-    readCalibrationReferenceReport
-} from '../../packages/bench/bench.entry-point.ts';
-import { type RunReporterDeliveryResult, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 
 import type { StoredCalibration } from '../../baselines/calibration-reference.ts';
 
@@ -23,6 +18,11 @@ import {
     baselineCommand,
     replaceSavedCalibration
 } from '../../test-support/benchmark-normalization-fixture.ts';
+import {
+    type CalibrationReferenceReport,
+    readCalibrationReferenceReport
+} from '../../packages/bench/bench.entry-point.ts';
+import { type RunReporterDeliveryResult, type RunCommand, orchestrator } from '../../packages/run/run.entry-point.ts';
 
 const saveReference = defineCompositeAssertion({
     name: 'save reference',
@@ -206,10 +206,10 @@ const partialPublicationFailure = defineCompositeAssertion({
     ) {
         return check.group([
             check.equal(capture.result.status, 'failed'),
-            check.deepEqual({ outcome: report.outcome, completed: report.completed }, {
-                outcome: 'failed',
-                completed: [ completedPath ]
-            })
+            check.deepEqual(
+                { outcome: report.outcome, completed: report.completed },
+                { outcome: 'failed', completed: [ completedPath ] }
+            )
         ]);
     }
 });

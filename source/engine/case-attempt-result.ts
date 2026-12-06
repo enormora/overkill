@@ -3,7 +3,7 @@ import { currentResourceCheckDelivery } from '../resource-check-delivery.ts';
 import { resourceCheckedOutcome } from './resource-check-outcome.ts';
 import { caseAttemptHistory, resultWithAttemptHistory } from './test-attempt-history.ts';
 import { hasCasePolicyErrors } from './execution-async-leak-policy.ts';
-import type { PerTestResult, RunnerError } from './run-result.ts';
+import type { RunnerError, PerTestResult } from './run-result.ts';
 import type { ExecuteCaseInput, ReportedCase } from './case-attempt-context.ts';
 
 function resourceCheckSnapshots(input: ExecuteCaseInput): readonly ResourceCheckSnapshot[] {
@@ -11,7 +11,8 @@ function resourceCheckSnapshots(input: ExecuteCaseInput): readonly ResourceCheck
 }
 function resourceCheckedVerdict(result: PerTestResult, outcome: PerTestResult['outcome']): PerTestResult['verdict'] {
     const ordinaryVerdict = [ 'pass', 'fail', 'skip', 'inconclusive' ].includes(result.verdict);
-    return outcome?.kind === 'fail' && ordinaryVerdict ? 'fail' : result.verdict;
+    const isFailOutcomeKind = outcome?.kind === 'fail';
+    return isFailOutcomeKind && ordinaryVerdict ? 'fail' : result.verdict;
 }
 function retainedBodyOutcome(result: PerTestResult): PerTestResult['attempts'][number]['outcome'] {
     return result.outcome ?? result.attempts[0].outcome;

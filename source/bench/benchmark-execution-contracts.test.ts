@@ -1,17 +1,17 @@
 import { suite, test } from '@overkill-dev/test';
 import { executeEngineCase } from '../test-support/create-test-engine.ts';
 
-import { processMeasurement } from '../packages/bench/bench.entry-point.ts';
 import { benchmarkDefinitionSchema } from '../run/benchmark-definition-schema.ts';
 import {
-    type TestPlanCase,
     createRoot,
     createTestPlan,
     createSkippedTestCase,
     createThrowingTestCase,
-    createBenchmarkTestCase
+    createBenchmarkTestCase,
+    type TestPlanCase
 } from '../packages/engine/engine.entry-point.ts';
 import { builderBodyForAttempt, createBenchmarkAttempt } from '../engine/benchmark-attempt.ts';
+import { processMeasurement } from '../packages/bench/bench.entry-point.ts';
 import { benchmark } from './benchmark-authoring.ts';
 import { wallClockMeasurement } from './measurement-strategy.ts';
 import { workload } from './workload.ts';
@@ -64,8 +64,7 @@ export const testNode = suite('benchmark execution contracts', [
         return scope.assert.collect();
     }),
     test('rejects missing workload metadata at the engine boundary', function (scope) {
-        const selected = benchmarkCase();
-        const { execution } = selected;
+        const { execution } = benchmarkCase();
         if (execution.kind !== 'body' || execution.bodyMode !== 'benchmark') {
             throw new Error('Expected benchmark execution.');
         }

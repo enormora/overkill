@@ -6,7 +6,7 @@ import type { ResolvedRun } from './run-types.ts';
 import { currentAttachmentCoordinator, type AttachmentCoordinator } from './attachment-coordinator-context.ts';
 import { runHasAttachmentScopes } from './run-diagnostics.ts';
 import type { RunRecordSession } from './run-record.ts';
-import type * as AttachmentRun from './attachment-run.ts';
+
 import { createStoredRunValue } from './supervised-run-state.ts';
 
 export type RunAttachmentRecord = RunRecordSession | null;
@@ -14,7 +14,7 @@ export type ProfileRunStorage = {
     readonly dependencies: RunOrchestratorDependencies;
     readonly record: RunAttachmentRecord;
 };
-const propertyAttachments = createStoredRunValue<Promise<typeof AttachmentRun> | null>(null);
+const propertyAttachments = createStoredRunValue<Promise<typeof import('./attachment-run.ts')> | null>(null);
 
 export async function preparePropertyAttachments(): Promise<void> {
     const loaded = propertyAttachments.read() ?? withRunnerInfrastructure(async function load() {
@@ -38,7 +38,8 @@ export async function executeWithRuntimeAttachments(
         return await run();
     }
     const loaded = propertyAttachments.read();
-    const { executeWithAttachments } = resolved.facts.execution.testFamily === 'property' && loaded !== null
+    const isPropertyTestFamily = resolved.facts.execution.testFamily === 'property';
+    const { executeWithAttachments } = isPropertyTestFamily && loaded !== null
         ? await loaded
         : await withRunnerInfrastructure(async function load() {
             return await import('./attachment-run.ts');

@@ -21,11 +21,13 @@ const assertRetainedBinary = defineCompositeAssertion({
         if (content.kind !== 'file') {
             throw new Error('Expected retained binary content.');
         }
-        return check.group([
+        const fileContents = await readFile(path.resolve(content.path));
+        const checks = [
             initialChecks,
-            check.deepEqual(Array.from(await readFile(path.resolve(content.path))), [ 1, 2, 3 ]),
+            check.deepEqual(Array.from(fileContents), [ 1, 2, 3 ]),
             check.deepEqual(content.completion, { kind: 'incomplete', reason: 'byte-limit' })
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 const assertInvalidJson = defineCompositeAssertion({

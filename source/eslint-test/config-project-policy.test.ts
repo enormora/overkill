@@ -72,11 +72,10 @@ export const testNode = suite('configuration project and layer policy', [
     ),
     test('rejects generated file and directory conflicts', function (scope) {
         scope.assert.throws(function () {
-            generatedProject({ ...emptyConfigProject, files: { nested: 'file' } }, {
-                filename: 'nested/input.js',
-                code: 'source',
-                files: {}
-            });
+            generatedProject(
+                { ...emptyConfigProject, files: { nested: 'file' } },
+                { filename: 'nested/input.js', code: 'source', files: {} }
+            );
         }, { message: 'Project files must not conflict with directories.' });
         scope.assert.throws(function () {
             generatedProject(emptyConfigProject, { filename: 'node_modules/input.js', code: 'source', files: {} });

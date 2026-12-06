@@ -20,21 +20,22 @@ export const encodedPropertyInputSchema: z.ZodType<EncodedPropertyInput> = z.str
     codec: codecIdentity,
     payload: z.json()
 });
+const targetSchema = z
+    .discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('property-value') }),
+        z.strictObject({
+            kind: z.literal('forall'),
+            location: sourceLocationSchema,
+            occurrence: z.number().int().nonnegative(),
+            key: z.string().nullable()
+        })
+    ]);
 export const propertyWitnessSchema = z
     .strictObject({
         ...witnessHeaderSchema.shape,
         kind: z.literal('property'),
         runtimes: z.array(runtimeIdSchema),
-        target: z
-            .discriminatedUnion('kind', [
-                z.strictObject({ kind: z.literal('property-value') }),
-                z.strictObject({
-                    kind: z.literal('forall'),
-                    location: sourceLocationSchema,
-                    occurrence: z.number().int().nonnegative(),
-                    key: z.string().nullable()
-                })
-            ])
+        target: targetSchema
             .readonly(),
         seed: z.string().regex(/^\d+$/v),
         failureIdentity: z.json().nullable(),

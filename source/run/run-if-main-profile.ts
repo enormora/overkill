@@ -163,7 +163,8 @@ async function configuredMicrotestFileSet(
 
     const fileSet = await profileFileSetForFile(profile.files, file, cwd, dependencies);
 
-    if (profile.files.sets !== undefined && fileSet === undefined) {
+    const hasSets = profile.files.sets !== undefined;
+    if (hasSets && fileSet === undefined) {
         throw new ConfigError(
             `runIfMain() file must match exactly one profile file set for "microtest": ${relative(cwd, file)}.`
         );

@@ -142,12 +142,16 @@ function reachableResourceGraph(
     const reachable = new Set<string>();
     const pending = Array.from(roots);
 
+    function enqueueResourceDependencies(resourceName: string): void {
+        reachable.add(resourceName);
+        pending.push(...resourcesByResourceName.get(resourceName)?.dependencies ?? []);
+    }
+
     while (pending.length > 0) {
         const resourceName = pending.pop();
 
         if (resourceName !== undefined && !reachable.has(resourceName)) {
-            reachable.add(resourceName);
-            pending.push(...resourcesByResourceName.get(resourceName)?.dependencies ?? []);
+            enqueueResourceDependencies(resourceName);
         }
     }
 

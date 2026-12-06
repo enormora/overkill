@@ -2,7 +2,6 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createDeterministicClock } from '@enormora/clock';
-import type { NormalizedConfig, RunCommand, RunRequest } from '../packages/run/run.entry-point.ts';
 
 import { createDeterministicRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
@@ -19,6 +18,7 @@ import {
     defaultRunRequest
 } from '../test-support/run-command-factory.ts';
 
+import type { NormalizedConfig, RunCommand, RunRequest } from '../packages/run/run.entry-point.ts';
 import { resolveTimingCollection } from './run-profile-facts.ts';
 import {
     createRunTimingMeasurement,
@@ -71,7 +71,8 @@ const assertMeasuredParentAndLocalSpans = defineCompositeAssertion({
     }
 });
 
-function inProcessConfig(profile = defaultMicrotestProfile()): NormalizedConfig {
+function inProcessConfig(): NormalizedConfig {
+    const profile = defaultMicrotestProfile();
     return defaultRunConfig({
         profiles: {
             microtest: {

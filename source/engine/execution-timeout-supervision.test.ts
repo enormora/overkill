@@ -85,8 +85,7 @@ function timeoutFailureFrom(outcome: FailedOutcome): TimeoutFailure {
 
 async function executeTimedCase(
     testCase: TestPlanCase,
-    wallClock: DeterministicClock,
-    supervision = createExecutionSupervision()
+    wallClock: DeterministicClock
 ): ReturnType<typeof executeCaseBody> {
     return executeCaseBody({
         seed: 0n,
@@ -99,7 +98,7 @@ async function executeTimedCase(
         },
         testCase,
         timeoutPolicy: softTimeoutPolicy,
-        supervision,
+        supervision: createExecutionSupervision(),
         dependencies: executionDependencies(wallClock),
         attempt: { index: 0 }
     });

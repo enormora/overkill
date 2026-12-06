@@ -2,9 +2,9 @@ import type { IsEqual } from 'type-fest';
 import { types } from '@overkill-dev/type-test';
 import type {
     compareRuns,
+    createHistory,
     CompareRunsRequest,
     RunComparison,
-    createHistory,
     History,
     HistoryOptions,
     HistoryClearRequest

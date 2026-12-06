@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { consumerEnvironment } from './support/consumer-environment.ts';
 import { packageConsumer } from './support/package-consumer.ts';
 
-const script = `
+const script = String.raw`
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { overkillPlugin as plugin } from '@overkill-dev/eslint-plugin';
@@ -24,19 +24,19 @@ const code = [
     "test('self comparison', scope => {",
     "    const value = 1; scope.assert.equal(value, value); return scope.assert.collect(); });",
     "test('reversed operands', scope => { scope.assert.equal(200, Number('200')); return scope.assert.collect(); });"
-].join('\\n');
+].join('\n');
 writeFileSync('package.json', JSON.stringify({ type: 'module' }));
 writeFileSync('facade.d.ts', [
     "import { createTestFacade, type TestBody } from '@overkill-dev/test';",
     "export declare const test: ReturnType<typeof createTestFacade>['test'];",
     "export declare function wrap(body: TestBody): ReturnType<typeof test>;"
-].join('\\n'));
+].join('\n'));
 writeFileSync('barrel.ts', [
     "export { test, wrap } from './facade.js';",
     "export { defineCompositeAssertion as composite } from '@overkill-dev/assert';",
     "import { defineCompositeAssertion } from '@overkill-dev/assert';",
     "export const wrapComposite: typeof defineCompositeAssertion = definition => defineCompositeAssertion(definition);"
-].join('\\n'));
+].join('\n'));
 writeFileSync('consumer.ts', code);
 writeFileSync('config.ts', [
     "import { overkillPlugin } from '@overkill-dev/eslint-plugin';",
@@ -44,7 +44,7 @@ writeFileSync('config.ts', [
     "export const compositeRule = overkillPlugin.rules['no-single-use-trivial-assertion'];",
     "export const selfComparisonRule = overkillPlugin.rules['no-self-comparison'];",
     "export const constantActualRule = overkillPlugin.rules['no-constant-actual-assert'];"
-].join('\\n'));
+].join('\n'));
 const compiler = {
     module: ts.ModuleKind.NodeNext,
     target: ts.ScriptTarget.ESNext,
@@ -78,7 +78,7 @@ const syntaxComposite = linter.verify([
     "const isOk = assert.defineCompositeAssertion({ name: 'ok',",
     "    assert: (check, status) => check.equal(status, 200) });",
     "test('composite', scope => scope.assert(isOk, 200));"
-].join('\\n'), [settings]);
+].join('\n'), [settings]);
 if (syntaxComposite.length !== 1 || syntaxComposite[0].ruleId !== compositeRule || syntaxComposite[0].line !== 3) {
     throw new Error(JSON.stringify(syntaxComposite));
 }

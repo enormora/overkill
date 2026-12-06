@@ -54,30 +54,30 @@ runtime composition cannot express the required substitution.
 Recommended product and correctness boundaries:
 
 - No first-party component mounting API, component-testing DSL, or component
-  showcase runner. Guide unit tests toward logic without a real DOM and browser
-  integration tests toward the fully rendered app; permit custom consumer setup.
+    showcase runner. Guide unit tests toward logic without a real DOM and browser
+    integration tests toward the fully rendered app; permit custom consumer setup.
 - No implicit replacement of application modules, browser globals, or production
-  dependencies to manufacture determinism. Prefer explicit configuration and
-  dependency seams. Explicit controller-level network simulation remains a
-  possible integration with declared scope.
+    dependencies to manufacture determinism. Prefer explicit configuration and
+    dependency seams. Explicit controller-level network simulation remains a
+    possible integration with declared scope.
 - No silent replacement of a failed locator, expected result, or baseline by
-  an AI system. Optional AI integrations must preserve the chosen oracle and
-  expose model-derived evidence and changes.
+    an AI system. Optional AI integrations must preserve the chosen oracle and
+    expose model-derived evidence and changes.
 - No claims that one accessibility scan, screenshot, validated DOM, or audit
-  score proves complete accessibility, standards conformance, or SEO success.
+    score proves complete accessibility, standards conformance, or SEO success.
 
 Recommended mission boundaries, independent of whether the tools are useful:
 
 - Reuse browser clients, protocols, image comparison, and validators rather
-  than implementing competing engines.
+    than implementing competing engines.
 - Leave general application builds, SSR frameworks, hosted browser/device
-  clouds, visual-review SaaS, test management, and native mobile/desktop
-  automation products outside the initial first-party offering.
+    clouds, visual-review SaaS, test management, and native mobile/desktop
+    automation products outside the initial first-party offering.
 - Leave custom BDD/no-code languages, recorders, autonomous exploration,
-  automatic journey harvesting, and a custom trace/time-travel IDE outside
-  the initial offering. They can consume explicit integration contracts later.
+    automatic journey harvesting, and a custom trace/time-travel IDE outside
+    the initial offering. They can consume explicit integration contracts later.
 - Do not offer a DOM emulator as a substitute for the real-browser guarantee.
-  Consumers may use such libraries explicitly in their own ordinary tests.
+    Consumers may use such libraries explicitly in their own ordinary tests.
 
 Actual screen-reader support is selected as optional first-party adapters;
 publish only validated OS/browser/reader combinations. Defer dedicated
@@ -135,9 +135,9 @@ and which capabilities ship initially remains open.
 Two primary execution modes still explain most of the list:
 
 - Browser-executed tests import frontend modules and execute their assertions
-  in a browser. The browser graph may use DOM APIs during import.
+    in a browser. The browser graph may use DOM APIs during import.
 - Host-executed automation tests drive the app through a browser controller.
-  The application runs in the browser; the test body runs on the host.
+    The application runs in the browser; the test body runs on the host.
 
 Hybrid tools combine these. Cypress's command queue and retry model are a
 distinct authoring/execution design, not evidence that Overkill needs a third
@@ -175,9 +175,9 @@ connecting errors, cancellation, evidence, and cleanup to Overkill.
 Compare two designs before choosing package APIs:
 
 - A universal browser API would make clients interchangeable but require
-  Overkill to define locators, waiting, input, navigation, and capability gaps.
+    Overkill to define locators, waiting, input, navigation, and capability gaps.
 - Native client adapters preserve existing behavior and documentation. Shared
-  Overkill contracts can still unify lifecycle, identity, evidence, and policy.
+    Overkill contracts can still unify lifecycle, identity, evidence, and policy.
 
 The second is the working recommendation. For browser-executed tests, any
 bridge to host-side native actions needs its own bounded contract; a Playwright
@@ -217,25 +217,25 @@ announcements need defined app states and supported environments.
 Keep distinct observations and claims:
 
 - Validate the original HTTP document as well as explicitly selected rendered
-  DOM states. Browser parsing repairs markup, so serializing the DOM cannot
-  recover every defect in the response source.
+    DOM states. Browser parsing repairs markup, so serializing the DOM cannot
+    recover every defect in the response source.
 - Reuse [Nu Html Checker](https://github.com/validator/validator) for its supported
-  HTML/CSS/SVG checks. Define the CSS source and validation scope explicitly.
-  Preserve the distinction between external stylesheets, source styles, and
-  dynamically generated styles.
+    HTML/CSS/SVG checks. Define the CSS source and validation scope explicitly.
+    Preserve the distinction between external stylesheets, source styles, and
+    dynamically generated styles.
 - Treat ARIA, microformats, schema.org, JSON-LD, Microdata, and RDFa as related
-  but distinct vocabularies, formats, and validation domains. JSON syntax
-  validity alone does not establish a correct structured-data payload.
+    but distinct vocabularies, formats, and validation domains. JSON syntax
+    validity alone does not establish a correct structured-data payload.
 - Check application facts, for example that a rendered product price matches
-  its structured offer. A schema checker cannot establish that correspondence
-  without application expectations.
+    its structured offer. A schema checker cannot establish that correspondence
+    without application expectations.
 - Separate schema.org validity from search-provider rich-result requirements.
-  [Google's structured-data documentation](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data)
-  explicitly distinguishes the vocabulary from its feature requirements.
+    [Google's structured-data documentation](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data)
+    explicitly distinguishes the vocabulary from its feature requirements.
 - Consider title, language, canonical/hreflang links, robots directives, status
-  codes, links, and rendered metadata as discoverability checks. Navigation
-  and response evidence matter alongside the DOM. Passing checks does not
-  guarantee indexing, ranking, or a rich-result presentation.
+    codes, links, and rendered metadata as discoverability checks. Navigation
+    and response evidence matter alongside the DOM. Passing checks does not
+    guarantee indexing, ranking, or a rich-result presentation.
 
 ## Delivery And Remote Connections
 
@@ -286,10 +286,10 @@ Three concerns should be evaluated separately:
 Two application patterns need to fit:
 
 - A dedicated deterministic client entry point composes the same application
-  with controlled dependencies, then goes through the project's normal bundler.
+    with controlled dependencies, then goes through the project's normal bundler.
 - An existing application artifact receives runtime configuration from its
-  host document or configuration endpoint. A scenario changes service URLs,
-  fixtures, or startup data without rebuilding the JavaScript artifact.
+    host document or configuration endpoint. A scenario changes service URLs,
+    fixtures, or startup data without rebuilding the JavaScript artifact.
 
 Prefer runtime configuration where it preserves the application's actual
 dependency boundaries. A separate composition root can still be justified for
@@ -330,24 +330,24 @@ project's bundler configuration.
 ## Distinct Lessons From Representative Tools
 
 - [Galen](https://galenframework.com/docs/all/) checks layout relationships at
-  selected sizes. This can detect overlap or containment errors without
-  requiring every visual difference to be a baseline update.
+    selected sizes. This can detect overlap or containment errors without
+    requiring every visual difference to be a baseline update.
 - [Midscene](https://github.com/web-infra-dev/midscene) exposes agent actions
-  through an existing Playwright page. This suggests an optional action adapter
-  rather than a new Overkill execution mode. Its model choices, cost, and
-  nondeterminism would remain explicit.
+    through an existing Playwright page. This suggests an optional action adapter
+    rather than a new Overkill execution mode. Its model choices, cost, and
+    nondeterminism would remain explicit.
 - [Meticulous](https://www.meticulous.ai/) advertises automatically generated
-  visual tests. Journey acquisition and visual oracles are independent of
-  where a test executes; this is a separate product commitment.
+    visual tests. Journey acquisition and visual oracles are independent of
+    where a test executes; this is a separate product commitment.
 - [VLM-Diff](https://github.com/shidesheng0218/vlm-diff) combines DOM and pixel
-  observations with model-assisted interpretation. Consider richer evidence
-  and pluggable comparison policies without replacing deterministic assertions
-  with unreviewed model judgments.
+    observations with model-assisted interpretation. Consider richer evidence
+    and pluggable comparison policies without replacing deterministic assertions
+    with unreviewed model judgments.
 - [Polly.JS](https://github.com/Netflix/pollyjs),
-  [WireMock](https://github.com/wiremock/wiremock), and
-  [Hoverfly](https://github.com/SpectoLabs/hoverfly) demonstrate useful replay
-  and dependency-control workflows. Match them to Overkill's existing
-  scenarios and transcripts before adding browser-only mechanisms.
+    [WireMock](https://github.com/wiremock/wiremock), and
+    [Hoverfly](https://github.com/SpectoLabs/hoverfly) demonstrate useful replay
+    and dependency-control workflows. Match them to Overkill's existing
+    scenarios and transcripts before adding browser-only mechanisms.
 
 ## Inventory
 
@@ -517,14 +517,14 @@ current support status should be made from its inclusion.
 ## Remaining Technical Validation
 
 - Validate specific controller/browser/provider versions, guard coverage, and
-  native-input/metric capabilities rather than infer them from a tool name.
+    native-input/metric capabilities rather than infer them from a tool name.
 - Select maintained scanner/parser/validator implementations and explicit
-  rule/profile versions for the canonical audit catalog; validate reader/OS
-  matrices and required environment ownership.
+    rule/profile versions for the canonical audit catalog; validate reader/OS
+    matrices and required environment ownership.
 - Specify concrete visual comparator policies and optional hosted review
-  integrations within the existing baseline contract.
+    integrations within the existing baseline contract.
 - Validate harness delivery, source maps, controlled networking, and resource
-  implementation references for local/remote mixed-placement execution.
+    implementation references for local/remote mixed-placement execution.
 
 Controller-free capture is deferred; standalone runnable test export is
 explicitly rejected. Authored worker use needs no separate execution placement;

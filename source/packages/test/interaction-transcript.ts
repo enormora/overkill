@@ -1,14 +1,11 @@
+import { comparePartially } from '../../compare/raw-comparison.ts';
 import {
     defineCompositeAssertion,
+    type CompositeCheckBuilder,
     type CompositeAssertionReference,
-    type CompositeAssertionReturn,
-    type CompositeCheckBuilder
+    type CompositeAssertionReturn
 } from '../assert/assert.entry-point.ts';
-import {
-    testDouble,
-    type TestDouble
-} from '../doubles/doubles.entry-point.ts';
-import { comparePartially } from '../../compare/raw-comparison.ts';
+import { testDouble, type TestDouble } from '../doubles/doubles.entry-point.ts';
 import {
     brandTranscriptView,
     createTranscriptStore,

@@ -41,12 +41,10 @@ export const testNode = suite('TypeScript rule scope options', [
     }),
     test('uses the JSX runtime without introducing a scope variable', function (scope) {
         scope.assert.deepEqual(
-            readAnalyzeOptions({ ecmaFeatures: null, jsxPragma: 5, lib: [ 42 ] }, {
-                automaticJsx: true,
-                jsxFactory: undefined,
-                jsxFragmentFactory: undefined,
-                libraryFiles: []
-            }),
+            readAnalyzeOptions(
+                { ecmaFeatures: null, jsxPragma: 5, lib: [ 42 ] },
+                { automaticJsx: true, jsxFactory: undefined, jsxFragmentFactory: undefined, libraryFiles: [] }
+            ),
             { globalReturn: false, jsxPragma: null, lib: [], sourceType: 'script' }
         );
         return scope.assert.collect();

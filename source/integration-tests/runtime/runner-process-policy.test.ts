@@ -34,6 +34,14 @@ async function runProcess(
 }
 const fatalOperations = [ 'exit', 'exit-nonzero', 'abort', 'signal' ];
 const ipcOperations = [ 'send', 'forged-result', 'load-send' ];
+const unattributedProcessErrorSchema = z
+    .strictObject({
+        activeAttempts: z.array(z.unknown()),
+        capability: z.literal('child-process'),
+        reason: z.string(),
+        strictness: z.literal('observed')
+    });
+
 export const testNode = suite('process policy without monkey patches', [
     table({
         title: 'survives native process termination and crashes interrupted work',
@@ -90,23 +98,12 @@ export const testNode = suite('process policy without monkey patches', [
                 return candidate.subtype === 'runtime-policy';
             });
             require.defined(error);
-            scope.assert.deepEqual([ error.attributedTo, error.attributedToWork, error.attributedToAttempt ], [
-                null,
-                null,
-                null
-            ]);
-            scope.assert.equal(result.status, 'failed');
-            scope.assert.true(
-                z
-                    .strictObject({
-                        activeAttempts: z.array(z.unknown()),
-                        capability: z.literal('child-process'),
-                        reason: z.string(),
-                        strictness: z.literal('observed')
-                    })
-                    .safeParse(error.cause)
-                    .success
+            scope.assert.deepEqual(
+                [ error.attributedTo, error.attributedToWork, error.attributedToAttempt ],
+                [ null, null, null ]
             );
+            scope.assert.equal(result.status, 'failed');
+            scope.assert.true(unattributedProcessErrorSchema.safeParse(error.cause).success);
             return scope.assert.collect();
         }
     }),
@@ -122,10 +119,11 @@ export const testNode = suite('process policy without monkey patches', [
     ),
     table({
         title: 'writes a diagnostic before terminating in-process execution',
-        cases: [ { operation: 'exit', code: 1 }, { operation: 'exit-nonzero', code: 7 }, {
-            operation: 'load-exit',
-            code: 1
-        } ],
+        cases: [
+            { operation: 'exit', code: 1 },
+            { operation: 'exit-nonzero', code: 7 },
+            { operation: 'load-exit', code: 1 }
+        ],
         caseTitle(scenario) {
             return `${scenario.operation}, ${scenario.code}`;
         },

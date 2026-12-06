@@ -11,11 +11,14 @@ import {
 
 export const testNode = suite('Value comparison edge cases', [
     test('raw properties tolerate inaccessible proxy descriptors', function (scope) {
-        const value = new Proxy({ value: 42 }, {
-            getOwnPropertyDescriptor() {
-                throw new Error('Descriptor unavailable.');
+        const value = new Proxy(
+            { value: 42 },
+            {
+                getOwnPropertyDescriptor() {
+                    throw new Error('Descriptor unavailable.');
+                }
             }
-        });
+        );
         scope.assert.deepEqual(rawProperty(value, 'value'), { key: 'value', value: { accessor: true } });
         return scope.assert.collect();
     }),
@@ -64,16 +67,22 @@ export const testNode = suite('Value comparison edge cases', [
         return scope.assert.collect();
     }),
     test('compareDeepValues() treats unavailable object introspection as a mismatch', function (scope) {
-        const ownKeysProxy = new Proxy({}, {
-            ownKeys() {
-                throw new Error('keys unavailable');
+        const ownKeysProxy = new Proxy(
+            {},
+            {
+                ownKeys() {
+                    throw new Error('keys unavailable');
+                }
             }
-        });
-        const prototypeProxy = new Proxy({}, {
-            getPrototypeOf() {
-                throw new Error('prototype unavailable');
+        );
+        const prototypeProxy = new Proxy(
+            {},
+            {
+                getPrototypeOf() {
+                    throw new Error('prototype unavailable');
+                }
             }
-        });
+        );
 
         scope.assert.equal(compareDeepValues(ownKeysProxy, {}).passed, false);
         scope.assert.equal(compareDeepValues(prototypeProxy, {}).passed, false);
@@ -112,8 +121,7 @@ export const testNode = suite('Value comparison edge cases', [
         return scope.assert.collect();
     }),
     test('compareDeepValues() emits array removal for missing actual indexes', function (scope: TestScope) {
-        const result = compareDeepValues([ 1 ], [ 1, 2 ]);
-        const { diff } = result;
+        const { diff } = compareDeepValues([ 1 ], [ 1, 2 ]);
 
         scope.require.notNull(diff);
         scope.assert.deepEqual(diff, {
@@ -182,7 +190,7 @@ export const testNode = suite('Value comparison edge cases', [
             scope.assert.equal(comparePartialValue(new Date('2026-07-29'), new Date('2026-07-29')).passed, true);
             scope.assert.equal(comparePartialValue(new Date('2026-07-29'), new Date('2026-07-30')).passed, false);
             scope.assert.equal(comparePartialValue(/a/gu, /a/gu).passed, true);
-            scope.assert.equal(comparePartialValue(/a/g, /a/u).passed, false);
+            scope.assert.equal(comparePartialValue(/a/gu, /a/u).passed, false);
             scope.assert.equal(comparePartialValue(Promise.resolve(), Promise.resolve()).passed, false);
 
             return scope.assert.collect();

@@ -210,7 +210,7 @@ const assertOriginalFiles = defineCompositeAssertion({
     name: 'original files',
     async assert(check, directory: string) {
         const entries = await readdir(directory);
-        return check.group([
+        const checks2 = [
             check.equal(await readFile(join(directory, 'relations.ts'), 'utf8'), fixtureSource),
             check.deepEqual(
                 entries.toSorted(function compareNames(left, right) {
@@ -222,7 +222,8 @@ const assertOriginalFiles = defineCompositeAssertion({
                     'tsconfig.json'
                 ]
             )
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 

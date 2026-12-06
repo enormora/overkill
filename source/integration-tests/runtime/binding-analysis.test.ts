@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
-import * as parser from '@typescript-eslint/parser';
 import { AST_NODE_TYPES as NodeType, TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
+import { eslintTypeScriptParser as parser } from '../../test-support/eslint-typescript-parser.ts';
 import {
     bindingAnalysis,
     type BindingAnalysis
@@ -104,13 +104,14 @@ function probe(analysis: BindingAnalysis, calls: readonly Tree.CallExpression[])
     const observations = calls.flatMap(function probeCall(call) {
         const { callee } = call;
         const [ argument ] = call.arguments;
-        return callee.type === NodeType.Identifier && argument !== undefined
-            ? [ { name: callee.name, origin: analysis.originOf(argument) } ]
+        const hasMatchingCalleeType = callee.type === NodeType.Identifier;
+        return hasMatchingCalleeType && argument !== undefined
+            ? { name: callee.name, origin: analysis.originOf(argument) }
             : [];
     });
     return {
         imports: observations.flatMap(function ({ name, origin }) {
-            return name === 'probeImport' ? [ importName(origin) ] : [];
+            return name === 'probeImport' ? importName(origin) : [];
         }),
         scopes: observations.flatMap(function ({ name, origin }) {
             return name === 'probeScope' ? [ scopePath(origin, owners) ] : [];

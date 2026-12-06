@@ -4,10 +4,12 @@ import { diagnosticRun } from '../test-support/diagnostic-run.ts';
 import { debuggedWork, runHasAttachmentScopes } from './run-diagnostics.ts';
 import type { RunDebugRequest } from './run-types.ts';
 
-const debugModes: readonly RunDebugRequest[] = [ { mode: 'off', selectors: [] }, { mode: 'all', selectors: [] }, {
-    mode: 'selected',
-    selectors: [ 'title~case | title=first' ]
-}, { mode: 'selected', selectors: [ 'title=missing' ] } ];
+const debugModes: readonly RunDebugRequest[] = [
+    { mode: 'off', selectors: [] },
+    { mode: 'all', selectors: [] },
+    { mode: 'selected', selectors: [ 'title~case | title=first' ] },
+    { mode: 'selected', selectors: [ 'title=missing' ] }
+];
 export const testNode = suite('run diagnostic selection', [
     table({
         title: 'selects debug work according to locality and mode',

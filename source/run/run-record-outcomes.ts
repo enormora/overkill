@@ -7,12 +7,7 @@ import type {
 } from '../engine/run-artifact.ts';
 
 import type { SerializedValue } from '../compare/serialized-value.ts';
-import type {
-    HedgedConflictArtifact,
-    TestAttemptResult,
-    TestFailure,
-    TestOutcome
-} from '../engine/run-result.ts';
+import type { HedgedConflictArtifact, TestAttemptResult, TestFailure, TestOutcome } from '../engine/run-result.ts';
 import type { CoverageArtifact } from '../engine/coverage-artifact.ts';
 import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
 

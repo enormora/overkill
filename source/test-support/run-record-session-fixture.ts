@@ -43,6 +43,14 @@ export const facts = createRunFacts({
     workerCount: null
 });
 
+const requestSchema = z.looseObject({ seed: z.object({ value: z.string() }) });
+const runnerErrorsSchema = z.array(z.looseObject({ message: z.string(), cause: z.unknown() }));
+const resultSchema = z
+    .looseObject({
+        status: z.string(),
+        summary: z.looseObject({ passed: z.number() }),
+        runnerErrors: runnerErrorsSchema
+    });
 const snapshotSchema = z
     .looseObject({
         status: z.string(),
@@ -50,14 +58,9 @@ const snapshotSchema = z
         facts: z.unknown(),
         runtime: z.unknown(),
         execution: z.unknown(),
-        request: z.looseObject({ seed: z.object({ value: z.string() }) }),
+        request: requestSchema,
         versions: z.looseObject({ engine: z.string().nullable() }),
-        result: z
-            .looseObject({
-                status: z.string(),
-                summary: z.looseObject({ passed: z.number() }),
-                runnerErrors: z.array(z.looseObject({ message: z.string(), cause: z.unknown() }))
-            })
+        result: resultSchema
             .nullable()
     })
     .readonly();
@@ -128,24 +131,28 @@ export function recordFixture(failedWrites: readonly number[]): RecordFixture {
 }
 
 export function recordUnresolvedSeed(): void {
-    createRunRecordSession('/project', { ...input, request: { ...input.request, seed: { value: null } } }, {
-        detail: 'detailed',
-        history: createMemoryHistoryStorage(),
-        async maintainHistory() {
-            return [];
-        },
-        createId() {
-            return recordId;
-        },
-        node,
-        store: {
-            async write() {
-                return undefined;
-            }
-        },
-        versions: { engine: null, node: node.version, packages: {} },
-        wallClock: createDeterministicClock({ initialUnixEpochMicroseconds: 0n })
-    });
+    createRunRecordSession(
+        '/project',
+        { ...input, request: { ...input.request, seed: { value: null } } },
+        {
+            detail: 'detailed',
+            history: createMemoryHistoryStorage(),
+            async maintainHistory() {
+                return [];
+            },
+            createId() {
+                return recordId;
+            },
+            node,
+            store: {
+                async write() {
+                    return undefined;
+                }
+            },
+            versions: { engine: null, node: node.version, packages: {} },
+            wallClock: createDeterministicClock({ initialUnixEpochMicroseconds: 0n })
+        }
+    );
 }
 
 export const drawEntropy = promisify(function requestEntropy(

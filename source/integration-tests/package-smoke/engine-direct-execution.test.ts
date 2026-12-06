@@ -4,10 +4,7 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import { P } from 'ts-pattern';
 import { createFactory } from '@enormora/objectory';
 import { subjectAssertion } from '../../test-support/assertion-reference-boundary.ts';
-import type * as EnginePackage from '../../packages/engine/engine.entry-point.ts';
-import type * as DoublesPackage from '../../packages/doubles/doubles.entry-point.ts';
-import type * as TestPackage from '../../packages/test/test.entry-point.ts';
-import type * as AssertionPackage from '../../packages/assert/assert.entry-point.ts';
+
 import type {
     Engine,
     RunResult,
@@ -16,17 +13,18 @@ import type {
     TestNode as SubjectTestNode,
     TestRoot
 } from '../../packages/engine/engine.entry-point.ts';
-
 import { resolvePackagedExport } from './support/packaged-module.ts';
 
-const { runIfMain } = await import(await resolvePackagedExport('@overkill-dev/test')) as typeof TestPackage;
+const { runIfMain } = await import(
+    await resolvePackagedExport('@overkill-dev/test')
+) as typeof import('../../packages/test/test.entry-point.ts');
 
 const { defineCompositeAssertion: defineSubjectCompositeAssertion } = await import(
     await resolvePackagedExport('@overkill-dev/assert')
-) as typeof AssertionPackage;
+) as typeof import('../../packages/assert/assert.entry-point.ts');
 const doublesPackage = await import(
     await resolvePackagedExport('@overkill-dev/doubles')
-) as typeof DoublesPackage;
+) as typeof import('../../packages/doubles/doubles.entry-point.ts');
 const { matches } = doublesPackage;
 const {
     createEngine,
@@ -50,7 +48,7 @@ const {
     serializeValue
 } = await import(
     await resolvePackagedExport('@overkill-dev/engine')
-) as typeof EnginePackage;
+) as typeof import('../../packages/engine/engine.entry-point.ts');
 
 type SmokeCaseDefinition = {
     readonly name: string;
@@ -268,8 +266,7 @@ export const testNode = suite('Installed engine interoperability', [
             definitionLocations: [ { kind: 'unknown' } ],
             reason: 'smoke case'
         }) ]));
-        const controller = new AbortController();
-        const { signal } = controller;
+        const { signal } = new AbortController();
         await using prepared = await prepareFamily({
             testPlan,
             testFamily: smokeRuntimeFamily,

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { suite, test } from '@overkill-dev/test';
 
-import { type RunnerError, createRoot, createTestPlan } from '../packages/engine/engine.entry-point.ts';
+import { createRoot, createTestPlan, type RunnerError } from '../packages/engine/engine.entry-point.ts';
 
 import {
     createDeterministicRunOrchestrator,

@@ -10,12 +10,10 @@ export const testNode = suite('worker output capture', [
         fixture.clock.advanceByMilliseconds(1);
         fixture.streams.stderr.write(Buffer.from('err'));
         capture.restore();
-        scope.assert.deepEqual<unknown, unknown>(fixture.messages, [ {
-            capturedAtMicroseconds: 0,
-            chunk: Buffer.from('out'),
-            kind: 'output',
-            stream: 'stdout'
-        }, { capturedAtMicroseconds: 1000, chunk: Buffer.from('err'), kind: 'output', stream: 'stderr' } ]);
+        scope.assert.deepEqual<unknown, unknown>(fixture.messages, [
+            { capturedAtMicroseconds: 0, chunk: Buffer.from('out'), kind: 'output', stream: 'stdout' },
+            { capturedAtMicroseconds: 1000, chunk: Buffer.from('err'), kind: 'output', stream: 'stderr' }
+        ]);
         scope.assert.deepEqual({ stdout: fixture.stdout, stderr: fixture.stderr }, { stdout: [], stderr: [] });
         return scope.assert.collect();
     }),
@@ -26,10 +24,10 @@ export const testNode = suite('worker output capture', [
         capture.restore();
         fixture.streams.stdout.write('native');
         fixture.streams.stderr.write('diagnostic');
-        scope.assert.deepEqual({ stdout: fixture.stdout, stderr: fixture.stderr }, {
-            stdout: [ 'native' ],
-            stderr: [ 'diagnostic' ]
-        });
+        scope.assert.deepEqual(
+            { stdout: fixture.stdout, stderr: fixture.stderr },
+            { stdout: [ 'native' ], stderr: [ 'diagnostic' ] }
+        );
         scope.assert.equal(fixture.messages.length, 1);
         return scope.assert.collect();
     }),
@@ -60,10 +58,10 @@ export const testNode = suite('worker output capture', [
         capture.restore();
         fixture.streams.stdout.write('restored');
         scope.assert.deepEqual(completed, [ null, null ]);
-        scope.assert.deepEqual({ stdout: fixture.stdout, stderr: fixture.stderr }, {
-            stdout: [ 'restored' ],
-            stderr: []
-        });
+        scope.assert.deepEqual(
+            { stdout: fixture.stdout, stderr: fixture.stderr },
+            { stdout: [ 'restored' ], stderr: [] }
+        );
         return scope.assert.collect();
     }),
     test('restores an enclosing capture after nested suppression', function (scope) {

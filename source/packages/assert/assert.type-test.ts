@@ -5,10 +5,10 @@ import type { AssertAssertionFacade, RequireAssertionFacade } from '../engine/en
 import {
     defineCompositeAssertion,
     defineNarrowingCompositeAssertion,
+    type CompositeCheckBuilder,
     type AssertReferenceArguments,
     type AssertReferenceReturn,
     type CompositeAssertionReference,
-    type CompositeCheckBuilder,
     type NarrowingCompositeAssertionReference
 } from './assert.entry-point.ts';
 

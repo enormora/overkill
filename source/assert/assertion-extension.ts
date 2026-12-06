@@ -16,21 +16,21 @@ import {
     type AssertCompositeAssertionReturn,
     type NarrowingCompositeAssertionReference,
     type BuiltInAssertAssertionNode,
-    type CheckedThrownMatcher,
     type CompositeAssertionChildNode,
     type ForeignAssertionNode,
+    type CheckedThrownMatcher,
+    type SynchronousCallback,
+    type ThrownMatcher,
+    thrownMatcherChildren,
     type AssertionSource,
     type DeepComparable,
     type InstanceConstructor,
     type NonEmptyReadonlyArray,
     type ResolvableSourceLocations,
-    type SynchronousCallback,
-    type ThrownMatcher,
     createThrownErrorRecord,
     isTestControlError,
     observeRejection,
-    observeThrow,
-    thrownMatcherChildren
+    observeThrow
 } from '../packages/engine/assertion-protocol.entry-point.ts';
 
 type GroupItem<Source extends AssertionSource> = CompositeAssertionChildNode<Source> | CompositeAssertionGroup<Source>;

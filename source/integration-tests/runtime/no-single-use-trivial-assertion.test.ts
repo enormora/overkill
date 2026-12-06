@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
-import * as parser from '@typescript-eslint/parser';
 import { TSESLint } from '@typescript-eslint/utils';
+import { eslintTypeScriptParser as parser } from '../../test-support/eslint-typescript-parser.ts';
 import { overkillPlugin } from '../../packages/eslint-plugin/eslint-plugin.entry-point.ts';
 
 const ruleId = 'overkill/no-single-use-trivial-assertion';

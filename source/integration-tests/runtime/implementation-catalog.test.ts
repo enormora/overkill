@@ -6,11 +6,11 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, testDouble, doubleUsage } from '@overkill-dev/test';
 
 import {
-    defineBodyReference,
-    type TestPlan,
     createRoot,
     createTestPlan,
-    createTestCase
+    createTestCase,
+    defineBodyReference,
+    type TestPlan
 } from '../../packages/engine/engine.entry-point.ts';
 import {
     declareImplementations,
@@ -58,11 +58,12 @@ const catalogRoundtrip = defineCompositeAssertion({
             return check.defined(catalog);
         }
         const encoded = JSON.stringify(catalog);
-        return check.group([
+        const checks = [
             check.false(encoded.includes('collection evaluated')),
             check.false(encoded.includes('parseInput')),
             check.deepEqual(implementationCatalogSchema.parse(JSON.parse(encoded)), catalog)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 

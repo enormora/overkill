@@ -5,10 +5,12 @@ import { ensureResourceDescriptor, ensureRuntimeGraph, readResourceMap } from '.
 export const testNode = suite('resource wrapper input admission', [
     table({
         title: 'rejects incomplete resource descriptor',
-        cases: [ { description: 'null', input: null }, { description: 'number', input: 42 }, {
-            description: 'empty descriptor',
-            input: {}
-        }, { description: 'unsupported lifetime', input: { name: 'resource', scope: 'run' } } ],
+        cases: [
+            { description: 'null', input: null },
+            { description: 'number', input: 42 },
+            { description: 'empty descriptor', input: {} },
+            { description: 'unsupported lifetime', input: { name: 'resource', scope: 'run' } }
+        ],
         caseTitle({ description }) {
             return description;
         },
@@ -29,10 +31,11 @@ export const testNode = suite('resource wrapper input admission', [
     }),
     table({
         title: 'rejects invalid resource map',
-        cases: [ { description: 'null', input: null }, { description: 'empty map', input: {} }, {
-            description: 'numeric descriptor',
-            input: { invalid: 42 }
-        } ],
+        cases: [
+            { description: 'null', input: null },
+            { description: 'empty map', input: {} },
+            { description: 'numeric descriptor', input: { invalid: 42 } }
+        ],
         caseTitle({ description }) {
             return description;
         },

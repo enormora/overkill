@@ -84,12 +84,10 @@ export const testNode = suite(
                 `target/property-measurements/${workload}-${size}-${depth}.json`,
                 JSON.stringify([ first, second ], null, 2)
             );
-            scope.assert.deepEqual([ first.workload, first.nodeVersion, first.size, first.depth ], [
-                workload,
-                process.versions.node,
-                size,
-                depth
-            ]);
+            scope.assert.deepEqual(
+                [ first.workload, first.nodeVersion, first.size, first.depth ],
+                [ workload, process.versions.node, size, depth ]
+            );
             scope.assert.deepEqual(
                 [
                     first.workConsumed,
@@ -110,10 +108,10 @@ export const testNode = suite(
                 first.maximumCheckpointHeapDeltaBytes,
                 first.maximumCheckpointHeapBytes - first.baselineHeapBytes
             );
-            scope.assert.deepEqual({ workConsumed: first.workConsumed > 0, skippedBody: first.bodyEvaluations === 0 }, {
-                workConsumed: true,
-                skippedBody: workload === 'impossible'
-            });
+            scope.assert.deepEqual(
+                { workConsumed: first.workConsumed > 0, skippedBody: first.bodyEvaluations === 0 },
+                { workConsumed: true, skippedBody: workload === 'impossible' }
+            );
             return scope.assert.collect();
         }
     }) ]

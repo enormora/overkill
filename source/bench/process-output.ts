@@ -128,7 +128,8 @@ export function processOutput(kind: 'pipes' | 'pty', maximumBytes: number): Proc
     let first: bigint | null = null;
     return {
         append(name, chunk) {
-            if (chunk.length > 0 && first === null) {
+            const hasSomeChunk = chunk.length > 0;
+            if (hasSomeChunk && first === null) {
                 first = process.hrtime.bigint();
             }
             retained += appendCapture(streams[name], chunk, maximumBytes - retained);

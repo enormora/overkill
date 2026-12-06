@@ -50,7 +50,7 @@ export function retainCompactHistory(index: CompactHistory, policy: HistoryPolic
             const latest = observations[0];
             return latest === undefined || !recent(latest.observedAt, now, policy.staleIdentityRetentionDays)
                 ? []
-                : [ { ...entry, observations } ];
+                : { ...entry, observations };
         })
     };
 }

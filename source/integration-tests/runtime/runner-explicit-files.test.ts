@@ -5,15 +5,6 @@ import { join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import type {
-    RunCommand,
-    RunRequest,
-    NormalizedConfig,
-    MicrotestExecution,
-    Scheduling
-} from '../../packages/run/run.entry-point.ts';
-import { defineOutputRenderer, defineReporter } from '../../packages/engine/engine.entry-point.ts';
-
 import type { DefinedReporter, Reporter } from '../../engine/reporter.ts';
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
 import {
@@ -22,6 +13,14 @@ import {
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import type {
+    RunCommand,
+    RunRequest,
+    NormalizedConfig,
+    MicrotestExecution,
+    Scheduling
+} from '../../packages/run/run.entry-point.ts';
+import { defineOutputRenderer, defineReporter } from '../../packages/engine/engine.entry-point.ts';
 
 const passingFixturePath = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const skippedFixturePath = 'source/integration-tests/runtime/fixtures/skipped.test.ts';

@@ -2,12 +2,12 @@ import { type DeterministicClock, createDeterministicClock } from '@enormora/clo
 
 import type { InvocationBudget } from '../invocation-budget.ts';
 import type { RunExecutionReply } from '../run/execution-session-types.ts';
-import { createInvocationBudget } from '../packages/run/run.entry-point.ts';
 import type {
     MutationDiagnosticContext,
     MutationDiagnosticDocument
 } from '../packages/stryker-runner/mutation-diagnostic-storage.ts';
 import type { MutationDiagnosticRuntime } from '../packages/stryker-runner/mutation-diagnostic-persistence.ts';
+import { createInvocationBudget } from '../packages/run/run.entry-point.ts';
 import { exchangedAttachment } from './attachment-exchange.ts';
 import { mutationCoverageFixture } from './mutation-coverage-fixture.ts';
 

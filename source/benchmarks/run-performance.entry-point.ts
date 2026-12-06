@@ -9,9 +9,6 @@ import { performanceCases, startupCases } from './performance-cases.ts';
 import { preparePerformancePackages } from './performance-packages.ts';
 
 const argumentOffset = 2;
-const jsonIndent = 4;
-const regularSamples = 20;
-const captureSamples = 3;
 const eslintRuleBenchmark = new URL('../integration-tests/lint/published-author-names.bench.test.ts', import.meta.url);
 
 async function commandOutput(executable: string, args: readonly string[], options: ExecFileOptions): Promise<string> {
@@ -36,7 +33,6 @@ const [ rawMode, outputPath, selection = 'all', baselinePath = '', compiler = 'c
     argumentOffset
 );
 const mode = modeSchema.parse(rawMode);
-const samples = mode === 'capture' ? captureSamples : regularSamples;
 if (outputPath === undefined || mode !== 'run' && baselinePath === '') {
     throw new Error([
         'Usage: run-performance.entry-point.ts <run|capture|compare> <output directory>',
@@ -80,6 +76,10 @@ if (
     throw new Error('The reference does not cover the selected workload inventory.');
 }
 
+const regularSamples = 20;
+const captureSamples = 3;
+const samples = mode === 'capture' ? captureSamples : regularSamples;
+const jsonIndent = 4;
 await mkdir(dirname(output), { recursive: true });
 await mkdir(output);
 const workspace = await realpath(output);

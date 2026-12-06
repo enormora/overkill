@@ -1,6 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 import {
     isolatedRunStateDirectory,
     unexpectedBenchmarkOrchestrator,
@@ -10,6 +9,7 @@ import {
 import { runnerResultFactory } from '../../../test-support/runner-result-factory.ts';
 import { createCommandLineRunner, type CommandLineRunner } from '../../../run/command-line-runner.ts';
 import type { ConfiguredRunOrchestrator } from '../../../run/run-types.ts';
+import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 
 const fixtureCwd = '/project';
 

@@ -3,9 +3,9 @@ import { table, suite, test } from '@overkill-dev/test';
 import { MutantRunStatus, type MutantRunResult } from '@stryker-mutator/api/test-runner';
 import type { JsonValue } from 'type-fest';
 
-import { workIdentityKey, type RunnerError } from '../run/run.entry-point.ts';
 import { createMutationEvidenceFixture } from '../../test-support/mutation-evidence-fixture.ts';
 import { runResultFactory } from '../../test-support/run-result-factory.ts';
+import { workIdentityKey, type RunnerError } from '../run/run.entry-point.ts';
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';
 import { mutantExecutionResult } from './mutation-results.ts';
 
@@ -93,10 +93,10 @@ export const testNode = suite('mutation failure evidence', [
             await fixture.lifecycle.dispose();
             const next = await createMutationEvidenceFixture(scope.cleanup, false);
             const reset = mutationLifecycleDataSchema.parse(next.lifecycle.snapshot());
-            scope.assert.deepEqual({ failures: reset.caseFailures, errors: reset.infrastructureErrors }, {
-                failures: [],
-                errors: []
-            });
+            scope.assert.deepEqual(
+                { failures: reset.caseFailures, errors: reset.infrastructureErrors },
+                { failures: [], errors: [] }
+            );
             scope.assert.equal(previous.caseFailures.length, 1);
             return scope.assert.collect();
         }

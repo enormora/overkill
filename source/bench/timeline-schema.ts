@@ -12,17 +12,18 @@ export const benchmarkTimelineEvidenceSchema = z.strictObject({
     reference: z.string().nullable(),
     reason: z.string().nullable()
 });
+const eventsSchema = z.array(z.strictObject({
+    name: z.string(),
+    source: z.enum([ 'harness', 'runtime', 'authored', 'process' ]),
+    phase: z.enum([ 'warmup', 'measured' ]),
+    sample: z.number().int().nonnegative(),
+    clockDomain: z.string(),
+    startMicroseconds: z.number().nonnegative(),
+    durationMicroseconds: z.number().nonnegative().nullable(),
+    outcome: z.enum([ 'complete', 'failed', 'incomplete' ])
+}));
 export const benchmarkTimelineReportSchema = z.strictObject({
     version: z.literal(1),
     omitted: z.number().int().nonnegative(),
-    events: z.array(z.strictObject({
-        name: z.string(),
-        source: z.enum([ 'harness', 'runtime', 'authored', 'process' ]),
-        phase: z.enum([ 'warmup', 'measured' ]),
-        sample: z.number().int().nonnegative(),
-        clockDomain: z.string(),
-        startMicroseconds: z.number().nonnegative(),
-        durationMicroseconds: z.number().nonnegative().nullable(),
-        outcome: z.enum([ 'complete', 'failed', 'incomplete' ])
-    }))
+    events: eventsSchema
 });

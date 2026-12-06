@@ -16,7 +16,7 @@ const startup = {
     }
 };
 
-function observation(decision: string, precise: boolean, upper: number, maximum: number): unknown {
+function observation(decision: string, upper: number, maximum: number): unknown {
     return {
         status: 'passed',
         errors: [],
@@ -24,7 +24,7 @@ function observation(decision: string, precise: boolean, upper: number, maximum:
             ...startup,
             benchmark: {
                 ...startup.benchmark,
-                budgets: [ { metric, decision, precise, interval: { lower: 40, upper }, maximum } ]
+                budgets: [ { metric, decision, precise: true, interval: { lower: 40, upper }, maximum } ]
             }
         } ]
     };
@@ -32,12 +32,12 @@ function observation(decision: string, precise: boolean, upper: number, maximum:
 
 export const testNode = suite('performance reference evidence', [
     test('rounds the calibrated ceiling in the same units as the budget', function (scope) {
-        const reference = captureReference(observation('pass', true, 74_321, 80_000), inventory);
+        const reference = captureReference(observation('pass', 74_321, 80_000), inventory);
         scope.assert.deepEqual(reference.thresholds, { startup: { [metric]: 75_000 } });
         return scope.assert.collect();
     }),
     test('shares timing and memory thresholds across platforms and Node versions', function (scope) {
-        const reference = captureReference(observation('pass', true, 50, 80), inventory);
+        const reference = captureReference(observation('pass', 50, 80), inventory);
         const foreignReference = {
             ...reference,
             host: { platform: 'foreign', architecture: 'foreign', node: 'v0.0.0' },
@@ -48,17 +48,17 @@ export const testNode = suite('performance reference evidence', [
     }),
     test('blocks an interval that overlaps the ceiling', function (scope) {
         scope.assert.throws(function compare() {
-            verifyPerformance(observation('undecided', true, 55, 50), inventory);
-        }, { type: Error, message: /Budget unproven/ });
+            verifyPerformance(observation('undecided', 55, 50), inventory);
+        }, { type: Error, message: /Budget unproven/u });
         return scope.assert.collect();
     }),
     test('blocks a candidate with missing workloads', function (scope) {
         scope.assert.throws(function compare() {
-            verifyPerformance(observation('pass', true, 45, 50), {
+            verifyPerformance(observation('pass', 45, 50), {
                 ...inventory,
                 caseIds: [ ...inventory.caseIds, 'import' ]
             });
-        }, { type: Error, message: /missing.*import/ });
+        }, { type: Error, message: /missing.*import/u });
         return scope.assert.collect();
     }),
     test('checks fixed budgets with their own sampling and keeps them out of the reference', function (scope) {
@@ -77,7 +77,7 @@ export const testNode = suite('performance reference evidence', [
         scope.assert.deepEqual(reference.thresholds, { startup: { [metric]: 45 } });
         scope.assert.throws(function compare() {
             verifyPerformance(evidence, mixed);
-        }, { type: Error, message: /missing.*eslint/ });
+        }, { type: Error, message: /missing.*eslint/u });
         return scope.assert.collect();
     })
 ]);

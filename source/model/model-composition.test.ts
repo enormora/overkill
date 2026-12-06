@@ -1,13 +1,12 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { z } from 'zod/v4';
+
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
-
 import type { PropertyWitnessFile } from '../packages/engine/engine.entry-point.ts';
-
 import { type LengthBounds, defineCodec, gen, withProperties } from '../packages/property/property.entry-point.ts';
 import { model, modelScenario, type ModelDefinition } from '../packages/model/model.entry-point.ts';
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 
 type TraceReplayCase = { readonly length: LengthBounds; readonly repaired: boolean; };
 

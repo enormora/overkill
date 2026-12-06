@@ -1,8 +1,8 @@
 import { DebugArgumentError } from '../../run/run-debug.ts';
 import type {
     CommandLineExitCode,
-    CommandLineRunner,
-    CommandLineRunnerResult
+    CommandLineRunnerResult,
+    CommandLineRunner
 } from '../run/command-line.entry-point.ts';
 import { dispatchOverkillCommand, type CommandLineParserExit } from './command-line-commands.ts';
 

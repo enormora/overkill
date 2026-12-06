@@ -9,10 +9,10 @@ import {
     type TestControls,
     type TestControlsInput,
     type TestNode,
+    type TestRoot,
     type TestPlan,
-    type TestPlanCollectionPolicy,
     type TestPlanFromTestFilesOptions,
-    type TestRoot
+    type TestPlanCollectionPolicy
 } from './engine.entry-point.ts';
 
 type FilePlanEntry = {

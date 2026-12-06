@@ -1,6 +1,6 @@
 import type { FrozenMicrotestPolicy } from '../run/run-types.ts';
-import { normalizeConfig } from '../packages/run/run.entry-point.ts';
 import { createMutationRunCommand } from '../packages/stryker-runner/mutation-execution-policy.ts';
+import { normalizeConfig } from '../packages/run/run.entry-point.ts';
 import { createUnitRunOrchestrator } from './create-deterministic-run-orchestrator.ts';
 
 export async function frozenMicrotestPolicy(): Promise<FrozenMicrotestPolicy> {

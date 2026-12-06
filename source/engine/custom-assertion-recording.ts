@@ -21,9 +21,9 @@ import type {
 } from '../assertion-protocol/assertion-node-shape.ts';
 import type { AssertionRecordingContext } from './assertion-lifetime.ts';
 import { recordCompositeDiagnosticsFor } from './composite-diagnostic-recording.ts';
-import type { TestContractFailure } from './run-result.ts';
 import type { PendingRecordedAssert } from './assertion-recorder.ts';
 import { isTestControlError } from './test-control-error.ts';
+import type { TestContractFailure } from './run-result.ts';
 
 const expectedArgumentSlot = 1;
 

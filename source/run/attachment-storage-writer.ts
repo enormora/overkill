@@ -75,7 +75,7 @@ type StoredAttachmentState = {
 function storedAttachmentArtifact(state: StoredAttachmentState): RuntimeAttachmentArtifact {
     const { initial, retention } = state;
 
-    return { ...state.initial, payload: { ...initial.payload, content: retention.content() } };
+    return { ...initial, payload: { ...initial.payload, content: retention.content() } };
 }
 async function storedAttachmentClose(state: StoredAttachmentState, reason: AttachmentCloseReason): Promise<void> {
     const { closed, retention } = state;

@@ -198,13 +198,13 @@ export type RuntimeWrappedTestBody<
     Graph extends RuntimeGraph = RuntimeGraph,
     Scope extends ResourceLifecycleScope = TestScope,
     Result = ReturnType<TestBody>
-> = Readonly<Record<never, Graph>> & WrappedBody<Scope, Result>;
+> = [Graph] extends [RuntimeGraph] ? WrappedBody<Scope, Result> : never;
 
 export type ResourceWrappedTestBody<
     Resources extends ResourceMap = ResourceMap,
     Scope extends ResourceLifecycleScope = TestScope,
     Result = ReturnType<TestBody>
-> = Readonly<Record<never, Resources>> & WrappedBody<Scope, Result>;
+> = [Resources] extends [ResourceMap] ? WrappedBody<Scope, Result> : never;
 
 type ResourceEntry = {
     readonly key: string;

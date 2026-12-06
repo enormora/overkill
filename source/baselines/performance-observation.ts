@@ -1,7 +1,7 @@
 import { rawBenchmarkSamplesVersion, type RawBenchmarkSamples } from '../engine/measurement-evidence.ts';
 import type { BenchmarkNormalizationEvidence } from '../engine/benchmark-result.ts';
 import type { MetricReading } from '../engine/benchmark-metrics.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { AttachmentContent, RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
 import type { RunArtifact } from '../engine/run-result.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
 import { readRawBenchmarkSamples } from '../bench/benchmark-sample-data.ts';
@@ -48,6 +48,21 @@ function normalizedSampleData(
     );
     return { version: rawBenchmarkSamplesVersion, metrics };
 }
+type JsonSampleContent = Extract<AttachmentContent, { readonly kind: 'json'; }>;
+
+function normalizedSampleContent(
+    content: JsonSampleContent,
+    normalization: BenchmarkNormalizationEvidence,
+    maxBytes: number
+): JsonSampleContent {
+    const value = normalizedSampleData(content.value, normalization);
+    const snapshot = snapshotJson(value, maxBytes);
+    if (snapshot === null) {
+        throw new Error('Normalized performance observation exceeds the configured artifact byte limit.');
+    }
+    return { kind: 'json', value: snapshot.value, byteLength: Buffer.byteLength(snapshot.encoded) };
+}
+
 function normalizedPerformanceArtifacts(
     artifacts: readonly RunArtifact[],
     normalization: BenchmarkNormalizationEvidence | null,
@@ -57,25 +72,17 @@ function normalizedPerformanceArtifacts(
         return artifacts;
     }
     return artifacts.map(function normalizeSamples(artifact): RunArtifact {
-        if (!isSampleArtifact(artifact) || artifact.payload.content.kind !== 'json') {
+        if (!isSampleArtifact(artifact)) {
             return artifact;
         }
         const { payload } = artifact;
-        const value = normalizedSampleData(artifact.payload.content.value, normalization);
-        const snapshot = snapshotJson(value, maxBytes);
-        if (snapshot === null) {
-            throw new Error('Normalized performance observation exceeds the configured artifact byte limit.');
+        const { content } = payload;
+        if (content.kind !== 'json') {
+            return artifact;
         }
         return {
             ...artifact,
-            payload: {
-                ...payload,
-                content: {
-                    kind: 'json',
-                    value: snapshot.value,
-                    byteLength: Buffer.byteLength(snapshot.encoded)
-                }
-            }
+            payload: { ...payload, content: normalizedSampleContent(content, normalization, maxBytes) }
         };
     });
 }

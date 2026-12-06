@@ -15,12 +15,13 @@ export const testNode = suite('snapshot evidence planning', [
         });
         for (const previous of [ 'hello', 'previous' ]) {
             const baseline = storedSnapshot({ kind: 'text', name: 'response', actual: previous });
+            const ordinaryBaselineIdentity2 = ordinaryBaselineIdentity(baseline);
             const observed = await snapshotEvidence({
                 artifacts: captured.artifacts,
                 profile: wire.profile,
                 work: attachmentWork,
                 mode: 'update',
-                existing: new Map([ [ baselineIdentityKey(ordinaryBaselineIdentity(baseline)), baseline ] ]),
+                existing: new Map([ [ baselineIdentityKey(ordinaryBaselineIdentity2), baseline ] ]),
                 projectRoot: process.cwd()
             });
             scope.assert.equal(observed.changes.length, previous === 'hello' ? 0 : 1);

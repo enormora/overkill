@@ -74,6 +74,7 @@ const singleHistoryRecordSchema = z.discriminatedUnion('status', [
     z.object({ ...fields, status: z.literal('completed'), result }),
     z.object({ ...fields, status: z.enum([ 'started', 'interrupted' ]), result: result.nullable() })
 ]);
+const mergedHistoryExecution = contextExecution.extend({ profile: z.string() }).and(execution);
 const mergedHistoryRecordSchema = z
     .object({
         version: z.literal(currentRunRecordVersion),
@@ -84,7 +85,7 @@ const mergedHistoryRecordSchema = z
         id: z.string().min(1),
         startedAt: z.iso.datetime({ offset: true }),
         status: z.enum([ 'started', 'completed', 'interrupted' ]),
-        facts: contextFields.extend({ execution: contextExecution.extend({ profile: z.string() }).and(execution) }),
+        facts: contextFields.extend({ execution: mergedHistoryExecution }),
         result
     })
     .transform(function historyProjection(record) {

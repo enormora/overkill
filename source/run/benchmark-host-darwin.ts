@@ -21,7 +21,7 @@ const memorySource = '/usr/sbin/sysctl -n kern.memorystatus_vm_pressure_level';
 
 export function parseDarwinCpuLimits(text: string): PlatformPressure {
     return Object.fromEntries([ 'CPU_Speed_Limit', 'CPU_Scheduler_Limit' ].map(function cpuLimit(name) {
-        const matches = Array.from(text.matchAll(new RegExp(`^\\s*${name}\\s*=\\s*(\\d+)\\s*$`, 'gmu')));
+        const matches = Array.from(text.matchAll(new RegExp(String.raw`^\s*${name}\s*=\s*(\d+)\s*$`, 'gmu')));
         const encoded = matches.length === 1 ? matches[0]?.[1] : undefined;
         const reading = encoded !== undefined && Number(encoded) <= percentScale
             ? hostNumber(thermalSource, 'host', 'percent', function limit() {

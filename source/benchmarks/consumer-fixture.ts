@@ -244,6 +244,31 @@ async function writeFixtureFiles(
     }
 }
 
+async function writeConsumerDefinition(
+    directory: string,
+    spec: PerformanceCase,
+    files: readonly string[]
+): Promise<void> {
+    const failed = Number(spec.workload.endsWith('-failure'));
+    const settings = { projectConfigPath: './tsconfig.json', compiler };
+    await writeFile(
+        join(directory, 'definition.json'),
+        JSON.stringify({
+            ...spec,
+            files,
+            settings,
+            expected: {
+                cases: spec.files * spec.suitesPerFile * spec.casesPerSuite,
+                failed,
+                propertyTrials: spec.family === 'property' ? propertyTrials : 0,
+                innerSamples: spec.family === 'benchmark' ? innerSamples : 0,
+                policy: spec.route === 'engine' ? null : spec.execution,
+                hosted: spec.hosted
+            }
+        })
+    );
+}
+
 export async function writeConsumer(
     directory: string,
     spec: PerformanceCase
@@ -255,23 +280,7 @@ export async function writeConsumer(
     for (const filename of [ 'consumer-config.mjs', 'consumer-driver.mjs', 'consumer-evidence.mjs' ]) {
         await writeConsumerTemplate(directory, filename);
     }
-    const settings = { projectConfigPath: './tsconfig.json', compiler };
-    await writeFile(
-        join(directory, 'definition.json'),
-        JSON.stringify({
-            ...spec,
-            files,
-            settings,
-            expected: {
-                cases: spec.files * spec.suitesPerFile * spec.casesPerSuite,
-                failed: Number(spec.workload.endsWith('-failure')),
-                propertyTrials: spec.family === 'property' ? propertyTrials : 0,
-                innerSamples: spec.family === 'benchmark' ? innerSamples : 0,
-                policy: spec.route === 'engine' ? null : spec.execution,
-                hosted: spec.hosted
-            }
-        })
-    );
+    await writeConsumerDefinition(directory, spec, files);
     if (spec.family === 'type-test') {
         await writeCompilerProject(directory, files);
     }

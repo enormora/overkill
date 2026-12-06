@@ -2,26 +2,20 @@ import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import type { ProjectDefinedFamilyProfile } from '../../config/schema.ts';
+import { isEqualTo, type IsAssignable } from '../../test-support/type-relations.ts';
 import type {
     AttachmentLimits,
     FailureArtifactPolicy,
     DefinedOutputRenderer,
     DefinedReporter
 } from '../engine/engine.entry-point.ts';
-import { isEqualTo, type IsAssignable } from '../../test-support/type-relations.ts';
-import type { OrdinaryBaselinePolicy } from './config.entry-point.ts';
 import {
-    ConfigError,
-    RunResolutionError,
-    type TestProfileConfig,
     type defineConfig,
     type loadConfig,
-    type LoadedConfig,
-    type NormalizedConfig,
-    type ConfigLoadRequest,
-    type RunExecutionFacts,
     type RunExecutionPlanError,
     type RunExecutionPlanConflict,
+    type TestProfileConfig,
+    type NormalizedConfig,
     type IntegrationProfileConfig,
     type MaxConcurrency,
     type MicrotestProfileConfig,
@@ -30,19 +24,25 @@ import {
     type BenchmarkProfileConfig,
     type DefinedFamilyProfile,
     type ProfileFiles,
+    type ProcessBudgets,
+    type ProcessUsagePolicy,
+    type TimingCollectionMode,
+    type TimingProfilePolicy,
+    type LoadedConfig,
+    type ConfigLoadRequest,
+    type RunExecutionFacts,
     type Config,
     type ProjectIntegrationProfileConfig,
     type ProjectProfileFiles,
     type ProjectMicrotestProfileConfig,
     type ProjectPropertyProfileConfig,
     type ProjectProfileConfig,
-    type ProjectBenchmarkProfileConfig,
-    type ProcessBudgets,
-    type ProcessUsagePolicy,
     type ProjectTimingProfilePolicy,
-    type TimingCollectionMode,
-    type TimingProfilePolicy
+    type ProjectBenchmarkProfileConfig,
+    ConfigError,
+    RunResolutionError
 } from './run.entry-point.ts';
+import type { OrdinaryBaselinePolicy } from './config.entry-point.ts';
 
 type RuntimeProfileFilePatterns = {
     readonly exclude: readonly string[];

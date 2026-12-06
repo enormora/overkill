@@ -1,4 +1,4 @@
-import type { PerTestResult, RunnerError } from './run-result.ts';
+import type { RunnerError, PerTestResult } from './run-result.ts';
 import type { AsyncLeakDependencies } from './execution-async-leak-policy.ts';
 import type { ExecutionSupervision, ExecutionSupervisionDependencies } from './execution-supervision.ts';
 import type { NormalizedExecuteOptions } from './execution-options.ts';

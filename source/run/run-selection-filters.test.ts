@@ -64,19 +64,20 @@ const anonymousCandidate = {
 const assertRuntimeScenarioMatches = defineCompositeAssertion({
     name: 'runtime scenario matches',
     assert(check) {
-        return check.group([
+        const checks = [
             check.equal(matchesRunFilter(runtimeScenario('api', 'api', 'payments-500'), candidate), true),
             check.equal(matchesRunFilter(runtimeScenario('API', 'api', 'payments-500'), candidate), false),
             check.equal(matchesRunFilter(runtimeScenario('api', 'api', 'PAYMENTS-500'), candidate), false),
             check.equal(matchesRunFilter(runtimeScenario('api', 'missing', 'payments-500'), candidate), false)
-        ]);
+        ] as const;
+        return check.group(checks);
     }
 });
 
 const assertRuntimeIdentityMatches = defineCompositeAssertion({
     name: 'runtime identity matches',
     assert(check) {
-        return check.group([
+        const checks2 = [
             check.equal(matchesRunFilter(runtime('browser'), candidate), true),
             check.equal(matchesRunFilter(runtime('Browser'), candidate), false),
             check.equal(matchesRunFilter(runtimeVariant('browser', 'chromium'), candidate), true),
@@ -84,19 +85,24 @@ const assertRuntimeIdentityMatches = defineCompositeAssertion({
             check.equal(matchesRunFilter(runtimeDimension('browser', 'engine', 'chromium'), candidate), true),
             check.equal(matchesRunFilter(runtimeDimension('browser', 'engine', 'Chromium'), candidate), false),
             check.equal(matchesRunFilter(runtimeDimension('browser', 'missing', 'value'), candidate), false)
-        ]);
+        ] as const;
+        return check.group(checks2);
     }
 });
 
 const assertCompositeFiltersMatch = defineCompositeAssertion({
     name: 'composite filters match',
     assert(check) {
-        return check.group([
-            check.equal(matchesRunFilter(not(tag('slow')), candidate), true),
-            check.equal(matchesRunFilter(all([ tag('FAST'), owner('@PAYMENTS') ]), candidate), true),
-            check.equal(matchesRunFilter(any([ tag('slow'), owner('@PAYMENTS') ]), candidate), true),
+        const slow = tag('slow');
+        const fastPayments = all([ tag('FAST'), owner('@PAYMENTS') ]);
+        const slowOrPayments = any([ slow, owner('@PAYMENTS') ]);
+        const checks3 = [
+            check.equal(matchesRunFilter(not(slow), candidate), true),
+            check.equal(matchesRunFilter(fastPayments, candidate), true),
+            check.equal(matchesRunFilter(slowOrPayments, candidate), true),
             check.equal(matchesRunFilter(tag('slow'), candidate), false)
-        ]);
+        ] as const;
+        return check.group(checks3);
     }
 });
 
@@ -149,8 +155,9 @@ export const testNode = suite('Run selection filters', [
         return scope.assert.collect();
     }),
     test('filter helpers create serializable filter expressions', function (scope) {
+        const actual = all([ tag('fast'), not(file('source/**')), any([ title('charge'), owner('@payments') ]) ]);
         scope.assert.deepEqual(
-            all([ tag('fast'), not(file('source/**')), any([ title('charge'), owner('@payments') ]) ]),
+            actual,
             {
                 filters: [
                     { field: 'tag', kind: 'equals', value: 'fast' },
@@ -170,6 +177,9 @@ export const testNode = suite('Run selection filters', [
         scope.assert.deepEqual(params('EUR'), { field: 'params', kind: 'contains', value: 'EUR' });
         scope.assert.deepEqual(owner('@payments'), { field: 'owner', kind: 'equals', value: '@payments' });
         scope.assert.deepEqual(subjectSuite('payments'), { field: 'suite', kind: 'contains', value: 'payments' });
+        return scope.assert.collect();
+    }),
+    test('runtime filter helpers serialize their selectors', function (scope) {
         scope.assert.deepEqual(runtimeScenario('api', 'api', 'payments-500'), {
             kind: 'runtime-scenario',
             runtime: 'api',

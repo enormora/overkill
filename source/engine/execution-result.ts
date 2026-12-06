@@ -3,10 +3,10 @@ import { workIdentityKey } from './identity.ts';
 import {
     runStatusFromPlan,
     runStatusFromSummary,
-    type PerTestResult,
     type RunPlanStatus,
     type RunResult,
-    type RunnerError
+    type RunnerError,
+    type PerTestResult
 } from './run-result.ts';
 import type { RunProcessUsage } from './process-usage.ts';
 import { summaryRunTimings } from './run-timings.ts';

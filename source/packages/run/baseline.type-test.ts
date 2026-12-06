@@ -3,16 +3,16 @@ import { types } from '@overkill-dev/type-test';
 import type { BaselineEntry } from '../baselines/baselines.entry-point.ts';
 import type {
     orchestrator,
+    defineBaselineAdapter,
     BaselineCommand,
     BaselineListCommand,
+    BaselineRunResult,
     RunInvocationOptions,
     RunInvocationTimingOptions,
-    BaselineRunResult,
     BaselineAdapterDefinition,
     BaselinePayload,
     OrdinaryBaselineAdapter,
-    StoredOrdinaryBaseline,
-    defineBaselineAdapter
+    StoredOrdinaryBaseline
 } from './run.entry-point.ts';
 
 type Observation = { readonly count: number; };

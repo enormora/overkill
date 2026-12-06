@@ -8,15 +8,15 @@ import {
 import { table, suite, test } from '@overkill-dev/test';
 
 import { createLineReporter } from '../../packages/reporter-line/reporter-line.entry-point.ts';
+import { placementRunner } from '../../test-support/benchmark-placement-fixture.ts';
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 import {
     normalizeConfig,
     type BenchmarkExecution,
     type RunCommand,
     type RunOrchestrator
 } from '../../packages/run/run.entry-point.ts';
-import { placementRunner } from '../../test-support/benchmark-placement-fixture.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
-import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 
 const fixture = 'source/integration-tests/runtime/fixtures/placement.bench.test.ts';
 const workerExecution: BenchmarkExecution = {

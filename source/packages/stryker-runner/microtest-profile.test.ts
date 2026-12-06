@@ -2,8 +2,8 @@ import { suite, test } from '@overkill-dev/test';
 
 import { defaultFailureArtifactPolicy } from '../../engine/failure-artifact-policy.ts';
 
-import { normalizeConfig, RunResolutionError, type ProjectProfilesConfig } from '../run/run.entry-point.ts';
 import { analysisFixture } from '../../test-support/family-analysis-fixture.ts';
+import { normalizeConfig, type ProjectProfilesConfig, RunResolutionError } from '../run/run.entry-point.ts';
 import { selectMicrotestProfile } from './microtest-profile.ts';
 
 const integration = { testFamily: 'integration', files: { include: [ 'browser.test.ts' ] } } as const;
@@ -16,16 +16,16 @@ type RejectedSelection = {
 };
 
 const rejectedSelections: readonly RejectedSelection[] = [
-    { profiles: { microtest: integration }, name: null, message: /No eligible Node microtest profiles/ },
-    { profiles: {}, name: 'absent', message: /Unknown mutation profile: "absent"/ },
-    { profiles: {}, name: 'constructor', message: /Unknown mutation profile: "constructor"/ },
-    { profiles: {}, name: '', message: /Unknown mutation profile: ""/ },
-    { profiles: { browser: integration }, name: 'browser', message: /testFamily "integration"/ },
-    { profiles: { microtest: benchmark }, name: 'microtest', message: /testFamily "benchmark"/ },
+    { profiles: { microtest: integration }, name: null, message: /No eligible Node microtest profiles/u },
+    { profiles: {}, name: 'absent', message: /Unknown mutation profile: "absent"/u },
+    { profiles: {}, name: 'constructor', message: /Unknown mutation profile: "constructor"/u },
+    { profiles: {}, name: '', message: /Unknown mutation profile: ""/u },
+    { profiles: { browser: integration }, name: 'browser', message: /testFamily "integration"/u },
+    { profiles: { microtest: benchmark }, name: 'microtest', message: /testFamily "benchmark"/u },
     {
         profiles: { zebra: { testFamily: 'microtest' }, alpha: { testFamily: 'microtest' } },
         name: null,
-        message: /Multiple microtest profiles exist: alpha, microtest, zebra\. Set overkill\.profile/
+        message: /Multiple microtest profiles exist: alpha, microtest, zebra\. Set overkill\.profile/u
     }
 ];
 
@@ -111,7 +111,7 @@ export const testNode = suite('mutation microtest profile selection', [
             return selectMicrotestProfile(config, null);
         }, {
             type: RunResolutionError,
-            message: /Multiple microtest profiles exist: microtest, unit-fast/
+            message: /Multiple microtest profiles exist: microtest, unit-fast/u
         });
         scope.assert.equal(selectMicrotestProfile(config, 'unit-fast').name, 'unit-fast');
         return scope.assert.collect();

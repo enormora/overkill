@@ -1,32 +1,32 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import type {
     Suite,
     Table,
-    TestAnnotationsInput,
-    TestBody,
     TestCase,
-    TestControlsInput,
     TestNode,
+    TestAnnotationsInput,
+    TestControlsInput,
+    TestBody,
     TestScope
 } from '../engine/engine.entry-point.ts';
-import { type IsAssignable, isEqualTo } from '../../test-support/type-relations.ts';
 import {
     type AuthoringAnnotations,
     type AuthoringControls,
     createTestFacade,
+    runIfMain,
+    type TestFacade,
     defineMacro,
     defineParameterizedTestBody,
-    type ParameterizedTestScope,
-    runIfMain,
     skippedTest,
     table,
-    type TableDefinition,
-    type TableTestBody,
-    type TestFacade,
     suite as suiteUnderTest,
-    test as testUnderTest
+    test as testUnderTest,
+    type ParameterizedTestScope,
+    type TableDefinition,
+    type TableTestBody
 } from './test.entry-point.ts';
 
 declare const body: TestBody;
@@ -38,6 +38,127 @@ declare const node: TestNode;
 declare const tableBody: TableTestBody<{ readonly value: number; }>;
 
 declare const createTestFacadeUnderTest: typeof createTestFacade;
+
+const guardsFacadeScopeMappingAgainstSuite = suite('guards facade scope mapping against core scope keys', [
+    test('preserves explicit mapped scopes', function (scope) {
+        const assertScopeOptions = {
+            mapScope(callbackScope: TestScope) {
+                return { assert: callbackScope.assert };
+            }
+        };
+        scope.assert(types.rejectsCall('no-matching-overload'), function () {
+            return createTestFacade(assertScopeOptions);
+        });
+        const collectScopeOptions = {
+            mapScope() {
+                return { collect: true };
+            }
+        };
+        scope.assert(types.rejectsCall('no-matching-overload'), function () {
+            return createTestFacade(collectScopeOptions);
+        });
+        const parametersScopeOptions = {
+            mapScope() {
+                return { parameters: { value: 1 } };
+            }
+        };
+        scope.assert(types.rejectsCall('no-matching-overload'), function () {
+            return createTestFacade(parametersScopeOptions);
+        });
+        return scope.assert.collect();
+    }),
+    test('rejects shadowing core scope keys', function (scope) {
+        const resourcesScopeOptions = {
+            mapScope() {
+                return { resources: {} };
+            }
+        };
+        scope.assert(types.rejectsCall('no-matching-overload'), function () {
+            return createTestFacade(resourcesScopeOptions);
+        });
+        const runtimesScopeOptions = {
+            mapScope() {
+                return { runtimes: {} };
+            }
+        };
+        scope.assert(types.rejectsCall('no-matching-overload'), function () {
+            return createTestFacade(runtimesScopeOptions);
+        });
+        scope.assert(types.acceptsCall, function () {
+            return createTestFacadeUnderTest({
+                mapScope() {
+                    return dynamicScopeMap;
+                }
+            });
+        });
+        return scope.assert.collect();
+    })
+]);
+
+const createsTestSuiteTableNodesSuite = suite(
+    'creates test, suite, and table nodes from default root authoring forms',
+    [
+        test('exposes default test and suite forms', function (scope) {
+            const comparisons2 = {
+                test: isEqualTo<TestCase>()(testUnderTest('passes', body)),
+                test2: isEqualTo<TestCase>()(
+                    testUnderTest({ annotations, body, controls: authoringControls, title: 'passes' })
+                ),
+                skippedTest: isEqualTo<TestCase>()(skippedTest('skips', 'unsupported platform')),
+                skippedTest2: isEqualTo<TestCase>()(skippedTest({
+                    annotations,
+                    controls: authoringControls,
+                    reason: 'unsupported platform',
+                    title: 'skips'
+                })),
+                suite: isEqualTo<Suite>()(suiteUnderTest('group', [ node ]))
+            } as const;
+            scope.assert(types.equal<typeof comparisons2, {
+                readonly test: true;
+                readonly test2: true;
+                readonly skippedTest: true;
+                readonly skippedTest2: true;
+                readonly suite: true;
+            }>());
+            return scope.assert.collect();
+        }),
+        test('exposes default table forms', function (scope) {
+            const inferredResult21 = isEqualTo<Suite>()(
+                suiteUnderTest({ annotations, children: [ node ], controls: authoringControls, title: 'group' })
+            );
+            scope.assert(types.equal<typeof inferredResult21, true>());
+            const authoredTable = table({
+                annotations,
+                cases: [ { value: 1 } ],
+                caseTitle(parameters, index) {
+                    scope.assert(types.equal<typeof parameters.value, number>());
+                    scope.assert(types.equal<typeof index, number>());
+
+                    return String(parameters.value);
+                },
+                controls: authoringControls,
+                test: tableBody,
+                title: 'rows'
+            });
+            scope.assert(types.equal<IsEqual<typeof authoredTable, Table>, true>());
+            scope.assert(types.equal<
+                [{
+                    readonly cases: readonly [{ readonly value: number; }, { readonly value: number; }];
+                    readonly test: TableTestBody<{ readonly value: number; }>;
+                    readonly title: string;
+                }] extends [TableDefinition<{ readonly value: number; }>] ? true : false,
+                true
+            >());
+            scope.assert(
+                types.equal<
+                    [ParameterizedTestScope<{ readonly value: number; }>] extends [TestScope] ? true : false,
+                    true
+                >()
+            );
+            return scope.assert.collect();
+        })
+    ]
+);
 
 export const testNode = suite('Test authoring and facade contracts', [
     suite('Reusable bodies and facade nodes', [
@@ -139,122 +260,8 @@ export const testNode = suite('Test authoring and facade contracts', [
             scope.assert(types.lacksKey<typeof facade, 'defineCompositeAssertion'>());
             return scope.assert.collect();
         }),
-        suite('guards facade scope mapping against core scope keys', [
-            test('preserves explicit mapped scopes', function (scope) {
-                const assertScopeOptions = {
-                    mapScope(callbackScope: TestScope) {
-                        return { assert: callbackScope.assert };
-                    }
-                };
-                scope.assert(types.rejectsCall('no-matching-overload'), function () {
-                    return createTestFacade(assertScopeOptions);
-                });
-                const collectScopeOptions = {
-                    mapScope() {
-                        return { collect: true };
-                    }
-                };
-                scope.assert(types.rejectsCall('no-matching-overload'), function () {
-                    return createTestFacade(collectScopeOptions);
-                });
-                const parametersScopeOptions = {
-                    mapScope() {
-                        return { parameters: { value: 1 } };
-                    }
-                };
-                scope.assert(types.rejectsCall('no-matching-overload'), function () {
-                    return createTestFacade(parametersScopeOptions);
-                });
-                return scope.assert.collect();
-            }),
-            test('rejects shadowing core scope keys', function (scope) {
-                const resourcesScopeOptions = {
-                    mapScope() {
-                        return { resources: {} };
-                    }
-                };
-                scope.assert(types.rejectsCall('no-matching-overload'), function () {
-                    return createTestFacade(resourcesScopeOptions);
-                });
-                const runtimesScopeOptions = {
-                    mapScope() {
-                        return { runtimes: {} };
-                    }
-                };
-                scope.assert(types.rejectsCall('no-matching-overload'), function () {
-                    return createTestFacade(runtimesScopeOptions);
-                });
-                scope.assert(types.acceptsCall, function () {
-                    return createTestFacadeUnderTest({
-                        mapScope() {
-                            return dynamicScopeMap;
-                        }
-                    });
-                });
-                return scope.assert.collect();
-            })
-        ]),
-        suite('creates test, suite, and table nodes from default root authoring forms', [
-            test('exposes default test and suite forms', function (scope) {
-                const comparisons2 = {
-                    test: isEqualTo<TestCase>()(testUnderTest('passes', body)),
-                    test2: isEqualTo<TestCase>()(
-                        testUnderTest({ annotations, body, controls: authoringControls, title: 'passes' })
-                    ),
-                    skippedTest: isEqualTo<TestCase>()(skippedTest('skips', 'unsupported platform')),
-                    skippedTest2: isEqualTo<TestCase>()(skippedTest({
-                        annotations,
-                        controls: authoringControls,
-                        reason: 'unsupported platform',
-                        title: 'skips'
-                    })),
-                    suite: isEqualTo<Suite>()(suiteUnderTest('group', [ node ]))
-                } as const;
-                scope.assert(types.equal<typeof comparisons2, {
-                    readonly test: true;
-                    readonly test2: true;
-                    readonly skippedTest: true;
-                    readonly skippedTest2: true;
-                    readonly suite: true;
-                }>());
-                return scope.assert.collect();
-            }),
-            test('exposes default table forms', function (scope) {
-                const inferredResult21 = isEqualTo<Suite>()(
-                    suiteUnderTest({ annotations, children: [ node ], controls: authoringControls, title: 'group' })
-                );
-                scope.assert(types.equal<typeof inferredResult21, true>());
-                const authoredTable = table({
-                    annotations,
-                    cases: [ { value: 1 } ],
-                    caseTitle(parameters, index) {
-                        scope.assert(types.equal<typeof parameters.value, number>());
-                        scope.assert(types.equal<typeof index, number>());
-
-                        return String(parameters.value);
-                    },
-                    controls: authoringControls,
-                    test: tableBody,
-                    title: 'rows'
-                });
-                scope.assert(types.equal<IsEqual<typeof authoredTable, Table>, true>());
-                scope.assert(types.equal<
-                    [{
-                        readonly cases: readonly [{ readonly value: number; }, { readonly value: number; }];
-                        readonly test: TableTestBody<{ readonly value: number; }>;
-                        readonly title: string;
-                    }] extends [TableDefinition<{ readonly value: number; }>] ? true : false,
-                    true
-                >());
-                scope.assert(
-                    types.equal<
-                        [ParameterizedTestScope<{ readonly value: number; }>] extends [TestScope] ? true : false,
-                        true
-                    >()
-                );
-                return scope.assert.collect();
-            })
-        ]),
+        guardsFacadeScopeMappingAgainstSuite,
+        createsTestSuiteTableNodesSuite,
         test('rejects unstaged root authoring forms', function (scope) {
             scope.assert(types.rejectsCall('argument-count'), function () {
                 return testUnderTest('passes', annotations, body);

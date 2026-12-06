@@ -1,8 +1,8 @@
 import { test } from '@overkill-dev/test';
-import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 
-import { defineReporter, readPropertyExecutionHost } from '../packages/engine/engine.entry-point.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import { test as subjectTest } from '../packages/test/test.entry-point.ts';
+import { defineReporter, readPropertyExecutionHost } from '../packages/engine/engine.entry-point.ts';
 import { withProperties } from './property-authoring.ts';
 import { normalizePropertyInvocation } from './property-invocation.ts';
 import { executeProperty } from './property-execution.ts';
@@ -25,11 +25,15 @@ export const testNode = test(
                     }
                 });
                 await parent.assert.rejects(async function () {
-                    return executeProperty(invocation, { checkedIn: [], localCache: [] }, {
-                        host: readPropertyExecutionHost(parent),
-                        signal: controller.signal,
-                        identity: 'canceled-invocation'
-                    });
+                    return executeProperty(
+                        invocation,
+                        { checkedIn: [], localCache: [] },
+                        {
+                            host: readPropertyExecutionHost(parent),
+                            signal: controller.signal,
+                            identity: 'canceled-invocation'
+                        }
+                    );
                 }, { message: 'Cancel retained failure.' });
                 return parent.assert.collect();
             })

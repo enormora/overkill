@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { FailureFollowUp, RunResult } from './run-result.ts';
+import type { RunResult, FailureFollowUp } from './run-result.ts';
 
 type ResolveFollowUp = (result: RunResult) => Promise<readonly FailureFollowUp[]>;
 

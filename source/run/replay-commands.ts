@@ -21,7 +21,7 @@ type ReplayKind = 'record' | 'witness';
 type ReplayOperands = { readonly target: string; readonly profile: string; };
 const witnessOperandCount = 2;
 function operands(context: CommandLineCommandContext, kind: ReplayKind): ReplayOperands {
-    const [ target, profile ] = context.arguments;
+    const [ target, profile = '' ] = context.arguments;
     const expected = kind === 'record' ? 1 : witnessOperandCount;
     if (target === undefined || context.arguments.length !== expected) {
         throw new RunResolutionError(
@@ -32,7 +32,7 @@ function operands(context: CommandLineCommandContext, kind: ReplayKind): ReplayO
             'invalid-request'
         );
     }
-    return { target, profile: profile ?? '' };
+    return { target, profile };
 }
 async function deliverReplay(
     context: CommandLineCommandContext,

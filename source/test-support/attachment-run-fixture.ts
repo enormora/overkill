@@ -3,7 +3,7 @@ import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
 import type { RunOrchestratorDependencies } from '../run/run-orchestrator-dependencies.ts';
 import { orchestrator } from '../run/run-orchestrator.entry-point.ts';
 import type { ResolvedRun } from '../run/run-types.ts';
-import { defineResource, withResources } from '../packages/test/resources.entry-point.ts';
+import { withResources, defineResource } from '../packages/test/resources.entry-point.ts';
 import { createTestEngine } from './create-test-engine.ts';
 import { attachmentFixture } from './attachment-fixture.ts';
 import { defaultIntegrationProfile, defaultRunConfig, defaultRunRequest } from './run-command-factory.ts';

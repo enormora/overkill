@@ -83,7 +83,7 @@ export const testNode = suite('retained inspection paging', [
             nextCursor: null,
             omittedMatches: 0
         });
-        scope.assert.includes(second.lines.join('\n'), 'second\\u{1b}');
+        scope.assert.includes(second.lines.join('\n'), String.raw`second\u{1b}`);
         return scope.assert.collect();
     }),
     test('advances past an oversized structured entry', async function (scope) {

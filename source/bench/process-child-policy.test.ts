@@ -13,11 +13,10 @@ export const testNode = suite('process transport ownership', [
         fixture.finish(0, null);
         const [ exit ] = await Promise.all([ fixture.child.exit, fixture.child.closed ]);
         scope.assert.deepEqual(exit, { code: 0, signal: null, time: 1234n });
-        scope.assert.deepEqual({ pid: fixture.child.pid, input: fixture.input, ended: fixture.stdin.writableEnded }, {
-            pid: 42,
-            input: [ 'input' ],
-            ended: true
-        });
+        scope.assert.deepEqual(
+            { pid: fixture.child.pid, input: fixture.input, ended: fixture.stdin.writableEnded },
+            { pid: 42, input: [ 'input' ], ended: true }
+        );
         scope.assert.partialDeepEqual(fixture.output.snapshot(), {
             stdout: { text: 'output' },
             stderr: { text: 'warning' }
@@ -110,10 +109,10 @@ export const testNode = suite('process transport ownership', [
                 time: 1234n
             });
             await fixture.child.closed;
-            scope.assert.partialDeepEqual({ calls: fixture.calls, output: fixture.output.snapshot() }, {
-                calls: [ 'write:answer', 'resize:90:30' ],
-                output: { terminal: { text: 'ready' } }
-            });
+            scope.assert.partialDeepEqual(
+                { calls: fixture.calls, output: fixture.output.snapshot() },
+                { calls: [ 'write:answer', 'resize:90:30' ], output: { terminal: { text: 'ready' } } }
+            );
             scope.assert.throws(function () {
                 fixture.child.closeInput();
             }, { message: 'PTY commands cannot close only their input.' });
@@ -178,7 +177,8 @@ export const testNode = suite('process transport ownership', [
                 async deadline(value, milliseconds, message) {
                     deadlines += 1;
                     calls.push(`deadline:${milliseconds}:${message}`);
-                    if (scope.parameters === 'deadline' && deadlines === 1) {
+                    const isDeadlineParameters = scope.parameters === 'deadline';
+                    if (isDeadlineParameters && deadlines === 1) {
                         throw new ProcessDeadlineError('late', {});
                     }
                     if (deadlines === { graceful: 0, deadline: 0, error: 1, 'close-error': 2 }[scope.parameters]) {

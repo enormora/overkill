@@ -3,26 +3,25 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { canonicalJson } from '../canonical-identity.ts';
 import {
-    type MeasurementEvidence,
     createRoot,
     createTestPlan,
-    execute
+    execute,
+    type MeasurementEvidence
 } from '../packages/engine/engine.entry-point.ts';
 
+import { benchmarkResultSchema } from '../run/benchmark-result-schema.ts';
 import {
     type TestCase,
     benchmark,
     workload,
     rawMeasurement,
     withMeasurementTarget,
+    type MeasurementTarget,
     wallClockMeasurement,
-    defaultSamplingPolicy,
     measurementStrategy,
-    threadCpuCollector,
-    type MeasurementTarget
+    defaultSamplingPolicy,
+    threadCpuCollector
 } from '../packages/bench/bench.entry-point.ts';
-
-import { benchmarkResultSchema } from '../run/benchmark-result-schema.ts';
 import { createMeasurementSample } from './measurement-region.ts';
 import { defaultMeasurementTarget, readMeasurementTarget } from './measurement-target.ts';
 
@@ -131,8 +130,9 @@ export const testNode = suite('measurement targets and attribution', [
         const target = targetWithClock(function readTargetClock() {
             return 0;
         });
+        const wallClockMeasurement2 = wallClockMeasurement();
         const resolved = resolveCalibratedMeasurement(
-            rawMeasurement(withMeasurementTarget(target, wallClockMeasurement())),
+            rawMeasurement(withMeasurementTarget(target, wallClockMeasurement2)),
             new Set([ 'durationMicroseconds' ])
         );
         scope.assert.true(readMeasurementTarget(resolved.measurement) === target);
@@ -152,11 +152,10 @@ export const testNode = suite('measurement targets and attribution', [
     }),
     test('applies GC and cooldown to the target after cleanup for every invocation', async function (scope: TestScope) {
         const events: string[] = [];
-        const initial = targetWithClock(function readTargetClock() {
-            return performance.now() * 1000;
-        });
         const target: MeasurementTarget = {
-            ...initial,
+            ...targetWithClock(function readTargetClock() {
+                return performance.now() * 1000;
+            }),
             garbageCollection: {
                 kind: 'available',
                 run() {
@@ -174,10 +173,11 @@ export const testNode = suite('measurement targets and attribution', [
                 }
             }
         };
+        const timedMeasurement = withMeasurementTarget(target, wallClockMeasurement());
         const result = await runBenchmark(benchmark('target lifecycle', {
             kind: 'runtime',
             workloads: [ workload('one', {}) ],
-            measurement: rawMeasurement(withMeasurementTarget(target, wallClockMeasurement())),
+            measurement: rawMeasurement(timedMeasurement),
             measure({ sample }) {
                 sample.cleanup(function cleanupSample() {
                     events.push('cleanup');
@@ -216,17 +216,17 @@ export const testNode = suite('measurement targets and attribution', [
     }),
     test('rejects unavailable target capabilities before warmup', async function (scope) {
         let operations = 0;
-        const initial = targetWithClock(function readTargetClock() {
-            return 0;
-        });
         const target: MeasurementTarget = {
-            ...initial,
+            ...targetWithClock(function readTargetClock() {
+                return 0;
+            }),
             cooldown: { kind: 'unavailable', reason: 'No target settling' }
         };
-        const result = await runBenchmark(benchmark('unsupported settling', {
+        const timedMeasurement = withMeasurementTarget(target, wallClockMeasurement());
+        const benchmark3 = benchmark('unsupported settling', {
             kind: 'runtime',
             workloads: [ workload('one', {}) ],
-            measurement: rawMeasurement(withMeasurementTarget(target, wallClockMeasurement())),
+            measurement: rawMeasurement(timedMeasurement),
             measure({ sample }) {
                 return {
                     value: sample
@@ -248,7 +248,8 @@ export const testNode = suite('measurement targets and attribution', [
                 garbageCollection: 'off',
                 cooldown: { mode: 'runtime', maximumEventLoopUtilization: 1, timeoutMilliseconds: 1000 }
             }
-        }));
+        });
+        const result = await runBenchmark(benchmark3);
         scope.assert.equal(operations, 0);
         scope.assert.equal(result.summary.passed, 0);
         scope.assert.partialDeepEqual(result.runnerErrors, [ {
@@ -261,7 +262,7 @@ export const testNode = suite('measurement targets and attribution', [
     test(
         'rejects independently versioned lifecycle evidence',
         async function (scope: TestScope) {
-            const result = await runBenchmark(benchmark('historical', {
+            const benchmark4 = benchmark('historical', {
                 kind: 'runtime',
                 workloads: [ workload('one', {}) ],
                 measurement: rawMeasurement(wallClockMeasurement()),
@@ -281,7 +282,8 @@ export const testNode = suite('measurement targets and attribution', [
                 controls: {},
                 sampling,
                 lifecycle: { warmupSamples: 0, garbageCollection: 'off', cooldown: { mode: 'off' } }
-            }));
+            });
+            const result = await runBenchmark(benchmark4);
             const measured = result.perTest[0]?.benchmark;
             scope.require.defined(measured);
             scope.require.defined(measured.lifecycle);

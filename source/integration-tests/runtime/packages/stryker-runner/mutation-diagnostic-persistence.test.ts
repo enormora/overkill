@@ -4,7 +4,6 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { MutantRunStatus, DryRunStatus, TestStatus } from '@stryker-mutator/api/test-runner';
 
-import type { RunExecutionReply } from '../../../../packages/run/run.entry-point.ts';
 import {
     createMutationDiagnosticFixture,
     readMutationDiagnosticDocuments,
@@ -15,6 +14,7 @@ import {
 } from '../../../../test-support/mutation-diagnostic-fixture.ts';
 import { withMutationDiagnosticPersistence } from '../../../../packages/stryker-runner/mutation-diagnostic-persistence.ts';
 import { mutationDiagnosticEvidence } from '../../../../packages/stryker-runner/mutation-diagnostic-evidence.ts';
+import type { RunExecutionReply } from '../../../../packages/run/run.entry-point.ts';
 
 export const testNode = suite('mutation diagnostic persistence', [
     table({
@@ -144,10 +144,10 @@ export const testNode = suite('mutation diagnostic persistence', [
     }),
     table({
         title: 'preserves mutation evidence when persistence fails',
-        cases: [ { status: DryRunStatus.Error, errorMessage: 'infrastructure sentinel' }, {
-            status: MutantRunStatus.Timeout,
-            reason: 'timeout sentinel'
-        } ] as const,
+        cases: [
+            { status: DryRunStatus.Error, errorMessage: 'infrastructure sentinel' },
+            { status: MutantRunStatus.Timeout, reason: 'timeout sentinel' }
+        ] as const,
         caseTitle(result) {
             return result.status;
         },

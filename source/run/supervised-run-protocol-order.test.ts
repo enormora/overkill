@@ -1,13 +1,12 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test } from '@overkill-dev/test';
 
-import type { RunResult } from '../packages/engine/engine.entry-point.ts';
-
 import { createFakeSupervisedChildProcess } from '../test-support/fake-supervised-child-process.ts';
 import { fakeWorkerPoolRuntimeDependencies } from '../test-support/worker-pool-runtime-fixtures.ts';
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultRunConfig, defaultRunRequest, defaultMicrotestProfile } from '../test-support/run-command-factory.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import { createSupervisedRunCommand } from './run-isolated-command.ts';
 import { runSupervisedCommand } from './supervised-run.ts';
 
@@ -126,7 +125,7 @@ async function executeProtocolPhase(phase: Phase): Promise<RunResult> {
 
 const protocolFailure = defineCompositeAssertion({
     name: 'attributes protocol violations to the correct phase',
-    assert(check, completed: Awaited<ReturnType<typeof executeProtocolPhase>>, phase: (typeof phases)[number]) {
+    assert(check, completed: Awaited<ReturnType<typeof executeProtocolPhase>>, phase: typeof phases[number]) {
         const error = completed.runnerErrors[0];
         if (error === undefined) {
             return check.defined(error);

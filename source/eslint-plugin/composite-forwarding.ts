@@ -206,7 +206,7 @@ function forwardedMethod(
     const forwardsOperands = call.arguments.every(function (argument) {
         return operand(argument, body, analysis);
     });
-    return Object.hasOwn(builtInChecks, name) && forwardsOperands ? name : null;
+    return forwardsOperands && Object.hasOwn(builtInChecks, name) ? name : null;
 }
 
 function forwardedCheck(
@@ -297,7 +297,8 @@ function confirmsForwarding(
     check: string,
     context: CompositeForwarding
 ): boolean {
-    if (body.async && check !== 'rejects') {
+    const hasAsync = body.async;
+    if (hasAsync && check !== 'rejects') {
         return false;
     }
     return statements.every(function (statement) {

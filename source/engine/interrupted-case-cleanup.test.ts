@@ -104,8 +104,8 @@ const assertClosedRegistration = defineCompositeAssertion({
             return check.defined(captured);
         }
         return check.group([
-            check.throws(captured.registerCleanup, { message: /cannot be called after test cleanup/ }),
-            check.throws(captured.startWork, { message: /cannot be called after test cleanup/ })
+            check.throws(captured.registerCleanup, { message: /cannot be called after test cleanup/u }),
+            check.throws(captured.startWork, { message: /cannot be called after test cleanup/u })
         ]);
     }
 });

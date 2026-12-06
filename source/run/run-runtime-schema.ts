@@ -29,38 +29,40 @@ export const runTimingSpanSchema = z.strictObject({
     status: z.enum([ 'cancelled', 'failure', 'success', 'timeout' ]),
     workerId: z.string().nullable()
 });
+const aggregatesSchema = z.array(
+    z.strictObject({
+        count: z.number(),
+        durationMicroseconds: z.number(),
+        kind: z.enum(runTimingSpanKinds)
+    })
+);
+const preciseSchema = z
+    .strictObject({
+        aggregates: aggregatesSchema,
+        ambientNoise: z.enum([ 'high', 'low', 'medium', 'unknown' ]),
+        droppedSpanCount: z.number(),
+        overhead: z.strictObject({
+            aggregationMicroseconds: z.number(),
+            recordingMicroseconds: z.number(),
+            renderingMicroseconds: z.number(),
+            serializationMicroseconds: z.number()
+        }),
+        observationWindow: z.strictObject({
+            durationMicroseconds: z.number(),
+            startTimeUnixMicroseconds: z.number()
+        }),
+        slowestSpans: z.array(runTimingSpanSchema),
+        slowestSpanLimit: z.number(),
+        spanLimit: z.number(),
+        spans: z.array(runTimingSpanSchema),
+        truncated: z.boolean()
+    });
 export const runTimingsSchema = z.strictObject({
     summary: z.strictObject({
         runnerOverheadWallTimeMicroseconds: z.number(),
         testExecutionWallTimeMicroseconds: z.number(),
         totalWallTimeMicroseconds: z.number()
     }),
-    precise: z
-        .strictObject({
-            aggregates: z.array(
-                z.strictObject({
-                    count: z.number(),
-                    durationMicroseconds: z.number(),
-                    kind: z.enum(runTimingSpanKinds)
-                })
-            ),
-            ambientNoise: z.enum([ 'high', 'low', 'medium', 'unknown' ]),
-            droppedSpanCount: z.number(),
-            overhead: z.strictObject({
-                aggregationMicroseconds: z.number(),
-                recordingMicroseconds: z.number(),
-                renderingMicroseconds: z.number(),
-                serializationMicroseconds: z.number()
-            }),
-            observationWindow: z.strictObject({
-                durationMicroseconds: z.number(),
-                startTimeUnixMicroseconds: z.number()
-            }),
-            slowestSpans: z.array(runTimingSpanSchema),
-            slowestSpanLimit: z.number(),
-            spanLimit: z.number(),
-            spans: z.array(runTimingSpanSchema),
-            truncated: z.boolean()
-        })
+    precise: preciseSchema
         .nullable()
 });

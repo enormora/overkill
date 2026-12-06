@@ -2,30 +2,29 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { createTestEngine } from '../test-support/create-test-engine.ts';
+
 import {
     defineReporter,
-    defineTestFamily,
-    singleAttemptResult,
     type DefinedReporter,
-    type Engine,
+    type ReporterEvent,
+    defineTestFamily,
     type FamilyAnalysisContext,
     type FamilyCollectionInput,
-    type FamilyExecuteOptions,
     type FamilyPreparation,
     type FamilyPreparationInput,
-    type PreparedFamilyRun,
-    type ReporterEvent,
+    type TestFamily,
+    singleAttemptResult,
     type RunArtifact,
     type RunResult,
-    type TestFamily,
+    type Engine,
+    type FamilyExecuteOptions,
+    type PreparedFamilyRun,
     type TestPlan,
     type WorkId
 } from '../packages/engine/engine.entry-point.ts';
-
 import { withCaseExecutionLifecycle } from './case-execution-lifecycle.ts';
 
-const controller = new AbortController();
-const { signal } = controller;
+const { signal } = new AbortController();
 const location = { kind: 'unknown' } as const;
 const nodeOptions = { definitionLocations: [ location ] as const, annotations: {}, controls: {} };
 const options: FamilyExecuteOptions = {
@@ -90,14 +89,17 @@ function completedAnalysis(
                         await report({ kind: 'case-progress', workId, note: 'checked' });
                         await report({
                             kind: 'case-end',
-                            result: singleAttemptResult({
-                                id: workId.case,
-                                workId,
-                                definitionLocations: [ location ],
-                                outcome: { kind: 'pass' },
-                                verdict: 'pass',
-                                durationMicroseconds: 3
-                            }, { index: 0 }),
+                            result: singleAttemptResult(
+                                {
+                                    id: workId.case,
+                                    workId,
+                                    definitionLocations: [ location ],
+                                    outcome: { kind: 'pass' },
+                                    verdict: 'pass',
+                                    durationMicroseconds: 3
+                                },
+                                { index: 0 }
+                            ),
                             artifacts: [ evidenceArtifact(workId) ]
                         });
                     }
@@ -195,7 +197,7 @@ const assertAnalysisResults = defineCompositeAssertion({
             check.deepEqual(
                 events.flatMap(function start(event) {
                     return event.kind === 'test-start' && event.case.title === 'check'
-                        ? [ event.workId.familyVariant?.key ]
+                        ? event.workId.familyVariant?.key
                         : [];
                 }),
                 [ 'one', 'two' ]
@@ -425,11 +427,10 @@ export const testNode = suite('engine family runs', [
         });
         const collected = await prepared.collect({ workIds: [ prepared.testPlan.cases[0].workId ], signal });
         const result = await engine.execute(collected, { ...options, signal: abort.signal });
-        scope.assert.deepEqual([ result.status, result.summary.inconclusive, result.runnerErrors[0]?.cause ], [
-            'failed',
-            1,
-            'stop runtime'
-        ]);
+        scope.assert.deepEqual(
+            [ result.status, result.summary.inconclusive, result.runnerErrors[0]?.cause ],
+            [ 'failed', 1, 'stop runtime' ]
+        );
         return scope.assert.collect();
     }),
     test('keeps cooperative abort throws out of assertion failures', async function (scope) {
@@ -448,11 +449,10 @@ export const testNode = suite('engine family runs', [
         });
         const collected = await prepared.collect({ workIds: [ prepared.testPlan.cases[0].workId ], signal });
         const result = await engine.execute(collected, { ...options, signal: abort.signal });
-        scope.assert.deepEqual([ result.status, result.summary.inconclusive, result.runnerErrors[0]?.cause ], [
-            'failed',
-            1,
-            'stop runtime'
-        ]);
+        scope.assert.deepEqual(
+            [ result.status, result.summary.inconclusive, result.runnerErrors[0]?.cause ],
+            [ 'failed', 1, 'stop runtime' ]
+        );
         return scope.assert.collect();
     }),
     test('executes collected runtime bodies through the ordinary engine', async function (scope) {

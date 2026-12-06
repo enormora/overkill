@@ -1,5 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { unknownSourceLocation } from '../assertion-protocol/source-location.ts';
 import {
     isAssertionReference,
     isCompositeAssertionGroup,
@@ -7,7 +8,6 @@ import {
     type CompositeAssertionChildNode,
     type ResolvableSourceLocation
 } from '../packages/engine/assertion-protocol.entry-point.ts';
-import { unknownSourceLocation } from '../assertion-protocol/source-location.ts';
 import {
     createCompositeCheckBuilder,
     defineCompositeAssertion,

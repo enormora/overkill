@@ -9,7 +9,14 @@ import {
     recordBoundaryArtifact
 } from './execution-observation.ts';
 import { currentCaseExecutionLifecycle, type CaseExecutionLifecycle } from './case-execution-lifecycle.ts';
-import type { PerTestResult, RunnerError, ExecutedCase } from './run-result.ts';
+import {
+    singleAttemptResult,
+    verdictFromOutcome,
+    type RunnerError,
+    type ExecutedCase,
+    type PerTestResult,
+    type TestFailure
+} from './run-result.ts';
 import type { TestPlanCase } from './test-plan.ts';
 import type { AttemptId, WorkId } from './identity.ts';
 
@@ -36,6 +43,56 @@ export function createBenchmarkState(): BenchmarkState {
 }
 
 export type ExecutionConcurrentCase = ExecutedCase;
+
+type TestFailures = readonly [TestFailure, ...TestFailure[]];
+
+export function createTerminalCase(
+    testCase: TestPlanCase,
+    verdict: PerTestResult['verdict'],
+    durationMicroseconds: number,
+    benchmark: PerTestResult['benchmark']
+): ExecutionConcurrentCase {
+    return {
+        result: singleAttemptResult(
+            {
+                benchmark: benchmark === null ? null : { ...benchmark, status: 'incomplete' },
+                definitionLocations: testCase.definitionLocations,
+                id: testCase.id,
+                outcome: null,
+                verdict,
+                workId: testCase.workId,
+                durationMicroseconds
+            },
+            { index: 0 }
+        ),
+        runnerErrors: [],
+        durationMicroseconds
+    };
+}
+export function failCase(
+    testCase: Pick<TestPlanCase, 'definitionLocations' | 'id' | 'workId'>,
+    failures: TestFailures,
+    durationMicroseconds: number,
+    benchmark: PerTestResult['benchmark']
+): PerTestResult {
+    const outcome = {
+        failures,
+        kind: 'fail'
+    } as const;
+
+    return singleAttemptResult(
+        {
+            benchmark,
+            definitionLocations: testCase.definitionLocations,
+            id: testCase.id,
+            outcome,
+            verdict: verdictFromOutcome(outcome),
+            workId: testCase.workId,
+            durationMicroseconds
+        },
+        { index: 0 }
+    );
+}
 
 export type CaseCompletion = {
     readonly complete: (executedCase: ExecutionConcurrentCase) => void;
@@ -137,18 +194,19 @@ export function recordNativeBoundaryFailure(
     const evidence = failure.kind === 'process-exhaustion'
         ? { ...failure, processUsageSamplingIntervalMilliseconds: currentProcessUsageSamplingInterval() }
         : failure;
+    const entries = Array.from(
+        supervision
+            .activeCases
+            .values(),
+        function activeWork(active) {
+            return { work: active.testCase.workId, attempt: active.attempt };
+        }
+    );
     recordBoundaryArtifact(
         createBoundaryFailureArtifact(
             evidence,
             metadata,
-            Array.from(
-                supervision
-                    .activeCases
-                    .values(),
-                function activeWork(active) {
-                    return { work: active.testCase.workId, attempt: active.attempt };
-                }
-            ),
+            entries,
             boundaryArtifacts().length
         )
     );

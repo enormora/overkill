@@ -66,13 +66,12 @@ if (configExploration?.executed !== policy.newTrials) throw new Error('Packed co
 console.log('ESLint testing package passed');
 `;
 
-const consumerFacade = packageConsumer(
+const { test } = packageConsumer(
     'runs packed ESLint examples and generated properties',
     function consumerFixture(consumerDirectory) {
         return { consumerDirectory };
     }
 );
-const { test } = consumerFacade;
 
 export const testNode = test('runs packed ESLint examples and generated properties', async function (scope) {
     const { consumerDirectory } = scope.resources.consumer;

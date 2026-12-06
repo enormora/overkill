@@ -32,10 +32,10 @@ async function runCandidate(
         async function check(context) {
             const configs = await configLayers(request.source, context);
             const execution = { context, configs, materialized: true };
-            if (await configEngine(execution, 'parse').isPathIgnored(projectPath(context.root, input.filename))) {
-                return null;
-            }
-            if (!await validConfigSyntax(execution, input)) {
+            if (
+                await configEngine(execution, 'parse').isPathIgnored(projectPath(context.root, input.filename)) ||
+                !await validConfigSyntax(execution, input)
+            ) {
                 return null;
             }
             return stableObservation(await checkConfigContract(execution, input, request.contract), context.root);

@@ -26,7 +26,7 @@ type FailureRetentionState = {
     readonly interruptedRun: StoredValue<boolean>;
 };
 function isFailureVerdict(verdict: TestVerdict | undefined): boolean {
-    return verdict !== undefined && verdict !== 'pass' && verdict !== 'skip';
+    return verdict !== undefined && ![ 'pass', 'skip' ].includes(verdict);
 }
 function interruptedArtifact(artifact: RuntimeAttachmentArtifact): boolean {
     const { content } = artifact.payload;

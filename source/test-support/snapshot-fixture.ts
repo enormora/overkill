@@ -1,16 +1,16 @@
-import type { RunResult } from '../packages/engine/engine.entry-point.ts';
-import { snapshot } from '../packages/baselines/baselines.entry-point.ts';
 import type { SnapshotInput } from '../baselines/snapshot-context.ts';
-import {
-    defaultAttachmentLimits,
-    runWithAttachmentContext
-} from '../packages/resources/attachment-context.entry-point.ts';
 import { runSnapshotAttempt, runWithSnapshotRun } from '../run/execution-session-context.ts';
 import { createSnapshotExecution } from '../run/snapshot-attempt.ts';
 import { snapshotIdentity } from '../run/snapshot-identity.ts';
 import { captureSnapshot } from '../run/snapshot-value.ts';
-import { createTestEngine } from './create-test-engine.ts';
+import type { RunResult } from '../packages/engine/engine.entry-point.ts';
+import { snapshot } from '../packages/baselines/baselines.entry-point.ts';
+import {
+    defaultAttachmentLimits,
+    runWithAttachmentContext
+} from '../packages/resources/attachment-context.entry-point.ts';
 import { inlineAttachmentFixture, attachmentWork, type AttachmentFixture } from './attachment-fixture.ts';
+import { createTestEngine } from './create-test-engine.ts';
 
 type SnapshotRun = Parameters<typeof createSnapshotExecution>[0];
 type RecordedSnapshot<Value> = {

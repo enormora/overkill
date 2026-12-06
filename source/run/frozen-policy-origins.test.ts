@@ -9,10 +9,12 @@ import { validateFrozenPolicyOrigins } from './frozen-policy-origins.ts';
 export const testNode = suite('frozen policy origin boundaries', [
     table({
         title: 'rejects inconsistent policy descriptors',
-        cases: [ { field: 'file', value: '../escape.ts' }, { field: 'file', value: './unnormalized.ts' }, {
-            field: 'path',
-            value: '/outside/case.ts'
-        }, { field: 'href', value: 'file:///outside/case.ts' } ] as const,
+        cases: [
+            { field: 'file', value: '../escape.ts' },
+            { field: 'file', value: './unnormalized.ts' },
+            { field: 'path', value: '/outside/case.ts' },
+            { field: 'href', value: 'file:///outside/case.ts' }
+        ] as const,
         caseTitle(scenario) {
             return `${scenario.field}, ${scenario.value}`;
         },
@@ -36,11 +38,11 @@ export const testNode = suite('frozen policy origin boundaries', [
     }),
     table({
         title: 'rejects inconsistent configuration roots',
-        cases: [ { cwd: 'relative', resolvedPath: null, configPath: null }, {
-            cwd: '/elsewhere',
-            resolvedPath: '/project/config.ts',
-            configPath: null
-        }, { cwd: '/project', resolvedPath: 'relative.ts', configPath: null } ] as const,
+        cases: [
+            { cwd: 'relative', resolvedPath: null, configPath: null },
+            { cwd: '/elsewhere', resolvedPath: '/project/config.ts', configPath: null },
+            { cwd: '/project', resolvedPath: 'relative.ts', configPath: null }
+        ] as const,
         caseTitle(source) {
             return `${source.cwd}, ${source.resolvedPath}`;
         },

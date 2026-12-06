@@ -2,9 +2,9 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import type { TestDebugArtifact } from '../packages/engine/engine.entry-point.ts';
 import { debugArtifactFixture } from '../test-support/debug-artifact-fixture.ts';
 import { runRecordPolicyFixture } from '../test-support/run-record-policy-fixture.ts';
+import type { TestDebugArtifact } from '../packages/engine/engine.entry-point.ts';
 import { createDebugArtifactStore } from './debug-artifact-storage.ts';
 import { mergeDebugArtifacts } from './debug-artifact-results.ts';
 import { executeRecordedRun } from './recorded-run.ts';
@@ -106,11 +106,10 @@ export const testNode = suite('debug artifact persistence', [
         };
         await store.persist([ first, second ]);
         const uniquePaths = new Set(paths);
-        scope.assert.deepEqual([ paths.length, uniquePaths.size, mergeDebugArtifacts([ first, second ]).length ], [
-            2,
-            2,
-            2
-        ]);
+        scope.assert.deepEqual(
+            [ paths.length, uniquePaths.size, mergeDebugArtifacts([ first, second ]).length ],
+            [ 2, 2, 2 ]
+        );
         return scope.assert.collect();
     }),
     test('completed native evidence wins over a late checkpoint', async function (scope) {

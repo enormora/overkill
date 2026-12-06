@@ -24,20 +24,21 @@ export type RetentionCatalogRuntime = {
     readonly status: (target: string) => Promise<RetentionDirectoryStatus>;
     readonly names: (directory: string) => Promise<readonly string[]>;
 };
+async function readRecords(
+    input: RecordCatalogInput,
+    records: readonly string[],
+    retain: RetainMetadata
+): Promise<void> {
+    for (const recordPath of records) {
+        checkHistoryMaintenanceBudget();
+        const record = await recordMetadata(input, recordPath);
+        retain(record.id, record);
+    }
+}
+
 export function createRetentionCatalogReader(
     runtime: RetentionCatalogRuntime
 ): (input: RecordCatalogInput) => Promise<RetentionCatalog> {
-    async function readRecords(
-        input: RecordCatalogInput,
-        records: readonly string[],
-        retain: RetainMetadata
-    ): Promise<void> {
-        for (const recordPath of records) {
-            checkHistoryMaintenanceBudget();
-            const record = await recordMetadata(input, recordPath);
-            retain(record.id, record);
-        }
-    }
     async function artifactDirectory(
         input: RecordCatalogInput,
         metadata: ReadonlyMap<string, Metadata>,

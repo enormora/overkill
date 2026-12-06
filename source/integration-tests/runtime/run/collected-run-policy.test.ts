@@ -1,9 +1,9 @@
 import { channel } from 'node:diagnostics_channel';
 import { suite, test } from '@overkill-dev/test';
 
-import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 import { collectedRunCommand, collectLifecycleRun } from '../../../test-support/collected-run-fixtures.ts';
 import { equals } from '../../../run/run-selection-filters.ts';
+import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 
 const firstCase = { selection: { kind: 'filter', filter: equals('title', 'first') } } as const;
 
@@ -25,10 +25,13 @@ export const testNode = suite('collected runner policy and delivery', [
             const missingAssertions = await collected.run(firstCase);
             state.mode = 'pass';
             const passed = await collected.run(firstCase);
-            scope.assert.deepEqual({
-                allowedErrors: allowed.runnerErrors,
-                statuses: [ allowed.status, missingAssertions.status, passed.status ]
-            }, { allowedErrors: [], statuses: [ 'passed', 'failed', 'passed' ] });
+            scope.assert.deepEqual(
+                {
+                    allowedErrors: allowed.runnerErrors,
+                    statuses: [ allowed.status, missingAssertions.status, passed.status ]
+                },
+                { allowedErrors: [], statuses: [ 'passed', 'failed', 'passed' ] }
+            );
             return scope.assert.collect();
         }
     ),
@@ -70,11 +73,14 @@ export const testNode = suite('collected runner policy and delivery', [
         const cleanupFailure = await collected.run(firstCase);
         state.mode = 'pass';
         const passed = await collected.run(firstCase);
-        scope.assert.deepEqual({
-            cleanupCount: state.cleanupCount,
-            results: [ bodyFailure.perTest.length, cleanupFailure.perTest.length, passed.perTest.length ],
-            statuses: [ bodyFailure.status, cleanupFailure.status, passed.status ]
-        }, { cleanupCount: 3, results: [ 1, 1, 1 ], statuses: [ 'failed', 'failed', 'passed' ] });
+        scope.assert.deepEqual(
+            {
+                cleanupCount: state.cleanupCount,
+                results: [ bodyFailure.perTest.length, cleanupFailure.perTest.length, passed.perTest.length ],
+                statuses: [ bodyFailure.status, cleanupFailure.status, passed.status ]
+            },
+            { cleanupCount: 3, results: [ 1, 1, 1 ], statuses: [ 'failed', 'failed', 'passed' ] }
+        );
         return scope.assert.collect();
     }),
     test('reporter delivery tracks only errors from its own invocation', async function (scope) {
@@ -101,17 +107,20 @@ export const testNode = suite('collected runner policy and delivery', [
         const denied = await collected.runWithReporterDelivery(firstCase);
         state.mode = 'pass';
         const passed = await collected.runWithReporterDelivery(firstCase);
-        scope.assert.deepEqual({
-            denied: denied.deliveredRunnerErrors.map(function errorSubtype(error) {
-                return error.subtype;
-            }),
-            undelivered: denied.undeliveredRunnerErrors,
-            passed: [
-                passed.result.status,
-                passed.deliveredRunnerErrors.length,
-                passed.undeliveredRunnerErrors.length
-            ]
-        }, { denied: [ 'runtime-policy' ], undelivered: [], passed: [ 'passed', 0, 0 ] });
+        scope.assert.deepEqual(
+            {
+                denied: denied.deliveredRunnerErrors.map(function errorSubtype(error) {
+                    return error.subtype;
+                }),
+                undelivered: denied.undeliveredRunnerErrors,
+                passed: [
+                    passed.result.status,
+                    passed.deliveredRunnerErrors.length,
+                    passed.undeliveredRunnerErrors.length
+                ]
+            },
+            { denied: [ 'runtime-policy' ], undelivered: [], passed: [ 'passed', 0, 0 ] }
+        );
         return scope.assert.collect();
     }),
     test(

@@ -22,13 +22,11 @@ function table(headers: readonly string[], rows: readonly (readonly unknown[])[]
     }</tr></thead><tbody>${
         rows
             .map(function row(values) {
-                return `<tr>${
-                    values
-                        .map(function cell(value) {
-                            return `<td>${htmlText(value ?? 'unavailable')}</td>`;
-                        })
-                        .join('')
-                }</tr>`;
+                let cells = '';
+                for (const value of values) {
+                    cells += `<td>${htmlText(value ?? 'unavailable')}</td>`;
+                }
+                return `<tr>${cells}</tr>`;
             })
             .join('')
     }</tbody></table>`;
@@ -288,7 +286,7 @@ summary {cursor:pointer}
 @media print {.controls{display:none}.charts{display:block}.chart{break-inside:avoid}}
 `;
 export function renderBenchmarkHtml(report: BenchmarkHtmlReport, clientSource: string): string {
-    const charts = JSON.stringify(report.charts).replaceAll('<', '\\u003C');
+    const charts = JSON.stringify(report.charts).replaceAll('<', String.raw`\u003C`);
     const cases = report
         .cases
         .map(function caseDetails(test) {

@@ -1,5 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import {
     benchmark,
     processMeasurement,
@@ -11,11 +12,9 @@ import {
     wallClockMeasurement,
     workload,
     type CalibrationDefinition,
-    type MeasurementStrategy,
-    type MetricNormalization
+    type MetricNormalization,
+    type MeasurementStrategy
 } from '../packages/bench/bench.entry-point.ts';
-
-import { calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import { createCalibrationObservations, type CalibrationObservations } from './calibration-observations.ts';
 import { attachCalibrationResources } from './calibration-resource-body.ts';
 
@@ -76,13 +75,12 @@ export const testNode = suite('calibration contracts', [
     }),
     test('preserves process strategies in calibrated benchmark definitions', function (scope) {
         const calibration = defineCalibrationResource(referenceDefinition('1', 'ticks'));
-        const node = benchmark('normalized process metric', {
+        const { execution } = benchmark('normalized process metric', {
             ...benchmarkDefinition,
             measurement: calibratedMeasurement(processMeasurement({ instrumentation: 'off' }), {
                 value: { calibration, scaling: 'proportional' }
             })
         });
-        const { execution } = node;
         if (execution.kind !== 'body' || execution.bodyMode !== 'benchmark') {
             throw new Error('Expected benchmark execution.');
         }
@@ -144,7 +142,7 @@ export const testNode = suite('calibration contracts', [
         });
         scope.assert.deepEqual(
             observeValues(observations, samples).flatMap(function preciseCheckpoint(precise, index) {
-                return precise ? [ index ] : [];
+                return precise ? index : [];
             }),
             [ 63 ]
         );

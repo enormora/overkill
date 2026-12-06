@@ -4,9 +4,9 @@ import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import { propertyCorpusEntry } from '../../../test-support/property-corpus.ts';
 import { replayProject, type ReplayProject } from '../../../test-support/replay-project-fixture.ts';
-import { normalizeConfig, type ReplayWitnessCommand } from '../../../packages/run/run.entry-point.ts';
 import type { PreparedReplay } from '../../../run/replay-types.ts';
 import { prepareWitnessReplay, preparePropertyReplay } from '../../../run/witness-replay-preparation.ts';
+import { normalizeConfig, type ReplayWitnessCommand } from '../../../packages/run/run.entry-point.ts';
 
 async function witnessProject(cleanup: TestScope['cleanup']): Promise<ReplayProject> {
     const project = await replayProject(cleanup, {

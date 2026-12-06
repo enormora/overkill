@@ -104,8 +104,10 @@ export const testNode = suite('adaptive benchmark placement policy', [
         'uses CPU demand and reserves coordination capacity without summing correlated signals',
         function (scope) {
             scope.assert.equal(ceiling(quietHost()), 7);
-            scope.assert.equal(ceiling(withSignals({ cpuBusyPercent: reading(50) })), 3);
-            scope.assert.equal(ceiling(withSignals({ cpuBusyPercent: reading(100) })), 1);
+            const actual = ceiling(withSignals({ cpuBusyPercent: reading(50) }));
+            scope.assert.equal(actual, 3);
+            const actual2 = ceiling(withSignals({ cpuBusyPercent: reading(100) }));
+            scope.assert.equal(actual2, 1);
             const host = withSignals({ cpuBusyPercent: reading(50) });
             const loaded = {
                 ...host,
@@ -151,9 +153,11 @@ export const testNode = suite('adaptive benchmark placement policy', [
     ),
     test('falls back on missing or invalid required evidence and zero memory', function (scope) {
         scope.assert.equal(ceiling(null), 1);
-        scope.assert.equal(ceiling(withSignals({ availableMemoryPercent: reading(0) })), 1);
+        const actual3 = ceiling(withSignals({ availableMemoryPercent: reading(0) }));
+        scope.assert.equal(actual3, 1);
         for (const value of [ -1, 101, Number.NaN, Number.POSITIVE_INFINITY ]) {
-            scope.assert.equal(ceiling(withSignals({ cpuBusyPercent: reading(value) })), 1);
+            const actual4 = ceiling(withSignals({ cpuBusyPercent: reading(value) }));
+            scope.assert.equal(actual4, 1);
         }
         scope.assert.equal(
             ceiling(withSignals({
@@ -175,7 +179,8 @@ export const testNode = suite('adaptive benchmark placement policy', [
             for (
                 const signal of [ 'linuxCpuStallPercent', 'linuxMemoryStallPercent', 'linuxIoStallPercent' ] as const
             ) {
-                scope.assert.equal(ceiling(withSignals({ [signal]: reading(0.01) })), 1);
+                const actual5 = ceiling(withSignals({ [signal]: reading(0.01) }));
+                scope.assert.equal(actual5, 1);
             }
             const host = quietHost();
             for (const signal of [ 'darwinCpuSpeedPercent', 'darwinCpuSchedulerPercent' ] as const) {

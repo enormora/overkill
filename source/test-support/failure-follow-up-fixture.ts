@@ -1,6 +1,6 @@
 import { createDefaultWorkId, type WorkId } from '../engine/identity.ts';
 import { defaultPropertyPolicy } from '../engine/property-policy.ts';
-import type { FailureFollowUp, FailureRerun, RunResult } from '../engine/run-result.ts';
+import type { RunResult, FailureFollowUp, FailureRerun } from '../engine/run-result.ts';
 import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
 import type { FollowUpFiles } from '../run/follow-up-files.ts';
 import type { RunCollectionSource, RunRequest, ResolvedRun } from '../run/run-types.ts';

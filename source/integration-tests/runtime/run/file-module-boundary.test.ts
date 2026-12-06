@@ -13,19 +13,34 @@ type ProjectDirectories = {
     readonly other: string;
 };
 
+async function writeEscapingModules(directory: string): Promise<void> {
+    for (const suffix of [ 'mjs', 'cjs' ]) {
+        await writeFile(join(directory, `escape.${suffix}`), 'throw new Error("original module evaluated");');
+    }
+}
+
 async function withProjectDirectories(operation: (paths: ProjectDirectories) => Promise<void>): Promise<void> {
-    const directory = await realpath(await mkdtemp(join(tmpdir(), 'overkill-module-boundary-')));
+    const createdDirectory = await mkdtemp(join(tmpdir(), 'overkill-module-boundary-'));
+    const directory = await realpath(createdDirectory);
     const root = join(directory, 'sandbox');
     const other = join(directory, 'original');
     try {
         await mkdir(root);
         await mkdir(other);
-        await writeFile(join(other, 'escape.mjs'), 'throw new Error("original module evaluated");');
-        await writeFile(join(other, 'escape.cjs'), 'throw new Error("original module evaluated");');
+        await writeEscapingModules(other);
         await operation({ root, other });
     } finally {
         await rm(directory, { recursive: true, force: true });
     }
+}
+
+async function writeConfigForSharedValue(root: string, sharedAlias: string): Promise<void> {
+    const sharedValue = pathToFileURL(join(sharedAlias, 'value.mjs')).href;
+    await writeFile(
+        join(root, 'config.mjs'),
+        `import {value} from ${JSON.stringify(sharedValue)};
+export const config = {runtimeStateDir:value};`
+    );
 }
 
 export const testNode = suite('file module boundaries', [
@@ -39,13 +54,13 @@ export const testNode = suite('file module boundaries', [
                     await withFileModuleBoundary(boundary, async function loadOutsideRoot() {
                         await import(href);
                     });
-                }, { type: RunResolutionError, message: /Module import escapes/ });
+                }, { type: RunResolutionError, message: /Module import escapes/u });
             }
             await scope.assert.rejects(async function requireOutsideRoot() {
                 await withFileModuleBoundary(boundary, async function loadOutsideRoot() {
                     createRequire(pathToFileURL(join(root, 'config.mjs')))(missing);
                 });
-            }, { type: RunResolutionError, message: /Module import escapes/ });
+            }, { type: RunResolutionError, message: /Module import escapes/u });
         });
         return scope.assert.collect();
     }),
@@ -58,11 +73,7 @@ export const testNode = suite('file module boundaries', [
             await symlink(root, projectAlias);
             await symlink(shared, sharedAlias);
             await writeFile(join(shared, 'value.mjs'), 'export const value = "shared-alias";');
-            await writeFile(
-                join(root, 'config.mjs'),
-                `import {value} from ${JSON.stringify(pathToFileURL(join(sharedAlias, 'value.mjs')).href)};
-export const config = {runtimeStateDir:value};`
-            );
+            await writeConfigForSharedValue(root, sharedAlias);
             const config = await withFileModuleBoundary(
                 { projectRoot: projectAlias, sharedRoots: [ sharedAlias ] },
                 async function loadDeclaredAliases() {
@@ -85,7 +96,7 @@ export const config = {runtimeStateDir:value};`
                         executed = true;
                     }
                 );
-            }, { type: RunResolutionError, message: /Shared module roots must not contain/ });
+            }, { type: RunResolutionError, message: /Shared module roots must not contain/u });
             scope.assert.equal(executed, false);
         });
         return scope.assert.collect();
@@ -114,12 +125,12 @@ export const config = {runtimeStateDir:value};`
                     await withFileModuleBoundary(boundary, async function loadOriginal() {
                         await import(pathToFileURL(join(other, 'escape.mjs')).href);
                     });
-                }, { type: RunResolutionError, message: /Module import escapes/ });
+                }, { type: RunResolutionError, message: /Module import escapes/u });
                 await scope.assert.rejects(async function requireOriginal() {
                     await withFileModuleBoundary(boundary, async function loadOriginal() {
                         createRequire(pathToFileURL(join(root, 'config.mjs')))(join(other, 'escape.cjs'));
                     });
-                }, { type: RunResolutionError, message: /Module import escapes/ });
+                }, { type: RunResolutionError, message: /Module import escapes/u });
             });
             return scope.assert.collect();
         }
@@ -162,7 +173,7 @@ export const config = {runtimeStateDir:value};`
                 await withFileModuleBoundary(boundary, async function loadLinkedModule() {
                     await import(pathToFileURL(join(root, 'linked.mjs')).href);
                 });
-            }, { type: RunResolutionError, message: /Module import escapes/ });
+            }, { type: RunResolutionError, message: /Module import escapes/u });
             const config = await withFileModuleBoundary(boundary, async function loadSandboxConfig() {
                 return await loadConfig({ cwd: root, configPath: 'config.mjs' });
             });
@@ -215,7 +226,7 @@ export const config = {runtimeStateDir:value};`
                 await withFileModuleBoundary(boundary, async function loadOriginalModule() {
                     await import(pathToFileURL(join(other, 'escape.mjs')).href);
                 });
-            }, { message: /Module import escapes/ });
+            }, { message: /Module import escapes/u });
         });
         return scope.assert.collect();
     })

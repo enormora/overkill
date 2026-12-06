@@ -2,8 +2,8 @@ import { createPerformanceBaselineStore, type PerformanceBaselineStore } from '.
 import type { ReporterDispatcher, ReporterDelivery } from '../engine/reporter-dispatcher.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import type { BenchmarkProfileConfig } from '../config/types.ts';
-import type { ComparableCalibration } from '../packages/run/benchmark-calibration.entry-point.ts';
 import { createPerformanceWorkflow, type PerformanceWorkflow } from '../baselines/performance-workflow.ts';
+import type { ComparableCalibration } from '../packages/run/benchmark-calibration.entry-point.ts';
 import { finalizeBenchmarkBaselines } from './benchmark-baseline-finalization.ts';
 import type { RunRequest } from './run-types.ts';
 

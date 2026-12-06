@@ -20,10 +20,12 @@ export type FakeHostChild = SupervisedChildProcess & {
     readonly stdout: ChildOutput;
 };
 
+function ignoreOutput(): undefined {
+    return undefined;
+}
+
 function createChildOutput(): ChildOutput {
-    let dataListener: (chunk: Uint8Array) => void = function ignoreOutput() {
-        return undefined;
-    };
+    let dataListener: (chunk: Uint8Array) => void = ignoreOutput;
 
     return {
         emit(text) {

@@ -1,7 +1,7 @@
-import { workIdentityKey } from '../packages/engine/engine.entry-point.ts';
 import { createDefaultWorkId } from '../engine/identity.ts';
 import { createSupervisedRunState, type SupervisedRunState } from '../run/supervised-run-state.ts';
 import { captureCrashEvidence, captureProcessExhaustionEvidence } from '../run/supervised-run-process-policy.ts';
+import { workIdentityKey } from '../packages/engine/engine.entry-point.ts';
 
 const terminalDurationMicroseconds = 10;
 const splitByteOffset = 2;

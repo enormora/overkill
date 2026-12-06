@@ -6,9 +6,9 @@ import {
 } from '@overkill-dev/test/assert';
 import { defineMacro, type TestScope, suite, table, test } from '@overkill-dev/test';
 
-import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { createOrdinaryBaselineStore, type OrdinaryBaselineStore } from '../../run/baseline-store.ts';
+import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 
 type SnapshotFixture = { readonly command: RunCommand; readonly store: OrdinaryBaselineStore; };
 type SnapshotExecution = 'supervised-process' | 'worker-pool';

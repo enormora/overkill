@@ -186,7 +186,7 @@ export const testNode = suite('performance baseline storage', [
             await mkdir(filePath);
             await scope.assert.rejects(async function directoryEntry() {
                 await store.list();
-            }, { message: /Invalid baseline file:/ });
+            }, { message: /Invalid baseline file:/u });
         });
         return scope.assert.collect();
     }),
@@ -199,7 +199,7 @@ export const testNode = suite('performance baseline storage', [
             await rename(filePath, path.join(path.dirname(filePath), 'wrong.benchmark.json'));
             await scope.assert.rejects(async function wrongIdentity() {
                 await store.list();
-            }, { message: /Baseline path does not match its identity./ });
+            }, { message: /Baseline path does not match its identity./u });
         });
         return scope.assert.collect();
     }),
@@ -237,7 +237,7 @@ export const testNode = suite('performance baseline storage', [
                 await writeFile(filePath, content);
                 await scope.assert.rejects(async function listInvalidBaseline() {
                     await store.list();
-                }, { message: /.+/ });
+                }, { message: /.+/u });
                 scope.assert.equal(await readFile(filePath, 'utf8'), content);
             }
         });
