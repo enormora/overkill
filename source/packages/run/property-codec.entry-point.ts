@@ -1,9 +1,5 @@
-export {
-    defineCodec,
-    type PropertyCodecPayload,
-    type PropertyCodecDecoder,
-    type PropertyInputCodec
-} from '../../property/property-codec.ts';
+export { defineCodec } from '../../property/property-codec.ts';
+export type { PropertyCodecPayload, PropertyCodecDecoder, PropertyInputCodec } from '../../property/property-codec.ts';
 export {
     decodePropertyInput,
     capturePropertyInput,
