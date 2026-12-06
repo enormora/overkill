@@ -289,22 +289,34 @@ function receiveValidatedCommand(message: unknown): void {
     }
     handleCommand(command);
 }
-export async function runWorkerPoolHost(): Promise<void> {
+function reportHostFailure(error: unknown, fallback: string): void {
+    handleFatalHostError({
+        attributedTo: null,
+        attributedToAttempt: null,
+        attributedToWork: null,
+        cause: error,
+        diagnostics: [],
+        message: error instanceof Error ? error.message : fallback,
+        subtype: 'crash'
+    });
+}
+
+async function observeHostLifetime(handling: Promise<void>): Promise<void> {
+    try {
+        await handling;
+    } catch (error: unknown) {
+        reportHostFailure(error, 'Worker-pool host failed.');
+    }
+}
+
+export function startWorkerPoolHost(): void {
     globalErrorObserver.onFatalError(handleFatalHostError);
     const handling = globalErrorObserver.runBoundary(async function runObservedHostProcess() {
         process.on('message', function receiveHostCommand(message: unknown) {
             try {
                 receiveValidatedCommand(message);
             } catch (error: unknown) {
-                handleFatalHostError({
-                    attributedTo: null,
-                    attributedToAttempt: null,
-                    attributedToWork: null,
-                    cause: error,
-                    diagnostics: [],
-                    message: error instanceof Error ? error.message : 'Invalid worker-pool host command.',
-                    subtype: 'crash'
-                });
+                reportHostFailure(error, 'Invalid worker-pool host command.');
             }
         });
 
@@ -312,6 +324,5 @@ export async function runWorkerPoolHost(): Promise<void> {
             process.once('disconnect', resolve);
         });
     });
-    state.commandHandling.write(handling);
-    await handling;
+    state.commandHandling.write(observeHostLifetime(handling));
 }

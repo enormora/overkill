@@ -1,3 +1,3 @@
-import { runWorkerPoolHost } from './worker-pool-host.ts';
+import { startWorkerPoolHost } from './worker-pool-host.ts';
 
-await runWorkerPoolHost();
+startWorkerPoolHost();
