@@ -1,8 +1,3 @@
-export { defineCodec } from '../../property/property-codec.ts';
-export type { PropertyCodecPayload, PropertyCodecDecoder, PropertyInputCodec } from '../../property/property-codec.ts';
-export {
-    decodePropertyInput,
-    capturePropertyInput,
-    migratePropertyInput,
-    PropertyCodecError
-} from '../../property/property-graph.ts';
+/* eslint-disable sonarjs/no-wildcard-import -- Packtory needs complete codec exports to link packages. */
+export * from '../../property/property-codec.ts';
+export * from '../../property/property-graph.ts';

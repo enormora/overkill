@@ -6,6 +6,8 @@ Register dynamically loaded runner modules as private roots in `packtory.config.
 Package entry points and the engine run-result model remain import boundaries.
 Use direct source imports for other internal re-exports. Name individual type
 imports and use module type queries for whole export surfaces.
+Keep the complete codec exports on the run package's `property-codec` subpath.
+Packtory uses those exports to link codec types shared by the run and property packages.
 
 All generated assets, package builds, installed smoke consumers, coverage, and
 runner state belong under `target`. Test recipes execute TypeScript sources
