@@ -1,5 +1,11 @@
+import { extname } from 'node:path';
+
 const childRoleArgumentPrefix = '--overkill-child-role=';
 
+const executableExtension = extname(import.meta.filename);
+const childProcessEntryPoint = new URL(`./child-process.entry-point${executableExtension}`, import.meta.url);
+
+export const childProcessEntryPointUrl = childProcessEntryPoint.href;
 export const supervisedChildRole = 'supervised';
 export const benchmarkCalibrationRole = 'benchmark-calibration';
 export const workerPoolHostRole = 'worker-pool-host';

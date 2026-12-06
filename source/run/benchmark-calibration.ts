@@ -4,8 +4,7 @@ import { readCalibrationHostMetadata, calibrationMachineClass } from '../bench/c
 import type { BenchmarkNormalizationContext } from '../engine/benchmark-result.ts';
 import type { BenchmarkProfileConfig } from '../config/types.ts';
 import { benchmarkCalibrationSchema, type BenchmarkCalibrationResult } from '../bench/calibration-schema.ts';
-import { childProcessEntryPointUrl } from './child-process.entry-point.ts';
-import { benchmarkCalibrationRole, childRoleArgument } from './child-process-roles.ts';
+import { benchmarkCalibrationRole, childRoleArgument, childProcessEntryPointUrl } from './child-process-roles.ts';
 import { readProcessEnvironment } from './node-host-readers.ts';
 import { sanitizedChildEnvironment } from './supervised-child-process.ts';
 

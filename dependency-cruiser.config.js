@@ -18,7 +18,7 @@ const entryPointFiles = [
     String.raw`^source/benchmarks/run-performance\.entry-point\.ts$`,
     String.raw`^source/packages/.+/.+\.entry-point\.ts$`,
     '^source/reporters/',
-    String.raw`^source/run/supervised-child\.entry-point\.ts$`
+    String.raw`^source/run/(child-process|supervised-child)\.entry-point\.ts$`
 ];
 const testSupportFiles = [ '^source/test-support/', '^source/integration-tests/[^/]+/support/' ];
 const testFiles = [ String.raw`\.(test|type-test)\.ts$` ];

@@ -5,7 +5,7 @@ import { packageMetadata } from '../package-version.ts';
 import { currentExecutionSession } from './execution-session-context.ts';
 import {
     childProcessEntryPointUrl
-} from './child-process.entry-point.ts';
+} from './child-process-roles.ts';
 import {
     runFileSystem
 } from './node-run-dependencies.entry-point.ts';

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod/v4';
 import { propertyWitnessSchema, type PropertyWitnessFile } from '../engine/witness-file.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
-import { childProcessEntryPointUrl } from './child-process.entry-point.ts';
+import { childProcessEntryPointUrl } from './child-process-roles.ts';
 import { CorpusOperationError, type CorpusRequest } from './corpus-types.ts';
 
 const maximumReplyBytes = 8_388_608;
