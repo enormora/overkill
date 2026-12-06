@@ -41,6 +41,37 @@ export function mergeRecordFixture(id: string, index: number, passed: number): M
     });
 }
 
+export function retainPassingShardWork(records: readonly MergeRecord[]): readonly MergeRecord[] {
+    const shards = records.map(function recordPassingWork(record) {
+        const perTest = Array.from({ length: record.result.summary.passed }, function passingWork(_entry, index) {
+            return {
+                id: { file: null, params: null, suite: [], title: `${record.id} case ${index + 1}` },
+                outcome: { kind: 'pass' as const }
+            };
+        });
+        return { record, result: recordedRunResult(runResultFactory.build({ perTest })) };
+    });
+    const selection = shards.flatMap(function selectedAcrossShards(shard) {
+        return shard.result.perTest.map(function identify(work) {
+            return work.workId;
+        });
+    });
+    return shards.map(function retainShard(shard) {
+        const { record, result } = shard;
+        return mergeRecordSchema.parse({
+            ...record,
+            facts: {
+                ...record.facts,
+                reproducibility: { ...record.facts.reproducibility, selectedIdentities: selection }
+            },
+            identities: result.perTest.map(function identify(work) {
+                return work.workId;
+            }),
+            result: { ...record.result, perTest: result.perTest }
+        });
+    });
+}
+
 const recordVersionsChecks = function (
     check: CompositeCheckBuilder<'assert'>,
     current: MergedRunRecord
