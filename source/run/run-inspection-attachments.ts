@@ -1,6 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { profileArtifactStorageLimitReason } from '../engine/benchmark-profiling.ts';
-import type { FailureFollowUp } from '../engine/run-result.ts';
+import { type FailureFollowUp, profileArtifactStorageLimitReason } from '../engine/run-result.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import { decodeBenchmarkProfileReport } from './benchmark-profile-report.ts';
 import { inspectFailureFollowUp } from './retained-failure-follow-up.ts';

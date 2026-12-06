@@ -492,6 +492,8 @@ export type ExecutedCase = {
 export type RunCompletionState = 'completed' | 'interrupted' | 'not-started' | 'started' | 'unknown';
 type StopState = Extract<RunCompletionState, 'interrupted' | 'not-started'>;
 
+export const profileArtifactStorageLimitReason = 'Profile exceeded the remaining artifact storage limit.';
+
 const completionDiagnostic = 'Execution completion';
 
 export function markRunStop(error: RunnerError, state: StopState): RunnerError {

@@ -1,9 +1,8 @@
 import { match, P } from 'ts-pattern';
 import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts';
 import type { SerializedValue } from '../compare/serialized-value.ts';
-import { profileArtifactStorageLimitReason } from '../engine/benchmark-profiling.ts';
 import type { CompletionEvidence, EvidenceOmission } from '../engine/completion-receipt.ts';
-import type { RunResult } from '../engine/run-result.ts';
+import { profileArtifactStorageLimitReason, type RunResult } from '../engine/run-result.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 
 type ArtifactPayload = RunResult['artifacts'][number]['payload'];
