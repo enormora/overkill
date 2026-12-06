@@ -1,6 +1,6 @@
 import type { AttemptId, CaseId, WorkId } from '../engine/identity.ts';
 import { observedGrowthBytesPerSecond } from '../engine/process-usage-growth.ts';
-import type { RunnerError } from '../engine/run-result.ts';
+import { markRunStop, type RunnerError } from '../engine/run-result.ts';
 import type { ProcessUsageSnapshot } from '../engine/process-usage.ts';
 import type { ProcessBudgets } from '../config/types.ts';
 import type { SupervisedRunState } from './supervised-run-state.ts';
@@ -176,12 +176,12 @@ export function captureCrashEvidence(
 
 export function hardTimeoutError(state: SupervisedRunState, timeoutMilliseconds: number): RunnerError {
     const error = captureCrashEvidence(state, 'Supervised child exceeded hard timeout.');
-    return {
+    return markRunStop({
         ...error,
         cause: {
             ...error.cause,
             termination: 'hard-timeout',
             timeoutMilliseconds
         }
-    };
+    }, 'interrupted');
 }

@@ -2,6 +2,7 @@ import type { BenchmarkProfileKind, BenchmarkProfileOutcome } from '../engine/be
 import type { WorkId } from '../engine/identity.ts';
 import type { FailedCheck, SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import type { FailureFollowUp } from '../engine/run-result.ts';
+import type { CompletionReceipt } from '../engine/completion-receipt.ts';
 import type { RunRecordArtifact, RunRecordTestFailure } from './run-record-outcomes.ts';
 import type { RunRecord, RunRecordResult } from './run-record-types.ts';
 import type { HistoryRecord } from './history-record.ts';
@@ -116,6 +117,7 @@ type ErrorEntry = {
 };
 type SummaryEntry = {
     readonly kind: 'summary';
+    readonly receipt: CompletionReceipt;
     readonly value: HistoryRunSummary | RunRecordResult['summary'] | null;
 };
 type WorkEntry = { readonly kind: 'work'; readonly owner: RunInspectionOwner; readonly verdict: string | null; };

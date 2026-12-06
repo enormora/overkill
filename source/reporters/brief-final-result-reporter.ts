@@ -1,7 +1,7 @@
-import type { ReportingContext } from '../engine/reporting-context.ts';
 import type { OutputLineIntent } from '../engine/reporter-output.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { defineReporter, type DefinedReporter, type FinalResultReporter } from '../engine/reporter.ts';
+import { createBriefFailureRendering, failureIntents, type BriefFailureRendering } from './brief-failure-rendering.ts';
 import { reportedResourceChecks } from './resource-check-rendering.ts';
 import { type BriefDiagnosticGrouping, createBriefDiagnosticGrouping } from './brief-diagnostic-grouping.ts';
 import {
@@ -9,14 +9,14 @@ import {
     briefReporterSinks,
     type BriefReporterSinks,
     briefSummaryIntents,
-    failureIntents,
+    hasOmittedGroupMembers,
     stdout,
     runnerErrorIntent
 } from './brief-reporter-rendering.ts';
 
 function briefFailureIntents(
     result: RunResult,
-    context: ReportingContext,
+    rendering: BriefFailureRendering,
     groups: BriefDiagnosticGrouping
 ): readonly OutputLineIntent[] {
     return [
@@ -51,7 +51,7 @@ function briefFailureIntents(
                             final: true
                         }
                     );
-                    return decision === 'render' ? failureIntents(testResult.id, failure, context) : [];
+                    return decision === 'render' ? failureIntents(testResult.id, failure, rendering) : [];
                 })
                 : [];
         }),
@@ -75,10 +75,17 @@ export function createBriefFinalResultReporter(): DefinedReporter<FinalResultRep
 
             onResult({ result, failureFollowUp, context: reportContext }) {
                 const groups = createBriefDiagnosticGrouping();
+                const rendering = createBriefFailureRendering(context);
+                const diagnostics = briefFailureIntents(result, rendering, groups);
                 return [
-                    ...briefFailureIntents(result, context, groups),
+                    ...diagnostics,
                     ...briefDiagnosticSummaryIntents(groups, reportContext.id),
-                    ...briefSummaryIntents(result, failureFollowUp)
+                    ...briefSummaryIntents(
+                        result,
+                        failureFollowUp,
+                        reportContext.execution,
+                        rendering.omissions.hasOmissions() || hasOmittedGroupMembers(groups)
+                    )
                 ];
             }
         };

@@ -772,6 +772,7 @@ type RunReport = {
     readonly context: {
         readonly id: string | null;
         readonly startedAt: string | null;
+        readonly execution?: 'started' | 'completed' | 'interrupted' | 'not-started' | 'unknown';
         readonly facts: Readonly<Record<string, unknown>> | null;
     };
     readonly result: RunResult;
@@ -1806,6 +1807,7 @@ type RunOrigin = {
 type HistoryScope = 'checkout' | 'project';
 
 type RunInspectionQuery = import('@overkill-dev/run').RunInspectionQuery;
+type CompletionReceipt = import('@overkill-dev/run').CompletionReceipt;
 type RunInspectionEntry = import('@overkill-dev/run').RunInspectionEntry;
 type RunInspectionSection = import('@overkill-dev/run').RunInspectionSection;
 type RunInspectionEvidenceState = import('@overkill-dev/run').RunInspectionEvidenceState;

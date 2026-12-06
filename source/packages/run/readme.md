@@ -809,6 +809,10 @@ whose detailed records have been pruned. `overkill history compact` rebuilds
 history from retained records and reports potential recovery losses.
 
 Use `overkill history show <run-id>` for a summary and diagnostic preview.
+The summary includes a whole-run completion receipt. Work and attempt filters
+do not change its counts. Typed callers get the same receipt on the
+`inspectRun` summary entry. Missing counts are `null` in the API and `?` on
+the CLI. A diagnostics-only query omits the receipt.
 Repeat `--section facts|diagnostics|diffs|output|artifacts|summary` to choose
 sections. Copy work and failure keys from inspection into `--work` and
 `--failure`. Use `--attempt` with the recorded attempt index. A failure query

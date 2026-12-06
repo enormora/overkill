@@ -12,13 +12,22 @@ import {
     type MergeResultsCommand,
     type MergedRunRecord
 } from '../../../packages/run/run.entry-point.ts';
-import { mergeRecordFixture, retainedMergedRecord } from '../../../test-support/merge-record-fixture.ts';
+import {
+    mergeRecordFixture,
+    retainedMergedRecord,
+    retainPassingShardWork
+} from '../../../test-support/merge-record-fixture.ts';
 import { isolatedRunStateDirectory, defaultRunConfig } from '../../../test-support/run-command-factory.ts';
 import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 
 async function prepare(directory: string): Promise<MergeResultsCommand> {
-    await writeFile(join(directory, 'first.json'), JSON.stringify(mergeRecordFixture('first', 1, 2)));
-    await writeFile(join(directory, 'second.json'), JSON.stringify(mergeRecordFixture('second', 2, 3)));
+    const records = retainPassingShardWork([
+        mergeRecordFixture('first', 1, 2),
+        mergeRecordFixture('second', 2, 3)
+    ]);
+    await Promise.all(records.map(async function writeShard(record) {
+        await writeFile(join(directory, `${record.id}.json`), JSON.stringify(record));
+    }));
     return {
         config: defaultRunConfig({ runtimeStateDir: isolatedRunStateDirectory() }),
         cwd: directory,
@@ -70,7 +79,28 @@ export const testNode = suite('merged record sessions', [
             [
                 'merged',
                 { kind: 'facts', name: 'lineage', value: merged.lineage },
-                { kind: 'summary', value: merged.result.summary }
+                {
+                    kind: 'summary',
+                    value: merged.result.summary,
+                    receipt: {
+                        selected: 5,
+                        completed: 5,
+                        unfinished: 0,
+                        verdicts: {
+                            pass: 5,
+                            fail: 0,
+                            skip: 0,
+                            inconclusive: 0,
+                            crashed: 0,
+                            'process-exhausted': 0,
+                            'runtime-policy': 0
+                        },
+                        execution: 'completed',
+                        resultStatus: 'passed',
+                        runnerErrors: 0,
+                        evidence: { detail: 'available', omissions: [] }
+                    }
+                }
             ]
         );
         await scope.assert(assertDiscovery, command, merged);

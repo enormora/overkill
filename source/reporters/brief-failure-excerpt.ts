@@ -13,7 +13,24 @@ const pairedSeparator = ' | ';
 const minimumOperandBytes = 12;
 const operandCount = 2;
 
-type ExcerptLimits = { readonly bytes: number; readonly lines: number; };
+export type BriefExcerptOmissions = {
+    readonly markOmission: () => void;
+    readonly hasOmissions: () => boolean;
+};
+
+export function createBriefExcerptOmissions(): BriefExcerptOmissions {
+    let omitted = false;
+    return {
+        markOmission() {
+            omitted = true;
+        },
+        hasOmissions() {
+            return omitted;
+        }
+    };
+}
+
+type ExcerptLimits = { readonly bytes: number; readonly lines: number; readonly omissions: BriefExcerptOmissions; };
 
 function byteLength(text: string): number {
     return Buffer.byteLength(text, 'utf8');
@@ -36,10 +53,11 @@ function firstMismatch(checks: readonly FailedCheck[]): FailedLeafCheck | null {
     return null;
 }
 
-function clipExcerpt(text: string, limit: number): string {
+function clipExcerpt(text: string, limit: number, omissions: BriefExcerptOmissions): string {
     if (byteLength(text) <= limit) {
         return text;
     }
+    omissions.markOmission();
     const marker = limit >= byteLength('…') ? '…' : '~';
     let excerpt = '';
     for (const character of text) {
@@ -61,24 +79,37 @@ function pairExcerpt(first: string, second: string, limits: ExcerptLimits): read
     const separators = limits.lines === 1 ? byteLength(pairedSeparator) : 1;
     const half = Math.floor((limits.bytes - separators) / operandCount);
     if (half < minimumOperandBytes) {
-        return [ clipExcerpt('detail truncated', limits.bytes) ];
+        limits.omissions.markOmission();
+        return [ clipExcerpt('detail truncated', limits.bytes, limits.omissions) ];
     }
     const pair = [ first, second ].map(function clip(operand) {
-        return clipExcerpt(displayExcerptText(operand), half);
+        return clipExcerpt(displayExcerptText(operand), half, limits.omissions);
     });
     return limits.lines === 1 ? [ pair.join(pairedSeparator) ] : pair;
 }
 
 function clipDiff(lines: readonly string[], limits: ExcerptLimits): readonly string[] {
+    if (lines.length > limits.lines) {
+        limits.omissions.markOmission();
+    }
     const excerpt = lines.slice(0, limits.lines).map(displayExcerptText);
     const perLine = Math.floor((limits.bytes - excerpt.length + 1) / Math.max(1, excerpt.length));
     if (perLine < 1) {
-        return [ clipExcerpt('detail truncated', limits.bytes) ];
+        limits.omissions.markOmission();
+        return [ clipExcerpt('detail truncated', limits.bytes, limits.omissions) ];
     }
     return excerpt.map(function clip(line, index) {
         const suffix = index === excerpt.length - 1 && lines.length > excerpt.length ? ' …' : '';
-        return clipExcerpt(line + suffix, perLine);
+        return clipExcerpt(line + suffix, perLine, limits.omissions);
     });
+}
+
+function omittedHunkSuffix(hunks: number, lines: number, omissions: BriefExcerptOmissions): string {
+    if (hunks === 1 && lines <= operandCount) {
+        return '';
+    }
+    omissions.markOmission();
+    return ' …';
 }
 
 function stringHunkExcerpt(
@@ -94,8 +125,7 @@ function stringHunkExcerpt(
     if (removed === undefined || added === undefined) {
         return clipDiff(formatDiff(diff), limits);
     }
-    const moreLines = hunk.removed.length + hunk.added.length > operandCount || diff.hunks.length > 1;
-    const suffix = moreLines ? ' …' : '';
+    const suffix = omittedHunkSuffix(diff.hunks.length, hunk.removed.length + hunk.added.length, limits.omissions);
     return pairExcerpt(`- ${removed}`, `+ ${added}${suffix}`, limits);
 }
 
@@ -114,7 +144,11 @@ function failureChecks(failure: TestFailure): readonly FailedCheck[] {
         : [];
 }
 
-export function briefFailureExcerpt(failure: TestFailure, context: ReportingContext): readonly string[] {
+export function renderBriefFailureExcerpt(
+    failure: TestFailure,
+    context: ReportingContext,
+    omissions: BriefExcerptOmissions
+): readonly string[] {
     const check = firstMismatch(failureChecks(failure));
     if (check === null) {
         return [];
@@ -122,7 +156,8 @@ export function briefFailureExcerpt(failure: TestFailure, context: ReportingCont
     const { rendering } = context.failureArtifacts ?? currentFailureArtifactPolicy();
     const limits = {
         bytes: Math.min(excerptByteLimit, rendering.valueBytes),
-        lines: Math.min(excerptLineLimit, rendering.diffLines)
+        lines: Math.min(excerptLineLimit, rendering.diffLines),
+        omissions
     };
     if (check.diff !== null && check.diff.kind !== 'value') {
         return diffExcerpt(check.diff, limits);
@@ -133,4 +168,8 @@ export function briefFailureExcerpt(failure: TestFailure, context: ReportingCont
         `actual: ${formatSerializedValue(actual)}`,
         limits
     );
+}
+
+export function briefFailureExcerpt(failure: TestFailure, context: ReportingContext): readonly string[] {
+    return renderBriefFailureExcerpt(failure, context, createBriefExcerptOmissions());
 }

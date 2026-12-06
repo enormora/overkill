@@ -7,7 +7,7 @@ import type { HistoryInspectionQuery, RunInspection, RunInspectionEntry } from '
 type ReadablePage = Exclude<RunInspection, { readonly kind: 'unavailable'; }>;
 export type RenderedInspection = { readonly page: RunInspection; readonly lines: readonly string[]; };
 
-type Pagination = {
+export type Pagination = {
     readonly header: InspectionHeader;
     readonly cursor: InspectionCursor;
     readonly candidates: readonly InspectionCandidate[];

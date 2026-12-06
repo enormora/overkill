@@ -10,7 +10,7 @@ import {
     resolveSourceLocation
 } from '../assertion-protocol/source-location.ts';
 import { resolveFailureFollowUp } from './failure-follow-up-context.ts';
-import type { RunReport, RunResult } from './run-result.ts';
+import { describeRunCompletion, type RunReport, type RunResult } from './run-result.ts';
 import { resolvedFailureArtifactPolicySchema, type FailureArtifactPolicy } from './failure-artifact-policy.ts';
 import { currentFailureArtifactPolicy } from './execution-observation.ts';
 
@@ -138,6 +138,7 @@ export function createRunReportingContext(): RunReportingContext {
                 context: {
                     id: identity?.id ?? null,
                     startedAt: identity?.startedAt ?? null,
+                    execution: describeRunCompletion(result.runnerErrors, 'completed'),
                     facts: observedFacts ?? result.preparationFacts
                 }
             };

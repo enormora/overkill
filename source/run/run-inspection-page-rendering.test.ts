@@ -6,8 +6,18 @@ import type { RunInspection, RunInspectionEntry } from './run-inspection-types.t
 const owner = { kind: 'work', work: comparisonWork.recovery, attempt: 0 } as const;
 const value = { kind: 'number', value: 1 } as const;
 const difference = { actual: value, expected: value, path: [], summary: 'failed comparison' } as const;
+const missingReceipt = {
+    selected: null,
+    completed: null,
+    unfinished: null,
+    verdicts: null,
+    execution: 'started',
+    resultStatus: null,
+    runnerErrors: null,
+    evidence: { detail: 'available', omissions: [] }
+} as const;
 const cases: readonly { readonly entry: RunInspectionEntry; readonly snippet: string; }[] = [
-    { entry: { kind: 'summary', value: null }, snippet: 'No result was recorded.' },
+    { entry: { kind: 'summary', value: null, receipt: missingReceipt }, snippet: 'No result was recorded.' },
     { entry: { kind: 'facts', name: 'seed', value: 'sample' }, snippet: 'seed: "sample"' },
     { entry: { kind: 'work', owner, verdict: null }, snippet: 'no recorded result' },
     { entry: { kind: 'attempt', owner, verdict: 'fail' }, snippet: 'attempt 0' },

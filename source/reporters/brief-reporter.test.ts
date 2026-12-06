@@ -510,6 +510,13 @@ export const testNode = suite('Brief reporter', [
                     planned: 5,
                     skipped: 1
                 },
+                perTest: [
+                    { id: { ...caseId, title: 'one' }, outcome: { kind: 'pass' } },
+                    { id: { ...caseId, title: 'two' }, outcome: { kind: 'pass' } },
+                    { id: { ...caseId, title: 'three' }, outcome: { kind: 'fail' } },
+                    { id: { ...caseId, title: 'four' }, outcome: { kind: 'skip' } },
+                    { id: { ...caseId, title: 'five' }, outcome: { kind: 'inconclusive' } }
+                ],
                 totalWallTimeMicroseconds: 1_042_000
             })
         }));
@@ -519,7 +526,7 @@ export const testNode = suite('Brief reporter', [
                 return intent.text;
             }),
             [
-                'done status=failed discovered=5 planned=5 executed=5 passed=2 failed=1 skipped=1 inconclusive=1 processExhausted=0 runtimePolicy=0 crashed=0 ms=1042 timing="total 1.04 s, execution 0 ms, overhead 1.04 s"'
+                'done status=failed discovered=5 planned=5 executed=5 selected=5 completed=5 unfinished=0 passed=2 failed=1 skipped=1 inconclusive=1 processExhausted=0 runtimePolicy=0 crashed=0 execution=completed runnerErrors=0 evidence=unverified ms=1042 timing="total 1.04 s, execution 0 ms, overhead 1.04 s"'
             ]
         );
 

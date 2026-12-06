@@ -1,8 +1,6 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import type { AttemptId, WorkId } from './identity.ts';
 
-export const profileArtifactStorageLimitReason = 'Profile exceeded the remaining artifact storage limit.';
-
 export type BenchmarkProfileKind = 'cpu' | 'heap';
 export type BenchmarkProfilingRequest = {
     readonly kinds: NonEmptyReadonlyArray<BenchmarkProfileKind>;

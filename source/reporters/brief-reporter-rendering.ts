@@ -1,10 +1,13 @@
-import { formatCaseLabel, type CaseId } from '../engine/identity.ts';
 import type { OutputLineIntent } from '../engine/reporter-output.ts';
-import { formatSourceLocation, type ReportingContext } from '../engine/reporting-context.ts';
-import type { RunReport, RunResult, RunnerError, TestFailure } from '../engine/run-result.ts';
-import { primaryFailureSourceLocation } from './failure-location.ts';
-import { formatFailureSummary, formatPropertyDiagnostics } from './failure-summary.ts';
-import { briefFailureExcerpt } from './brief-failure-excerpt.ts';
+import {
+    describeRunCompletion,
+    type RunCompletionState,
+    type RunReport,
+    type RunResult,
+    type RunnerError
+} from '../engine/run-result.ts';
+import { describeLiveReceipt, formatCompletionReceipt } from './completion-receipt-rendering.ts';
+import { formatPropertyDiagnostics } from './failure-summary.ts';
 import { failureArtifactReferenceLines, failureFollowUpLines } from './failure-follow-up-rendering.ts';
 import { formatCoverageSummaryLines, formatTimingOffenderLines, formatTimingSummary } from './run-summary-rendering.ts';
 
@@ -40,36 +43,6 @@ export function briefDiagnosticSummaryIntents(
     );
 }
 
-function failureIntent(
-    id: CaseId,
-    failure: TestFailure,
-    context: ReportingContext
-): OutputLineIntent {
-    const title = formatCaseLabel(id);
-    const location = primaryFailureSourceLocation(failure);
-    const locationText = location === null ? null : formatSourceLocation(location, context);
-    const origin = locationText === null ? title : `${locationText} ${title}`;
-
-    return stdout(`fail ${origin}: ${formatFailureSummary(failure)}`, {
-        location,
-        severity: 'error',
-        title
-    });
-}
-
-export function failureIntents(
-    id: CaseId,
-    failure: TestFailure,
-    context: ReportingContext
-): readonly OutputLineIntent[] {
-    return [
-        failureIntent(id, failure, context),
-        ...briefFailureExcerpt(failure, context).map(function excerptLine(line) {
-            return stdout(`  ${line}`, null);
-        })
-    ];
-}
-
 function executedCount(result: RunResult): number {
     const { summary } = result;
 
@@ -87,22 +60,16 @@ function retryCountSummary(result: RunResult): string {
     return count === 0 ? '' : `retried=${count} `;
 }
 
-function finishIntent(result: RunResult): OutputLineIntent {
+function finishIntent(result: RunResult, execution: RunCompletionState, omissions: boolean): OutputLineIntent {
     const { summary } = result;
-    const discoveryCounts = `done status=${result.status} discovered=${summary.discovered} planned=${summary.planned}`;
-    const executionCounts = `executed=${executedCount(result)} passed=${summary.passed} failed=${summary.failed}`;
-    const totalMicroseconds = result.timings.summary.totalWallTimeMicroseconds;
-    const remainingCounts = `skipped=${summary.skipped} inconclusive=${summary.inconclusive} ` +
-        `processExhausted=${summary.processExhausted} runtimePolicy=${summary.runtimePolicy} ` +
-        `crashed=${summary.crashed} ` +
-        `ms=${totalMicroseconds / microsecondsPerMillisecond}`;
-
-    return stdout(
-        `${discoveryCounts} ${executionCounts} ${retryCountSummary(result)}${remainingCounts} timing="${
-            formatTimingSummary(result)
-        }"`,
-        null
-    );
+    const receipt = describeLiveReceipt(result, execution, omissions);
+    const discovery = `done status=${result.status} discovered=${summary.discovered} planned=${
+        receipt.selected ?? '?'
+    }`;
+    const milliseconds = result.timings.summary.totalWallTimeMicroseconds / microsecondsPerMillisecond;
+    const executed = receipt.selected === null ? '?' : executedCount(result);
+    const counts = `${discovery} executed=${executed} ${retryCountSummary(result)}${formatCompletionReceipt(receipt)}`;
+    return stdout(`${counts} ms=${milliseconds} timing="${formatTimingSummary(result)}"`, null);
 }
 
 export function runnerErrorIntent(error: RunnerError): OutputLineIntent {
@@ -123,12 +90,22 @@ function propertyDiagnosticIntents(result: RunResult): readonly OutputLineIntent
 
 export function briefSummaryIntents(
     result: RunResult,
-    followUp: RunReport['failureFollowUp']
+    followUp: RunReport['failureFollowUp'],
+    execution: RunCompletionState | undefined,
+    renderedWithOmissions: boolean
 ): readonly OutputLineIntent[] {
+    const references = failureArtifactReferenceLines(result);
+    const omittedReferences = references.some(function omitted(line) {
+        return /^\d+ artifact references omitted /u.test(line);
+    });
     return [
-        finishIntent(result),
+        finishIntent(
+            result,
+            execution ?? describeRunCompletion(result.runnerErrors, 'completed'),
+            renderedWithOmissions || omittedReferences
+        ),
         ...propertyDiagnosticIntents(result),
-        ...[ ...failureArtifactReferenceLines(result), ...failureFollowUpLines(followUp) ].map(
+        ...[ ...references, ...failureFollowUpLines(followUp) ].map(
             function evidenceIntent(line) {
                 return stdout(line, null);
             }
@@ -140,4 +117,10 @@ export function briefSummaryIntents(
             return stdout(line, null);
         })
     ];
+}
+
+export function hasOmittedGroupMembers(groups: BriefDiagnosticGrouping | null): boolean {
+    return Iterator.from(groups?.summaries() ?? []).some(function omittedMembers(group) {
+        return group.occurrences > group.members.length;
+    });
 }

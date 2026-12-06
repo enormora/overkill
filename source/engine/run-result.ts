@@ -489,11 +489,43 @@ export type ExecutedCase = {
     readonly durationMicroseconds: number;
 };
 
+export type RunCompletionState = 'completed' | 'interrupted' | 'not-started' | 'started' | 'unknown';
+type StopState = Extract<RunCompletionState, 'interrupted' | 'not-started'>;
+
+export const profileArtifactStorageLimitReason = 'Profile exceeded the remaining artifact storage limit.';
+
+const completionDiagnostic = 'Execution completion';
+
+export function markRunStop(error: RunnerError, state: StopState): RunnerError {
+    return { ...error, diagnostics: [ ...error.diagnostics, { label: completionDiagnostic, value: state } ] };
+}
+
+export function describeRunCompletion(
+    errors: readonly RunnerError[],
+    fallback: RunCompletionState
+): RunCompletionState {
+    const marks = new Set(errors.flatMap(function completionMarks(error) {
+        return error
+            .diagnostics
+            .filter(function describesCompletion(item) {
+                return item.label === completionDiagnostic;
+            })
+            .map(function completion(item) {
+                return item.value;
+            });
+    }));
+    if (fallback === 'interrupted' || marks.has('interrupted')) {
+        return 'interrupted';
+    }
+    return marks.has('not-started') ? 'not-started' : fallback;
+}
+
 export type RunReport = {
     readonly failureFollowUp?: readonly FailureFollowUp[];
     readonly context: {
         readonly id: string | null;
         readonly startedAt: string | null;
+        readonly execution?: RunCompletionState;
         readonly facts: RunResult['preparationFacts'];
     };
     readonly result: RunResult;

@@ -11,7 +11,13 @@ import {
     type CaseId,
     type WorkId
 } from '../engine/identity.ts';
-import type { RunnerError, RunArtifact, PerTestResult, PropertyCaseEvidence } from '../engine/run-result.ts';
+import {
+    markRunStop,
+    type PerTestResult,
+    type PropertyCaseEvidence,
+    type RunArtifact,
+    type RunnerError
+} from '../engine/run-result.ts';
 import { caseAttemptHistory } from '../engine/test-attempt-history.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
@@ -160,6 +166,7 @@ export type SupervisedRunState = {
     readonly recordBoundaryFailure: BoundaryArtifactCapture['recordFailure'];
     readonly recordArtifact: (artifact: RunArtifact) => void;
     readonly recordRunnerError: (error: RunnerError) => void;
+    readonly recordRunInterruption: (error: RunnerError) => void;
     readonly recordRunnerErrors: (errors: readonly RunnerError[]) => void;
     readonly recordRuntimePolicyViolation: (capability: string, message: string) => void;
     readonly recordTerminalActiveCases: (verdict: PerTestResult['verdict'], completedAtMicroseconds: number) => void;
@@ -338,7 +345,8 @@ export function createSupervisedRunState(
     };
     const retainedEvidence = {
         artifacts: createStoredRunValue<readonly RunArtifact[]>([]),
-        resourceChecks: new Map<string, ResourceCheckSnapshot>()
+        resourceChecks: new Map<string, ResourceCheckSnapshot>(),
+        timingWindows: Array.of<TimingWindow>()
     };
     const captures = {
         output: createSupervisedOutputCapture(outputLimitBytes),
@@ -354,7 +362,6 @@ export function createSupervisedRunState(
     const perTest = new Map<string, PerTestResult>();
     const attemptResults = new Map<string, PerTestResult[]>();
     const runnerErrors: RunnerError[] = [];
-    const timingWindows: TimingWindow[] = [];
     const recordTerminalActiveCases = function recordTerminalActiveCases(
         verdict: PerTestResult['verdict'],
         completedAtMicroseconds: number
@@ -372,7 +379,7 @@ export function createSupervisedRunState(
                     terminalResult(testCase, verdict, completedAtMicroseconds)
                 ])
             );
-            timingWindows.push({
+            retainedEvidence.timingWindows.push({
                 endedAtMicroseconds: completedAtMicroseconds,
                 startedAtMicroseconds: testCase.startedAtMicroseconds
             });
@@ -383,6 +390,15 @@ export function createSupervisedRunState(
             cases.interruptedByPolicy.clear();
         }
     };
+
+    function recordCaseTiming(activeCase: ActiveSupervisedCase | undefined, completedAtMicroseconds: number): void {
+        if (activeCase !== undefined) {
+            retainedEvidence.timingWindows.push({
+                endedAtMicroseconds: completedAtMicroseconds,
+                startedAtMicroseconds: activeCase.startedAtMicroseconds
+            });
+        }
+    }
 
     function recordFinalCaseResult(
         key: string,
@@ -486,12 +502,7 @@ export function createSupervisedRunState(
             );
             retainedEvidence.artifacts.write(retained);
             const activeCase = cases.active.get(key);
-            if (activeCase !== undefined) {
-                timingWindows.push({
-                    endedAtMicroseconds: completedAtMicroseconds,
-                    startedAtMicroseconds: activeCase.startedAtMicroseconds
-                });
-            }
+            recordCaseTiming(activeCase, completedAtMicroseconds);
             if (completion === 'final') {
                 recordFinalCaseResult(key, caseAttemptHistory(result, results), activeCase);
             }
@@ -499,14 +510,12 @@ export function createSupervisedRunState(
         recordPerTestResult(key, result, completedAtMicroseconds) {
             const activeCase = cases.active.get(key);
 
-            if (activeCase !== undefined) {
-                timingWindows.push({
-                    endedAtMicroseconds: completedAtMicroseconds,
-                    startedAtMicroseconds: activeCase.startedAtMicroseconds
-                });
-            }
+            recordCaseTiming(activeCase, completedAtMicroseconds);
 
             perTest.set(key, result);
+        },
+        recordRunInterruption(error) {
+            runnerErrors.push(markRunStop(error, 'interrupted'));
         },
         recordRunnerError(error) {
             runnerErrors.push(error);
@@ -515,7 +524,7 @@ export function createSupervisedRunState(
             runnerErrors.push(...errors);
         },
         recordRuntimePolicyViolation(capability, message) {
-            runnerErrors.push(createRuntimePolicyError(cases.active, capability, message));
+            runnerErrors.push(markRunStop(createRuntimePolicyError(cases.active, capability, message), 'interrupted'));
             for (const [ key, active ] of cases.active) {
                 cases.interruptedByPolicy.set(key, active);
             }
@@ -530,14 +539,14 @@ export function createSupervisedRunState(
             return runnerErrors;
         },
         testExecutionWallTimeMicroseconds() {
-            if (timingWindows.length === 0) {
+            if (retainedEvidence.timingWindows.length === 0) {
                 return 0;
             }
 
-            const latestEnd = Math.max(...timingWindows.map(function toEnd(window) {
+            const latestEnd = Math.max(...retainedEvidence.timingWindows.map(function toEnd(window) {
                 return window.endedAtMicroseconds;
             }));
-            const earliestStart = Math.min(...timingWindows.map(function toStart(window) {
+            const earliestStart = Math.min(...retainedEvidence.timingWindows.map(function toStart(window) {
                 return window.startedAtMicroseconds;
             }));
 

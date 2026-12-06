@@ -1,4 +1,11 @@
 import type { Except } from 'type-fest';
+import { describeRunCompletion } from '../engine/run-result.ts';
+import {
+    projectCompletionReceipt,
+    type CompletionFacts,
+    type CompletionReceipt
+} from '../engine/completion-receipt.ts';
+import { describeCompletionEvidence } from '../reporters/completion-evidence.ts';
 import { selectAttachments } from './run-inspection-attachments.ts';
 import { selectFailureEvidence, selectWorkDiagnostics } from './run-inspection-diagnostics.ts';
 import type { InspectionSnapshot } from './run-inspection-snapshot.ts';
@@ -100,9 +107,75 @@ function describeRecordFacts(record: StoredRecord): readonly InspectionCandidate
     return facts;
 }
 
+export function describeDetailAvailability(snapshot: InspectionSnapshot): InspectionHeader['detailAvailability'] {
+    if (snapshot.kind === 'detailed') {
+        return 'available';
+    }
+    return snapshot.kind === 'compact' ? snapshot.detailAvailability : 'unavailable';
+}
+
+function describeRetainedFinalWork(
+    result: RecordedResult,
+    hasPlan: boolean,
+    execution: CompletionReceipt['execution']
+): RecordedResult['perTest'] | null {
+    if (result.perTest.length > 0) {
+        return result.perTest;
+    }
+    if (describeRunCompletion(result.runnerErrors, 'unknown') === 'not-started') {
+        return null;
+    }
+    return hasPlan || execution === 'completed' && result.runnerErrors.length === 0 ? result.perTest : null;
+}
+
+function describeRetainedOutcome(
+    result: RecordedResult | null,
+    hasPlan: boolean,
+    execution: CompletionReceipt['execution']
+): Pick<CompletionFacts, 'finalWork' | 'resultStatus' | 'runnerErrors'> {
+    return result === null
+        ? { finalWork: null, resultStatus: null, runnerErrors: null }
+        : {
+            finalWork: describeRetainedFinalWork(result, hasPlan, execution),
+            resultStatus: result.status,
+            runnerErrors: result.runnerErrors.length
+        };
+}
+
+function describeRecordSelection(record: StoredRecord): StoredRecord['identities'] {
+    return record.facts === null && record.identities?.length === 0 ? null : record.identities;
+}
+
+function describeHistoricalReceipt(snapshot: InspectionSnapshot): CompletionReceipt {
+    const detail = describeDetailAvailability(snapshot);
+    if (snapshot.kind === 'summary') {
+        return projectCompletionReceipt({
+            selection: null,
+            finalWork: null,
+            execution: snapshot.summary.status === 'interrupted' ? 'interrupted' : 'completed',
+            resultStatus: null,
+            runnerErrors: null,
+            evidence: describeCompletionEvidence(null, detail, false)
+        });
+    }
+    const { record } = snapshot;
+    const selection = describeRecordSelection(record);
+    const execution = describeRunCompletion(record.result?.runnerErrors ?? [], record.status);
+    return projectCompletionReceipt({
+        selection,
+        execution,
+        ...describeRetainedOutcome(record.result, selection !== null, execution),
+        evidence: describeCompletionEvidence(
+            snapshot.kind === 'detailed' ? snapshot.record.result : null,
+            detail,
+            false
+        )
+    });
+}
+
 function describeSummary(snapshot: InspectionSnapshot): InspectionCandidate {
     const value = snapshot.kind === 'summary' ? snapshot.summary : snapshot.record.result?.summary ?? null;
-    return describeEntry('summary', { kind: 'summary', value });
+    return describeEntry('summary', { kind: 'summary', value, receipt: describeHistoricalReceipt(snapshot) });
 }
 
 type EvidenceQuery = {
@@ -162,13 +235,6 @@ function selectEvidence(snapshot: InspectionSnapshot, input: EvidenceQuery): Can
             return entry.section === 'artifacts';
         })
     };
-}
-
-export function describeDetailAvailability(snapshot: InspectionSnapshot): InspectionHeader['detailAvailability'] {
-    if (snapshot.kind === 'detailed') {
-        return 'available';
-    }
-    return snapshot.kind === 'compact' ? snapshot.detailAvailability : 'unavailable';
 }
 
 function describeRecordedAvailability(

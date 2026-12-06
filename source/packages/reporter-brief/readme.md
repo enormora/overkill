@@ -36,3 +36,9 @@ The live reporter keeps its retry notices and counts failure details from final
 attempts. Historical previews also group complete diagnostics from recorded
 failed attempts. Group totals report how many member references were omitted.
 Use `inspectRun` to see individual failures when detailed evidence was retained.
+
+Both brief reporters include a completion receipt on the final line. It reports
+selected, completed, and unfinished work, final verdict counts, execution
+completion, runner errors, and known evidence omissions. A terminal runner
+verdict counts as completed work. An attempt alone does not. `?` means a count
+is unavailable, and `evidence=unverified` does not certify complete evidence.
