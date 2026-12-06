@@ -1,6 +1,7 @@
 import { match, P } from 'ts-pattern';
 import { formatCaseId, workIdentityKey } from '../engine/identity.ts';
 import { failureFollowUpLines } from '../reporters/failure-follow-up-rendering.ts';
+import { formatCompletionReceipt } from '../reporters/completion-receipt-rendering.ts';
 import { formatDiff } from '../reporters/line-failure-rendering.ts';
 import { formatSerializedValue } from '../reporters/serialized-value-rendering.ts';
 import type { RunInspection, RunInspectionEntry, RunInspectionOwner } from './run-inspection-types.ts';
@@ -69,22 +70,18 @@ export function renderInspectionMetadata(page: ReadablePage): readonly string[] 
         .map(escapeTerminalText);
 }
 
-function renderSummary(value: Entry<'summary'>['value']): readonly string[] {
+function renderSummary(entry: Entry<'summary'>): readonly string[] {
+    const { value, receipt } = entry;
+    const completion = `Result status=${receipt.resultStatus ?? '?'} ${formatCompletionReceipt(receipt)}`;
     return match(value)
         .with(null, function () {
-            return [ 'No result was recorded.' ];
+            return [ 'No result was recorded.', completion ];
         })
         .with({ profile: P.string }, function ({ profile, testFamily }) {
-            return [ `Profile ${profile} (${testFamily})` ];
+            return [ `Profile ${profile} (${testFamily})`, completion ];
         })
-        .otherwise(function renderCounts(summary) {
-            const { planned, passed, failed, inconclusive, skipped, crashed, processExhausted, runtimePolicy } =
-                summary;
-            return [
-                `Result planned=${planned} passed=${passed} failed=${failed} inconclusive=${inconclusive} ` +
-                `skipped=${skipped} crashed=${crashed} process-exhausted=${processExhausted} ` +
-                `runtime-policy=${runtimePolicy}`
-            ];
+        .otherwise(function renderCounts() {
+            return [ completion ];
         });
 }
 
@@ -133,9 +130,7 @@ export function renderInspectionEntry(
     preview: (() => readonly string[]) | null
 ): readonly string[] {
     const lines = match(entry)
-        .with({ kind: 'summary' }, function ({ value }) {
-            return renderSummary(value);
-        })
+        .with({ kind: 'summary' }, renderSummary)
         .with({ kind: 'facts' }, function ({ name, value }) {
             return [ `${name}: ${JSON.stringify(value)}` ];
         })

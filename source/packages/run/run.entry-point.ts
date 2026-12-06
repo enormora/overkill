@@ -290,6 +290,8 @@ export async function inspectRun(request: InspectRunRequest): Promise<RunInspect
     return await inspection.inspectRun(request);
 }
 
+export type { CompletionReceipt } from '../../engine/completion-receipt.ts';
+
 export type {
     InspectRunRequest,
     RunInspection,

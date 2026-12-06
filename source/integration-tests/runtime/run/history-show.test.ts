@@ -111,7 +111,7 @@ function assertHistoricalFailureOutput(
         [
             shown.stdout.includes('attempt 0'),
             shown.stdout.includes('nested'),
-            shown.stdout.includes('failed=1')
+            shown.stdout.includes('selected=1 completed=1 unfinished=0 passed=0 failed=1')
         ],
         [ true, true, true ]
     );
@@ -219,13 +219,14 @@ async function assertPresentInspection(
         {
             code: show.code,
             header: show.stdout.includes('Historical run retained (single) completed'),
-            counts: show.stdout.includes('passed=2'),
+            counts: show.stdout.includes('selected=2 completed=2 unfinished=0 passed=2'),
             attachment: show.stdout.includes('attachment.bin (available)'),
             record: await readFile(file, 'utf8'),
             index: await readFile(index, 'utf8')
         },
         { code: 0, header: true, counts: true, attachment: true, record: source, index: 'corrupt index' }
     );
+    assert.includes(show.stdout, 'runnerErrors=1 evidence=capture');
     assert.includes(show.stdout, 'stdout [run] (capture truncated) retained text');
     assert.includes(show.stdout, 'runner error [run] retained run error');
     assert.includes(show.stdout, 'artifact attachment [run] not-recorded (byte-limit)');

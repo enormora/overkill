@@ -191,7 +191,7 @@ function recordPermissionFailure(
     interruptTaskAttempts(taskRun, context.runtime, 'runtime-policy');
     taskRun.endedByParent.write(true);
     taskRun.requeuePendingCases.write(false);
-    taskRun.state.recordRunnerError(runnerError);
+    taskRun.state.recordRunInterruption(runnerError);
     taskRun.state.recordTerminalActiveCases(
         'runtime-policy',
         Number(context.runtime.dependencies.wallClock.currentMonotonicMicroseconds)

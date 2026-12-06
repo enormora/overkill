@@ -69,11 +69,11 @@ export const testNode = suite('retained inspection snapshots', [
             maxBytes: 32_768,
             cursor: null
         });
-        scope.assert.deepEqual(
+        scope.assert.partialDeepEqual(
             entries.map(function readEntry(entry) {
                 return entry.read();
             }),
-            [ { kind: 'summary', value: summary } ]
+            [ { kind: 'summary', value: summary, receipt: { selected: null, completed: null, verdicts: null } } ]
         );
         scope.assert.partialDeepEqual(sections, {
             summary: 'available',

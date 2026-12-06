@@ -6,7 +6,7 @@ import {
     type ReporterEvent,
     type RunFacts
 } from '../engine/reporter.ts';
-import type { ReportingContext } from '../engine/reporting-context.ts';
+import { createBriefFailureRendering, failureIntents, type BriefFailureRendering } from './brief-failure-rendering.ts';
 import {
     type BriefDiagnosticGrouping,
     createBriefDiagnosticGrouping
@@ -16,7 +16,7 @@ import {
     briefReporterSinks,
     type BriefReporterSinks,
     briefSummaryIntents,
-    failureIntents,
+    hasOmittedGroupMembers,
     runnerErrorIntent,
     stdout
 } from './brief-reporter-rendering.ts';
@@ -66,7 +66,7 @@ function updateForCompletedTest(state: BriefReporterState, failed: boolean): Bri
 function testEndUpdate(
     state: BriefReporterState,
     event: Extract<ReporterEvent, { readonly kind: 'test-end'; }>,
-    context: ReportingContext,
+    rendering: BriefFailureRendering,
     groups: BriefDiagnosticGrouping
 ): BriefReporterUpdate {
     if (event.completion === 'retry') {
@@ -86,7 +86,7 @@ function testEndUpdate(
             { kind: 'failure', failure },
             { kind: 'failure', work: event.workId, attempt: event.attempt, position, final: false }
         );
-        return decision === 'render' ? failureIntents(event.case, failure, context) : [];
+        return decision === 'render' ? failureIntents(event.case, failure, rendering) : [];
     });
 
     return {
@@ -115,6 +115,7 @@ export function createBriefReporter(): DefinedReporter<RealTimeReporter<BriefRep
 
         let groups: BriefDiagnosticGrouping | null = createBriefDiagnosticGrouping();
         let runnerErrors = 0;
+        const rendering = createBriefFailureRendering(context);
 
         function reportRunnerError(
             error: Extract<ReporterEvent, { readonly kind: 'runner-error'; }>['error']
@@ -148,7 +149,7 @@ export function createBriefReporter(): DefinedReporter<RealTimeReporter<BriefRep
                 }
 
                 if (groups !== null && event.kind === 'test-end') {
-                    const update = testEndUpdate(state, event, context, groups);
+                    const update = testEndUpdate(state, event, rendering, groups);
                     state = update.state;
 
                     return update.intents;
@@ -166,7 +167,12 @@ export function createBriefReporter(): DefinedReporter<RealTimeReporter<BriefRep
                 groups = null;
                 return [
                     ...completed === null ? [] : briefDiagnosticSummaryIntents(completed, reportContext.id),
-                    ...briefSummaryIntents(result, failureFollowUp)
+                    ...briefSummaryIntents(
+                        result,
+                        failureFollowUp,
+                        reportContext.execution,
+                        rendering.omissions.hasOmissions() || hasOmittedGroupMembers(completed)
+                    )
                 ];
             }
         };

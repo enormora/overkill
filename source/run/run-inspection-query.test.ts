@@ -3,7 +3,7 @@ import { comparisonWork, recordsWithRetry } from '../test-support/run-comparison
 import { decodeInspectionCursor, encodeInspectionCursor, type InspectionCursor } from './run-inspection-cursor.ts';
 import { enumerateRunEvidence, type InspectionHeader } from './run-inspection-evidence.ts';
 import { detailedInspectionRecordSchema } from './merge-results-schema.ts';
-import { paginateInspection } from './run-inspection-pagination.ts';
+import { paginateInspection, type Pagination } from './run-inspection-pagination.ts';
 import type { InspectionSnapshot } from './run-inspection-snapshot.ts';
 import { inspectHistoryPage, inspectRun } from './run-inspection-query.ts';
 import { describeEntry, type InspectionCandidate } from './run-inspection-selection.ts';
@@ -65,6 +65,15 @@ function outputCandidate(text: string): InspectionCandidate {
 const pageCursor = { ...cursor, offset: 0 };
 const candidates = [ outputCandidate('first'), outputCandidate('second\u{1B}') ];
 
+function prepareSummaryPage(): Pick<Pagination, 'candidates' | 'cursor' | 'header'> {
+    const { entries, sections } = enumerateRunEvidence('.', recordedSnapshot(), query);
+    const [ summary ] = entries;
+    if (summary?.section !== 'summary') {
+        throw new Error('Expected a summary candidate.');
+    }
+    return { header: { ...header, sections }, cursor: pageCursor, candidates: [ summary, ...candidates ] };
+}
+
 export const testNode = suite('retained inspection paging', [
     test('binds continuation to the next occurrence and counts remaining evidence', async function (scope) {
         const first = await paginateInspection({ header, cursor: pageCursor, candidates, budget: query });
@@ -84,6 +93,21 @@ export const testNode = suite('retained inspection paging', [
             omittedMatches: 0
         });
         scope.assert.includes(second.lines.join('\n'), String.raw`second\u{1b}`);
+        return scope.assert.collect();
+    }),
+    test('marks a summary receipt that cannot fit without losing the next match', async function (scope) {
+        const pagination = prepareSummaryPage();
+        const first = await paginateInspection({ ...pagination, budget: { limit: 1, maxBytes: 800 } });
+        scope.assert.partialDeepEqual(first.page, {
+            entries: [ { kind: 'response-truncated', section: 'summary' } ],
+            omittedMatches: 2
+        });
+        const next = first.page.kind === 'unavailable' ? null : decodeInspectionCursor(first.page.nextCursor);
+        if (next === null) {
+            throw new Error('Expected a continuation past the receipt.');
+        }
+        const second = await paginateInspection({ ...pagination, cursor: next, budget: query });
+        scope.assert.partialDeepEqual(second.page, { entries: [ { kind: 'output', value: { text: 'first' } } ] });
         return scope.assert.collect();
     }),
     test('advances past an oversized structured entry', async function (scope) {

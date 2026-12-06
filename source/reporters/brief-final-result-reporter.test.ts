@@ -69,14 +69,15 @@ export const testNode = suite('brief final-result reporter', [
     test('accepts results from runners without resource checks', async function (scope) {
         const reporter = createBriefFinalResultReporter()(context);
         const { resourceChecks: _resourceChecks, ...legacy } = runResultFactory.build({
-            summary: { discovered: 1, planned: 1, passed: 1 }
+            summary: { discovered: 1, planned: 1, passed: 1 },
+            perTest: [ { outcome: { kind: 'pass' } } ]
         });
         const output: unknown = await Reflect.apply(reporter.onResult, reporter, [ {
             result: legacy,
             context: { id: null, startedAt: null, facts: null }
         } ]);
         scope.assert.deepEqual(texts(output), [
-            'done status=passed discovered=1 planned=1 executed=1 passed=1 failed=0 skipped=0 inconclusive=0 processExhausted=0 runtimePolicy=0 crashed=0 ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
+            'done status=passed discovered=1 planned=1 executed=1 selected=1 completed=1 unfinished=0 passed=1 failed=0 skipped=0 inconclusive=0 processExhausted=0 runtimePolicy=0 crashed=0 execution=completed runnerErrors=0 evidence=unverified ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
         ]);
         return scope.assert.collect();
     }),
@@ -229,12 +230,20 @@ export const testNode = suite('brief final-result reporter', [
     test('uses final outcomes instead of retry failures or terminal diagnostics', async function (scope: TestScope) {
         const initial = runResultFactory.build({
             perTest: [
-                { outcome: { kind: 'pass' }, verdict: 'pass' },
-                { outcome: { kind: 'inconclusive', reason: 'unavailable' }, verdict: 'inconclusive' },
-                { outcome: null, verdict: 'crashed' },
+                {
+                    id: { file: null, suite: [], params: null, title: 'recovered' },
+                    outcome: { kind: 'pass' },
+                    verdict: 'pass'
+                },
+                {
+                    id: { file: null, suite: [], params: null, title: 'unknown' },
+                    outcome: { kind: 'inconclusive', reason: 'unavailable' },
+                    verdict: 'inconclusive'
+                },
+                { id: { file: null, suite: [], params: null, title: 'crashed' }, outcome: null, verdict: 'crashed' },
                 { outcome: { kind: 'fail', checks: [ { summary: 'final failure' } ] }, verdict: 'fail' }
             ],
-            summary: { passed: 1, failed: 1, inconclusive: 1, crashed: 1 }
+            summary: { planned: 5, passed: 1, failed: 1, inconclusive: 1, crashed: 1 }
         });
         const failed = runResultFactory.build({ perTest: [ { outcome: { kind: 'fail' }, verdict: 'fail' } ] });
         const failedAttempt = failed.perTest[0]?.attempts[0];
@@ -264,7 +273,7 @@ export const testNode = suite('brief final-result reporter', [
         );
         scope.assert.deepEqual(output, [
             'fail source/example.test.ts root > passes: final failure',
-            'done status=failed discovered=0 planned=0 executed=4 passed=1 failed=1 retried=4 skipped=0 inconclusive=1 processExhausted=0 runtimePolicy=0 crashed=1 ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
+            'done status=failed discovered=0 planned=5 executed=4 retried=4 selected=5 completed=4 unfinished=1 passed=1 failed=1 skipped=0 inconclusive=1 processExhausted=0 runtimePolicy=0 crashed=1 execution=completed runnerErrors=0 evidence=unverified ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
         ]);
         return scope.assert.collect();
     })

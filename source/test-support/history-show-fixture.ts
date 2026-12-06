@@ -75,14 +75,25 @@ const capturedOutput: RunRecordArtifact = {
 function serializeInspectionRecord(cwd: string): string {
     const persisted = mergeRecordFixture('retained', 1, 2);
     const now = new Date();
-    const { runnerErrors } = recordedRunResult(runResultFactory.build({
-        runnerErrors: [ { message: 'retained run error' } ]
+    const identities = [ historyWork, { ...historyWork, case: { ...historyWork.case, title: 'second example' } } ];
+    const { runnerErrors, perTest } = recordedRunResult(runResultFactory.build({
+        runnerErrors: [ { message: 'retained run error' } ],
+        perTest: identities.map(function pass(workId) {
+            return { id: workId.case, workId, outcome: { kind: 'pass' } };
+        })
     }));
     return JSON.stringify({
         ...persisted,
+        identities,
         facts: { ...persisted.facts, environment: { ...persisted.facts.environment, projectRoot: cwd } },
         startedAt: now.toISOString(),
-        result: { ...persisted.result, runnerErrors, artifacts: [ retainedArtifact, omittedArtifact, capturedOutput ] }
+        result: {
+            ...persisted.result,
+            runnerErrors,
+            perTest,
+            status: 'failed',
+            artifacts: [ retainedArtifact, omittedArtifact, capturedOutput ]
+        }
     });
 }
 

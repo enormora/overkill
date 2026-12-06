@@ -81,6 +81,7 @@ type RunReport = {
     readonly context: {
         readonly id: string | null;
         readonly startedAt: string | null;
+        readonly execution?: 'started' | 'completed' | 'interrupted' | 'not-started' | 'unknown';
         readonly facts: Readonly<Record<string, unknown>> | null;
     };
     readonly result: RunResult;

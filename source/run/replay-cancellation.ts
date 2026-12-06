@@ -1,3 +1,4 @@
+import { markRunStop } from '../engine/run-result.ts';
 import { currentReplaySignal } from './replay-context.ts';
 import { stopWorkerPoolTasks } from './worker-pool-task-events.ts';
 import type { WorkerPoolRunRuntime } from './worker-pool-runtime.ts';
@@ -9,7 +10,7 @@ export type ReplayCancellation = {
 };
 function cancelPlacement(context: ReplayCancellation): void {
     context.runtime.terminalFailure.write(true);
-    context.runtime.runState.recordRunnerError({
+    context.runtime.runState.recordRunnerError(markRunStop({
         attributedTo: null,
         attributedToAttempt: null,
         attributedToWork: null,
@@ -17,7 +18,7 @@ function cancelPlacement(context: ReplayCancellation): void {
         diagnostics: [],
         message: 'Replay was cancelled.',
         subtype: 'crash'
-    });
+    }, 'interrupted'));
     context.dispatcher.clear();
     stopWorkerPoolTasks(context.runtime, null, 'run-stopped', 'Replay was cancelled.');
 }

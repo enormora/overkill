@@ -1,5 +1,5 @@
 import type { ReporterDelivery } from '../engine/reporter-dispatcher.ts';
-import { runStatusFromSummary, type RunResult } from '../engine/run-result.ts';
+import { markRunStop, runStatusFromSummary, type RunResult } from '../engine/run-result.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { RunCollectionError } from './run-errors.ts';
 import { resolveTimingCollection } from './run-profile-facts.ts';
@@ -16,7 +16,12 @@ function createCollectionErrorRunResult(
     error: RunCollectionError,
     runtimePolicyErrors: readonly RunResult['runnerErrors'][number][]
 ): RunResult {
-    const runnerErrors = [ ...runtimePolicyErrors, ...error.runnerErrors() ];
+    const runnerErrors = [
+        ...runtimePolicyErrors,
+        ...error.runnerErrors().map(function collectionFailure(runnerError) {
+            return markRunStop(runnerError, 'not-started');
+        })
+    ];
     const summary = {
         crashed: 0,
         defined: 0,

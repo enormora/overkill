@@ -1,6 +1,6 @@
 import { BenchmarkCalibrationPlanError } from '../engine/benchmark-calibration-plan.ts';
 import { PropertyPlanError } from '../engine/property-plan.ts';
-import { permissionDeniedRunnerErrorFromThrown, type RunnerError } from '../engine/run-result.ts';
+import { markRunStop, permissionDeniedRunnerErrorFromThrown, type RunnerError } from '../engine/run-result.ts';
 import type { RuntimeId } from '../engine/identity.ts';
 import type { ProcessModel, WorkerLifecycle } from '../config/types.ts';
 import type { RunTestFamily, WorkId, WorkUnitId } from './run-types.ts';
@@ -224,7 +224,7 @@ export class SupervisedCollectionError extends RunCollectionError {
 export const supervisedCancellationMessage = 'Supervised run was cancelled.';
 
 export function supervisedCancellationError(): SupervisedCollectionError {
-    return new SupervisedCollectionError([ {
+    return new SupervisedCollectionError([ markRunStop({
         attributedTo: null,
         attributedToAttempt: null,
         attributedToWork: null,
@@ -232,7 +232,7 @@ export function supervisedCancellationError(): SupervisedCollectionError {
         diagnostics: [ { label: 'reason', value: supervisedCancellationMessage } ],
         message: supervisedCancellationMessage,
         subtype: 'crash'
-    } ], { cause: null });
+    }, 'interrupted') ], { cause: null });
 }
 
 export function invalidRequest(message: string): never {

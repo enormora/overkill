@@ -147,7 +147,7 @@ export const testNode = suite('retained inspection evidence', [
                 return entry.read();
             }),
             [
-                { kind: 'summary', value: null },
+                { kind: 'summary', value: null, receipt: { completed: null, unfinished: null, verdicts: null } },
                 { kind: 'work', verdict: null, owner: { work: comparisonWork.recovery } }
             ]
         );

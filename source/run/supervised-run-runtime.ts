@@ -1,3 +1,4 @@
+import { markRunStop } from '../engine/run-result.ts';
 import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
 import { workIdentityKey } from '../engine/identity.ts';
 import { completeAnalysisResults, reportInterruptedAnalysis } from './supervised-analysis-result.ts';
@@ -328,7 +329,7 @@ function handleProcessBudgetBreach(
     previousSample: ProcessUsageSnapshot | null
 ): void {
     runtime.terminalFailure.write(true);
-    const error = captureProcessExhaustionEvidence(breach, runtime.state, previousSample);
+    const error = markRunStop(captureProcessExhaustionEvidence(breach, runtime.state, previousSample), 'interrupted');
     runtime.state.recordRunnerError(error);
     runtime.reporterEvents.add(recordReporterEventErrors(
         { error, kind: 'runner-error' },
@@ -418,7 +419,9 @@ export function handleCollectionSample<CollectionValue>(
 
     if (breach !== null) {
         runtime.terminalFailure.write(true);
-        runtime.state.recordRunnerError(captureProcessExhaustionEvidence(breach, runtime.state, previousSample));
+        runtime.state.recordRunnerError(
+            markRunStop(captureProcessExhaustionEvidence(breach, runtime.state, previousSample), 'interrupted')
+        );
         kill(runtime.child);
     }
 }
@@ -519,7 +522,10 @@ function recordUnexpectedChildExit(runtime: SupervisedRunRuntime): void {
     if (runtime.completedResult.read() === null && !runtime.terminalFailure.read()) {
         runtime.terminalFailure.write(true);
         runtime.state.recordRunnerError(
-            captureCrashEvidence(runtime.state, 'Supervised child exited before returning a result.')
+            markRunStop(
+                captureCrashEvidence(runtime.state, 'Supervised child exited before returning a result.'),
+                'interrupted'
+            )
         );
         runtime.state.recordTerminalActiveCases(
             'crashed',

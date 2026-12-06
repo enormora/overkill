@@ -274,7 +274,7 @@ function pendingMembers(taskRun: WorkerPoolTaskRun): readonly WorkerPoolLeaseMem
 }
 
 function recordRunCrash(runtime: WorkerPoolRunRuntime, message: string, cause: unknown): void {
-    runtime.runState.recordRunnerError({
+    runtime.runState.recordRunInterruption({
         attributedToAttempt: null,
         attributedTo: null,
         attributedToWork: null,
@@ -333,7 +333,7 @@ function handleHostRunnerErrors(
     }
 
     context.runtime.terminalFailure.write(true);
-    context.runtime.runState.recordRunnerErrors(fatalErrors);
+    fatalErrors.forEach(context.runtime.runState.recordRunInterruption);
     context.dispatcher.clear();
     stopWorkerPoolTasks(context.runtime, null, 'host-failure', 'Worker-pool host failed.');
 

@@ -1,3 +1,4 @@
+import { markRunStop } from '../engine/run-result.ts';
 import type { SupervisedChildProcess } from './supervised-child-process.ts';
 import { captureCrashEvidence } from './supervised-run-process-policy.ts';
 import type { SupervisedRunState } from './supervised-run-state.ts';
@@ -17,7 +18,7 @@ export function recordChildProtocolFailure(
         return { attempt: active.attempt, case: active.id, work: active.workId };
     });
 
-    state.recordRunnerError({
+    state.recordRunnerError(markRunStop({
         attributedTo: null,
         attributedToAttempt: null,
         attributedToWork: null,
@@ -31,7 +32,7 @@ export function recordChildProtocolFailure(
         diagnostics: [ { label: 'strictness', value: 'observed' } ],
         message: reason,
         subtype: interruption.restricted ? 'runtime-policy' : 'crash'
-    });
+    }, 'interrupted'));
     state.recordTerminalActiveCases('crashed', observedAtMicroseconds);
 }
 
@@ -51,12 +52,12 @@ export function recordPrematureChildExit(
     const code = String(child.exitCode);
     const signal = String(child.signalCode);
 
-    state.recordRunnerError({
+    state.recordRunnerError(markRunStop({
         ...captureCrashEvidence(
             state,
             `Supervised child terminated without successful protocol completion (code: ${code}, signal: ${signal}).`
         ),
         diagnostics: [ { label: 'exit-code', value: code }, { label: 'signal', value: signal } ]
-    });
+    }, 'interrupted'));
     state.recordTerminalActiveCases('crashed', observedAtMicroseconds);
 }

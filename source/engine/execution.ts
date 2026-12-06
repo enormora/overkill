@@ -22,7 +22,7 @@ import {
     type ReporterDisposal
 } from './reporter-dispatcher.ts';
 import { reportRunnerErrors } from './runner-error-reporting.ts';
-import type { RunResult, RunnerError } from './run-result.ts';
+import { markRunStop, type RunResult, type RunnerError } from './run-result.ts';
 import type { TestPlan } from './test-plan.ts';
 import {
     withPreparedExecution,
@@ -53,6 +53,21 @@ async function disposeFamilyBeforeDelivery(
     input: ExecuteRunInput
 ): Promise<readonly RunnerError[]> {
     return await reportRunnerErrors(input.context.reporterDelivery, await disposeFamily(input.family));
+}
+
+function describeExecutionErrors(
+    errors: readonly RunnerError[],
+    executed: Awaited<ReturnType<typeof executeFamilyWork>>['executedTestPlan'],
+    family: FamilyExecutionRequest | null
+): readonly RunnerError[] {
+    if (!executed.stoppedByPolicy && family?.signal.aborted !== true) {
+        return errors;
+    }
+    return errors.map(function markStopped(error) {
+        return error.subtype === 'runtime-policy' || error.subtype === 'crash'
+            ? markRunStop(error, 'interrupted')
+            : error;
+    });
 }
 
 async function createRunResultBeforeRunEnd(input: ExecuteRunInput): Promise<RunResult> {
@@ -86,13 +101,18 @@ async function createRunResultBeforeRunEnd(input: ExecuteRunInput): Promise<RunR
         ...finalGlobalErrorObserverErrors
     ];
 
-    const result = createRunResult(testPlan, executedTestPlan.perTest, reporterErrors, {
-        completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
-        planStatus: 'planned',
-        processUsage,
-        startedAtMicroseconds,
-        testExecutionWallTimeMicroseconds: executedTestPlan.testExecutionWallTimeMicroseconds
-    });
+    const result = createRunResult(
+        testPlan,
+        executedTestPlan.perTest,
+        describeExecutionErrors(reporterErrors, executedTestPlan, input.family),
+        {
+            completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
+            planStatus: 'planned',
+            processUsage,
+            startedAtMicroseconds,
+            testExecutionWallTimeMicroseconds: executedTestPlan.testExecutionWallTimeMicroseconds
+        }
+    );
     return {
         ...result,
         artifacts: [ ...result.artifacts, ...executedTestPlan.artifacts ]
