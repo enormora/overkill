@@ -18,7 +18,7 @@ type FinishedCaseCleanup = {
     readonly runnerErrors: readonly RunnerError[];
 };
 function caseRunnerError(testCase: TestPlanCase, error: unknown): RunnerError | null {
-    const loadError = bodyImplementationLoadError(testCase, error);
+    const loadError = bodyImplementationLoadError(error, testCase.id, testCase.workId);
     if (loadError !== null) {
         return loadError;
     }
