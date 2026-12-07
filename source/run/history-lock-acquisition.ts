@@ -18,6 +18,11 @@ export type HistoryLockOptions = Readonly<lockfile.LockOptions> & {
 };
 
 type HistoryLockStatus = { readonly mtimeMs: number; };
+
+function isLockContention(error: unknown): boolean {
+    return error instanceof Error && Reflect.get(error, 'code') === 'ELOCKED';
+}
+
 export type HistoryLockRelease = () => Promise<void>;
 export type HistoryLockAcquirer = (
     directory: string,
@@ -63,8 +68,7 @@ export function createHistoryLockAcquirer(runtime: HistoryLockRuntime): HistoryL
         error: unknown
     ): Promise<void> {
         checkHistoryMaintenanceBudget();
-        const locked = await runtime.check(directory, options);
-        if (!locked) {
+        if (!isLockContention(error) && !await runtime.check(directory, options)) {
             throw error;
         }
         if (runtime.monotonic() >= deadline) {
