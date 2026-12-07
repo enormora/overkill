@@ -1,9 +1,9 @@
-import { defineCalibrationResource } from './calibration-resource.ts';
-import type { CalibrationOptions, CalibrationResource } from './calibration-definition.ts';
 import {
     expectedCpuCalibrationChecksum,
     runCpuCalibrationWorkload
 } from '../packages/run/benchmark-calibration.entry-point.ts';
+import { defineCalibrationResource } from './calibration-resource.ts';
+import type { CalibrationOptions, CalibrationResource } from './calibration-definition.ts';
 import { measurementStrategy } from './measurement-strategy.ts';
 import { threadCpuCollector } from './native-metric-collectors.ts';
 import { workload } from './workload.ts';
