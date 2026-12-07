@@ -1,13 +1,13 @@
+import { createPlainOutputRenderer } from '../../engine/reporter-output.ts';
 import type { RunExecutionSession } from '../../run/execution-session-types.ts';
 import type { FrozenMicrotestPolicy, RunExecutionSessionOptions } from '../../run/run-types.ts';
 import { mutationLifecycleUrl } from './mutation-lifecycle.ts';
 
-export async function mutationSessionOptions(
+export function mutationSessionOptions(
     policy: FrozenMicrotestPolicy,
     seed: string,
     environment: RunExecutionSessionOptions['environment']
-): Promise<RunExecutionSessionOptions> {
-    const { createPlainOutputRenderer } = await import('../engine/engine.entry-point.ts');
+): RunExecutionSessionOptions {
     return {
         command: {
             kind: 'frozen-policy',

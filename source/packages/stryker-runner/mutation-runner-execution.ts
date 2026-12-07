@@ -31,7 +31,7 @@ export async function createCampaignMutationExecution(
     const { policy, seed, freshState, client, signal } = input;
     let loaded: 'pristine' | 'runtime' | 'static' = 'pristine';
     const fresh = freshState || policy.profile.execution.processModel === 'supervised-process';
-    const options = fresh ? null : await mutationSessionOptions(policy, seed, 'profile-default');
+    const options = fresh ? null : mutationSessionOptions(policy, seed, 'profile-default');
     const local = options === null ? null : await createSession(options);
     return {
         admitEnvironment(mode, reload) {
