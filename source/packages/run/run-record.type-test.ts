@@ -42,7 +42,7 @@ type RunFactsKeys = readonly [
     'reproducibility'
 ];
 
-type CurrentRecordVersion = 1;
+type SupportedRecordVersion = 1 | 2;
 type VersionedFacts = CompactRunRecord['facts'] | MergedRunRecord['facts'] | RunFacts | null;
 
 export const testNode = types.table({
@@ -98,11 +98,11 @@ export const testNode = types.table({
             ]
         },
         {
-            title: 'preserves implementation and family facts in version 1 records',
+            title: 'preserves implementation and family facts in supported records',
             assertions: [
                 types.equal<IsEqual<RunFacts['family'], FamilyRunFacts>, true>(),
                 types.equal<IsEqual<RunFacts['implementations'], ImplementationCatalog | null>, true>(),
-                types.equal<IsEqual<RunRecord['version'], CurrentRecordVersion>, true>(),
+                types.equal<IsEqual<RunRecord['version'], SupportedRecordVersion>, true>(),
                 types.equal<IsEqual<RunRecord['facts'], VersionedFacts>, true>(),
                 types.equal<IsEqual<SingleRunRecord['facts'], RunFacts | null>, true>()
             ]
@@ -110,7 +110,7 @@ export const testNode = types.table({
         {
             title: 'preserves merged record contracts',
             assertions: [
-                types.equal<IsEqual<MergedRunRecord['version'], CurrentRecordVersion>, true>(),
+                types.equal<IsEqual<MergedRunRecord['version'], SupportedRecordVersion>, true>(),
                 types.equal<IsEqual<MergedRunRecord['facts']['family'], FamilyRunFacts | null>, true>()
             ]
         },
