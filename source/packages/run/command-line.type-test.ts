@@ -8,6 +8,7 @@ import type { DefinedOutputRenderer, DefinedReporter } from '../engine/engine.en
 import {
     type commandLineExitCodes,
     type commandLineRunner,
+    type createLazyNodeCommandLineRunner,
     type createNodeCommandLineRunner,
     type defineConfig,
     type CommandLineBaselineCommands,
@@ -39,6 +40,7 @@ import {
 import type { RunRequest } from './run.entry-point.ts';
 
 type CommandLineRunnerResultKeys = keyof CommandLineRunnerResult;
+type CommandLineEngineLoader = () => Promise<NodeCommandLineRunnerOptions['defaultEngine']>;
 type ExpectedCommandLineExitCode = typeof commandLineExitCodes[keyof typeof commandLineExitCodes];
 type ProjectProfileFilePatterns = {
     readonly exclude?: readonly string[];
@@ -69,6 +71,13 @@ export const testNode = suite('Command-line parsing and profile selection', [
                         IsEqual<
                             typeof createNodeCommandLineRunner,
                             (options: NodeCommandLineRunnerOptions) => CommandLineRunner
+                        >,
+                        true
+                    >(),
+                    types.equal<
+                        IsEqual<
+                            typeof createLazyNodeCommandLineRunner,
+                            (loadEngine: CommandLineEngineLoader) => CommandLineRunner
                         >,
                         true
                     >(),

@@ -25,7 +25,7 @@ await runOverkillCommandLine({
     cwd: process.cwd(),
     async loadRunner(): Promise<CommandLineRunner> {
         const runnerModule = await import('../run/command-line.entry-point.ts');
-        return runnerModule.createNodeCommandLineRunner(async function loadDefaultEngine() {
+        return runnerModule.createLazyNodeCommandLineRunner(async function loadDefaultEngine() {
             return await import('../engine/engine.entry-point.ts');
         });
     },

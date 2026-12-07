@@ -3,7 +3,7 @@ import path from 'node:path';
 import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { compareRuns, inspectCaseHistory, inspectRun } from '../../../packages/run/run.entry-point.ts';
-import { createNodeCommandLineRunner } from '../../../packages/run/command-line.entry-point.ts';
+import { createLazyNodeCommandLineRunner } from '../../../packages/run/command-line.entry-point.ts';
 import {
     execute,
     inHistoryProject,
@@ -185,7 +185,7 @@ async function assertMergedInspection(
 
 export const testNode = suite('history CLI', [
     test('lists recorded history when no execution engine is available', async function (scope) {
-        const runner = createNodeCommandLineRunner(async function unavailableEngine() {
+        const runner = createLazyNodeCommandLineRunner(async function unavailableEngine() {
             throw new Error('Execution engine unavailable.');
         });
         await inHistoryProject(async function listHistory(cwd) {

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { runOverkillCommandLine, type OverkillCommandLineRunRequest } from '../packages/test/command-line-runner.ts';
-import { createNodeCommandLineRunner } from '../packages/run/command-line.entry-point.ts';
+import { createLazyNodeCommandLineRunner } from '../packages/run/command-line.entry-point.ts';
 import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk-build.ts';
 
 type EngineSdk = Readonly<typeof import('../packages/engine/engine.entry-point.ts')>;
@@ -76,7 +76,7 @@ export async function executeOverkillCommand(
     return await executeCommand(args, options, {
         dispatch: runOverkillCommandLine,
         async loadRunner() {
-            return createNodeCommandLineRunner(async function loadEngine() {
+            return createLazyNodeCommandLineRunner(async function loadEngine() {
                 return await import('../packages/engine/engine.entry-point.ts');
             });
         }
@@ -96,8 +96,8 @@ export async function executeCheckoutOverkillCommand(
     return await executeCommand(args, options, {
         dispatch,
         async loadRunner() {
-            const { createNodeCommandLineRunner: createRunner } = await import(runnerModule.href) as {
-                readonly createNodeCommandLineRunner: typeof createNodeCommandLineRunner;
+            const { createLazyNodeCommandLineRunner: createRunner } = await import(runnerModule.href) as {
+                readonly createLazyNodeCommandLineRunner: typeof createLazyNodeCommandLineRunner;
             };
             return createRunner(async function loadEngine() {
                 return await import(engineModule.href) as EngineSdk;

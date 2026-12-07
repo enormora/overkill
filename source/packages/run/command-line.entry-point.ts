@@ -44,9 +44,7 @@ const commandLoaders = {
 
 type CommandLineEngineLoader = () => Promise<NodeCommandLineRunnerOptions['defaultEngine']>;
 
-export function createNodeCommandLineRunner(
-    options: CommandLineEngineLoader | NodeCommandLineRunnerOptions
-): CommandLineRunner {
+export function createLazyNodeCommandLineRunner(loadDefaultEngine: CommandLineEngineLoader): CommandLineRunner {
     const nodeCommandNamespace = createCommandLineCommandNamespace(commandLoaders);
     let runner: Promise<CommandLineRunner> | null = null;
     const loadRunner = async function loadNodeCommandLineRunner(): Promise<CommandLineRunner> {
@@ -61,7 +59,7 @@ export function createNodeCommandLineRunner(
                     import('../../run/node-command-line-runner.entry-point.ts'),
                     import('../../run/node-run-dependencies.entry-point.ts'),
                     import('../../run/node-child-process-starters.ts'),
-                    typeof options === 'function' ? options() : options.defaultEngine
+                    loadDefaultEngine()
                 ]);
 
                 return runnerModule.createNodeCommandLineRunner({
@@ -117,6 +115,12 @@ export function createNodeCommandLineRunner(
             return await loadedRunner.runTests(request);
         }
     };
+}
+
+export function createNodeCommandLineRunner(options: NodeCommandLineRunnerOptions): CommandLineRunner {
+    return createLazyNodeCommandLineRunner(async function configuredEngine() {
+        return options.defaultEngine;
+    });
 }
 
 async function loadDefaultRunner(): Promise<CommandLineRunner> {
