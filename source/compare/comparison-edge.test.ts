@@ -1,4 +1,5 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
+import { expectPartialDiff } from '../test-support/diagnostic-expectation.ts';
 
 import { rawProperty } from './raw-comparison.ts';
 import {
@@ -31,17 +32,30 @@ export const testNode = suite('Value comparison edge cases', [
         scope.assert.partialDeepEqual(result, {
             passed: false,
             diff: {
-                kind: 'array',
-                operations: [ { operation: 'replace', path: [ { kind: 'index', index: 0 } ] } ]
+                kind: 'partial',
+                preview: {
+                    kind: 'array',
+                    operations: [ { operation: 'replace', path: [ { kind: 'index', index: 0 } ] } ]
+                }
             }
         });
         return scope.assert.collect();
     }),
-    test('different error prototypes produce whole-value mismatches', function (scope) {
+    test('reports the observed name mismatch for different error prototypes', function (scope) {
         const result = compareDeepValues(new TypeError('failure'), new Error('failure'));
         scope.assert.equal(result.passed, false);
-        scope.assert.equal(result.diff?.kind, 'value');
-        scope.assert.deepEqual(result.path, []);
+        scope.assert.deepEqual<unknown, unknown>(
+            result.diff,
+            expectPartialDiff({
+                kind: 'object',
+                operations: [ {
+                    operation: 'replace',
+                    path: [ { kind: 'property', key: { kind: 'string', value: 'name' } } ],
+                    from: { kind: 'string', value: 'Error', truncation: null },
+                    to: { kind: 'string', value: 'TypeError', truncation: null }
+                } ]
+            })
+        );
         return scope.assert.collect();
     }),
 
@@ -96,27 +110,33 @@ export const testNode = suite('Value comparison edge cases', [
         const extraDiff = extra.diff;
 
         scope.require.notNull(missingDiff);
-        scope.assert.deepEqual(missingDiff, {
-            kind: 'object',
-            operations: [
-                {
-                    operation: 'remove',
-                    path: [ { key: { kind: 'string', value: 'name' }, kind: 'property' } ],
-                    value: { kind: 'string', truncation: null, value: 'Ada' }
-                }
-            ]
-        });
+        scope.assert.deepEqual<unknown, unknown>(
+            missingDiff,
+            expectPartialDiff({
+                kind: 'object',
+                operations: [
+                    {
+                        operation: 'remove',
+                        path: [ { key: { kind: 'string', value: 'name' }, kind: 'property' } ],
+                        value: { kind: 'string', truncation: null, value: 'Ada' }
+                    }
+                ]
+            })
+        );
         scope.require.notNull(extraDiff);
-        scope.assert.deepEqual(extraDiff, {
-            kind: 'object',
-            operations: [
-                {
-                    operation: 'add',
-                    path: [ { key: { kind: 'string', value: 'name' }, kind: 'property' } ],
-                    value: { kind: 'string', truncation: null, value: 'Ada' }
-                }
-            ]
-        });
+        scope.assert.deepEqual<unknown, unknown>(
+            extraDiff,
+            expectPartialDiff({
+                kind: 'object',
+                operations: [
+                    {
+                        operation: 'add',
+                        path: [ { key: { kind: 'string', value: 'name' }, kind: 'property' } ],
+                        value: { kind: 'string', truncation: null, value: 'Ada' }
+                    }
+                ]
+            })
+        );
 
         return scope.assert.collect();
     }),
@@ -124,16 +144,19 @@ export const testNode = suite('Value comparison edge cases', [
         const { diff } = compareDeepValues([ 1 ], [ 1, 2 ]);
 
         scope.require.notNull(diff);
-        scope.assert.deepEqual(diff, {
-            kind: 'array',
-            operations: [
-                {
-                    operation: 'remove',
-                    path: [ { index: 1, kind: 'index' } ],
-                    value: { kind: 'number', value: 2 }
-                }
-            ]
-        });
+        scope.assert.deepEqual<unknown, unknown>(
+            diff,
+            expectPartialDiff({
+                kind: 'array',
+                operations: [
+                    {
+                        operation: 'remove',
+                        path: [ { index: 1, kind: 'index' } ],
+                        value: { kind: 'number', value: 2 }
+                    }
+                ]
+            })
+        );
 
         return scope.assert.collect();
     }),
@@ -144,18 +167,18 @@ export const testNode = suite('Value comparison edge cases', [
         const longerDiff = longer.diff;
 
         scope.require.notNull(changedDiff);
-        scope.assert.equal(changedDiff.kind, 'array');
+        scope.assert.partialDeepEqual<unknown, unknown>(changedDiff, {
+            kind: 'binary',
+            actualSize: 1,
+            expectedSize: 1,
+            ranges: [ { offset: 0, actual: [ 1 ], expected: [ 2 ] } ]
+        });
         scope.require.notNull(longerDiff);
-        scope.assert.deepEqual(longerDiff, {
-            kind: 'array',
-            operations: [
-                {
-                    from: { kind: 'undefined' },
-                    operation: 'replace',
-                    path: [ { kind: 'byte', offset: 1 } ],
-                    to: { kind: 'number', value: 2 }
-                }
-            ]
+        scope.assert.partialDeepEqual<unknown, unknown>(longerDiff, {
+            kind: 'binary',
+            actualSize: 2,
+            expectedSize: 1,
+            ranges: [ { offset: 1, actual: [ 2 ], expected: [] } ]
         });
 
         return scope.assert.collect();
@@ -174,7 +197,18 @@ export const testNode = suite('Value comparison edge cases', [
 
         const nameDiff = compareDeepValues(actual, expected).diff;
         scope.require.notNull(nameDiff);
-        scope.assert.equal(nameDiff.kind, 'object');
+        scope.assert.deepEqual<unknown, unknown>(
+            nameDiff,
+            expectPartialDiff({
+                kind: 'object',
+                operations: [ {
+                    operation: 'replace',
+                    path: [ { kind: 'property', key: { kind: 'string', value: 'name' } } ],
+                    from: { kind: 'string', value: 'Error', truncation: null },
+                    to: { kind: 'string', value: 'TypeError', truncation: null }
+                } ]
+            })
+        );
         scope.assert.deepEqual(compareDeepValues(actualData, expectedData).path, [
             { key: { kind: 'string', value: 'code' }, kind: 'property' }
         ]);
@@ -224,21 +258,27 @@ export const testNode = suite('Value comparison edge cases', [
         const mapDiff = comparePartialValue(new Map(), new Map([ [ 'id', 1 ] ])).diff;
         const setDiff = comparePartialValue(new Set(), new Set([ 1 ])).diff;
         scope.require.notNull(mapDiff);
-        scope.assert.deepEqual(mapDiff, {
-            kind: 'map',
-            operations: [
-                {
-                    key: { kind: 'string', truncation: null, value: 'id' },
-                    operation: 'missing-entry',
-                    value: { kind: 'number', value: 1 }
-                }
-            ]
-        });
+        scope.assert.deepEqual<unknown, unknown>(
+            mapDiff,
+            expectPartialDiff({
+                kind: 'map',
+                operations: [
+                    {
+                        key: { kind: 'string', truncation: null, value: 'id' },
+                        operation: 'missing-entry',
+                        value: { kind: 'number', value: 1 }
+                    }
+                ]
+            })
+        );
         scope.require.notNull(setDiff);
-        scope.assert.deepEqual(setDiff, {
-            kind: 'set',
-            operations: [ { operation: 'missing-member', value: { kind: 'number', value: 1 } } ]
-        });
+        scope.assert.deepEqual<unknown, unknown>(
+            setDiff,
+            expectPartialDiff({
+                kind: 'set',
+                operations: [ { operation: 'missing-member', value: { kind: 'number', value: 1 } } ]
+            })
+        );
 
         return scope.assert.collect();
     }),

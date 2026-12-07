@@ -1,5 +1,6 @@
 import { types } from 'node:util';
 import type { Except } from 'type-fest';
+import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
 import { isTestControlError } from '../engine/test-control-error.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
 import type { AssertionOutcome } from './assertion-evaluation.ts';
@@ -240,7 +241,11 @@ function evaluateForeignAssertion(
         return null;
     }
 
-    const { message, name, stack, thrown } = assertion.result.error;
+    const { thrown } = assertion.result.error;
+    const message = boundDiagnosticText(assertion.result.error.message);
+    const name = boundDiagnosticText(assertion.result.error.name);
+    const rawStack = assertion.result.error.stack;
+    const stack = rawStack === null ? null : boundDiagnosticText(rawStack);
     return {
         actual: serializeValue(assertion.label),
         diff: null,
@@ -250,11 +255,11 @@ function evaluateForeignAssertion(
         expected: serializeValue('foreign assertion pass'),
         id,
         kind: 'foreign',
-        label: assertion.label,
+        label: boundDiagnosticText(assertion.label),
         path: [],
         source: assertion.source,
         sourceLocations: assertion.sourceLocations,
-        summary: assertion.message ?? assertion.summary
+        summary: boundDiagnosticText(assertion.message ?? assertion.summary)
     };
 }
 
@@ -309,7 +314,7 @@ function evaluateLeafAssertion(
         path: evaluation.path,
         source: assertion.source,
         sourceLocations: assertion.sourceLocations,
-        summary: assertionSummary(assertion)
+        summary: boundDiagnosticText(assertionSummary(assertion))
     };
 }
 
@@ -353,7 +358,7 @@ function evaluateEvidence(
         path: [],
         source: assertion.source,
         sourceLocations: assertion.sourceLocations,
-        summary: assertionSummary(assertion)
+        summary: boundDiagnosticText(assertionSummary(assertion))
     };
 }
 

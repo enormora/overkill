@@ -2,41 +2,11 @@ import { suite, test } from '@overkill-dev/test';
 
 import { serializeValue, serializeValueWithBudget } from './serialized-value.ts';
 
-function inaccessibleProperties(cause: unknown): Record<string, unknown> {
-    return new Proxy(
-        {},
-        {
-            ownKeys() {
-                throw cause;
-            }
-        }
-    );
-}
-
 const callableCallback = function callable(): null {
     return null;
 };
 
-const unnamedConstructorCallback = function unnamedConstructor(): null {
-    return null;
-};
-
 export const testNode = suite('Serialized value edge cases', [
-    test(
-        'retains diagnostics when property introspection throws a non-Error value',
-        function (scope) {
-            scope.assert.deepEqual(serializeValue(inaccessibleProperties(null)), {
-                constructorName: 'Object',
-                entries: [ {
-                    key: { kind: 'string', value: '<introspection>' },
-                    value: { kind: 'unavailable', reason: 'object introspection failed' }
-                } ],
-                kind: 'object',
-                truncation: null
-            });
-            return scope.assert.collect();
-        }
-    ),
     test(
         'preserves repeated function references when function names are absent',
         function (scope) {
@@ -55,83 +25,24 @@ export const testNode = suite('Serialized value edge cases', [
             return scope.assert.collect();
         }
     ),
-    test('identifies instances of unnamed constructors', function (scope) {
-        const unnamedConstructor = unnamedConstructorCallback;
-        Object.defineProperty(unnamedConstructor, 'name', { value: '' });
-        scope.assert.deepEqual(serializeValue(Object.create({ constructor: unnamedConstructor })), {
-            constructorName: '(anonymous)',
-            entries: [],
-            kind: 'object',
-            truncation: null
-        });
-        return scope.assert.collect();
-    }),
-    test('handles invalid dates and anonymous functions', function (scope) {
-        const anonymousInstance = { value: 1 };
-
-        Object.setPrototypeOf(anonymousInstance, { constructor: { name: '' } });
-
-        scope.assert.deepEqual(serializeValue(new Date(Number.NaN)), { kind: 'date', value: null });
-        scope.assert.deepEqual(
-            serializeValue(function () {
-                return 1;
-            }),
-            { id: 1, kind: 'function', name: null }
-        );
-        scope.assert.equal(serializeValue(anonymousInstance).kind, 'object');
-        scope.assert.deepEqual(serializeValue(Object.create(null)), {
-            constructorName: 'Object',
-            entries: [],
-            kind: 'object',
-            truncation: null
-        });
-
-        return scope.assert.collect();
-    }),
-    test(
-        'reports unavailable constructor names when prototypes cannot be read',
-        function (scope) {
-            const proxy = new Proxy(
-                {},
-                {
-                    getPrototypeOf() {
-                        throw new Error('prototype unavailable');
-                    }
-                }
-            );
-
-            scope.assert.deepEqual(serializeValue(proxy), {
-                constructorName: 'Unavailable',
-                entries: [],
-                kind: 'object',
-                truncation: null
-            });
-
-            return scope.assert.collect();
-        }
-    ),
-    test('reports descriptor failures', function (scope) {
+    test('omits custom constructors and does not consult the prototype of a proxy', function (scope) {
+        let called = false;
         const proxy = new Proxy(
             {},
             {
-                ownKeys() {
-                    throw new Error('keys unavailable');
+                getPrototypeOf() {
+                    called = true;
+                    return null;
                 }
             }
         );
-
-        scope.assert.deepEqual(serializeValue(proxy), {
-            constructorName: 'Object',
-            entries: [
-                {
-                    key: { kind: 'string', value: '<introspection>' },
-                    value: { kind: 'unavailable', reason: 'keys unavailable' }
-                }
-            ],
-            kind: 'object',
-            truncation: null
+        scope.assert.deepEqual(serializeValue(proxy), { kind: 'unavailable', reason: 'serialization omitted: proxy' });
+        scope.assert.deepEqual(serializeValue(Object.create(null)), {
+            kind: 'unavailable',
+            reason: 'serialization omitted: arbitrary object properties'
         });
-
+        scope.assert.deepEqual(serializeValue(new Date(Number.NaN)), { kind: 'date', value: null });
+        scope.assert.equal(called, false);
         return scope.assert.collect();
     }),
     test(

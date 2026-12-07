@@ -168,7 +168,11 @@ export async function readRecordedRunId(cwd: string): Promise<string> {
     return path.basename(record, '.json');
 }
 
-export async function writeFailingTest(cwd: string, titles: readonly string[]): Promise<string> {
+export async function writeFailingTest(
+    cwd: string,
+    titles: readonly string[],
+    comparison: 'complete' | 'partial'
+): Promise<string> {
     const config = {
         profiles: {
             unit: {
@@ -185,7 +189,9 @@ export async function writeFailingTest(cwd: string, titles: readonly string[]): 
         [
             `import { suite, test } from ${JSON.stringify(testEntry.href)};`,
             'function fail(scope) {',
-            '    scope.assert.deepEqual({ nested: 2 }, { nested: 1 });',
+            comparison === 'partial'
+                ? '    scope.assert.deepEqual({ nested: 2 }, { nested: 1 });'
+                : '    scope.assert.equal("actual", "expected");',
             '    return scope.assert.collect();',
             '}',
             `const tests = ${JSON.stringify(titles)}.map((title) => test(title, fail));`,

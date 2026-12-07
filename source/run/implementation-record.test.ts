@@ -54,7 +54,7 @@ export const testNode = suite('recorded implementation provenance', [
     }),
     test('rejects superseded run-record versions', function (scope) {
         const current = record();
-        for (const version of [ 2, 3, 4, 5 ]) {
+        for (const version of [ 0, 3, 4, 5 ]) {
             scope.assert.false(replayRecordSchema.safeParse({ ...current, version }).success);
         }
         return scope.assert.collect();

@@ -324,7 +324,7 @@ export const testNode = suite('retained run comparison', [
     test('rejects invalid IDs and corrupt or unsupported records', async function (scope) {
         await inHistoryProject(async function (cwd) {
             const { runtimeStateDir, before, writeRecord } = await retainComparisonRuns(cwd);
-            await writeRecord('unsupported', { ...before, id: 'unsupported', version: 2 });
+            await writeRecord('unsupported', { ...before, id: 'unsupported', version: 99 });
             await writeRecord('corrupt', { ...before, id: 'wrong' });
             for (
                 const [ afterId, message ] of [

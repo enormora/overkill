@@ -1,12 +1,14 @@
 import type {
     ArrayDiffOperation,
+    CompleteDiff,
     Diff,
     DiffPathSegment,
     MapDiffOperation,
     ObjectDiffOperation,
     SetDiffOperation
 } from '../diff/diff-shape.ts';
-import { type SerializedValue, serializeValue } from './serialized-value.ts';
+import type { SerializedValue } from './serialized-value-shape.ts';
+import { serializeValue } from './serialized-value.ts';
 
 export type ComparisonResult = {
     readonly actual: SerializedValue;
@@ -44,14 +46,19 @@ function operationPath(
     return operation.path;
 }
 
-export function firstDiffPath(diff: Diff | null): readonly DiffPathSegment[] {
-    if (diff === null || diff.kind === 'value' || diff.kind === 'string' || diff.kind === 'binary') {
-        return emptyPath;
+function firstOperationPath(diff: CompleteDiff): readonly DiffPathSegment[] {
+    if (diff.kind === 'array' || diff.kind === 'map' || diff.kind === 'object' || diff.kind === 'set') {
+        const operation = diff.operations[0];
+        return operation === undefined ? emptyPath : operationPath(operation);
     }
+    return emptyPath;
+}
 
-    const operation = diff.operations[0];
-
-    return operation === undefined ? emptyPath : operationPath(operation);
+function firstDiffPath(diff: Diff | null): readonly DiffPathSegment[] {
+    if (diff?.kind === 'partial') {
+        return firstDiffPath(diff.preview);
+    }
+    return diff === null ? emptyPath : firstOperationPath(diff);
 }
 
 export function comparisonResult(input: ComparisonResultInput): ComparisonResult {
@@ -72,7 +79,7 @@ export function failedResult(actual: unknown, expected: unknown, diff: Diff | nu
     return comparisonResult({ actual, diff, expected, passed: false, path: firstDiffPath(diff) });
 }
 
-export function serializedValueDiff(actual: unknown, expected: unknown): Diff {
+export function serializedValueDiff(actual: unknown, expected: unknown): CompleteDiff {
     return {
         actual: serializeValue(actual),
         expected: serializeValue(expected),

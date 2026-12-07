@@ -1,3 +1,6 @@
+import { types } from 'node:util';
+import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
+import { messageFromThrownValue, readDiagnosticError, retainDiagnosticStack } from '../compare/diagnostic-error.ts';
 import { ConfigError } from '../config/config-error.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
 import type { RunExecutionFailure } from './execution-failure-schema.ts';
@@ -22,17 +25,34 @@ class RunExecutionCollectionError extends RunCollectionError {
     }
 }
 
+function ownFailureCause(error: unknown): unknown {
+    return typeof error === 'object' && error !== null
+        ? Object.getOwnPropertyDescriptor(error, 'cause')?.value
+        : undefined;
+}
+
 function failureDetails(error: unknown): Pick<RunExecutionFailure, 'cause' | 'message' | 'name' | 'stack'> {
+    const captured = readDiagnosticError(error);
     return {
-        name: error instanceof Error ? error.name : 'Error',
-        message: error instanceof Error ? error.message : String(error),
-        cause: error instanceof Error ? error.cause : error,
-        stack: error instanceof Error ? error.stack ?? null : null
+        name: boundDiagnosticText(captured?.name ?? 'Error'),
+        message: boundDiagnosticText(captured?.message ?? messageFromThrownValue(error)),
+        cause: captured === null ? error : ownFailureCause(error),
+        stack: retainDiagnosticStack(captured)
     };
 }
 
-export function runExecutionFailure(error: unknown): RunExecutionFailure {
-    const fields = failureDetails(error);
+function executionCause(error: unknown, cause: unknown): unknown {
+    if (!(error instanceof AggregateError)) {
+        return cause;
+    }
+    const errors: unknown = Object.getOwnPropertyDescriptor(error, 'errors')?.value;
+    return { cause, errors };
+}
+
+function classifyExecutionFailure(
+    error: unknown,
+    fields: Pick<RunExecutionFailure, 'cause' | 'message' | 'name' | 'stack'>
+): RunExecutionFailure {
     if (error instanceof ConfigError) {
         return { ...fields, kind: 'config-error' };
     }
@@ -45,11 +65,12 @@ export function runExecutionFailure(error: unknown): RunExecutionFailure {
             return { ...fields, kind: 'collection-error', errors: [ first, ...remaining ] };
         }
     }
-    return {
-        ...fields,
-        kind: 'error',
-        cause: error instanceof AggregateError ? { cause: error.cause, errors: error.errors } : fields.cause
-    };
+    return { ...fields, kind: 'error', cause: executionCause(error, fields.cause) };
+}
+
+export function runExecutionFailure(error: unknown): RunExecutionFailure {
+    const fields = failureDetails(error);
+    return types.isProxy(error) ? { ...fields, kind: 'error' } : classifyExecutionFailure(error, fields);
 }
 
 function restoredInvocationError(failure: RunExecutionFailure): Error {

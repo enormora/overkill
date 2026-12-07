@@ -40,8 +40,19 @@ export const testNode = suite('property trial scopes', [
             throw new Error('Expected the recorded counterexample to fail.');
         }
         const [ check ] = outcome.failures[0].checks;
-        scope.assert.includes(JSON.stringify(check.actual), '"value":1');
-        scope.assert.includes(JSON.stringify(check.expected), '"value":2');
+        scope.assert.deepEqual<unknown, unknown>(check.diff, {
+            kind: 'partial',
+            preview: {
+                kind: 'object',
+                operations: [ {
+                    operation: 'replace',
+                    path: [ { kind: 'property', key: { kind: 'string', value: 'count' } } ],
+                    from: { kind: 'number', value: 2 },
+                    to: { kind: 'number', value: 1 }
+                } ]
+            },
+            omission: { stage: 'serialization', reason: 'collection-diff', limit: null }
+        });
         return scope.assert.collect();
     }),
     test('terminates a trial with a malformed returned assertion', async function (scope) {

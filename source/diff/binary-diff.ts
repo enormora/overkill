@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { ByteDiffRange, Diff } from './diff-shape.ts';
+import type { ByteDiffRange, CompleteDiff } from './diff-shape.ts';
 
-const byteArrayDiffLimit = 100;
 const binaryRangeLimit = 5;
 const binaryRangeSize = 8;
 
@@ -57,7 +56,7 @@ function differingRanges(expected: readonly number[], actual: readonly number[])
     return ranges;
 }
 
-export function createBinaryDiff(expected: readonly number[], actual: readonly number[]): Diff {
+export function createBinaryDiff(expected: readonly number[], actual: readonly number[]): CompleteDiff {
     return {
         actualHash: hashBytes(actual),
         actualSize: actual.length,
@@ -66,8 +65,4 @@ export function createBinaryDiff(expected: readonly number[], actual: readonly n
         kind: 'binary',
         ranges: differingRanges(expected, actual)
     };
-}
-
-export function shouldUseBinarySummary(expected: readonly number[], actual: readonly number[]): boolean {
-    return expected.length > byteArrayDiffLimit || actual.length > byteArrayDiffLimit;
 }

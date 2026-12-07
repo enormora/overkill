@@ -1,4 +1,5 @@
 import { AssertionError } from 'node:assert';
+import { readDiagnosticError } from '../compare/diagnostic-error.ts';
 import type {
     CompositeAssertionNode,
     ForeignAssertionNode
@@ -14,8 +15,9 @@ import {
 import { createThrownErrorRecord } from '../assertion-protocol/thrown-error-record.ts';
 
 function assertionErrorSourceLocation(error: unknown, fallback: SourceLocation): SourceLocation {
-    if (error instanceof Error && typeof error.stack === 'string') {
-        const location = sourceLocationFromStack(error.stack);
+    const record = readDiagnosticError(error);
+    if (record !== null && record.stack !== null) {
+        const location = sourceLocationFromStack(record.stack);
 
         return location.kind === 'known' ? location : fallback;
     }

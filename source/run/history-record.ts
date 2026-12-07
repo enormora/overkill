@@ -7,7 +7,7 @@ import { runObservationFields, runOutcomeObservationSchema } from './run-result-
 import { baselineReportSummariesSchema } from './baseline-report-schema.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
 import {
-    currentRunRecordVersion,
+    supportedRunRecordVersionSchema,
     validateImplementationRecord
 } from './run-record-format.ts';
 
@@ -44,7 +44,7 @@ const result = z.object({
     perTest: runOutcomeObservationSchema
 });
 const fields = {
-    version: z.literal(currentRunRecordVersion),
+    version: supportedRunRecordVersionSchema,
     detail: z.enum([ 'compact', 'detailed' ]).default('detailed'),
     identities: z.array(workIdSchema).nullable().default(null),
     versions: z
@@ -77,7 +77,7 @@ const singleHistoryRecordSchema = z.discriminatedUnion('status', [
 const mergedHistoryExecution = contextExecution.extend({ profile: z.string() }).and(execution);
 const mergedHistoryRecordSchema = z
     .object({
-        version: z.literal(currentRunRecordVersion),
+        version: supportedRunRecordVersionSchema,
         kind: z.literal('merged'),
         detail: fields.detail,
         identities: fields.identities,

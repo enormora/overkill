@@ -1,4 +1,5 @@
-import { serializeValue, type SerializedValue } from '../compare/serialized-value.ts';
+import { serializeValue } from '../compare/serialized-value.ts';
+import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { ExecuteCaseInput } from './case-attempt-context.ts';
 import type { RunnerError } from './run-result.ts';
 import type { DebugAttempt } from './test-debug-recording.ts';

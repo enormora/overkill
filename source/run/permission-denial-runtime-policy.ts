@@ -1,11 +1,11 @@
 import diagnosticsChannel from 'node:diagnostics_channel';
 import { workIdentityKey } from '../engine/identity.ts';
+import type { RunnerError } from '../engine/run-result.ts';
 import {
     permissionDeniedRunnerErrorFromDiagnostic,
     type PermissionDeniedRunnerError,
-    type PermissionDeniedRunnerErrorPhase,
-    type RunnerError
-} from '../engine/run-result.ts';
+    type PermissionDeniedRunnerErrorPhase
+} from '../engine/permission-denied-runner-error.ts';
 import { createExecutionObservation, type ExecutionObservation } from '../engine/execution-observation.ts';
 import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
 import { readProcessEnvironment } from './node-host-readers.ts';

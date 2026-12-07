@@ -2,8 +2,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { resolveAssertionLocations } from '../assertion-protocol/assertion-validation.ts';
 import type { AssertionNode } from '../assertion-protocol/assertion-node.ts';
 import type { SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
-import { serializeValue, defaultSerializationBudget, type SerializedValue } from '../compare/serialized-value.ts';
-import { currentSerializationBudget, withSerializationBudget } from '../compare/serialization-context.ts';
+import { serializeValueWithin } from '../compare/serialized-value.ts';
+import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import { createStoredValue } from '../stored-value.ts';
 import { workIdentityKey, type WorkId } from './identity.ts';
 import type { DebugRecordingProvider, TestDebugPayload, TestDebugScope, TimelineEntry } from './test-debug.ts';
@@ -49,13 +49,7 @@ const nanosecondsPerMicrosecond = 1000;
 function ignoreCheckpoint(): void {
     return undefined;
 }
-function serializeDebugValue(value: unknown, remaining: number): SerializedValue {
-    const budget = currentSerializationBudget();
-    const operandBytes = Math.max(0, Math.min(budget.operandBytes, defaultSerializationBudget.operandBytes, remaining));
-    return withSerializationBudget({ ...budget, operandBytes }, function () {
-        return serializeValue(value);
-    });
-}
+
 function entryAt(kind: TimelineEntry['kind'], origin: bigint, declared: number | null): TimelineEntry {
     return {
         kind,
@@ -179,7 +173,7 @@ export function createDebugAttempt(work: WorkId): DebugAttempt {
                 ? entryAt('body-end', state.origin, null)
                 : {
                     ...entryAt('rejection', state.origin, null),
-                    reason: serializeDebugValue(completion.reason, terminalReserveBytes)
+                    reason: serializeValueWithin(completion.reason, terminalReserveBytes)
                 };
             state.bytes += Buffer.byteLength(JSON.stringify(entry));
             timeline.push(entry);
@@ -224,7 +218,7 @@ export function createDebugAttempt(work: WorkId): DebugAttempt {
             overlapping.set(key, other);
         },
         retainValue(value) {
-            const encoded = serializeDebugValue(value, captureByteLimit - state.bytes);
+            const encoded = serializeValueWithin(value, captureByteLimit - state.bytes);
             return reserve(Buffer.byteLength(JSON.stringify(encoded))) ? encoded : null;
         },
         drop(dropped) {

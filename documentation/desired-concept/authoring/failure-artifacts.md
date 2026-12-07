@@ -286,6 +286,16 @@ getters, `toJSON`, or custom inspection callbacks to serialize diagnostics.
 Use deterministic traversal and explicit truncation markers. A bounded output
 string alone does not establish bounded serialization work.
 
+Arbitrary object properties and proxies are opaque. Node does not provide
+bounded own-key enumeration. Arrays, maps, sets, binary views, and known
+diagnostic fields have bounded projections. Error cause links use the same
+reference tracking. Error stacks are retained only when supplied as string
+data. Diagnostics do not invoke lazy stack formatters.
+
+Application-configured limits cannot exceed safety ceilings of 64 levels,
+16,384 work steps, 4,096 entries per collection, 64 KiB per text field, and
+4 MiB per projection. An omission marker may outlive an exhausted byte budget.
+
 The runner also enforces a combined per-run storage budget and a shared-store
 budget, defined in [Reproducibility](../architecture/reproducibility.md#storage-budgets).
 These include retained diagnostics and artifacts, not only console output.

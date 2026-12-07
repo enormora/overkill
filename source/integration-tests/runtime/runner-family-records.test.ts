@@ -53,7 +53,7 @@ const familyRecordChecks = function (
     record: ReplayRunRecord
 ): CompositeAssertionReturn<'assert'> {
     return check.group([
-        check.equal(record.version, 1),
+        check.equal(record.version, 2),
         check.equal(record.facts.implementations, null),
         check.equal(record.replayPlan.implementations, null),
         check.equal(record.facts.family?.id, family.id),

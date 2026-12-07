@@ -23,8 +23,8 @@ const snapshot = {
 } as const;
 export const testNode = suite('resource check records', [
     test('round trips owner attribution and bounded observation errors', function (scope) {
-        const cause: Record<string, unknown> = { detail: 'observation failed' };
-        cause.cycle = cause;
+        const cause = new Error('observation failed');
+        Object.defineProperty(cause, 'cause', { value: cause });
         const resourceChecks = [ {
             ...snapshot,
             errors: [ { interval: snapshot.interval, target: 'service-target', cause } ],
@@ -56,7 +56,7 @@ export const testNode = suite('resource check records', [
     test('rejects superseded shard and history formats', function (scope) {
         const shard = mergeRecordFixture('shard', 1, 1);
         const history = completedHistoryRecord('history');
-        for (const version of [ 2, 3, 4, 5 ]) {
+        for (const version of [ 0, 3, 4, 5 ]) {
             scope.assert.false(mergeRecordSchema.safeParse({ ...shard, version }).success);
             scope.assert.false(historyRecordSchema.safeParse({ ...history, version }).success);
         }

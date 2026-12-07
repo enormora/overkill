@@ -147,7 +147,7 @@ const assertReplayPlanSnapshot = defineCompositeAssertion({
             check.equal(started.replayPlan, null),
             check.deepEqual(
                 { version: frozen.version, status: frozen.status, result: frozen.result },
-                { version: 1, status: 'started', result: null }
+                { version: 2, status: 'started', result: null }
             )
         ]);
         if (frozen.replayPlan === null) {

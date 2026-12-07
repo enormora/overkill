@@ -1,6 +1,7 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
+import type { DiagnosticOmission } from '../../diff/diff-shape.ts';
 import type { IsAssignable } from '../../test-support/type-relations.ts';
 import {
     defineCompositeAssertion,
@@ -114,12 +115,13 @@ export const testNode = suite('Assertion operands and engine contracts', [
                         readonly file: string;
                         readonly kind: 'known';
                         readonly line: number | null;
-                    } | {
+                    } |
+                    {
                         readonly column?: never;
                         readonly file?: never;
                         readonly kind: 'unknown';
                         readonly line?: never;
-                    }
+                    } & ({ readonly omission: DiagnosticOmission; } | { readonly omission?: never; })
                 >,
                 true
             >());

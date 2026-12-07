@@ -31,10 +31,6 @@ function isArrayBufferView(value: unknown): value is ArrayBufferView {
     }
 }
 
-export function isByteSource(value: unknown): value is ByteSource {
-    return isArrayBufferValue(value) || isArrayBufferView(value);
-}
-
 export function byteSourcePair(actual: unknown, expected: unknown): ByteSourcePair | null {
     if (isArrayBufferValue(actual) && isArrayBufferValue(expected)) {
         return { actual, expected };

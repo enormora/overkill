@@ -6,7 +6,16 @@ type Capture = (value: unknown, depth: number, binaryCovered: boolean) => Eviden
 
 const missing = Symbol('missing diagnostic data');
 const bytesPerCodeUnit = 2;
-const incompleteKinds = new Set([ 'opaque', 'unavailable', 'function', 'symbol', 'omitted', 'unknown', 'incomplete' ]);
+const incompleteKinds = new Set([
+    'opaque',
+    'unavailable',
+    'function',
+    'symbol',
+    'omitted',
+    'unknown',
+    'incomplete',
+    'partial'
+]);
 
 const maximumDepth = 64;
 const entryCost = 16;
@@ -150,7 +159,10 @@ export function captureDiagnosticContent(value: unknown, budget: number): string
         if (depth > maximumDepth || !spend(entryCost)) {
             return null;
         }
-        if (typeof input === 'string' && !spend(input.length * bytesPerCodeUnit)) {
+        if (
+            typeof input === 'string' &&
+            (!spend(input.length * bytesPerCodeUnit) || input.includes('[serialization omitted:'))
+        ) {
             return null;
         }
         return captureValue(input, depth, binaryCovered, capture);

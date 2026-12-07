@@ -10,7 +10,6 @@ import {
 import { workIdentityKey, type AttemptId, type WorkId } from './identity.ts';
 import {
     singleAttemptResult,
-    isPermissionDeniedRunnerError,
     verdictFromOutcome,
     type RunnerError,
     type PerTestResult,
@@ -24,7 +23,7 @@ import {
     type ProcessExhaustionCause,
     type ProcessBudgetBreach
 } from './execution-process-budget-breach.ts';
-import type { ExecutionGlobalErrorObserver } from './execution-global-error-observer.ts';
+import { isCaseRuntimePolicyError, type ExecutionGlobalErrorObserver } from './execution-global-error-observer.ts';
 import {
     createExecutionSupervision as createExecutionSupervisionState,
     createBenchmarkState,
@@ -166,9 +165,7 @@ function resultWithTimeoutFailure(
 }
 
 function casePolicyResult(executedCase: ConcurrentCase, errors: readonly RunnerError[]): ConcurrentCase {
-    const hasCasePolicyError = executedCase.runnerErrors.some(function policyError(error) {
-        return isPermissionDeniedRunnerError(error) || error.subtype === 'runtime-policy';
-    });
+    const hasCasePolicyError = executedCase.runnerErrors.some(isCaseRuntimePolicyError);
 
     const hasNoErrors = errors.length === 0;
     if (hasNoErrors && !hasCasePolicyError) {

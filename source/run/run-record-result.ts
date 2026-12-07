@@ -1,94 +1,32 @@
 import { z } from 'zod/v4';
-import { resolveSourceLocations } from '../assertion-protocol/source-location.ts';
-import { serializeValue, type SerializedValue } from '../compare/serialized-value.ts';
+import { projectDiagnosticLocation, resolveSourceLocations } from '../assertion-protocol/source-location.ts';
+import { serializeDiagnosticFields, serializeValue } from '../compare/serialized-value.ts';
+import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type {
     HedgedConflictArtifact,
     RunArtifact,
-    RunResult,
-    TestAttemptResult,
-    TestFailure,
-    TestOutcome
+    RunResult
 } from '../engine/run-result.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
+import {
+    recordedAttempts,
+    recordedOutcome,
+    recordedRunnerError,
+    type ConvertDiagnostic
+} from './run-record-outcome-projection.ts';
 import { runDiagnosticsSchema } from './run-result-schema.ts';
-import type {
-    RunRecordArtifact,
-    RunRecordTestAttempt,
-    RunRecordTestFailure,
-    RunRecordTestOutcome
-} from './run-record-outcomes.ts';
 import type { RunRecordResult } from './run-record-types.ts';
-import { convertResourceCheckSnapshot, serializeFailedCheck } from './resource-check-serialization.ts';
+import { convertResourceCheckSnapshot } from './resource-check-serialization.ts';
 
-function recordedFailure(failure: TestFailure, convert: (value: unknown) => SerializedValue): RunRecordTestFailure {
-    if (failure.kind === 'body-error' || failure.kind === 'cleanup-error') {
-        return { ...failure, error: { ...failure.error, thrown: convert(failure.error.thrown) } };
-    }
-
-    if (failure.kind === 'resource-check') {
-        const [ first, ...remaining ] = failure.failures;
-        return {
-            ...failure,
-            failures: [
-                { ...first, check: serializeFailedCheck(first.check, convert) },
-                ...remaining.map(function recordFinding(finding) {
-                    return { ...finding, check: serializeFailedCheck(finding.check, convert) };
-                })
-            ]
-        };
-    }
-    if (failure.kind === 'assertion') {
-        const [ first, ...remaining ] = failure.checks;
-        return {
-            ...failure,
-            checks: [
-                serializeFailedCheck(first, convert),
-                ...remaining.map(function recordCheck(check) {
-                    return serializeFailedCheck(check, convert);
-                })
-            ]
-        };
-    }
-    return failure.kind === 'test-contract' ? { ...failure, actual: convert(failure.actual) } : failure;
-}
-
-function recordedOutcome(
-    outcome: TestOutcome | null,
-    convert: (value: unknown) => SerializedValue
-): RunRecordTestOutcome | null {
-    if (outcome?.kind !== 'fail') {
-        return outcome;
-    }
-
-    const [ first, ...remaining ] = outcome.failures;
-
-    return {
-        ...outcome,
-        failures: [
-            recordedFailure(first, convert),
-            ...remaining.map(function recordFailure(failure) {
-                return recordedFailure(failure, convert);
-            })
-        ]
-    };
+function projectDiagnostic(value: unknown, knownFields: readonly string[]): SerializedValue {
+    return knownFields.length === 0 ? serializeValue(value) : serializeDiagnosticFields(value, knownFields);
 }
 
 function isHedgedConflict(artifact: RunArtifact): artifact is HedgedConflictArtifact {
     return artifact.payload.kind === 'hedged-conflict';
 }
 
-function recordedAttempts(
-    attempts: readonly [TestAttemptResult, ...readonly TestAttemptResult[]],
-    convert: (value: unknown) => SerializedValue
-): readonly [RunRecordTestAttempt, ...readonly RunRecordTestAttempt[]] {
-    function recordAttempt(attempt: TestAttemptResult): RunRecordTestAttempt {
-        return { ...attempt, outcome: recordedOutcome(attempt.outcome, convert) };
-    }
-    const [ first, ...remaining ] = attempts;
-    return [ recordAttempt(first), ...remaining.map(recordAttempt) ];
-}
-
-function recordedArtifact(artifact: RunArtifact, convert: (value: unknown) => SerializedValue): RunRecordArtifact {
+function recordedArtifact(artifact: RunArtifact, convert: ConvertDiagnostic): RunRecordResult['artifacts'][number] {
     if (!isHedgedConflict(artifact)) {
         return artifact;
     }
@@ -117,13 +55,26 @@ export type SerializedRunDiagnostics = Pick<
 >;
 type RunDiagnostics = Pick<RunResult, 'artifacts' | 'perTest' | 'resourceChecks' | 'runnerErrors'>;
 
+function diagnosticDefinitionLocations(
+    locations: RunResult['perTest'][number]['definitionLocations'],
+    bound: boolean
+): SerializedRunDiagnostics['perTest'][number]['definitionLocations'] {
+    const [ first, ...remaining ] = resolveSourceLocations(locations);
+    return bound
+        ? [ projectDiagnosticLocation(first), ...remaining.map(projectDiagnosticLocation) ]
+        : [ first, ...remaining ];
+}
+
 function convertedDiagnostics(
     result: RunDiagnostics,
-    convert: (value: unknown) => SerializedValue
+    convert: ConvertDiagnostic,
+    boundText: boolean
 ): SerializedRunDiagnostics {
     return {
         resourceChecks: result.resourceChecks.map(function recordSnapshot(snapshot) {
-            return convertResourceCheckSnapshot(snapshot, convert);
+            return convertResourceCheckSnapshot(snapshot, function (value) {
+                return convert(value, []);
+            });
         }),
         artifacts: result.artifacts.map(function recordArtifact(artifact) {
             return recordedArtifact(artifact, convert);
@@ -131,13 +82,13 @@ function convertedDiagnostics(
         perTest: result.perTest.map(function recordTestOutcome(test) {
             return {
                 ...test,
-                definitionLocations: resolveSourceLocations(test.definitionLocations),
+                definitionLocations: diagnosticDefinitionLocations(test.definitionLocations, boundText),
                 attempts: recordedAttempts(test.attempts, convert),
                 outcome: recordedOutcome(test.outcome, convert)
             };
         }),
-        runnerErrors: result.runnerErrors.map(function recordErrorCause(error) {
-            return { ...error, cause: convert(error.cause) };
+        runnerErrors: result.runnerErrors.map(function recordError(error) {
+            return recordedRunnerError(error, convert, boundText);
         })
     };
 }
@@ -146,13 +97,13 @@ const serializedDiagnosticsSchema: z.ZodType<SerializedRunDiagnostics> = z.inter
     runDiagnosticsSchema.transform(function parseDiagnosticValues(diagnostics) {
         return convertedDiagnostics(diagnostics, function parseValue(value) {
             return serializedValueSchema.parse(value);
-        });
+        }, false);
     }),
     z.record(z.string(), z.json())
 );
 
 export function serializeRunDiagnostics(result: RunDiagnostics): SerializedRunDiagnostics {
-    return serializedDiagnosticsSchema.parse(convertedDiagnostics(result, serializeValue));
+    return serializedDiagnosticsSchema.parse(convertedDiagnostics(result, projectDiagnostic, true));
 }
 
 export function parseSerializedRunDiagnostics(value: unknown): SerializedRunDiagnostics {
@@ -160,5 +111,5 @@ export function parseSerializedRunDiagnostics(value: unknown): SerializedRunDiag
 }
 
 export function recordedRunResult(result: RunResult): RunRecordResult {
-    return { ...result, ...convertedDiagnostics(result, serializeValue) };
+    return { ...result, ...convertedDiagnostics(result, projectDiagnostic, true) };
 }

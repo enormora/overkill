@@ -8,7 +8,7 @@ import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
 import { frozenMicrotestPolicySchema } from './frozen-run-policy-schema.ts';
 import { replayPlanningSchema } from './replay-planning-schema.ts';
 import {
-    currentRunRecordVersion,
+    supportedRunRecordVersionSchema,
     validateImplementationRecord
 } from './run-record-format.ts';
 
@@ -27,7 +27,7 @@ const resultSchema = z
 const versionsSchema = z.object({ node: z.string(), packages: z.record(z.string(), z.string()) });
 const replayRecordData = z
     .object({
-        version: z.literal(currentRunRecordVersion),
+        version: supportedRunRecordVersionSchema,
         kind: z.literal('single'),
         detail: z.literal('detailed'),
         id: z.string().min(1),

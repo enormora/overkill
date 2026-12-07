@@ -3,7 +3,7 @@ import { workIdSchema, runtimeIdSchema } from '../engine/identity-schema.ts';
 import { loaderSchema } from '../config/schema.ts';
 import { failureFollowUpSchema } from './failure-follow-up-schema.ts';
 import {
-    currentRunRecordVersion,
+    supportedRunRecordVersionSchema,
     validateImplementationRecord
 } from './run-record-format.ts';
 import { runSelectionSchema } from './run-selection-schema.ts';
@@ -39,7 +39,7 @@ const versionsSchema = z.object({
     packages: z.record(z.string(), z.string())
 });
 const mergeRecordData = z.object({
-    version: z.literal(currentRunRecordVersion),
+    version: supportedRunRecordVersionSchema,
     kind: z.literal('single'),
     detail: z.literal('detailed'),
     status: z.literal('completed'),
@@ -64,7 +64,7 @@ const lineageSchema = z
     .tuple([ z.object({ id: z.string().min(1), path: z.string() }) ]);
 const lineage2Schema = z.object({ id: z.string().min(1), path: z.string() });
 const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, versions: true }).extend({
-    version: z.literal(currentRunRecordVersion),
+    version: supportedRunRecordVersionSchema,
     kind: z.literal('merged'),
     artifactSources: artifactSourcesSchema.optional(),
     status: z.enum([ 'started', 'completed', 'interrupted' ]),

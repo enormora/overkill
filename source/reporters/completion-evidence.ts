@@ -1,6 +1,6 @@
 import { match, P } from 'ts-pattern';
 import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts';
-import type { SerializedValue } from '../compare/serialized-value.ts';
+import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { CompletionEvidence, EvidenceOmission } from '../engine/completion-receipt.ts';
 import { profileArtifactStorageLimitReason, type RunResult } from '../engine/run-result.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
@@ -10,7 +10,11 @@ type EvidenceArtifact = { readonly payload: ArtifactPayload | Pick<ArtifactPaylo
 type EvidenceOutcome = RunResult['perTest'][number]['outcome'];
 type EvidenceResult = {
     readonly artifacts: readonly EvidenceArtifact[];
-    readonly perTest: readonly { readonly outcome: EvidenceOutcome; }[];
+    readonly perTest: readonly {
+        readonly outcome: EvidenceOutcome;
+        readonly attempts?: readonly { readonly outcome: EvidenceOutcome; }[];
+    }[];
+    readonly runnerErrors?: RunResult['runnerErrors'];
     readonly resourceChecks: RunResult['resourceChecks'] | undefined;
 };
 
@@ -40,19 +44,53 @@ function isTruncated(value: SerializedValue): boolean {
         });
 }
 
-function hasIncompleteCheck(check: FailedCheck): boolean {
-    return isTruncated(check.actual) || isTruncated(check.expected) ||
-        check.kind === 'composite' && check.children.some(hasIncompleteCheck);
+type DiagnosticErrorText = {
+    readonly message: string;
+    readonly name: string;
+    readonly stack: string | null;
+};
+
+function hasTextOmission(error: DiagnosticErrorText): boolean {
+    return [ error.name, error.message, error.stack ].some(function omitted(value) {
+        return value?.includes('[serialization omitted:') === true;
+    });
 }
 
-function hasIncompleteOutcome(test: EvidenceResult['perTest'][number]): boolean {
-    const { outcome } = test;
-    return outcome?.kind === 'fail' && outcome.failures.some(function incompleteFailure(failure) {
-        return failure.kind === 'assertion' && failure.checks.some(hasIncompleteCheck) ||
-            failure.kind === 'resource-check' && failure.failures.some(function incompleteFinding(finding) {
-                return hasIncompleteCheck(finding.check);
-            });
+function hasIncompleteLocation(location: FailedCheck['sourceLocations'][number]): boolean {
+    return typeof location !== 'function' && location.kind === 'unknown' && location.omission !== undefined;
+}
+
+function hasIncompleteOperands(check: FailedCheck): boolean {
+    return check.diff?.kind === 'partial' || check.summary.includes('[serialization omitted:') ||
+        check.sourceLocations.some(hasIncompleteLocation) || isTruncated(check.actual) || isTruncated(check.expected);
+}
+
+function hasIncompleteCheck(check: FailedCheck): boolean {
+    if (hasIncompleteOperands(check)) {
+        return true;
+    }
+    if (check.kind === 'foreign') {
+        return hasTextOmission(check.error);
+    }
+    return check.kind === 'composite' && check.children.some(hasIncompleteCheck);
+}
+
+type EvidenceFailure = Extract<NonNullable<EvidenceOutcome>, { readonly kind: 'fail'; }>['failures'][number];
+
+function hasIncompleteFailure(failure: EvidenceFailure): boolean {
+    if (failure.kind === 'body-error' || failure.kind === 'cleanup-error') {
+        return hasTextOmission(failure.error);
+    }
+    if (failure.kind === 'assertion') {
+        return failure.checks.some(hasIncompleteCheck);
+    }
+    return failure.kind === 'resource-check' && failure.failures.some(function incompleteFinding(finding) {
+        return hasIncompleteCheck(finding.check);
     });
+}
+
+function hasIncompleteOutcome(outcome: EvidenceOutcome): boolean {
+    return outcome?.kind === 'fail' && outcome.failures.some(hasIncompleteFailure);
 }
 
 function hasIncompleteResourceCheck(check: ResourceCheckSnapshot): boolean {
@@ -94,12 +132,31 @@ function hasStorageOmission(artifact: EvidenceArtifact): boolean {
         });
 }
 
+function hasOmittedRunnerDiagnostics(error: RunResult['runnerErrors'][number]): boolean {
+    return error.message.includes('[serialization omitted:') ||
+        error.diagnostics.some(function isOmission(item) {
+            return item.label === 'Serialization omission';
+        });
+}
+
+function hasIncompleteTest(test: EvidenceResult['perTest'][number]): boolean {
+    return hasIncompleteOutcome(test.outcome) || test.attempts?.some(function incompleteAttempt(attempt) {
+        return hasIncompleteOutcome(attempt.outcome);
+    }) === true;
+}
+
+function hasSerializationOmissions(result: EvidenceResult): boolean {
+    return result.perTest.some(hasIncompleteTest) ||
+        result.resourceChecks?.some(hasIncompleteResourceCheck) === true ||
+        result.runnerErrors?.some(hasOmittedRunnerDiagnostics) === true;
+}
+
 function summarizeOmissions(result: EvidenceResult): EvidenceOmission[] {
     const omissions: EvidenceOmission[] = [];
     if (result.artifacts.some(hasCaptureOmission)) {
         omissions.push('capture');
     }
-    if (result.perTest.some(hasIncompleteOutcome) || result.resourceChecks?.some(hasIncompleteResourceCheck) === true) {
+    if (hasSerializationOmissions(result)) {
         omissions.push('serialization');
     }
     return omissions;

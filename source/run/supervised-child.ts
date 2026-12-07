@@ -38,6 +38,7 @@ import {
 } from './supervised-child-execution.ts';
 import {
     supervisedAssignedPlan,
+    supervisedResultMessage,
     assignedPropertyCorpus,
     supervisedAssignedWork,
     type CollectSupervisedAnalysis,
@@ -220,13 +221,6 @@ async function collect(command: SupervisedChildCommand, host: SupervisedChildHos
     });
 }
 
-function sendRunResult(host: SupervisedChildHost, result: RunResult): void {
-    host.send({
-        kind: 'result',
-        result
-    });
-}
-
 function startedAtIso(startedAtMs: number): string {
     const startedAt = new Date(startedAtMs);
 
@@ -371,7 +365,7 @@ async function runSupervisedSession(
     }, async function executeSession(select) {
         return await run(command, host, dependencies, select);
     });
-    sendRunResult(host, result);
+    host.send(supervisedResultMessage(result, command.failureArtifacts));
 }
 
 async function completeReceivedCommand(
@@ -391,7 +385,7 @@ async function completeReceivedCommand(
             return await run(command, host, dependencies, null);
         });
         stopObserving();
-        sendRunResult(host, result);
+        host.send(supervisedResultMessage(result, command.failureArtifacts));
     }
 
     host.setExitCode(0);

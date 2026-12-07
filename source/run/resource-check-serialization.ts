@@ -1,6 +1,7 @@
 import { z } from 'zod/v4';
 import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts';
-import { serializeValue, type SerializedValue } from '../compare/serialized-value.ts';
+import { serializeValue } from '../compare/serialized-value.ts';
+import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
 import { resourceCheckSnapshotSchema } from '../engine/assertion-result-schema.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';

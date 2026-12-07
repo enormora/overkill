@@ -1,5 +1,5 @@
 import { type ComparisonResult, serializedOutcome } from '../compare/comparison.ts';
-import type { SerializedValue } from '../compare/serialized-value.ts';
+import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { Diff, DiffPathSegment } from '../diff/diff-shape.ts';
 
 export type AssertionOutcome = {

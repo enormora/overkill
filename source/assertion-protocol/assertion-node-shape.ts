@@ -1,6 +1,6 @@
 import type { Except } from 'type-fest';
-import type { SerializedValue as SerializedValueDefinition } from '../compare/serialized-value.ts';
-import type { Diff, DiffPathSegment } from '../diff/diff-shape.ts';
+import type { DiagnosticOmission, Diff, DiffPathSegment } from '../diff/diff-shape.ts';
+import type { SerializedValue as SerializedValueDefinition } from '../compare/serialized-value-shape.ts';
 import type { ThrownErrorRecord } from './thrown-error-record.ts';
 
 export type SerializedValue = SerializedValueDefinition;
@@ -40,7 +40,7 @@ export type UnknownSourceLocation = {
     readonly file?: never;
     readonly kind: 'unknown';
     readonly line?: never;
-};
+} & ({ readonly omission: DiagnosticOmission; } | { readonly omission?: never; });
 
 export type KnownSourceLocation = {
     readonly column: number | null;

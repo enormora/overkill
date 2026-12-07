@@ -1,7 +1,7 @@
 import { inspect, isDeepStrictEqual } from 'node:util';
 import { executionTermination, workIdentityKey, type PerTestResult, type RunnerError } from '../run/run.entry-point.ts';
 import { canonicalWork } from './mutation-catalog.ts';
-import { isHitLimitGuard } from './mutation-hit-limit.ts';
+import { hitLimitGuardMessage, isHitLimitGuard } from './mutation-hit-limit.ts';
 
 type TestOutcome = PerTestResult['outcome'];
 type NonFailingMutationCase = { readonly kind: 'pass'; } | { readonly kind: 'skip'; };
@@ -36,11 +36,26 @@ function safelyAttributedError(root: string, result: PerTestResult, error: Runne
         isDeepStrictEqual(error.attributedToAttempt, result.attempts[0].attempt);
 }
 
+type CleanupFailure = Extract<
+    Extract<NonNullable<TestOutcome>, { readonly kind: 'fail'; }>['failures'][number],
+    { readonly kind: 'cleanup-error'; }
+>;
+
+function isRetainedHitLimitGuard(failure: CleanupFailure): boolean {
+    const { error } = failure;
+    if (error.thrownEncoding !== 'serialized') {
+        return isHitLimitGuard(error.thrown);
+    }
+    const { thrown } = error;
+    return thrown.kind === 'error' && thrown.name === 'Error' &&
+        thrown.truncation === null && hitLimitGuardMessage(thrown.message) && thrown.entries.length === 0;
+}
+
 function supportedOutcome(outcome: TestOutcome, hitLimitExceeded: boolean): boolean {
     if (outcome?.kind === 'fail') {
         return outcome.failures.every(function supportedFailure(failure) {
             return [ 'assertion', 'body-error', 'test-contract', 'timeout' ].includes(failure.kind) ||
-                failure.kind === 'cleanup-error' && hitLimitExceeded && isHitLimitGuard(failure.error.thrown);
+                failure.kind === 'cleanup-error' && hitLimitExceeded && isRetainedHitLimitGuard(failure);
         });
     }
     return outcome?.kind !== 'inconclusive';

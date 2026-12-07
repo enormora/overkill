@@ -31,7 +31,7 @@ type RecordedReplayResult = Pick<RunRecordResult, 'planStatus' | 'resourceChecks
     readonly perTest: readonly { readonly workId: WorkId; }[];
 };
 export type ReplayRunRecord = {
-    readonly version: typeof currentRunRecordVersion;
+    readonly version: typeof currentRunRecordVersion | 1;
     readonly kind: 'single';
     readonly detail: 'detailed';
     readonly id: string;

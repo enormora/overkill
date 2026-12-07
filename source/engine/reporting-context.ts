@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { diagnosticTextLimit, previewDiagnosticText } from '../compare/diagnostic-text.ts';
 import { currentRunIdentity, withRunnerInfrastructure } from '../execution-ownership.ts';
 import type {
     KnownSourceLocation,
@@ -158,13 +159,16 @@ export function createRunReportingContext(): RunReportingContext {
     };
 }
 
-export function formatSourceLocation(location: ResolvableSourceLocation, context: ReportingContext): string | null {
-    const knownLocation = ensureKnownSourceLocation(resolveSourceLocation(location));
+const defaultDisplayedPathBytes = 8192;
 
-    if (knownLocation === null) {
-        return null;
+function formatKnownLocation(knownLocation: KnownSourceLocation, context: ReportingContext): string {
+    const limit = Math.min(
+        diagnosticTextLimit(),
+        context.failureArtifacts?.rendering.valueBytes ?? defaultDisplayedPathBytes
+    );
+    if (previewDiagnosticText(knownLocation.file, limit).truncated) {
+        return '[omitted: source path exceeds display limit]';
     }
-
     const file = context.relativizeLocationPath(knownLocation);
 
     if (knownLocation.line === null) {
@@ -176,6 +180,20 @@ export function formatSourceLocation(location: ResolvableSourceLocation, context
     }
 
     return `${file}:${knownLocation.line}:${knownLocation.column}`;
+}
+
+export function formatSourceLocation(location: ResolvableSourceLocation, context: ReportingContext): string | null {
+    const projected = resolveSourceLocation(location);
+    if (projected.kind === 'unknown' && projected.omission !== undefined) {
+        return '[serialization omitted: source path]';
+    }
+    const knownLocation = ensureKnownSourceLocation(projected);
+
+    if (knownLocation === null) {
+        return null;
+    }
+
+    return formatKnownLocation(knownLocation, context);
 }
 
 function formatLocationChain(

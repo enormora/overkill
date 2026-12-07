@@ -66,7 +66,7 @@ export const testNode = suite('replay compatibility and cancellation', [
         scope.assert.equal(saved.original.status, 'passed', { message: JSON.stringify(saved.original.runnerErrors) });
         await writeReplayCase(saved.project, "throw new Error('Imported incompatible replay.');");
         const invalid = [
-            { ...saved.record, version: 2 },
+            { ...saved.record, version: 0 },
             { ...saved.record, version: 99 },
             { ...saved.record, kind: 'merged' },
             { ...saved.record, replayPlan: null },

@@ -234,7 +234,12 @@ export const testNode = suite('Throwing test execution', [
         'reports Node AssertionError values as assertion failures in throwing test cases',
         async function (scope: TestScope) {
             const result = await executeSingleThrowingBody(function nodeAssertFailure() {
-                assert.equal(1, 2, 'wrong count');
+                const error = new AssertionError({ actual: 1, expected: 2, message: 'wrong count' });
+                Object.defineProperty(error, 'stack', {
+                    value:
+                        'AssertionError: wrong count\n    at /suite/source/engine/throwing-test-execution.test.ts:1:1'
+                });
+                throw error;
             }, null);
             const outcome = firstFailOutcome(result);
 

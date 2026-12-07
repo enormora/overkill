@@ -1,5 +1,5 @@
 import { types } from 'node:util';
-import { resolveSourceLocation, unknownSourceLocation } from './source-location.ts';
+import { projectDiagnosticLocation, resolveSourceLocation, unknownSourceLocation } from './source-location.ts';
 import type {
     AssertionNode,
     CompositeAssertionChildNode
@@ -223,12 +223,15 @@ function location(value: unknown, path: string, ancestors: readonly ProtocolReco
     if (file.length === 0) {
         throw invalidAssertionProtocol(`${path}.file`, 'expected a non-empty filename');
     }
-    return copyLocation(record, {
-        kind,
-        file,
-        line: coordinate(record, 'line', path),
-        column: coordinate(record, 'column', path)
-    });
+    return copyLocation(
+        record,
+        projectDiagnosticLocation({
+            kind,
+            file,
+            line: coordinate(record, 'line', path),
+            column: coordinate(record, 'column', path)
+        })
+    );
 }
 
 type ResolvedLocations = InvalidAssertionProtocolError | NonEmptyReadonlyArray<SourceLocation>;
@@ -246,7 +249,7 @@ function providerValue(provider: () => unknown): unknown {
 function resolveLocation(entry: ResolvableSourceLocation, index: number): SourceLocation {
     return typeof entry === 'function'
         ? location(providerValue(entry), `sourceLocations[${index}]`, [])
-        : resolveSourceLocation(entry);
+        : projectDiagnosticLocation(resolveSourceLocation(entry));
 }
 
 function resolveLocations(locations: ResolvableSourceLocations): ResolvedLocations {

@@ -1,4 +1,4 @@
-import type { SerializedValue } from '../compare/serialized-value.ts';
+import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { PropertyWitnessFile } from '../engine/witness-file.ts';
 
 export type CorpusSource = {

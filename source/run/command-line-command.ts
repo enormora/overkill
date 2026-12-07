@@ -4,6 +4,7 @@ import type { RunResult, RunnerError } from '../engine/run-result.ts';
 import { ReporterSinkConflictError } from '../engine/reporter.ts';
 import { ConfigError } from '../config/config-error.ts';
 import type { ConfigLoadRequest } from '../config/config-loader.ts';
+import { formatErrorDiagnostics, formatRunnerError, primaryError } from './command-line-error-evidence.ts';
 import type { HistoryInspectionQuery } from './run-inspection-types.ts';
 import type { ProfileRunRequest, RunRequest } from './run-types.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
@@ -113,76 +114,8 @@ export type CommandLineBenchmarkBaselineCommands = {
     readonly update: (request: CommandLineBenchmarkBaselineRequest) => Promise<CommandLineRunnerResult>;
 };
 
-function formatRunnerError(error: RunnerError): string {
-    return `Overkill runner error: ${error.message}`;
-}
-
 export function formatRunnerErrorDiagnostics(errors: readonly RunnerError[]): readonly string[] {
     return errors.map(formatRunnerError);
-}
-
-function formatError(error: unknown): string {
-    if (error instanceof Error) {
-        return error.message;
-    }
-
-    return String(error);
-}
-
-function isInspectableObject(value: unknown): value is Readonly<Record<string, unknown>> {
-    return typeof value === 'object' && value !== null;
-}
-
-function isRunnerError(value: unknown): value is RunnerError {
-    return isInspectableObject(value) &&
-        Object.hasOwn(value, 'message') &&
-        Object.hasOwn(value, 'subtype') &&
-        typeof value.message === 'string' &&
-        typeof value.subtype === 'string';
-}
-
-function aggregateEntries(error: AggregateError): readonly unknown[] {
-    return Array.isArray(error.errors) ? error.errors : [];
-}
-
-function primaryError(error: unknown): unknown {
-    if (!(error instanceof AggregateError)) {
-        return error;
-    }
-
-    return error.cause ?? aggregateEntries(error)[0] ?? error;
-}
-
-function formatSupplementalError(error: unknown): string {
-    if (isRunnerError(error)) {
-        return formatRunnerError(error);
-    }
-
-    return `Overkill internal error: ${formatError(error)}`;
-}
-
-function formatErrorDiagnostics(label: string, error: unknown): readonly string[] {
-    const primary = primaryError(error);
-    const diagnostics = [ `Overkill ${label}: ${formatError(primary)}` ];
-
-    if (!(error instanceof AggregateError)) {
-        return diagnostics;
-    }
-
-    let skippedPrimary = false;
-
-    return [
-        ...diagnostics,
-        ...aggregateEntries(error).flatMap(function formatAggregateEntry(entry) {
-            if (!skippedPrimary && entry === primary) {
-                skippedPrimary = true;
-
-                return [];
-            }
-
-            return formatSupplementalError(entry);
-        })
-    ];
 }
 
 function hasProcessExhaustion(result: RunResult): boolean {
