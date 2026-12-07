@@ -1,3 +1,5 @@
+import { getCallSites } from 'node:util';
+import { diagnosticTextLimit, previewDiagnosticText } from '../compare/diagnostic-text.ts';
 import { fileURLToPath } from 'node:url';
 import type {
     KnownSourceLocation,
@@ -10,6 +12,17 @@ import type {
 export const unknownSourceLocation: SourceLocation = {
     kind: 'unknown'
 };
+
+function omitDiagnosticPath(limit: number): SourceLocation {
+    return { kind: 'unknown', omission: { stage: 'serialization', reason: 'path-bytes', limit } };
+}
+
+export function projectDiagnosticLocation(location: SourceLocation): SourceLocation {
+    const limit = diagnosticTextLimit();
+    return location.kind === 'known' && previewDiagnosticText(location.file, limit).truncated
+        ? omitDiagnosticPath(limit)
+        : location;
+}
 
 const stackFramePattern = /^\s*at (?:.+? \()?(?<file>.+):(?<line>\d+):(?<column>\d+)\)?$/u;
 
@@ -104,20 +117,52 @@ function sourceLocationFromStackLine(line: string): SourceLocation | null {
 }
 
 export function sourceLocationFromStack(stack: string): SourceLocation {
-    return stack.split('\n').reduce<SourceLocation | null>(function findLocation(found, line) {
-        return found ?? sourceLocationFromStackLine(line);
-    }, null) ?? unknownSourceLocation;
+    const preview = previewDiagnosticText(stack, diagnosticTextLimit());
+    const lines = preview.text.split('\n');
+    if (preview.truncated) {
+        lines.pop();
+    }
+    for (const line of lines) {
+        const location = sourceLocationFromStackLine(line);
+        if (location !== null) {
+            return projectDiagnosticLocation(location);
+        }
+    }
+    return preview.truncated ? omitDiagnosticPath(diagnosticTextLimit()) : unknownSourceLocation;
 }
 
 export function captureSourceLocation(): SourceLocationProvider {
-    const stackCarrier = new Error('Overkill source location');
+    const frames = getCallSites(32).map(function retainLocation(frame) {
+        const limit = 65_536;
+        const script = previewDiagnosticText(frame.scriptName, limit);
+        return script.truncated
+            ? omitDiagnosticPath(limit)
+            : frame.scriptName.length === 0
+                ? unknownSourceLocation
+                : knownSourceLocation(script.text, frame.lineNumber, frame.columnNumber);
+    });
     let location: SourceLocation | null = null;
 
     return function capturedSourceLocation() {
-        if (location === null) {
-            location = sourceLocationFromStack(stackCarrier.stack ?? '');
+        if (location !== null) {
+            return location;
         }
-
+        let omitted: SourceLocation | null = null;
+        for (const frame of frames) {
+            const projected = projectDiagnosticLocation(frame);
+            if (projected.kind === 'unknown') {
+                if (projected.omission !== undefined) {
+                    omitted = projected;
+                }
+                continue;
+            }
+            const file = normalizeStackFile(projected.file);
+            if (!stackFileIsInternal(file)) {
+                location = projectDiagnosticLocation(knownSourceLocation(file, projected.line, projected.column));
+                return location;
+            }
+        }
+        location = omitted ?? unknownSourceLocation;
         return location;
     };
 }

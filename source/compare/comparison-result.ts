@@ -1,5 +1,6 @@
 import type {
     ArrayDiffOperation,
+    CompleteDiff,
     Diff,
     DiffPathSegment,
     MapDiffOperation,
@@ -45,6 +46,9 @@ function operationPath(
 }
 
 export function firstDiffPath(diff: Diff | null): readonly DiffPathSegment[] {
+    if (diff?.kind === 'partial') {
+        return firstDiffPath(diff.preview);
+    }
     if (diff === null || diff.kind === 'value' || diff.kind === 'string' || diff.kind === 'binary') {
         return emptyPath;
     }
@@ -72,7 +76,7 @@ export function failedResult(actual: unknown, expected: unknown, diff: Diff | nu
     return comparisonResult({ actual, diff, expected, passed: false, path: firstDiffPath(diff) });
 }
 
-export function serializedValueDiff(actual: unknown, expected: unknown): Diff {
+export function serializedValueDiff(actual: unknown, expected: unknown): CompleteDiff {
     return {
         actual: serializeValue(actual),
         expected: serializeValue(expected),

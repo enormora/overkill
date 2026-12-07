@@ -150,4 +150,16 @@ type ValueDiff = {
     readonly kind: 'value';
 };
 
-export type Diff = ArrayDiff | BinaryDiff | MapDiff | ObjectDiff | SetDiff | StringDiff | ValueDiff;
+export type CompleteDiff = ArrayDiff | BinaryDiff | MapDiff | ObjectDiff | SetDiff | StringDiff | ValueDiff;
+
+export type DiagnosticOmission = {
+    readonly stage: 'serialization';
+    readonly reason: 'collection-diff' | 'diff-input' | 'path-bytes' | 'stack-accessor';
+    readonly limit: number | null;
+};
+
+export type Diff = CompleteDiff | {
+    readonly kind: 'partial';
+    readonly preview: CompleteDiff | null;
+    readonly omission: DiagnosticOmission;
+};

@@ -1,3 +1,4 @@
+import type { DiagnosticOmission } from '../diff/diff-shape.ts';
 import type { Except } from 'type-fest';
 import type { SerializedValue as SerializedValueDefinition } from '../compare/serialized-value.ts';
 import type { Diff, DiffPathSegment } from '../diff/diff-shape.ts';
@@ -35,7 +36,7 @@ export type AssertionOptions = {
     readonly message: string;
 };
 
-export type UnknownSourceLocation = {
+export type UnknownSourceLocation = ({ readonly omission: DiagnosticOmission; } | { readonly omission?: never; }) & {
     readonly column?: never;
     readonly file?: never;
     readonly kind: 'unknown';

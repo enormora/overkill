@@ -141,7 +141,9 @@ settings, and resource-check evidence. It replaces the earlier development
 formats; existing records must be regenerated. Existing files are never deleted
 as a migration step. Inspecting records does not load
 family modules. Fields with safe defaults do not require a version bump. Increase
-the envelope version only for incompatible meaning or representation.
+the envelope version only for incompatible meaning or representation. Version 2
+adds partial diagnostic diffs. Readers still accept version 1 records without
+rewriting them.
 
 ```ts
 type SingleRunRecord = {

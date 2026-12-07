@@ -92,7 +92,7 @@ const stringSchema = z.strictObject({
     expected: z.string(),
     hunks: hunksSchema
 });
-export const diffSchema: z.ZodType<Diff> = z.discriminatedUnion('kind', [
+const completeDiffSchema = z.discriminatedUnion('kind', [
     arraySchema,
     mapSchema,
     objectSchema,
@@ -100,4 +100,15 @@ export const diffSchema: z.ZodType<Diff> = z.discriminatedUnion('kind', [
     binarySchema,
     stringSchema,
     z.strictObject({ kind: z.literal('value'), actual: serializedValueSchema, expected: serializedValueSchema })
+]);
+
+export const diagnosticOmissionSchema = z.strictObject({
+    stage: z.literal('serialization'),
+    reason: z.enum([ 'collection-diff', 'diff-input', 'path-bytes', 'stack-accessor' ]),
+    limit: z.number().nullable()
+});
+
+export const diffSchema: z.ZodType<Diff> = z.union([
+    completeDiffSchema,
+    z.strictObject({ kind: z.literal('partial'), preview: completeDiffSchema.nullable(), omission: diagnosticOmissionSchema })
 ]);

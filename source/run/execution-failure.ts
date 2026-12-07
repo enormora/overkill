@@ -1,3 +1,6 @@
+import { types } from 'node:util';
+import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
+import { readDiagnosticError } from '../compare/serialized-value.ts';
 import { ConfigError } from '../config/config-error.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
 import type { RunExecutionFailure } from './execution-failure-schema.ts';
@@ -23,23 +26,29 @@ class RunExecutionCollectionError extends RunCollectionError {
 }
 
 function failureDetails(error: unknown): Pick<RunExecutionFailure, 'cause' | 'message' | 'name' | 'stack'> {
+    const captured = readDiagnosticError(error);
+    const cause: unknown = captured === null ? error : typeof error === 'object' && error !== null
+        ? Object.getOwnPropertyDescriptor(error, 'cause')?.value
+        : undefined;
     return {
-        name: error instanceof Error ? error.name : 'Error',
-        message: error instanceof Error ? error.message : String(error),
-        cause: error instanceof Error ? error.cause : error,
-        stack: error instanceof Error ? error.stack ?? null : null
+        name: boundDiagnosticText(captured?.name ?? 'Error'),
+        message: boundDiagnosticText(captured?.message ?? (typeof error === 'string' ? error : 'Execution threw a non-error value.')),
+        cause,
+        stack: captured === null ? null : captured.stack === null
+            ? '[serialization omitted: stack-accessor]'
+            : boundDiagnosticText(captured.stack)
     };
 }
 
 export function runExecutionFailure(error: unknown): RunExecutionFailure {
     const fields = failureDetails(error);
-    if (error instanceof ConfigError) {
+    if (!types.isProxy(error) && error instanceof ConfigError) {
         return { ...fields, kind: 'config-error' };
     }
-    if (error instanceof RunResolutionError) {
+    if (!types.isProxy(error) && error instanceof RunResolutionError) {
         return { ...fields, kind: 'resolution-error', code: error.code() };
     }
-    if (error instanceof RunCollectionError) {
+    if (!types.isProxy(error) && error instanceof RunCollectionError) {
         const [ first, ...remaining ] = error.runnerErrors();
         if (first !== undefined) {
             return { ...fields, kind: 'collection-error', errors: [ first, ...remaining ] };
@@ -48,7 +57,7 @@ export function runExecutionFailure(error: unknown): RunExecutionFailure {
     return {
         ...fields,
         kind: 'error',
-        cause: error instanceof AggregateError ? { cause: error.cause, errors: error.errors } : fields.cause
+        cause: !types.isProxy(error) && error instanceof AggregateError ? { cause: fields.cause, errors: Object.getOwnPropertyDescriptor(error, 'errors')?.value } : fields.cause
     };
 }
 

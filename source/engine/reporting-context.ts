@@ -1,3 +1,4 @@
+import { diagnosticTextLimit, previewDiagnosticText } from '../compare/diagnostic-text.ts';
 import path from 'node:path';
 import { currentRunIdentity, withRunnerInfrastructure } from '../execution-ownership.ts';
 import type {
@@ -159,12 +160,20 @@ export function createRunReportingContext(): RunReportingContext {
 }
 
 export function formatSourceLocation(location: ResolvableSourceLocation, context: ReportingContext): string | null {
-    const knownLocation = ensureKnownSourceLocation(resolveSourceLocation(location));
+    const projected = resolveSourceLocation(location);
+    if (projected.kind === 'unknown' && projected.omission !== undefined) {
+        return '[serialization omitted: source path]';
+    }
+    const knownLocation = ensureKnownSourceLocation(projected);
 
     if (knownLocation === null) {
         return null;
     }
 
+    const limit = Math.min(diagnosticTextLimit(), context.failureArtifacts?.rendering.valueBytes ?? 8192);
+    if (previewDiagnosticText(knownLocation.file, limit).truncated) {
+        return '[omitted: source path exceeds display limit]';
+    }
     const file = context.relativizeLocationPath(knownLocation);
 
     if (knownLocation.line === null) {

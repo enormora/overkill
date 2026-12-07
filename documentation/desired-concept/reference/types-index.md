@@ -355,7 +355,7 @@ type FailedCheck =
         readonly label: string;
     });
 
-type Diff =
+type CompleteDiff =
     { kind: 'value'; expected: SerializedValue; actual: SerializedValue; } |
     { kind: 'string'; expected: string; actual: string; hunks: ReadonlyArray<Hunk>; } |
     { kind: 'object'; operations: ReadonlyArray<ObjectDiffOperation>; } |
@@ -370,6 +370,18 @@ type Diff =
         actualHash: string;
         ranges: ReadonlyArray<ByteDiffRange>;
     };
+
+type DiagnosticOmission = {
+    readonly stage: 'serialization';
+    readonly reason: 'collection-diff' | 'diff-input' | 'path-bytes' | 'stack-accessor';
+    readonly limit: number | null;
+};
+
+type Diff = CompleteDiff | {
+    readonly kind: 'partial';
+    readonly preview: CompleteDiff | null;
+    readonly omission: DiagnosticOmission;
+};
 
 type DiffPathSegment =
     { kind: 'property'; key: SerializedPropertyKey; } |

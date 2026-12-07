@@ -1554,6 +1554,11 @@ Overkill remains the owner of counting, failure boundaries, and reporting.
 
 ## Diff And Diagnostic Shape
 
+A diagnostic diff can be partial. For deep comparisons, it keeps the first
+observed mismatch when available and marks the remainder omitted. Diagnostic
+production does not walk arbitrary object properties a second time and cannot
+change the verdict.
+
 Failed checks carry structured diff data. The sketched types
 (`Diff`, `DiffOperation`, `Hunk`, `SerializedValue`, `SourceLocation`) are
 collected in [Types Index § Outcomes And Verdicts](../reference/types-index.md#outcomes-and-verdicts).

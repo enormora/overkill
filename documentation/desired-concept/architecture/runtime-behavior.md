@@ -1313,13 +1313,11 @@ With Node's built-in type stripping, ordinary TypeScript source locations
 should already be good enough in the common path. Overkill should not assume a
 custom source-map story unless a specific transform path requires it.
 
-Assertion source locations are captured from Node-rendered stack text through
-a lazy non-thrown `Error` token. When Node strips TypeScript types, line and
-column numbers stay aligned because stripping preserves whitespace. When
-`--enable-source-maps` is active, Node maps rendered stack frames before
-Overkill parses them. Overkill does not install `Error.prepareStackTrace`,
-depend on V8 `CallSite` objects, or resolve source maps itself in the
-baseline engine.
+Assertion source locations use up to 32 call sites from Node. Type stripping
+preserves line and column alignment, and Node resolves source maps when enabled.
+Overkill does not install or invoke `Error.prepareStackTrace`. Application
+error stacks are separate evidence and are omitted when available only through
+a formatter or accessor.
 
 ## Encoding And Locale
 

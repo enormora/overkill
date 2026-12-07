@@ -1,3 +1,4 @@
+import { projectTransportEvent } from './transport-thrown-evidence.ts';
 import type { Clock } from '@enormora/clock';
 import {
     defineSynchronousEventReporter,
@@ -144,7 +145,7 @@ export const { captureOutput, suppressOutput } = createWorkerOutputCapture({
 export function createWorkerPoolReporter(task: WorkerOutputTask): DefinedReporter {
     return defineSynchronousEventReporter('worker-pool-thread', function sendEvent(event) {
         if (event.kind !== 'run-start' && event.kind !== 'run-end') {
-            const message: WorkerPoolMessage = { event, kind: 'event' };
+            const message: WorkerPoolMessage = { event: projectTransportEvent(event), kind: 'event' };
             task.port.postMessage(message, []);
         }
         return undefined;

@@ -1,6 +1,5 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { serializeValue } from '../compare/serialized-value.ts';
 import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
 
 import type { TestCaseOptions } from './test-node.ts';
@@ -20,8 +19,8 @@ function sourceLocationShape(fields: Readonly<Record<string, unknown>>): unknown
     };
 }
 
-function parameterIdentity(parameters: Readonly<Record<string, unknown>>): string {
-    return JSON.stringify(serializeValue(parameters));
+function parameterIdentity(parameters: { readonly value: number; }): string {
+    return `{"constructorName":"Object","entries":[{"key":{"kind":"string","value":"value"},"value":{"kind":"number","value":${parameters.value}}}],"kind":"object","truncation":null}`;
 }
 
 export const testNode = suite('Test plan construction', [

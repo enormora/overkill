@@ -1,7 +1,7 @@
 import { inspect, isDeepStrictEqual } from 'node:util';
 import { executionTermination, workIdentityKey, type PerTestResult, type RunnerError } from '../run/run.entry-point.ts';
 import { canonicalWork } from './mutation-catalog.ts';
-import { isHitLimitGuard } from './mutation-hit-limit.ts';
+import { hitLimitGuardMessage, isHitLimitGuard } from './mutation-hit-limit.ts';
 
 type TestOutcome = PerTestResult['outcome'];
 type NonFailingMutationCase = { readonly kind: 'pass'; } | { readonly kind: 'skip'; };
@@ -40,7 +40,13 @@ function supportedOutcome(outcome: TestOutcome, hitLimitExceeded: boolean): bool
     if (outcome?.kind === 'fail') {
         return outcome.failures.every(function supportedFailure(failure) {
             return [ 'assertion', 'body-error', 'test-contract', 'timeout' ].includes(failure.kind) ||
-                failure.kind === 'cleanup-error' && hitLimitExceeded && isHitLimitGuard(failure.error.thrown);
+                failure.kind === 'cleanup-error' && hitLimitExceeded && (
+                    failure.error.thrownEncoding === 'serialized'
+                        ? failure.error.thrown.kind === 'error' && failure.error.thrown.name === 'Error' &&
+                            failure.error.thrown.truncation === null &&
+                            hitLimitGuardMessage(failure.error.thrown.message) && failure.error.thrown.entries.length === 0
+                        : isHitLimitGuard(failure.error.thrown)
+                );
         });
     }
     return outcome?.kind !== 'inconclusive';

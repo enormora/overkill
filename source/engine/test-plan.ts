@@ -3,7 +3,7 @@ import type {
     NonEmptyReadonlyArray,
     ResolvableSourceLocation
 } from '../assertion-protocol/assertion-node-shape.ts';
-import { serializeValueWithBudget, defaultSerializationBudget } from '../compare/serialized-value.ts';
+import { encodeTableParameters } from '../compare/table-parameter-encoding.ts';
 import type { WorkloadInput, WorkloadParameters } from './workload-input.ts';
 import {
     isBodyReference,
@@ -200,7 +200,7 @@ type TitledNode = {
 const minimumTableCaseCount = 2;
 
 function parameterIdentity(parameters: TableCase['parameters']): string {
-    return JSON.stringify(serializeValueWithBudget(parameters, defaultSerializationBudget));
+    return encodeTableParameters(parameters);
 }
 
 function suiteTitles(suitePath: readonly TestPlanSuitePathEntry[]): readonly string[] {

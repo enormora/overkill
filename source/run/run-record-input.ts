@@ -64,7 +64,7 @@ export function initialRecord(
     cwd: string,
     input: Pick<ResolvedRunInput, 'config' | 'engine' | 'profile' | 'projectRoot' | 'request'>,
     dependencies: RunRecordDependencies
-): Extract<SingleRunRecord, { readonly version: typeof currentRunRecordVersion; }> {
+): SingleRunRecord & { readonly version: typeof currentRunRecordVersion; } {
     if (input.request.seed.value === null) {
         throw new Error('Run recording requires a resolved seed.');
     }

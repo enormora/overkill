@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createCaseId, createDefaultWorkId, type WorkId } from '../engine/identity.ts';
+import type { RunRecordHeader } from '../run-record-header.ts';
 import { recordedRunResult } from '../run/run-record-result.ts';
 import type { MergeRunFacts, ResolvedRuntime, RunRecordResult, RunRecordVersions } from '../run/run-record-types.ts';
 import { mergeRecordFixture } from './merge-record-fixture.ts';
@@ -47,7 +48,7 @@ type RetainedRecord = {
     readonly id: string;
     readonly kind: 'single';
     readonly detail: 'detailed';
-    readonly version: 1;
+    readonly version: RunRecordHeader<'single'>['version'];
     readonly startedAt: string;
     readonly status: 'completed' | 'interrupted';
     readonly facts: MergeRunFacts;

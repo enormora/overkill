@@ -1,3 +1,6 @@
+import { types } from 'node:util';
+import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
+import { readDiagnosticError } from '../compare/serialized-value.ts';
 import type { Except } from 'type-fest';
 import type { BenchmarkProfilingRequest } from '../engine/benchmark-profiling.ts';
 import type { RunResult, RunnerError } from '../engine/run-result.ts';
@@ -122,35 +125,37 @@ export function formatRunnerErrorDiagnostics(errors: readonly RunnerError[]): re
 }
 
 function formatError(error: unknown): string {
-    if (error instanceof Error) {
-        return error.message;
-    }
-
-    return String(error);
+    const details = readDiagnosticError(error);
+    return boundDiagnosticText(details?.message ?? (typeof error === 'string' ? error : 'Non-error diagnostic'));
 }
 
 function isInspectableObject(value: unknown): value is Readonly<Record<string, unknown>> {
-    return typeof value === 'object' && value !== null;
+    return typeof value === 'object' && value !== null && !types.isProxy(value);
 }
 
 function isRunnerError(value: unknown): value is RunnerError {
     return isInspectableObject(value) &&
-        Object.hasOwn(value, 'message') &&
-        Object.hasOwn(value, 'subtype') &&
-        typeof value.message === 'string' &&
-        typeof value.subtype === 'string';
+        typeof Object.getOwnPropertyDescriptor(value, 'message')?.value === 'string' &&
+        typeof Object.getOwnPropertyDescriptor(value, 'subtype')?.value === 'string';
+}
+
+function isAggregateFailure(error: unknown): error is AggregateError {
+    return !types.isProxy(error) && error instanceof AggregateError;
 }
 
 function aggregateEntries(error: AggregateError): readonly unknown[] {
-    return Array.isArray(error.errors) ? error.errors : [];
+    const errors: unknown = Object.getOwnPropertyDescriptor(error, 'errors')?.value;
+    return Array.isArray(errors) && !types.isProxy(errors) ? errors : [];
 }
 
 function primaryError(error: unknown): unknown {
-    if (!(error instanceof AggregateError)) {
+    if (!isAggregateFailure(error)) {
         return error;
     }
 
-    return error.cause ?? aggregateEntries(error)[0] ?? error;
+    const cause: unknown = Object.getOwnPropertyDescriptor(error, 'cause')?.value;
+    const first: unknown = Object.getOwnPropertyDescriptor(aggregateEntries(error), 0)?.value;
+    return cause ?? first ?? error;
 }
 
 function formatSupplementalError(error: unknown): string {
@@ -165,24 +170,29 @@ function formatErrorDiagnostics(label: string, error: unknown): readonly string[
     const primary = primaryError(error);
     const diagnostics = [ `Overkill ${label}: ${formatError(primary)}` ];
 
-    if (!(error instanceof AggregateError)) {
+    if (!isAggregateFailure(error)) {
         return diagnostics;
     }
 
     let skippedPrimary = false;
-
-    return [
-        ...diagnostics,
-        ...aggregateEntries(error).flatMap(function formatAggregateEntry(entry) {
-            if (!skippedPrimary && entry === primary) {
-                skippedPrimary = true;
-
-                return [];
-            }
-
-            return formatSupplementalError(entry);
-        })
-    ];
+    const entries = aggregateEntries(error);
+    const limit = 100;
+    for (let index = 0; index < Math.min(entries.length, limit); index += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(entries, index);
+        if (descriptor === undefined || !Object.hasOwn(descriptor, 'value')) {
+            continue;
+        }
+        const entry: unknown = descriptor.value;
+        if (!skippedPrimary && entry === primary) {
+            skippedPrimary = true;
+        } else {
+            diagnostics.push(formatSupplementalError(entry));
+        }
+    }
+    if (entries.length > limit) {
+        diagnostics.push(`[serialization omitted: aggregate entries ${limit}]`);
+    }
+    return diagnostics;
 }
 
 function hasProcessExhaustion(result: RunResult): boolean {

@@ -336,6 +336,11 @@ and human rendering limits. Omission uses `defaultFailureArtifactPolicy`.
 Concurrent and nested executions keep their serialization budgets isolated;
 diagnostic policy does not change collected test identity.
 
+Structured operand previews do not enumerate arbitrary object properties.
+A partial `Diff` can retain the first observed mismatch and still mark the
+rest omitted. Application error stacks are retained only as string data.
+These limits do not change comparison verdicts or the separate rendering cap.
+
 Reporter contexts from older runners may omit `failureArtifacts`. Rendering then
 uses the active execution policy or its defaults.
 

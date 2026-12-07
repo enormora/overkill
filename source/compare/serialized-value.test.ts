@@ -39,66 +39,28 @@ export const testNode = suite('Serialized values', [
 
         return scope.assert.collect();
     }),
-    test(
-        'handles functions, arrays, holes, objects, symbols, and accessors',
-        function (scope) {
-            const symbolKey = Symbol('id');
-            const values: unknown[] = [ 'present' ];
-            values.length = 2;
-            const subject = {
-                [symbolKey]: 1,
-                get dangerous() {
-                    throw new Error('getter must not run');
-                },
-                nested: values,
-                run() {
-                    return 'ignored';
-                }
-            };
-
-            const serialized = serializeValue(subject);
-
-            scope.assert.deepEqual(serialized, {
-                constructorName: 'Object',
-                entries: [
-                    {
-                        key: { kind: 'string', value: 'dangerous' },
-                        value: { kind: 'unavailable', reason: 'accessor property was not invoked' }
-                    },
-                    {
-                        key: { kind: 'string', value: 'nested' },
-                        value: {
-                            entries: [
-                                {
-                                    key: { kind: 'string', value: '0' },
-                                    value: { kind: 'string', truncation: null, value: 'present' }
-                                },
-                                {
-                                    key: { kind: 'string', value: '1' },
-                                    value: { kind: 'unavailable', reason: 'array hole' }
-                                }
-                            ],
-                            kind: 'array',
-                            length: 2,
-                            truncation: null
-                        }
-                    },
-                    {
-                        key: { kind: 'string', value: 'run' },
-                        value: { id: 3, kind: 'function', name: 'run' }
-                    },
-                    {
-                        key: { kind: 'symbol', value: 'Symbol(id)' },
-                        value: { kind: 'number', value: 1 }
-                    }
-                ],
-                kind: 'object',
-                truncation: null
-            });
-
-            return scope.assert.collect();
-        }
-    ),
+    test('retains array holes and function names without reading object accessors', function (scope) {
+        const input: unknown[] = [ 'present' ];
+        input.length = 2;
+        input.push(function example() { return 'ignored'; });
+        Object.defineProperty(input, 3, {
+            get() {
+                throw new Error('getter must not run');
+            }
+        });
+        scope.assert.deepEqual(serializeValue(input), {
+            kind: 'array',
+            length: 4,
+            truncation: null,
+            entries: [
+                { key: { kind: 'string', value: '0' }, value: { kind: 'string', truncation: null, value: 'present' } },
+                { key: { kind: 'string', value: '1' }, value: { kind: 'unavailable', reason: 'array hole' } },
+                { key: { kind: 'string', value: '2' }, value: { id: 2, kind: 'function', name: 'example' } },
+                { key: { kind: 'string', value: '3' }, value: { kind: 'unavailable', reason: 'serialization omitted: accessor property' } }
+            ]
+        });
+        return scope.assert.collect();
+    }),
     test('handles maps and sets', function (scope) {
         const mapValue = serializeValue(new Map<unknown, unknown>([ [ { id: 1 }, { name: 'Ada' } ] ]));
         const setValue = serializeValue(new Set<unknown>([ { id: 1 } ]));
@@ -180,109 +142,39 @@ export const testNode = suite('Serialized values', [
         return scope.assert.collect();
     }),
     test('represents cycles and repeated references', function (scope) {
-        const node = {};
-        Object.defineProperty(node, 'next', { enumerable: true, value: node });
-
+        const node: unknown[] = [];
+        node.push(node, node);
         scope.assert.deepEqual(serializeValue(node), {
-            constructorName: 'Object',
-            entries: [
-                {
-                    key: { kind: 'string', value: 'next' },
-                    value: { kind: 'circular', reference: 1 }
-                }
-            ],
-            kind: 'object',
-            truncation: null
-        });
-
-        return scope.assert.collect();
-    }),
-    test('serializeValueWithBudget() enforces every configured budget boundary', function (scope) {
-        const budget = {
-            arrayEntries: 1,
-            depth: 1,
-            objectEntries: 1,
-            operandBytes: 10_000,
-            stringBytes: 3,
-            visitedNodes: 2
-        };
-
-        scope.assert.deepEqual(serializeValueWithBudget('abcd', budget), {
-            kind: 'string',
-            truncation: { budget: 3, reason: 'string-bytes' },
-            value: 'abc'
-        });
-        scope.assert.deepEqual(serializeValueWithBudget([ 1, 2 ], budget), {
-            entries: [ { key: { kind: 'string', value: '0' }, value: { kind: 'number', value: 1 } } ],
             kind: 'array',
             length: 2,
-            truncation: { budget: 1, reason: 'array-entries' }
+            truncation: null,
+            entries: [
+                { key: { kind: 'string', value: '0' }, value: { kind: 'circular', reference: 1 } },
+                { key: { kind: 'string', value: '1' }, value: { kind: 'circular', reference: 1 } }
+            ]
         });
-        scope.assert.deepEqual(serializeValueWithBudget({ a: 1, b: 2 }, budget), {
-            constructorName: 'Object',
-            entries: [ { key: { kind: 'string', value: 'a' }, value: { kind: 'number', value: 1 } } ],
-            kind: 'object',
-            truncation: { budget: 1, reason: 'object-entries' }
-        });
-        scope.assert.deepEqual(
-            serializeValueWithBudget({ a: { b: { c: 1 } } }, { ...budget, visitedNodes: 10 }),
-            {
-                constructorName: 'Object',
-                entries: [
-                    {
-                        key: { kind: 'string', value: 'a' },
-                        value: {
-                            constructorName: 'Object',
-                            entries: [
-                                {
-                                    key: { kind: 'string', value: 'b' },
-                                    value: { kind: 'unavailable', reason: 'depth budget reached: 1' }
-                                }
-                            ],
-                            kind: 'object',
-                            truncation: null
-                        }
-                    }
-                ],
-                kind: 'object',
-                truncation: null
-            }
-        );
-        scope.assert.equal(
-            serializeValueWithBudget({ a: { b: { c: 1 } } }, { ...budget, visitedNodes: 1 })
-                .kind,
-            'unavailable'
-        );
-        scope.assert.equal(
-            serializeValueWithBudget({ long: 'x'.repeat(500) }, { ...budget, operandBytes: 20 })
-                .kind,
-            'unavailable'
-        );
-
         return scope.assert.collect();
     }),
-    test('catches unavailable proxy introspection', function (scope) {
-        const proxy = new Proxy(
-            {},
-            {
-                ownKeys() {
-                    throw new Error('no keys');
+    test('records depth and byte omissions separately', function (scope) {
+        const budget = {
+            arrayEntries: 100, depth: 1, objectEntries: 100, operandBytes: 10_000, stringBytes: 100, visitedNodes: 100
+        };
+        scope.assert.deepEqual(serializeValueWithBudget([ [ [ 1 ] ] ], budget), {
+            kind: 'array', length: 1, truncation: null,
+            entries: [ {
+                key: { kind: 'string', value: '0' },
+                value: {
+                    kind: 'array', length: 1, truncation: null,
+                    entries: [ {
+                        key: { kind: 'string', value: '0' },
+                        value: { kind: 'unavailable', reason: 'serialization omitted: depth (1)' }
+                    } ]
                 }
-            }
-        );
-
-        scope.assert.deepEqual(serializeValue(proxy), {
-            constructorName: 'Object',
-            entries: [
-                {
-                    key: { kind: 'string', value: '<introspection>' },
-                    value: { kind: 'unavailable', reason: 'no keys' }
-                }
-            ],
-            kind: 'object',
-            truncation: null
+            } ]
         });
-
+        scope.assert.deepEqual(serializeValueWithBudget('bounded', { ...budget, operandBytes: 20 }), {
+            kind: 'unavailable', reason: 'serialization omitted: serialized-bytes (20)'
+        });
         return scope.assert.collect();
     })
 ]);

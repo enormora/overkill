@@ -1,4 +1,5 @@
 import { z } from 'zod/v4';
+import { diagnosticOmissionSchema } from './diff-schema.ts';
 
 const text = z.string();
 const nullableText = text.nullable();
@@ -46,8 +47,9 @@ export const workIdSchema = z.union([
 ]);
 export const attemptIdSchema = z.strictObject({ index: z.number().int().nonnegative() });
 const nullableCoordinate = z.number().nullable();
-export const sourceLocationSchema = z.discriminatedUnion('kind', [
+export const sourceLocationSchema = z.union([
     z.strictObject({ kind: z.literal('unknown') }),
+    z.strictObject({ kind: z.literal('unknown'), omission: diagnosticOmissionSchema }),
     z.strictObject({
         column: nullableCoordinate,
         file: text,

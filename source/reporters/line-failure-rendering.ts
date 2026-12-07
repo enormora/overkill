@@ -1,9 +1,11 @@
+import { previewDiagnosticText } from '../compare/diagnostic-text.ts';
 import colors from 'yoctocolors';
 import { currentFailureArtifactPolicy, withFailureArtifactContext } from '../engine/execution-observation.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
 import type { SerializedValue } from '../compare/serialized-value.ts';
 import type {
     ArrayDiffOperation,
+    CompleteDiff,
     Diff,
     DiffPathSegment,
     MapDiffOperation,
@@ -39,29 +41,10 @@ export function formatFailureLocation(
     return source ?? formatDefinitionLocations(definitionLocations, context).primary;
 }
 
-function byteLength(value: string): number {
-    return Buffer.byteLength(value, 'utf8');
-}
-
 function truncateBytes(value: string): string {
-    const valueByteLimit = currentFailureArtifactPolicy().rendering.valueBytes;
-    if (byteLength(value) <= valueByteLimit) {
-        return value;
-    }
-
-    let truncated = '';
-
-    for (const character of value) {
-        const next = `${truncated}${character}`;
-
-        if (byteLength(next) > valueByteLimit) {
-            break;
-        }
-
-        truncated = next;
-    }
-
-    return `${truncated}\n... truncated after ${valueByteLimit} bytes`;
+    const limit = currentFailureArtifactPolicy().rendering.valueBytes;
+    const preview = previewDiagnosticText(value, limit);
+    return preview.truncated ? `${preview.text}\n... rendering truncated after ${Math.min(limit, 65_536)} bytes` : preview.text;
 }
 
 function truncateLines(value: string): string {
@@ -234,7 +217,7 @@ function formatBinaryDiff(diff: Extract<Diff, { readonly kind: 'binary'; }>): re
     ];
 }
 
-type NonScalarDiff = Exclude<Diff, { readonly kind: 'string' | 'value'; }>;
+type NonScalarDiff = Exclude<CompleteDiff, { readonly kind: 'string' | 'value'; }>;
 
 function formatNonScalarDiff(diff: NonScalarDiff): readonly string[] {
     if (diff.kind === 'object') {
@@ -257,6 +240,12 @@ function formatNonScalarDiff(diff: NonScalarDiff): readonly string[] {
 }
 
 export function formatDiff(diff: Diff): readonly string[] {
+    if (diff.kind === 'partial') {
+        return [
+            ...(diff.preview === null ? [] : formatDiff(diff.preview)),
+            `... serialization omitted (${diff.omission.reason})`
+        ];
+    }
     if (diff.kind === 'value') {
         return formatValueDiff(diff);
     }

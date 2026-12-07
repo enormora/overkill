@@ -204,6 +204,8 @@ export type {
 export type {
     ArrayDiffOperation,
     ByteDiffRange,
+    CompleteDiff,
+    DiagnosticOmission,
     Diff,
     DiffPathSegment,
     Hunk,

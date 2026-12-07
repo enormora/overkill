@@ -1,3 +1,6 @@
+import { types } from 'node:util';
+import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
+import { readDiagnosticError } from '../compare/serialized-value.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import type {
     NonEmptyReadonlyArray,
@@ -161,11 +164,11 @@ const permissionCapabilities: Readonly<Record<string, string>> = {
 };
 
 function readStringProperty(value: unknown, property: string): string | null {
-    if (value === null || typeof value !== 'object') {
+    if (value === null || typeof value !== 'object' || types.isProxy(value)) {
         return null;
     }
 
-    const propertyValue: unknown = Reflect.get(value, property);
+    const propertyValue: unknown = Object.getOwnPropertyDescriptor(value, property)?.value;
 
     return typeof propertyValue === 'string' ? propertyValue : null;
 }
@@ -182,25 +185,20 @@ function permissionCapability(permission: string | null, fallback: string | null
     return permissionCapabilities[permission] ?? fallback;
 }
 
-function serializedDeniedError(error: unknown): SerializedPermissionDeniedError {
-    if (error instanceof Error) {
-        return {
-            code: accessDeniedErrorCode(error),
-            message: error.message,
-            name: error.name,
-            permission: readStringProperty(error, 'permission'),
-            resource: readStringProperty(error, 'resource'),
-            stack: error.stack ?? null
-        };
-    }
+function boundedPermissionField(value: string | null): string | null {
+    return value === null ? null : boundDiagnosticText(value);
+}
 
+function serializedDeniedError(error: unknown): SerializedPermissionDeniedError {
+    const details = readDiagnosticError(error);
     return {
-        code: accessDeniedErrorCode(error),
-        message: String(error),
-        name: 'Error',
-        permission: readStringProperty(error, 'permission'),
-        resource: readStringProperty(error, 'resource'),
-        stack: null
+        code: boundedPermissionField(accessDeniedErrorCode(error)),
+        message: boundDiagnosticText(details?.message ?? (typeof error === 'string' ? error : 'Permission denied.')),
+        name: boundDiagnosticText(details?.name ?? 'Error'),
+        permission: boundedPermissionField(readStringProperty(error, 'permission')),
+        resource: boundedPermissionField(readStringProperty(error, 'resource')),
+        stack: details === null ? null : details.stack === null
+            ? '[serialization omitted: stack-accessor]' : boundDiagnosticText(details.stack)
     };
 }
 

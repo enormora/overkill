@@ -10,7 +10,7 @@ import {
 } from './merge-results-schema.ts';
 import type { MissingEvidence } from './run-inspection-types.ts';
 import { HistoryReadError, parseHistoryJson, parsedSchemaVersion } from './history-state-error.ts';
-import { currentRunRecordVersion } from './run-record-format.ts';
+import { supportedRunRecordVersionSchema } from './run-record-format.ts';
 
 type CompactEvidence = {
     readonly kind: 'compact';
@@ -83,7 +83,7 @@ async function readRecord(store: RetainedRecordStore, file: string, runId: strin
 
 function assertReadableRecordVersion(value: unknown, runId: string): void {
     const version = parsedSchemaVersion(value);
-    if (version !== null && version !== currentRunRecordVersion) {
+    if (version !== null && !supportedRunRecordVersionSchema.safeParse(version).success) {
         const diagnostic = `Cannot read run ${runId}: Unsupported run record schema version ${version}.`;
         throw new HistoryReadError(`${diagnostic} Use a compatible Overkill version.`, {}, 'unsupported');
     }

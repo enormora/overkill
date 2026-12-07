@@ -1,3 +1,4 @@
+import { projectTransportResult } from './transport-thrown-evidence.ts';
 import type { Clock } from '@enormora/clock';
 import { resolveDebugSelection } from './run-debug.ts';
 import { completeSupervisedExecutionSession, type ExecutionSessionPlanSelection } from './execution-session-child.ts';
@@ -220,10 +221,14 @@ async function collect(command: SupervisedChildCommand, host: SupervisedChildHos
     });
 }
 
-function sendRunResult(host: SupervisedChildHost, result: RunResult): void {
+function sendRunResult(
+    host: SupervisedChildHost,
+    result: RunResult,
+    policy: SupervisedRunCommand['failureArtifacts']
+): void {
     host.send({
         kind: 'result',
-        result
+        result: projectTransportResult(result, policy)
     });
 }
 
@@ -371,7 +376,7 @@ async function runSupervisedSession(
     }, async function executeSession(select) {
         return await run(command, host, dependencies, select);
     });
-    sendRunResult(host, result);
+    sendRunResult(host, result, command.failureArtifacts);
 }
 
 async function completeReceivedCommand(
@@ -391,7 +396,7 @@ async function completeReceivedCommand(
             return await run(command, host, dependencies, null);
         });
         stopObserving();
-        sendRunResult(host, result);
+        sendRunResult(host, result, command.failureArtifacts);
     }
 
     host.setExitCode(0);

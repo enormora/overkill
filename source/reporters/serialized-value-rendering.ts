@@ -73,25 +73,25 @@ function formatFunctionValue(value: SerializedValue): string | null {
 
 function formatCollectionValue(value: SerializedValue, format: RecursiveSerializedValueFormatter): string | null {
     if (value.kind === 'array') {
-        return `[${
-            value
-                .entries
-                .map(function formatArrayEntry(entry) {
-                    return format(entry.value);
-                })
-                .join(', ')
-        }]`;
+        const entries = value.entries.map(function formatArrayEntry(entry) {
+            return format(entry.value);
+        });
+        if (value.truncation !== null) {
+            entries.push(`... serialization omitted (${value.truncation.reason})`);
+        }
+        return `[${entries.join(', ')}]`;
     }
 
     if (value.kind === 'object') {
         return `${objectPrefix(value)}${formatEntries(value.entries, format)}`;
     }
 
-    if (value.kind === 'map') {
-        return `Map(${value.size})`;
+    if (value.kind === 'map' || value.kind === 'set') {
+        const name = value.kind === 'map' ? 'Map' : 'Set';
+        const marker = value.truncation === null ? '' : ` (serialization omitted: ${value.truncation.reason})`;
+        return `${name}(${value.size})${marker}`;
     }
-
-    return value.kind === 'set' ? `Set(${value.size})` : null;
+    return null;
 }
 
 function formatBuiltInValue(value: SerializedValue): string | null {

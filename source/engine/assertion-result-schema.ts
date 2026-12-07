@@ -12,7 +12,7 @@ const thrownErrorSchema = z.strictObject({
     stack: z.string().nullable(),
     thrown: z.unknown()
 });
-const foreignErrorSchema = z.union([
+const diagnosticThrownErrorSchema = z.union([
     thrownErrorSchema.extend({ thrown: serializedValueSchema, thrownEncoding: z.literal('serialized') }),
     thrownErrorSchema
 ]);
@@ -34,7 +34,7 @@ const failedCheckSchema: z.ZodType<FailedCheck> = z.lazy(function () {
             kind: z.literal('composite'),
             children: z.tuple([ failedCheckSchema ]).rest(failedCheckSchema)
         }),
-        z.strictObject({ ...base, kind: z.literal('foreign'), error: foreignErrorSchema, label: z.string() })
+        z.strictObject({ ...base, kind: z.literal('foreign'), error: diagnosticThrownErrorSchema, label: z.string() })
     ]);
 });
 export const resourceCheckOwnerSchema = z.strictObject({
@@ -90,8 +90,8 @@ const resourceCheckSchema = z.strictObject({
 const failureSchema = z.discriminatedUnion('kind', [
     resourceCheckSchema,
     z.strictObject({ kind: z.literal('assertion'), checks: z.tuple([ failedCheckSchema ]).rest(failedCheckSchema) }),
-    z.strictObject({ kind: z.literal('body-error'), error: thrownErrorSchema }),
-    z.strictObject({ kind: z.literal('cleanup-error'), error: thrownErrorSchema }),
+    z.strictObject({ kind: z.literal('body-error'), error: diagnosticThrownErrorSchema }),
+    z.strictObject({ kind: z.literal('cleanup-error'), error: diagnosticThrownErrorSchema }),
     z.strictObject({
         kind: z.literal('hedged-duplicate-conflict'),
         artifact: runArtifactIdSchema,

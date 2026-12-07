@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { z } from 'zod/v4';
+import { z } from 'zod/v4';
 
-export const currentRunRecordVersion = 1;
+export const currentRunRecordVersion = 2;
+export const supportedRunRecordVersionSchema = z.literal([ 1, currentRunRecordVersion ]);
 function recordFields(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
 }
@@ -22,7 +23,7 @@ function validateResourceCheckRecord(
     context: Readonly<z.RefinementCtx>
 ): void {
     if (
-        value.version === currentRunRecordVersion && recordFields(value.result) &&
+        supportedRunRecordVersionSchema.safeParse(value.version).success && recordFields(value.result) &&
         !Object.hasOwn(value.result, 'resourceChecks')
     ) {
         context.addIssue({ code: 'custom', message: 'Current records require explicit resource-check evidence.' });
@@ -32,7 +33,7 @@ function validateCurrentImplementationRecord(
     value: Readonly<Record<string, unknown>>,
     context: Readonly<z.RefinementCtx>
 ): void {
-    if (value.version === currentRunRecordVersion) {
+    if (supportedRunRecordVersionSchema.safeParse(value.version).success) {
         requireImplementationEvidence(value.facts, context);
         if (Object.hasOwn(value, 'replayPlan')) {
             requireImplementationEvidence(value.replayPlan, context);

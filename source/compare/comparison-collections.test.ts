@@ -1,21 +1,12 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { defineNarrowingCompositeAssertion } from '@overkill-dev/test/assert';
-
-import type { Diff } from '../diff/diff-shape.ts';
+import { expectPartialDiff } from '../test-support/diagnostic-expectation.ts';
 import {
     compareArrayContainsPartial,
     compareDeepValues,
     compareMembersPartialDeepEqual,
     comparePartialValue
 } from './comparison.ts';
-
-const binaryDiff = defineNarrowingCompositeAssertion<Diff, Extract<Diff, { readonly kind: 'binary'; }>, readonly []>({
-    name: 'binary diff',
-    narrows(actual): actual is Extract<Diff, { readonly kind: 'binary'; }> {
-        return actual.kind === 'binary';
-    }
-});
 
 export const testNode = suite('Collection comparison', [
     test(
@@ -30,64 +21,13 @@ export const testNode = suite('Collection comparison', [
             const result = compareDeepValues(actual, changed);
             const { diff } = result;
             scope.assert.equal(result.passed, false);
-            scope.require.notNull(diff);
-            scope.assert.deepEqual(diff, {
+            scope.assert.deepEqual<unknown, unknown>(diff, expectPartialDiff({
                 kind: 'set',
-                operations: [
-                    {
-                        operation: 'remove',
-                        path: [
-                            {
-                                kind: 'set-value',
-                                value: {
-                                    constructorName: 'Object',
-                                    entries: [ {
-                                        key: { kind: 'string', value: 'id' },
-                                        value: { kind: 'number', value: 3 }
-                                    } ],
-                                    kind: 'object',
-                                    truncation: null
-                                }
-                            }
-                        ],
-                        value: {
-                            constructorName: 'Object',
-                            entries: [ {
-                                key: { kind: 'string', value: 'id' },
-                                value: { kind: 'number', value: 3 }
-                            } ],
-                            kind: 'object',
-                            truncation: null
-                        }
-                    },
-                    {
-                        operation: 'add',
-                        path: [
-                            {
-                                kind: 'set-value',
-                                value: {
-                                    constructorName: 'Object',
-                                    entries: [ {
-                                        key: { kind: 'string', value: 'id' },
-                                        value: { kind: 'number', value: 2 }
-                                    } ],
-                                    kind: 'object',
-                                    truncation: null
-                                }
-                            }
-                        ],
-                        value: {
-                            constructorName: 'Object',
-                            entries: [ {
-                                key: { kind: 'string', value: 'id' },
-                                value: { kind: 'number', value: 2 }
-                            } ],
-                            kind: 'object',
-                            truncation: null
-                        }
-                    }
-                ]
-            });
+                operations: [ {
+                    operation: 'missing-member',
+                    value: { kind: 'unavailable', reason: 'serialization omitted: arbitrary object properties' }
+                } ]
+            }));
 
             return scope.assert.collect();
         }
@@ -114,7 +54,7 @@ export const testNode = suite('Collection comparison', [
         );
         const errorDiff = compareDeepValues(new Error('actual'), new Error('expected')).diff;
         scope.require.notNull(errorDiff);
-        scope.assert.deepEqual(errorDiff, {
+        scope.assert.deepEqual<unknown, unknown>(errorDiff, expectPartialDiff({
             kind: 'object',
             operations: [
                 {
@@ -124,7 +64,7 @@ export const testNode = suite('Collection comparison', [
                     to: { kind: 'string', truncation: null, value: 'actual' }
                 }
             ]
-        });
+        }));
 
         return scope.assert.collect();
     }),
@@ -180,22 +120,18 @@ export const testNode = suite('Collection comparison', [
     test('reports small binary diffs', function (scope: TestScope) {
         const { diff } = compareDeepValues(Uint8Array.from([ 1, 9, 3 ]), Uint8Array.from([ 1, 2, 3 ]));
 
-        scope.require.notNull(diff);
-        scope.assert.deepEqual(diff, {
-            kind: 'array',
-            operations: [
-                {
-                    from: { kind: 'number', value: 2 },
-                    operation: 'replace',
-                    path: [ { kind: 'byte', offset: 1 } ],
-                    to: { kind: 'number', value: 9 }
-                }
-            ]
+        scope.assert.deepEqual<unknown, unknown>(diff, {
+            kind: 'binary',
+            actualSize: 3,
+            expectedSize: 3,
+            actualHash: 'f5ab726034d08307784eca5eebd581313a2c70187213baa1bacbb88d59d55623',
+            expectedHash: '039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81',
+            ranges: [ { offset: 1, actual: [ 9, 3 ], expected: [ 2, 3 ] } ]
         });
 
         return scope.assert.collect();
     }),
-    test('reports large binary summaries', function (scope: TestScope) {
+    test('retains the observed binary mismatch without hashing bytes beyond the budget', function (scope: TestScope) {
         const largeActual = Uint8Array.from({ length: 101 }, function value(unusedValue, index) {
             scope.assert.equal(unusedValue, undefined);
 
@@ -206,18 +142,14 @@ export const testNode = suite('Collection comparison', [
         });
         const { diff } = compareDeepValues(largeActual, largeExpected);
 
-        scope.require.notNull(diff);
-        scope.require(binaryDiff, diff);
-
-        scope.assert.equal(diff.expectedSize, 101);
-        scope.assert.equal(diff.actualSize, 101);
-        scope.assert.deepEqual(diff.ranges, [
-            {
-                actual: [ 255, 1, 1, 1, 1, 1, 1, 1 ],
-                expected: [ 1, 1, 1, 1, 1, 1, 1, 1 ],
-                offset: 50
-            }
-        ]);
+        scope.assert.deepEqual<unknown, unknown>(diff, {
+            kind: 'partial',
+            preview: { kind: 'array', operations: [ {
+                operation: 'replace', path: [ { kind: 'byte', offset: 50 } ],
+                from: { kind: 'number', value: 1 }, to: { kind: 'number', value: 255 }
+            } ] },
+            omission: { stage: 'serialization', reason: 'diff-input', limit: 100 }
+        });
 
         return scope.assert.collect();
     }),
@@ -248,7 +180,7 @@ export const testNode = suite('Collection comparison', [
         const missingProperty = comparePartialValue({ id: 1 }, { id: 1, name: 'Ada' });
         const missingPropertyDiff = missingProperty.diff;
         scope.require.notNull(missingPropertyDiff);
-        scope.assert.deepEqual(missingPropertyDiff, {
+        scope.assert.deepEqual<unknown, unknown>(missingPropertyDiff, expectPartialDiff({
             kind: 'object',
             operations: [
                 {
@@ -257,7 +189,7 @@ export const testNode = suite('Collection comparison', [
                     value: { kind: 'string', truncation: null, value: 'Ada' }
                 }
             ]
-        });
+        }));
 
         return scope.assert.collect();
     }),
@@ -279,42 +211,15 @@ export const testNode = suite('Collection comparison', [
                     membersPassed: false
                 }
             );
-            scope.require.notNull(containsDiff);
-            scope.assert.deepEqual(containsDiff, {
+            const missingMember = {
                 kind: 'array',
-                operations: [
-                    {
-                        operation: 'missing-member',
-                        value: {
-                            constructorName: 'Object',
-                            entries: [ {
-                                key: { kind: 'string', value: 'id' },
-                                value: { kind: 'number', value: 2 }
-                            } ],
-                            kind: 'object',
-                            truncation: null
-                        }
-                    }
-                ]
-            });
-            scope.require.notNull(membersDiff);
-            scope.assert.deepEqual(membersDiff, {
-                kind: 'array',
-                operations: [
-                    {
-                        operation: 'missing-member',
-                        value: {
-                            constructorName: 'Object',
-                            entries: [ {
-                                key: { kind: 'string', value: 'id' },
-                                value: { kind: 'number', value: 3 }
-                            } ],
-                            kind: 'object',
-                            truncation: null
-                        }
-                    }
-                ]
-            });
+                operations: [ {
+                    operation: 'missing-member',
+                    value: { kind: 'unavailable', reason: 'serialization omitted: arbitrary object properties' }
+                } ]
+            };
+            scope.assert.deepEqual<unknown, unknown>(containsDiff, missingMember);
+            scope.assert.deepEqual<unknown, unknown>(membersDiff, missingMember);
 
             return scope.assert.collect();
         }

@@ -1,3 +1,6 @@
+import { types } from 'node:util';
+import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
+import { readDiagnosticError } from '../compare/serialized-value.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import type { ProcessUsageSnapshot, RunProcessUsage } from '../engine/process-usage.ts';
 import type { WorkerPoolCreationOptions } from './run-orchestrator-dependencies.ts';
@@ -155,23 +158,26 @@ export type WorkerPoolHostMessage = {
 };
 
 function readStringProperty(value: unknown, property: string): string | null {
-    if (value === null || typeof value !== 'object') {
+    if (value === null || typeof value !== 'object' || types.isProxy(value)) {
         return null;
     }
 
-    const propertyValue: unknown = Reflect.get(value, property);
+    const propertyValue: unknown = Object.getOwnPropertyDescriptor(value, property)?.value;
 
-    return typeof propertyValue === 'string' ? propertyValue : null;
+    return typeof propertyValue === 'string' ? boundDiagnosticText(propertyValue) : null;
 }
 
 export function serializeError(error: unknown): SerializedError {
+    const native = readDiagnosticError(error);
+    const message = native?.message ?? (typeof error === 'string' ? error : 'Worker threw a non-error value.');
+    const stack = native?.stack;
     return {
         code: readStringProperty(error, 'code'),
-        message: error instanceof Error ? error.message : String(error),
-        name: error instanceof Error ? error.name : 'Error',
+        message: boundDiagnosticText(message),
+        name: boundDiagnosticText(native?.name ?? 'Error'),
         permission: readStringProperty(error, 'permission'),
         resource: readStringProperty(error, 'resource'),
-        stack: error instanceof Error ? error.stack ?? null : null
+        stack: typeof stack === 'string' ? boundDiagnosticText(stack) : native === null ? null : '[serialization omitted: stack-accessor]'
     };
 }
 

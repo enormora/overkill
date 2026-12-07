@@ -1,3 +1,4 @@
+import type { SerializedValue } from '../compare/serialized-value.ts';
 import type { ResourceCheckFailure } from '../resource-check-protocol.ts';
 import type {
     FailedCheck,
@@ -56,8 +57,10 @@ type TestErrorDetails = {
     readonly message: string;
     readonly name: string;
     readonly stack: string | null;
-    readonly thrown: unknown;
-};
+} & (
+    { readonly thrown: unknown; readonly thrownEncoding?: never; } |
+    { readonly thrown: SerializedValue; readonly thrownEncoding: 'serialized'; }
+);
 
 export type BodyErrorTestFailure = {
     readonly error: TestErrorDetails;

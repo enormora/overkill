@@ -1,4 +1,4 @@
-import { createComparisonState, objectPairStatus, type ComparisonState } from './comparison-state.ts';
+import { createComparisonState, objectPairStatus, type ComparisonState, type ComparisonMismatch } from './comparison-state.ts';
 import {
     byteSourcePair,
     isDateValue,
@@ -63,7 +63,7 @@ function safePropertyDescriptor(value: ReferenceValue, key: PropertyKey): Proper
     }
 }
 
-export function sortedKeys(value: ReferenceValue): readonly PropertyKey[] | null {
+function sortedKeys(value: ReferenceValue): readonly PropertyKey[] | null {
     try {
         const descriptors = Object.getOwnPropertyDescriptors(value);
 
@@ -95,7 +95,7 @@ export function rawProperty(value: ReferenceValue, key: PropertyKey): RawPropert
     return { key, value: descriptor.value };
 }
 
-export function bytesFrom(value: ByteSource): readonly number[] {
+function bytesFrom(value: ByteSource): readonly number[] {
     if (value instanceof ArrayBuffer) {
         return Array.from(new Uint8Array(value));
     }
@@ -113,13 +113,13 @@ function compareBytes(actual: ByteSource, expected: ByteSource): boolean {
         });
 }
 
-export function mapEntries(value: ReadonlyMap<unknown, unknown>): readonly RawMapEntry[] {
+function mapEntries(value: ReadonlyMap<unknown, unknown>): readonly RawMapEntry[] {
     return Array.from(value, function toEntry([ key, entryValue ]) {
         return { key, value: entryValue };
     });
 }
 
-export function setValues(value: ReadonlySet<unknown>): readonly unknown[] {
+function setValues(value: ReadonlySet<unknown>): readonly unknown[] {
     return Array.from(value);
 }
 
@@ -145,20 +145,58 @@ function objectKeyCountMatches(
     return mode === 'partial' || actualKeys.length === expectedKeys.length;
 }
 
+type LocatedMismatch = Extract<ComparisonMismatch, { readonly path: unknown; }>;
+
+function rememberMismatch(
+    state: ComparisonState,
+    segment: NonNullable<LocatedMismatch['path']>[number],
+    actual: unknown,
+    expected: unknown,
+    operation: LocatedMismatch['operation']
+): false {
+    if (!state.captureMismatch) {
+        return false;
+    }
+    const child = state.mismatch;
+    if (child === null) {
+        state.mismatch = { actual, expected, path: [ segment ], operation };
+    } else if ('path' in child && child.path !== null) {
+        state.mismatch = { ...child, path: child.path.length < 64 ? [ segment, ...child.path ] : null };
+    }
+    return false;
+}
+
+function readArrayEntry(value: readonly unknown[], index: number): unknown {
+    return Object.getOwnPropertyDescriptor(value, index)?.value;
+}
+
 function compareArrays(actual: readonly unknown[], expected: readonly unknown[], context: ComparisonContext): boolean {
     const exactLengthMismatch = context.mode === 'exact' && actual.length !== expected.length;
     const partialLengthMismatch = context.mode === 'partial' && actual.length < expected.length;
 
     if (exactLengthMismatch || partialLengthMismatch) {
-        return false;
+        if (!context.state.captureMismatch) {
+            return false;
+        }
+        const index = Math.min(actual.length, expected.length);
+        const segment = { kind: 'index', index } as const;
+        return actual.length > expected.length
+            ? rememberMismatch(context.state, segment, readArrayEntry(actual, index), undefined, 'add')
+            : rememberMismatch(context.state, segment, undefined, readArrayEntry(expected, index),
+                context.mode === 'partial' ? 'missing-index' : 'remove');
     }
 
     return Array.from({ length: expected.length }).every(function itemMatches(_unusedValue, index) {
         const expectedValue = expected[index];
 
-        return Object.hasOwn(actual, index) === Object.hasOwn(expected, index) &&
-            (!Object.hasOwn(expected, index) ||
-                context.compare(actual[index], expectedValue, context.state, context.mode));
+        const hasActual = Object.hasOwn(actual, index);
+        const hasExpected = Object.hasOwn(expected, index);
+        const actualValue = hasExpected && hasActual ? actual[index] : undefined;
+        return hasActual === hasExpected &&
+            (!hasExpected || context.compare(actualValue, expectedValue, context.state, context.mode)) ||
+            rememberMismatch(context.state, { kind: 'index', index },
+                hasActual && !hasExpected ? readArrayEntry(actual, index) : actualValue, expectedValue,
+                hasActual === hasExpected ? 'replace' : hasActual ? 'add' : context.mode === 'partial' ? 'missing-index' : 'remove');
     });
 }
 
@@ -170,15 +208,29 @@ function compareObjects(actual: ReferenceValue, expected: ReferenceValue, contex
         return false;
     }
 
-    return objectKeyCountMatches(actualKeys, expectedKeys, context.mode) &&
-        expectedKeys.every(function propertyMatches(expectedKey) {
-            return actualKeys.includes(expectedKey) &&
-                context.compare(
-                    rawProperty(actual, expectedKey).value,
-                    rawProperty(expected, expectedKey).value,
-                    context.state,
-                    context.mode
-                );
+    if (!objectKeyCountMatches(actualKeys, expectedKeys, context.mode)) {
+        if (!context.state.captureMismatch) {
+            return false;
+        }
+        const adding = actualKeys.length > expectedKeys.length;
+        const longer = adding ? actualKeys : expectedKeys;
+        const shorter = adding ? expectedKeys : actualKeys;
+        const index = Math.min(shorter.length, 64);
+        const key = shorter.length < 64 ? longer.slice(0, index + 1).find(candidate => !shorter.includes(candidate)) : undefined;
+        if (key !== undefined) {
+            const value = rawProperty(adding ? actual : expected, key).value;
+            return rememberMismatch(context.state, { kind: 'property', key },
+                adding ? value : undefined, adding ? undefined : value, adding ? 'add' : 'remove');
+        }
+        return false;
+    }
+    return expectedKeys.every(function propertyMatches(expectedKey) {
+            const hasActual = actualKeys.includes(expectedKey);
+            const actualValue = hasActual ? rawProperty(actual, expectedKey).value : undefined;
+            const expectedValue = rawProperty(expected, expectedKey).value;
+            return hasActual && context.compare(actualValue, expectedValue, context.state, context.mode) ||
+                rememberMismatch(context.state, { kind: 'property', key: expectedKey }, actualValue, expectedValue,
+                    hasActual ? 'replace' : context.mode === 'partial' ? 'missing-property' : 'remove');
         });
 }
 
@@ -190,8 +242,8 @@ function matchedMapIndex(
 ): number {
     return actualEntries.findIndex(function matchesEntry(actualEntry, index) {
         return !matchedActualIndexes.has(index) &&
-            context.compare(actualEntry.key, expectedEntry.key, createComparisonState(), 'exact') &&
-            context.compare(actualEntry.value, expectedEntry.value, createComparisonState(), context.mode);
+            context.compare(actualEntry.key, expectedEntry.key, createComparisonState(false), 'exact') &&
+            context.compare(actualEntry.value, expectedEntry.value, createComparisonState(false), context.mode);
     });
 }
 
@@ -222,6 +274,8 @@ function compareMaps(
 
             if (matched) {
                 matchedActualIndexes.add(matchIndex);
+            } else if (context.state.captureMismatch && context.state.mismatch === null) {
+                context.state.mismatch = { operation: 'missing-entry', key: expectedEntry.key, expected: expectedEntry.value };
             }
 
             return matched;
@@ -236,7 +290,7 @@ function matchedSetIndex(
 ): number {
     return actualValues.findIndex(function matchesValue(actualValue, index) {
         return !matchedActualIndexes.has(index) &&
-            context.compare(actualValue, expectedValue, createComparisonState(), context.mode);
+            context.compare(actualValue, expectedValue, createComparisonState(false), context.mode);
     });
 }
 
@@ -265,6 +319,8 @@ function compareSets(
 
             if (matched) {
                 matchedActualIndexes.add(matchIndex);
+            } else if (context.state.captureMismatch && context.state.mismatch === null) {
+                context.state.mismatch = { operation: 'missing-member', expected: expectedValue };
             }
 
             return matched;
@@ -276,9 +332,17 @@ function compareErrors(
     expected: Error,
     context: ComparisonContext
 ): boolean {
-    return actual.name === expected.name &&
-        actual.message === expected.message &&
-        compareObjects(actual, expected, context);
+    const actualName = actual.name;
+    const expectedName = expected.name;
+    if (actualName !== expectedName) {
+        return rememberMismatch(context.state, { kind: 'property', key: 'name' }, actualName, expectedName, 'replace');
+    }
+    const actualMessage = actual.message;
+    const expectedMessage = expected.message;
+    if (actualMessage !== expectedMessage) {
+        return rememberMismatch(context.state, { kind: 'property', key: 'message' }, actualMessage, expectedMessage, 'replace');
+    }
+    return compareObjects(actual, expected, context);
 }
 
 function firstReferenceResult(
@@ -430,9 +494,19 @@ function compareRaw(actual: unknown, expected: unknown, state: ComparisonState, 
 }
 
 export function compareExactly(actual: unknown, expected: unknown): boolean {
-    return compareRaw(actual, expected, createComparisonState(), 'exact');
+    return compareRaw(actual, expected, createComparisonState(false), 'exact');
 }
 
 export function comparePartially(actual: unknown, expected: unknown): boolean {
-    return compareRaw(actual, expected, createComparisonState(), 'partial');
+    return compareRaw(actual, expected, createComparisonState(false), 'partial');
+}
+
+export function compareWithMismatch(
+    actual: unknown,
+    expected: unknown,
+    mode: ComparisonMode
+): { readonly passed: boolean; readonly mismatch: ComparisonMismatch | null; } {
+    const state = createComparisonState(true);
+    const passed = compareRaw(actual, expected, state, mode);
+    return { passed, mismatch: passed ? null : state.mismatch };
 }

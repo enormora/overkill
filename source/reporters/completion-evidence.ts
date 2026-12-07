@@ -10,7 +10,11 @@ type EvidenceArtifact = { readonly payload: ArtifactPayload | Pick<ArtifactPaylo
 type EvidenceOutcome = RunResult['perTest'][number]['outcome'];
 type EvidenceResult = {
     readonly artifacts: readonly EvidenceArtifact[];
-    readonly perTest: readonly { readonly outcome: EvidenceOutcome; }[];
+    readonly perTest: readonly {
+        readonly outcome: EvidenceOutcome;
+        readonly attempts?: readonly { readonly outcome: EvidenceOutcome; }[];
+    }[];
+    readonly runnerErrors?: RunResult['runnerErrors'];
     readonly resourceChecks: RunResult['resourceChecks'] | undefined;
 };
 
@@ -40,15 +44,22 @@ function isTruncated(value: SerializedValue): boolean {
         });
 }
 
+function hasTextOmission(error: { readonly message: string; readonly name: string; readonly stack: string | null; }): boolean {
+    return [ error.name, error.message, error.stack ].some(value => value?.includes('[serialization omitted:') === true);
+}
+
 function hasIncompleteCheck(check: FailedCheck): boolean {
-    return isTruncated(check.actual) || isTruncated(check.expected) ||
+    return check.diff?.kind === 'partial' || check.summary.includes('[serialization omitted:') ||
+        check.sourceLocations.some(location => typeof location !== 'function' && location.kind === 'unknown' &&
+            location.omission !== undefined) || isTruncated(check.actual) || isTruncated(check.expected) ||
+        check.kind === 'foreign' && hasTextOmission(check.error) ||
         check.kind === 'composite' && check.children.some(hasIncompleteCheck);
 }
 
-function hasIncompleteOutcome(test: EvidenceResult['perTest'][number]): boolean {
-    const { outcome } = test;
+function hasIncompleteOutcome(outcome: EvidenceOutcome): boolean {
     return outcome?.kind === 'fail' && outcome.failures.some(function incompleteFailure(failure) {
-        return failure.kind === 'assertion' && failure.checks.some(hasIncompleteCheck) ||
+        return (failure.kind === 'body-error' || failure.kind === 'cleanup-error') && hasTextOmission(failure.error) ||
+            failure.kind === 'assertion' && failure.checks.some(hasIncompleteCheck) ||
             failure.kind === 'resource-check' && failure.failures.some(function incompleteFinding(finding) {
                 return hasIncompleteCheck(finding.check);
             });
@@ -99,7 +110,11 @@ function summarizeOmissions(result: EvidenceResult): EvidenceOmission[] {
     if (result.artifacts.some(hasCaptureOmission)) {
         omissions.push('capture');
     }
-    if (result.perTest.some(hasIncompleteOutcome) || result.resourceChecks?.some(hasIncompleteResourceCheck) === true) {
+    if (result.perTest.some(test => hasIncompleteOutcome(test.outcome) ||
+        test.attempts?.some(attempt => hasIncompleteOutcome(attempt.outcome)) === true) ||
+        result.resourceChecks?.some(hasIncompleteResourceCheck) === true ||
+        result.runnerErrors?.some(error => error.message.includes('[serialization omitted:') ||
+            error.diagnostics.some(item => item.label === 'Serialization omission')) === true) {
         omissions.push('serialization');
     }
     return omissions;

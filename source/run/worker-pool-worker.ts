@@ -1,3 +1,4 @@
+import { projectTransportResult } from './transport-thrown-evidence.ts';
 import { withLateAssertionFallback } from '../engine/late-assertion-delivery.ts';
 import { sendWorkerLateAssertion } from './worker-pool-late-assertions.ts';
 import { withWorkerResourceChecks } from './resource-check-client.ts';
@@ -181,7 +182,7 @@ async function runAssignment(
         []
     );
 
-    return { result, traceUnit: assignedUnit.traceUnit };
+    return { result: projectTransportResult(result, task.command.failureArtifacts), traceUnit: assignedUnit.traceUnit };
 }
 
 async function acquireRunResources(
