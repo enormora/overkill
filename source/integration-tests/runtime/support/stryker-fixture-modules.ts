@@ -1,4 +1,4 @@
-import { integrationSdkEntryPoint } from '../../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
 
 function fixtureModuleUrl(moduleName: string): string {
     return integrationSdkEntryPoint(moduleName).href;

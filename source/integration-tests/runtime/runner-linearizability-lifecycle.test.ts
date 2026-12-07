@@ -2,7 +2,7 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite } from '@overkill-dev/test';
 import type { RunnerResult } from '../../packages/run/run.entry-point.ts';
 
-import { integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 import { replayProject, writeReplayCase } from '../../test-support/replay-project-fixture.ts';
 import { replayWitnessPropertyUrl, replayWitnessRunner } from '../../test-support/replay-witness-fixture.ts';
 import { stallTestThread } from './support/stall-test-thread.ts';

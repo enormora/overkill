@@ -16,7 +16,7 @@ import type {
 } from '../../packages/engine/engine.entry-point.ts';
 
 import type { RunCommand, RunOrchestrator, RunnerResult } from '../../packages/run/run.entry-point.ts';
-import { integrationFixturePath, integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 import {
     defaultIntegrationProfile,
     defaultRunConfig,
@@ -30,7 +30,7 @@ const { defineReporter } = await import(engineSdk.href) as { readonly defineRepo
 const { orchestrator } = await import(runSdk.href) as { readonly orchestrator: RunOrchestrator; };
 
 function attachmentFixture(name: string): string {
-    return integrationFixturePath(`source/integration-tests/runtime/fixtures/${name}.test.ts`);
+    return `source/integration-tests/runtime/fixtures/${name}.test.ts`;
 }
 
 const fixture = attachmentFixture('runtime-attachments');

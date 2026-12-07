@@ -1,14 +1,14 @@
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve as resolvePath } from 'node:path';
+import { join } from 'node:path';
 
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite } from '@overkill-dev/test';
 
 import type { Config } from '../../config/config.ts';
 import { readProcessEnvironment } from '../../run/node-host-readers.ts';
-import { integrationSdkBuild, integrationSdkCli } from '../../test-support/integration-sdk-build.ts';
+import { integrationSdkCli } from '../../test-support/integration-sdk.ts';
 
 const supervisedCaptures = [ 'buffered', 'live', 'authored' ] as const;
 const workerCaptures = [ 'buffered-and-authored', 'live' ] as const;
@@ -21,15 +21,7 @@ const executions = [
 
 function probeEnvironment(): ReturnType<typeof readProcessEnvironment> {
     const environment = readProcessEnvironment(process);
-    const withoutWarnings = { ...environment, NODE_OPTIONS: '--disable-warning=PERM0004' };
-    if (
-        integrationSdkBuild === null || environment.NODE_COMPILE_CACHE !== undefined ||
-        environment.NODE_DISABLE_COMPILE_CACHE === '1' || environment.NODE_V8_COVERAGE !== undefined
-    ) {
-        return withoutWarnings;
-    }
-
-    return { ...withoutWarnings, NODE_COMPILE_CACHE: resolvePath('target/integration-cli-compile-cache') };
+    return { ...environment, NODE_OPTIONS: '--disable-warning=PERM0004' };
 }
 
 async function runNode(args: readonly string[]): Promise<{ readonly stdout: string; readonly stderr: string; }> {

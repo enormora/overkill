@@ -10,6 +10,11 @@ import { preparePerformancePackages } from './performance-packages.ts';
 
 const argumentOffset = 2;
 const eslintRuleBenchmark = new URL('../integration-tests/lint/published-author-names.bench.test.ts', import.meta.url);
+const runnerBenchmarkDirectory = new URL('../integration-tests/runtime/fixtures/', import.meta.url);
+const runnerBenchmarks = [
+    { file: 'runner-planning.bench.test.ts', workload: 'integration plan' },
+    { file: 'runner-coverage-reporting.bench.test.ts', workload: 'scoped sources' }
+];
 
 async function commandOutput(executable: string, args: readonly string[], options: ExecFileOptions): Promise<string> {
     return await new Promise(function collectOutput(resolve, reject) {
@@ -36,7 +41,7 @@ const mode = modeSchema.parse(rawMode);
 if (outputPath === undefined || mode !== 'run' && baselinePath === '') {
     throw new Error([
         'Usage: run-performance.entry-point.ts <run|capture|compare> <output directory>',
-        '[all|startup|eslint|case-id] [reference file] [compiler]'
+        '[all|startup|eslint|runner|case-id] [reference file] [compiler]'
     ]
         .join(' '));
 }
@@ -61,7 +66,14 @@ const caseIds = [
     })
 ];
 const eslintCases = [ 'all', 'eslint' ].includes(selection) ? [ 'canonical names', 'macro factory' ] : [];
-if (caseIds.length === 0 && eslintCases.length === 0) {
+const runnerCases = [ 'all', 'runner' ].includes(selection) ? runnerBenchmarks : [];
+const fixedCases = [
+    ...eslintCases,
+    ...runnerCases.map(function workloadName(benchmark) {
+        return benchmark.workload;
+    })
+];
+if (caseIds.length === 0 && fixedCases.length === 0) {
     throw new Error(`Unknown performance selection: ${selection}`);
 }
 
@@ -133,6 +145,10 @@ await writeFile(
         cli,
         startupIds,
         eslintBenchmark: eslintCases.length > 0 ? eslintRuleBenchmark.href : null,
+        runnerBenchmarks: runnerCases.map(function runnerBenchmarkUrl(benchmark) {
+            const url = new URL(benchmark.file, runnerBenchmarkDirectory);
+            return url.href;
+        }),
         startup: { directory: startupDirectory, rootImport }
     })
 );
@@ -156,14 +172,14 @@ await commandOutput(process.execPath, [
 
 const result: unknown = JSON.parse(await readFile(join(workspace, 'measurements.json'), 'utf8'));
 if (mode === 'compare') {
-    verifyPerformance(result, { caseIds, samples, fixedCases: eslintCases });
+    verifyPerformance(result, { caseIds, samples, fixedCases });
 } else {
-    const captured = captureReference(result, { caseIds, samples, fixedCases: eslintCases });
+    const captured = captureReference(result, { caseIds, samples, fixedCases });
     const destination = mode === 'capture' ? baselinePath : join(workspace, 'reference.json');
     await writeFile(destination, `${JSON.stringify(captured, null, jsonIndent)}\n`, { flag: 'wx' });
 }
 process.stdout.write(
-    `Verified ${caseIds.length + eslintCases.length} performance workloads (${mode}). Report: ${
+    `Verified ${caseIds.length + fixedCases.length} performance workloads (${mode}). Report: ${
         join(workspace, 'report.html')
     }\n`
 );

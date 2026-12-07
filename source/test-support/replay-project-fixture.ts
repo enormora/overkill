@@ -8,7 +8,7 @@ import type { ReplayRunRecord } from '../run/replay-record-types.ts';
 
 import { replayRecordSchema } from '../run/replay-record-schema.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
-import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk-build.ts';
+import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk.ts';
 
 const replayAuthoringEntryPoint = new URL('../packages/test/test.entry-point.ts', import.meta.url);
 const replayPropertyEntryPoint = new URL('../packages/test/property.entry-point.ts', import.meta.url);

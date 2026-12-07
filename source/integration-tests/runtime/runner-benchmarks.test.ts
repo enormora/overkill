@@ -298,7 +298,7 @@ const assertBenchmarkEmptySelection = defineCompositeAssertion({
 const assertBenchmarkFailureExitCode = defineCompositeAssertion({
     name: 'benchmark failure exit code',
     async assert(check, command: RunCommand) {
-        const commands = await createCheckoutBenchmarkCommands(
+        const commands = createCheckoutBenchmarkCommands(
             command.config,
             benchmarkFixtureRunner,
             async function unexpectedDefaultReporter() {

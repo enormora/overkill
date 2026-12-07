@@ -1,7 +1,7 @@
 import type { createPlainOutputRenderer as createSdkOutputRenderer } from '../../../packages/engine/engine.entry-point.ts';
 import type { createMutationSandbox as createSdkMutationSandbox } from '../../../packages/stryker-runner/mutation-sandbox.ts';
 import type { initializeMutationPolicy as initializeSdkMutationPolicy } from '../../../packages/stryker-runner/mutation-policy-process.ts';
-import { integrationSdkEntryPoint } from '../../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
 import { engineUrl } from './stryker-fixture-modules.ts';
 
 const { createPlainOutputRenderer } = await import(engineUrl) as {

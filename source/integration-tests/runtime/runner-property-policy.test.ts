@@ -11,10 +11,9 @@ import type {
 import { defaultRunRequest, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
 import type { defineReporter as createReporter, RunResult } from '../../packages/engine/engine.entry-point.ts';
 import {
-    integrationFixturePath,
     integrationFixtureUrl,
     integrationSdkEntryPoint
-} from '../../test-support/integration-sdk-build.ts';
+} from '../../test-support/integration-sdk.ts';
 import type { propertyTrialCounter as trialCounter } from './fixtures/property-console-state.ts';
 
 const fixtureDirectory = 'source/integration-tests/runtime/fixtures/';
@@ -61,7 +60,7 @@ function propertyCommand(
 }
 
 function propertyFixture(name: string): string {
-    return integrationFixturePath(`${fixtureDirectory}${name}.test.ts`);
+    return `${fixtureDirectory}${name}.test.ts`;
 }
 
 const trialFixtures = [

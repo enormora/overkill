@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
 import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import type { ProjectProfileConfig, RunOrchestrator } from '../packages/run/run.entry-point.ts';
-import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk-build.ts';
+import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk.ts';
 import { executeCheckoutOverkillCommand } from './overkill-command-fixture.ts';
 import {
     createReplayProject,

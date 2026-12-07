@@ -1,10 +1,7 @@
 import { execFile } from 'node:child_process';
-import { integrationFixturePath } from '../../../test-support/integration-sdk-build.ts';
 
 export async function runExposedGarbageCollectionProbe(): Promise<string> {
-    const fixture = integrationFixturePath(
-        'source/integration-tests/runtime/fixtures/direct-garbage-collection.test.ts'
-    );
+    const fixture = 'source/integration-tests/runtime/fixtures/direct-garbage-collection.test.ts';
     return new Promise(function captureProbeOutput(resolve, reject) {
         execFile(
             process.execPath,

@@ -4,9 +4,8 @@ import { table, suite, test } from '@overkill-dev/test';
 import { z } from 'zod/v4';
 
 import { parseRunnerResult, type RunnerResult } from '../../packages/run/run.entry-point.ts';
-import { integrationFixturePath } from '../../test-support/integration-sdk-build.ts';
 
-const launcher = integrationFixturePath('source/integration-tests/runtime/fixtures/process-policy-launcher.test.ts');
+const launcher = 'source/integration-tests/runtime/fixtures/process-policy-launcher.test.ts';
 
 const processTimeoutMilliseconds = 30_000;
 type ProcessResult = {

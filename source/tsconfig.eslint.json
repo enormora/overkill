@@ -9,9 +9,7 @@
     "include": [
         "./**/*.ts",
         "./**/*.json",
-        "../overkill.config.ts",
-        "../overkill.integration.config.ts",
-        "../overkill.runtime-profile.ts"
+        "../overkill.config.ts"
     ],
     "exclude": [
         "./reporters/benchmark-html-browser.entry-point.ts"

@@ -5,7 +5,7 @@ import { table, suite } from '@overkill-dev/test';
 import { z } from 'zod/v4';
 
 import { propertyWorkloads, type PropertyWorkload } from '../../test-support/property-workload.ts';
-import { integrationFixtureUrl } from '../../test-support/integration-sdk-build.ts';
+import { integrationFixtureUrl } from '../../test-support/integration-sdk.ts';
 
 const measurementModule = integrationFixtureUrl('source/test-support/property-workload.ts');
 async function execute(args: readonly string[]): Promise<string> {

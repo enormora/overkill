@@ -19,7 +19,6 @@ import {
     performanceBaselineFixtureFile,
     type BaselineFixture
 } from '../../test-support/benchmark-baseline-fixture.ts';
-import { integrationFixturePath } from '../../test-support/integration-sdk-build.ts';
 
 const execution = { processModel: 'supervised-process', maxConcurrency: 1, scheduling: 'serial' } as const;
 
@@ -228,7 +227,7 @@ const assertFailedCaseBlocksWrites = defineMacro(function (title: string) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
         const result = await benchmarkFixtureRunner.bench.baseline.update(
             commandWithFailingCase(fixture.command, {
-                file: integrationFixturePath('source/integration-tests/runtime/fixtures/benchmark.bench.test.ts'),
+                file: 'source/integration-tests/runtime/fixtures/benchmark.bench.test.ts',
                 title: 'fails'
             }),
             { timing: null }
@@ -274,9 +273,7 @@ const assertSampleCleanupBlocksWrites = defineMacro(function (title: string) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
         const result = await benchmarkFixtureRunner.bench.baseline.update(
             commandWithFailingCase(fixture.command, {
-                file: integrationFixturePath(
-                    'source/integration-tests/runtime/fixtures/benchmark-cleanup-failure.bench.test.ts'
-                ),
+                file: 'source/integration-tests/runtime/fixtures/benchmark-cleanup-failure.bench.test.ts',
                 title: 'sample cleanup fails'
             }),
             { timing: null }

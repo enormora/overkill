@@ -11,7 +11,7 @@ import {
     writeReplayCase,
     type ReplayProject
 } from '../../../test-support/replay-project-fixture.ts';
-import { integrationSdkCli, integrationSdkEntryPoint } from '../../../test-support/integration-sdk-build.ts';
+import { integrationSdkCli, integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
 import { executeCheckoutOverkillCommand } from '../../../test-support/overkill-command-fixture.ts';
 
 const replayAuthoringUrl = integrationSdkEntryPoint('test/test.entry-point').href;

@@ -6,7 +6,7 @@ import { retainedWitnessFile } from '../../test-support/property-witness-fixture
 
 import { defineReporter, parseWitnessFile, type RunResult } from '../../packages/engine/engine.entry-point.ts';
 import type { RunCommand } from '../../packages/run/run.entry-point.ts';
-import { integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 import {
     replayProject,
     writeReplayCase,

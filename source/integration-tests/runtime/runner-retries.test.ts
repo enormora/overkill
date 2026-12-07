@@ -25,7 +25,7 @@ import {
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
 
-import { integrationFixturePath, integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 
 const engineSdk = integrationSdkEntryPoint('engine/engine.entry-point');
 const runSdk = integrationSdkEntryPoint('run/run.entry-point');
@@ -35,7 +35,7 @@ const { orchestrator } = await import(runSdk.href) as { readonly orchestrator: R
 type RetryFixture = { readonly path: string; readonly timeouts: TimeoutPolicy | null; };
 
 function retryFixturePath(name: string): string {
-    return integrationFixturePath(`source/integration-tests/runtime/fixtures/${name}.test.ts`);
+    return `source/integration-tests/runtime/fixtures/${name}.test.ts`;
 }
 const fixture: RetryFixture = {
     path: retryFixturePath('retry-policy'),

@@ -11,16 +11,13 @@ import {
 } from '@stryker-mutator/api/test-runner';
 import type { TestScope } from '@overkill-dev/test';
 import { createOverkillTestRunner } from '../../../packages/stryker-runner/overkill-test-runner.ts';
-import { integrationSdkBuild } from '../../../test-support/integration-sdk-build.ts';
 import { executeMutationModule, executeMutationScript } from './stryker-script.ts';
 
 const originalRoot = process.cwd();
 const extension = extname(import.meta.url);
 const engineModule = new URL(`../../../packages/engine/engine.entry-point${extension}`, import.meta.url);
 const configModule = new URL(`../../../packages/run/config.entry-point${extension}`, import.meta.url);
-const lifecycleEntryPoint = integrationSdkBuild === null
-    ? new URL(`./stryker-lifecycle.entry-point${extension}`, import.meta.url)
-    : new URL('../integration-tests/runtime/support/stryker-lifecycle.entry-point.js', integrationSdkBuild);
+const lifecycleEntryPoint = new URL(`./stryker-lifecycle.entry-point${extension}`, import.meta.url);
 type MutationFixture = {
     readonly cwd: string;
     readonly mutantId: string;

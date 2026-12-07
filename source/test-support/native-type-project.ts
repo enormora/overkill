@@ -1,12 +1,10 @@
 import { execFile } from 'node:child_process';
 import { mkdtemp, writeFile, rm, mkdir, chmod } from 'node:fs/promises';
 import { basename, join, resolve as resolvePath } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import type { TestScope } from '@overkill-dev/test';
 import { readProcessEnvironment } from '../run/node-host-readers.ts';
 import type { TypeTestSettings } from '../packages/type-test/profile-settings.ts';
-import { integrationSdkBuild } from './integration-sdk-build.ts';
 
 const readOnlyProjectMode = 0o555;
 const writableProjectMode = 0o755;
@@ -20,9 +18,9 @@ type NativeProjectModules = {
     readonly profile: string;
 };
 
-function nativeProjectModules(packages: string, extension: 'js' | 'ts'): NativeProjectModules {
+function nativeProjectModules(packages: string): NativeProjectModules {
     function modulePath(name: string): string {
-        return join(packages, `${name}.${extension}`);
+        return join(packages, `${name}.ts`);
     }
     return {
         engine: modulePath('engine/engine.entry-point'),
@@ -34,10 +32,7 @@ function nativeProjectModules(packages: string, extension: 'js' | 'ts'): NativeP
     };
 }
 
-const sourceModules = nativeProjectModules(resolvePath(import.meta.dirname, '../packages'), 'ts');
-const fixtureModules = integrationSdkBuild === null
-    ? sourceModules
-    : nativeProjectModules(fileURLToPath(integrationSdkBuild), 'js');
+const fixtureModules = nativeProjectModules(resolvePath(import.meta.dirname, '../packages'));
 
 export const nativeTypeAssertionModulePath = fixtureModules.assertions;
 
@@ -283,7 +278,7 @@ async function writeCompilerConfig(directory: string, request: ProjectRequest, s
             noEmit: true,
             noUnusedLocals: request.checkUnusedLocals,
             allowImportingTsExtensions: true,
-            types: request.modules === sourceModules ? [ 'node' ] : [],
+            types: [ 'node' ],
             ...request.directive === null ? {} : {
                 typeRoots: [ join(directory, 'node_modules', '@types'), resolvePath('node_modules', '@types') ]
             }

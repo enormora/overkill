@@ -10,7 +10,7 @@ import {
     markUnexpectedTestImport,
     snapshotRuntimeState
 } from '../../../test-support/history-cli-fixture.ts';
-import { integrationSdkCli } from '../../../test-support/integration-sdk-build.ts';
+import { integrationSdkCli } from '../../../test-support/integration-sdk.ts';
 import { executeOverkillCommand, type CommandOutput } from '../../../test-support/overkill-command-fixture.ts';
 import { comparisonWork, retainComparisonRuns } from '../../../test-support/run-comparison-fixture.ts';
 

@@ -4,7 +4,7 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import type { RunnerResult } from '../../packages/run/run.entry-point.ts';
-import { integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 import {
     replayWitnessAuthoringUrl as replayAuthoringUrl,
     replayWitnessRunner as orchestrator

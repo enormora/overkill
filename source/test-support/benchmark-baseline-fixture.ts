@@ -1,42 +1,24 @@
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { posix as path } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
-import type {
-    BenchmarkExecution,
-    normalizeConfig,
-    RunCommand,
-    RunOrchestrator
-} from '../packages/run/run.entry-point.ts';
+import type { BenchmarkExecution, RunCommand, RunOrchestrator } from '../packages/run/run.entry-point.ts';
 import type { PerformanceBaselineAdapter } from '../baselines/performance-adapter.ts';
-import type { createBenchmarkCommands } from '../run/benchmark-commands.ts';
+import { createBenchmarkCommands } from '../run/benchmark-commands.ts';
 import type { BenchmarkCommandDependencies } from '../run/benchmark-command-policy.ts';
 import type { CommandLineBenchmarkCommands } from '../run/command-line-command.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
-import { integrationFixturePath, integrationFixtureUrl, integrationSdkBuild } from './integration-sdk-build.ts';
+import { integrationFixtureUrl } from './integration-sdk.ts';
 
-type BenchmarkFixtureModule = {
-    readonly normalizeConfig: typeof normalizeConfig;
-    readonly orchestrator: RunOrchestrator;
-};
-const compiledRunner = integrationSdkBuild === null ? null : new URL('run/run.entry-point.js', integrationSdkBuild);
-const runner = compiledRunner === null
-    ? await import('../packages/run/run.entry-point.ts')
-    : await import(compiledRunner.href) as BenchmarkFixtureModule;
+const runner = await import('../packages/run/run.entry-point.ts');
 export const benchmarkFixtureRunner = runner.orchestrator;
 export const normalizeBenchmarkFixtureConfig = runner.normalizeConfig;
 
-export async function createCheckoutBenchmarkCommands(
+export function createCheckoutBenchmarkCommands(
     config: RunCommand['config'],
     orchestrator: RunOrchestrator,
     createDefaultReporter: BenchmarkCommandDependencies['createDefaultReporter']
-): Promise<CommandLineBenchmarkCommands> {
-    const compiledCommands = integrationSdkBuild === null
-        ? null
-        : new URL('../run/benchmark-commands.js', integrationSdkBuild);
-    const commands = compiledCommands === null
-        ? await import('../run/benchmark-commands.ts')
-        : await import(compiledCommands.href) as { readonly createBenchmarkCommands: typeof createBenchmarkCommands; };
-    return commands.createBenchmarkCommands({
+): CommandLineBenchmarkCommands {
+    return createBenchmarkCommands({
         createDefaultReporter,
         orchestrator,
         async loadConfig() {
@@ -45,16 +27,12 @@ export async function createCheckoutBenchmarkCommands(
     });
 }
 
-function benchmarkFixtureSource(name: string): string {
+export function benchmarkFixtureFile(name: string): string {
     return `source/integration-tests/runtime/fixtures/${name}.bench.test.ts`;
 }
 
-export function benchmarkFixtureFile(name: string): string {
-    return integrationFixturePath(benchmarkFixtureSource(name));
-}
-
 export function benchmarkFixtureUrl(name: string): URL {
-    return integrationFixtureUrl(benchmarkFixtureSource(name));
+    return integrationFixtureUrl(benchmarkFixtureFile(name));
 }
 
 export const performanceBaselineFixtureFile = benchmarkFixtureFile('performance-baselines');

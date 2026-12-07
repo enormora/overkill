@@ -18,7 +18,7 @@ import {
     writeFailingTest
 } from '../../../test-support/history-show-fixture.ts';
 import { executeOverkillCommand, type CommandOutput } from '../../../test-support/overkill-command-fixture.ts';
-import { integrationSdkCli as binary, integrationSdkEntryPoint } from '../../../test-support/integration-sdk-build.ts';
+import { integrationSdkCli as binary, integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
 
 const inspectionQuery: RunInspectionQuery = {
     work: [],

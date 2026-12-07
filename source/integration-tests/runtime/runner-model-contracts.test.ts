@@ -15,7 +15,7 @@ import {
     replayWitnessPropertyUrl as replayPropertyUrl,
     replayWitnessThroughCli
 } from '../../test-support/replay-witness-fixture.ts';
-import { integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 import {
     type ReplayProject,
     replayProject,

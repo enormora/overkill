@@ -28,9 +28,7 @@
         "./property/fixtures/property-graph-v1.json",
         "./property/fixtures/property-custom-v1.json",
         "./property/fixtures/property-graph-state-v1.json",
-        "../overkill.config.ts",
-        "../overkill.integration.config.ts",
-        "../overkill.runtime-profile.ts"
+        "../overkill.config.ts"
     ],
     "exclude": [
         "./**/*.type-test.ts"

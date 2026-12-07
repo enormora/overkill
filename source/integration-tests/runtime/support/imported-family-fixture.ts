@@ -1,21 +1,16 @@
 import type { defineTestFamily, TestFamily } from '../../../packages/engine/engine.entry-point.ts';
 import type { normalizeConfig, RunOrchestrator } from '../../../packages/run/run.entry-point.ts';
 import {
-    integrationFixturePath,
     integrationFixtureUrl,
     integrationSdkEntryPoint
-} from '../../../test-support/integration-sdk-build.ts';
+} from '../../../test-support/integration-sdk.ts';
 
-function resolveFamilyFixtureSource(name: string): string {
+export function resolveFamilyFixturePath(name: string): string {
     return `source/integration-tests/runtime/fixtures/${name}.ts`;
 }
 
-export function resolveFamilyFixturePath(name: string): string {
-    return integrationFixturePath(resolveFamilyFixtureSource(name));
-}
-
 export function resolveFamilyFixtureUrl(name: string): URL {
-    return integrationFixtureUrl(resolveFamilyFixtureSource(name));
+    return integrationFixtureUrl(resolveFamilyFixturePath(name));
 }
 
 export async function loadFamilyFixture(name: string): Promise<TestFamily<null>> {

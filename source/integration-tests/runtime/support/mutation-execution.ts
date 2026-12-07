@@ -3,16 +3,15 @@ import { pathToFileURL } from 'node:url';
 import { z } from 'zod/v4';
 import type { RunResult as EngineRunResult } from '../../../run/run-engine-primitives.ts';
 import type { FrozenMicrotestPolicy, RunOrchestrator, RunSelection } from '../../../packages/run/run.entry-point.ts';
-import { integrationFixturePath, integrationSdkEntryPoint } from '../../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
 import { createMutationSelectionLifecycle } from './mutation-selection-lifecycle.ts';
 
 type RunSdk = Readonly<typeof import('../../../packages/run/run.entry-point.ts')>;
 export const mutationExecutionSdk = await import(integrationSdkEntryPoint('run/run.entry-point').href) as RunSdk;
 const { normalizeConfig, orchestrator, restoreRunExecutionFailure, RunResolutionError } = mutationExecutionSdk;
-const selectionLifecycle = pathToFileURL(resolve(integrationFixturePath(
-    'source/integration-tests/runtime/support/mutation-selection-lifecycle.ts'
-)))
-    .href;
+const selectionLifecycle =
+    pathToFileURL(resolve('source/integration-tests/runtime/support/mutation-selection-lifecycle.ts'))
+        .href;
 
 type RunResult = EngineRunResult;
 type MutationExecutionInput = {

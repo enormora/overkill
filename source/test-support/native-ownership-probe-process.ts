@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { resolve as resolvePath } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { integrationFixturePath, integrationSdkEntryPoint } from './integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from './integration-sdk.ts';
 
 type NativeOwnershipProbe = {
     readonly modulePath: string;
@@ -12,7 +12,7 @@ type NativeOwnershipProbe = {
 
 export async function runNativeOwnershipProbe(probe: NativeOwnershipProbe): Promise<string> {
     const engineUrl = integrationSdkEntryPoint('engine/engine.entry-point');
-    const probeUrl = pathToFileURL(resolvePath(integrationFixturePath(probe.modulePath)));
+    const probeUrl = pathToFileURL(resolvePath(probe.modulePath));
     const script = `
         import assert from 'node:assert/strict';
         const { createRoot, createTestPlan, execute } = await import(${JSON.stringify(engineUrl.href)});

@@ -65,7 +65,8 @@ run. Each reference workload takes 20 samples. Linux and macOS use the same comm
 The full matrix needs a C compiler and saves measurements and an HTML report
 under `target/performance`. The report also includes direct author calls and
 macro factories for `overkill/published-author-names`, measured against fixed
-median budgets of 0.10 ms and 0.20 ms.
+median budgets of 0.10 ms and 0.20 ms. Runner planning and scoped coverage
+reporting use fixed thread CPU budgets in the same suite.
 
 `npx just benchmark-mutation-cost` measures mutation campaigns and execution
 sessions with the checkout's compiled JavaScript.

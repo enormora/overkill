@@ -2,11 +2,9 @@ import { table, suite, test } from '@overkill-dev/test';
 import { z } from 'zod/v4';
 import {
     sourceMutationModules,
-    resolveMutationModules,
     type MutationMode
 } from '../runtime/fixtures/mutation-evidence/mutation-project.test.ts';
 import { compareMutationCampaigns } from '../../test-support/mutation-campaign-evidence.ts';
-import { integrationSdkBuild } from '../../test-support/integration-sdk-build.ts';
 import { mutationCacheScript } from '../runtime/fixtures/mutation-evidence/mutation-cache.test.ts';
 import { executeMutationScript } from '../runtime/support/stryker-script.ts';
 import { captureMutationCampaigns } from './support/mutation-accuracy-driver.ts';
@@ -15,9 +13,6 @@ const projectUrl = new URL(
     '../runtime/fixtures/mutation-evidence/mutation-project.test.ts',
     import.meta.url
 );
-const modules = integrationSdkBuild === null
-    ? sourceMutationModules
-    : resolveMutationModules(integrationSdkBuild, 'js');
 const cacheModes: readonly MutationMode[] = [
     { processModel: 'in-process', freshState: false },
     { processModel: 'in-process', freshState: true },
@@ -26,7 +21,7 @@ const cacheModes: readonly MutationMode[] = [
 
 export const testNode = suite('mutation campaign accuracy', [
     test('preserves mutant classification and test identity across execution models', async function (scope) {
-        const campaigns = await captureMutationCampaigns(modules, [
+        const campaigns = await captureMutationCampaigns(sourceMutationModules, [
             { mode: { processModel: 'in-process', freshState: false }, seed: '42', coverage: 'perTest' },
             { mode: { processModel: 'supervised-process', freshState: true }, seed: '42', coverage: 'off' }
         ]);
@@ -56,7 +51,7 @@ export const testNode = suite('mutation campaign accuracy', [
 
             const output = await executeMutationScript(mutationCacheScript, [
                 projectUrl.href,
-                JSON.stringify([ modules, mode ])
+                JSON.stringify([ sourceMutationModules, mode ])
             ], process.cwd());
             const result = z
                 .strictObject({

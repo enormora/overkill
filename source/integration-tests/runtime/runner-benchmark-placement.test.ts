@@ -9,21 +9,14 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { createLineReporter } from '../../packages/reporter-line/reporter-line.entry-point.ts';
 import type { BenchmarkExecution, RunCommand, RunOrchestrator } from '../../packages/run/run.entry-point.ts';
-import type { placementRunner as createPlacementRunner } from '../../test-support/benchmark-placement-fixture.ts';
+import { placementRunner } from '../../test-support/benchmark-placement-fixture.ts';
 import {
     benchmarkFixtureFile,
     normalizeBenchmarkFixtureConfig
 } from '../../test-support/benchmark-baseline-fixture.ts';
-import { integrationSdkBuild } from '../../test-support/integration-sdk-build.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 
-const placementModule = integrationSdkBuild === null
-    ? null
-    : new URL('../test-support/benchmark-placement-fixture.js', integrationSdkBuild);
-const { placementRunner } = placementModule === null
-    ? await import('../../test-support/benchmark-placement-fixture.ts')
-    : await import(placementModule.href) as { readonly placementRunner: typeof createPlacementRunner; };
 const fixture = benchmarkFixtureFile('placement');
 const workerExecution: BenchmarkExecution = {
     processModel: 'worker-pool',

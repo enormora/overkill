@@ -14,7 +14,7 @@ import {
 } from '../../../test-support/history-cli-fixture.ts';
 import { completedHistoryRecord, historyWork } from '../../../test-support/history-record-fixture.ts';
 import { executeOverkillCommand } from '../../../test-support/overkill-command-fixture.ts';
-import { integrationSdkCli as binary } from '../../../test-support/integration-sdk-build.ts';
+import { integrationSdkCli as binary } from '../../../test-support/integration-sdk.ts';
 
 const prunedCaseArgs = [ 'history', 'case', '--file', 'test.ts', '--title', 'example' ] as const;
 const caseHistoryArgs = [ 'history', 'case', '--file', 'EXAMPLE.TS', '--title', 'BROKEN' ] as const;

@@ -1,14 +1,46 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig, type ProjectFamilyProfileConfig } from '@overkill-dev/test/config';
 import { createBenchmarkHtmlReporter, createLineReporter } from '@overkill-dev/test/reporters';
 import { family as typeTestFamily } from '@overkill-dev/type-test';
 
-import {
-    concurrency,
-    integrationPolicy,
-    mutationCampaignFiles,
-    runtimeProfile,
-    runtimeStateDir
-} from './overkill.runtime-profile.ts';
+const concurrency = availableParallelism();
+const integrationPolicy = {
+    testFamily: 'integration' as const,
+    execution: {
+        processModel: 'worker-pool' as const,
+        scheduling: 'concurrent' as const,
+        maxConcurrency: 1,
+        maxWorkers: concurrency,
+        workDistribution: { mode: 'file' as const },
+        workerLifecycle: 'reuse' as const,
+        dispatchPolicy: 'dynamic-lease' as const
+    },
+    timeouts: { collectionMilliseconds: 120_000, softMilliseconds: 120_000, hardMilliseconds: 125_000 }
+};
+
+const runtimeDirectory = 'source/integration-tests/runtime';
+const expensiveRuntimeFiles = [
+    `${runtimeDirectory}/packages/type-test/adapter.test.ts`,
+    `${runtimeDirectory}/runner-stryker-catalog.test.ts`,
+    `${runtimeDirectory}/runner-stryker-classification.test.ts`,
+    `${runtimeDirectory}/runner-stryker-dry-run.test.ts`,
+    `${runtimeDirectory}/runner-stryker-persistence.test.ts`,
+    `${runtimeDirectory}/runner-stryker-termination.test.ts`,
+    `${runtimeDirectory}/runner-stryker-timeouts.test.ts`
+] as const;
+const runtimeFileSets = {
+    'heavy-runtime': { include: expensiveRuntimeFiles },
+    'mutation-campaigns': {
+        include: [
+            'source/integration-tests/mutation-campaigns/runner-mutation-accuracy.test.ts',
+            'source/integration-tests/mutation-campaigns/runner-stryker-lifecycle.test.ts'
+        ]
+    },
+    'ordinary-runtime': {
+        include: [ `${runtimeDirectory}/**/*.test.ts` ],
+        exclude: [ `${runtimeDirectory}/fixtures/**`, ...expensiveRuntimeFiles ]
+    }
+} as const;
 
 const mutationCampaignPolicy = {
     ...integrationPolicy,
@@ -28,18 +60,8 @@ const types: ProjectFamilyProfileConfig<typeof typeTestFamily> = {
 };
 
 const runtimeConfig = defineConfig({
-    runtimeStateDir,
+    runtimeStateDir: 'target/overkill',
     profiles: {
-        'runner-coverage-reporting': {
-            testFamily: 'benchmark',
-            files: { include: [ 'source/integration-tests/runtime/fixtures/runner-coverage-reporting.bench.test.ts' ] },
-            reporters: [ createLineReporter() ]
-        },
-        'runner-planning': {
-            testFamily: 'benchmark',
-            files: { include: [ 'source/integration-tests/runtime/fixtures/runner-planning.bench.test.ts' ] },
-            reporters: [ createLineReporter() ]
-        },
         'mutation-cost': {
             testFamily: 'benchmark',
             files: {
@@ -80,10 +102,21 @@ const runtimeConfig = defineConfig({
                 thresholds: { lines: 84, functions: 85, branches: 81 }
             }
         },
-        runtime: runtimeProfile,
-        'mutation-campaigns': {
-            ...mutationCampaignPolicy,
-            files: mutationCampaignFiles
+        runtime: {
+            ...integrationPolicy,
+            files: { sets: runtimeFileSets },
+            execution: {
+                ...integrationPolicy.execution,
+                workDistribution: {
+                    mode: 'group',
+                    unmatched: 'reject',
+                    groups: [
+                        { name: 'heavy-runtime', fileSets: [ 'heavy-runtime' ], granularity: 'case' },
+                        { name: 'mutation-campaigns', fileSets: [ 'mutation-campaigns' ], granularity: 'case' },
+                        { name: 'ordinary-runtime', fileSets: [ 'ordinary-runtime' ], granularity: 'file' }
+                    ]
+                }
+            }
         },
         'mutation-campaigns-extended': {
             ...mutationCampaignPolicy,

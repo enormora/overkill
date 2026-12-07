@@ -2,7 +2,7 @@ import { serialize } from 'node:v8';
 import type { OrdinaryBaselineEntry } from '../../../run/baseline-record.ts';
 import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 import type { BaselineRunResult } from '../../../packages/run/run.entry-point.ts';
-import { checkoutOrdinaryBaselineProject } from '../../../test-support/ordinary-baseline-fixture.ts';
+import { createBaselineProject } from '../../../test-support/ordinary-baseline-fixture.ts';
 
 export type CoveredBaselineResult = {
     readonly updated: BaselineRunResult;
@@ -12,7 +12,7 @@ export type CoveredBaselineResult = {
 };
 
 async function reconcileCoveredBaselines(directory: string): Promise<CoveredBaselineResult> {
-    const data = await checkoutOrdinaryBaselineProject(directory, 'in-process', 'text');
+    const data = createBaselineProject(directory, 'in-process', 'text');
     const command = { ...data.command, request: { ...data.command.request, coverage: true } };
     const updated = await data.runner.baseline.update(command, { timing: null });
     const original = await data.entries();

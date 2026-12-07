@@ -1,40 +1,21 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import type { TestScope } from '@overkill-dev/test';
-import type {
+import {
     normalizeConfig,
-    RunCommand,
-    RunOrchestrator,
-    ProjectProfileFiles,
-    OrdinaryBaselineAdapter
+    orchestrator,
+    type RunCommand,
+    type RunOrchestrator,
+    type ProjectProfileFiles,
+    type OrdinaryBaselineAdapter
 } from '../packages/run/run.entry-point.ts';
 import { defineBaselineAdapter } from '../run/baseline-adapter.ts';
 import { createOrdinaryBaselineStore, type OrdinaryBaselineStore } from '../run/baseline-store.ts';
 import type { OrdinaryBaselineEntry } from '../run/baseline-record.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
-import { integrationFixturePath, integrationSdkBuild, integrationSdkEntryPoint } from './integration-sdk-build.ts';
 
 export const ordinaryBaselineFixtureFile = 'source/integration-tests/runtime/fixtures/ordinary-baselines.test.ts';
 
-type BaselineSdk = {
-    readonly defineBaselineAdapter: typeof defineBaselineAdapter;
-    readonly normalizeConfig: typeof normalizeConfig;
-    readonly orchestrator: RunOrchestrator;
-};
-type BaselineFixtureSdk = BaselineSdk & { readonly fixtureFile: string; };
-
-async function loadBaselineFixtureSdk(edition: 'checkout' | 'source'): Promise<BaselineFixtureSdk> {
-    const compiled = edition === 'checkout' && integrationSdkBuild !== null;
-    const sdk = compiled
-        ? await import(integrationSdkEntryPoint('run/run.entry-point').href) as BaselineSdk
-        : await import('../packages/run/run.entry-point.ts');
-    return {
-        defineBaselineAdapter: sdk.defineBaselineAdapter,
-        normalizeConfig: sdk.normalizeConfig,
-        orchestrator: sdk.orchestrator,
-        fixtureFile: compiled ? integrationFixturePath(ordinaryBaselineFixtureFile) : ordinaryBaselineFixtureFile
-    };
-}
 type ObservationProposal = { readonly actual: number; };
 type ObservationComparison = { readonly actual: number; readonly expected: number; };
 type Execution = 'in-process' | 'supervised-process' | 'worker-pool';
@@ -53,15 +34,14 @@ export type OrdinaryBaselineFixture = ObservationControl & {
     readonly entries: () => Promise<readonly OrdinaryBaselineEntry[]>;
     readonly store: () => Promise<OrdinaryBaselineStore>;
 };
-function createSdkObservationAdapter(
-    payloadKind: 'binary' | 'text',
-    defineAdapter: typeof defineBaselineAdapter
+export function createObservationAdapter(
+    payloadKind: 'binary' | 'text'
 ): ObservationControl {
     let actual = 42;
     let tolerance = 0;
     let observations = 0;
     let missing = false;
-    const adapter = defineAdapter({
+    const adapter = defineBaselineAdapter({
         subtype: 'content-snapshot',
         comparisonContext: {},
         adapter: {
@@ -119,20 +99,16 @@ function createSdkObservationAdapter(
         }
     };
 }
-export function createObservationAdapter(payloadKind: 'binary' | 'text'): ObservationControl {
-    return createSdkObservationAdapter(payloadKind, defineBaselineAdapter);
-}
 
-async function createBaselineProject(
+export function createBaselineProject(
     directory: string,
     execution: Execution,
-    payloadKind: 'binary' | 'text',
-    sdk: BaselineFixtureSdk
-): Promise<OrdinaryBaselineFixture> {
-    const control = createSdkObservationAdapter(payloadKind, sdk.defineBaselineAdapter);
+    payloadKind: 'binary' | 'text'
+): OrdinaryBaselineFixture {
+    const control = createObservationAdapter(payloadKind);
     const baselines = { directory, adapters: [ control.adapter ] };
-    const files: ProjectProfileFiles = { include: [ sdk.fixtureFile ] };
-    const config = sdk.normalizeConfig({
+    const files: ProjectProfileFiles = { include: [ ordinaryBaselineFixtureFile ] };
+    const config = normalizeConfig({
         runtimeStateDir: `${directory}/runtime`,
         profiles: {
             unit: execution === 'worker-pool'
@@ -162,10 +138,10 @@ async function createBaselineProject(
         ...control,
         command,
         directory,
-        fixtureFile: sdk.fixtureFile,
-        runner: sdk.orchestrator,
+        fixtureFile: ordinaryBaselineFixtureFile,
+        runner: orchestrator,
         async entries() {
-            return await sdk.orchestrator.baseline.list({ ...command, request: { paths: [], profile: 'unit' } });
+            return await orchestrator.baseline.list({ ...command, request: { paths: [], profile: 'unit' } });
         },
         async store() {
             return await createOrdinaryBaselineStore({ directory, projectRoot: process.cwd(), maxBytes: 1_048_576 });
@@ -173,52 +149,17 @@ async function createBaselineProject(
     };
 }
 
-export async function checkoutOrdinaryBaselineProject(
-    directory: string,
-    execution: Execution,
-    payloadKind: 'binary' | 'text'
-): Promise<OrdinaryBaselineFixture> {
-    return await createBaselineProject(directory, execution, payloadKind, await loadBaselineFixtureSdk('checkout'));
-}
-
-async function createTemporaryBaselineProject(
+export async function createOrdinaryBaselineFixture(
     cleanup: TestScope['cleanup'],
     execution: Execution,
-    payloadKind: 'binary' | 'text',
-    sdk: BaselineFixtureSdk
+    payloadKind: 'binary' | 'text'
 ): Promise<OrdinaryBaselineFixture> {
     await mkdir('target', { recursive: true });
     const directory = await mkdtemp('target/ordinary-baselines-');
     cleanup(async function () {
         await rm(directory, { recursive: true, force: true });
     });
-    return await createBaselineProject(directory, execution, payloadKind, sdk);
-}
-
-export async function createOrdinaryBaselineFixture(
-    cleanup: TestScope['cleanup'],
-    execution: Execution,
-    payloadKind: 'binary' | 'text'
-): Promise<OrdinaryBaselineFixture> {
-    return await createTemporaryBaselineProject(
-        cleanup,
-        execution,
-        payloadKind,
-        await loadBaselineFixtureSdk('source')
-    );
-}
-
-export async function createCheckoutOrdinaryBaselineFixture(
-    cleanup: TestScope['cleanup'],
-    execution: Execution,
-    payloadKind: 'binary' | 'text'
-): Promise<OrdinaryBaselineFixture> {
-    return await createTemporaryBaselineProject(
-        cleanup,
-        execution,
-        payloadKind,
-        await loadBaselineFixtureSdk('checkout')
-    );
+    return createBaselineProject(directory, execution, payloadKind);
 }
 
 export const matchingSavedBaselines = defineCompositeAssertion({
@@ -231,7 +172,6 @@ export const matchingSavedBaselines = defineCompositeAssertion({
 export const successfulBaselineUpdate = defineCompositeAssertion({
     name: 'completes the baseline update',
     async assert(check, command: RunCommand) {
-        const { orchestrator } = await loadBaselineFixtureSdk('source');
         const updated = await orchestrator.baseline.update(command, { timing: null });
         return check.equal(updated.result.status, 'passed');
     }

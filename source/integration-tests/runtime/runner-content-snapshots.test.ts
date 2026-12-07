@@ -11,7 +11,7 @@ import type {
     RunCommand,
     RunOrchestrator
 } from '../../packages/run/run.entry-point.ts';
-import { integrationFixturePath, integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { createOrdinaryBaselineStore, type OrdinaryBaselineStore } from '../../run/baseline-store.ts';
 
@@ -24,7 +24,7 @@ const { normalizeConfig, orchestrator } = await import(runSdk.href) as {
 type SnapshotFixture = { readonly command: RunCommand; readonly store: OrdinaryBaselineStore; };
 type SnapshotExecution = 'supervised-process' | 'worker-pool';
 function snapshotFixturePath(name: string): string {
-    return integrationFixturePath(`source/integration-tests/runtime/fixtures/${name}.test.ts`);
+    return `source/integration-tests/runtime/fixtures/${name}.test.ts`;
 }
 const fixtureFile = snapshotFixturePath('content-snapshots');
 

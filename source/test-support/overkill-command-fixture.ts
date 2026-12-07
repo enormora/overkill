@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { runOverkillCommandLine, type OverkillCommandLineRunRequest } from '../packages/test/command-line-runner.ts';
 import { createLazyNodeCommandLineRunner } from '../packages/run/command-line.entry-point.ts';
-import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk-build.ts';
+import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk.ts';
 
 type EngineSdk = Readonly<typeof import('../packages/engine/engine.entry-point.ts')>;
 

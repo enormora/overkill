@@ -16,9 +16,9 @@ import {
 import { createNullReporter } from '../../reporters/null-reporter.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 
-async function baselineCommands(fixture: BaselineWorkflow): Promise<CommandLineBenchmarkCommands> {
+function baselineCommands(fixture: BaselineWorkflow): CommandLineBenchmarkCommands {
     const defaultReporter = createNullReporter();
-    return await createCheckoutBenchmarkCommands(
+    return createCheckoutBenchmarkCommands(
         fixture.command.config,
         fixture.runner,
         async function createDefaultReporter() {
@@ -55,7 +55,7 @@ const existingDiffChecks = async function (
 const assertDiffExitCodes = defineCompositeAssertion({
     name: 'diff exit codes',
     async assert(check, fixture: BaselineWorkflow) {
-        const commands = await baselineCommands(fixture);
+        const commands = baselineCommands(fixture);
         const missing = await commands.baseline.diff(request);
         const initialChecks = check.group([
             check.equal(missing.exitCode, 1),
@@ -88,7 +88,7 @@ const invalidListChecks = async function (
 const assertListExitCodes = defineCompositeAssertion({
     name: 'list exit codes',
     async assert(check, fixture: BaselineWorkflow) {
-        const commands = await baselineCommands(fixture);
+        const commands = baselineCommands(fixture);
         await commands.baseline.bootstrap(request);
         const listed = await commands.baseline.list(listRequest);
         const initialChecks = check.group([

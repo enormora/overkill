@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { TestScope } from '@overkill-dev/test';
-import { integrationSdkEntryPoint } from '../../../test-support/integration-sdk-build.ts';
+import { integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
 
 const engineUrl = integrationSdkEntryPoint('engine/engine.entry-point');
 const authoringUrl = integrationSdkEntryPoint('test/test.entry-point');

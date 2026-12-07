@@ -11,12 +11,11 @@ import type { OrdinaryBaselineEntry } from '../../run/baseline-record.ts';
 
 import type { BaselineRunResult } from '../../packages/run/run.entry-point.ts';
 import {
-    createCheckoutOrdinaryBaselineFixture,
+    createOrdinaryBaselineFixture,
     matchingSavedBaselines,
     type OrdinaryBaselineFixture
 } from '../../test-support/ordinary-baseline-fixture.ts';
 import type { OrdinaryBaselineStore } from '../../run/baseline-store.ts';
-import { integrationFixturePath } from '../../test-support/integration-sdk-build.ts';
 import type { CoveredBaselineResult } from './support/baseline-coverage-subject.ts';
 
 type BaselineEntries = Awaited<ReturnType<OrdinaryBaselineFixture['entries']>>;
@@ -126,7 +125,7 @@ async function coveredBaselines(directory: string): Promise<CoveredBaselineResul
             [
                 '--disable-warning=PERM0004',
                 '--allow-inspector',
-                integrationFixturePath('source/integration-tests/runtime/support/baseline-coverage-subject.ts'),
+                'source/integration-tests/runtime/support/baseline-coverage-subject.ts',
                 directory
             ],
             { timeout: 60_000, maxBuffer: 16 * 1024 * 1024 },
@@ -174,7 +173,7 @@ const bootstrapBaselines = defineCompositeAssertion({
 });
 export const testNode = suite('ordinary baseline workflows', [
     test('reconciles ordinary baselines under in-process coverage', async function (scope) {
-        const data = await createCheckoutOrdinaryBaselineFixture(scope.cleanup, 'in-process', 'text');
+        const data = await createOrdinaryBaselineFixture(scope.cleanup, 'in-process', 'text');
         const result = await coveredBaselines(data.directory);
         scope.assert(assertWritten, result.updated, 2);
         scope.assert(
@@ -203,7 +202,7 @@ export const testNode = suite('ordinary baseline workflows', [
             return execution;
         },
         async test({ cleanup, assert, parameters: execution }) {
-            const data = await createCheckoutOrdinaryBaselineFixture(
+            const data = await createOrdinaryBaselineFixture(
                 cleanup,
                 execution,
                 execution === 'in-process' ? 'text' : 'binary'
@@ -225,7 +224,7 @@ export const testNode = suite('ordinary baseline workflows', [
     test(
         'cleans only complete selected inventories and preserves skipped and foreign entries',
         async function (scope) {
-            const data = await createCheckoutOrdinaryBaselineFixture(scope.cleanup, 'in-process', 'text');
+            const data = await createOrdinaryBaselineFixture(scope.cleanup, 'in-process', 'text');
             scope.assert(assertWritten, await data.runner.baseline.update(data.command, { timing: null }), 2);
             const store = await seedStaleEntries(data);
             await scope.assert(assertCleanupPreview, data, store);
