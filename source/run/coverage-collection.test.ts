@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { table, type TestScope, suite, test, testDouble } from '@overkill-dev/test';
 
 import { createDeterministicClock } from '@enormora/clock';
@@ -155,10 +156,12 @@ export const testNode = suite('coverage collection lifecycle', [
         scope.assert.false(Object.hasOwn(fixture.environment, 'NODE_V8_COVERAGE'));
         return scope.assert.collect();
     }),
-    test('supplies loaded-source exclusions and configured report outputs', async function (scope: TestScope) {
+    test('resolves loaded-source exclusions against the covered project', async function (scope: TestScope) {
         const fixture = coverageCollectionFixture([], undefined);
+        const relativeTest = 'nested/second.test.ts';
         const session = await createCoverageCollection({
             ...request,
+            testFiles: [ ...request.testFiles, relativeTest ],
             coverage: { ...request.coverage, sources: { mode: 'loaded', exclude: [ '**/*.test.ts' ] } }
         }, fixture.runtime);
         await session.finalize(runResultFactory.build(), true);
@@ -167,7 +170,7 @@ export const testNode = suite('coverage collection lifecycle', [
         scope.assert.deepEqual(report.sourceScope, {
             mode: 'loaded',
             exclude: [ '**/*.test.ts' ],
-            excludedFiles: new Set(request.testFiles)
+            excludedFiles: new Set([ ...request.testFiles, path.resolve(request.paths.projectRoot, relativeTest) ])
         });
         scope.assert.deepEqual(report.outputs, request.coverage.outputs);
         return scope.assert.collect();

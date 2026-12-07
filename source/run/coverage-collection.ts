@@ -144,10 +144,11 @@ function resultWithCoverageError(result: RunResult, error: RunnerError): RunResu
 
 function coverageSourceScope(
     policy: CoverageSessionRequest['coverage'],
-    testFiles: readonly string[]
+    testFiles: readonly string[],
+    projectRoot: string
 ): CoverageReportRequest['sourceScope'] {
     const excludedFiles = new Set(testFiles.map(function resolveTestFile(filePath) {
-        return path.resolve(filePath);
+        return path.resolve(projectRoot, filePath);
     }));
 
     return policy.sources.mode === 'loaded'
@@ -389,7 +390,11 @@ async function completedCoverageResult(
             outputs: context.request.coverage.outputs,
             projectRoot: context.paths.projectRoot,
             rawDataDirectory: context.paths.rawDataDirectory,
-            sourceScope: coverageSourceScope(context.request.coverage, context.request.testFiles)
+            sourceScope: coverageSourceScope(
+                context.request.coverage,
+                context.request.testFiles,
+                context.paths.projectRoot
+            )
         });
     });
     const artifact = coverageArtifact(context.paths, result.artifacts, report);
