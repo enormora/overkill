@@ -1,6 +1,8 @@
-import { withFileModuleBoundary } from '../../run/file-module-boundary.ts';
-import { freezeRunPolicyWithoutHistory } from '../../run/freeze-run-policy.ts';
-import { createNodeRunDiscovery } from '../../run/node-run-discovery.ts';
+import {
+    createNodeRunDiscovery,
+    freezeRunPolicyWithoutHistory,
+    withFileModuleBoundary
+} from '../run/frozen-policy.entry-point.ts';
 import { loadConfig } from '../run/config.entry-point.ts';
 import { assertExcludedMutationFiles } from './mutation-sandbox.ts';
 import { mutationPolicyRequestSchema, type MutationPolicyRequest } from './mutation-policy-protocol.ts';

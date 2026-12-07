@@ -21,14 +21,14 @@ const benchmarkHtmlClientAsset = {
 
 const packageFilterEnvironmentVariable = 'PACKTORY_INCLUDED_PACKAGES';
 
-function packageFilter() {
+function selectPackages(packages) {
     const rawValue = process.env[packageFilterEnvironmentVariable];
 
     if (rawValue === undefined) {
-        return null;
+        return packages;
     }
 
-    return new Set(
+    const includedPackages = new Set(
         rawValue
             .split(',')
             .map(function trimPackageName(name) {
@@ -36,15 +36,6 @@ function packageFilter() {
             })
             .filter(Boolean)
     );
-}
-
-function selectPackages(packages) {
-    const includedPackages = packageFilter();
-
-    if (includedPackages === null) {
-        return packages;
-    }
-
     return packages.filter(function includePackage(packageConfig) {
         return includedPackages.has(packageConfig.name);
     });
@@ -232,6 +223,7 @@ export const configuration = {
                 coverageSession: { javaScript: 'run/coverage-session.js' },
                 executionSessionEnvironment: { javaScript: 'run/execution-session-environment.js' },
                 filters: moduleRoot('packages/run/filters.entry-point'),
+                frozenPolicy: moduleRoot('packages/run/frozen-policy.entry-point'),
                 historyCommands: moduleRoot('run/history-commands'),
                 historyCaseCommand: { javaScript: 'run/history-case-command.js' },
                 historyCompareCommand: { javaScript: 'run/history-compare-command.js' },
@@ -261,6 +253,7 @@ export const configuration = {
                     './command-line': 'commandLine',
                     './config': 'config',
                     './filters': 'filters',
+                    './frozen-policy': 'frozenPolicy',
                     './property-codec': 'propertyCodec',
                     './resource-lifecycle': 'resourceLifecycle',
                     './transcript-store': 'transcriptStore'

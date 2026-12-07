@@ -35,7 +35,10 @@ export function normalizeBenchmarkDuration(input: DurationNormalizationInput): n
     return normalized;
 }
 
-export { referenceChecksum as runCpuCalibrationWorkload } from '../../bench/cpu-reference-workload.ts';
+export {
+    expectedReferenceChecksum as expectedCpuCalibrationChecksum,
+    referenceChecksum as runCpuCalibrationWorkload
+} from '../../bench/cpu-reference-workload.ts';
 export { readCalibrationReferenceReport } from '../../bench/calibration-report.ts';
 export type { CalibrationReferenceReport } from '../../bench/calibration-report.ts';
 

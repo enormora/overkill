@@ -34,7 +34,8 @@ type CampaignAuthority = {
 
 async function createOwnedExecution(authority: CampaignAuthority): Promise<RunExecutionSession> {
     const { policy, seed } = authority;
-    return await openMutationSession(mutationSessionOptions(policy, seed, 'fresh-invocation'), null);
+    const options = await mutationSessionOptions(policy, seed, 'fresh-invocation');
+    return await openMutationSession(options, null);
 }
 function publishBaseline(
     baselines: Readonly<Map<string, CampaignBaseline>>,
