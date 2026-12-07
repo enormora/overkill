@@ -1,17 +1,15 @@
-import { isImplementationLoadError } from '../implementation-load-error.ts';
 import { createThrownErrorRecord, type ThrownErrorRecord } from '../assertion-protocol/thrown-error-record.ts';
 import { isPropertyInconclusiveSignalError } from './property-inconclusive.ts';
 import { isRequireFailedSignalError, isTestContractSignalError } from './assertion-control-error.ts';
 import { isTestContractFailure, type AssertionRecorder } from './assertion-recorder.ts';
 import { isNodeAssertionError, nodeAssertionErrorFailure } from './node-assertion-error.ts';
 import {
-    CaseRunnerError,
     isCaseRunnerError,
-    permissionDeniedRunnerErrorFromThrown,
     type RunnerError,
     type TestContractFailure
 } from './run-result.ts';
-import type { ExecutedBody } from './body-result.ts';
+import { permissionDeniedRunnerErrorFromThrown } from './permission-denied-runner-error.ts';
+import { bodyImplementationLoadError, type ExecutedBody } from './body-result.ts';
 import { isPropertyTermination } from './property-control-error.ts';
 import type { TestPlanCase } from './test-plan.ts';
 
@@ -20,9 +18,9 @@ type FinishedCaseCleanup = {
     readonly runnerErrors: readonly RunnerError[];
 };
 function caseRunnerError(testCase: TestPlanCase, error: unknown): RunnerError | null {
-    if (isImplementationLoadError(error)) {
-        const failure = new CaseRunnerError(error.message, { cause: error, subtype: 'loader' });
-        return failure.runnerError(testCase.id, testCase.workId);
+    const loadError = bodyImplementationLoadError(testCase, error);
+    if (loadError !== null) {
+        return loadError;
     }
     if (isCaseRunnerError(error)) {
         return error.runnerError(testCase.id, testCase.workId);

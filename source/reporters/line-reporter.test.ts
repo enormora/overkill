@@ -3,7 +3,8 @@ import { suite, test, doubleUsage, testDouble, type TestDouble } from '@overkill
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import { defaultSerializationBudget, serializeValueWithBudget } from '../compare/serialized-value.ts';
+import { defaultSerializationBudget } from '../compare/serialized-value-shape.ts';
+import { serializeValueWithBudget } from '../compare/serialized-value.ts';
 import { resolveRootTestAnnotations } from '../engine/test-data.ts';
 import type { RealTimeReporter } from '../engine/reporter.ts';
 import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';

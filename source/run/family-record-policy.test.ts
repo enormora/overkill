@@ -31,7 +31,7 @@ function familyProfile(definition: TestFamily<null>): DefinedFamilyProfile {
 export const testNode = suite('family recording policy', [
     table({
         title: 'rejects unsupported record versions',
-        cases: [ 2, 3 ],
+        cases: [ 0, 3 ],
         caseTitle: String,
         test(scope) {
             const version = scope.parameters;

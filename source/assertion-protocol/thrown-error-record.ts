@@ -1,5 +1,5 @@
 import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
-import { readDiagnosticError } from '../compare/serialized-value.ts';
+import { readDiagnosticError, retainDiagnosticStack } from '../compare/diagnostic-error.ts';
 
 export type ThrownErrorRecord = {
     readonly message: string;
@@ -14,7 +14,7 @@ export function createThrownErrorRecord(thrown: unknown): ThrownErrorRecord {
         return {
             message: boundDiagnosticText(error.message),
             name: boundDiagnosticText(error.name),
-            stack: error.stack === null ? '[serialization omitted: stack-accessor]' : boundDiagnosticText(error.stack),
+            stack: retainDiagnosticStack(error),
             thrown
         };
     }

@@ -1,9 +1,5 @@
 import { workIdentityKey, type WorkId } from '../engine/identity.ts';
-import {
-    isTestDebugArtifact,
-    permissionDeniedRunnerErrorFromThrown,
-    type RunnerError
-} from '../engine/run-result.ts';
+import { permissionDeniedRunnerErrorFromThrown } from '../engine/permission-denied-runner-error.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import { applyEvent } from './supervised-run-runtime.ts';
 import {
@@ -26,6 +22,7 @@ import type {
     WorkerPoolWorkDispatcher
 } from './worker-pool-dispatch-state.ts';
 
+type RunnerError = WorkerPoolRunOutput['results'][number]['result']['runnerErrors'][number];
 type TestDebugArtifact = Extract<RuntimeReporterEvent, { readonly kind: 'debug-checkpoint'; }>['artifact'];
 type RuntimeReporterEvent = Parameters<WorkerPoolRunRuntime['reporterDelivery']['reportEvent']>[0];
 type PlacementAttemptInterruptionCause = NonNullable<
@@ -320,6 +317,12 @@ function startTaskTimeout(taskRun: WorkerPoolTaskRun, runtime: WorkerPoolRunRunt
     }, remainingMilliseconds));
 }
 
+function isTaskDebugArtifact(
+    artifact: WorkerPoolRunOutput['results'][number]['result']['artifacts'][number]
+): artifact is TestDebugArtifact {
+    return artifact.id.subtype === 'debug' && artifact.payload.kind === 'debug';
+}
+
 function taskDebugArtifact(artifact: TestDebugArtifact, taskRun: WorkerPoolTaskRun): TestDebugArtifact {
     const work = {
         case: artifact.id.scope.case,
@@ -355,7 +358,7 @@ function completedTaskEvent(
         ...event,
         artifacts: [
             ...event.artifacts.map(function attributeDebug(artifact) {
-                return isTestDebugArtifact(artifact) ? taskDebugArtifact(artifact, taskRun) : artifact;
+                return isTaskDebugArtifact(artifact) ? taskDebugArtifact(artifact, taskRun) : artifact;
             }),
             ...runtime.attachments?.caseArtifacts(work, {
                 index: event.attempt

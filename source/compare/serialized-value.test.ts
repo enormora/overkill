@@ -42,7 +42,9 @@ export const testNode = suite('Serialized values', [
     test('retains array holes and function names without reading object accessors', function (scope) {
         const input: unknown[] = [ 'present' ];
         input.length = 2;
-        input.push(function example() { return 'ignored'; });
+        input.push(function example() {
+            return 'ignored';
+        });
         Object.defineProperty(input, 3, {
             get() {
                 throw new Error('getter must not run');
@@ -56,7 +58,10 @@ export const testNode = suite('Serialized values', [
                 { key: { kind: 'string', value: '0' }, value: { kind: 'string', truncation: null, value: 'present' } },
                 { key: { kind: 'string', value: '1' }, value: { kind: 'unavailable', reason: 'array hole' } },
                 { key: { kind: 'string', value: '2' }, value: { id: 2, kind: 'function', name: 'example' } },
-                { key: { kind: 'string', value: '3' }, value: { kind: 'unavailable', reason: 'serialization omitted: accessor property' } }
+                {
+                    key: { kind: 'string', value: '3' },
+                    value: { kind: 'unavailable', reason: 'serialization omitted: accessor property' }
+                }
             ]
         });
         return scope.assert.collect();
@@ -157,14 +162,23 @@ export const testNode = suite('Serialized values', [
     }),
     test('records depth and byte omissions separately', function (scope) {
         const budget = {
-            arrayEntries: 100, depth: 1, objectEntries: 100, operandBytes: 10_000, stringBytes: 100, visitedNodes: 100
+            arrayEntries: 100,
+            depth: 1,
+            objectEntries: 100,
+            operandBytes: 10_000,
+            stringBytes: 100,
+            visitedNodes: 100
         };
         scope.assert.deepEqual(serializeValueWithBudget([ [ [ 1 ] ] ], budget), {
-            kind: 'array', length: 1, truncation: null,
+            kind: 'array',
+            length: 1,
+            truncation: null,
             entries: [ {
                 key: { kind: 'string', value: '0' },
                 value: {
-                    kind: 'array', length: 1, truncation: null,
+                    kind: 'array',
+                    length: 1,
+                    truncation: null,
                     entries: [ {
                         key: { kind: 'string', value: '0' },
                         value: { kind: 'unavailable', reason: 'serialization omitted: depth (1)' }
@@ -173,7 +187,8 @@ export const testNode = suite('Serialized values', [
             } ]
         });
         scope.assert.deepEqual(serializeValueWithBudget('bounded', { ...budget, operandBytes: 20 }), {
-            kind: 'unavailable', reason: 'serialization omitted: serialized-bytes (20)'
+            kind: 'unavailable',
+            reason: 'serialization omitted: serialized-bytes (20)'
         });
         return scope.assert.collect();
     })

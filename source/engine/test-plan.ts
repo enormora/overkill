@@ -42,7 +42,6 @@ import {
     type RootOptions,
     type Suite,
     type Table,
-    type TableCase,
     type TestCase,
     type TestCaseExecution,
     type BuilderTestCaseExecution,
@@ -199,10 +198,6 @@ type TitledNode = {
 
 const minimumTableCaseCount = 2;
 
-function parameterIdentity(parameters: TableCase['parameters']): string {
-    return encodeTableParameters(parameters);
-}
-
 function suiteTitles(suitePath: readonly TestPlanSuitePathEntry[]): readonly string[] {
     return suitePath.map(function toTitle(entry) {
         return entry.title;
@@ -288,7 +283,7 @@ function collectTable(
                 context.file,
                 suiteTitles(tablePath),
                 tableCase.title,
-                parameterIdentity(tableCase.parameters)
+                encodeTableParameters(tableCase.parameters)
             );
 
             return {

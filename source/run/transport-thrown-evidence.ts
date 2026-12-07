@@ -8,9 +8,10 @@ function projectFailure(failure: TestFailure): TestFailure {
     if (failure.kind !== 'body-error' && failure.kind !== 'cleanup-error') {
         return failure;
     }
-    const error = failure.error;
+    const { error } = failure;
     return error.thrownEncoding === 'serialized' ? failure : {
-        ...failure, error: { ...error, thrown: serializeValue(error.thrown), thrownEncoding: 'serialized' }
+        ...failure,
+        error: { ...error, thrown: serializeValue(error.thrown), thrownEncoding: 'serialized' }
     };
 }
 
@@ -37,7 +38,9 @@ export function projectTransportResult(result: RunResult, policy: FailureArtifac
                     outcome: projectOutcome(test.outcome),
                     attempts: [
                         { ...first, outcome: projectOutcome(first.outcome) },
-                        ...remaining.map(attempt => ({ ...attempt, outcome: projectOutcome(attempt.outcome) }))
+                        ...remaining.map(function (attempt) {
+                            return { ...attempt, outcome: projectOutcome(attempt.outcome) };
+                        })
                     ]
                 };
             })

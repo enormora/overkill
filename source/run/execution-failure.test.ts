@@ -52,6 +52,7 @@ export const testNode = suite('mutation invocation transport', [
                 new DOMException('canceled', 'AbortError')
             ]
         ) {
+            Object.defineProperty(original, 'stack', { value: 'explicit stack' });
             const restored = transportedFailure(original);
             scope.assert.equal(restored.name, original.name);
             scope.assert.equal(restored.message, original.message);
@@ -61,6 +62,7 @@ export const testNode = suite('mutation invocation transport', [
     }),
     test('preserves configuration causes and stacks through native serialization', function (scope) {
         const original = new ConfigError('invalid policy', { cause: new Error('config sentinel') });
+        Object.defineProperty(original, 'stack', { value: 'explicit configuration stack' });
         const restored = transportedFailure(original);
         scope.assert.equal(restored instanceof ConfigError, true);
         scope.assert.equal(restored.message, original.message);

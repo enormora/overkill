@@ -36,7 +36,19 @@ export const testNode = suite('Assertion-time operand meaning', [
         scope.assert.equal(check.id, '2');
         scope.assert.deepEqual(check.actual, serializeValue({ active: false }));
         scope.assert.deepEqual(check.expected, serializeValue({ active: true }));
-        scope.assert.equal(check.diff?.kind, 'object');
+        scope.assert.deepEqual<unknown, unknown>(check.diff, {
+            kind: 'partial',
+            preview: {
+                kind: 'object',
+                operations: [ {
+                    operation: 'replace',
+                    path: [ { kind: 'property', key: { kind: 'string', value: 'active' } } ],
+                    from: { kind: 'boolean', value: true },
+                    to: { kind: 'boolean', value: false }
+                } ]
+            },
+            omission: { stage: 'serialization', reason: 'collection-diff', limit: null }
+        });
         return scope.assert.collect();
     }),
     test('compares cyclic operands beyond diagnostic entry limits', async function (scope: TestScope) {

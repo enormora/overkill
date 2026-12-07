@@ -3,7 +3,6 @@ import { suite, test } from '@overkill-dev/test';
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import { defaultSerializationBudget, serializeValueWithBudget } from '../compare/serialized-value.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createTreeReporter } from './tree-reporter.ts';
@@ -40,10 +39,26 @@ export const testNode = suite('Tree reporter', [
             }
         });
 
-        const encodedContent = JSON.stringify(serializeValueWithBudget(
-            { value: 1, tags: [ 'edge' ] },
-            defaultSerializationBudget
-        ));
+        const encodedContent = JSON.stringify({
+            kind: 'object',
+            constructorName: 'Object',
+            truncation: null,
+            entries: [ {
+                key: { kind: 'string', value: 'tags' },
+                value: {
+                    kind: 'array',
+                    length: 1,
+                    truncation: null,
+                    entries: [ {
+                        key: { kind: 'string', value: '0' },
+                        value: { kind: 'string', value: 'edge', truncation: null }
+                    } ]
+                }
+            }, {
+                key: { kind: 'string', value: 'value' },
+                value: { kind: 'number', value: 1 }
+            } ]
+        });
         await reporter.onResult({
             context: {
                 id: null,

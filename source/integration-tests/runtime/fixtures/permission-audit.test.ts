@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import type { TestRuntimePolicy } from '../../../engine/case-execution-context.ts';
 import { withExecutionObservation } from '../../../engine/execution-observation.ts';
-import type { PermissionDeniedRunnerError, RunnerError } from '../../../engine/run-result.ts';
+import type { RunnerError } from '../../../engine/run-result.ts';
+import type { PermissionDeniedRunnerError } from '../../../engine/permission-denied-runner-error.ts';
 import type { TestPlanCase } from '../../../engine/test-plan.ts';
 import { createRoot, createTestCase, createTestPlan } from '../../../packages/engine/engine.entry-point.ts';
 import { createPermissionDenialRuntimePolicy, createRuntimeCapabilityPolicy } from '../../../run/capability-policy.ts';

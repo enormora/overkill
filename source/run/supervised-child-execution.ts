@@ -1,4 +1,3 @@
-import { projectTransportEvent } from './transport-thrown-evidence.ts';
 import type { Clock } from '@enormora/clock';
 import type { RuntimeExecute } from '../engine/execution.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
@@ -9,6 +8,7 @@ import { prepareSnapshotExecution, snapshotRuntimePolicy } from './snapshot-runt
 import { withReplayWire } from './replay-wire.ts';
 import {
     assignedAnalysisCollection,
+    supervisedEventMessage,
     type SupervisedAssignmentCommand,
     type SupervisedChildMessage,
     type SupervisedRunCommand
@@ -84,7 +84,7 @@ export async function createSupervisedChildExecute(
 export function createSupervisedChildReporter(host: SupervisedChildReporterHost): DefinedReporter {
     return defineSynchronousEventReporter('supervised-child-ipc', function sendEvent(event) {
         if (event.kind !== 'run-start' && event.kind !== 'run-end') {
-            host.send({ event: projectTransportEvent(event), kind: 'event' });
+            host.send(supervisedEventMessage(event));
         }
         return undefined;
     });

@@ -59,8 +59,13 @@ function deadlineFailure(budget: InvocationBudget): unknown {
 function retainedInvocation(state: DiagnosticInvocation, failed: boolean): boolean {
     return state.context.mode === 'all' || state.context.mode === 'failures' && (failed || state.budget.expired());
 }
-function executionFailure(reply: RunExecutionReply | null): unknown {
-    return reply?.kind === 'failure' ? reply.failure : null;
+function executionFailure(reply: RunExecutionReply | null): Error | null {
+    if (reply?.kind !== 'failure') {
+        return null;
+    }
+    const error = new Error(reply.failure.message, { cause: reply.failure.cause });
+    Object.defineProperty(error, 'name', { value: reply.failure.name });
+    return error;
 }
 function readPriorFailureDiagnostic(reply: RunExecutionReply): string {
     const parsed = mutationLifecycleDataSchema.safeParse(reply.data);

@@ -205,8 +205,8 @@ export const testNode = suite('resource observation session policy', [
     }),
     test('publishes cyclic checkpoint causes as portable evidence', function (scope: TestScope) {
         const fixture = scenario();
-        const cause: Record<string, unknown> = { detail: 'observation failed' };
-        cause.cycle = cause;
+        const cause = new Error('observation failed');
+        Object.defineProperty(cause, 'cause', { value: cause });
         fixture.session.delivery.checkpoint({
             ...snapshot,
             errors: [ { interval, target: 'service-target', cause } ]

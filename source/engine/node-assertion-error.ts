@@ -1,5 +1,5 @@
-import { readDiagnosticError } from '../compare/serialized-value.ts';
 import { AssertionError } from 'node:assert';
+import { readDiagnosticError } from '../compare/diagnostic-error.ts';
 import type {
     CompositeAssertionNode,
     ForeignAssertionNode

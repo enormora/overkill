@@ -1,7 +1,5 @@
-import { types } from 'node:util';
-import { createBinaryDiff } from '../diff/binary-diff.ts';
 import { createStringHunks } from '../diff/string-diff.ts';
-import type { CompleteDiff, Diff, DiffPathSegment } from '../diff/diff-shape.ts';
+import type { CompleteDiff } from '../diff/diff-shape.ts';
 import {
     comparisonResult,
     emptyPath,
@@ -11,12 +9,14 @@ import {
     valueMismatch,
     type ComparisonResult as StructuredComparisonResult
 } from './comparison-result.ts';
-import type { ComparisonMismatch } from './comparison-state.ts';
 import { comparePartially, compareWithMismatch } from './raw-comparison.ts';
-import { indexSegment, propertySegment } from './diff-path.ts';
 import { diagnosticTextLimit, previewDiagnosticText } from './diagnostic-text.ts';
+import { diagnosticNodeBytes, maximumDiagnosticEntries } from './diagnostic-projection.ts';
+import { projectComparisonDiff } from './diagnostic-diff.ts';
 import { currentSerializationBudget } from './serialization-context.ts';
 import { serializeValue } from './serialized-value.ts';
+
+const maximumStringDiffBytes = 8192;
 
 export type ComparisonResult = StructuredComparisonResult;
 
@@ -30,10 +30,11 @@ export function compareStringEquality(actual: string, expected: string): Compari
     if (Object.is(actual, expected)) {
         return passedResult(actual, expected);
     }
-    const limit = Math.min(diagnosticTextLimit(), 8192);
+    const limit = Math.min(diagnosticTextLimit(), maximumStringDiffBytes);
     if (previewDiagnosticText(actual, limit).truncated || previewDiagnosticText(expected, limit).truncated) {
         return failedResult(actual, expected, {
-            kind: 'partial', preview: serializedValueDiff(actual, expected),
+            kind: 'partial',
+            preview: serializedValueDiff(actual, expected),
             omission: { stage: 'serialization', reason: 'diff-input', limit }
         });
     }
@@ -45,112 +46,12 @@ export function compareStringEquality(actual: string, expected: string): Compari
     });
 }
 
-function binaryDifference(actual: unknown, expected: unknown): Diff | null {
-    if (!isBinary(actual) || !isBinary(expected)) {
-        return null;
-    }
-    const actualEvidence = serializeValue(actual);
-    const expectedEvidence = serializeValue(expected);
-    if (!('bytes' in actualEvidence) || !('bytes' in expectedEvidence)) {
-        return { kind: 'partial', preview: null, omission: { stage: 'serialization', reason: 'diff-input', limit: null } };
-    }
-    if (actualEvidence.truncation === null && expectedEvidence.truncation === null) {
-        return createBinaryDiff(expectedEvidence.bytes, actualEvidence.bytes);
-    }
-    const limit = Math.min(actualEvidence.bytes.length, expectedEvidence.bytes.length);
-    const offset = actualEvidence.bytes.findIndex((byte, index) => index < limit && byte !== expectedEvidence.bytes[index]);
-    const preview: CompleteDiff | null = offset < 0 ? null : {
-        kind: 'array',
-        operations: [ {
-            operation: 'replace',
-            path: [ { kind: 'byte', offset } ],
-            to: serializeValue(actualEvidence.bytes[offset]),
-            from: serializeValue(expectedEvidence.bytes[offset])
-        } ]
-    };
-    return { kind: 'partial', preview, omission: { stage: 'serialization', reason: 'diff-input', limit } };
-}
-
-function isObject(value: unknown): value is object {
-    return typeof value === 'object' && value !== null;
-}
-
-function isBinary(value: unknown): boolean {
-    return ArrayBuffer.isView(value) || types.isAnyArrayBuffer(value);
-}
-
 function compareStructured(actual: unknown, expected: unknown, mode: 'exact' | 'partial'): ComparisonResult {
     const result = compareWithMismatch(actual, expected, mode);
     if (result.passed) {
         return passedResult(actual, expected);
     }
-    const binary = binaryDifference(actual, expected);
-    if (binary !== null) {
-        return failedResult(actual, expected, binary);
-    }
-    const { mismatch } = result;
-    if (mismatch === null && (!isObject(actual) || !isObject(expected))) {
-        return valueMismatch(actual, expected);
-    }
-    const limit = diagnosticTextLimit();
-    const rawPath = mismatch !== null && 'path' in mismatch ? mismatch.path : null;
-    const path = rawPath === null ? null : projectMismatchPath(rawPath, limit);
-    const preview = mismatch === null ? null : mismatchPreview(mismatch, path);
-    return failedResult(actual, expected, {
-        kind: 'partial', preview, omission: {
-            stage: 'serialization',
-            reason: rawPath !== null && path === null ? 'path-bytes' : 'collection-diff',
-            limit: rawPath !== null && path === null ? limit : null
-        }
-    });
-}
-
-function projectMismatchPath(
-    path: NonNullable<Extract<ComparisonMismatch, { readonly path: unknown; }>['path']>,
-    limit: number
-): readonly DiffPathSegment[] | null {
-    let remaining = limit;
-    const projected: DiffPathSegment[] = [];
-    for (const segment of path) {
-        const label = segment.kind === 'index' ? String(segment.index)
-            : typeof segment.key === 'symbol' ? segment.key.description ?? '' : String(segment.key);
-        const preview = previewDiagnosticText(label, Math.max(0, remaining - 16));
-        remaining -= Buffer.byteLength(preview.text) + 16;
-        if (preview.truncated || remaining < 0) {
-            return null;
-        }
-        projected.push(segment.kind === 'index' ? indexSegment(segment.index) : propertySegment(segment.key));
-    }
-    return projected;
-}
-
-function mismatchPreview(mismatch: ComparisonMismatch, path: readonly DiffPathSegment[] | null): CompleteDiff {
-    if (mismatch.operation === 'missing-entry') {
-        return { kind: 'map', operations: [ {
-            operation: 'missing-entry', key: serializeValue(mismatch.key), value: serializeValue(mismatch.expected)
-        } ] };
-    }
-    if (mismatch.operation === 'missing-member') {
-        return { kind: 'set', operations: [ { operation: 'missing-member', value: serializeValue(mismatch.expected) } ] };
-    }
-    if (path === null) {
-        return serializedValueDiff(mismatch.actual, mismatch.expected);
-    }
-    if (mismatch.operation === 'missing-property') {
-        return { kind: 'object', operations: [ { operation: 'missing-property', path, value: serializeValue(mismatch.expected) } ] };
-    }
-    if (mismatch.operation === 'missing-index') {
-        const index = path.at(-1);
-        return index?.kind === 'index'
-            ? { kind: 'array', operations: [ { operation: 'missing-index', index: index.index, value: serializeValue(mismatch.expected) } ] }
-            : serializedValueDiff(mismatch.actual, mismatch.expected);
-    }
-    const operation = mismatch.operation === 'replace' ? {
-        operation: mismatch.operation, path, from: serializeValue(mismatch.expected), to: serializeValue(mismatch.actual)
-    } : {
-        operation: mismatch.operation, path, value: serializeValue(mismatch.operation === 'add' ? mismatch.actual : mismatch.expected)
-    };
-    return path[0]?.kind === 'index' ? { kind: 'array', operations: [ operation ] } : { kind: 'object', operations: [ operation ] };
+    return failedResult(actual, expected, projectComparisonDiff(actual, expected, result.mismatch));
 }
 
 export function compareDeepValues(actual: unknown, expected: unknown): ComparisonResult {
@@ -183,34 +84,56 @@ export function compareArrayContainsPartial(actual: unknown, expected: unknown):
         });
 }
 
-export function compareMembersPartialDeepEqual(actual: unknown, expected: unknown): ComparisonResult {
-    if (!Array.isArray(actual) || !Array.isArray(expected)) {
-        return valueMismatch(actual, expected);
-    }
+type MissingMembers = { readonly missing: readonly unknown[]; readonly missingCount: number; readonly limit: number; };
 
+function findMissingMembers(actual: readonly unknown[], expected: readonly unknown[]): MissingMembers {
     const budget = currentSerializationBudget();
-    const limit = Math.min(budget.arrayEntries, 4096, Math.floor(budget.operandBytes / 96));
+    const limit = Math.min(
+        budget.arrayEntries,
+        maximumDiagnosticEntries,
+        Math.floor(budget.operandBytes / diagnosticNodeBytes)
+    );
     const missing: unknown[] = [];
     let missingCount = 0;
     expected.forEach(function compareMember(expectedMember) {
-        if (actual.every(item => !comparePartially(item, expectedMember))) {
+        if (
+            actual.every(function (item) {
+                return !comparePartially(item, expectedMember);
+            })
+        ) {
             missingCount += 1;
             if (missing.length < limit) {
                 missing.push(expectedMember);
             }
         }
     });
+    return { missing, missingCount, limit };
+}
+
+export function compareMembersPartialDeepEqual(actual: unknown, expected: unknown): ComparisonResult {
+    if (!Array.isArray(actual) || !Array.isArray(expected)) {
+        return valueMismatch(actual, expected);
+    }
+
+    const { missing, missingCount, limit } = findMissingMembers(actual, expected);
     if (missingCount === 0) {
         return passedResult(actual, expected);
     }
     const diff: CompleteDiff = {
         kind: 'array',
-        operations: missing.map(member => ({ operation: 'missing-member', value: serializeValue(member) }))
+        operations: missing.map(function (member) {
+            return { operation: 'missing-member', value: serializeValue(member) };
+        })
     };
-    return failedResult(actual, expected, missingCount === missing.length ? diff : {
-        kind: 'partial', preview: diff,
-        omission: { stage: 'serialization', reason: 'collection-diff', limit }
-    });
+    return failedResult(
+        actual,
+        expected,
+        missingCount === missing.length ? diff : {
+            kind: 'partial',
+            preview: diff,
+            omission: { stage: 'serialization', reason: 'collection-diff', limit }
+        }
+    );
 }
 
 export function serializedOutcome(actual: unknown, expected: unknown, passed: boolean): ComparisonResult {

@@ -1,5 +1,5 @@
 import type { DiffPathSegment } from '../diff/diff-shape.ts';
-import type { SerializedPropertyKey } from './serialized-value.ts';
+import type { SerializedPropertyKey } from './serialized-value-shape.ts';
 
 function serializedKey(key: PropertyKey): SerializedPropertyKey {
     return typeof key === 'symbol'

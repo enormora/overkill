@@ -21,13 +21,16 @@ export const testNode = suite('Collection comparison', [
             const result = compareDeepValues(actual, changed);
             const { diff } = result;
             scope.assert.equal(result.passed, false);
-            scope.assert.deepEqual<unknown, unknown>(diff, expectPartialDiff({
-                kind: 'set',
-                operations: [ {
-                    operation: 'missing-member',
-                    value: { kind: 'unavailable', reason: 'serialization omitted: arbitrary object properties' }
-                } ]
-            }));
+            scope.assert.deepEqual<unknown, unknown>(
+                diff,
+                expectPartialDiff({
+                    kind: 'set',
+                    operations: [ {
+                        operation: 'missing-member',
+                        value: { kind: 'unavailable', reason: 'serialization omitted: arbitrary object properties' }
+                    } ]
+                })
+            );
 
             return scope.assert.collect();
         }
@@ -54,17 +57,20 @@ export const testNode = suite('Collection comparison', [
         );
         const errorDiff = compareDeepValues(new Error('actual'), new Error('expected')).diff;
         scope.require.notNull(errorDiff);
-        scope.assert.deepEqual<unknown, unknown>(errorDiff, expectPartialDiff({
-            kind: 'object',
-            operations: [
-                {
-                    from: { kind: 'string', truncation: null, value: 'expected' },
-                    operation: 'replace',
-                    path: [ { key: { kind: 'string', value: 'message' }, kind: 'property' } ],
-                    to: { kind: 'string', truncation: null, value: 'actual' }
-                }
-            ]
-        }));
+        scope.assert.deepEqual<unknown, unknown>(
+            errorDiff,
+            expectPartialDiff({
+                kind: 'object',
+                operations: [
+                    {
+                        from: { kind: 'string', truncation: null, value: 'expected' },
+                        operation: 'replace',
+                        path: [ { key: { kind: 'string', value: 'message' }, kind: 'property' } ],
+                        to: { kind: 'string', truncation: null, value: 'actual' }
+                    }
+                ]
+            })
+        );
 
         return scope.assert.collect();
     }),
@@ -144,10 +150,15 @@ export const testNode = suite('Collection comparison', [
 
         scope.assert.deepEqual<unknown, unknown>(diff, {
             kind: 'partial',
-            preview: { kind: 'array', operations: [ {
-                operation: 'replace', path: [ { kind: 'byte', offset: 50 } ],
-                from: { kind: 'number', value: 1 }, to: { kind: 'number', value: 255 }
-            } ] },
+            preview: {
+                kind: 'array',
+                operations: [ {
+                    operation: 'replace',
+                    path: [ { kind: 'byte', offset: 50 } ],
+                    from: { kind: 'number', value: 1 },
+                    to: { kind: 'number', value: 255 }
+                } ]
+            },
             omission: { stage: 'serialization', reason: 'diff-input', limit: 100 }
         });
 
@@ -180,16 +191,19 @@ export const testNode = suite('Collection comparison', [
         const missingProperty = comparePartialValue({ id: 1 }, { id: 1, name: 'Ada' });
         const missingPropertyDiff = missingProperty.diff;
         scope.require.notNull(missingPropertyDiff);
-        scope.assert.deepEqual<unknown, unknown>(missingPropertyDiff, expectPartialDiff({
-            kind: 'object',
-            operations: [
-                {
-                    operation: 'missing-property',
-                    path: [ { key: { kind: 'string', value: 'name' }, kind: 'property' } ],
-                    value: { kind: 'string', truncation: null, value: 'Ada' }
-                }
-            ]
-        }));
+        scope.assert.deepEqual<unknown, unknown>(
+            missingPropertyDiff,
+            expectPartialDiff({
+                kind: 'object',
+                operations: [
+                    {
+                        operation: 'missing-property',
+                        path: [ { key: { kind: 'string', value: 'name' }, kind: 'property' } ],
+                        value: { kind: 'string', truncation: null, value: 'Ada' }
+                    }
+                ]
+            })
+        );
 
         return scope.assert.collect();
     }),

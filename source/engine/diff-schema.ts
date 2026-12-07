@@ -110,5 +110,9 @@ export const diagnosticOmissionSchema = z.strictObject({
 
 export const diffSchema: z.ZodType<Diff> = z.union([
     completeDiffSchema,
-    z.strictObject({ kind: z.literal('partial'), preview: completeDiffSchema.nullable(), omission: diagnosticOmissionSchema })
+    z.strictObject({
+        kind: z.literal('partial'),
+        preview: completeDiffSchema.nullable(),
+        omission: diagnosticOmissionSchema
+    })
 ]);

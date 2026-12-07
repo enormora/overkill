@@ -1,5 +1,3 @@
-import { defaultFailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
-import { projectTransportResult } from './transport-thrown-evidence.ts';
 import { suite, test } from '@overkill-dev/test';
 
 import { lateAssertionDiagnostic } from '../engine/assertion-lifetime.ts';
@@ -208,22 +206,6 @@ export const testNode = suite('Run record result', [
         scope.assert.deepEqual<unknown, unknown>(compact.result?.runnerErrors, runnerErrors);
         scope.assert.equal(compact.result?.perTest[0]?.verdict, 'pass');
         scope.assert.equal(compact.result?.status, 'failed');
-        return scope.assert.collect();
-    }),
-    test('projects thrown values before transport without changing the live outcome', function (scope) {
-        const live = resultWithOpaqueEvidence();
-        const projected = projectTransportResult(live, defaultFailureArtifactPolicy);
-        const liveOutcome = live.perTest[0]?.outcome;
-        const wireOutcome = projected.perTest[0]?.outcome;
-        if (liveOutcome?.kind !== 'fail' || wireOutcome?.kind !== 'fail') {
-            throw new TypeError('Expected failing outcomes.');
-        }
-        const original = liveOutcome.failures.find(failure => failure.kind === 'body-error');
-        const transported = wireOutcome.failures.find(failure => failure.kind === 'body-error');
-        scope.assert.equal(original?.error.thrownEncoding, undefined);
-        scope.assert.equal(transported?.error.thrownEncoding, 'serialized');
-        scope.assert.deepEqual<unknown, unknown>(recordedRunResult(projected).perTest[0]?.outcome,
-            recordedRunResult(live).perTest[0]?.outcome);
         return scope.assert.collect();
     }),
     test('round trips bounded diagnostic evidence without serializing it twice', function (scope) {

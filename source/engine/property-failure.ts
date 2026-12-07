@@ -1,4 +1,6 @@
-import { serializeValue, type SerializedValue } from '../compare/serialized-value.ts';
+import { serializeDiagnosticProjection } from '../compare/serialized-value.ts';
+import { fixedDiagnosticField, type DiagnosticField } from '../compare/diagnostic-projection.ts';
+import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import { assertionPasses, propertyAssertionBoundary } from '../assertion-protocol/evaluation.ts';
 import { resolveAssertionLocations } from '../assertion-protocol/assertion-validation.ts';
 import { sourceLocationFromStack } from '../assertion-protocol/source-location.ts';
@@ -39,13 +41,13 @@ function exceptionType(thrown: unknown): string | null {
 }
 
 function bodyIdentity(trial: Extract<PropertyTrialResult, { readonly kind: 'body-error'; }>): string | null {
-    const error = trial.result.bodyError;
-    const isMissingStack = error?.stack === null;
-    if (isMissingStack || error === null) {
+    const thrown = trial.result.bodyError?.thrown;
+    if (!(thrown instanceof Error)) {
         return null;
     }
-    const location = locationKey(sourceLocationFromStack(error.stack));
-    const type = exceptionType(error.thrown);
+    const type = exceptionType(thrown);
+    const { stack } = thrown;
+    const location = typeof stack === 'string' ? locationKey(sourceLocationFromStack(stack)) : null;
     return location === null || type === null ? null : JSON.stringify([ type, location ]);
 }
 
@@ -83,18 +85,51 @@ export function matchPropertyFailure(
     return propertyFailureIdentity(candidate) === identity ? candidate : null;
 }
 
+function diagnosticLeaves(...keys: readonly string[]): DiagnosticField[] {
+    return keys.map(function projectLeaf(key) {
+        return fixedDiagnosticField(key, []);
+    });
+}
+
+const locationFields = diagnosticLeaves('kind', 'file', 'line', 'column');
+const errorFields = diagnosticLeaves('message', 'name', 'stack', 'thrown');
+
+function checkFields(): readonly DiagnosticField[] {
+    return [
+        ...diagnosticLeaves('kind', 'summary', 'id', 'source', 'actual', 'expected'),
+        fixedDiagnosticField('sourceLocations', locationFields),
+        fixedDiagnosticField('error', errorFields),
+        { key: 'children', fields: checkFields }
+    ];
+}
+
+const failureFields = [
+    ...diagnosticLeaves('kind', 'code', 'summary', 'expected', 'actual'),
+    { key: 'checks', fields: checkFields }
+];
+
+const trialFields = [
+    ...diagnosticLeaves('kind', 'failureKey', 'identity', 'inconclusiveReason'),
+    fixedDiagnosticField('assertions', failureFields),
+    fixedDiagnosticField('bodyError', errorFields),
+    fixedDiagnosticField('cleanupErrors', errorFields),
+    fixedDiagnosticField('contractFailures', failureFields),
+    fixedDiagnosticField('runnerErrors', diagnosticLeaves('subtype', 'message', 'cause'))
+];
+
 export function propertyTrialEvidence(trial: PropertyTrialResult, failureKey: string | null): SerializedValue {
-    return serializeValue(
-        trial.kind === 'passed' ? { kind: 'passed' } : {
-            kind: trial.kind,
-            failureKey,
-            identity: failureKey ?? propertyFailureIdentity(trial),
-            assertions: assertionFailure(trial.result.returnedAssertions),
-            bodyError: trial.result.bodyError,
-            inconclusiveReason: trial.result.inconclusiveReason,
-            cleanupErrors: trial.result.cleanupErrors,
-            contractFailures: trial.result.contractFailures,
-            runnerErrors: trial.result.runnerErrors
-        }
-    );
+    if (trial.kind === 'passed') {
+        return serializeDiagnosticProjection({ kind: 'passed' }, diagnosticLeaves('kind'));
+    }
+    return serializeDiagnosticProjection({
+        kind: trial.kind,
+        failureKey,
+        identity: failureKey ?? propertyFailureIdentity(trial),
+        assertions: assertionFailure(trial.result.returnedAssertions),
+        bodyError: trial.result.bodyError,
+        inconclusiveReason: trial.result.inconclusiveReason,
+        cleanupErrors: trial.result.cleanupErrors,
+        contractFailures: trial.result.contractFailures,
+        runnerErrors: trial.result.runnerErrors
+    }, trialFields);
 }

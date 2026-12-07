@@ -24,7 +24,7 @@ const snapshot = {
 export const testNode = suite('resource check records', [
     test('round trips owner attribution and bounded observation errors', function (scope) {
         const cause = new Error('observation failed');
-        cause.cause = cause;
+        Object.defineProperty(cause, 'cause', { value: cause });
         const resourceChecks = [ {
             ...snapshot,
             errors: [ { interval: snapshot.interval, target: 'service-target', cause } ],

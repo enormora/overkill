@@ -1,4 +1,5 @@
-import type { SerializedPropertyKey, SerializedValue } from '../compare/serialized-value.ts';
+import { previewDiagnosticText } from '../compare/diagnostic-text.ts';
+import type { SerializedPropertyKey, SerializedValue } from '../compare/serialized-value-shape.ts';
 
 type SerializedEntry = {
     readonly key: SerializedPropertyKey;
@@ -71,27 +72,36 @@ function formatFunctionValue(value: SerializedValue): string | null {
     return value.name === null ? '[Function]' : `[Function ${value.name}]`;
 }
 
+function formatArrayPreview(
+    value: Extract<SerializedValue, { readonly kind: 'array'; }>,
+    format: RecursiveSerializedValueFormatter
+): string {
+    const entries = value.entries.map(function formatArrayEntry(entry) {
+        return format(entry.value);
+    });
+    if (value.truncation !== null) {
+        entries.push(`... serialization omitted (${value.truncation.reason})`);
+    }
+    return `[${entries.join(', ')}]`;
+}
+
+function formatMapOrSet(value: SerializedValue): string | null {
+    if (value.kind !== 'map' && value.kind !== 'set') {
+        return null;
+    }
+    const name = value.kind === 'map' ? 'Map' : 'Set';
+    const marker = value.truncation === null ? '' : ` (serialization omitted: ${value.truncation.reason})`;
+    return `${name}(${value.size})${marker}`;
+}
+
 function formatCollectionValue(value: SerializedValue, format: RecursiveSerializedValueFormatter): string | null {
     if (value.kind === 'array') {
-        const entries = value.entries.map(function formatArrayEntry(entry) {
-            return format(entry.value);
-        });
-        if (value.truncation !== null) {
-            entries.push(`... serialization omitted (${value.truncation.reason})`);
-        }
-        return `[${entries.join(', ')}]`;
+        return formatArrayPreview(value, format);
     }
-
     if (value.kind === 'object') {
         return `${objectPrefix(value)}${formatEntries(value.entries, format)}`;
     }
-
-    if (value.kind === 'map' || value.kind === 'set') {
-        const name = value.kind === 'map' ? 'Map' : 'Set';
-        const marker = value.truncation === null ? '' : ` (serialization omitted: ${value.truncation.reason})`;
-        return `${name}(${value.size})${marker}`;
-    }
-    return null;
+    return formatMapOrSet(value);
 }
 
 function formatBuiltInValue(value: SerializedValue): string | null {
@@ -188,4 +198,13 @@ export function formatMultilineSerializedValue(value: SerializedValue): string {
     }
 
     return formatSerializedValue(value);
+}
+
+const maximumDisplayBytes = 65_536;
+
+export function truncateDisplayText(value: string, limit: number): string {
+    const preview = previewDiagnosticText(value, limit);
+    return preview.truncated
+        ? `${preview.text}\n... rendering truncated after ${Math.min(limit, maximumDisplayBytes)} bytes`
+        : preview.text;
 }

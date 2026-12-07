@@ -36,17 +36,26 @@ function safelyAttributedError(root: string, result: PerTestResult, error: Runne
         isDeepStrictEqual(error.attributedToAttempt, result.attempts[0].attempt);
 }
 
+type CleanupFailure = Extract<
+    Extract<NonNullable<TestOutcome>, { readonly kind: 'fail'; }>['failures'][number],
+    { readonly kind: 'cleanup-error'; }
+>;
+
+function isRetainedHitLimitGuard(failure: CleanupFailure): boolean {
+    const { error } = failure;
+    if (error.thrownEncoding !== 'serialized') {
+        return isHitLimitGuard(error.thrown);
+    }
+    const { thrown } = error;
+    return thrown.kind === 'error' && thrown.name === 'Error' &&
+        thrown.truncation === null && hitLimitGuardMessage(thrown.message) && thrown.entries.length === 0;
+}
+
 function supportedOutcome(outcome: TestOutcome, hitLimitExceeded: boolean): boolean {
     if (outcome?.kind === 'fail') {
         return outcome.failures.every(function supportedFailure(failure) {
             return [ 'assertion', 'body-error', 'test-contract', 'timeout' ].includes(failure.kind) ||
-                failure.kind === 'cleanup-error' && hitLimitExceeded && (
-                    failure.error.thrownEncoding === 'serialized'
-                        ? failure.error.thrown.kind === 'error' && failure.error.thrown.name === 'Error' &&
-                            failure.error.thrown.truncation === null &&
-                            hitLimitGuardMessage(failure.error.thrown.message) && failure.error.thrown.entries.length === 0
-                        : isHitLimitGuard(failure.error.thrown)
-                );
+                failure.kind === 'cleanup-error' && hitLimitExceeded && isRetainedHitLimitGuard(failure);
         });
     }
     return outcome?.kind !== 'inconclusive';

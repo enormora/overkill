@@ -32,10 +32,7 @@ import type {
     TestPlan
 } from './run-engine-primitives.ts';
 import type { AttachmentEndpoint } from './attachment-protocol.ts';
-import {
-    childProcessEnvelope,
-    type ChildProcessEnvelope
-} from './child-process-protocol.ts';
+import { projectTransportEvent, projectTransportResult } from './transport-thrown-evidence.ts';
 
 type AnalysisCollection = NonNullable<RunFacts['family']>['collection'];
 type RunEngineSelection = RunCommand['engine'];
@@ -173,10 +170,15 @@ export type SupervisedChildMessage = {
     readonly span: NonNullable<RunResult['timings']['precise']>['spans'][number];
 };
 
-export function supervisedChildEnvelope(
-    message: SupervisedChildMessage | SupervisedParentMessage
-): ChildProcessEnvelope<SupervisedChildMessage | SupervisedParentMessage> {
-    return childProcessEnvelope(supervisedChildCorrelationId, message);
+export function supervisedEventMessage(event: ReporterEvent): SupervisedChildMessage {
+    return { kind: 'event', event: projectTransportEvent(event) };
+}
+
+export function supervisedResultMessage(
+    result: RunResult,
+    policy: SupervisedRunCommand['failureArtifacts']
+): SupervisedChildMessage {
+    return { kind: 'result', result: projectTransportResult(result, policy) };
 }
 
 export function frozenSupervisedPolicy(command: SupervisedChildCommand): FrozenMicrotestPolicy | null {

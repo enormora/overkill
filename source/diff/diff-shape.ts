@@ -1,4 +1,4 @@
-import type { SerializedPropertyKey, SerializedValue } from '../compare/serialized-value.ts';
+import type { SerializedPropertyKey, SerializedValue } from '../compare/serialized-value-shape.ts';
 
 type BytePathSegment = {
     readonly kind: 'byte';

@@ -143,13 +143,17 @@ async function assertRecordedFailure(
         owner: { kind: 'work', work: { case: { title: 'broken' } }, attempt: 0 },
         check: {
             diff: {
-                kind: 'object',
-                operations: [ {
-                    operation: 'replace',
-                    path: [ { kind: 'property', key: { kind: 'string', value: 'nested' } } ],
-                    from: { kind: 'number', value: 1 },
-                    to: { kind: 'number', value: 2 }
-                } ]
+                kind: 'partial',
+                preview: {
+                    kind: 'object',
+                    operations: [ {
+                        operation: 'replace',
+                        path: [ { kind: 'property', key: { kind: 'string', value: 'nested' } } ],
+                        from: { kind: 'number', value: 1 },
+                        to: { kind: 'number', value: 2 }
+                    } ]
+                },
+                omission: { stage: 'serialization', reason: 'collection-diff', limit: null }
             }
         }
     });
@@ -235,14 +239,13 @@ async function assertPresentInspection(
 async function recordFailureThenReplaceSource(
     assert: TestScope['assert'],
     cwd: string,
-    titles: readonly string[]
+    titles: readonly string[],
+    comparison: 'complete' | 'partial'
 ): Promise<string> {
-    await writeFailingTest(cwd, titles);
-    const run = await execute(
-        process.execPath,
-        [ binary, 'run', '--profile', 'unit', '--record', 'example.ts' ],
-        { cwd }
-    );
+    await writeFailingTest(cwd, titles, comparison);
+    const run = await execute(process.execPath, [ binary, 'run', '--profile', 'unit', '--record', 'example.ts' ], {
+        cwd
+    });
     assert.equal(run.code, 1);
     const runId = await readRecordedRunId(cwd);
     await markUnexpectedTestImport(cwd, 'example.ts');
@@ -375,7 +378,7 @@ async function assertCliBudget(assert: TestScope['assert'], cwd: string, maxByte
 export const testNode = suite('history show', [
     test('show reports a real recorded failure without replaying it', async function (scope) {
         await inHistoryProject(async function showFailure(cwd) {
-            const runId = await recordFailureThenReplaceSource(scope.assert, cwd, [ 'broken' ]);
+            const runId = await recordFailureThenReplaceSource(scope.assert, cwd, [ 'broken' ], 'partial');
             const runtimeStateDir = path.join(cwd, '.overkill');
             await mkdir(path.join(runtimeStateDir, 'history.lock'));
             const before = await snapshotRuntimeState(runtimeStateDir);
@@ -395,7 +398,7 @@ export const testNode = suite('history show', [
     }),
     test('groups recorded failures while preserving every typed occurrence', async function (scope: TestScope) {
         await inHistoryProject(async function showGroupedFailures(cwd) {
-            const runId = await recordFailureThenReplaceSource(scope.assert, cwd, [ 'first', 'second' ]);
+            const runId = await recordFailureThenReplaceSource(scope.assert, cwd, [ 'first', 'second' ], 'complete');
             const runtimeStateDir = path.join(cwd, '.overkill');
             const before = await snapshotRuntimeState(runtimeStateDir);
             const [ shown, inspection ] = await Promise.all([

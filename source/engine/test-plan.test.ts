@@ -19,8 +19,15 @@ function sourceLocationShape(fields: Readonly<Record<string, unknown>>): unknown
     };
 }
 
-function parameterIdentity(parameters: { readonly value: number; }): string {
-    return `{"constructorName":"Object","entries":[{"key":{"kind":"string","value":"value"},"value":{"kind":"number","value":${parameters.value}}}],"kind":"object","truncation":null}`;
+type FixtureParameter = { readonly value: number; };
+
+function parameterIdentity(parameters: FixtureParameter): string {
+    return JSON.stringify({
+        constructorName: 'Object',
+        entries: [ { key: { kind: 'string', value: 'value' }, value: { kind: 'number', value: parameters.value } } ],
+        kind: 'object',
+        truncation: null
+    });
 }
 
 export const testNode = suite('Test plan construction', [

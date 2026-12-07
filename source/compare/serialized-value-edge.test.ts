@@ -27,15 +27,19 @@ export const testNode = suite('Serialized value edge cases', [
     ),
     test('omits custom constructors and does not consult the prototype of a proxy', function (scope) {
         let called = false;
-        const proxy = new Proxy({}, {
-            getPrototypeOf() {
-                called = true;
-                return null;
+        const proxy = new Proxy(
+            {},
+            {
+                getPrototypeOf() {
+                    called = true;
+                    return null;
+                }
             }
-        });
+        );
         scope.assert.deepEqual(serializeValue(proxy), { kind: 'unavailable', reason: 'serialization omitted: proxy' });
         scope.assert.deepEqual(serializeValue(Object.create(null)), {
-            kind: 'unavailable', reason: 'serialization omitted: arbitrary object properties'
+            kind: 'unavailable',
+            reason: 'serialization omitted: arbitrary object properties'
         });
         scope.assert.deepEqual(serializeValue(new Date(Number.NaN)), { kind: 'date', value: null });
         scope.assert.equal(called, false);

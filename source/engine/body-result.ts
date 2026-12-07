@@ -1,6 +1,8 @@
+import { isImplementationLoadError } from '../implementation-load-error.ts';
 import type { AssertionNode } from '../assertion-protocol/assertion-node.ts';
 import type { ThrownErrorRecord } from '../assertion-protocol/thrown-error-record.ts';
-import type { RunnerError, TestContractFailure } from './run-result.ts';
+import { CaseRunnerError, type RunnerError, type TestContractFailure } from './run-result.ts';
+import type { TestPlanCase } from './test-plan.ts';
 
 export type ExecutedBody = {
     readonly bodyError: ThrownErrorRecord | null;
@@ -11,3 +13,11 @@ export type ExecutedBody = {
     readonly runnerErrors: readonly RunnerError[];
     readonly returnedAssertions: readonly AssertionNode[];
 };
+
+export function bodyImplementationLoadError(testCase: TestPlanCase, error: unknown): RunnerError | null {
+    if (!isImplementationLoadError(error)) {
+        return null;
+    }
+    const failure = new CaseRunnerError(error.message, { cause: error, subtype: 'loader' });
+    return failure.runnerError(testCase.id, testCase.workId);
+}

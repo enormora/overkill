@@ -1,9 +1,9 @@
-import { projectTransportEvent } from './transport-thrown-evidence.ts';
 import type { Clock } from '@enormora/clock';
 import {
     defineSynchronousEventReporter,
     type DefinedReporter
 } from '../engine/reporter.ts';
+import { projectTransportEvent } from './transport-thrown-evidence.ts';
 import type {
     WorkerPoolMessage,
     WorkerTask as WorkerPoolTask

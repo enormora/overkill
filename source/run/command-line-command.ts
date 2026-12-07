@@ -1,12 +1,10 @@
-import { types } from 'node:util';
-import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
-import { readDiagnosticError } from '../compare/serialized-value.ts';
 import type { Except } from 'type-fest';
 import type { BenchmarkProfilingRequest } from '../engine/benchmark-profiling.ts';
 import type { RunResult, RunnerError } from '../engine/run-result.ts';
 import { ReporterSinkConflictError } from '../engine/reporter.ts';
 import { ConfigError } from '../config/config-error.ts';
 import type { ConfigLoadRequest } from '../config/config-loader.ts';
+import { formatErrorDiagnostics, formatRunnerError, primaryError } from './command-line-error-evidence.ts';
 import type { HistoryInspectionQuery } from './run-inspection-types.ts';
 import type { ProfileRunRequest, RunRequest } from './run-types.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
@@ -116,83 +114,8 @@ export type CommandLineBenchmarkBaselineCommands = {
     readonly update: (request: CommandLineBenchmarkBaselineRequest) => Promise<CommandLineRunnerResult>;
 };
 
-function formatRunnerError(error: RunnerError): string {
-    return `Overkill runner error: ${error.message}`;
-}
-
 export function formatRunnerErrorDiagnostics(errors: readonly RunnerError[]): readonly string[] {
     return errors.map(formatRunnerError);
-}
-
-function formatError(error: unknown): string {
-    const details = readDiagnosticError(error);
-    return boundDiagnosticText(details?.message ?? (typeof error === 'string' ? error : 'Non-error diagnostic'));
-}
-
-function isInspectableObject(value: unknown): value is Readonly<Record<string, unknown>> {
-    return typeof value === 'object' && value !== null && !types.isProxy(value);
-}
-
-function isRunnerError(value: unknown): value is RunnerError {
-    return isInspectableObject(value) &&
-        typeof Object.getOwnPropertyDescriptor(value, 'message')?.value === 'string' &&
-        typeof Object.getOwnPropertyDescriptor(value, 'subtype')?.value === 'string';
-}
-
-function isAggregateFailure(error: unknown): error is AggregateError {
-    return !types.isProxy(error) && error instanceof AggregateError;
-}
-
-function aggregateEntries(error: AggregateError): readonly unknown[] {
-    const errors: unknown = Object.getOwnPropertyDescriptor(error, 'errors')?.value;
-    return Array.isArray(errors) && !types.isProxy(errors) ? errors : [];
-}
-
-function primaryError(error: unknown): unknown {
-    if (!isAggregateFailure(error)) {
-        return error;
-    }
-
-    const cause: unknown = Object.getOwnPropertyDescriptor(error, 'cause')?.value;
-    const first: unknown = Object.getOwnPropertyDescriptor(aggregateEntries(error), 0)?.value;
-    return cause ?? first ?? error;
-}
-
-function formatSupplementalError(error: unknown): string {
-    if (isRunnerError(error)) {
-        return formatRunnerError(error);
-    }
-
-    return `Overkill internal error: ${formatError(error)}`;
-}
-
-function formatErrorDiagnostics(label: string, error: unknown): readonly string[] {
-    const primary = primaryError(error);
-    const diagnostics = [ `Overkill ${label}: ${formatError(primary)}` ];
-
-    if (!isAggregateFailure(error)) {
-        return diagnostics;
-    }
-
-    let skippedPrimary = false;
-    const entries = aggregateEntries(error);
-    const limit = 100;
-    for (let index = 0; index < Math.min(entries.length, limit); index += 1) {
-        const descriptor = Object.getOwnPropertyDescriptor(entries, index);
-        if (descriptor === undefined || !Object.hasOwn(descriptor, 'value')) {
-            continue;
-        }
-        const entry: unknown = descriptor.value;
-        if (!skippedPrimary && entry === primary) {
-            skippedPrimary = true;
-        } else {
-            diagnostics.push(formatSupplementalError(entry));
-        }
-    }
-    if (entries.length > limit) {
-        diagnostics.push(`[serialization omitted: aggregate entries ${limit}]`);
-    }
-    return diagnostics;
 }
 
 function hasProcessExhaustion(result: RunResult): boolean {

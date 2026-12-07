@@ -3,7 +3,7 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { InvocationDeadlineExceededError } from '../invocation-budget.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
-import { permissionDeniedRunnerErrorFromDiagnostic } from '../engine/run-result.ts';
+import { permissionDeniedRunnerErrorFromDiagnostic } from '../engine/permission-denied-runner-error.ts';
 import {
     createExecutionDataObservation,
     observedReply,

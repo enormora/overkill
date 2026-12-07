@@ -1,6 +1,6 @@
 import { types } from 'node:util';
 import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
-import { readDiagnosticError } from '../compare/serialized-value.ts';
+import { messageFromThrownValue, readDiagnosticError, retainDiagnosticStack } from '../compare/diagnostic-error.ts';
 import { ConfigError } from '../config/config-error.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
 import type { RunExecutionFailure } from './execution-failure-schema.ts';
@@ -25,40 +25,52 @@ class RunExecutionCollectionError extends RunCollectionError {
     }
 }
 
-function failureDetails(error: unknown): Pick<RunExecutionFailure, 'cause' | 'message' | 'name' | 'stack'> {
-    const captured = readDiagnosticError(error);
-    const cause: unknown = captured === null ? error : typeof error === 'object' && error !== null
+function ownFailureCause(error: unknown): unknown {
+    return typeof error === 'object' && error !== null
         ? Object.getOwnPropertyDescriptor(error, 'cause')?.value
         : undefined;
+}
+
+function failureDetails(error: unknown): Pick<RunExecutionFailure, 'cause' | 'message' | 'name' | 'stack'> {
+    const captured = readDiagnosticError(error);
     return {
         name: boundDiagnosticText(captured?.name ?? 'Error'),
-        message: boundDiagnosticText(captured?.message ?? (typeof error === 'string' ? error : 'Execution threw a non-error value.')),
-        cause,
-        stack: captured === null ? null : captured.stack === null
-            ? '[serialization omitted: stack-accessor]'
-            : boundDiagnosticText(captured.stack)
+        message: boundDiagnosticText(captured?.message ?? messageFromThrownValue(error)),
+        cause: captured === null ? error : ownFailureCause(error),
+        stack: retainDiagnosticStack(captured)
     };
 }
 
-export function runExecutionFailure(error: unknown): RunExecutionFailure {
-    const fields = failureDetails(error);
-    if (!types.isProxy(error) && error instanceof ConfigError) {
+function executionCause(error: unknown, cause: unknown): unknown {
+    if (!(error instanceof AggregateError)) {
+        return cause;
+    }
+    const errors: unknown = Object.getOwnPropertyDescriptor(error, 'errors')?.value;
+    return { cause, errors };
+}
+
+function classifyExecutionFailure(
+    error: unknown,
+    fields: Pick<RunExecutionFailure, 'cause' | 'message' | 'name' | 'stack'>
+): RunExecutionFailure {
+    if (error instanceof ConfigError) {
         return { ...fields, kind: 'config-error' };
     }
-    if (!types.isProxy(error) && error instanceof RunResolutionError) {
+    if (error instanceof RunResolutionError) {
         return { ...fields, kind: 'resolution-error', code: error.code() };
     }
-    if (!types.isProxy(error) && error instanceof RunCollectionError) {
+    if (error instanceof RunCollectionError) {
         const [ first, ...remaining ] = error.runnerErrors();
         if (first !== undefined) {
             return { ...fields, kind: 'collection-error', errors: [ first, ...remaining ] };
         }
     }
-    return {
-        ...fields,
-        kind: 'error',
-        cause: !types.isProxy(error) && error instanceof AggregateError ? { cause: fields.cause, errors: Object.getOwnPropertyDescriptor(error, 'errors')?.value } : fields.cause
-    };
+    return { ...fields, kind: 'error', cause: executionCause(error, fields.cause) };
+}
+
+export function runExecutionFailure(error: unknown): RunExecutionFailure {
+    const fields = failureDetails(error);
+    return types.isProxy(error) ? { ...fields, kind: 'error' } : classifyExecutionFailure(error, fields);
 }
 
 function restoredInvocationError(failure: RunExecutionFailure): Error {

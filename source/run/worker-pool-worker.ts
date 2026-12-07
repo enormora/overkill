@@ -1,5 +1,5 @@
-import { projectTransportResult } from './transport-thrown-evidence.ts';
 import { withLateAssertionFallback } from '../engine/late-assertion-delivery.ts';
+import { projectTransportResult } from './transport-thrown-evidence.ts';
 import { sendWorkerLateAssertion } from './worker-pool-late-assertions.ts';
 import { withWorkerResourceChecks } from './resource-check-client.ts';
 import {

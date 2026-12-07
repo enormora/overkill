@@ -13,7 +13,6 @@ import {
     execute,
     ownsTestNode,
     resolveSourceLocation,
-    serializeValue,
     type SourceLocation,
     type Suite,
     type Table,
@@ -208,8 +207,13 @@ const assertTableSummary = defineCompositeAssertion({
     }
 });
 
-function parameterIdentity(parameters: unknown): string {
-    return JSON.stringify(serializeValue(parameters));
+function parameterIdentity(value: number): string {
+    return JSON.stringify({
+        constructorName: 'Object',
+        entries: [ { key: { kind: 'string', value: 'value' }, value: { kind: 'number', value } } ],
+        kind: 'object',
+        truncation: null
+    });
 }
 
 async function executeTableAuthoredNode(): Promise<TableAuthoringExecution> {
@@ -265,8 +269,8 @@ const assertTableCases = defineCompositeAssertion({
     assert(check, execution: TableAuthoringExecution) {
         return check.group([
             check.deepEqual(caseIdsFor(execution.plan), [
-                { file: null, params: parameterIdentity(execution.rows[0]), suite: [ 'rows' ], title: 'row 1' },
-                { file: null, params: parameterIdentity(execution.rows[1]), suite: [ 'rows' ], title: 'row 2' }
+                { file: null, params: parameterIdentity(1), suite: [ 'rows' ], title: 'row 1' },
+                { file: null, params: parameterIdentity(2), suite: [ 'rows' ], title: 'row 2' }
             ]),
             check.deepEqual(
                 execution.plan.discoveredCases.map(function toTagList(testCase) {

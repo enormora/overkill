@@ -6,13 +6,15 @@ import { serializeValue } from '../compare/serialized-value.ts';
 import {
     CaseRunnerError,
     isCaseRunnerError,
+    verdictFromOutcome,
+    type TestOutcome
+} from './run-result.ts';
+import {
     isPermissionDeniedRunnerError,
     permissionDeniedRunnerErrorFromDiagnostic,
     permissionDeniedRunnerErrorFromThrown,
-    verdictFromOutcome,
-    type PermissionDeniedRunnerErrorContext,
-    type TestOutcome
-} from './run-result.ts';
+    type PermissionDeniedRunnerErrorContext
+} from './permission-denied-runner-error.ts';
 import {
     defaultRunTimingSlowestSpanLimit,
     defaultRunTimingSpanLimit,
@@ -124,7 +126,7 @@ function stacklessPermissionDeniedError(): Error {
         permission: 'CustomPermission',
         resource: '/private'
     });
-    Reflect.set(denied, 'stack', undefined);
+    Object.defineProperty(denied, 'stack', { value: undefined });
 
     return denied;
 }
@@ -164,7 +166,7 @@ export const testNode = suite('Run result', [
             diagnosticChannel: null,
             error: {
                 code: 'ERR_ACCESS_DENIED',
-                message: '[object Object]',
+                message: 'Permission denied.',
                 name: 'Error',
                 permission: 'FileSystemRead',
                 resource: null,

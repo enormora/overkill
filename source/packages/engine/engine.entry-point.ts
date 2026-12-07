@@ -204,8 +204,6 @@ export type {
 export type {
     ArrayDiffOperation,
     ByteDiffRange,
-    CompleteDiff,
-    DiagnosticOmission,
     Diff,
     DiffPathSegment,
     Hunk,
@@ -213,11 +211,8 @@ export type {
     ObjectDiffOperation,
     SetDiffOperation
 } from '../../diff/diff-shape.ts';
-export {
-    defaultSerializationBudget,
-    serializeValue,
-    serializeValueWithBudget
-} from '../../compare/serialized-value.ts';
+export { serializeValue, serializeValueWithBudget } from '../../compare/serialized-value.ts';
+export { defaultSerializationBudget } from '../../compare/serialized-value-shape.ts';
 export type {
     SerializationBudget,
     SerializedMapEntry,
@@ -225,7 +220,7 @@ export type {
     SerializedPropertyKey,
     SerializedValue,
     SerializationTruncation
-} from '../../compare/serialized-value.ts';
+} from '../../compare/serialized-value-shape.ts';
 export {
     captureSourceLocation,
     resolveSourceLocation,
@@ -301,15 +296,17 @@ export {
     type HedgedConflictArtifactPayload,
     type HedgedConflictEvidence,
     type RunArtifact,
-    type PermissionDeniedRunnerError,
-    type PermissionDeniedRunnerErrorCause,
     type PropertyCaseEvidence,
     CaseRunnerError,
     isCaseRunnerError,
-    isPermissionDeniedRunnerError,
     singleAttemptResult,
     isTestDebugArtifact
 } from '../../engine/run-result.ts';
+export {
+    type PermissionDeniedRunnerError,
+    type PermissionDeniedRunnerErrorCause,
+    isPermissionDeniedRunnerError
+} from '../../engine/permission-denied-runner-error.ts';
 export type { ProcessUsageSnapshot, RunProcessUsage, RunProcessUsageTracker } from '../../engine/process-usage.ts';
 export type {
     CapturedOutputArtifact,

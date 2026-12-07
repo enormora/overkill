@@ -191,9 +191,20 @@ export const testNode = suite('Line failure rendering', [
 
         scope.assert.true(lines.includes('replace .name: expected "Ada", actual "Grace"'));
         scope.assert.true(lines.includes('replace [1]: expected 2, actual 3'));
-        scope.assert.true(lines.includes('missing map entry "id": 1'));
-        scope.assert.true(lines.includes('missing set member: 1'));
-        scope.assert.equal(lines.filter(line => line === '... serialization omitted (collection-diff)').length, 4);
+        scope.assert.deepEqual(
+            lines.filter(function isMissingCollectionItem(line) {
+                return line.startsWith('missing ');
+            }),
+            [ 'missing map entry "id": 1', 'missing set member: 1' ]
+        );
+        scope.assert.equal(
+            lines
+                .filter(function (line) {
+                    return line === '... serialization omitted (collection-diff)';
+                })
+                .length,
+            4
+        );
 
         return scope.assert.collect();
     }),

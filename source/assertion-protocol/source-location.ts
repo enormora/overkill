@@ -1,6 +1,7 @@
+// eslint-disable-next-line node/no-unsupported-features/node-builtins -- Node 26 provides bounded call sites without invoking application stack formatters.
 import { getCallSites } from 'node:util';
-import { diagnosticTextLimit, previewDiagnosticText } from '../compare/diagnostic-text.ts';
 import { fileURLToPath } from 'node:url';
+import { diagnosticTextLimit, previewDiagnosticText } from '../compare/diagnostic-text.ts';
 import type {
     KnownSourceLocation,
     NonEmptyReadonlyArray,
@@ -131,38 +132,43 @@ export function sourceLocationFromStack(stack: string): SourceLocation {
     return preview.truncated ? omitDiagnosticPath(diagnosticTextLimit()) : unknownSourceLocation;
 }
 
-export function captureSourceLocation(): SourceLocationProvider {
-    const frames = getCallSites(32).map(function retainLocation(frame) {
-        const limit = 65_536;
-        const script = previewDiagnosticText(frame.scriptName, limit);
-        return script.truncated
-            ? omitDiagnosticPath(limit)
-            : frame.scriptName.length === 0
-                ? unknownSourceLocation
-                : knownSourceLocation(script.text, frame.lineNumber, frame.columnNumber);
-    });
-    let location: SourceLocation | null = null;
+const maximumSourceFrameCount = 32;
+const maximumSourcePathBytes = 65_536;
+type SourceFrame = Readonly<ReturnType<typeof getCallSites>[number]>;
 
-    return function capturedSourceLocation() {
-        if (location !== null) {
-            return location;
-        }
-        let omitted: SourceLocation | null = null;
-        for (const frame of frames) {
-            const projected = projectDiagnosticLocation(frame);
-            if (projected.kind === 'unknown') {
-                if (projected.omission !== undefined) {
-                    omitted = projected;
-                }
-                continue;
-            }
+function retainFrame(frame: SourceFrame): SourceLocation {
+    const script = previewDiagnosticText(frame.scriptName, maximumSourcePathBytes);
+    if (script.truncated) {
+        return omitDiagnosticPath(maximumSourcePathBytes);
+    }
+    return script.text.length === 0
+        ? unknownSourceLocation
+        : knownSourceLocation(script.text, frame.lineNumber, frame.columnNumber);
+}
+
+function sourceLocationFromFrames(frames: readonly SourceLocation[]): SourceLocation {
+    let omitted: SourceLocation = unknownSourceLocation;
+    for (const frame of frames) {
+        const projected = projectDiagnosticLocation(frame);
+        if (projected.kind === 'known') {
             const file = normalizeStackFile(projected.file);
             if (!stackFileIsInternal(file)) {
-                location = projectDiagnosticLocation(knownSourceLocation(file, projected.line, projected.column));
-                return location;
+                return projectDiagnosticLocation(knownSourceLocation(file, projected.line, projected.column));
             }
+        } else if (projected.omission !== undefined) {
+            omitted = projected;
         }
-        location = omitted ?? unknownSourceLocation;
+    }
+    return omitted;
+}
+
+export function captureSourceLocation(): SourceLocationProvider {
+    const frames = getCallSites(maximumSourceFrameCount).map(retainFrame);
+    let location: SourceLocation | null = null;
+    return function capturedSourceLocation() {
+        if (location === null) {
+            location = sourceLocationFromFrames(frames);
+        }
         return location;
     };
 }

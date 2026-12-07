@@ -1,6 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { createFakeSupervisedChildProcess } from '../test-support/fake-supervised-child-process.ts';
+import {
+    createFakeSupervisedChildProcess,
+    supervisedChildEnvelope
+} from '../test-support/fake-supervised-child-process.ts';
 import { fakeWorkerPoolRuntimeDependencies } from '../test-support/worker-pool-runtime-fixtures.ts';
 import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
@@ -8,7 +11,7 @@ import type { SupervisedChildProcess } from './supervised-child-process.ts';
 import type { CollectedRunPlan } from './run-types.ts';
 import { createRunTimingMeasurement } from './run-timing-collection.ts';
 import { collectSupervisedRun } from './supervised-run-collection.ts';
-import { supervisedChildEnvelope, type SupervisedCollectCommand } from './supervised-protocol.ts';
+import type { SupervisedCollectCommand } from './supervised-protocol.ts';
 
 type TimeoutCallback = () => void;
 type SupervisedChildExitListener = () => void;

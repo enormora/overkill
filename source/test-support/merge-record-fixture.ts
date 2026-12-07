@@ -77,8 +77,9 @@ const recordVersionsChecks = function (
     current: MergedRunRecord
 ): CompositeAssertionReturn<'assert'> {
     return check.group([
-        check.equal(current.version, 1),
-        ...[ 2, 3, 4, 5 ].map(function (version) {
+        check.equal(current.version, 2),
+        check.true(mergedRecordSchema.safeParse({ ...current, version: 1 }).success),
+        ...[ 0, 3, 4, 5 ].map(function (version) {
             return check.false(mergedRecordSchema.safeParse({ ...current, version }).success);
         })
     ]);

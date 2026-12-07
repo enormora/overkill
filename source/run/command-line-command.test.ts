@@ -113,8 +113,8 @@ export const testNode = suite('CLI error results', [
             scope.assert.deepEqual(result.fallbackDiagnostics, [
                 'Overkill internal error: primary failure',
                 'Overkill internal error: null',
-                'Overkill internal error: [object Object]',
-                'Overkill internal error: [object Object]'
+                'Overkill internal error: Non-error diagnostic',
+                'Overkill internal error: Non-error diagnostic'
             ]);
 
             return scope.assert.collect();

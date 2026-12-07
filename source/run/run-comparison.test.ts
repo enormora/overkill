@@ -189,7 +189,7 @@ export const testNode = suite('retained comparison policy', [
                 id: 'duplicate',
                 result: { ...after.result, perTest: [ ...after.result.perTest, ...after.result.perTest ] }
             };
-            const unsupported = { ...after, id: 'unsupported', version: 2 };
+            const unsupported = { ...after, id: 'unsupported', version: 99 };
             const { afterId, message } = scope.parameters;
             await scope.assert.rejects(async function compare() {
                 return await compareRetainedRuns(retainRecords({ before, duplicate, unsupported }), {

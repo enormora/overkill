@@ -13,7 +13,11 @@ import {
 import { createExecutionObservation } from './execution-observation.ts';
 import { isTestContractSignalError } from './assertion-control-error.ts';
 import type { AttemptId, CaseId, WorkId } from './identity.ts';
-import { permissionDeniedRunnerErrorFromThrown, type RunnerError } from './run-result.ts';
+import type { RunnerError } from './run-result.ts';
+import {
+    isPermissionDeniedRunnerError,
+    permissionDeniedRunnerErrorFromThrown
+} from './permission-denied-runner-error.ts';
 import type { TestPlanCase } from './test-plan.ts';
 
 type HookSubtype = 'uncaught-exception' | 'unhandled-rejection';
@@ -484,4 +488,8 @@ export async function observeCollection<Plan>(
     } finally {
         observer.stop();
     }
+}
+
+export function isCaseRuntimePolicyError(error: RunnerError): boolean {
+    return isPermissionDeniedRunnerError(error) || error.subtype === 'runtime-policy';
 }

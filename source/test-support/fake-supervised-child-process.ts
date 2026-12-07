@@ -82,6 +82,10 @@ type FakeSupervisedChildProcessState = {
     readonly stdout: FakeSupervisedChildProcessOutput;
 };
 
+export function supervisedChildEnvelope(message: SupervisedChildMessage): ChildProcessEnvelope<SupervisedChildMessage> {
+    return childProcessEnvelope(supervisedChildCorrelationId, message);
+}
+
 function createFakeSupervisedChildProcessState(): FakeSupervisedChildProcessState {
     const exitListeners: (() => void)[] = [];
     const messageListeners: ((message: ChildProcessEnvelope<SupervisedChildMessage>) => void)[] = [];
@@ -94,7 +98,7 @@ function createFakeSupervisedChildProcessState(): FakeSupervisedChildProcessStat
         },
         emitMessage(message) {
             for (const listener of messageListeners) {
-                listener(childProcessEnvelope(supervisedChildCorrelationId, message));
+                listener(supervisedChildEnvelope(message));
             }
         },
         onExit(listener) {

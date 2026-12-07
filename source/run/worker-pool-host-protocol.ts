@@ -1,6 +1,6 @@
 import { types } from 'node:util';
 import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
-import { readDiagnosticError } from '../compare/serialized-value.ts';
+import { readDiagnosticError, retainDiagnosticStack } from '../compare/diagnostic-error.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import type { ProcessUsageSnapshot, RunProcessUsage } from '../engine/process-usage.ts';
 import type { WorkerPoolCreationOptions } from './run-orchestrator-dependencies.ts';
@@ -170,14 +170,13 @@ function readStringProperty(value: unknown, property: string): string | null {
 export function serializeError(error: unknown): SerializedError {
     const native = readDiagnosticError(error);
     const message = native?.message ?? (typeof error === 'string' ? error : 'Worker threw a non-error value.');
-    const stack = native?.stack;
     return {
         code: readStringProperty(error, 'code'),
         message: boundDiagnosticText(message),
         name: boundDiagnosticText(native?.name ?? 'Error'),
         permission: readStringProperty(error, 'permission'),
         resource: readStringProperty(error, 'resource'),
-        stack: typeof stack === 'string' ? boundDiagnosticText(stack) : native === null ? null : '[serialization omitted: stack-accessor]'
+        stack: retainDiagnosticStack(native)
     };
 }
 
