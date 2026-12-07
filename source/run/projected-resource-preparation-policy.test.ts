@@ -1,19 +1,23 @@
-import { table, suite, test } from '@overkill-dev/test';
+import { table, suite } from '@overkill-dev/test';
 
 import { projectedPreparation } from '../test-support/projected-resource-preparation.ts';
 
 export const testNode = suite('remote resource failure preparation', [
-    test(
-        'skips remote preparation when no external resources are projected',
-        async function (scope) {
-            const fixture = projectedPreparation('empty');
+    table({
+        title: 'skips remote preparation when no projections belong to the case',
+        cases: [ 'empty', 'unrelated' ] as const,
+        caseTitle(scenario) {
+            return scenario;
+        },
+        async test(scope) {
+            const fixture = projectedPreparation(scope.parameters);
             scope.cleanup(fixture.dispose);
             await fixture.policy.prepareAttempt(fixture.testCase, { index: 0 });
             scope.assert.deepEqual(fixture.sent, []);
             scope.assert.deepEqual(fixture.policy.takeAttemptErrors(fixture.testCase, { index: 0 }), []);
             return scope.assert.collect();
         }
-    ),
+    }),
     table({
         title: 'matches replies and drains preparation evidence once',
         cases: [ 'success', 'error' ] as const,

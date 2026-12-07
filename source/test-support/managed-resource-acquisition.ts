@@ -7,11 +7,15 @@ import {
     type ManagedResourceRecord
 } from '../run/resource-lifecycle-session-acquirer.ts';
 import { boundaryFor } from '../run/resource-lifecycle-boundaries.ts';
+import { withResources } from '../packages/test/resources.entry-point.ts';
+import type { Engine } from '../engine/engine.ts';
 import type { TestPlanCase } from '../engine/test-plan.ts';
 import type { ResourceProjectionRecords } from '../run/resource-lifecycle-projection.ts';
 import { createTestEngine } from './create-test-engine.ts';
 
-export function managedCase(): TestPlanCase {
+type ManagedCaseBody = Parameters<Engine['createTestCase']>[0]['body'];
+
+function managedCaseWithBody(body: ManagedCaseBody): TestPlanCase {
     const engine = createTestEngine();
     const plan = engine.createTestPlan(
         engine.createRoot({
@@ -24,15 +28,44 @@ export function managedCase(): TestPlanCase {
                     annotations: {},
                     controls: {},
                     definitionLocations: [ { kind: 'unknown' } ],
-                    body() {
-                        throw new Error('Acquisition must not execute the test body.');
-                    }
+                    body
                 })
             ]
         })
     );
     const testCase = plan.cases[0];
     return testCase;
+}
+
+export function managedCase(): TestPlanCase {
+    return managedCaseWithBody(function unusedBody() {
+        throw new Error('Acquisition must not execute the test body.');
+    });
+}
+
+type ProjectedOwnerCase = { readonly testCase: TestPlanCase; readonly boundaryKey: string; };
+
+export function projectedOwnerCase(): ProjectedOwnerCase {
+    const owner = defineResource({
+        name: 'owner',
+        scope: 'per-run',
+        requirements: [],
+        acquire() {
+            throw new Error('Preparation must not acquire a projected owner.');
+        },
+        dispose: null,
+        serializeHandle() {
+            return null;
+        },
+        deserializeHandle(payload) {
+            return payload;
+        }
+    });
+    const body = withResources({ owner }, function unusedBody() {
+        throw new Error('Preparation must not execute the test body.');
+    });
+    const testCase = managedCaseWithBody(body);
+    return { testCase, boundaryKey: boundaryFor(owner, testCase).key };
 }
 export function managedDescriptor(acquire: () => unknown): AnyResourceDefinition {
     return defineResource({ name: 'owner', scope: 'per-case', requirements: [], dispose: null, acquire });
