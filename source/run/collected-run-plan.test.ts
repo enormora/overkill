@@ -1,12 +1,17 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
 import {
     attachTestBodyResourceAttachments,
     type TestBodyResourceAttachments
 } from '../packages/engine/engine.entry-point.ts';
-import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
-import type { CollectedRunCase } from './run-types.ts';
+import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
+import { runResultFactory } from '../test-support/run-result-factory.ts';
+import {
+    collectedRunCaseEntries,
+    collectedRunPlanFromTestPlan,
+    createRunResultFromCollectedPlan
+} from './collected-run-plan.ts';
+import type { CollectedRunCase, CollectedRunPlan } from './run-types.ts';
 
 const attachments: TestBodyResourceAttachments = {
     directResources: [],
@@ -64,7 +69,59 @@ function collectedCasesWithAttachments(): readonly [CollectedRunCase, CollectedR
     return [ plannedCase, discoveredCase ];
 }
 
+function nestedSuitePlan(): CollectedRunPlan {
+    const [ fixture ] = collectedCasesWithAttachments();
+    const file = 'nested.test.ts';
+    function row(title: string, suites: readonly string[]): CollectedRunCase {
+        const suitePath = suites.map(function entry(name) {
+            return { title: name, definitionLocations: [ { kind: 'unknown' } ] as const };
+        });
+        const id = { file, suite: suites, title, params: null };
+        const workId = { case: id, familyVariant: null, runtimes: [], workload: null };
+        return { ...fixture, params: null, suitePath, title, workId };
+    }
+
+    const first = row('first', [ '__proto__', 'nested' ]);
+    const second = row('second', [ '__proto__', 'nested' ]);
+    const third = row('third', [ '__proto__' ]);
+    return {
+        root: {
+            title: 'suite counts',
+            annotations: { ownership: [], tags: [] },
+            controls: { capture: null, duplicateExecution: null, timeoutMilliseconds: null }
+        },
+        defined: 3,
+        discoveredFiles: [ { file, cases: [ first, second, third ] } ],
+        files: [ { file, cases: [ first, third ] } ],
+        orphans: [],
+        family: null,
+        implementations: null
+    };
+}
+
 export const testNode = suite('Collected run plan', [
+    test('counts discovered, planned and executed cases in every enclosing suite', function (scope) {
+        const plan = nestedSuitePlan();
+        const [ selected ] = collectedRunCaseEntries(plan);
+        if (selected === undefined) {
+            throw new Error('Expected selected work.');
+        }
+        const { perTest } = runResultFactory.build({
+            perTest: [ { workId: selected.workId, outcome: { kind: 'pass' } } ]
+        });
+        const result = createRunResultFromCollectedPlan(plan, perTest, [], {
+            completedAtMicroseconds: 1,
+            planStatus: 'planned',
+            processUsage: null,
+            startedAtMicroseconds: 0,
+            testExecutionWallTimeMicroseconds: 1
+        });
+        scope.assert.deepEqual(result.bySuite, {
+            ['__proto__']: { discovered: 3, planned: 2, executed: 1 },
+            '__proto__ > nested': { discovered: 2, planned: 1, executed: 1 }
+        });
+        return scope.assert.collect();
+    }),
     test('collectedRunPlanFromTestPlan() carries resource attachment summaries', function (scope) {
         const [ plannedCase, discoveredCase ] = collectedCasesWithAttachments();
 
