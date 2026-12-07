@@ -184,13 +184,13 @@
             "peakResidentBytes": 530000000
         },
         "type-test-runner-many-files-serial": {
-            "wallMicroseconds": 330,
-            "cpuMicroseconds": 520,
+            "wallMicroseconds": 40,
+            "cpuMicroseconds": 65,
             "peakResidentBytes": 530000000
         },
         "type-test-cli-many-files-serial": {
-            "wallMicroseconds": 380,
-            "cpuMicroseconds": 590,
+            "wallMicroseconds": 45,
+            "cpuMicroseconds": 70,
             "peakResidentBytes": 530000000
         },
         "benchmark-engine-one-serial": {
@@ -391,36 +391,36 @@
             "peakResidentBytes": 240000000
         },
         "integration-runner-many-files-concurrent": {
-            "wallMicroseconds": 55,
-            "cpuMicroseconds": 79,
+            "wallMicroseconds": 35,
+            "cpuMicroseconds": 50,
             "peakResidentBytes": 220000000
         },
         "integration-runner-many-files-pool-file-reuse": {
-            "wallMicroseconds": 60,
-            "cpuMicroseconds": 97,
+            "wallMicroseconds": 45,
+            "cpuMicroseconds": 75,
             "peakResidentBytes": 350000000
         },
         "integration-runner-many-files-pool-resident-memory": {
             "sampledResidentBytes": 820000000
         },
         "integration-cli-many-files-pool-file-fresh": {
-            "wallMicroseconds": 190,
-            "cpuMicroseconds": 230,
+            "wallMicroseconds": 60,
+            "cpuMicroseconds": 115,
             "peakResidentBytes": 320000000
         },
         "integration-runner-many-files-pool-case-fresh": {
-            "wallMicroseconds": 180,
-            "cpuMicroseconds": 600,
+            "wallMicroseconds": 125,
+            "cpuMicroseconds": 300,
             "peakResidentBytes": 310000000
         },
         "integration-runner-many-files-hosted-pool-group": {
-            "wallMicroseconds": 130,
-            "cpuMicroseconds": 190,
+            "wallMicroseconds": 50,
+            "cpuMicroseconds": 100,
             "peakResidentBytes": 230000000
         },
         "integration-runner-many-files-pool-history-hedging": {
-            "wallMicroseconds": 79,
-            "cpuMicroseconds": 96,
+            "wallMicroseconds": 45,
+            "cpuMicroseconds": 75,
             "peakResidentBytes": 340000000
         },
         "microtest-engine-many-files-warm-batch": {
@@ -432,13 +432,13 @@
             "retainedHeapBytes": 1200000
         },
         "type-test-runner-many-files-in-process": {
-            "wallMicroseconds": 190,
-            "cpuMicroseconds": 280,
+            "wallMicroseconds": 35,
+            "cpuMicroseconds": 55,
             "peakResidentBytes": 530000000
         },
         "type-test-cli-many-files-in-process": {
-            "wallMicroseconds": 230,
-            "cpuMicroseconds": 320,
+            "wallMicroseconds": 35,
+            "cpuMicroseconds": 55,
             "peakResidentBytes": 530000000
         },
         "benchmark-runner-one-hosted-pool": {
