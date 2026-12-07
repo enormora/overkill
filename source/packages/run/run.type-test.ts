@@ -218,6 +218,7 @@ const runSchedulingFamilyFactsCases = types.table({
                 types.equal<IsEqual<WorkDistribution, ExpectedRunWorkDistribution>, true>(),
                 types.equal<
                     IsEqual<WorkGroup, {
+                        readonly caseWeight: number;
                         readonly fileSets: readonly [string, ...readonly string[]];
                         readonly granularity: WorkGroupGranularity;
                         readonly name: string;

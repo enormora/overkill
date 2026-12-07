@@ -3,13 +3,13 @@ import {
     type CompositeAssertionReturn,
     type CompositeCheckBuilder
 } from '@overkill-dev/test/assert';
-import type { RunResult } from '../packages/engine/engine.entry-point.ts';
+import type { PerTestResult, RunResult } from '../packages/engine/engine.entry-point.ts';
 
 export function checkedInCorpusChecks(
     check: CompositeCheckBuilder<'assert'>,
-    result: RunResult
+    result: PerTestResult | undefined
 ): CompositeAssertionReturn<'assert'> {
-    const evidence = result.perTest[0]?.property?.invocations[0];
+    const evidence = result?.property?.invocations[0];
     if (evidence === undefined) {
         return check.defined(evidence);
     }
@@ -20,8 +20,8 @@ export function checkedInCorpusChecks(
 }
 
 export const capturedPropertyFailure = defineCompositeAssertion({
-    name: 'captures a property failure without runner errors',
-    assert(check, result: RunResult) {
-        return check.group([ check.equal(result.summary.failed, 1), check.deepEqual(result.runnerErrors, []) ]);
+    name: 'captures property failures without runner errors',
+    assert(check, result: RunResult, expected: number) {
+        return check.group([ check.equal(result.summary.failed, expected), check.deepEqual(result.runnerErrors, []) ]);
     }
 });

@@ -8,14 +8,12 @@ import { z } from 'zod/v4';
 import { collectCoverageScript, withCoverageSources } from '../../../test-support/coverage-source-fixture.ts';
 import { generateCoverageReports } from '../../../run/coverage-reporting.ts';
 
-const bSchema = z.record(z.string(), z.array(z.number()));
+const countsSchema = z.array(z.number());
 const branchCountsVariantSchema = z.object({
-    b: bSchema
+    b: z.record(z.string(), countsSchema),
+    f: z.record(z.string(), z.number())
 });
-const branchCountsSchema = z.record(
-    z.string(),
-    branchCountsVariantSchema
-);
+const branchCountsSchema = z.record(z.string(), branchCountsVariantSchema);
 const declarations = [
     {
         source:
@@ -74,36 +72,44 @@ const scenarios = [
 type ExpectedBranchReport = {
     readonly file: string;
     readonly counts: readonly number[];
+    readonly functionCalls: number;
 };
+
+function compareFiles(left: string, right: string): number {
+    return left.localeCompare(right);
+}
 
 const assertBranchReports = defineCompositeAssertion({
     name: 'branch reports',
-    async assert(check, directory: string, expected: ExpectedBranchReport) {
-        const fileContents = await readFile(
-            path.join(directory, 'coverage-final.json'),
-            'utf8'
-        );
-        const json = branchCountsSchema.parse(JSON.parse(
-            fileContents
-        ));
+    async assert(check, directory: string, expected: readonly ExpectedBranchReport[]) {
+        const fileContents = await readFile(path.join(directory, 'coverage-final.json'), 'utf8');
+        const json = branchCountsSchema.parse(JSON.parse(fileContents));
         const lcov = await readFile(path.join(directory, 'lcov.info'), 'utf8');
-        const checks = [
-            check.deepEqual(Object.keys(json), [ expected.file ]),
-            check.deepEqual(
-                Object.values(json).map(function branchCounts(entry) {
-                    return entry.b;
-                }),
-                [ { 0: expected.counts } ]
-            ),
-            check.includes(lcov, 'DA:2,1\n'),
-            check.deepEqual(
-                Array.from(lcov.matchAll(/^BRDA:1,0,[01],(?<count>\d+)$/gmu), function branchCount(match) {
-                    return Number(match.groups?.count);
-                }),
-                expected.counts
-            )
-        ] as const;
-        return check.group(checks);
+        const records = lcov.split('end_of_record');
+        const files = expected.map(function expectedFile(entry) {
+            return entry.file;
+        });
+        return check.group([
+            check.deepEqual(Object.keys(json).toSorted(compareFiles), files.toSorted(compareFiles)),
+            ...expected.flatMap(function verifyFile(entry) {
+                const record = records.find(function describesFile(candidate) {
+                    const location = /^SF:(?<sourceFile>.+)$/mu.exec(candidate)?.groups?.sourceFile;
+                    return location !== undefined && path.basename(location) === entry.file;
+                }) ?? '';
+                const fileCheck = check.annotated(entry.file);
+                return [
+                    fileCheck.deepEqual<unknown, unknown>(json[entry.file]?.b, { 0: entry.counts }),
+                    fileCheck.deepEqual(Object.values(json[entry.file]?.f ?? {}), [ entry.functionCalls ]),
+                    fileCheck.includes(record, 'DA:2,1\n'),
+                    fileCheck.deepEqual(
+                        Array.from(record.matchAll(/^BRDA:1,0,[01],(?<count>\d+)$/gmu), function branchCount(match) {
+                            return Number(match.groups?.count);
+                        }),
+                        entry.counts
+                    )
+                ];
+            })
+        ]);
     }
 });
 
@@ -112,42 +118,66 @@ export const testNode = suite(
     [ table({
         title: 'maps native TypeScript branches',
         cases: [ '.ts', '.mts', '.cts' ].flatMap(function nativeExtension(extension) {
-            const cases = declarations.flatMap(function declarationScenarios(declaration) {
-                return scenarios.map(function branchScenario(scenario) {
-                    return { declaration, scenario };
-                });
-            });
-
-            return cases.map(function branchScenarioTest({ declaration, scenario }) {
-                return { extension, declaration, scenario };
+            return declarations.map(function nativeDeclaration(declaration) {
+                return { extension, declaration };
             });
         }),
-        caseTitle({ extension, declaration, scenario }) {
-            return [ extension, declaration.title, scenario.title ].map(String).join(', ');
+        caseTitle({ extension, declaration }) {
+            return [ extension, declaration.title ].join(', ');
         },
         async test(scope) {
-            const { extension, declaration, scenario } = scope.parameters;
-
-            const file = `branch${extension}`;
-            const source = `${declaration.source}\n${scenario.calls}`;
-
+            const { extension, declaration } = scope.parameters;
+            const driver = 'collect.mjs';
+            const branchSources = scenarios.map(function scenarioSource(scenario) {
+                return {
+                    file: `${scenario.title.replaceAll(' ', '-')}${extension}`,
+                    loaded: false,
+                    source: `${declaration.source}\n${scenario.calls}`,
+                    counts: scenario.counts,
+                    functionCalls: scenario.counts.reduce(function addCalls(total, count) {
+                        return total + count;
+                    }, 0)
+                };
+            });
+            const driverSource = branchSources
+                .map(function importBranch(branch) {
+                    const specifier = `./${branch.file}`;
+                    return `import ${JSON.stringify(specifier)};`;
+                })
+                .join('\n');
+            const sources = [ ...branchSources, {
+                file: driver,
+                loaded: false,
+                source: driverSource
+            } ];
             await withCoverageSources(
-                [ { file, loaded: false, source } ],
+                sources,
                 async function verifyBranches(fixture) {
-                    await collectCoverageScript(fixture, file);
+                    await collectCoverageScript(fixture, driver);
                     const report = await generateCoverageReports({
                         ...fixture,
                         outputs: [ 'json', 'lcov' ],
-                        sourceScope: { exclude: [], excludedFiles: new Set(), mode: 'loaded' }
+                        sourceScope: {
+                            exclude: [],
+                            excludedFiles: new Set([ path.join(fixture.projectRoot, driver) ]),
+                            mode: 'loaded'
+                        }
                     });
-                    await scope.assert(assertBranchReports, fixture.coverageDirectory, {
-                        file,
-                        counts: scenario.counts
+                    await scope.assert(assertBranchReports, fixture.coverageDirectory, branchSources);
+                    scope.assert.deepEqual(report.summary.branches, {
+                        covered: scenarios.reduce(function addCovered(total, scenario) {
+                            return total + scenario.covered;
+                        }, 0),
+                        total: scenarios.length * 2
                     });
-                    scope.assert.deepEqual(report.summary.branches, { covered: scenario.covered, total: 2 });
+                    const coveredFunctions = scenarios
+                        .filter(function called(scenario) {
+                            return scenario.covered > 0;
+                        })
+                        .length;
                     scope.assert.deepEqual(report.summary.functions, {
-                        covered: scenario.covered === 0 ? 0 : 1,
-                        total: 1
+                        covered: coveredFunctions,
+                        total: scenarios.length
                     });
                 }
             );

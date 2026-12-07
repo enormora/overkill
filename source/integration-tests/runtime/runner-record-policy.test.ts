@@ -1,93 +1,22 @@
-import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
     defineCompositeAssertion,
     type CompositeCheckBuilder,
     type CompositeAssertionReturn
 } from '@overkill-dev/test/assert';
 
-import { table, type TestScope, suite } from '@overkill-dev/test';
+import { table, suite } from '@overkill-dev/test';
 
 import { z } from 'zod';
 import { currentRunRecordVersion } from '../../run/run-record-format.ts';
 import { createHistory, normalizeConfig, type SingleRunRecord } from '../../packages/run/run.entry-point.ts';
-
-async function readFixtureJson(file: string): Promise<unknown> {
-    return JSON.parse(await readFile(file, 'utf8'));
-}
-
-const binary = fileURLToPath(new URL('../../packages/test/overkill.entry-point.ts', import.meta.url));
-const engineUrl = new URL('../../packages/engine/engine.entry-point.ts', import.meta.url);
-const authoringUrl = new URL('../../packages/test/test.entry-point.ts', import.meta.url);
-
-type ExecutionMode = 'in-process' | 'supervised-process' | 'worker-pool';
-
-async function createRecordedProject(cleanup: TestScope['cleanup'], processModel: ExecutionMode): Promise<string> {
-    const directory = await mkdtemp(path.join(tmpdir(), 'overkill-record-policy-'));
-    cleanup(async function removeProject() {
-        await rm(directory, { recursive: true, force: true });
-    });
-    const config = {
-        reporters: [],
-        profiles: {
-            tests: {
-                testFamily: processModel === 'worker-pool' ? 'integration' : 'microtest',
-                files: { include: [ 'case.test.ts' ] },
-                timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 5000, hardMilliseconds: 10_000 },
-                execution: {
-                    processModel,
-                    scheduling: 'serial',
-                    maxConcurrency: 1,
-                    ...processModel === 'worker-pool' ? { maxWorkers: 1 } : {}
-                }
-            }
-        }
-    };
-    await writeFile(
-        path.join(directory, 'overkill.config.ts'),
-        `import { defineReporter } from ${JSON.stringify(engineUrl.href)};
-const reporter = defineReporter(() => ({
-    kind: 'real-time', name: 'record-policy', dispose: null, onEvent() {},
-    onFinish: null, sinks: [ { kind: 'memory' } ]
-}));
-export const config = { ...${JSON.stringify(config)}, reporters: [ reporter ] };`
-    );
-    await writeFile(
-        path.join(directory, 'case.test.ts'),
-        `
-import { readdirSync, readFileSync } from 'node:fs';
-import { test } from ${JSON.stringify(authoringUrl.href)};
-const recordFolder = new URL('./.overkill/runs/', import.meta.url);
-const recordFiles = readdirSync(recordFolder);
-if (recordFiles.length !== 1) throw new Error('Expected a record before importing tests.');
-const record = JSON.parse(readFileSync(new URL(recordFiles[0], recordFolder), 'utf8'));
-if (record.status !== 'started') throw new Error('Expected an active record while importing tests.');
-export const testNode = test('persisted case', ({ assert }) => {
-    assert.equal(4, 4);
-    return assert.collect();
-});
-`
-    );
-    return directory;
-}
-
-async function executeOverkill(directory: string): Promise<void> {
-    await new Promise<void>(function execute(resolve, reject) {
-        execFile(process.execPath, [ '--disable-warning=PERM0004', binary, 'run', '--profile', 'tests', '--record' ], {
-            cwd: directory,
-            timeout: 60_000
-        }, function completed(error: Error | null) {
-            if (error === null) {
-                resolve();
-            } else {
-                reject(error);
-            }
-        });
-    });
-}
+import {
+    executeCheckoutOverkillBinary,
+    executeCheckoutOverkillCommand
+} from '../../test-support/overkill-command-fixture.ts';
+import { readFixtureJson } from '../../test-support/read-fixture-json.ts';
+import { createRecordedProject, type ExecutionMode, prepareRecordedOutcome } from './support/recorded-project.ts';
 
 async function readSingleRunRecords(directory: string): Promise<readonly SingleRunRecord[]> {
     const folder = path.join(directory, '.overkill', 'runs');
@@ -123,35 +52,20 @@ const assertCompletedRecord = defineCompositeAssertion({
     }
 });
 
-async function executeRunCommand(directory: string, args: readonly string[]): Promise<number> {
-    return await new Promise<number>(function execute(resolve, reject) {
-        execFile(process.execPath, [ '--disable-warning=PERM0004', binary, ...args, '--profile', 'tests' ], {
-            cwd: directory,
-            timeout: 60_000
-        }, function completed(error) {
-            if (error === null) {
-                resolve(0);
-            } else if (typeof error.code === 'number') {
-                resolve(error.code);
-            } else {
-                reject(new Error('Command execution failed.', { cause: error }));
-            }
-        });
-    });
-}
-
-async function writeLastFailedCase(directory: string, passing: boolean): Promise<void> {
-    await writeFile(
-        path.join(directory, 'case.test.ts'),
-        `
-import { test } from ${JSON.stringify(authoringUrl.href)};
-
-export const testNode = test('persisted case', ({ assert }) => {
-    assert.equal(${String(passing)}, true);
-    return assert.collect();
-});
-`
-    );
+async function executeRunCommand(
+    directory: string,
+    args: readonly string[],
+    mode: ExecutionMode | 'binary'
+): Promise<number> {
+    const argumentsWithProfile = [ ...args, '--profile', 'tests' ];
+    const result = mode === 'binary'
+        ? await executeCheckoutOverkillBinary(argumentsWithProfile, { cwd: directory }, 60_000)
+        : await executeCheckoutOverkillCommand(argumentsWithProfile, { cwd: directory });
+    if (result.code !== 0 && result.code !== 1) {
+        const diagnostic = (result.stdout + result.stderr).trim();
+        throw new Error(diagnostic.length === 0 ? `Unexpected command exit code ${result.code}` : diagnostic);
+    }
+    return result.code;
 }
 
 const assertLastFailedRecords = defineCompositeAssertion({
@@ -313,8 +227,8 @@ async function readHistorySnapshot(directory: string): Promise<string> {
 
 const assertShardExitCodes = defineCompositeAssertion({
     name: 'shard exit codes',
-    async assert(check, directory: string) {
-        const exitCodes: number[] = await Array.fromAsync([ '1/2', '2/2' ], async function runShard(shard) {
+    async assert(check, directory: string, mode: ExecutionMode) {
+        const exitCodes = await Array.fromAsync([ '1/2', '2/2' ], async function runShard(shard) {
             return await executeRunCommand(directory, [
                 'run',
                 '--shard',
@@ -324,7 +238,7 @@ const assertShardExitCodes = defineCompositeAssertion({
                 '--title',
                 'persisted',
                 '--record-for-merge'
-            ]);
+            ], mode);
         });
         return check.group([ check.deepEqual(
             exitCodes.toSorted(function ascending(left, right) {
@@ -353,10 +267,10 @@ const assertRetainedHistory = defineCompositeAssertion({
 
 const persistedLastFailedSelection = defineCompositeAssertion({
     name: 'persisted last failed selection',
-    async assert(check, lastFailedExecutionDirectory: string) {
+    async assert(check, lastFailedExecutionDirectory: string, mode: ExecutionMode) {
         return check.group([
-            check.equal(await executeRunCommand(lastFailedExecutionDirectory, [ 'run', '--last-failed' ]), 0),
-            check.equal(await executeRunCommand(lastFailedExecutionDirectory, [ 'run', '--last-failed' ]), 0)
+            check.equal(await executeRunCommand(lastFailedExecutionDirectory, [ 'run', '--last-failed' ], mode), 0),
+            check.equal(await executeRunCommand(lastFailedExecutionDirectory, [ 'run', '--last-failed' ], mode), 0)
         ]);
     }
 });
@@ -376,13 +290,17 @@ export const testNode = suite(
             },
             async test({ assert, cleanup, parameters: { mode } }) {
                 const recordedExecutionDirectory = await createRecordedProject(cleanup, mode);
-                await executeOverkill(recordedExecutionDirectory);
+                assert.equal(await executeRunCommand(recordedExecutionDirectory, [ 'run', '--record' ], 'binary'), 0);
                 await assert(assertCompletedRecord, recordedExecutionDirectory);
                 const lastFailedExecutionDirectory = await createRecordedProject(cleanup, mode);
-                await writeLastFailedCase(lastFailedExecutionDirectory, false);
-                assert.equal(await executeRunCommand(lastFailedExecutionDirectory, [ 'run', '--record' ]), 1);
-                await writeLastFailedCase(lastFailedExecutionDirectory, true);
-                await assert(persistedLastFailedSelection, lastFailedExecutionDirectory);
+                const changeOutcome = await prepareRecordedOutcome(
+                    lastFailedExecutionDirectory,
+                    mode === 'in-process',
+                    false
+                );
+                assert.equal(await executeRunCommand(lastFailedExecutionDirectory, [ 'run', '--record' ], mode), 1);
+                await changeOutcome(true);
+                await assert(persistedLastFailedSelection, lastFailedExecutionDirectory, mode);
                 await assert(assertLastFailedRecords, lastFailedExecutionDirectory);
 
                 return assert.collect();
@@ -400,11 +318,15 @@ export const testNode = suite(
             },
             async test({ assert, cleanup, parameters: { mode } }) {
                 const shardExecutionDirectory = await createRecordedProject(cleanup, mode);
-                await writeLastFailedCase(shardExecutionDirectory, true);
-                assert.equal(await executeRunCommand(shardExecutionDirectory, [ 'run', '--record' ]), 0);
+                const changeOutcome = await prepareRecordedOutcome(
+                    shardExecutionDirectory,
+                    mode === 'in-process',
+                    true
+                );
+                assert.equal(await executeRunCommand(shardExecutionDirectory, [ 'run', '--record' ], mode), 0);
                 const shardExecutionBefore = await readHistorySnapshot(shardExecutionDirectory);
-                await writeLastFailedCase(shardExecutionDirectory, false);
-                await assert(assertShardExitCodes, shardExecutionDirectory);
+                await changeOutcome(false);
+                await assert(assertShardExitCodes, shardExecutionDirectory, mode);
                 await assert(assertShardRecords, shardExecutionDirectory);
                 assert.equal(await readHistorySnapshot(shardExecutionDirectory), shardExecutionBefore);
                 await assert(assertRetainedHistory, shardExecutionDirectory);

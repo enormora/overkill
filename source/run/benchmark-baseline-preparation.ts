@@ -27,15 +27,17 @@ async function requiresBaselineSession(input: BenchmarkInput): Promise<boolean> 
     }
 }
 
-async function baselineCalibration(input: ResolvedRunInput, required: boolean): Promise<ComparableCalibration | null> {
-    if (!required) {
+async function baselineCalibration(
+    input: BenchmarkInput,
+    dependencies: Pick<RunOrchestratorDependencies, 'collectBenchmarkCalibration'>
+): Promise<ComparableCalibration | null> {
+    if (input.benchmarkPurpose === 'capture' || !await requiresBaselineSession(input)) {
         return null;
     }
-    if (input.profile.testFamily !== 'benchmark') {
-        throw new Error('Performance calibration requires a benchmark profile.');
-    }
-    const { collectBenchmarkCalibration } = await import('./benchmark-calibration.ts');
-    const calibration = await collectBenchmarkCalibration({ cwd: input.projectRoot, profile: input.profile });
+    const calibration = await dependencies.collectBenchmarkCalibration({
+        cwd: input.projectRoot,
+        profile: input.profile
+    });
     if (calibration.kind === 'non-comparable') {
         throw new RunCollectionError(calibration.reason, { cause: calibration }, 'artifact');
     }
@@ -49,10 +51,7 @@ export async function prepareBenchmarkBaselineRun(
     if (input.profile.testFamily !== 'benchmark') {
         throw new Error('Performance baseline execution requires a benchmark profile.');
     }
-    const calibration = await baselineCalibration(
-        input,
-        input.benchmarkPurpose !== 'capture' && await requiresBaselineSession({ ...input, profile: input.profile })
-    );
+    const calibration = await baselineCalibration({ ...input, profile: input.profile }, dependencies);
     const { prepareBenchmarkNormalization } = await import('./benchmark-normalization-preparation.ts');
     const normalization = await prepareBenchmarkNormalization(input, calibration, dependencies);
     const preparedInput = {

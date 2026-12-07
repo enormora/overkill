@@ -1,31 +1,24 @@
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { TestScope } from '@overkill-dev/test';
+import { normalizeConfig } from '../config/config.ts';
+import type { ProjectProfileConfig, RunCommand } from '../packages/run/run.entry-point.ts';
 import type { ReplayRunRecord } from '../run/replay-record-types.ts';
 
 import { replayRecordSchema } from '../run/replay-record-schema.ts';
-import {
-    orchestrator,
-    normalizeConfig,
-    type ProjectProfileConfig,
-    type RunCommand
-} from '../packages/run/run.entry-point.ts';
-import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
+import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk-build.ts';
 
 const replayAuthoringEntryPoint = new URL('../packages/test/test.entry-point.ts', import.meta.url);
 const replayPropertyEntryPoint = new URL('../packages/test/property.entry-point.ts', import.meta.url);
-const replayResourcesEntryPoint = new URL('../packages/resources/resources.entry-point.ts', import.meta.url);
 export const replayAuthoringUrl = replayAuthoringEntryPoint.href;
 export const replayPropertyUrl = replayPropertyEntryPoint.href;
-export const replayResourcesUrl = replayResourcesEntryPoint.href;
-const binary = fileURLToPath(new URL('../packages/test/overkill.entry-point.ts', import.meta.url));
 export type ReplayProject = { readonly cwd: string; readonly command: RunCommand; };
-export async function replayProject(
+export async function createReplayProject(
     cleanup: TestScope['cleanup'],
-    profile: ProjectProfileConfig
+    profile: ProjectProfileConfig,
+    renderConfig: (config: string) => string
 ): Promise<ReplayProject> {
     await mkdir('target', { recursive: true });
     const cwd = await mkdtemp(path.join(process.cwd(), 'target/replay-'));
@@ -33,7 +26,7 @@ export async function replayProject(
         await rm(cwd, { recursive: true, force: true });
     });
     const source = { profiles: { cases: profile } };
-    await writeFile(path.join(cwd, 'overkill.config.ts'), `export const config = ${JSON.stringify(source)};`);
+    await writeFile(path.join(cwd, 'overkill.config.ts'), renderConfig(JSON.stringify(source)));
     return {
         cwd,
         command: {
@@ -43,6 +36,14 @@ export async function replayProject(
             request: defaultRunRequest({ profile: 'cases', paths: [ 'case.test.ts' ], record: true, order: 'plan' })
         }
     };
+}
+export async function replayProject(
+    cleanup: TestScope['cleanup'],
+    profile: ProjectProfileConfig
+): Promise<ReplayProject> {
+    return await createReplayProject(cleanup, profile, function renderConfig(config) {
+        return `export const config = ${config};`;
+    });
 }
 export async function writeReplayCase(project: ReplayProject, source: string): Promise<void> {
     await writeFile(path.join(project.cwd, 'case.test.ts'), source);
@@ -61,10 +62,13 @@ export async function replayRecords(project: ReplayProject): Promise<readonly Re
             })
     );
 }
-export async function executeReplayCli(
+export type ReplayCliOutput = { readonly code: number; readonly output: string; };
+
+async function executeReplayCommand(
+    binary: string,
     project: ReplayProject,
     args: readonly string[]
-): Promise<{ readonly code: number; readonly output: string; }> {
+): Promise<ReplayCliOutput> {
     return await new Promise(function execute(resolve, reject) {
         execFile(
             process.execPath,
@@ -82,6 +86,21 @@ export async function executeReplayCli(
         );
     });
 }
+
+export async function executeCheckoutReplayCli(
+    project: ReplayProject,
+    args: readonly string[]
+): Promise<ReplayCliOutput> {
+    return await executeReplayCommand(integrationSdkCli, project, args);
+}
+
+export async function executeReplayWitnessCli(
+    project: ReplayProject,
+    file: string,
+    binary: string
+): Promise<ReplayCliOutput> {
+    return await executeReplayCommand(binary, project, [ 'replay-witness', file, '--profile', 'cases' ]);
+}
 export function replayProfile(processModel: 'in-process' | 'supervised-process' | 'worker-pool'): ProjectProfileConfig {
     const common = {
         files: { include: [ 'case.test.ts' ] as const },
@@ -91,25 +110,17 @@ export function replayProfile(processModel: 'in-process' | 'supervised-process' 
         ? { ...common, testFamily: 'integration', execution: { processModel, scheduling: 'serial', maxWorkers: 2 } }
         : { ...common, testFamily: 'microtest', execution: { processModel, scheduling: 'serial' } };
 }
-export function replayPassingCase(title: string, passed: boolean): string {
-    return `import {test} from ${JSON.stringify(replayAuthoringUrl)};
+function renderReplayPassingCase(authoringUrl: string, title: string, passed: boolean): string {
+    return `import {test} from ${JSON.stringify(authoringUrl)};
 export const testNode = test(${JSON.stringify(title)}, scope => {
     scope.assert.equal(${String(passed)}, true); return scope.assert.collect();
 });`;
 }
 
-export async function captureReplayWitness(
-    project: ReplayProject,
-    source: string,
-    name: string
-): Promise<{ readonly result: RunResult; readonly file: string; }> {
-    await writeReplayCase(project, source);
-    const result = await orchestrator.run(project.command);
-    const witness = result.perTest[0]?.property?.invocations[0]?.confirmedWitness;
-    if (witness === undefined || witness === null) {
-        throw new Error('Expected a confirmed replay witness.');
-    }
-    const file = path.join(project.cwd, name);
-    await writeFile(file, JSON.stringify(witness));
-    return { result, file };
+export function replayPassingCase(title: string, passed: boolean): string {
+    return renderReplayPassingCase(replayAuthoringUrl, title, passed);
+}
+
+export function checkoutReplayPassingCase(title: string, passed: boolean): string {
+    return renderReplayPassingCase(integrationSdkEntryPoint('test/test.entry-point').href, title, passed);
 }

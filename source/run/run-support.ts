@@ -1,14 +1,12 @@
-import type { NormalizedConfig, MaxConcurrency, ProfileConfig, Scheduling } from '../config/types.ts';
+import type { MaxConcurrency, NormalizedConfig, ProfileConfig, Scheduling } from '../config/types.ts';
 import { currentLateAssertionSink, withLateAssertionFallback } from '../engine/late-assertion-delivery.ts';
-import { RunCollectionError } from './run-errors.ts';
 import { runWithWorkerAttachments as executeWorkerAttachments } from './attachment-worker-context.ts';
 import type {
     TestRuntimePolicy,
     RunnerError,
     RunResult,
     TestPlanCase,
-    ReporterDispatcher,
-    PropertyCorpusSnapshot
+    ReporterDispatcher
 } from './run-engine-primitives.ts';
 import { observeConfiguredRunPolicy } from './run-runtime-policy.ts';
 import type { RunCommand, RunEngineFacts, ResolvedRun } from './run-types.ts';
@@ -109,56 +107,11 @@ export function createRunResourceRuntimePolicy(
     return composeRunRuntimePolicies(runtimePolicy, resourcePolicy) ?? resourcePolicy;
 }
 
-const frozenRunValues = new WeakSet();
-
-export function isFrozenRunValue(value: unknown): boolean {
-    return value !== null && typeof value === 'object' && frozenRunValues.has(value);
-}
-
-export function retainFrozenRunValue<Value>(value: Value): Value {
-    if (value !== null && typeof value === 'object') {
-        frozenRunValues.add(value);
-    }
-    return value;
-}
-
-export function freezeValue<Value>(value: Value): Value {
-    if (value !== null && typeof value === 'object' && !frozenRunValues.has(value)) {
-        for (const propertyValue of Object.values(value)) {
-            freezeValue(propertyValue);
-        }
-
-        Object.freeze(value);
-    }
-
-    return value;
-}
-
 export function resolveRunReporters(
     profile: ProfileConfig,
     fallbackReporters: NormalizedConfig['reporters']
 ): NonNullable<NormalizedConfig['reporters']> {
     return profile.reporters ?? fallbackReporters ?? [];
-}
-
-export function copyRunEngineSelection(engine: RunEngineSelection): RunEngineSelection {
-    if (engine.kind === 'instance') {
-        return {
-            engine: engine.engine,
-            kind: 'instance'
-        };
-    }
-
-    if (engine.kind === 'module') {
-        return {
-            exportKind: engine.exportKind,
-            exportName: engine.exportName,
-            kind: 'module',
-            moduleUrl: engine.moduleUrl
-        };
-    }
-
-    return { kind: 'default' };
 }
 
 export function runEngineFacts(engine: RunEngineSelection): RunEngineFacts {
@@ -192,27 +145,6 @@ export async function withRunErrorMetadata(
         return result;
     }
     return withBenchmarkErrorMetadata(result, command, host);
-}
-
-export function hasPropertyReplay(
-    value: Record<string, unknown>
-): value is { readonly propertyReplay: PropertyCorpusSnapshot['checkedIn'][number]; } {
-    return Object.hasOwn(value, 'propertyReplay');
-}
-
-export function assertReplaySelection(command: RunCommand, valid: boolean): void {
-    if (!valid && hasPropertyReplay(command)) {
-        throw new RunCollectionError(
-            'Witness replay requires exactly one executable property case.',
-            { cause: null },
-            'witness-replay'
-        );
-    }
-}
-export function propertyReplayContext(
-    command: RunCommand
-): Record<PropertyKey, never> | { readonly propertyReplay: PropertyCorpusSnapshot['checkedIn'][number]; } {
-    return hasPropertyReplay(command) ? { propertyReplay: command.propertyReplay } : {};
 }
 
 export async function withSupervisedLateAssertionDelivery<Value>(

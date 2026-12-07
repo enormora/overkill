@@ -171,6 +171,9 @@ Command-line business logic is exposed through `@overkill-dev/run/command-line`:
 - `normalizeConfig(config)`
 - `loadConfig({ cwd, configPath })`
 
+`createNodeCommandLineRunner` accepts `{ defaultEngine }` or an async engine
+loader. History commands do not call the loader.
+
 The binary recognizes `overkill bench run [paths...]` and
 `overkill bench list [paths...]`. Run accepts `CommandLineBenchmarkRunRequest`
 with `{ cwd, configPath, runRequest }`; list accepts
@@ -304,7 +307,8 @@ imports and runtime declarations remain covered.
 Source patterns apply to original files when scripts declare source maps.
 Generated script paths do not need to match those patterns. Broken declared
 maps or references fail coverage; scripts without declarations use JavaScript
-coverage. Known test sources are excluded automatically. Mixed test bundles
+coverage. Known test sources are excluded relative to the covered project,
+even when the caller uses a different working directory. Mixed test bundles
 use `coverage.sources.exclude` to exclude their test originals.
 
 All-files reporting emits 0% when selected runtime sources were never loaded.
@@ -446,7 +450,9 @@ Integration profiles default to `worker-pool` with concurrent scheduling.
 `worker-pool` uses bounded Node worker threads, collects once in a worker,
 then resolves selected cases into `WorkUnit`s. `workDistribution` controls
 whether those units are packed by file, by individual case, or by named
-profile file-set groups. Group distribution requires `files.sets`. Each group
+profile file-set groups. Reused integration workers with the default engine
+collect only their assigned files when the plan has no shared resources or
+runtime resource graphs. Group distribution requires `files.sets`. Each group
 names one or more file sets and can override granularity, in-unit scheduling,
 local order, and worker lifecycle. Unmatched selected file sets are rejected
 by default, or run as plain file units with profile defaults when
@@ -456,8 +462,9 @@ the deterministic initial lane assignment used by execution. The plan also
 freezes resource ownership for every selected `per-run`, `per-file`, and
 `per-suite` boundary. Shared resources either stay on one reusable executor
 lane or use a dedicated infrastructure worker that projects handles to the
-assigned work. Local-only handles are rejected when the resolved placement
-requires projection. Worker-pool
+assigned work. Only cases that use a projected handle request preparation from
+its owner, even when a lease contains other cases. Local-only handles are
+rejected when the resolved placement requires projection. Worker-pool
 placement defaults to `assignmentPolicy: 'case-count-balanced'`, which places
 larger selected work units first and balances lane load by selected case count
 and resource capacity weight.
@@ -472,7 +479,10 @@ Resolved worker-count facts are recorded in `RunFacts.execution.workerCount`;
 resource-owner workers are not included.
 `dispatchPolicy: 'dynamic-lease'` is the default worker-pool dispatch policy.
 It leases pending work to compatible idle lanes and may split eligible
-not-started units along `WorkId` boundaries. Split children keep derived trace
+not-started units along `WorkId` boundaries. A work group's `caseWeight`
+defaults to 1. Dynamic leasing multiplies that group's case count by the
+weight when it has no duration history to use. It does not change initial
+placement or how many workers the group can use. Split children keep derived trace
 identities linked to the frozen parent `WorkUnitId`; the parent remains the
 identity used for sharding and initial placement. Serial scheduling, group
 granularity, fresh-worker units, serial keys, and single-worker keys make a unit

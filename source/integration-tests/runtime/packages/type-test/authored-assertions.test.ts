@@ -1,8 +1,38 @@
+import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
-import { runNativeProject } from '../../../../test-support/native-type-project.ts';
+import { runNativeProject, type NativeProjectResult } from '../../../../test-support/native-type-project.ts';
+
+const selectedTitles = [ 'exposes run', 'accepts a name' ];
+
+const nativeDiagnostics = defineCompositeAssertion({
+    name: 'native assertion diagnostics',
+    assert(check, result: NativeProjectResult) {
+        const diagnostics = result.diagnostics.join('\n');
+        const callbackEvidence = result.checkerFacts?.compilers[0]?.evidence?.filter(
+            function ownedByCallback(evidence) {
+                return evidence.owners.some(function matchesCallback(owner) {
+                    return owner.case.title === 'nested';
+                });
+            }
+        );
+        const callEvidence = result.diagnostics.flatMap(function observedFailure(message) {
+            const marker = [ 'TS2345', 'Call accepted' ].find(function matches(choice) {
+                return message.includes(choice);
+            });
+            return marker ?? [];
+        });
+        return check.group([
+            check.includes(diagnostics, 'lacksKey'),
+            check.includes(diagnostics, 'keys: "run"'),
+            check.includes(diagnostics, 'Type relation equal'),
+            check.equal(callbackEvidence?.length, 2),
+            check.deepEqual(callEvidence, [ 'TS2345', 'TS2345', 'Call accepted' ])
+        ]);
+    }
+});
 
 export const testNode = suite('authored type assertions', [
-    test('selects regular type-table rows and reports the key evidence', async function (scope) {
+    test('reports and selects type-table, inferred callback, and call assertions', async function (scope) {
         const definitions = `type PublicApi = { readonly run?: () => void };
 const describe = types.table({
     title: 'public API',
@@ -11,42 +41,19 @@ const describe = types.table({
         { title: 'hides run', assertions: [types.equal<1, 1>(), types.lacksKey<PublicApi, 'run'>()] }
     ]
 });
-const nodes = [describe];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.deepEqual(result.errors, []);
-        scope.assert.deepEqual(result.completions, [
-            { title: 'exposes run', verdict: 'pass' },
-            { title: 'hides run', verdict: 'fail' }
-        ]);
-        scope.assert.includes(result.diagnostics.join(' '), 'lacksKey');
-        scope.assert.includes(result.diagnostics.join(' '), 'keys: "run"');
-        const selected = await runNativeProject(scope.cleanup, definitions, [ 'exposes run' ]);
-        scope.assert.deepEqual(selected.errors, []);
-        scope.assert.deepEqual(selected.completions, [ { title: 'exposes run', verdict: 'pass' } ]);
-        return scope.assert.collect();
-    }),
-    test('reports inferred callback types under the owning test', async function (scope) {
-        const definitions = `function supply(callback: (value: string) => void): void { callback('Ada'); }
-const nodes=[test('nested',scope=>{
+function supply(callback: (value: string) => void): void { callback('Ada'); }
+const inferredCallback=test('nested',scope=>{
     supply(value => {
         scope.assert(types.equal<typeof value,string>());
         scope.assert(types.equal<typeof value,number>());
     });
     return scope.assert.collect();
-})];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.deepEqual(result.completions, [ { title: 'nested', verdict: 'fail' } ]);
-        scope.assert.deepEqual(result.errors, []);
-        scope.assert.includes(result.diagnostics.join('\n'), 'Type relation equal');
-        scope.assert.equal(result.checkerFacts?.compilers[0]?.evidence?.length, 2);
-        return scope.assert.collect();
-    }),
-    test('reports accepted and rejected calls under their owning tests', async function (scope) {
-        const definitions = `function greet(name: string): string { return name; }
+});
+function greet(name: string): string { return name; }
 function overloaded(value: string): string;
 function overloaded(value: number): number;
 function overloaded(value: string | number): string | number { return value; }
-const nodes=[
+const callAssertions=[
     test('accepts a name',scope=>{
         bodyCalls++;
         scope.assert(types.acceptsCall, () => greet('Adá'));
@@ -70,29 +77,28 @@ const nodes=[
         scope.assert(types.rejectsCall('argument-count'), () => greet('Ada'));
         return scope.assert.collect();
     })
-];`;
+];
+const nodes = [describe, inferredCallback, ...callAssertions];`;
         const full = await runNativeProject(scope.cleanup, definitions, null);
+        const selected = await runNativeProject(scope.cleanup, definitions, selectedTitles);
         scope.assert.deepEqual(full.errors, []);
         scope.assert.deepEqual(full.completions, [
+            { title: 'exposes run', verdict: 'pass' },
+            { title: 'hides run', verdict: 'fail' },
+            { title: 'nested', verdict: 'fail' },
             { title: 'accepts a name', verdict: 'pass' },
             { title: 'requires a name', verdict: 'pass' },
             { title: 'reports a different reason', verdict: 'fail' },
             { title: 'reports an unexpectedly rejected call', verdict: 'fail' },
             { title: 'reports an unexpectedly valid call', verdict: 'fail' }
         ]);
-        scope.assert.deepEqual(
-            full.diagnostics.map(function observedFailure(message) {
-                return [ 'TS2345', 'Call accepted' ].find(function matches(marker) {
-                    return message.includes(marker);
-                });
-            }),
-            [ 'TS2345', 'TS2345', 'Call accepted' ]
-        );
+        scope.assert(nativeDiagnostics, full);
         scope.assert.equal(full.bodyCalls, 0);
-
-        const selected = await runNativeProject(scope.cleanup, definitions, [ 'accepts a name' ]);
         scope.assert.deepEqual(selected.errors, []);
-        scope.assert.deepEqual(selected.completions, [ { title: 'accepts a name', verdict: 'pass' } ]);
+        scope.assert.deepEqual(selected.completions, [
+            { title: 'exposes run', verdict: 'pass' },
+            { title: 'accepts a name', verdict: 'pass' }
+        ]);
         return scope.assert.collect();
     }),
     test('keeps unrelated callback diagnostics as project errors', async function (scope) {

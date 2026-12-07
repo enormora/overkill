@@ -10,6 +10,38 @@ const { signal } = new AbortController();
 async function register(worker: CampaignWorker): Promise<void> {
     await worker.respond({ kind: 'register', root: '/project' }, signal, null);
 }
+
+type DeferredCampaign = {
+    readonly fixture: Awaited<ReturnType<typeof memoryCampaignWorker.create>>;
+    readonly worker: CampaignWorker;
+    readonly open: PromiseWithResolvers<undefined>;
+    readonly opening: PromiseWithResolvers<undefined>;
+};
+
+async function prepareDeferredCampaign(): Promise<DeferredCampaign> {
+    const fixture = await memoryCampaignWorker.create();
+    const open = Promise.withResolvers<undefined>();
+    const opening = Promise.withResolvers<undefined>();
+    const worker = createCampaignSession({
+        baselines: new Map(fixture.baselines),
+        campaigns: new Map(fixture.campaigns)
+    }, {
+        ...fixture.runtime,
+        async execution(authority) {
+            opening.resolve(undefined);
+            await open.promise;
+            return await fixture.runtime.execution(authority);
+        }
+    });
+    await register(worker);
+    await worker.respond(
+        { kind: 'resolve-policy', sandbox: fixture.sandbox, settings: { seed: '42' } },
+        signal,
+        null
+    );
+    return { fixture, worker, open, opening };
+}
+
 export const testNode = suite('campaign worker authority', [
     test('assigns a stable campaign identity to a canonical sandbox', async function (scope) {
         const fixture = await memoryCampaignWorker.create();
@@ -195,6 +227,20 @@ export const testNode = suite('campaign worker authority', [
         await scope.assert.rejects(async function () {
             await fixture.worker.respond({ kind: 'fetch' }, signal, null);
         }, { type: DOMException, message: 'This operation was aborted' });
+        return scope.assert.collect();
+    }),
+    test('releases a session that finishes opening after cancellation without starting work', async function (scope) {
+        const { fixture, worker, open, opening } = await prepareDeferredCampaign();
+        const invocation = worker.respond({ kind: 'invoke', data: null }, signal, 50);
+        const rejected = scope.assert.rejects(async function waitForInvocation() {
+            await invocation;
+        }, { name: 'AbortError' });
+        await opening.promise;
+        const disposed = worker.dispose();
+        open.resolve(undefined);
+        await Promise.all([ rejected, disposed ]);
+        scope.assert.deepEqual(fixture.calls, [ 'canonicalRoot', 'identify', 'policy', 'execution', 'dispose' ]);
+        scope.assert.deepEqual(fixture.invocations, []);
         return scope.assert.collect();
     }),
     test('cancellation rejects further registered work while allowing release', async function (scope) {

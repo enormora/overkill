@@ -21,7 +21,10 @@ function createProjectOptions(dependency: string): TypeScriptRuleParserOptions {
         project: {
             configPath: 'tsconfig.json',
             files: {
-                'tsconfig.json': '{"compilerOptions":{"target":"es2022"},"files":["sample.ts","dependency.ts"]}',
+                'tsconfig.json': JSON.stringify({
+                    compilerOptions: { target: 'es2022', lib: [ 'es2015' ] },
+                    files: [ 'sample.ts', 'dependency.ts' ]
+                }),
                 'sample.ts': '',
                 'dependency.ts': dependency
             }

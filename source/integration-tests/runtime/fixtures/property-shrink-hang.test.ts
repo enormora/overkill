@@ -5,8 +5,8 @@ export const testNode = property({
     generator: gen.integer({ min: 0, max: 100 }),
     examples: [ () => 100 ],
     test(value, sample) {
-        while (value === 0) {
-            Math.sqrt(value);
+        if (value === 0) {
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)), 0, 0);
         }
         sample.assert.fail({ message: 'original failure before shrinking' });
         return sample.assert.collect();

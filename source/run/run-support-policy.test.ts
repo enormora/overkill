@@ -6,10 +6,9 @@ import { readBenchmarkRunMetadata } from '../bench/benchmark-run-report.ts';
 import { metadataCommand } from '../test-support/benchmark-report-metadata-fixture.ts';
 import {
     composeRunRuntimePolicies,
-    assertReplaySelection,
-    propertyReplayContext,
     withRunErrorMetadata
 } from './run-support.ts';
+import { assertReplaySelection, propertyReplayContext } from './run-selection.ts';
 
 const transparentPolicy: TestRuntimePolicy = {
     resourceChecks() {

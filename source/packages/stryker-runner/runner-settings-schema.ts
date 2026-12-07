@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import { parse } from '@schema-hub/zod-error-formatter';
-import { ConfigError } from '../run/config.entry-point.ts';
+import { ConfigError } from '../../config/config-error.ts';
 
 export const seedSchema = z.string().regex(/^(?:0|[1-9]\d*)$/u, 'must be a nonnegative decimal integer');
 export const workerOptionsSchema = z.strictObject({

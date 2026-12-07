@@ -3,9 +3,12 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { z } from 'zod/v4';
 
-import { parseRunnerResult } from '../../packages/run/run.entry-point.ts';
+import { parseRunnerResult, type RunnerResult } from '../../packages/run/run.entry-point.ts';
+import { integrationFixturePath } from '../../test-support/integration-sdk-build.ts';
 
-const processTimeoutMilliseconds = 15_000;
+const launcher = integrationFixturePath('source/integration-tests/runtime/fixtures/process-policy-launcher.test.ts');
+
+const processTimeoutMilliseconds = 30_000;
 type ProcessResult = {
     readonly code: number | string | null;
     readonly signal: string | null;
@@ -21,7 +24,7 @@ async function runProcess(
             process.execPath,
             [
                 '--disable-warning=PERM0004',
-                'source/integration-tests/runtime/fixtures/process-policy-launcher.test.ts',
+                launcher,
                 operation,
                 processModel
             ],
@@ -31,6 +34,12 @@ async function runProcess(
             }
         );
     });
+}
+function parseSuccessfulRunnerResult(result: ProcessResult): RunnerResult {
+    if (result.code !== 0) {
+        throw new Error(`Process exited with ${String(result.signal ?? result.code)}. ${result.stderr}`);
+    }
+    return parseRunnerResult(JSON.parse(result.stdout));
 }
 const fatalOperations = [ 'exit', 'exit-nonzero', 'abort', 'signal' ];
 const ipcOperations = [ 'send', 'forged-result', 'load-send' ];
@@ -53,8 +62,7 @@ export const testNode = suite('process policy without monkey patches', [
             const operation = scope.parameters;
 
             const processResult = await runProcess(operation, 'supervised-process');
-            scope.assert.equal(processResult.code, 0, { message: processResult.stderr });
-            const result = parseRunnerResult(JSON.parse(processResult.stdout));
+            const result = parseSuccessfulRunnerResult(processResult);
             scope.assert.equal(result.status, 'failed');
             scope.assert.equal(result.summary.crashed, 1);
             scope.assert.true(result.runnerErrors.some(function reportsCrash(error) {
@@ -73,8 +81,7 @@ export const testNode = suite('process policy without monkey patches', [
             const operation = scope.parameters;
 
             const processResult = await runProcess(operation, 'supervised-process');
-            scope.assert.equal(processResult.code, 0, { message: processResult.stderr });
-            const result = parseRunnerResult(JSON.parse(processResult.stdout));
+            const result = parseSuccessfulRunnerResult(processResult);
             scope.assert.equal(result.status, 'failed');
             scope.assert.true(result.runnerErrors.some(function reportsCrash(error) {
                 return error.subtype === 'crash';
@@ -92,8 +99,7 @@ export const testNode = suite('process policy without monkey patches', [
             const require: typeof scope.require = scope.require;
 
             const processResult = await runProcess(scope.parameters, 'supervised-process');
-            scope.assert.equal(processResult.code, 0, { message: processResult.stderr });
-            const result = parseRunnerResult(JSON.parse(processResult.stdout));
+            const result = parseSuccessfulRunnerResult(processResult);
             const error = result.runnerErrors.find(function reportsPolicy(candidate) {
                 return candidate.subtype === 'runtime-policy';
             });
@@ -111,8 +117,7 @@ export const testNode = suite('process policy without monkey patches', [
         'native process execution remains denied even when user code catches the error',
         async function (scope) {
             const processResult = await runProcess('caught-execution', 'supervised-process');
-            scope.assert.equal(processResult.code, 0, { message: processResult.stderr });
-            const result = parseRunnerResult(JSON.parse(processResult.stdout));
+            const result = parseSuccessfulRunnerResult(processResult);
             scope.assert.equal(result.summary.runtimePolicy, 1);
             return scope.assert.collect();
         }

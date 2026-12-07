@@ -1,4 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
+import { z } from 'zod/v4';
 
 import {
     calibrateBenchmarkHost,
@@ -6,6 +7,14 @@ import {
     readBenchmarkMachine,
     type ComparableCalibration
 } from '../packages/run/benchmark-calibration.entry-point.ts';
+
+const recordedReference = z.object({
+    checksum: z.literal(128_287_119),
+    iterations: z.literal(2_000_000),
+    medianMicroseconds: z.number().positive(),
+    samplesMicroseconds: z.array(z.number().positive()).length(7),
+    workload: z.literal('integer-mix-v1')
+});
 
 function referenceCalibration(machineClass: string, medianMicroseconds: number): ComparableCalibration {
     return {
@@ -33,7 +42,15 @@ export const testNode = suite('benchmark calibration', [
         }
         scope.assert.equal(first.machineClass, second.machineClass);
         scope.assert.equal(readBenchmarkMachine().machineClass, first.machineClass);
-        scope.assert.notEqual(first.context, null);
+        const reference = recordedReference.parse(first.context);
+        scope.assert.equal(
+            reference.medianMicroseconds,
+            reference
+                .samplesMicroseconds
+                .toSorted(function byDuration(left, right) {
+                    return left - right;
+                })[3]
+        );
         scope.assert.equal(
             normalizeBenchmarkDuration({
                 actualCalibration: first,

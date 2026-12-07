@@ -74,6 +74,7 @@ function defineCostProject(runtime: MutationCostRuntime) {
 }
 
 const commonMetrics = [ 'durationMicroseconds', 'driverStartupMilliseconds' ];
+const hostInvocationCpuMetric = 'freshHostCpuThroughInvocationMicroseconds';
 
 const sessionMetrics = [
     'initialPlanReadyMicroseconds',
@@ -83,6 +84,8 @@ const sessionMetrics = [
     'initialInvocationMicroseconds',
     'subsequentInvocationMicroseconds',
     'freshHostEntryToLifecycleMicroseconds',
+    'freshHostCpuToLifecycleMicroseconds',
+    hostInvocationCpuMetric,
     'disposalMicroseconds',
     'testHosts',
     'collections'
@@ -96,7 +99,19 @@ function count(value: number) {
     return availableMetric(value, { collector: 'mutation-validation-v1', scope: 'process', unit: 'count' });
 }
 
-function phaseMetrics(evidence: MutationCostEvidence): BenchmarkMetrics {
+function freshHostCpu(
+    evidence: Extract<MutationCostEvidence, { readonly tier: 'execution-session'; }>,
+    field: 'processCpuToLifecycleMicroseconds' | 'processCpuThroughInvocationMicroseconds'
+) {
+    const provenance = { collector: 'node-process-cpu', scope: 'process', unit: 'microseconds' } as const;
+    return evidence.environmentLifetime === 'fresh'
+        ? availableMetric(Math.max(...evidence.observations.map(function observedHost(observation) {
+            return observation[field];
+        })), provenance)
+        : unavailableMetric('No fresh invocation host was created.', provenance);
+}
+
+function phaseMetrics(evidence: MutationCostEvidence, enforceHostCpu: boolean): BenchmarkMetrics {
     if (evidence.tier === 'campaign') {
         return {
             campaignMicroseconds: microseconds(evidence.campaignMicroseconds),
@@ -127,6 +142,10 @@ function phaseMetrics(evidence: MutationCostEvidence): BenchmarkMetrics {
         disposalMicroseconds: microseconds(evidence.disposalMicroseconds),
         testHosts: count(new Set(evidence.observations.map(observation => observation.processId)).size),
         collections: count(new Set(evidence.observations.map(observation => observation.graphIdentity)).size),
+        freshHostCpuToLifecycleMicroseconds: freshHostCpu(evidence, 'processCpuToLifecycleMicroseconds'),
+        ...!enforceHostCpu || evidence.environmentLifetime === 'fresh' ? {
+            [hostInvocationCpuMetric]: freshHostCpu(evidence, 'processCpuThroughInvocationMicroseconds')
+        } : {},
         freshHostEntryToLifecycleMicroseconds: evidence.environmentLifetime === 'fresh'
             ? microseconds(mean('processEntryToLifecycleMicroseconds'))
             : unavailableMetric('No fresh invocation host was created.', {
@@ -139,7 +158,7 @@ function phaseMetrics(evidence: MutationCostEvidence): BenchmarkMetrics {
 
 type Context = BenchmarkMeasureContext<MutationCostParameters, ProcessSample>;
 
-function measureCostWith(project: ReturnType<typeof defineCostProject>) {
+function measureCostWith(project: ReturnType<typeof defineCostProject>, enforceHostCpu: boolean) {
     return withResource<typeof project, Context, BenchmarkMetrics>(project, async function measureCost(context) {
         const parameters = mutationCostParametersSchema.parse(context.workload.parameters);
         const { cwd, runtime } = context.resources['mutation-cost-project'];
@@ -178,14 +197,14 @@ function measureCostWith(project: ReturnType<typeof defineCostProject>) {
             completedInvocations: evidence.completedInvocations,
             durationMicroseconds: run.metrics.durationMicroseconds,
             driverStartupMilliseconds: run.metrics.startupMilliseconds,
-            ...phaseMetrics(evidence)
+            ...phaseMetrics(evidence, enforceHostCpu)
         };
     });
 }
 
 export const createMutationCostSuite = defineMacro(
     (runtime: MutationCostRuntime, samples: number, includeLarge: boolean, modes: readonly MutationMode[]) => {
-        const measure = measureCostWith(defineCostProject(runtime));
+        const project = defineCostProject(runtime);
         const sizes = includeLarge ?
             [ { name: 'small', files: 1, casesPerFile: 2 }, { name: 'large', files: 3, casesPerFile: 4 } ]
             : [ { name: 'small', files: 1, casesPerFile: 2 } ];
@@ -226,6 +245,10 @@ export const createMutationCostSuite = defineMacro(
             `mutation costs: ${build} checkout, raw measurements`,
             caseGroups.map(({ title, tier, files, sampleCount }) => {
                 const tierParameters = parameters.filter(parameters => parameters.tier === tier && parameters.files === files);
+                const enforceHostCpu = includeLarge && tier === 'execution-session' && files === 1;
+                const sessionDiagnostics = enforceHostCpu
+                    ? sessionMetrics.filter(metric => metric !== hostInvocationCpuMetric)
+                    : sessionMetrics;
                 const workloads = tierParameters.map((parameters) =>
                     workload(
                         `${parameters.files}-files-${parameters.casesPerFile}-cases-${parameters.processModel}-${
@@ -238,21 +261,27 @@ export const createMutationCostSuite = defineMacro(
                 return benchmark(title, {
                     kind: 'runtime',
                     workloads,
-                    measurement: rawMeasurement(processMeasurement({ instrumentation: 'off' })),
-                    measure,
+                    measurement: rawMeasurement(processMeasurement({ instrumentation: 'node' })),
+                    measure: measureCostWith(project, enforceHostCpu),
                     diagnosticMetrics: [
                         ...commonMetrics,
-                        ...(tier === 'campaign' ? [ 'campaignMicroseconds', 'workers', 'configResolutions', 'reloadRequests', 'executedCases' ] : sessionMetrics)
+                        ...(tier === 'campaign'
+                            ? [ 'campaignMicroseconds', 'workers', 'configResolutions', 'reloadRequests', 'executedCases' ]
+                            : sessionDiagnostics)
                     ],
                     budgets: Object.fromEntries(workloads
                         .map((workload, index) => {
                             const parameter = tierParameters[index];
                             const expected = parameter?.tier === 'campaign' ? parameter.mutants : 2;
+                            const fresh = parameter?.processModel === 'supervised-process' || parameter?.freshState === true;
                             return [ workload.name, {
                                 completedInvocations: [
                                     { minimum: expected, statistic: { kind: 'observed-minimum' as const } },
                                     { maximum: expected, statistic: { kind: 'observed-maximum' as const } }
-                                ]
+                                ],
+                                ...enforceHostCpu && fresh ? {
+                                    [hostInvocationCpuMetric]: { maximum: 1_500_000, statistic: { kind: 'observed-maximum' as const } }
+                                } : {}
                             } ];
                         }))
                 }, {

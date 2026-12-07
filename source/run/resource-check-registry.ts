@@ -24,6 +24,7 @@ type Registry = {
     readonly clock: Clock;
     readonly run: string;
     readonly owners: OwnerRegistrations;
+    readonly subscribers: OwnerSubscriptions;
     readonly snapshots: Checkpoints;
     readonly stopped: StoppedOwners;
     readonly pending: Finalizations;
@@ -31,41 +32,52 @@ type Registry = {
     readonly listener: StoredValue<(snapshot: ResourceCheckSnapshot) => void>;
 };
 const finalizationMilliseconds = 2000;
-function consumes(owner: RegisteredOwner, work: WorkId): boolean {
-    return owner.consumers.some(function matching(candidate) {
-        return workIdentityKey(candidate) === workIdentityKey(work);
-    });
-}
-function ownsInterval(owner: RegisteredOwner, interval: ResourceCheckInterval): boolean {
-    return interval.kind === 'lifetime' || consumes(owner, interval.work);
-}
-function matchingAttempt(snapshot: ResourceCheckSnapshot, interval: ResourceCheckInterval): boolean {
-    if (interval.kind !== 'attempt' || snapshot.interval.kind !== 'attempt') {
-        return false;
+const lifetime = { kind: 'lifetime' } as const;
+
+function intervalOwners(state: Registry, interval: ResourceCheckInterval): Iterable<RegisteredOwner> {
+    if (interval.kind === 'lifetime') {
+        return state.owners.values();
     }
-    return snapshot.interval.attempt.index === interval.attempt.index &&
-        workIdentityKey(snapshot.interval.work) === workIdentityKey(interval.work);
+
+    return state.subscribers.get(workIdentityKey(interval.work)) ?? [];
 }
+
+function ownsInterval(state: Registry, owner: RegisteredOwner, interval: ResourceCheckInterval): boolean {
+    return interval.kind === 'lifetime' || state.subscribers.get(workIdentityKey(interval.work))?.has(owner) === true;
+}
+
 function visibleTo(owner: RegisteredOwner, consumer: ResourceCheckConnection): boolean {
     const local = owner.owner.scope === 'per-case' || owner.owner.scope === 'shared-per-worker';
     return !local || owner.socket === consumer;
 }
-function visibleSnapshots(state: Registry, consumer: ResourceCheckConnection): readonly ResourceCheckSnapshot[] {
-    return Array.from(state.snapshots.values()).filter(function visible(snapshot) {
-        const owner = state.owners.get(snapshot.owner.id);
-        return owner !== undefined && visibleTo(owner, consumer);
+function replySnapshots(
+    state: Registry,
+    owner: ResourceCheckOwner,
+    interval: ResourceCheckInterval
+): readonly ResourceCheckSnapshot[] {
+    const lifetimeSnapshot = state.snapshots.get(resourceCheckSnapshotKey({ owner, interval: lifetime }));
+    const attemptSnapshot = interval.kind === 'attempt'
+        ? state.snapshots.get(resourceCheckSnapshotKey({ owner, interval }))
+        : undefined;
+    return [ lifetimeSnapshot, attemptSnapshot ].flatMap(function retain(snapshot) {
+        return snapshot === undefined ? [] : [ snapshot ];
     });
 }
 function requiresFinalization(state: Registry, owner: RegisteredOwner, interval: ResourceCheckInterval): boolean {
-    if (!ownsInterval(owner, interval)) {
-        return false;
-    }
     if (owner.owner.scope !== 'per-case') {
         return true;
     }
-    return Array.from(state.snapshots.values()).some(function ownsSlice(snapshot) {
-        return snapshot.owner.id === owner.owner.id && matchingAttempt(snapshot, interval);
-    });
+    return interval.kind === 'attempt' &&
+        state.snapshots.has(resourceCheckSnapshotKey({ owner: owner.owner, interval }));
+}
+
+function registerConsumers(state: Registry, owner: RegisteredOwner): void {
+    for (const work of owner.consumers) {
+        const key = workIdentityKey(work);
+        const subscribers = state.subscribers.get(key) ?? new Set<RegisteredOwner>();
+        subscribers.add(owner);
+        state.subscribers.set(key, subscribers);
+    }
 }
 function register(
     state: Registry,
@@ -76,12 +88,14 @@ function register(
     if (frame.owner.run !== state.run || state.owners.has(frame.owner.id)) {
         throw new Error('Invalid resource owner registration.');
     }
-    state.owners.set(frame.owner.id, { owner: frame.owner, consumers: frame.consumers, socket, send });
+    const registered = { owner: frame.owner, consumers: frame.consumers, socket, send };
+    state.owners.set(frame.owner.id, registered);
+    registerConsumers(state, registered);
     const snapshot: ResourceCheckSnapshot = {
         owner: frame.owner,
         resource: frame.resource,
         revision: 0,
-        interval: { kind: 'lifetime' },
+        interval: lifetime,
         passing: 0,
         failures: [],
         errors: [],
@@ -100,7 +114,7 @@ function ownerFor(
     if (owner?.socket !== socket) {
         throw new Error('Resource owner channel mismatch.');
     }
-    if (!ownsInterval(owner, interval)) {
+    if (!ownsInterval(state, owner, interval)) {
         throw new Error('Resource check is outside the owner consumer set.');
     }
     return owner;
@@ -169,7 +183,7 @@ async function finalize(
     socket: ResourceCheckConnection,
     send: ResourceCheckSend
 ): Promise<void> {
-    const selected = Array.from(state.owners.values()).filter(function owning(owner) {
+    const selected = Array.from(intervalOwners(state, frame.interval)).filter(function owning(owner) {
         return visibleTo(owner, socket) && requiresFinalization(state, owner, frame.interval);
     });
     const results = await Promise.all(selected.map(async function finish(owner) {
@@ -178,7 +192,9 @@ async function finalize(
     send({
         kind: 'result',
         request: frame.request,
-        snapshots: visibleSnapshots(state, socket),
+        snapshots: selected.flatMap(function evidence(owner) {
+            return replySnapshots(state, owner.owner, frame.interval);
+        }),
         errors: results.flat()
     });
 }
@@ -188,14 +204,14 @@ function admit(
     socket: ResourceCheckConnection,
     send: ResourceCheckSend
 ): void {
-    const rejected = Array.from(state.owners.values()).some(function unavailable(owner) {
-        return visibleTo(owner, socket) && ownsInterval(owner, frame.interval) &&
+    const rejected = Array.from(intervalOwners(state, frame.interval)).some(function unavailable(owner) {
+        return visibleTo(owner, socket) &&
             (state.stopped.has(owner.owner.id) || owner.socket.destroyed);
     });
     send({
         kind: 'result',
         request: frame.request,
-        snapshots: Array.from(state.snapshots.values()),
+        snapshots: [],
         errors: rejected ? [ 'Required resource owner is unavailable.' ] : []
     });
 }
@@ -238,7 +254,7 @@ async function receive(
             send({
                 kind: 'result',
                 request: value.request,
-                snapshots: Array.from(state.snapshots.values()),
+                snapshots: [],
                 errors: []
             });
         })
@@ -285,6 +301,7 @@ export function createResourceCheckRegistry(run: string, clock: Clock): Resource
         clock,
         run,
         owners: new Map(),
+        subscribers: new Map(),
         snapshots: new Map(),
         stopped: new Set(),
         pending: new Map(),
@@ -313,6 +330,8 @@ export function createResourceCheckRegistry(run: string, clock: Clock): Resource
 }
 
 type OwnerRegistrations = Map<string, RegisteredOwner>;
+
+type OwnerSubscriptions = Map<string, Set<RegisteredOwner>>;
 
 type Checkpoints = Map<string, ResourceCheckSnapshot>;
 

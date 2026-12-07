@@ -5,17 +5,17 @@ import { workIdentityKey } from '../../../engine/identity.ts';
 import { compareRuns, inspectRun } from '../../../packages/run/run.entry-point.ts';
 import { compactRunRecord } from '../../../run/compact-run-record.ts';
 import {
-    type CommandOutput,
     execute,
-    historyTestBinary,
     inHistoryProject,
     markUnexpectedTestImport,
     snapshotRuntimeState
 } from '../../../test-support/history-cli-fixture.ts';
+import { integrationSdkCli } from '../../../test-support/integration-sdk-build.ts';
+import { executeOverkillCommand, type CommandOutput } from '../../../test-support/overkill-command-fixture.ts';
 import { comparisonWork, retainComparisonRuns } from '../../../test-support/run-comparison-fixture.ts';
 
 async function executeHistory(cwd: string, command: readonly string[]): Promise<CommandOutput> {
-    return await execute(process.execPath, [ historyTestBinary, 'history', ...command ], { cwd });
+    return await executeOverkillCommand([ 'history', ...command ], { cwd });
 }
 
 async function assertRetainedRetry(assert: TestScope['assert'], runtimeStateDir: string): Promise<void> {
@@ -107,7 +107,13 @@ async function assertHistoricalComparison(
         await compareRuns({ runtimeStateDir, beforeId: 'before', afterId: 'after' }),
         { kind: 'compared' }
     );
-    const { code, stdout, stderr } = await executeHistory(cwd, [ 'compare', 'before', 'after' ]);
+    const { code, stdout, stderr } = await execute(process.execPath, [
+        integrationSdkCli,
+        'history',
+        'compare',
+        'before',
+        'after'
+    ], { cwd });
     assert.deepEqual([ code, stderr ], [ 0, '' ]);
     assert.true(
         stdout.includes('Newly failing 1, recovered 1, other transitions 2, one-sided 4, unfinished 1')

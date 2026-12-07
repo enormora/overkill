@@ -1,4 +1,6 @@
-import { workIdentityKey, type PerTestResult, type RunExecutionReply } from '../run/run.entry-point.ts';
+import { workIdentityKey } from '../../engine/identity.ts';
+import type { PerTestResult } from '../../engine/run-result.ts';
+import type { RunExecutionReply } from '../../run/execution-session-types.ts';
 import {
     canonicalWork,
     hasRunnableMutationSelection,

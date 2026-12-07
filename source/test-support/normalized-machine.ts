@@ -1,17 +1,19 @@
 import { createDeterministicClock } from '@enormora/clock';
 
 import {
-    createRoot,
-    createTestPlan,
     type RunResult,
     type RunnerError,
     type TestCase,
-    type BenchmarkExecutionEnvironment
+    type TestPlan,
+    type BenchmarkExecutionEnvironment,
+    createRoot,
+    createTestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
 import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
-import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
-import { createExecute } from '../engine/execution.ts';
+import { runWithAttachmentExecution, runWithManagedLifecycle } from '../run/resource-lifecycle-state.ts';
+import { runWithAttachmentContext } from '../attachments/attachment-context.ts';
+import { createExecute, type ExecutionDriver } from '../engine/execution.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
 import {
     benchmark,
@@ -33,6 +35,7 @@ export const options = { annotations: {}, controls: {}, lifecycle, sampling };
 function unexpectedOutput(): never {
     throw new Error('Unexpected benchmark output.');
 }
+
 export function referenceResource(cost: number, observe: () => void): CalibrationResource {
     return defineCalibrationResource(
         {
@@ -60,12 +63,9 @@ export function referenceResource(cost: number, observe: () => void): Calibratio
         { lifecycle, sampling }
     );
 }
-export async function executeMachine(
-    node: TestCase,
-    benchmarkEnvironment: BenchmarkExecutionEnvironment
-): Promise<RunResult> {
+function createFixtureExecute(benchmarkEnvironment: BenchmarkExecutionEnvironment | null): ExecutionDriver {
     const clock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
-    const execute = createExecute({
+    return createExecute({
         wallClock: clock,
         asyncLeakDiagnostics: 'enabled',
         readActiveResourceTypes() {
@@ -78,9 +78,27 @@ export async function executeMachine(
         }),
         benchmarkEnvironment
     });
-    return await execute(
-        createTestPlan(createRoot({ title: 'machines', annotations: {}, controls: {}, children: [ node ] }))
-    );
+}
+
+export async function executeDirectBenchmarkFixture(plan: TestPlan): Promise<RunResult> {
+    const execute = createFixtureExecute(null);
+    return await runWithManagedLifecycle(null, async function executeWithoutResourceOwner() {
+        return await runWithAttachmentContext(null, async function executeWithoutAttachments() {
+            return await execute(plan);
+        });
+    });
+}
+
+export async function executeMachine(
+    node: TestCase,
+    benchmarkEnvironment: BenchmarkExecutionEnvironment
+): Promise<RunResult> {
+    const execute = createFixtureExecute(benchmarkEnvironment);
+    return await runWithManagedLifecycle(null, async function executeWithoutResourceOwner() {
+        return await execute(
+            createTestPlan(createRoot({ title: 'machines', annotations: {}, controls: {}, children: [ node ] }))
+        );
+    });
 }
 export async function measuredMachine(
     cost: number,
@@ -127,7 +145,10 @@ export async function measuredMachine(
 export function firstBenchmark(result: RunResult): BenchmarkExecutionResult {
     const measured = result.perTest[0]?.benchmark;
     if (measured === null || measured === undefined) {
-        throw new Error('Expected benchmark evidence.');
+        const diagnostics = result.runnerErrors.map(function runnerDiagnostic(error) {
+            return error.message;
+        });
+        throw new Error([ 'Expected benchmark evidence.', ...diagnostics ].join('\n'));
     }
     return measured;
 }

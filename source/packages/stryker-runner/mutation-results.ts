@@ -3,14 +3,15 @@ import {
     MutantRunStatus,
     type MutantRunResult
 } from '@stryker-mutator/api/test-runner';
-import { workIdentityKey, type RunExecutionReply } from '../run/run.entry-point.ts';
+import { workIdentityKey } from '../../engine/identity.ts';
+import type { RunExecutionReply } from '../../run/execution-session-types.ts';
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';
 import { mutationObservationError, type MutationInvocationExpectation } from './mutation-observation.ts';
 import { mutationDiagnostics, hasMutationExecutionError, observeMutationCases } from './mutation-diagnostics.ts';
 import {
     interruptedMutantResult,
     interruptedCompletedMutant,
-    hitLimitCollectionReply
+    hitLimitCollectionResult
 } from './mutation-interrupted-result.ts';
 import { isInterruptedExecution } from './mutation-timeout.ts';
 
@@ -155,9 +156,9 @@ function observedMutantResult(
     if (reply.kind !== 'result') {
         return interruptedMutantResult(root, reply, expectation, parsed);
     }
-    const collection = hitLimitCollectionReply(reply, parsed.data ?? null);
+    const collection = hitLimitCollectionResult(root, reply, parsed.data ?? null, expectation);
     if (collection !== null) {
-        return interruptedMutantResult(root, collection, expectation, parsed);
+        return collection;
     }
     if (isInterruptedExecution(reply)) {
         return interruptedCompletedMutant(root, reply, expectation, parsed);

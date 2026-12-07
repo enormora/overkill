@@ -3,9 +3,9 @@ import path from 'node:path';
 import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { compareRuns, inspectCaseHistory, inspectRun } from '../../../packages/run/run.entry-point.ts';
+import { createNodeCommandLineRunner } from '../../../packages/run/command-line.entry-point.ts';
 import {
     execute,
-    historyTestBinary as binary,
     inHistoryProject,
     matchingCaseIds,
     prepareCaseHistory,
@@ -13,9 +13,11 @@ import {
     snapshotRuntimeState
 } from '../../../test-support/history-cli-fixture.ts';
 import { completedHistoryRecord, historyWork } from '../../../test-support/history-record-fixture.ts';
+import { executeOverkillCommand } from '../../../test-support/overkill-command-fixture.ts';
+import { integrationSdkCli as binary } from '../../../test-support/integration-sdk-build.ts';
 
-const prunedCaseArgs = [ binary, 'history', 'case', '--file', 'test.ts', '--title', 'example' ] as const;
-const caseHistoryArgs = [ binary, 'history', 'case', '--file', 'EXAMPLE.TS', '--title', 'BROKEN' ] as const;
+const prunedCaseArgs = [ 'history', 'case', '--file', 'test.ts', '--title', 'example' ] as const;
+const caseHistoryArgs = [ 'history', 'case', '--file', 'EXAMPLE.TS', '--title', 'BROKEN' ] as const;
 async function prepareRuns(cwd: string): Promise<string> {
     const now = new Date();
     const record = { ...completedHistoryRecord('completed'), startedAt: now.toISOString() };
@@ -97,11 +99,7 @@ async function assertPrunedComparison(
             { side: 'after', runId: 'completed', reason: 'pruned' }
         ]
     });
-    const compared = await execute(
-        process.execPath,
-        [ binary, 'history', 'compare', 'completed', 'completed' ],
-        { cwd }
-    );
+    const compared = await executeOverkillCommand([ 'history', 'compare', 'completed', 'completed' ], { cwd });
     assert.deepEqual([ compared.code, compared.stdout ], [ 2, '' ]);
     assert.includes(compared.stderr, 'detailed result unavailable (pruned)');
 }
@@ -121,8 +119,8 @@ async function assertPrunedDetails(
         observations: [ { runId: 'completed', status: 'passed', detailAvailability: 'pruned' } ]
     });
     const [ shown, pruned ] = await Promise.all([
-        execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
-        execute(process.execPath, prunedCaseArgs, { cwd })
+        executeOverkillCommand([ 'history', 'show', 'completed' ], { cwd }),
+        executeOverkillCommand(prunedCaseArgs, { cwd })
     ]);
     assert.deepEqual(
         [
@@ -147,9 +145,9 @@ async function assertRetainedSummary(
         entries: [ { kind: 'summary', value: { id: 'completed', status: 'passed' } } ]
     });
     const [ summary, unavailable, unknown ] = await Promise.all([
-        execute(process.execPath, [ binary, 'history', 'show', 'completed' ], { cwd }),
-        execute(process.execPath, prunedCaseArgs, { cwd }),
-        execute(process.execPath, [ binary, 'history', 'show', 'unknown' ], { cwd })
+        executeOverkillCommand([ 'history', 'show', 'completed' ], { cwd }),
+        executeOverkillCommand(prunedCaseArgs, { cwd }),
+        executeOverkillCommand([ 'history', 'show', 'unknown' ], { cwd })
     ]);
     assert.deepEqual(
         [
@@ -180,12 +178,24 @@ async function assertMergedInspection(
         recordKind: 'merged',
         entries: [ { kind: 'facts', name: 'lineage', value: [ { id: 'shard', path: 'shard.json' } ] } ]
     });
-    const shown = await execute(process.execPath, [ binary, 'history', 'show', 'merged' ], { cwd });
+    const shown = await executeOverkillCommand([ 'history', 'show', 'merged' ], { cwd });
     assert.equal(shown.code, 0);
     assert.includes(shown.stdout, 'Historical run merged (merged) completed');
 }
 
 export const testNode = suite('history CLI', [
+    test('lists recorded history when no execution engine is available', async function (scope) {
+        const runner = createNodeCommandLineRunner(async function unavailableEngine() {
+            throw new Error('Execution engine unavailable.');
+        });
+        await inHistoryProject(async function listHistory(cwd) {
+            await prepareCaseHistory(cwd);
+            const result = await runner.history.list({ configPath: null, cwd, dryRun: false, yes: false });
+            scope.assert.equal(result.exitCode, 0);
+            scope.assert.includes(result.stdoutLines.join('\n'), 'ID\tSTARTED\tPROFILE');
+        });
+        return scope.assert.collect();
+    }),
     test('typed case history picks the full identity and reports per-run detail availability', async function (scope) {
         await inHistoryProject(async function inspectExactCase(cwd) {
             const { runtimeStateDir } = await prepareCaseHistory(cwd);
@@ -217,7 +227,7 @@ export const testNode = suite('history CLI', [
                 const { runtimeStateDir } = await prepareCaseHistory(cwd);
                 await mkdir(path.join(runtimeStateDir, 'history.lock'));
                 const before = await snapshotRuntimeState(runtimeStateDir);
-                const output = await execute(process.execPath, caseHistoryArgs, { cwd });
+                const output = await execute(process.execPath, [ binary, ...caseHistoryArgs ], { cwd });
                 scope.assert.deepEqual([ output.code, output.stderr ], [ 0, '' ]);
                 await assertMergedInspection(scope.assert, cwd, runtimeStateDir);
                 await assertMatchingCases(scope.assert, runtimeStateDir, output.stdout);
@@ -229,15 +239,15 @@ export const testNode = suite('history CLI', [
     ),
     test('case rejects missing selectors, unknown identities, and missing history', async function (scope) {
         await inHistoryProject(async function rejectCases(cwd) {
-            const missingSelector = await execute(process.execPath, caseHistoryArgs.slice(0, -2), { cwd });
-            const blankSelector = await execute(process.execPath, [ ...caseHistoryArgs.slice(0, -1), ' ' ], { cwd });
+            const missingSelector = await executeOverkillCommand(caseHistoryArgs.slice(0, -2), { cwd });
+            const blankSelector = await executeOverkillCommand([ ...caseHistoryArgs.slice(0, -1), ' ' ], { cwd });
             scope.assert.deepEqual([ missingSelector.code, blankSelector.code ], [ 3, 3 ]);
-            const missingIndex = await execute(process.execPath, caseHistoryArgs, { cwd });
+            const missingIndex = await executeOverkillCommand(caseHistoryArgs, { cwd });
             scope.assert.equal(missingIndex.code, 2);
             scope.assert.includes(missingIndex.stderr, 'overkill history compact');
 
             await prepareCaseHistory(cwd);
-            const unmatched = await execute(process.execPath, [ ...caseHistoryArgs.slice(0, -1), 'missing' ], { cwd });
+            const unmatched = await executeOverkillCommand([ ...caseHistoryArgs.slice(0, -1), 'missing' ], { cwd });
             scope.assert.equal(unmatched.code, 2);
             scope.assert.includes(unmatched.stderr, 'No retained case history matches');
         });
@@ -258,7 +268,7 @@ export const testNode = suite('history CLI', [
                 await scope.assert.rejects(async function inspectUnreadableCase() {
                     return await inspectCaseHistory({ runtimeStateDir, caseId: recordedCase.identity });
                 }, { message: new RegExp(message, 'u') });
-                const result = await execute(process.execPath, caseHistoryArgs, { cwd });
+                const result = await executeOverkillCommand(caseHistoryArgs, { cwd });
                 scope.assert.deepEqual([ result.code, result.stdout ], [ 2, '' ]);
                 scope.assert.includes(result.stderr, message);
                 scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
@@ -286,10 +296,10 @@ export const testNode = suite('history CLI', [
     test('lists without taking the history lock', async function (scope) {
         await inHistoryProject(async function listRetainedRuns(cwd) {
             await prepareRuns(cwd);
-            await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
+            await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             const lock = path.join(cwd, '.overkill', 'history.lock');
             await mkdir(lock);
-            const listed = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
+            const listed = await executeOverkillCommand([ 'history', 'list' ], { cwd });
             scope.assert.equal(listed.code, 0);
             scope.assert.includes(listed.stdout, 'completed');
             scope.assert.deepEqual(await readdir(lock), []);
@@ -309,12 +319,12 @@ export const testNode = suite('history CLI', [
             const { source, message } = scope.parameters;
             await inHistoryProject(async function listUnreadableRecord(cwd) {
                 await prepareRuns(cwd);
-                await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
+                await executeOverkillCommand([ 'history', 'compact' ], { cwd });
                 const record = path.join(cwd, '.overkill', 'runs', 'completed.json');
                 const index = path.join(cwd, '.overkill', 'history', 'index.json');
                 const before = await readFile(index, 'utf8');
                 await writeFile(record, source);
-                const failed = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
+                const failed = await executeOverkillCommand([ 'history', 'list' ], { cwd });
                 scope.assert.deepEqual(
                     [ failed.code, failed.stdout, failed.stderr.includes(message) ],
                     [ 2, '', true ]
@@ -330,9 +340,9 @@ export const testNode = suite('history CLI', [
     test('list preserves a readable summary when its record is missing', async function (scope) {
         await inHistoryProject(async function listSummary(cwd) {
             await prepareRuns(cwd);
-            await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
+            await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             await rm(path.join(cwd, '.overkill', 'runs', 'completed.json'));
-            const list = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
+            const list = await executeOverkillCommand([ 'history', 'list' ], { cwd });
             scope.assert.equal(list.code, 0);
             scope.assert.includes(list.stdout, '\tpassed\t100\tunavailable');
         });
@@ -345,10 +355,10 @@ export const testNode = suite('history CLI', [
                     [ 'list' ],
                     [ 'show', 'absent' ],
                     [ 'compare', 'before', 'after' ],
-                    caseHistoryArgs.slice(2)
+                    caseHistoryArgs.slice(1)
                 ]
             ) {
-                const result = await execute(process.execPath, [ binary, 'history', ...args ], { cwd });
+                const result = await executeOverkillCommand([ 'history', ...args ], { cwd });
                 scope.assert.equal(result.code, 2);
             }
             const entries = await readdir(cwd);
@@ -359,15 +369,15 @@ export const testNode = suite('history CLI', [
     test('list renders persisted outcomes and prune reports applied removals', async function (scope) {
         await inHistoryProject(async function recordedCommands(cwd) {
             const startedAt = await prepareRuns(cwd);
-            const compact = await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
+            const compact = await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             scope.assert.equal(compact.code, 0);
-            const list = await execute(process.execPath, [ binary, 'history', 'list' ], { cwd });
+            const list = await executeOverkillCommand([ 'history', 'list' ], { cwd });
             scope.assert.includes(list.stdout, `completed\t${startedAt}\tunit\tmicrotest\tpassed\t100\tavailable`);
             scope.assert.includes(
                 list.stdout,
                 `interrupted\t${startedAt}\tunit\tmicrotest\tinterrupted\t\tavailable-interrupted`
             );
-            const prune = await execute(process.execPath, [ binary, 'history', 'prune' ], { cwd });
+            const prune = await executeOverkillCommand([ 'history', 'prune' ], { cwd });
             scope.assert.equal(prune.code, 0);
             scope.assert.includes(prune.stdout, 'Compacted 2 detailed records.');
         });
@@ -376,9 +386,9 @@ export const testNode = suite('history CLI', [
     test('show reads pruned details and retained summaries', async function (scope) {
         await inHistoryProject(async function showAfterPrune(cwd) {
             await prepareRuns(cwd);
-            await execute(process.execPath, [ binary, 'history', 'compact' ], { cwd });
+            await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             const runtimeStateDir = path.join(cwd, '.overkill');
-            await execute(process.execPath, [ binary, 'history', 'prune' ], { cwd });
+            await executeOverkillCommand([ 'history', 'prune' ], { cwd });
             const before = await snapshotRuntimeState(runtimeStateDir);
             await assertPrunedDetails(scope.assert, cwd, runtimeStateDir);
             await assertPrunedComparison(scope.assert, cwd, runtimeStateDir);

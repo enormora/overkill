@@ -238,7 +238,7 @@ function negatedSymbolic<T>(scope: engine.TestScope) {
     scope.assert(types.notEqual<T extends string ? T : never, T extends number ? T : never>());
     return scope.assert.collect();
 }
-const nodes=[test('symbolic',symbolic),test('negated symbolic',negatedSymbolic)];
+const symbolicCases=[test('symbolic',symbolic),test('negated symbolic',negatedSymbolic)];
 `;
 
 const staticBodyCases = `
@@ -247,7 +247,7 @@ function generic<T extends string>() {
         bodyCalls++;scope.assert(types.equal<T,'literal'>());return scope.assert.collect();
     });
 }
-const nodes=[generic<'literal'>(),table({title:'static rows',cases:[1,2],test:scope=>{
+const staticCases=[generic<'literal'>(),table({title:'static rows',cases:[1,2],test:scope=>{
     bodyCalls++;scope.assert(types.equal<typeof scope.parameters,1>());return scope.assert.collect();
 }})];
 `;
@@ -264,7 +264,7 @@ function narrowFirst(value:string|number):'wide';
 function narrowFirst(value:string|number):'wide'|'narrow' { return 'narrow'; }
 export class Nominal { private readonly identity = 1; }
 class Other { private readonly identity = 1; }
-const nodes=[suite('composition',[
+const inferenceCases=[suite('composition',[
     test('authored inference',scope=>{
         bodyCalls++;
         const result = identity('literal' as const);
@@ -298,43 +298,8 @@ const nodes=[suite('composition',[
 ])];
 `;
 
-export const testNode = suite('original-source relations', [
-    test('implements the documented equality rules in the original project', async function (scope) {
-        const { project, directory } = await originalProject(scope.cleanup, scope.signal);
-        const analysis = typeAnalysis(project);
-        const types = await originalTypes(project, directory);
-        scope.assert.deepEqual(await project.program.getSemanticDiagnostics(), []);
-        await scope.assert(assertRelations, analysis, types);
-        await scope.assert(assertOriginalFiles, directory);
-        return scope.assert.collect();
-    }),
-    test('checks generic and table bodies under their authored static types', async function (scope) {
-        const result = await runNativeProject(scope.cleanup, staticBodyCases, null);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.equal(result.summary.failed, 2);
-        scope.assert.equal(result.summary.inconclusive, 1);
-        scope.assert.equal(result.summary.passed, 0);
-        scope.assert.equal(result.bodyCalls, 0);
-        return scope.assert.collect();
-    }),
-    test('checks authored inference, overloads and nominal identity without executing bodies', async function (scope) {
-        const result = await runNativeProject(scope.cleanup, inferredCases, null);
-        scope.assert.deepEqual(result.completions, [
-            { title: 'authored inference', verdict: 'pass' },
-            { title: 'overload order', verdict: 'pass' },
-            { title: 'nominal identity', verdict: 'pass' },
-            { title: 'assertion in a skipped branch', verdict: 'fail' }
-        ], { message: [ ...result.errors, ...result.diagnostics ].join('\n') });
-        scope.assert.equal(result.bodyCalls, 0);
-        scope.assert.deepEqual(result.errors, []);
-        return scope.assert.collect();
-    }),
-    test(
-        'treats nested recovery types as invalid evidence in both directions and under negation',
-        async function (scope) {
-            const result = await runNativeProject(
-                scope.cleanup,
-                `const nodes = [
+const recoveryCases = `
+const recoveryTypeCases = [
 test('assignable to', scope => {
     // @ts-expect-error fixture intentionally refers to a missing type
     scope.assert(types.assignableTo<{ item: Missing }, { item: string }>());
@@ -364,29 +329,77 @@ test('explicit any', scope => {
     scope.assert(types.assignableTo<{ item: any }, { item: string }>());
     return scope.assert.collect();
 })
-];`,
-                null
-            );
-            scope.assert.deepEqual(result.completions, [
-                { title: 'assignable to', verdict: 'inconclusive' },
-                { title: 'assignable from', verdict: 'inconclusive' },
-                { title: 'negated', verdict: 'inconclusive' },
-                { title: 'equality', verdict: 'inconclusive' },
-                { title: 'erased missing type', verdict: 'inconclusive' },
-                { title: 'explicit any', verdict: 'pass' }
-            ]);
-            scope.assert.includes(result.errors.join('\n'), 'Recovery types cannot establish a type relation.');
-            return scope.assert.collect();
-        }
-    ),
-    test('keeps unsupported symbolic evidence inconclusive under negation', async function (scope) {
-        const result = await runNativeProject(scope.cleanup, unsupportedCases, null);
+];
+`;
+
+const checkerCases = `${staticBodyCases}
+${inferredCases}
+${recoveryCases}
+${unsupportedCases}
+const nodes=[...staticCases,...inferenceCases,...recoveryTypeCases,...symbolicCases];
+`;
+
+function relationDiagnostics(errors: readonly string[]): readonly string[] {
+    return errors
+        .flatMap(function splitInconclusiveOwners(message) {
+            return message.replace(/^Type-test checks are inconclusive: /u, '').split('; ');
+        })
+        .map(function stripSourceLocation(message) {
+            return message.replace(/: [^;]*?cases\.ts:\d+:\d+ /u, ': ');
+        });
+}
+
+export const testNode = suite('original-source relations', [
+    test('implements the documented equality rules in the original project', async function (scope) {
+        const { project, directory } = await originalProject(scope.cleanup, scope.signal);
+        const analysis = typeAnalysis(project);
+        const types = await originalTypes(project, directory);
+        scope.assert.deepEqual(await project.program.getSemanticDiagnostics(), []);
+        await scope.assert(assertRelations, analysis, types);
+        await scope.assert(assertOriginalFiles, directory);
+        return scope.assert.collect();
+    }),
+    test('checks authored types and keeps unsupported relations inconclusive', async function (scope) {
+        const result = await runNativeProject(scope.cleanup, checkerCases, null);
+        const diagnostic = { message: [ ...result.errors, ...result.diagnostics ].join('\n') };
         scope.assert.equal(result.status, 'failed');
-        scope.assert.equal(result.summary.inconclusive, 2);
-        scope.assert.equal(result.summary.passed, 0);
-        scope.assert.equal(result.summary.failed, 0);
+        scope.assert.deepEqual(
+            { passed: result.summary.passed, failed: result.summary.failed, inconclusive: result.summary.inconclusive },
+            { passed: 4, failed: 3, inconclusive: 8 }
+        );
+        scope.assert.deepEqual(result.completions, [
+            { title: 'generic source', verdict: 'inconclusive' },
+            { title: 'case 1', verdict: 'fail' },
+            { title: 'case 2', verdict: 'fail' },
+            { title: 'authored inference', verdict: 'pass' },
+            { title: 'overload order', verdict: 'pass' },
+            { title: 'nominal identity', verdict: 'pass' },
+            { title: 'assertion in a skipped branch', verdict: 'fail' },
+            { title: 'assignable to', verdict: 'inconclusive' },
+            { title: 'assignable from', verdict: 'inconclusive' },
+            { title: 'negated', verdict: 'inconclusive' },
+            { title: 'equality', verdict: 'inconclusive' },
+            { title: 'erased missing type', verdict: 'inconclusive' },
+            { title: 'explicit any', verdict: 'pass' },
+            { title: 'symbolic', verdict: 'inconclusive' },
+            { title: 'negated symbolic', verdict: 'inconclusive' }
+        ], diagnostic);
+        scope.assert.deepEqual(relationDiagnostics(result.errors), [
+            'generic source: Public compiler evidence does not establish structural equivalence for this type.',
+            'assignable to: Recovery types cannot establish a type relation.',
+            'assignable from: Recovery types cannot establish a type relation.',
+            'negated: Recovery types cannot establish a type relation.',
+            'equality: Recovery types cannot establish a type relation.',
+            'erased missing type: Recovery types cannot establish a type relation.',
+            'symbolic: Public compiler evidence does not establish structural equivalence for this type.',
+            'negated symbolic: Public compiler evidence does not establish structural equivalence for this type.'
+        ], diagnostic);
+        scope.assert.deepEqual(result.diagnostics, [
+            'Type relation equal failed. Actual number. Expected 1.',
+            'Type relation equal failed. Actual number. Expected 1.',
+            'Type relation equal failed. Actual string. Expected number.'
+        ]);
         scope.assert.equal(result.bodyCalls, 0);
-        scope.assert.includes(result.errors.join('\n'), 'Public compiler evidence');
         return scope.assert.collect();
     })
 ]);

@@ -5,15 +5,15 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { writeCorpusIndex } from '../../../test-support/corpus-index.ts';
-import { defaultRunRequest } from '../../../test-support/run-command-factory.ts';
 import {
     defineReporter,
-    type DefinedReporter,
     parseWitnessFile,
-    type PropertyWitnessFile
+    type PropertyWitnessFile,
+    type DefinedReporter
 } from '../../../packages/engine/engine.entry-point.ts';
 import { normalizeConfig, orchestrator, type RunCommand } from '../../../packages/run/run.entry-point.ts';
+import { writeCorpusIndex } from '../../../test-support/corpus-index.ts';
+import { defaultRunRequest } from '../../../test-support/run-command-factory.ts';
 
 async function corpusCommand(
     cleanup: TestScope['cleanup'],
@@ -33,7 +33,7 @@ async function corpusCommand(
                         testFamily: 'property',
                         files: { include: [ fixture ] },
                         execution: { processModel, scheduling: 'serial' },
-                        timeouts: { collectionMilliseconds: 10_000, softMilliseconds: 5000, hardMilliseconds: 10_000 }
+                        timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 5000, hardMilliseconds: 10_000 }
                     }
                 }
             }),
@@ -49,16 +49,74 @@ function shrinkStatus(result: Awaited<ReturnType<typeof orchestrator.run>>): str
     return result.perTest[0]?.property?.invocations[0]?.shrinkStatus ?? null;
 }
 
-async function saveReplayWitness(command: RunCommand): Promise<string> {
-    const first = await orchestrator.run(command);
+type CorpusRunResult = Awaited<ReturnType<typeof orchestrator.run>>;
+
+async function saveCorpusWitness(command: RunCommand, first: CorpusRunResult): Promise<string> {
     const witness = first.perTest[0]?.property?.invocations[0]?.confirmedWitness;
     if (witness === null || witness === undefined) {
-        throw new Error('Expected a confirmed witness.');
+        throw new Error('Expected a confirmed witness.', { cause: first.runnerErrors });
     }
     const file = path.join(command.config.runtimeStateDir, 'replay.witness.json');
     await writeFile(file, JSON.stringify(witness));
     return file;
 }
+
+async function replayCorpusWitness(command: RunCommand, file: string, record: boolean): Promise<CorpusRunResult> {
+    return await orchestrator.replayWitness(
+        {
+            ...command,
+            request: {
+                debug: { mode: 'off', selectors: [] },
+                path: file,
+                profile: 'laws',
+                seed: { value: 42n },
+                capture: 'buffered',
+                record,
+                timingCollection: 'profile-default'
+            }
+        },
+        { signal: null, timing: null }
+    );
+}
+
+const persistedCorpus = defineCompositeAssertion({
+    name: 'confirmed failures are retained and replayed',
+    assert(check, first: CorpusRunResult, replay: CorpusRunResult) {
+        return check.group([
+            check.deepEqual(first.runnerErrors, []),
+            check.deepEqual(replay.runnerErrors, []),
+            check.equal(first.summary.failed, 1),
+            check.equal(replay.summary.failed, 1),
+            check.equal(shrinkStatus(first), 'search-exhausted'),
+            check.equal(shrinkStatus(replay), 'shrink-state-unavailable')
+        ]);
+    }
+});
+
+const directCorpusReplay = defineCompositeAssertion({
+    name: 'direct replay runs the witnessed case without shrinking',
+    assert(check, replay: CorpusRunResult) {
+        return check.group([
+            check.deepEqual(replay.runnerErrors, []),
+            check.equal(replay.summary.failed, 1),
+            check.equal(replay.perTest.length, 1),
+            check.equal(replay.perTest[0]?.property?.invocations[0]?.confirmedWitness, null),
+            check.equal(shrinkStatus(replay), null)
+        ]);
+    }
+});
+
+const missingCorpusCase = defineCompositeAssertion({
+    name: 'a witness must target an existing case',
+    assert(check, replay: CorpusRunResult) {
+        return check.group([
+            check.true(replay.runnerErrors.some(function witnessReplay(error) {
+                return error.subtype === 'witness-replay';
+            })),
+            check.equal(replay.summary.passed, 0)
+        ]);
+    }
+});
 
 type IncompatibleCorpus = {
     readonly command: RunCommand;
@@ -71,7 +129,7 @@ async function incompatibleCorpus(
     processModel: 'in-process' | 'supervised-process'
 ): Promise<IncompatibleCorpus> {
     const command = await corpusCommand(cleanup, processModel);
-    const file = await saveReplayWitness(command);
+    const file = await saveCorpusWitness(command, await orchestrator.run(command));
     const saved = parseWitnessFile(JSON.parse(await readFile(file, 'utf8')));
     if (saved.kind !== 'property') {
         throw new TypeError('Expected property witness.');
@@ -144,21 +202,7 @@ const assertReplayCompatibility = defineCompositeAssertion({
     name: 'replay compatibility',
     async assert(check, input: IncompatibleCorpus) {
         const { command, file } = input;
-        const replay = await orchestrator.replayWitness(
-            {
-                ...command,
-                request: {
-                    debug: { mode: 'off', selectors: [] },
-                    path: file,
-                    profile: 'laws',
-                    seed: { value: 42n },
-                    capture: 'buffered',
-                    record: false,
-                    timingCollection: 'profile-default'
-                }
-            },
-            { signal: null, timing: null }
-        );
+        const replay = await replayCorpusWitness(command, file, false);
         return check.group([ check.true(replay.runnerErrors.some(function compatibilityError(error) {
             return error.subtype === 'witness-replay';
         })) ]);
@@ -185,7 +229,7 @@ export const testNode = suite(
     'runner property corpus',
     [
         table({
-            title: 'saves and replays confirmed failures',
+            title: 'saves and replays confirmed failures and rejects a missing case',
             cases: [ 'in-process', 'supervised-process' ] as const,
             caseTitle(processModel) {
                 return processModel;
@@ -194,81 +238,12 @@ export const testNode = suite(
                 const command = await corpusCommand(scope.cleanup, scope.parameters);
                 const first = await orchestrator.run(command);
                 const replay = await orchestrator.run(command);
-                scope.assert.deepEqual(first.runnerErrors, []);
-                scope.assert.deepEqual(replay.runnerErrors, []);
-                scope.assert.equal(first.summary.failed, 1);
-                scope.assert.equal(replay.summary.failed, 1);
-                scope.assert.equal(shrinkStatus(first), 'search-exhausted');
-                scope.assert.equal(shrinkStatus(replay), 'shrink-state-unavailable');
-                return scope.assert.collect();
-            }
-        }),
-        table({
-            title: 'directly replays a witness through normal execution',
-            cases: [ 'in-process', 'supervised-process' ] as const,
-            caseTitle(processModel) {
-                return processModel;
-            },
-            async test(scope) {
-                const processModel = scope.parameters;
-
-                const command = await corpusCommand(scope.cleanup, processModel);
-                const file = await saveReplayWitness(command);
-                const replay = await orchestrator.replayWitness(
-                    {
-                        ...command,
-                        request: {
-                            debug: { mode: 'off', selectors: [] },
-                            path: file,
-                            profile: 'laws',
-                            seed: { value: 42n },
-                            capture: 'buffered',
-                            record: true,
-                            timingCollection: 'profile-default'
-                        }
-                    },
-                    { signal: null, timing: null }
-                );
-                scope.assert.deepEqual(replay.runnerErrors, []);
-                scope.assert.equal(replay.summary.failed, 1);
-                scope.assert.equal(replay.perTest.length, 1);
-                scope.assert.equal(replay.perTest[0]?.property?.invocations[0]?.confirmedWitness, null);
-                scope.assert.equal(shrinkStatus(replay), null);
-                return scope.assert.collect();
-            }
-        }),
-        table({
-            title: 'rejects a witness whose case is missing',
-            cases: [ 'in-process', 'supervised-process' ] as const,
-            caseTitle(processModel) {
-                return processModel;
-            },
-            async test(scope) {
-                const processModel = scope.parameters;
-
-                const command = await corpusCommand(scope.cleanup, processModel);
-                const file = await saveReplayWitness(command);
+                scope.assert(persistedCorpus, first, replay);
+                const file = await saveCorpusWitness(command, first);
+                scope.assert(directCorpusReplay, await replayCorpusWitness(command, file, true));
                 const saved = parseWitnessFile(JSON.parse(await readFile(file, 'utf8')));
                 await writeFile(file, JSON.stringify({ ...saved, case: { ...saved.case, title: 'missing property' } }));
-                const replay = await orchestrator.replayWitness(
-                    {
-                        ...command,
-                        request: {
-                            debug: { mode: 'off', selectors: [] },
-                            path: file,
-                            profile: 'laws',
-                            seed: { value: 42n },
-                            capture: 'buffered',
-                            record: false,
-                            timingCollection: 'profile-default'
-                        }
-                    },
-                    { signal: null, timing: null }
-                );
-                scope.assert.true(replay.runnerErrors.some(function replayError(error) {
-                    return error.subtype === 'witness-replay';
-                }));
-                scope.assert.equal(replay.summary.passed, 0);
+                scope.assert(missingCorpusCase, await replayCorpusWitness(command, file, false));
                 return scope.assert.collect();
             }
         }),

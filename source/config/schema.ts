@@ -191,6 +191,7 @@ const workGroupWorkerLifecycleSchema = z.union([
 
 export const workGroupSchema = z
     .strictObject({
+        caseWeight: z.optional(positiveSafeIntegerSchema),
         fileSets: z.tuple([ z.string() ]).rest(z.string()).readonly(),
         granularity: z.optional(workGroupGranularitySchema),
         name: z.string(),

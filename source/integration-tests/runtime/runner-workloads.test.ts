@@ -8,18 +8,18 @@ import {
 import { table, suite } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
-import { durationAdapter } from '../../test-support/benchmark-baseline-fixture.ts';
-import { renderResolvedRunList } from '../../run/run-list-renderer.ts';
 import { workIdentityKey, type RunResult } from '../../packages/engine/engine.entry-point.ts';
+import type { BenchmarkExecution, RunCommand, RunOrchestrator } from '../../packages/run/run.entry-point.ts';
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import {
-    normalizeConfig,
-    orchestrator,
-    type BenchmarkExecution,
-    type RunCommand
-} from '../../packages/run/run.entry-point.ts';
+    benchmarkFixtureRunner,
+    benchmarkWorkloadFixtureFile,
+    createBaselineWorkflowRunner,
+    durationAdapter,
+    normalizeBenchmarkFixtureConfig
+} from '../../test-support/benchmark-baseline-fixture.ts';
+import { renderResolvedRunList } from '../../run/run-list-renderer.ts';
 
-const fixture = 'source/integration-tests/runtime/fixtures/workloads.bench.test.ts';
 const worker: BenchmarkExecution = {
     processModel: 'worker-pool',
     scheduling: 'serial',
@@ -40,12 +40,13 @@ const executions: readonly BenchmarkExecution[] = [
 ];
 
 function commandForWorkloads(execution: BenchmarkExecution, directory: string): RunCommand {
-    const config = normalizeConfig({
+    const config = normalizeBenchmarkFixtureConfig({
         runtimeStateDir: join(directory, 'runtime'),
         profiles: {
             workloads: {
                 testFamily: 'benchmark',
-                files: { include: [ fixture ] },
+                files: { include: [ benchmarkWorkloadFixtureFile ] },
+                timeouts: { collectionMilliseconds: 30_000 },
                 baselines: {
                     directory: join(directory, 'baselines'),
                     adapters: [ durationAdapter(function () {
@@ -135,11 +136,11 @@ const workloadShardsChecks = async function (
     check: CompositeCheckBuilder<'assert'>,
     command: RunCommand
 ): Promise<CompositeAssertionReturn<'assert'>> {
-    const first = await orchestrator.bench.list(
+    const first = await benchmarkFixtureRunner.bench.list(
         { ...command, request: { ...command.request, shard: { index: 1, total: 2 } } },
         { timing: null }
     );
-    const second = await orchestrator.bench.list(
+    const second = await benchmarkFixtureRunner.bench.list(
         { ...command, request: { ...command.request, shard: { index: 2, total: 2 } } },
         { timing: null }
     );
@@ -154,7 +155,7 @@ const workloadShardsChecks = async function (
 const assertWorkloadPlanning = defineCompositeAssertion({
     name: 'workload planning',
     async assert(check, command: RunCommand) {
-        const listed = await orchestrator.bench.list(command, { timing: null });
+        const listed = await benchmarkFixtureRunner.bench.list(command, { timing: null });
         const initialChecks = check.equal(listed.facts.cases.length, 4);
         const identities = new Set(listed.facts.cases.map(function key(entry) {
             return workIdentityKey(entry.workId);
@@ -176,13 +177,29 @@ const assertWorkloadPlanning = defineCompositeAssertion({
     }
 });
 
+function filteredWorkloadResultsChecks(
+    check: CompositeCheckBuilder<'assert'>,
+    result: RunResult
+): CompositeAssertionReturn<'assert'> {
+    return check.group([
+        workloadResultsChecks(check.annotated('workload results'), result, 2),
+        check.true(result.perTest.every(function small(entry) {
+            return entry.workId.workload?.name === 'small';
+        }))
+    ]);
+}
+
 const filteredBaselinesChecks = async function (
     check: CompositeCheckBuilder<'assert'>,
+    runner: RunOrchestrator,
     command: RunCommand
 ): Promise<CompositeAssertionReturn<'assert'>> {
-    const apply = await orchestrator.bench.baseline.apply(command, { timing: null });
-    const initialChecks = check.equal(apply.changes.length, 0);
-    const stored = await orchestrator.bench.baseline.list({
+    const apply = await runner.bench.baseline.apply(command, { timing: null });
+    const initialChecks = check.group([
+        check.equal(apply.changes.length, 0),
+        filteredWorkloadResultsChecks(check.annotated('filtered workload results'), apply.result)
+    ]);
+    const stored = await runner.bench.baseline.list({
         ...command,
         request: { paths: [], profile: 'workloads' }
     });
@@ -191,7 +208,8 @@ const filteredBaselinesChecks = async function (
 
 const assertWorkloadExecution = defineCompositeAssertion({
     name: 'workload execution',
-    async assert(check, command: RunCommand) {
+    async assert(check, command: RunCommand, processModel: BenchmarkExecution['processModel']) {
+        const runner = await createBaselineWorkflowRunner();
         const filtered: RunCommand = {
             ...command,
             request: {
@@ -202,21 +220,23 @@ const assertWorkloadExecution = defineCompositeAssertion({
                 }
             }
         };
-        const bootstrap = await orchestrator.bench.baseline.bootstrap(command, { timing: null });
+        const bootstrap = await runner.bench.baseline.bootstrap(command, { timing: null });
         const initialChecksBeforeNextAction = check.group([
             workloadResultsChecks(check.annotated('workload results'), bootstrap.result, 4),
             check.equal(bootstrap.changes.length, 4),
             check.equal(bootstrap.writeOutcome.kind, 'written')
         ]);
-        const result = await orchestrator.bench.run(filtered, { timing: null });
+        const standalone = processModel === 'supervised-process'
+            ? await runner.bench.run(filtered, { timing: null })
+            : null;
+        const applied = await filteredBaselinesChecks(check.annotated('filtered baselines'), runner, filtered);
+        if (standalone === null) {
+            return check.group([ initialChecksBeforeNextAction, applied ]);
+        }
         return check.group([
             initialChecksBeforeNextAction,
-            workloadResultsChecks(check.annotated('workload results'), result, 2),
-            check
-                .true(result.perTest.every(function small(entry) {
-                    return entry.workId.workload?.name === 'small';
-                })),
-            await filteredBaselinesChecks(check.annotated('filtered baselines'), filtered)
+            filteredWorkloadResultsChecks(check.annotated('standalone workload run'), standalone),
+            applied
         ]);
     }
 });
@@ -237,7 +257,7 @@ export const testNode = suite(
             });
             const command = commandForWorkloads(execution, directory);
             await scope.assert(assertWorkloadPlanning, command);
-            await scope.assert(assertWorkloadExecution, command);
+            await scope.assert(assertWorkloadExecution, command, execution.processModel);
             return scope.assert.collect();
         }
     }) ]

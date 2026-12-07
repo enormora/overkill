@@ -137,6 +137,18 @@ export function assignedPropertyCorpus(assignment: SupervisedAssignmentCommand):
     return hasAssignedWork(assignment) ? assignment.corpus : { checkedIn: [], localCache: [], diagnostics: [] };
 }
 
+function hasSupervisedPropertyReplay(
+    command: SupervisedRunCommand
+): command is SupervisedCommandBase & WitnessSupervisedExecution {
+    return Object.hasOwn(command, 'propertyReplay');
+}
+
+export function supervisedPropertyReplay(
+    command: SupervisedRunCommand
+): WitnessSupervisedExecution['propertyReplay'] | null {
+    return hasSupervisedPropertyReplay(command) ? command.propertyReplay : null;
+}
+
 export function supervisedAssignedWork(assignment: SupervisedAssignmentCommand): readonly WorkId[] {
     return hasAssignedWork(assignment)
         ? assignment.assignedWork

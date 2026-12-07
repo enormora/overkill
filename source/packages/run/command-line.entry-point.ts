@@ -42,7 +42,11 @@ const commandLoaders = {
     }
 };
 
-export function createNodeCommandLineRunner(options: NodeCommandLineRunnerOptions): CommandLineRunner {
+type CommandLineEngineLoader = () => Promise<NodeCommandLineRunnerOptions['defaultEngine']>;
+
+export function createNodeCommandLineRunner(
+    options: CommandLineEngineLoader | NodeCommandLineRunnerOptions
+): CommandLineRunner {
     const nodeCommandNamespace = createCommandLineCommandNamespace(commandLoaders);
     let runner: Promise<CommandLineRunner> | null = null;
     const loadRunner = async function loadNodeCommandLineRunner(): Promise<CommandLineRunner> {
@@ -51,15 +55,17 @@ export function createNodeCommandLineRunner(options: NodeCommandLineRunnerOption
                 const [
                     runnerModule,
                     runDependencies,
-                    childProcessStarters
+                    childProcessStarters,
+                    defaultEngine
                 ] = await Promise.all([
                     import('../../run/node-command-line-runner.entry-point.ts'),
                     import('../../run/node-run-dependencies.entry-point.ts'),
-                    import('../../run/node-child-process-starters.ts')
+                    import('../../run/node-child-process-starters.ts'),
+                    typeof options === 'function' ? options() : options.defaultEngine
                 ]);
 
                 return runnerModule.createNodeCommandLineRunner({
-                    defaultEngine: options.defaultEngine,
+                    defaultEngine,
                     dependencies: {
                         discoverRunFilesWithProjectRoot: runDependencies.runDiscovery.discoverRunFilesWithProjectRoot,
                         loadRunEngineModule: runDependencies.loadRunEngineModule,

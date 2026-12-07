@@ -6,13 +6,27 @@ import {
 } from '@overkill-dev/test/assert';
 import { defineMacro, type TestScope, suite, table, test } from '@overkill-dev/test';
 
+import type {
+    normalizeConfig as normalizeRunConfig,
+    RunCommand,
+    RunOrchestrator
+} from '../../packages/run/run.entry-point.ts';
+import { integrationFixturePath, integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { createOrdinaryBaselineStore, type OrdinaryBaselineStore } from '../../run/baseline-store.ts';
-import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
+
+const runSdk = integrationSdkEntryPoint('run/run.entry-point');
+const { normalizeConfig, orchestrator } = await import(runSdk.href) as {
+    readonly normalizeConfig: typeof normalizeRunConfig;
+    readonly orchestrator: RunOrchestrator;
+};
 
 type SnapshotFixture = { readonly command: RunCommand; readonly store: OrdinaryBaselineStore; };
 type SnapshotExecution = 'supervised-process' | 'worker-pool';
-const fixtureFile = 'source/integration-tests/runtime/fixtures/content-snapshots.test.ts';
+function snapshotFixturePath(name: string): string {
+    return integrationFixturePath(`source/integration-tests/runtime/fixtures/${name}.test.ts`);
+}
+const fixtureFile = snapshotFixturePath('content-snapshots');
 
 async function createSnapshotFixture(
     cleanup: TestScope['cleanup'],
@@ -160,7 +174,7 @@ const rejectInvalidSnapshot = defineMacro(function (title: string) {
         const fixture = await createSnapshotFixture(
             scope.cleanup,
             'supervised-process',
-            'source/integration-tests/runtime/fixtures/invalid-content-snapshot.test.ts'
+            snapshotFixturePath('invalid-content-snapshot')
         );
         const result = await orchestrator.baseline.update(fixture.command, { timing: null });
         await scope.assert(defineCompositeAssertion({

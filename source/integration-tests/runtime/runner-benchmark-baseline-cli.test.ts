@@ -6,28 +6,25 @@ import {
 } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import { createBenchmarkCommands } from '../../run/benchmark-commands.ts';
+import type { CommandLineBenchmarkCommands } from '../../packages/run/command-line.entry-point.ts';
 import {
-    createBenchmarkBaselineFixture,
+    createBenchmarkBaselineWorkflow,
+    createCheckoutBenchmarkCommands,
     readBaselineContents,
-    type BaselineFixture
+    type BaselineWorkflow
 } from '../../test-support/benchmark-baseline-fixture.ts';
 import { createNullReporter } from '../../reporters/null-reporter.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
-import type { CommandLineBenchmarkCommands } from '../../packages/run/command-line.entry-point.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
-function baselineCommands(fixture: BaselineFixture): CommandLineBenchmarkCommands {
+async function baselineCommands(fixture: BaselineWorkflow): Promise<CommandLineBenchmarkCommands> {
     const defaultReporter = createNullReporter();
-    return createBenchmarkCommands({
-        async createDefaultReporter() {
+    return await createCheckoutBenchmarkCommands(
+        fixture.command.config,
+        fixture.runner,
+        async function createDefaultReporter() {
             return defaultReporter;
-        },
-        orchestrator,
-        async loadConfig() {
-            return { ...fixture.command.config, configPath: null };
         }
-    });
+    );
 }
 
 const request = { configPath: null, cwd: process.cwd(), runRequest: { ...defaultRunRequest(), profile: null } };
@@ -36,7 +33,7 @@ const execution = { processModel: 'supervised-process', maxConcurrency: 1, sched
 
 const existingDiffChecks = async function (
     check: CompositeCheckBuilder<'assert'>,
-    fixture: BaselineFixture,
+    fixture: BaselineWorkflow,
     commands: CommandLineBenchmarkCommands
 ): Promise<CompositeAssertionReturn<'assert'>> {
     const unchanged = await commands.baseline.diff(request);
@@ -57,8 +54,8 @@ const existingDiffChecks = async function (
 
 const assertDiffExitCodes = defineCompositeAssertion({
     name: 'diff exit codes',
-    async assert(check, fixture: BaselineFixture) {
-        const commands = baselineCommands(fixture);
+    async assert(check, fixture: BaselineWorkflow) {
+        const commands = await baselineCommands(fixture);
         const missing = await commands.baseline.diff(request);
         const initialChecks = check.group([
             check.equal(missing.exitCode, 1),
@@ -90,15 +87,15 @@ const invalidListChecks = async function (
 
 const assertListExitCodes = defineCompositeAssertion({
     name: 'list exit codes',
-    async assert(check, fixture: BaselineFixture) {
-        const commands = baselineCommands(fixture);
+    async assert(check, fixture: BaselineWorkflow) {
+        const commands = await baselineCommands(fixture);
         await commands.baseline.bootstrap(request);
         const listed = await commands.baseline.list(listRequest);
         const initialChecks = check.group([
             check.equal(listed.exitCode, 0),
             check.equal(listed.stdoutLines.length, 2)
         ]);
-        const entries = await orchestrator.bench.baseline.list({
+        const entries = await fixture.runner.bench.baseline.list({
             ...fixture.command,
             request: { paths: [], profile: 'startup' }
         });
@@ -114,11 +111,11 @@ const assertListExitCodes = defineCompositeAssertion({
 
 export const testNode = suite('benchmark baseline CLI results', [
     test('diff returns failure for changes while preserving baseline files', async function (scope) {
-        await scope.assert(assertDiffExitCodes, await createBenchmarkBaselineFixture(scope.cleanup, execution));
+        await scope.assert(assertDiffExitCodes, await createBenchmarkBaselineWorkflow(scope.cleanup, execution));
         return scope.assert.collect();
     }),
     test('list distinguishes storage failures from profile selection errors', async function (scope) {
-        await scope.assert(assertListExitCodes, await createBenchmarkBaselineFixture(scope.cleanup, execution));
+        await scope.assert(assertListExitCodes, await createBenchmarkBaselineWorkflow(scope.cleanup, execution));
         return scope.assert.collect();
     })
 ]);

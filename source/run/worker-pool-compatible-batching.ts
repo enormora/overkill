@@ -55,8 +55,15 @@ function resourceConstraintEnvelope(unit: WorkUnit): unknown {
     };
 }
 
+const executionEnvelopeKeys = new WeakMap<WorkUnit, string>();
+
 function executionEnvelopeKey(unit: WorkUnit): string {
-    return JSON.stringify({
+    const cached = executionEnvelopeKeys.get(unit);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const key = JSON.stringify({
         familyVariant: unit.id.familyVariant,
         paths: unitPathEnvelope(unit),
         resourceConstraints: resourceConstraintEnvelope(unit),
@@ -65,6 +72,8 @@ function executionEnvelopeKey(unit: WorkUnit): string {
         workerLifecycle: unit.workerLifecycle,
         workload: unit.id.workload
     });
+    executionEnvelopeKeys.set(unit, key);
+    return key;
 }
 
 function batchableItem(item: QueuedWorkUnit): boolean {
@@ -77,41 +86,11 @@ function batchCompatibleCandidates(
     dependencies: CompatibleBatchingDependencies
 ): readonly QueuedWorkUnit[] {
     const envelope = executionEnvelopeKey(item.unit);
-
-    return state
-        .pendingUnits
-        .all()
-        .filter(function isCompatible(candidate) {
-            return candidate !== item &&
-                batchableItem(candidate) &&
-                dependencies.laneCanLease(candidate) &&
-                executionEnvelopeKey(candidate.unit) === envelope;
-        })
-        .toSorted(dependencies.comparePriority);
-}
-
-function batchSizeLimit(
-    state: CompatibleBatchingState,
-    item: QueuedWorkUnit,
-    dependencies: CompatibleBatchingDependencies
-): number {
-    const compatibleLanes = dependencies.compatibleLaneCount(item);
-
-    if (compatibleLanes <= 1) {
-        return Number.MAX_SAFE_INTEGER;
-    }
-
-    const matchingPendingCount = state
-        .pendingUnits
-        .all()
-        .filter(function matchesEnvelope(candidate) {
-            return batchableItem(candidate) &&
-                dependencies.laneCanLease(candidate) &&
-                executionEnvelopeKey(candidate.unit) === executionEnvelopeKey(item.unit);
-        })
-        .length;
-
-    return Math.max(1, Math.ceil(matchingPendingCount / compatibleLanes));
+    return state.pendingUnits.all().filter(function hasCompatibleEnvelope(candidate) {
+        return batchableItem(candidate) &&
+            executionEnvelopeKey(candidate.unit) === envelope &&
+            dependencies.laneCanLease(candidate);
+    });
 }
 
 function batchMembers(
@@ -123,9 +102,21 @@ function batchMembers(
         return [ item ];
     }
 
-    const limit = batchSizeLimit(state, item, dependencies);
-    const candidates = batchCompatibleCandidates(state, item, dependencies)
-        .slice(0, Math.max(0, limit - 1));
+    const compatibleLanes = dependencies.compatibleLaneCount(item);
+    const compatible = batchCompatibleCandidates(state, item, dependencies);
+    const additionalLimit = compatibleLanes <= 1
+        ? compatible.length
+        : Math.max(0, Math.ceil(compatible.length / compatibleLanes) - 1);
+    if (additionalLimit === 0) {
+        return [ item ];
+    }
+
+    const candidates = compatible
+        .filter(function isAdditional(candidate) {
+            return candidate !== item;
+        })
+        .toSorted(dependencies.comparePriority)
+        .slice(0, additionalLimit);
 
     return [ item, ...candidates ];
 }

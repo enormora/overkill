@@ -1,81 +1,23 @@
 import { z } from 'zod/v4';
-import type { ComparableCalibration, BenchmarkCalibrationResult } from '../../bench/host-calibration-result.ts';
-import {
-    readCalibrationHostMetadata,
-    calibrationMachineClass,
-    type HostMetadata
-} from '../../bench/calibration-machine.ts';
-import { referenceChecksum } from '../../bench/cpu-reference-workload.ts';
+import type { ComparableCalibration } from '../../bench/host-calibration-result.ts';
+import { hostReferenceCalibration } from '../../bench/host-calibration.ts';
 
-const iterations = 2_000_000;
-const sampleCount = 7;
-const referenceWorkload = 'integer-mix-v1';
-const nanosecondsPerMicrosecond = 1000;
-const medianDivisor = 2;
+export { calibrateBenchmarkHost } from '../../bench/host-calibration.ts';
+
 const referenceContextSchema = z
     .strictObject({
         checksum: z.number().int().nonnegative(),
-        iterations: z.literal(iterations),
+        iterations: z.literal(hostReferenceCalibration.iterations),
         medianMicroseconds: z.number().positive(),
-        samplesMicroseconds: z.array(z.number().positive()).length(sampleCount),
-        workload: z.literal(referenceWorkload)
+        samplesMicroseconds: z.array(z.number().positive()).length(hostReferenceCalibration.sampleCount),
+        workload: z.literal(hostReferenceCalibration.workload)
     })
     .readonly();
-type ReferenceCalibration = z.infer<typeof referenceContextSchema>;
 type DurationNormalizationInput = {
     readonly actualCalibration: ComparableCalibration;
     readonly baselineCalibration: ComparableCalibration;
     readonly durationMicroseconds: number;
 };
-
-function calibrationSamples(expectedChecksum: number): readonly number[] | null {
-    referenceChecksum();
-    const samples: number[] = [];
-    for (let index = 0; index < sampleCount; index += 1) {
-        const startedAt = process.hrtime.bigint();
-        const checksum = referenceChecksum();
-        const elapsedMicroseconds = Number(process.hrtime.bigint() - startedAt) / nanosecondsPerMicrosecond;
-        if (checksum !== expectedChecksum || !Number.isFinite(elapsedMicroseconds) || elapsedMicroseconds <= 0) {
-            return null;
-        }
-        samples.push(elapsedMicroseconds);
-    }
-    return samples;
-}
-
-function referenceCalibration(): ReferenceCalibration | null {
-    const expectedChecksum = referenceChecksum();
-    const samples = calibrationSamples(expectedChecksum);
-    if (samples === null) {
-        return null;
-    }
-    const sorted = samples.toSorted(function byDuration(left, right) {
-        return left - right;
-    });
-    const medianMicroseconds = sorted[Math.floor(sampleCount / medianDivisor)];
-    return medianMicroseconds === undefined ? null : {
-        checksum: expectedChecksum,
-        iterations,
-        medianMicroseconds,
-        samplesMicroseconds: Array.from(samples),
-        workload: referenceWorkload
-    };
-}
-
-export function calibrateBenchmarkHost(): BenchmarkCalibrationResult {
-    const metadata = readCalibrationHostMetadata(Array.from(process.execArgv));
-    if (metadata.cpuModels.length === 0) {
-        return {
-            kind: 'non-comparable',
-            metadata,
-            reason: 'CPU metadata is unavailable for machine-class attribution.'
-        };
-    }
-    const context = referenceCalibration();
-    return context === null
-        ? { kind: 'non-comparable', metadata, reason: 'CPU reference calibration did not produce valid samples.' }
-        : { context, kind: 'comparable', machineClass: calibrationMachineClass(metadata), metadata };
-}
 
 export function normalizeBenchmarkDuration(input: DurationNormalizationInput): number {
     if (!Number.isFinite(input.durationMicroseconds) || input.durationMicroseconds < 0) {
@@ -100,14 +42,7 @@ export type { CalibrationReferenceReport } from '../../bench/calibration-report.
 export type { ComparableCalibration, BenchmarkCalibrationResult } from '../../bench/host-calibration-result.ts';
 
 export { metricReadingSchema } from '../../bench/benchmark-statistics-schema.ts';
-type BenchmarkMachine = {
-    readonly machineClass: string;
-    readonly metadata: HostMetadata;
-};
-export function readBenchmarkMachine(): BenchmarkMachine {
-    const metadata = readCalibrationHostMetadata(process.execArgv);
-    return { machineClass: calibrationMachineClass(metadata), metadata };
-}
+export { readBenchmarkMachine } from '../../bench/calibration-machine.ts';
 
 export {
     benchmarkTimelinePolicySchema,

@@ -92,7 +92,10 @@ function leaseMember(unit: WorkUnit): WorkerPoolLeaseMember {
 
 const delayedTestFile = 'source/integration-tests/runtime/fixtures/delayed-pass.test.ts';
 
-function freshBatchWithResourceScope(resourceScope: 'per-case' | 'per-suite'): WorkerPoolBatchCommand {
+function batchWithResourceScope(
+    resourceScope: 'per-case' | 'per-suite',
+    workerLifecycle: WorkUnit['workerLifecycle']
+): WorkerPoolBatchCommand {
     const collectedPlan = createCollectedPlan();
     const file = collectedPlan.files[0];
     const testCase = file?.cases[0];
@@ -122,7 +125,7 @@ function freshBatchWithResourceScope(resourceScope: 'per-case' | 'per-suite'): W
             } ]
         } ]
     });
-    const unit = { ...firstUnit(runtime), workerLifecycle: 'fresh-worker-per-unit' } as const;
+    const unit = { ...firstUnit(runtime), workerLifecycle };
 
     return createBatchRunCommand(runtime, [ leaseMember(unit) ]);
 }
@@ -133,29 +136,17 @@ export const testNode = suite({
     children: [
         test({
             ...testCaseMetadata,
-            title: 'batch commands collect files needed by the complete resource lifecycle',
+            title: 'reused workers collect only assigned files unless resources are shared',
             body(
                 scope: TestScope
             ) {
-                const collectedPlan = createCollectedPlan();
-                const file = collectedPlan.files[0];
-                scope.require.defined(file);
-                const runtime = fakeWorkerRuntime({
-                    ...collectedPlan,
-                    files: [ file, {
-                        ...file,
-                        file: 'source/integration-tests/runtime/fixtures/delayed-pass.test.ts'
-                    } ]
-                });
-                const { usesAssignedWork, command } = createBatchRunCommand(runtime, [
-                    leaseMember(firstUnit(runtime))
-                ]);
-
-                scope.assert.false(usesAssignedWork);
-                scope.assert.deepEqual(command.paths, [
-                    'source/integration-tests/runtime/fixtures/passing.test.ts',
-                    'source/integration-tests/runtime/fixtures/delayed-pass.test.ts'
-                ]);
+                const expectedFile = 'source/integration-tests/runtime/fixtures/passing.test.ts';
+                const assigned = batchWithResourceScope('per-case', 'reuse');
+                const shared = batchWithResourceScope('per-suite', 'reuse');
+                scope.assert.true(assigned.usesAssignedWork);
+                scope.assert.deepEqual(assigned.command.paths, [ expectedFile ]);
+                scope.assert.false(shared.usesAssignedWork);
+                scope.assert.deepEqual(shared.command.paths, [ expectedFile, delayedTestFile ]);
 
                 return scope.assert.collect();
             }
@@ -165,8 +156,8 @@ export const testNode = suite({
             title: 'fresh batches collect assigned files when resources are case-local',
             body(scope) {
                 const expectedFile = 'source/integration-tests/runtime/fixtures/passing.test.ts';
-                const assigned = freshBatchWithResourceScope('per-case');
-                const shared = freshBatchWithResourceScope('per-suite');
+                const assigned = batchWithResourceScope('per-case', 'fresh-worker-per-unit');
+                const shared = batchWithResourceScope('per-suite', 'fresh-worker-per-unit');
                 scope.assert.true(assigned.usesAssignedWork);
                 scope.assert.deepEqual(assigned.command.paths, [ expectedFile ]);
                 scope.assert.false(shared.usesAssignedWork);

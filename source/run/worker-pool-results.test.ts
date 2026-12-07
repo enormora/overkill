@@ -260,6 +260,14 @@ async function workerPoolFinalizationResults(): Promise<{
     return { emptyResult, placementTrace, result };
 }
 
+function completedCaseAt(started: number, ended: number): SupervisedRunState {
+    const state = createSupervisedRunState('first-failure-and-final');
+    const result = passResult();
+    state.addActiveCase('first', { capture: null, id: result.id, workId: result.workId }, started, { index: 0 });
+    state.recordPerTestResult('first', result, ended);
+    return state;
+}
+
 export const testNode = suite({
     ...testCaseMetadata,
     title: 'Worker pool results',
@@ -287,6 +295,16 @@ export const testNode = suite({
 
                 return scope.assert.collect();
             }
+        }),
+        test('reports the execution window across separate worker tasks', async function (scope) {
+            const runtime = fakeWorkerRuntime(createCollectedPlanWithMissingResult());
+            const ended = Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds);
+            const early = createTaskRun(completedCaseAt(ended - 90, ended - 75));
+            const late = createTaskRun(completedCaseAt(ended - 25, ended - 10));
+            const result = await finishWorkerPoolRun(runtime, [ early, late ], ended - 100);
+
+            scope.assert.equal(result.timings.summary.testExecutionWallTimeMicroseconds, 80);
+            return scope.assert.collect();
         }),
         test({
             ...testCaseMetadata,

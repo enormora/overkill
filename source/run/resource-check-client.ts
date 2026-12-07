@@ -48,7 +48,7 @@ export async function withWorkerResourceChecks<Value>(
         try {
             return await operation();
         } finally {
-            await client.exchange({ kind: 'flush', request: randomUUID() });
+            await client.delivery.flush();
         }
     });
 }

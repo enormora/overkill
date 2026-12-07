@@ -18,22 +18,30 @@ const accuracyUrl = new URL(
 );
 const script = `
 const { accuracyCampaign } = await import(process.argv[1]);
-const [modules, mode, seed, coverage] = JSON.parse(process.argv[2]);
-process.stdout.write(JSON.stringify(await accuracyCampaign(modules, mode, seed, coverage)));
+const [modules, requests] = JSON.parse(process.argv[2]);
+const campaigns = [];
+for (const { mode, seed, coverage } of requests) {
+    campaigns.push(await accuracyCampaign(modules, mode, seed, coverage));
+}
+process.stdout.write(JSON.stringify(campaigns));
 `;
 
-export async function captureMutationCampaign(
+type AccuracyRequest = {
+    readonly mode: MutationMode;
+    readonly seed: string;
+    readonly coverage: MutationCoverageMode;
+};
+
+export async function captureMutationCampaigns(
     modules: MutationModuleUrls,
-    mode: MutationMode,
-    seed: string,
-    coverage: MutationCoverageMode
-): Promise<CampaignEvidence> {
+    requests: readonly AccuracyRequest[]
+): Promise<readonly CampaignEvidence[]> {
     const output = await executeMutationScript(
         script,
-        [ accuracyUrl.href, JSON.stringify([ modules, mode, seed, coverage ]) ],
+        [ accuracyUrl.href, JSON.stringify([ modules, requests ]) ],
         process.cwd()
     );
-    return campaignEvidenceSchema.parse(z.json().parse(JSON.parse(output)));
+    return z.array(campaignEvidenceSchema).length(requests.length).parse(JSON.parse(output));
 }
 
 export async function verifyMutationAccuracy(
@@ -42,9 +50,10 @@ export async function verifyMutationAccuracy(
     seed: string,
     coverageModes: readonly MutationCoverageMode[]
 ): Promise<readonly CampaignEvidence[]> {
-    const evidence = await Array.fromAsync(coverageModes, async function captureEvidence(coverage) {
-        return await captureMutationCampaign(modules, mode, seed, coverage);
-    });
+    const evidence: CampaignEvidence[] = [];
+    for (const coverage of coverageModes) {
+        evidence.push(...await captureMutationCampaigns(modules, [ { mode, seed, coverage } ]));
+    }
     compareMutationCampaigns(evidence);
     return evidence;
 }

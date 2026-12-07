@@ -147,6 +147,7 @@ export const testNode = suite('Integration profile configuration', [
                 workDistribution: {
                     groups: [
                         {
+                            caseWeight: 1,
                             fileSets: [ 'integration' ],
                             granularity: 'group',
                             name: 'integration',

@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { spawn, fork } from 'node:child_process';
 import { channel } from 'node:diagnostics_channel';
 import { pathToFileURL } from 'node:url';
-const [adapter, engine, configApi, instrumenter, processModel, runApi] = process.argv.slice(1);
+const [adapter, engine, configApi, serializedMutant, processModel, runApi] = process.argv.slice(1);
 const children = new Set();
 const closed = new Map();
 const fixtureProcesses = new Set();
@@ -120,12 +120,7 @@ console.log('ownership passed');
 
 export const strykerDisconnectScript = String.raw`${ownershipProject}
 const {strykerValidationSchema} = await import(adapter);
-const {Instrumenter} = await import(instrumenter);
-const instrumented=await new Instrumenter({info(){},debug(){},isDebugEnabled:()=>false}).instrument([
-    {name:process.cwd()+'/subject.mjs',content:'export function value(){return true;}',mutate:true}
-],{excludedMutations:['BlockStatement'],ignorers:[],plugins:null});
-await writeFile('subject.mjs',instrumented.files[0].content);
-const mutant=instrumented.mutants.find(candidate=>candidate.mutatorName === 'BooleanLiteral');
+const mutant=JSON.parse(serializedMutant);
 assert.ok(mutant);
 await writeFile('case.test.mjs','import {createTestCase} from '+JSON.stringify(engine)+';'+
     'import {value} from "./subject.mjs";'+

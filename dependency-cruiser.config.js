@@ -7,10 +7,11 @@ for (const name of [ '@overkill-dev/test', '@overkill-dev/type-test' ]) {
     }
 }
 
+const overkillConfigFiles = String.raw`^overkill(?:(?:\.integration)?\.config|\.runtime-profile)\.ts$`;
 const configFiles = [
     String.raw`^dependency-cruiser\.config\.js$`,
     String.raw`^eslint\.config\.js$`,
-    String.raw`^overkill\.config\.ts$`,
+    overkillConfigFiles,
     String.raw`^packtory\.config\.js$`
 ];
 
@@ -81,7 +82,7 @@ export default {
         {
             name: 'test-configuration-uses-published-overkill',
             severity: 'error',
-            from: { path: String.raw`^overkill\.config\.ts$` },
+            from: { path: overkillConfigFiles },
             to: { path: '^source/' }
         },
         {

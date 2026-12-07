@@ -1,21 +1,21 @@
 import { execFile } from 'node:child_process';
 import { unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { suite, table, test } from '@overkill-dev/test';
 import { inspectRun, type InspectRunRequest, type RunInspectionEntry } from '../../../packages/run/run.entry-point.ts';
 import {
-    executeReplayCli,
-    replayAuthoringUrl,
+    executeCheckoutReplayCli,
     replayProfile,
-    replayPropertyUrl,
     replayProject,
     replayRecords,
     writeReplayCase,
     type ReplayProject
 } from '../../../test-support/replay-project-fixture.ts';
+import { integrationSdkCli, integrationSdkEntryPoint } from '../../../test-support/integration-sdk-build.ts';
+import { executeCheckoutOverkillCommand } from '../../../test-support/overkill-command-fixture.ts';
 
-const binary = fileURLToPath(new URL('../../../packages/test/overkill.entry-point.ts', import.meta.url));
+const replayAuthoringUrl = integrationSdkEntryPoint('test/test.entry-point').href;
+const replayPropertyUrl = integrationSdkEntryPoint('test/property.entry-point').href;
 
 async function replayShellCommand(command: string): Promise<{ readonly code: number; readonly output: string; }> {
     return await new Promise(function execute(resolve, reject) {
@@ -23,7 +23,7 @@ async function replayShellCommand(command: string): Promise<{ readonly code: num
             `overkill() { "$node_binary" "$overkill_binary" "$@"; }; ${command}`;
         execFile(
             '/bin/sh',
-            [ '-c', script, 'test', process.execPath, binary ],
+            [ '-c', script, 'test', process.execPath, integrationSdkCli ],
             function completed(error, stdout, stderr) {
                 if (error === null || typeof error.code === 'number') {
                     resolve({ code: typeof error?.code === 'number' ? error.code : 0, output: stdout + stderr });
@@ -105,11 +105,11 @@ type RerunEvidence = {
 
 async function exerciseRerun(project: ReplayProject): Promise<RerunEvidence> {
     await writeReplayCase(project, ordinaryFailure);
-    const original = await executeReplayCli(project, [ 'run', '--profile', 'cases', '--record' ]);
+    const original = await executeCheckoutReplayCli(project, [ 'run', '--profile', 'cases', '--record' ]);
     const command = rerunCommand(original.output);
     const request = await recordedRequest(project);
     const inspected = await inspectDetailed(request);
-    const history = await executeReplayCli(project, [
+    const history = await executeCheckoutOverkillCommand([
         'history',
         'show',
         request.runId,
@@ -117,9 +117,15 @@ async function exerciseRerun(project: ReplayProject): Promise<RerunEvidence> {
         'diffs',
         '--section',
         'artifacts'
-    ]);
+    ], { cwd: project.cwd });
     const replayed = await replayShellCommand(command);
-    return { original, inspected, history, command, replayed };
+    return {
+        original,
+        inspected,
+        history: { code: history.code, output: history.stdout + history.stderr },
+        command,
+        replayed
+    };
 }
 
 const propertyFailure = [
@@ -152,6 +158,7 @@ export const testNode = suite('failure follow-up', [
             const project = await replayProject(scope.cleanup, replayProfile(scope.parameters));
             const { original, inspected, history, command, replayed } = await exerciseRerun(project);
             scope.assert.deepEqual([ original.code, inspected.failureFollowUp[0]?.action.kind ], [ 1, 'rerun' ]);
+            scope.assert.equal(history.code, 0);
             scope.assert.includes(history.output, 'Historical run');
             scope.assert.includes(history.output, 'expected: 19');
             scope.assert.includes(history.output, command);
@@ -168,7 +175,7 @@ export const testNode = suite('failure follow-up', [
             property: { newTrials: 1 }
         });
         await writeReplayCase(project, propertyFailure);
-        const original = await executeReplayCli(project, [ 'run', '--profile', 'cases', '--record' ]);
+        const original = await executeCheckoutReplayCli(project, [ 'run', '--profile', 'cases', '--record' ]);
         scope.assert.equal(original.code, 1);
         scope.assert.includes(original.output, 'overkill replay-witness');
         scope.assert.false(original.output.includes('Rerun work'));
@@ -194,7 +201,13 @@ export const testNode = suite('failure follow-up', [
             ]
                 .join('\n')
         );
-        const original = await executeReplayCli(project, [ 'run', '--profile', 'cases', '--filter', '!tag=alternate' ]);
+        const original = await executeCheckoutReplayCli(project, [
+            'run',
+            '--profile',
+            'cases',
+            '--filter',
+            '!tag=alternate'
+        ]);
         scope.assert.equal(original.code, 1);
         scope.assert.includes(original.output, 'selector matches 2 work items');
         scope.assert.false(original.output.includes('(POSIX sh): cd '));

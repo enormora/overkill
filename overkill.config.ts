@@ -1,27 +1,14 @@
-import { availableParallelism } from 'node:os';
 import { defineConfig, type ProjectFamilyProfileConfig } from '@overkill-dev/test/config';
 import { createBenchmarkHtmlReporter, createLineReporter } from '@overkill-dev/test/reporters';
 import { family as typeTestFamily } from '@overkill-dev/type-test';
 
-const concurrency = availableParallelism();
-
-const integrationPolicy = {
-    testFamily: 'integration' as const,
-    execution: {
-        processModel: 'worker-pool' as const,
-        scheduling: 'concurrent' as const,
-        maxConcurrency: 1,
-        maxWorkers: concurrency,
-        workDistribution: { mode: 'file' as const },
-        workerLifecycle: 'reuse' as const,
-        dispatchPolicy: 'dynamic-lease' as const
-    },
-    timeouts: {
-        collectionMilliseconds: 120_000,
-        softMilliseconds: 120_000,
-        hardMilliseconds: 125_000
-    }
-};
+import {
+    concurrency,
+    integrationPolicy,
+    mutationCampaignFiles,
+    runtimeProfile,
+    runtimeStateDir
+} from './overkill.runtime-profile.ts';
 
 const mutationCampaignPolicy = {
     ...integrationPolicy,
@@ -41,13 +28,24 @@ const types: ProjectFamilyProfileConfig<typeof typeTestFamily> = {
 };
 
 const runtimeConfig = defineConfig({
-    runtimeStateDir: 'target/overkill',
+    runtimeStateDir,
     profiles: {
+        'runner-coverage-reporting': {
+            testFamily: 'benchmark',
+            files: { include: [ 'source/integration-tests/runtime/fixtures/runner-coverage-reporting.bench.test.ts' ] },
+            reporters: [ createLineReporter() ]
+        },
+        'runner-planning': {
+            testFamily: 'benchmark',
+            files: { include: [ 'source/integration-tests/runtime/fixtures/runner-planning.bench.test.ts' ] },
+            reporters: [ createLineReporter() ]
+        },
         'mutation-cost': {
             testFamily: 'benchmark',
             files: {
                 include: [
-                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-cost.bench.test.ts'
+                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-cost.bench.test.ts',
+                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-startup.bench.test.ts'
                 ]
             },
             timeouts: mutationCampaignPolicy.timeouts,
@@ -82,21 +80,10 @@ const runtimeConfig = defineConfig({
                 thresholds: { lines: 84, functions: 85, branches: 81 }
             }
         },
-        runtime: {
-            ...integrationPolicy,
-            files: {
-                include: [ 'source/integration-tests/runtime/**/*.test.ts' ],
-                exclude: [ 'source/integration-tests/runtime/fixtures/**' ]
-            }
-        },
+        runtime: runtimeProfile,
         'mutation-campaigns': {
             ...mutationCampaignPolicy,
-            files: {
-                include: [
-                    'source/integration-tests/mutation-campaigns/runner-mutation-accuracy.test.ts',
-                    'source/integration-tests/mutation-campaigns/runner-stryker-lifecycle.test.ts'
-                ]
-            }
+            files: mutationCampaignFiles
         },
         'mutation-campaigns-extended': {
             ...mutationCampaignPolicy,

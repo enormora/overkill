@@ -1,28 +1,35 @@
 import { readFile } from 'node:fs/promises';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
+import { z } from 'zod/v4';
 import { retainedWitnessFile } from '../../test-support/property-witness-fixture.ts';
 
+import { defineReporter, parseWitnessFile, type RunResult } from '../../packages/engine/engine.entry-point.ts';
+import type { RunCommand } from '../../packages/run/run.entry-point.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
 import {
     replayProject,
     writeReplayCase,
-    replayPropertyUrl,
-    executeReplayCli,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
-import { parseWitnessFile, type RunResult } from '../../packages/engine/engine.entry-point.ts';
-import { orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
+import {
+    replayWitnessRunner as orchestrator,
+    replayWitnessPropertyUrl,
+    replayWitnessThroughCli
+} from '../../test-support/replay-witness-fixture.ts';
 
 type ProcessModel = 'supervised-process' | 'worker-pool';
-const adapterEntryPoint = new URL('../../packages/eslint-test/eslint-test.entry-point.ts', import.meta.url);
-const adapterUrl = adapterEntryPoint.href;
+const adapterUrl = integrationSdkEntryPoint('eslint-test/eslint-test.entry-point').href;
+const trialPolicySchema = z.object({ newTrials: z.number() });
+const casePolicySchema = z.object({ propertyPolicy: trialPolicySchema });
+const propertyPolicyFacts = z.object({ cases: z.array(casePolicySchema) });
 const generatedInput = "gen.constant(null).map(() => ({filename: 'file.js', code: 'debugger;', files: {}}))";
 const generatedCase = `
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {defineConfigTests} from ${JSON.stringify(adapterUrl)};
-import {gen} from ${JSON.stringify(replayPropertyUrl)};
+import {gen} from ${JSON.stringify(replayWitnessPropertyUrl)};
 const project = {kind: 'virtual', files: {}, dependencies: {kind: 'none'}};
 export const testNode = defineConfigTests({
  name: 'project laws', project, inventories: [], files: [], fixtures: [],
@@ -87,7 +94,7 @@ const replayConfigWitness = defineCompositeAssertion({
             check.deepEqual(replay.runnerErrors, []),
             check.false(JSON.stringify(replay).includes('generated during replay'))
         ]);
-        const cli = await executeReplayCli(project, [ 'replay-witness', file ]);
+        const cli = await replayWitnessThroughCli(project, file);
         return check.group([
             initialChecks,
             check.equal(cli.code, 1),
@@ -167,13 +174,31 @@ export const testNode = suite('project-backed ESLint properties', [
             const processModel = scope.parameters;
 
             const command = await projectPropertyCommand(scope.cleanup, processModel);
-            const resolved = await orchestrator.resolve(command);
-            const result = await orchestrator.run(command);
+            let appliedPolicy: unknown = null;
+            const reporter = defineReporter(function observePropertyPolicy() {
+                return {
+                    kind: 'real-time',
+                    name: 'applied property policy',
+                    sinks: [ { kind: 'memory' } ],
+                    onFinish: null,
+                    dispose: null,
+                    onEvent(event) {
+                        if (event.kind === 'run-start') {
+                            appliedPolicy = event.facts;
+                        }
+                    }
+                };
+            });
+            const result = await orchestrator.run({
+                ...command,
+                config: { ...command.config, reporters: [ reporter ] }
+            });
+            const facts = propertyPolicyFacts.parse(appliedPolicy);
             scope.assert(defineCompositeAssertion({
                 name: 'project-backed ESLint properties',
                 assert(check) {
                     return check.group([
-                        check.equal(resolved.facts.cases[0]?.propertyPolicy?.newTrials, 2),
+                        check.equal(facts.cases[0]?.propertyPolicy.newTrials, 2),
                         check.equal(result.summary.passed, 1),
                         check.equal(result.summary.failed, 0),
                         check.equal(result.summary.runtimePolicy, 0),

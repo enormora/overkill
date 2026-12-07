@@ -57,7 +57,7 @@ export type ManagedLifecycleState = {
     readonly takeRunErrors: () => readonly ManagedRunnerError[];
 };
 
-const activeLifecycle = new AsyncLocalStorage<ManagedLifecycleState>();
+const activeLifecycle = new AsyncLocalStorage<ManagedLifecycleState | null>();
 const runningCase = new AsyncLocalStorage<{ readonly testCase: TestPlanCase; readonly attempt: AttemptId; }>();
 
 export function activeManagedLifecycle(): ManagedLifecycleState | null {
@@ -65,7 +65,7 @@ export function activeManagedLifecycle(): ManagedLifecycleState | null {
 }
 
 export async function runWithManagedLifecycle<Value>(
-    lifecycle: ManagedLifecycleState,
+    lifecycle: ManagedLifecycleState | null,
     run: () => Promise<Value>
 ): Promise<Value> {
     return await activeLifecycle.run(lifecycle, run);

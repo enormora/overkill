@@ -6,7 +6,7 @@ import { mutationCoverageFixture } from '../../test-support/mutation-coverage-fi
 import { createMutationEvidenceFixture } from '../../test-support/mutation-evidence-fixture.ts';
 
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';
-import { interruptedMutantResult, hitLimitCollectionReply } from './mutation-interrupted-result.ts';
+import { interruptedMutantResult, hitLimitCollectionResult } from './mutation-interrupted-result.ts';
 
 export const testNode = suite('interrupted mutation adapter replies', [
     table({
@@ -46,8 +46,14 @@ export const testNode = suite('interrupted mutation adapter replies', [
         test(scope) {
             const kind = scope.parameters;
 
-            const { reply } = mutationCoverageFixture('off');
-            const data = { ...mutationLifecycleDataSchema.parse(reply.data), hitLimitExceeded: true };
+            const { baseline, reply } = mutationCoverageFixture('off');
+            const data = {
+                ...mutationLifecycleDataSchema.parse(reply.data),
+                catalog: [],
+                selected: [],
+                completed: [],
+                hitLimitExceeded: true
+            };
             const guarded = {
                 ...reply,
                 data,
@@ -65,9 +71,19 @@ export const testNode = suite('interrupted mutation adapter replies', [
                     } ]
                 }
             };
+            const result = hitLimitCollectionResult('/project', guarded, data, {
+                kind: 'mutant',
+                baseline,
+                selected: [],
+                disableBail: true
+            });
             scope.assert.deepEqual<unknown, unknown>(
-                { kind: hitLimitCollectionReply(guarded, data)?.kind ?? null },
-                { kind: kind === 'loader' ? 'timeout' : null }
+                { result },
+                {
+                    result: kind === 'loader'
+                        ? { status: MutantRunStatus.Timeout, reason: 'Mutant exceeded its hit limit.' }
+                        : null
+                }
             );
             return scope.assert.collect();
         }

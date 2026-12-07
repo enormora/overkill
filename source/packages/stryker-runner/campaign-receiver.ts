@@ -6,7 +6,7 @@ import {
     InvocationDeadlineExceededError,
     isInvocationCancellation,
     type InvocationBudget
-} from '../run/run.entry-point.ts';
+} from '../../invocation-budget.ts';
 import {
     campaignFrameSchema,
     type campaignRequestSchema,

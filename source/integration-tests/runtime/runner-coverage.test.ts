@@ -358,6 +358,11 @@ export const testNode = suite('Runner coverage', [
         const result = await coverageSubject.run({
             config: coverageConfig('in-process', 10_000, {
                 ...defaultCoveragePolicy,
+                sources: {
+                    mode: 'all',
+                    include: [ 'source/integration-tests/runtime/fixtures/coverage-source.ts' ],
+                    exclude: []
+                },
                 thresholds: { branches: null, functions: 100, lines: null }
             }, 'concurrent'),
             cwd: process.cwd(),
@@ -370,19 +375,43 @@ export const testNode = suite('Runner coverage', [
 
         scope.assert.equal(result.status, 'failed');
         scope.require.defined(coverageError);
-        scope.assert.equal(coverageError.cause.kind, 'coverage-threshold');
-        scope.assert.equal(
-            result.artifacts.some(function isCoverageArtifact(artifact) {
-                return artifact.payload.kind === 'coverage';
-            }),
-            true
-        );
+        scope.assert.deepEqual(coverageError.cause, {
+            kind: 'coverage-threshold',
+            failures: [ { metric: 'functions', requiredPercentage: 100, actualPercentage: 50 } ]
+        });
+        const artifact = coverageArtifact(result.artifacts.filter(
+            function isCoverageArtifact(candidate): candidate is CoverageArtifact {
+                return candidate.payload.kind === 'coverage';
+            }
+        ));
+        scope.assert.deepEqual(artifact.payload.summary.functions, { covered: 1, total: 2 });
 
         return scope.assert.collect();
     }),
-    test('in-process microtests emit native coverage artifacts', async function (scope) {
+    test('in-process microtests retain native artifacts and support all-files reporting', async function (scope) {
         const coveredRun = await runCoverage(scope.cleanup, 'in-process', 'concurrent');
         await scope.assert(successfulCoverageRun, coveredRun);
+        const { artifact } = coveredRun;
+        const coverageDirectory = path.join(path.resolve(artifact.payload.directory), 'all-files');
+
+        await generateCoverageReports({
+            coverageDirectory,
+            outputs: [ 'lcov' ],
+            projectRoot: process.cwd(),
+            rawDataDirectory: path.resolve(artifact.payload.rawDataDirectory),
+            sourceScope: {
+                exclude: [ '**/*.test.ts' ],
+                excludedFiles: new Set([ path.resolve(coverageFixturePath) ]),
+                include: [ 'source/integration-tests/runtime/fixtures/coverage-*.ts' ],
+                mode: 'all'
+            }
+        });
+
+        const lcov = await readFile(path.join(coverageDirectory, 'lcov.info'), 'utf8');
+
+        scope.assert.true(lcov.includes('coverage-unloaded.ts'));
+        scope.assert.false(lcov.includes('coverage-types.ts'));
+        await loadCoverageFixtures();
 
         return scope.assert.collect();
     }),
@@ -414,35 +443,5 @@ export const testNode = suite('Runner coverage', [
         await scope.assert(successfulCoverageRun, coveredRun);
 
         return scope.assert.collect();
-    }),
-    test(
-        'all-files reporting includes unloaded runtime source and omits type-only modules',
-        async function (scope) {
-            const coveredRun = await runCoverage(scope.cleanup, 'in-process', 'concurrent');
-            await scope.assert(successfulCoverageRun, coveredRun);
-            const { artifact } = coveredRun;
-            const coverageDirectory = path.join(path.resolve(artifact.payload.directory), 'all-files');
-
-            await generateCoverageReports({
-                coverageDirectory,
-                outputs: [ 'lcov' ],
-                projectRoot: process.cwd(),
-                rawDataDirectory: path.resolve(artifact.payload.rawDataDirectory),
-                sourceScope: {
-                    exclude: [ '**/*.test.ts' ],
-                    excludedFiles: new Set([ path.resolve(coverageFixturePath) ]),
-                    include: [ 'source/integration-tests/runtime/fixtures/coverage-*.ts' ],
-                    mode: 'all'
-                }
-            });
-
-            const lcov = await readFile(path.join(coverageDirectory, 'lcov.info'), 'utf8');
-
-            scope.assert.true(lcov.includes('coverage-unloaded.ts'));
-            scope.assert.false(lcov.includes('coverage-types.ts'));
-            await loadCoverageFixtures();
-
-            return scope.assert.collect();
-        }
-    )
+    })
 ]);

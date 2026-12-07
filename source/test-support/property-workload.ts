@@ -235,7 +235,7 @@ function evaluateWorkload(
         heap.checkpoint();
     }
 }
-export type PropertyWorkloadMeasurement = HeapReading & Readonly<EvaluationCounts> & WorkCounts & {
+type PropertyWorkloadMeasurement = HeapReading & Readonly<EvaluationCounts> & WorkCounts & {
     readonly workload: PropertyWorkload;
     readonly seed: string;
     readonly nodeVersion: string;

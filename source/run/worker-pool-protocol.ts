@@ -107,7 +107,7 @@ export type WorkerPoolRunTask<Port extends WorkerTaskPort = NodeMessagePort> = {
     readonly lifecycle: WorkerPoolLifecycleIdentity;
     readonly port: Port;
     readonly projectedResources: ResourceProjectionRecords;
-    readonly runWork: readonly WorkId[];
+    readonly runWork: readonly WorkId[] | null;
     readonly startedAtMilliseconds: number;
 };
 

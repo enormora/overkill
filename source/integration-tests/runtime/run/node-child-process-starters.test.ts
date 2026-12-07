@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { executeMutationScript as executeNodeScript } from '../support/stryker-script.ts';
+import { executeNodeScript } from '../support/stryker-script.ts';
 
 const startersUrl = new URL('../../../run/node-child-process-starters.ts', import.meta.url);
 

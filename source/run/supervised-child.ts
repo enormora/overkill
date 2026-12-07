@@ -15,7 +15,6 @@ import {
 } from './collected-run-plan.ts';
 import { withCapabilityRestrictions, type RuntimeCapabilityPolicyDependencies } from './run-runtime-policy.ts';
 import {
-    hasPropertyReplay,
     createRunResourceRuntimePolicy,
     engineExecution,
     type RunRuntimePolicy,
@@ -40,6 +39,7 @@ import {
     supervisedAssignedPlan,
     supervisedResultMessage,
     assignedPropertyCorpus,
+    supervisedPropertyReplay,
     supervisedAssignedWork,
     type CollectSupervisedAnalysis,
     type SupervisedAssignmentCommand,
@@ -244,6 +244,7 @@ async function executeAssignment(input: SupervisedAssignmentExecution): Promise<
             ? null
             : createRunResourceRuntimePolicy(testPlan.cases, runtimePolicy, resourceTiming);
         host.dropBodyReadPermission(command);
+        const replay = supervisedPropertyReplay(command);
 
         return await execute(
             resolvedTestPlanDefinitionLocations(testPlan),
@@ -264,7 +265,7 @@ async function executeAssignment(input: SupervisedAssignmentExecution): Promise<
                 ),
                 runtimePolicy: executionPolicy,
                 propertyRun: {
-                    ...hasPropertyReplay(command) ? { replay: command.propertyReplay } : {},
+                    ...replay === null ? {} : { replay },
                     corpus: assignedPropertyCorpus(input.assignment),
                     seed: BigInt(command.seed),
                     projectRoot: command.cwd

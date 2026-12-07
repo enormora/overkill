@@ -72,6 +72,7 @@ function copyMicrotestExecution(execution: MicrotestExecution): MicrotestExecuti
 
 function copyWorkGroup(group: WorkGroup): WorkGroup {
     return {
+        caseWeight: group.caseWeight,
         fileSets: [ group.fileSets[0], ...group.fileSets.slice(1) ],
         granularity: group.granularity,
         name: group.name,

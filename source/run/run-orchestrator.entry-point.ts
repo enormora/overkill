@@ -1,3 +1,4 @@
+import { createCurrentProcessRunInput } from './current-process-run-input.entry-point.ts';
 import { createCurrentProcessRunCoordinator } from './current-process-run-orchestrator.entry-point.ts';
 import { defaultRunEngine } from './default-run-engine.ts';
 import {
@@ -9,31 +10,22 @@ import {
     startSupervisedChild,
     startWorkerPoolHost
 } from './node-child-process-starters.ts';
+import { createNodeRunOrchestratorDependencies } from './node-run-orchestrator-dependencies.entry-point.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
-import type { NodeRunCoordinator } from './run-orchestrator.ts';
 
-type CommandLineOrchestratorDependencies = Pick<
-    RunOrchestratorDependencies,
-    'discoverRunFilesWithProjectRoot' | 'loadRunEngineModule' | 'loadRunTestModules'
->;
+const runnerInputs = {
+    discoverRunFilesWithProjectRoot: runDiscovery.discoverRunFilesWithProjectRoot,
+    loadRunEngineModule,
+    loadRunTestModules,
+    startSupervisedChild,
+    startWorkerPoolHost
+};
 
-function createCommandLineCoordinator(
-    dependencies: CommandLineOrchestratorDependencies
-): NodeRunCoordinator {
-    return createCurrentProcessRunCoordinator(defaultRunEngine, {
-        discoverRunFilesWithProjectRoot: dependencies.discoverRunFilesWithProjectRoot,
-        loadRunEngineModule: dependencies.loadRunEngineModule,
-        loadRunTestModules: dependencies.loadRunTestModules,
-        startSupervisedChild,
-        startWorkerPoolHost
-    });
+export function createDefaultRunDependencies(): RunOrchestratorDependencies {
+    return createNodeRunOrchestratorDependencies(createCurrentProcessRunInput(defaultRunEngine, runnerInputs));
 }
 
 export const {
     orchestrator,
     runDirectEntrypoint
-} = createCommandLineCoordinator({
-    discoverRunFilesWithProjectRoot: runDiscovery.discoverRunFilesWithProjectRoot,
-    loadRunEngineModule,
-    loadRunTestModules
-});
+} = createCurrentProcessRunCoordinator(defaultRunEngine, runnerInputs);

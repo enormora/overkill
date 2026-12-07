@@ -115,7 +115,7 @@ export const testNode = suite('worker task dispatch and ownership', [
     }),
     test('returns no preparation failures when a resource owner is absent', async function (scope: TestScope) {
         const fixture = workerTaskRuntime(null, null);
-        const work = fixture.task.runWork[0];
+        const work = fixture.task.assignedWork[0];
         scope.require.defined(work);
         const result = await runWorkerPoolTask({
             ...fixture.task,

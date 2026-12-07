@@ -40,12 +40,22 @@ function collectedCaseWorkId(file: string, testCase: CollectedRunCase): WorkId {
         createDefaultWorkId(createCaseId(file, suiteTitles(testCase.suitePath), testCase.title, testCase.params));
 }
 
+const collectedCaseIndexes = new WeakMap<CollectedRunPlan, ReadonlyMap<string, CollectedRunCase>>();
+
 function collectedCaseEntriesByKey(plan: CollectedRunPlan): ReadonlyMap<string, CollectedRunCase> {
-    return new Map(plan.files.flatMap(function toEntries(file) {
-        return file.cases.map(function toEntry(testCase): readonly [string, CollectedRunCase] {
-            return [ workIdentityKey(collectedCaseWorkId(file.file, testCase)), testCase ];
-        });
-    }));
+    const cached = collectedCaseIndexes.get(plan);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const index = new Map<string, CollectedRunCase>();
+    for (const file of plan.files) {
+        for (const testCase of file.cases) {
+            index.set(workIdentityKey(collectedCaseWorkId(file.file, testCase)), testCase);
+        }
+    }
+    collectedCaseIndexes.set(plan, index);
+    return index;
 }
 
 function stringRequirementValue(requirement: ResourceRequirementSummary, key: string): string | null {

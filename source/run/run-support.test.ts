@@ -10,7 +10,8 @@ import type { NormalizedConfig } from '../config/types.ts';
 import { copyConfig } from '../config/snapshot.ts';
 import { defineReporter } from '../packages/engine/engine.entry-point.ts';
 import { defaultRunEngine } from './default-run-engine.ts';
-import { copyRunEngineSelection, runEngineFacts } from './run-support.ts';
+import { runEngineFacts } from './run-support.ts';
+import { copyRunEngineSelection } from './run-value-snapshot.ts';
 import { copyRunRequest } from './request-snapshot.ts';
 
 const reporter = defineReporter(function createRunSupportReporter() {

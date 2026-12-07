@@ -27,6 +27,24 @@ type CoverageAction = {
     readonly command: RunCommand;
 };
 
+function usesSupervisedCoverage(command: RunCommand): boolean {
+    const { coverage, execution, profile } = command.request;
+    const configured = command.config.profiles[profile];
+    return coverage && execution.mode === 'profile-default' &&
+        configured?.testFamily === 'microtest' && configured.execution.processModel === 'supervised-process';
+}
+
+async function executeSupervisedCoverage(command: RunCommand): Promise<RunnerResult> {
+    const [ { orchestrator }, { createPlainOutputRenderer } ] = await Promise.all([
+        import('../../../packages/run/run.entry-point.ts'),
+        import('../../../packages/engine/engine.entry-point.ts')
+    ]);
+    return await orchestrator.run({
+        ...command,
+        config: { ...command.config, outputRenderer: createPlainOutputRenderer() }
+    });
+}
+
 async function executeCoverage(action: CoverageAction): Promise<RunnerResult> {
     const input = serialize({
         ...action,
@@ -59,6 +77,9 @@ async function executeCoverage(action: CoverageAction): Promise<RunnerResult> {
 
 export const coverageSubject = {
     async run(command: RunCommand): Promise<RunnerResult> {
+        if (usesSupervisedCoverage(command)) {
+            return await executeSupervisedCoverage(command);
+        }
         return await executeCoverage({ kind: 'run', command });
     },
     async replay(command: ReplayRunCommand): Promise<RunnerResult> {

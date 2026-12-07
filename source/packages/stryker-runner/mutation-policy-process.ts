@@ -1,7 +1,8 @@
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ConfigError } from '../run/config.entry-point.ts';
-import { RunResolutionError, type FrozenMicrotestPolicy } from '../run/run.entry-point.ts';
+import { ConfigError } from '../../config/config-error.ts';
+import { RunResolutionError } from '../../run/run-errors.ts';
+import type { FrozenMicrotestPolicy } from '../../run/run-types.ts';
 import {
     mutationPolicyProcessArgument,
     mutationPolicyProcessUrl,

@@ -1,68 +1,25 @@
-import { fileURLToPath } from 'node:url';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test } from '@overkill-dev/test';
 
 import {
     type NativeProjectResult,
+    nativeTypeAssertionModulePath,
     runNativeProject,
     recheckNativeProject,
     runMatrixTypeProject,
     runPrefixedTypeProject,
     runChangedTypeProject,
-    runCompiledTypeProject
+    runCompiledTypeProject,
+    runTypeProjectCheckingUnusedImports
 } from '../../../../test-support/native-type-project.ts';
 
-const basicCases = `const nodes=[
-engine.createTestCase({...metadata,title:'pass',body(scope){
-    bodyCalls++;scope.assert(types.equal<string,string>());return scope.assert.collect();
-}}),
-engine.createTestCase({...metadata,title:'fail',body(scope){
-    bodyCalls++;
-    scope.assert.annotated('Wrong inferred type')(types.equal<string,number>());
-    return scope.assert.collect();
-}})
-];`;
-
-const sharedCases = `import {importedBody} from './dependency.ts';
-function generic<T extends string>() {
-    return test('generic',scope=>{
-        bodyCalls++;scope.assert(types.assignableTo<T,string>());return scope.assert.collect();
-    });
-}
-
-const parameterized=defineParameterizedTestBody((scope,data:number)=>{
-    bodyCalls++;scope.assert(types.equal<typeof data,number>());return scope.assert.collect();
-});
-const macro=defineMacro(()=>test('macro',scope=>{
-    bodyCalls++;scope.assert(types.equal<string,string>());return scope.assert.collect();
-}));
-const nodes=[suite('outer',[suite('inner',[
-    generic<'literal'>(),macro(),test('parameterized',parameterized(1)),test('imported',importedBody),
-    table({title:'rows',cases:[1,2],test:scope=>{
-        bodyCalls++;scope.assert(types.equal<typeof scope.parameters,number>());return scope.assert.collect();
-    }})
-])])];`;
-
-const bindingCases = `const nodes=[test('bindings',scope=>{
-    bodyCalls++;
-    const value='literal' as const;
-    scope.assert(types.equal<typeof value,'literal'>());
-    scope.assert(types.notEqual<string,number>());
-    scope.assert(types.assignableTo<'literal',string>());
-    return scope.assert.collect();
-})];`;
-
-const repeatedChecks = `import type { Value } from './dependency.ts';
-const {Program}=await import('typescript-beta/async');
-const diagnostics=Program.prototype.getGlobalDiagnostics;
-Program.prototype.getGlobalDiagnostics=async function readDiagnostics(this:import('typescript-beta/async').Program){
-    events.push('project-diagnostics');
-    return await diagnostics.call(this);
-};
-const nodes=[test('valid',scope=>{
-    scope.assert(types.equal<Value,{readonly value:string}>());
-    return scope.assert.collect();
-})];`;
+import {
+    basicCaseNodes,
+    basicCases,
+    authoredAndSharedCases,
+    rejectedAssertions,
+    repeatedChecks
+} from '../../support/type-adapter-case-sources.ts';
 
 const selectedSite = defineCompositeAssertion({
     name: 'compiler evidence retains selected case ownership',
@@ -106,6 +63,108 @@ const rejectsEditedDependency = defineCompositeAssertion({
     }
 });
 
+const rejectsOwnedAssertions = defineCompositeAssertion({
+    name: 'rejected assertions retain case ownership',
+    assert(check, result: NativeProjectResult) {
+        const expected = [
+            [ 'detached', 'Detached assertion methods' ],
+            [ 'forwarded scope', 'Scope forwarding' ],
+            [ 'mixed', 'Unsupported runtime operation' ],
+            [ 'mutated', 'may be mutated' ],
+            [ 'other', 'escape static source ownership' ],
+            [ 'overridden', 'potentially overriding' ],
+            [ 'reassigned', 'cannot be reassigned' ],
+            [ 'row', 'escape static source ownership' ]
+        ] as const;
+        const completions = result.completions.toSorted(function byTitle(left, right) {
+            return left.title.localeCompare(right.title);
+        });
+        const issues = Map.groupBy(result.checkerFacts?.compilers[0]?.issues ?? [], function caseTitle(issue) {
+            return issue.owner.case.title;
+        });
+        const reported = result.errors.flatMap(function reasons(error) {
+            return error.split('; ');
+        });
+        const ownership = expected.flatMap(function checkCase([ title, reason ]) {
+            const diagnostic = reported.find(function belongsToCase(message) {
+                return message.includes(`${title}: `);
+            });
+            const ownedIssues = issues.get(title) ?? [];
+            return [
+                check.annotated(title).includes(diagnostic ?? '', reason),
+                check.annotated(`${title}: ${reason}`).true(
+                    ownedIssues.some(function reportsReason(issue) {
+                        return issue.reason.includes(reason);
+                    })
+                )
+            ];
+        });
+        return check.group([
+            check.equal(result.status, 'failed'),
+            check.equal(result.summary.passed, 0),
+            check.equal(result.summary.failed, 1),
+            check.equal(result.summary.inconclusive, expected.length),
+            check.deepEqual(
+                completions,
+                [
+                    ...expected.map(function rejectedCase([ title ]) {
+                        return { title, verdict: 'inconclusive' };
+                    }),
+                    { title: 'mixed verdict', verdict: 'fail' }
+                ]
+                    .toSorted(function byTitle(left, right) {
+                        return left.title.localeCompare(right.title);
+                    })
+            ),
+            check.includes(result.diagnostics.join('\n'), 'notEqual'),
+            check.false(reported.some(function isFalseRelationError(message) {
+                return message.includes('mixed verdict: ');
+            })),
+            check.partialDeepEqual<unknown, unknown>(issues.get('mixed verdict'), [ {
+                location: { kind: 'known' },
+                reason: 'Unsupported runtime operation in a checker-backed body: scope.assert.true'
+            } ]),
+            ...ownership
+        ]);
+    }
+});
+
+function assertionSiteOwners(result: NativeProjectResult): readonly (readonly string[])[] {
+    const evidence = result.checkerFacts?.compilers[0]?.evidence ?? [];
+    return evidence.map(function caseOwners(site) {
+        return site.owners.map(function ownerTitle(owner) {
+            return owner.case.title;
+        });
+    });
+}
+
+const retainsNativeCaseOutcomes = defineCompositeAssertion({
+    name: 'engine roots retain case verdicts, diagnostics, and evidence owners',
+    assert(check, result: NativeProjectResult) {
+        return check.group([
+            check.deepEqual(result.errors, []),
+            check.deepEqual(result.summary, { passed: 2, failed: 3, skipped: 1, inconclusive: 0 }),
+            check.equal(result.status, 'failed'),
+            check.equal(result.bodyCalls, 0),
+            check.equal(result.artifactCount, 1),
+            check.includes(result.diagnostics.join('\n'), 'Wrong inferred type'),
+            check.equal(result.diagnostics.at(-1), 'test-contract'),
+            check.deepEqual(result.completions, [
+                { title: 'pass', verdict: 'pass' },
+                { title: 'fail', verdict: 'fail' },
+                { title: 'first', verdict: 'pass' },
+                { title: 'second', verdict: 'fail' },
+                { title: 'empty', verdict: 'fail' },
+                { title: 'skip', verdict: 'skip' }
+            ]),
+            check.deepEqual(assertionSiteOwners(result), [ [ 'pass' ], [ 'fail' ], [ 'first' ], [ 'second' ] ]),
+            check.true(result.compilerVersions.every(function concrete(version) {
+                return /^\d+\.\d+\.\d+/u.test(version);
+            }))
+        ]);
+    }
+});
+
 export const testNode = suite('native type-test adapter', [
     test('checks original assertion sources behind compiled callbacks', async function (scope) {
         const result = await runCompiledTypeProject(scope.cleanup, basicCases, null);
@@ -129,34 +188,35 @@ export const testNode = suite('native type-test adapter', [
         return scope.assert.collect();
     }),
     test('preserves hashbangs and leading compiler directives', async function (scope) {
-        const result = await runPrefixedTypeProject(
-            scope.cleanup,
-            basicCases,
-            '#!/usr/bin/env node\n/// <reference types="node" />\n'
-        );
-        scope.assert.equal(result.summary.passed, 1, { message: result.errors.join('\n') });
-        scope.assert.equal(result.summary.failed, 1);
+        const definitions = `const nodes=[...${basicCaseNodes},
+engine.createTestCase({...metadata,title:'directive',body(scope){
+    bodyCalls++;
+    scope.assert(types.equal<PrefixProbe,'preserved'>());
+    return scope.assert.collect();
+}})];`;
+        const result = await runPrefixedTypeProject(scope.cleanup, definitions, {
+            packageName: 'overkill-prefix-probe',
+            declaration: 'type PrefixProbe = "preserved";'
+        });
+        scope.assert.deepEqual(result.errors, []);
+        scope.assert.deepEqual(result.completions, [
+            { title: 'pass', verdict: 'pass' },
+            { title: 'fail', verdict: 'fail' },
+            { title: 'directive', verdict: 'pass' }
+        ]);
         scope.assert.equal(result.bodyCalls, 0);
         return scope.assert.collect();
     }),
     test(
         'preserves imports used only by type assertions with unused checks enabled',
         async function (scope) {
-            const referencePath = fileURLToPath(
-                new URL('../../../../packages/type-test/type-test.entry-point.ts', import.meta.url)
-            );
-            const definitions = `import {types as onlyInline} from ${JSON.stringify(referencePath)};
+            const definitions = `import {types as onlyInline} from ${JSON.stringify(nativeTypeAssertionModulePath)};
         void [types,suite,table,defineMacro,defineParameterizedTestBody,
             defineResource,withResource,family,prepareCompilerPlan,metadata];
         const nodes=[test('unused imports',scope=>{
             scope.assert(onlyInline.equal<string,string>());return scope.assert.collect();
-        })];
-        const {readFile,writeFile}=await import('node:fs/promises');
-        const projectPath=import.meta.dirname+'/tsconfig.json';
-        const configuration=JSON.parse(await readFile(projectPath,'utf8'));
-        configuration.compilerOptions.noUnusedLocals=true;
-        await writeFile(projectPath,JSON.stringify(configuration));`;
-            const result = await runNativeProject(scope.cleanup, definitions, null);
+})];`;
+            const result = await runTypeProjectCheckingUnusedImports(scope.cleanup, definitions);
             scope.assert.equal(result.status, 'passed', {
                 message: [ ...result.errors, ...result.diagnostics ].join('\n')
             });
@@ -164,58 +224,9 @@ export const testNode = suite('native type-test adapter', [
             return scope.assert.collect();
         }
     ),
-    test('rejects scope forwarding through shorthand properties', async function (scope) {
-        const definitions = `const nodes=[test('forwarded scope',scope=>{
-            const box={scope};box.scope.assert.true(false);
-            scope.assert(types.equal<string,string>());return scope.assert.collect();
-        })];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.equal(result.summary.passed, 0);
-        scope.assert.includes(result.errors.join('\n'), 'Scope forwarding');
-        return scope.assert.collect();
-    }),
-    test('rejects reassigned function declarations', async function (scope) {
-        const definitions = `function body(scope:engine.TestScope){
-            scope.assert(types.equal<string,string>());return scope.assert.collect();
-        }
-        // @ts-expect-error
-        ({body}={body:scope=>{scope.assert(types.equal<string,number>());return scope.assert.collect();}});
-        const nodes=[test('reassigned',body)];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.equal(result.summary.passed, 0);
-        scope.assert.equal(result.summary.inconclusive, 1);
-        scope.assert.includes(result.errors.join('\n'), 'cannot be reassigned', { message: result.errors.join('\n') });
-        return scope.assert.collect();
-    }),
-    test('rejects destructured aliases that can mutate table bodies', async function (scope) {
-        const definitions = `const body:engine.TestBody=scope=>{
-            scope.assert(types.equal<string,string>());return scope.assert.collect();
-        };
-        const options={...metadata,title:'rows',cases:[{...metadata,title:'row',parameters:1,body},
-            {...metadata,title:'other',parameters:2,body}]};
-        const {cases}=options;
-        cases[0]!.body=scope=>{scope.assert(types.equal<string,number>());return scope.assert.collect();};
-        const nodes=[engine.createTable(options)];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.equal(result.summary.passed, 0);
-        scope.assert.includes(result.errors.join('\n'), 'escape static source ownership', {
-            message: result.errors.join('\n')
-        });
-        return scope.assert.collect();
-    }),
-    test('rejects named options mutated before construction', async function (scope) {
-        const definitions = `const original:engine.TestBody=scope=>{
-            scope.assert(types.equal<string,string>());return scope.assert.collect();
-        };
-        const options={...metadata,title:'mutated',body:original};
-        options.body=scope=>{scope.assert(types.equal<string,number>());return scope.assert.collect();};
-        const nodes=[engine.createTestCase(options)];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.includes(result.errors.join('\n'), 'may be mutated');
+    test('attributes rejected syntax, overwritten callbacks, and false relations to each case', async function (scope) {
+        const result = await runNativeProject(scope.cleanup, rejectedAssertions, null);
+        scope.assert(rejectsOwnedAssertions, result);
         return scope.assert.collect();
     }),
     test('preserves native errors in expression operands', async function (scope) {
@@ -232,47 +243,21 @@ export const testNode = suite('native type-test adapter', [
         scope.assert.equal(result.bodyCalls, 0);
         return scope.assert.collect();
     }),
-    test('resolves transparent syntax throughout callback aliases', async function (scope) {
-        const definitions = `const original:engine.TestBody=scope=>{
+    test('checks engine roots and table rows while retaining skips and rejecting empty bodies', async function (scope) {
+        const definitions = `const nodes=[...${basicCaseNodes},
+    engine.createTable({...metadata,title:'low rows',cases:[
+        {...metadata,title:'first',parameters:1,body(scope){
             scope.assert(types.equal<string,string>());return scope.assert.collect();
-        };
-        const alias=(original satisfies engine.TestBody);
-        const wrapped=alias as engine.TestBody;
-        const define=test;
-        const nodes=[define('transparent',wrapped)];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'passed', { message: result.errors.join('\n') });
-        return scope.assert.collect();
-    }),
-    test('rejects options whose callback is overwritten by a spread', async function (scope) {
-        const definitions = `const first:engine.TestBody=scope=>{
-            scope.assert(types.equal<string,string>());return scope.assert.collect();
-        };
-        const overrides:{body?:engine.TestBody}={body:((scope:engine.TestScope)=>{
+        }},
+        {...metadata,title:'second',parameters:2,body(scope){
             scope.assert(types.equal<string,number>());return scope.assert.collect();
-        })};
-        const nodes=[engine.createTestCase({...metadata,title:'overridden',body:first,...overrides})];`;
+        }}
+    ]}),
+    engine.createSkippedTestCase({...metadata,title:'skip',reason:'deliberate'}),
+    test('empty',scope=>scope.assert.collect())
+];`;
         const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.includes(result.errors.join('\n'), 'potentially overriding', {
-            message: result.errors.join('\n')
-        });
-        return scope.assert.collect();
-    }),
-    test('checks engine roots with original diagnostics and never invokes bodies', async function (scope) {
-        const result = await runNativeProject(scope.cleanup, basicCases, null);
-        scope.assert.equal(result.summary.passed, 1);
-        scope.assert.equal(result.summary.failed, 1);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.equal(result.bodyCalls, 0);
-        scope.assert.equal(result.artifactCount, 1);
-        scope.assert.includes(result.diagnostics.join('\n'), 'Wrong inferred type');
-        scope.assert.equal(
-            result.compilerVersions.every(function concrete(version) {
-                return /^\d+\.\d+\.\d+/u.test(version);
-            }),
-            true
-        );
+        scope.assert(retainsNativeCaseOutcomes, result);
         return scope.assert.collect();
     }),
     test('reports selected compiled rows in request order with one shared site', async function (scope) {
@@ -296,23 +281,6 @@ table({title:'rows',cases:['first','second'] as const,caseTitle:String,test:scop
             titles
         );
         scope.assert(selectedSite, result, titles);
-        return scope.assert.collect();
-    }),
-    test('retains unsupported sites before a false relation', async function (scope) {
-        const definitions = `const nodes=[test('mixed verdict',scope=>{
-    scope.assert.true(true);
-    scope.assert(types.notEqual<string,string>());
-    return scope.assert.collect();
-})];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.deepEqual(result.completions, [ { title: 'mixed verdict', verdict: 'fail' } ]);
-        scope.assert.deepEqual(result.errors, []);
-        scope.assert.includes(result.diagnostics.join('\n'), 'notEqual');
-        const issues = result.checkerFacts?.compilers[0]?.issues ?? [];
-        scope.assert.partialDeepEqual<unknown, unknown>(issues, [ {
-            location: { kind: 'known' },
-            reason: 'Unsupported runtime operation in a checker-backed body: scope.assert.true'
-        } ]);
         return scope.assert.collect();
     }),
     test('reports diagnostics in unselected code as project errors for selected empty bodies', async function (scope) {
@@ -351,12 +319,39 @@ test('excluded',scope=>{
         scope.assert.equal(result.bodyCalls, 0);
         return scope.assert.collect();
     }),
-    test('keeps shared table and generic macro evidence under original constraints', async function (scope) {
-        const result = await runNativeProject(scope.cleanup, sharedCases, null);
-        scope.assert.equal(result.status, 'passed', { message: result.errors.join('\n') });
-        scope.assert.equal(result.summary.passed, 6);
+    test('checks authored bindings and keeps shared table, macro, and imported evidence', async function (scope) {
+        const result = await runNativeProject(scope.cleanup, authoredAndSharedCases, null);
+        scope.assert.equal(result.status, 'passed', {
+            message: [ ...result.errors, ...result.diagnostics ].join('\n')
+        });
+        scope.assert.equal(result.summary.passed, 10);
         scope.assert.equal(result.bodyCalls, 0);
+        scope.assert.deepEqual(result.completions, [
+            { title: 'generic', verdict: 'pass' },
+            { title: 'macro', verdict: 'pass' },
+            { title: 'parameterized', verdict: 'pass' },
+            { title: 'imported', verdict: 'pass' },
+            { title: 'case 1', verdict: 'pass' },
+            { title: 'case 2', verdict: 'pass' },
+            { title: 'bindings', verdict: 'pass' },
+            { title: 'transparent', verdict: 'pass' },
+            { title: 'named', verdict: 'pass' },
+            { title: 'shadowed', verdict: 'pass' }
+        ]);
         const evidence = result.checkerFacts?.compilers[0]?.evidence ?? [];
+        scope.assert.deepEqual(assertionSiteOwners(result), [
+            [ 'generic' ],
+            [ 'macro' ],
+            [ 'parameterized' ],
+            [ 'imported' ],
+            [ 'case 1', 'case 2' ],
+            [ 'bindings' ],
+            [ 'bindings' ],
+            [ 'bindings' ],
+            [ 'transparent' ],
+            [ 'named' ],
+            [ 'shadowed' ]
+        ]);
         const imported = evidence
             .filter(function importedSite(site) {
                 return site.path.endsWith('/dependency.ts');
@@ -371,40 +366,6 @@ test('excluded',scope=>{
                 };
             });
         scope.assert.deepEqual(imported, [ { line: 7, column: 5, titles: [ 'imported' ] } ]);
-        scope.assert.equal(evidence.length, 5);
-        return scope.assert.collect();
-    }),
-    test('checks inferred types and negated relations', async function (scope) {
-        const result = await runNativeProject(scope.cleanup, bindingCases, null);
-        scope.assert.equal(result.status, 'passed', {
-            message: [ ...result.errors, ...result.diagnostics ].join('\n')
-        });
-        scope.assert.equal(result.summary.passed, 1);
-        scope.assert.equal(result.bodyCalls, 0);
-        return scope.assert.collect();
-    }),
-    test('retains low-level table case ownership with unknown supplied locations', async function (scope) {
-        const definitions = `const nodes=[engine.createTable({...metadata,title:'low rows',cases:[
-    {...metadata,title:'first',parameters:1,body(scope){
-        scope.assert(types.equal<string,string>());return scope.assert.collect();
-    }},
-    {...metadata,title:'second',parameters:2,body(scope){
-        scope.assert(types.equal<string,number>());return scope.assert.collect();
-    }}
-]})];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.summary.passed, 1, { message: result.errors.join('\n') });
-        scope.assert.equal(result.summary.failed, 1);
-        return scope.assert.collect();
-    }),
-    test('resolves immutable options and shorthand callback declarations', async function (scope) {
-        const definitions = `const body=(scope:engine.TestScope)=>{
-    scope.assert(types.equal<string,string>());return scope.assert.collect();
-};
-const options={...metadata,title:'named',body};
-const nodes=[engine.createTestCase(options)];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.summary.passed, 1, { message: result.errors.join('\n') });
         return scope.assert.collect();
     }),
     test('rejects runtime case controls for static execution', async function (scope) {
@@ -435,27 +396,6 @@ const nodes=[engine.createTestCase(options)];`;
             return scope.assert.collect();
         }
     }),
-    test('rejects detached runtime assertion methods', async function (scope) {
-        const definitions = `const nodes=[test('detached',scope=>{
-    const runtime=scope.assert;runtime.true(false);
-    scope.assert(types.equal<string,string>());return scope.assert.collect();
-})];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.equal(result.summary.passed, 0);
-        scope.assert.includes(result.errors.join('\n'), 'Detached assertion methods');
-        return scope.assert.collect();
-    }),
-    test('distinguishes unrelated shadowed scope parameters', async function (scope) {
-        const definitions = `const nodes=[test('shadowed',scope=>{
-    function unrelated(scope:{assert(value:boolean):void}){scope.assert(true);}
-    scope.assert(types.equal<string,string>());return scope.assert.collect();
-})];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'passed', { message: result.errors.join('\n') });
-        scope.assert.equal(result.summary.passed, 1);
-        return scope.assert.collect();
-    }),
     test('rejects runtime resources before static checking', async function (scope) {
         const definitions = `const resource=defineResource({name:'never',scope:'per-case',requirements:[],
     acquire():{value:number}{throw new Error('Do not acquire');},dispose:null});
@@ -473,27 +413,6 @@ const nodes=[test('wrapped',withResource(resource,scope=>{
         scope.assert.equal(result.status, 'failed');
         scope.assert.equal(result.summary.passed, 0);
         scope.assert.includes(result.errors.join('\n'), 'Family selection contains an unknown or duplicate work ID.');
-        return scope.assert.collect();
-    }),
-    test('rejects mixed runtime assertions', async function (scope) {
-        const definitions = `const nodes=[test('mixed',scope=>{
-    scope.assert(types.equal<string,string>());scope.assert.true(true);return scope.assert.collect();
-})];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.status, 'failed');
-        scope.assert.equal(result.summary.passed, 0);
-        scope.assert.includes(result.errors.join('\n'), 'Unsupported runtime operation');
-        return scope.assert.collect();
-    }),
-    test('retains intentional skips and fails selected empty bodies', async function (scope) {
-        const definitions = `const nodes=[
-    engine.createSkippedTestCase({...metadata,title:'skip',reason:'deliberate'}),
-    test('empty',scope=>scope.assert.collect())
-];`;
-        const result = await runNativeProject(scope.cleanup, definitions, null);
-        scope.assert.equal(result.summary.skipped, 1);
-        scope.assert.equal(result.summary.failed, 1);
-        scope.assert.equal(result.summary.passed, 0);
         return scope.assert.collect();
     })
 ]);

@@ -12,16 +12,21 @@ import type { ReplayRunRecord } from '../../run/replay-record-types.ts';
 import {
     replayProject,
     writeReplayCase,
-    replayPassingCase,
+    checkoutReplayPassingCase,
     replayRecords,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
-import { defineTestFamily } from '../../packages/engine/engine.entry-point.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
-import { family } from './fixtures/imported-runtime-family.ts';
+import {
+    defineFamilyFixture,
+    familyFixtureEngineUrl,
+    importedFamilyRunner as orchestrator,
+    loadFamilyFixture,
+    resolveFamilyFixtureUrl
+} from './support/imported-family-fixture.ts';
 
 type ProcessModel = 'in-process' | 'supervised-process' | 'worker-pool';
-const configuredFamily = defineTestFamily({ ...family, module: null });
+const family = await loadFamilyFixture('imported-runtime-family');
+const configuredFamily = defineFamilyFixture({ ...family, module: null });
 const commonPolicy = {
     settings: null,
     files: { include: [ 'case.test.ts' ] as const },
@@ -34,17 +39,16 @@ async function configuredFamilyProject(
 ): Promise<ReplayProject> {
     const policy = { ...commonPolicy, execution: { processModel, scheduling: 'serial' as const } };
     const project = await replayProject(cleanup, { ...policy, testFamily: configuredFamily });
-    const familyUrl = import.meta.resolve('./fixtures/imported-runtime-family.ts');
-    const engineUrl = import.meta.resolve('../../packages/engine/engine.entry-point.ts');
+    const familyUrl = resolveFamilyFixtureUrl('imported-runtime-family').href;
     const policySource = JSON.stringify(policy);
     await writeFile(
         path.join(project.cwd, 'overkill.config.ts'),
-        `import {defineTestFamily} from ${JSON.stringify(engineUrl)};
+        `import {defineTestFamily} from ${JSON.stringify(familyFixtureEngineUrl)};
 import {family as definition} from ${JSON.stringify(familyUrl)};
 const family=defineTestFamily({...definition,module:null});
 export const config={profiles:{cases:{...${policySource},testFamily:family}}};`
     );
-    await writeReplayCase(project, replayPassingCase('family case', true));
+    await writeReplayCase(project, checkoutReplayPassingCase('family case', true));
     return project;
 }
 

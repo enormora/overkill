@@ -240,6 +240,20 @@ export const testNode = suite('Work unit resource constraints', [
             return scope.assert.collect();
         }
     ),
+    test('keeps resource constraints separate across plans with the same work identities', function (scope) {
+        const selected = workId('selected');
+        const lighter = collectedPlan([ collectedCase('selected', [
+            resource('shared', 'per-case', [ { kind: 'capacity-weight', weight: 2 } ])
+        ]) ]);
+        const heavier = collectedPlan([ collectedCase('selected', [
+            resource('shared', 'per-case', [ { kind: 'capacity-weight', weight: 5 } ])
+        ]) ]);
+
+        scope.assert.equal(workResourceConstraints([ selected ], lighter).capacityWeight, 3);
+        scope.assert.equal(workResourceConstraints([ selected ], heavier).capacityWeight, 6);
+        scope.assert.equal(workResourceConstraints([ selected ], lighter).capacityWeight, 3);
+        return scope.assert.collect();
+    }),
     test('keeps unmatched work empty', function (scope) {
         const actual = workResourceConstraints([
             {

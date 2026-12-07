@@ -21,7 +21,6 @@ import type { RunRuntimeAttachments, CollectedRunPlan, ResolvedRun } from './run
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import {
     replayUsesLocalProcessPolicy,
-    createSupervisedHardTimeout,
     isSupervisedAnalysis,
     kill,
     type SupervisedChildHardTimeout,
@@ -37,6 +36,7 @@ import {
     collectedCasesByKey,
     deduplicatedChildRuntimePolicyErrors,
     deduplicatedRuntimePolicyErrors,
+    measureCaseExecutionWindow,
     type StoredRunValue,
     type SupervisedCase,
     type SupervisedRunState
@@ -232,7 +232,7 @@ function createPartialRunResult(input: PartialRunResultInput): RunResult {
             planStatus: partialRunPlanStatus(input),
             processUsage: null,
             startedAtMicroseconds: input.startedAtMicroseconds,
-            testExecutionWallTimeMicroseconds: input.state.testExecutionWallTimeMicroseconds()
+            testExecutionWallTimeMicroseconds: measureCaseExecutionWindow([ input.state ])
         }
     );
 }
@@ -258,10 +258,6 @@ export function supervisedCollectedPlan(resolvedRun: ResolvedRun): CollectedRunP
 export function supervisedWorkloadInputs(resolvedRun: ResolvedRun): ReturnType<typeof collectedWorkloadInputs> {
     return collectedWorkloadInputs(supervisedCollectedPlan(resolvedRun));
 }
-
-type HardTimeoutRuntimeSeed = SupervisedRunRuntimeSeed & { readonly analysis: boolean; };
-export const createHardTimeout: (runtime: HardTimeoutRuntimeSeed) => SupervisedHardTimeout =
-    createSupervisedHardTimeout;
 
 function childEventWithAttachments(
     event: ReporterEvent,

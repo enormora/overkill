@@ -65,6 +65,7 @@ export function fakeWorkerPoolRuntimeDependencies(): WorkerPoolRunRuntime['depen
             return [];
         },
         collectBenchmarkHost: benchmarkHostSnapshot,
+        collectBenchmarkCalibration: testOnlyDependency,
         availableParallelism: 2,
         createProcessUsageTracker: testOnlyDependency,
         createSeed() {

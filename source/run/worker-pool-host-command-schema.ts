@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 import { runnerErrorSchema } from '../engine/runner-error-schema.ts';
 import type { WorkerPoolHostCommand } from './worker-pool-host-protocol.ts';
-import { hostProcessSchema } from './run-command-schema.ts';
+import { hostProcessSchema } from './run-execution-descriptors-schema.ts';
 import { workerPoolTaskSchema } from './worker-pool-task-schema.ts';
 
 const taskReplySchema = z.strictObject({

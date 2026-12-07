@@ -1,15 +1,18 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { z } from 'zod/v4';
 import type { RunResult as EngineRunResult } from '../../../run/run-engine-primitives.ts';
-import {
-    normalizeConfig,
-    orchestrator,
-    restoreRunExecutionFailure,
-    RunResolutionError,
-    type FrozenMicrotestPolicy,
-    type RunOrchestrator,
-    type RunSelection
-} from '../../../packages/run/run.entry-point.ts';
-import { mutationSelectionLifecycleUrl, createMutationSelectionLifecycle } from './mutation-selection-lifecycle.ts';
+import type { FrozenMicrotestPolicy, RunOrchestrator, RunSelection } from '../../../packages/run/run.entry-point.ts';
+import { integrationFixturePath, integrationSdkEntryPoint } from '../../../test-support/integration-sdk-build.ts';
+import { createMutationSelectionLifecycle } from './mutation-selection-lifecycle.ts';
+
+type RunSdk = Readonly<typeof import('../../../packages/run/run.entry-point.ts')>;
+export const mutationExecutionSdk = await import(integrationSdkEntryPoint('run/run.entry-point').href) as RunSdk;
+const { normalizeConfig, orchestrator, restoreRunExecutionFailure, RunResolutionError } = mutationExecutionSdk;
+const selectionLifecycle = pathToFileURL(resolve(integrationFixturePath(
+    'source/integration-tests/runtime/support/mutation-selection-lifecycle.ts'
+)))
+    .href;
 
 type RunResult = EngineRunResult;
 type MutationExecutionInput = {
@@ -60,7 +63,7 @@ export function createMutationExecution(input: MutationExecutionInput): Mutation
             invocation: { seed: input.seed, selection: { kind: 'all' } },
             reporting: { outputRenderer, reporters: [] }
         },
-        lifecycle: { moduleUrl: mutationSelectionLifecycleUrl, exportName: createMutationSelectionLifecycle.name },
+        lifecycle: { moduleUrl: selectionLifecycle, exportName: createMutationSelectionLifecycle.name },
         environment: input.freshState ? 'fresh-invocation' : 'profile-default'
     });
     const controller = new AbortController();

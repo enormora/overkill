@@ -1,32 +1,43 @@
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve as resolvePath } from 'node:path';
 
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite } from '@overkill-dev/test';
 
-import { z } from 'zod/v4';
 import type { Config } from '../../config/config.ts';
+import { readProcessEnvironment } from '../../run/node-host-readers.ts';
+import { integrationSdkBuild, integrationSdkCli } from '../../test-support/integration-sdk-build.ts';
 
-const captureModes = [ 'buffered', 'live', 'authored' ] as const;
+const supervisedCaptures = [ 'buffered', 'live', 'authored' ] as const;
+const workerCaptures = [ 'buffered-and-authored', 'live' ] as const;
+type CaptureMode = typeof supervisedCaptures[number] | typeof workerCaptures[number];
 const executions = [
     { processModel: 'worker-pool', workerLifecycle: 'reuse' },
     { processModel: 'worker-pool', workerLifecycle: 'fresh-worker-per-unit' },
     { processModel: 'supervised-process' }
 ] as const;
 
+function probeEnvironment(): ReturnType<typeof readProcessEnvironment> {
+    const environment = readProcessEnvironment(process);
+    const withoutWarnings = { ...environment, NODE_OPTIONS: '--disable-warning=PERM0004' };
+    if (
+        integrationSdkBuild === null || environment.NODE_COMPILE_CACHE !== undefined ||
+        environment.NODE_DISABLE_COMPILE_CACHE === '1' || environment.NODE_V8_COVERAGE !== undefined
+    ) {
+        return withoutWarnings;
+    }
+
+    return { ...withoutWarnings, NODE_COMPILE_CACHE: resolvePath('target/integration-cli-compile-cache') };
+}
+
 async function runNode(args: readonly string[]): Promise<{ readonly stdout: string; readonly stderr: string; }> {
     return new Promise(function runProbe(resolve, reject) {
         execFile(
             process.execPath,
-            [ '--disable-warning=PERM0004', ...args ],
-            {
-                env: {
-                    ...z.object({}).catchall(z.string()).parse(Reflect.get(process, 'env')),
-                    NODE_OPTIONS: '--disable-warning=PERM0004'
-                }
-            },
+            [ '--disable-warning=PERM0004', integrationSdkCli, ...args ],
+            { env: probeEnvironment() },
             function probeCompleted(error, stdout, stderr) {
                 if (error !== null) {
                     reject(new Error(`${error.message}\n${stdout}\n${stderr}`, { cause: error }));
@@ -41,9 +52,17 @@ async function runNode(args: readonly string[]): Promise<{ readonly stdout: stri
 function probeConfig(
     directory: string,
     execution: typeof executions[number],
-    capture: typeof captureModes[number]
+    capture: CaptureMode
 ): Config {
-    const fixture = capture === 'authored' ? 'integration-capture-controls-output' : 'integration-output';
+    const fixtures: [string, ...string[]] = [
+        capture === 'authored'
+            ? 'source/integration-tests/runtime/fixtures/integration-capture-controls-output.test.ts'
+            : 'source/integration-tests/runtime/fixtures/integration-output.test.ts'
+    ];
+    if (capture === 'buffered-and-authored') {
+        fixtures.push('source/integration-tests/runtime/fixtures/integration-cli-authored-output.test.ts');
+    }
+
     return {
         runtimeStateDir: join(directory, 'state'),
         profiles: {
@@ -51,7 +70,7 @@ function probeConfig(
                 testFamily: 'integration',
                 timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 60_000, hardMilliseconds: 65_000 },
                 execution,
-                files: { include: [ `source/integration-tests/runtime/fixtures/${fixture}.test.ts` ] }
+                files: { include: fixtures }
             }
         }
     };
@@ -59,7 +78,14 @@ function probeConfig(
 
 type CapturedRunOutputEvidence = {
     readonly runOutputProbeResult: { readonly stdout: string; readonly stderr: string; };
-    readonly capture: 'authored' | 'buffered' | 'live';
+    readonly capture: CaptureMode;
+};
+
+const expectedStderr: Readonly<Record<CaptureMode, string>> = {
+    authored: 'case stderr\n',
+    buffered: '',
+    'buffered-and-authored': 'authored standard error\n',
+    live: 'case stderr\n'
 };
 
 const capturedRunOutput = defineCompositeAssertion({
@@ -68,12 +94,23 @@ const capturedRunOutput = defineCompositeAssertion({
         check,
         { runOutputProbeResult, capture }: CapturedRunOutputEvidence
     ) {
+        const live = capture === 'live';
+        const mixed = capture === 'buffered-and-authored';
+        const count = mixed ? 2 : 1;
         return check.group([
-            check.match(runOutputProbeResult.stdout, /Run passed · 1 passed · [\d.]+ (?:µs|ms|s)$/mu),
-            check.match(runOutputProbeResult.stdout, /^ {2}1 executed · [\d.]+ (?:µs|ms|s) execution · /mu),
-            check.equal(runOutputProbeResult.stdout.includes('collection stdout'), capture === 'live'),
-            check.equal(runOutputProbeResult.stdout.includes('case stdout'), capture !== 'buffered'),
-            check.equal(runOutputProbeResult.stderr, capture === 'buffered' ? '' : 'case stderr\n')
+            check.match(
+                runOutputProbeResult.stdout,
+                new RegExp(`Run passed · ${count} passed · [0-9.]+ (?:µs|ms|s)$`, 'mu')
+            ),
+            check.match(
+                runOutputProbeResult.stdout,
+                new RegExp(`^ {2}${count} executed · [0-9.]+ (?:µs|ms|s) execution · `, 'mu')
+            ),
+            check.equal(runOutputProbeResult.stdout.includes('collection stdout'), live),
+            check.false(runOutputProbeResult.stdout.includes('authored collection output')),
+            check.equal(runOutputProbeResult.stdout.includes('case stdout'), live || capture === 'authored'),
+            check.equal(runOutputProbeResult.stdout.includes('authored standard output'), mixed),
+            check.equal(runOutputProbeResult.stderr, expectedStderr[capture])
         ]);
     }
 });
@@ -82,7 +119,8 @@ export const testNode = suite('Runner output capture', [
     table({
         title: 'forwards output according to capture mode and execution boundary',
         cases: executions.flatMap(function (execution) {
-            return captureModes.map(function (capture) {
+            const captures = execution.processModel === 'supervised-process' ? supervisedCaptures : workerCaptures;
+            return captures.map(function (capture) {
                 return { execution, capture };
             });
         }),
@@ -102,7 +140,6 @@ export const testNode = suite('Runner output capture', [
                 `export const config = ${JSON.stringify(probeConfig(runOutputProbeDirectory, execution, capture))};\n`
             );
             const runOutputProbeResult = await runNode([
-                'source/packages/test/overkill.entry-point.ts',
                 'run',
                 '--config',
                 runOutputProbeConfigPath,

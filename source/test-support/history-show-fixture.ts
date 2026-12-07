@@ -171,7 +171,8 @@ export async function readRecordedRunId(cwd: string): Promise<string> {
 export async function writeFailingTest(
     cwd: string,
     titles: readonly string[],
-    comparison: 'complete' | 'partial'
+    comparison: 'complete' | 'partial',
+    authoring: URL
 ): Promise<string> {
     const config = {
         profiles: {
@@ -182,12 +183,11 @@ export async function writeFailingTest(
         }
     };
     await writeFile(path.join(cwd, 'overkill.config.js'), `export const config = ${JSON.stringify(config)};`);
-    const testEntry = new URL('../packages/test/test.entry-point.ts', import.meta.url);
     const testFile = path.join(cwd, 'example.ts');
     await writeFile(
         testFile,
         [
-            `import { suite, test } from ${JSON.stringify(testEntry.href)};`,
+            `import { suite, test } from ${JSON.stringify(authoring.href)};`,
             'function fail(scope) {',
             comparison === 'partial'
                 ? '    scope.assert.deepEqual({ nested: 2 }, { nested: 1 });'

@@ -192,17 +192,20 @@ function recordResourceLifecycleFailure(runtime: WorkerPoolRunRuntime, message: 
 type WorkerPoolBatchAssignment = WorkerPoolBatchCommand & {
     readonly workloadInputs: ReturnType<typeof collectedWorkloadInputs>;
     readonly assignedWork: readonly WorkId[];
+    readonly leaseOwnsResources: boolean;
 };
 
 export function createWorkerPoolBatchAssignment(
     runtime: WorkerPoolRunRuntime,
     members: readonly [WorkerPoolLeaseMember, ...readonly WorkerPoolLeaseMember[]]
 ): WorkerPoolBatchAssignment {
+    const batch = createBatchRunCommand(runtime, members);
     return {
-        ...createBatchRunCommand(runtime, members),
+        ...batch,
         assignedWork: members.flatMap(function memberWork(member) {
             return member.unit.work;
         }),
+        leaseOwnsResources: batch.usesAssignedWork && batch.command.workerLifecycle === 'reuse',
         workloadInputs: collectedWorkloadInputs(runtime.collectedPlan)
     };
 }

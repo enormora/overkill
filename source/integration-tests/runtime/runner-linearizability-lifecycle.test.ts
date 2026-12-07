@@ -1,14 +1,13 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite } from '@overkill-dev/test';
+import type { RunnerResult } from '../../packages/run/run.entry-point.ts';
 
-import { replayProject, writeReplayCase, replayPropertyUrl } from '../../test-support/replay-project-fixture.ts';
-import { type RunnerResult, orchestrator } from '../../packages/run/run.entry-point.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
+import { replayProject, writeReplayCase } from '../../test-support/replay-project-fixture.ts';
+import { replayWitnessPropertyUrl, replayWitnessRunner } from '../../test-support/replay-witness-fixture.ts';
+import { stallTestThread } from './support/stall-test-thread.ts';
 
-const linearizabilityEntryPoint = new URL(
-    '../../packages/linearizability/linearizability.entry-point.ts',
-    import.meta.url
-);
-const linearizabilityUrl = linearizabilityEntryPoint.href;
+const linearizabilityUrl = integrationSdkEntryPoint('linearizability/linearizability.entry-point').href;
 
 const drainedLinearizabilityLanes = defineCompositeAssertion({
     name: 'drained linearizability lanes',
@@ -44,7 +43,7 @@ export const testNode = suite('linearizability supervision', [
                 project,
                 `
                 import {linearizability} from ${JSON.stringify(linearizabilityUrl)};
-                import {gen, property} from ${JSON.stringify(replayPropertyUrl)};
+                import {gen, property} from ${JSON.stringify(replayWitnessPropertyUrl)};
                 export const testNode = property({title: 'cooperative lanes',
                     generator: gen.tuple(gen.tuple(gen.constant(1), gen.constant(3)), gen.tuple(gen.constant(2))),
                     test: linearizability({
@@ -69,7 +68,7 @@ export const testNode = suite('linearizability supervision', [
                     })});
             `
             );
-            const result = await orchestrator.run(project.command);
+            const result = await replayWitnessRunner.run(project.command);
 
             assert(drainedLinearizabilityLanes, result);
             if (reason === 'control') {
@@ -106,16 +105,16 @@ export const testNode = suite('linearizability supervision', [
                 project,
                 `
                 import {linearizability} from ${JSON.stringify(linearizabilityUrl)};
-                import {gen, property} from ${JSON.stringify(replayPropertyUrl)};
+                import {gen, property} from ${JSON.stringify(replayWitnessPropertyUrl)};
                 export const testNode = property({title: 'uncooperative lane',
                     generator: gen.tuple(gen.tuple(gen.constant(1))),
                     test: linearizability({create: () => null,
-                        run() { ${blocking ? 'while (true) {}' : 'return new Promise(() => {});'} },
+                        run() { ${blocking ? stallTestThread(null) : 'return new Promise(() => {});'} },
                         model: {initial: () => 0, transition: state => ({kind: 'enabled', state})},
                         maxWork: 100})});
             `
             );
-            const result = await orchestrator.run(project.command);
+            const result = await replayWitnessRunner.run(project.command);
             scope.assert.equal(result.summary.passed, 0);
             scope.assert.equal(result.summary.inconclusive, 0);
             scope.assert.equal(result.perTest.length, 1);

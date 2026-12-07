@@ -1,12 +1,8 @@
 import { z } from 'zod/v4';
 import type { JsonValue } from 'type-fest';
-import {
-    workIdentityKey,
-    type CollectedRunPlan,
-    type RunExecutionLifecycle,
-    type PerTestResult,
-    type RunSelection
-} from '../run/run.entry-point.ts';
+import { workIdentityKey } from '../../engine/identity.ts';
+import type { CollectedRunPlan, RunExecutionLifecycle, RunSelection } from '../../run/run-types.ts';
+import type { PerTestResult } from '../../engine/run-result.ts';
 import {
     canonicalWork,
     exactMutationSelection,

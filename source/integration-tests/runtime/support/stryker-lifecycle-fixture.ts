@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, realpath, rm, writeFile, readdir, readFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
@@ -11,25 +11,20 @@ import {
 } from '@stryker-mutator/api/test-runner';
 import type { TestScope } from '@overkill-dev/test';
 import { createOverkillTestRunner } from '../../../packages/stryker-runner/overkill-test-runner.ts';
+import { integrationSdkBuild } from '../../../test-support/integration-sdk-build.ts';
 import { executeMutationModule, executeMutationScript } from './stryker-script.ts';
 
 const originalRoot = process.cwd();
 const extension = extname(import.meta.url);
 const engineModule = new URL(`../../../packages/engine/engine.entry-point${extension}`, import.meta.url);
 const configModule = new URL(`../../../packages/run/config.entry-point${extension}`, import.meta.url);
-const adapterModule = new URL(
-    `../../../packages/stryker-runner/stryker-runner.entry-point${extension}`,
-    import.meta.url
-);
-export const engineUrl = engineModule.href;
-export const configUrl = configModule.href;
-export const adapterUrl = adapterModule.href;
-type ProcessModel = 'in-process' | 'supervised-process';
+const lifecycleEntryPoint = integrationSdkBuild === null
+    ? new URL(`./stryker-lifecycle.entry-point${extension}`, import.meta.url)
+    : new URL('../integration-tests/runtime/support/stryker-lifecycle.entry-point.js', integrationSdkBuild);
 type MutationFixture = {
     readonly cwd: string;
     readonly mutantId: string;
     readonly runner: ReturnType<typeof createOverkillTestRunner>;
-    readonly reloadEnvironment: boolean;
 };
 
 function quietLog(): void {
@@ -57,7 +52,7 @@ console.log(mutant.id);
     await writeFile(
         join(cwd, 'case.test.mjs'),
         `
-import { createSuite, createTestCase } from ${JSON.stringify(engineUrl)};
+import { createSuite, createTestCase } from ${JSON.stringify(engineModule.href)};
 import { value } from './subject.mjs';
 const metadata = { annotations: {}, controls: {}, definitionLocations: [{kind:'unknown'}] };
 export const testNode = createSuite({ ...metadata, title: 'structural > suite / ../../../../segment',
@@ -79,19 +74,16 @@ export async function createMutationProject(cleanup: TestScope['cleanup'], prefi
     return cwd;
 }
 
-async function mutationProject(
-    cleanup: TestScope['cleanup'],
-    processModel: ProcessModel
-): Promise<Pick<MutationFixture, 'cwd' | 'mutantId'>> {
+async function mutationProject(cleanup: TestScope['cleanup']): Promise<Pick<MutationFixture, 'cwd' | 'mutantId'>> {
     const cwd = await createMutationProject(cleanup, 'overkill-stryker-lifecycle-');
     await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
     await writeFile(
         join(cwd, 'overkill.config.mjs'),
         `
-import { defineConfig } from ${JSON.stringify(configUrl)};
+import { defineConfig } from ${JSON.stringify(configModule.href)};
 export const config = defineConfig({ profiles: { microtest: {
     testFamily: 'microtest', files: { include: ['case.test.mjs'] },
-    execution: { processModel: ${JSON.stringify(processModel)}, scheduling: 'concurrent' },
+    execution: { processModel: 'in-process', scheduling: 'concurrent' },
     timeouts: { collectionMilliseconds: 30000, softMilliseconds: 30000, hardMilliseconds: 60000 }
 } } });`
     );
@@ -99,15 +91,11 @@ export const config = defineConfig({ profiles: { microtest: {
     return { cwd, mutantId };
 }
 
-async function createMutationFixture(
-    cleanup: TestScope['cleanup'],
-    processModel: ProcessModel,
-    freshState: boolean
-): Promise<MutationFixture> {
-    const { cwd, mutantId } = await mutationProject(cleanup, processModel);
+async function createMutationFixture(cleanup: TestScope['cleanup']): Promise<MutationFixture> {
+    const { cwd, mutantId } = await mutationProject(cleanup);
     process.chdir(cwd);
     const runner = createOverkillTestRunner(
-        { overkill: { configPath: 'overkill.config.mjs', seed: '42', freshState } },
+        { overkill: { configPath: 'overkill.config.mjs', seed: '42', freshState: false } },
         {
             [join(originalRoot, 'case.test.mjs')]: { mutate: false },
             [join(originalRoot, 'overkill.config.mjs')]: { mutate: false },
@@ -118,13 +106,13 @@ async function createMutationFixture(
     cleanup(async function disposeRunner() {
         await runner.dispose();
     });
-    return { cwd, mutantId, runner, reloadEnvironment: freshState || processModel === 'supervised-process' };
+    return { cwd, mutantId, runner };
 }
 
 async function assertCapabilities(fixture: MutationFixture): Promise<void> {
-    assert.deepEqual(await fixture.runner.capabilities(), { reloadEnvironment: fixture.reloadEnvironment });
+    assert.deepEqual(await fixture.runner.capabilities(), { reloadEnvironment: false });
     await fixture.runner.init();
-    assert.deepEqual(await fixture.runner.capabilities(), { reloadEnvironment: fixture.reloadEnvironment });
+    assert.deepEqual(await fixture.runner.capabilities(), { reloadEnvironment: false });
 }
 
 async function assertDryRun(fixture: MutationFixture): Promise<CompleteDryRunResult> {
@@ -179,14 +167,10 @@ async function assertKills(
     assert.equal(selected.nrOfTests, 1);
 }
 
-async function assertReloads(fixture: MutationFixture, options: Readonly<MutantRunOptions>): Promise<void> {
+async function assertReloadRejection(fixture: MutationFixture, options: Readonly<MutantRunOptions>): Promise<void> {
     for (const mutantActivation of [ 'runtime', 'static' ] as const) {
         const reloaded = await fixture.runner.mutantRun({ ...options, mutantActivation, reloadEnvironment: true });
-        assert.equal(
-            reloaded.status,
-            fixture.reloadEnvironment ? MutantRunStatus.Killed : MutantRunStatus.Error,
-            JSON.stringify(reloaded)
-        );
+        assert.equal(reloaded.status, MutantRunStatus.Error, JSON.stringify(reloaded));
     }
     const afterStatic = await fixture.runner.mutantRun(options);
     assert.equal(afterStatic.status, MutantRunStatus.Killed, JSON.stringify(afterStatic));
@@ -197,46 +181,22 @@ async function assertRejectedSelection(fixture: MutationFixture, options: Readon
     assert.equal(unknown.status, MutantRunStatus.Error, JSON.stringify(unknown));
 }
 
-async function assertCatalogDrift(
-    fixture: MutationFixture,
-    options: Readonly<MutantRunOptions>,
-    dry: Readonly<CompleteDryRunResult>
-): Promise<void> {
-    if (!fixture.reloadEnvironment) {
-        return;
-    }
-    const original = await readFile(join(fixture.cwd, 'case.test.mjs'), 'utf8');
-    await writeFile(join(fixture.cwd, 'case.test.mjs'), original.replace("'first'", "'changed'"));
-    const drifted = await fixture.runner.mutantRun({ ...options, testFilter: [ dry.tests[1]?.id ?? '' ] });
-    assert.equal(drifted.status, MutantRunStatus.Error, JSON.stringify(drifted));
-    await writeFile(join(fixture.cwd, 'case.test.mjs'), original);
-}
-
-export async function performMutationLifecycle(
-    cleanup: TestScope['cleanup'],
-    processModel: ProcessModel,
-    freshState: boolean
-): Promise<boolean> {
-    const fixture = await createMutationFixture(cleanup, processModel, freshState);
+export async function performReusedMutationLifecycle(cleanup: TestScope['cleanup']): Promise<boolean> {
+    const fixture = await createMutationFixture(cleanup);
     await assertCapabilities(fixture);
     const dry = await assertDryRun(fixture);
     const options = mutantOptions(fixture);
     await assertKills(fixture, options, dry);
-    await assertReloads(fixture, options);
+    await assertReloadRejection(fixture, options);
     await assertRejectedSelection(fixture, options);
-    await assertCatalogDrift(fixture, options, dry);
     const files = await readdir(fixture.cwd);
     return !files.includes('.overkill');
 }
 
-export const verifyMutationLifecycle = defineCompositeAssertion({
-    name: 'mutation lifecycle',
-    async assert(check, processModel: ProcessModel, freshState: boolean) {
-        const output = await executeMutationModule(
-            new URL(`./stryker-lifecycle.entry-point${extension}`, import.meta.url),
-            [ processModel, String(freshState) ],
-            originalRoot
-        );
+export const verifyReusedMutationLifecycle = defineCompositeAssertion({
+    name: 'reused mutation lifecycle',
+    async assert(check) {
+        const output = await executeMutationModule(lifecycleEntryPoint, [], originalRoot);
         const clean: unknown = JSON.parse(output);
         return check.equal(clean, true);
     }

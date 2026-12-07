@@ -1,18 +1,18 @@
+import { stallTestThread } from './stall-test-thread.ts';
+
+const caseTimeoutMilliseconds = 750;
+
 export const strykerWorkerReuseScript = `
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
-const [adapter, engine, configApi, instrumenter] = process.argv.slice(1);
+const [adapter, engine, configApi, serializedMutant] = process.argv.slice(1);
 const { strykerPlugins } = await import(adapter);
-const { Instrumenter } = await import(instrumenter);
 const logger = { info() {}, debug() {}, isDebugEnabled: () => false };
-const caseTimeoutMilliseconds=2000;
-const instrumented = await new Instrumenter(logger).instrument([
-    { name: process.cwd() + '/subject.mjs', content: 'export function value() { return true; }', mutate: true }
-], { excludedMutations: ['BlockStatement'], ignorers: [], plugins: null });
+const caseTimeoutMilliseconds=${caseTimeoutMilliseconds};
+const cleanupDelay=${JSON.stringify(stallTestThread(caseTimeoutMilliseconds + 100))};
 await writeFile('package.json', '{"type":"module"}');
-await writeFile('subject.mjs', instrumented.files[0].content);
 await writeFile('state.mjs',
-    'export const state = { mode: "pass", runs: 0, cleanups: [], scopes: [], processIds: [],' +
+    'export const state = { mode: "pass", runs: 0, cleanups: [], delayedCleanups: [], scopes: [], processIds: [],' +
     ' gate: null, late: null, timer: null, lateDone: null };');
 await writeFile('case.test.mjs',
     'import { createTestCase } from ' + JSON.stringify(engine) + ';' +
@@ -26,7 +26,7 @@ await writeFile('case.test.mjs',
     'const invocation=state.runs;scope.cleanup(()=>{state.cleanups.push(invocation);});' +
     'if(state.mode.endsWith("-cleanup-error"))scope.cleanup(()=>{throw new Error("cleanup sentinel");});' +
     'if(state.mode.endsWith("-cleanup-delay"))scope.cleanup(()=>{' +
-    ' const deadline=performance.now()+'+(caseTimeoutMilliseconds+100)+';while(performance.now()<deadline){};});' +
+    cleanupDelay+'state.delayedCleanups.push(invocation);});' +
     'value();scope.assert.true(true);' +
     'if(["timeout","rejection","exception"].some(mode=>state.mode.startsWith(mode))) {' +
     ' state.late=new AsyncResource("stale mutation attempt");' +
@@ -68,7 +68,7 @@ try {
     const namespace=globalThis.__stryker__;
     const coverage=namespace.mutantCoverage;
     const buckets=[coverage.static,coverage.perTest];
-    const mutant=instrumented.mutants.find(mutant=>mutant.mutatorName === 'BooleanLiteral');
+    const mutant=JSON.parse(serializedMutant);
     assert.ok(mutant);
     const input={activeMutant:mutant,mutantActivation:'runtime',reloadEnvironment:false,
         sandboxFileName:process.cwd()+'/subject.mjs',timeout:30000,disableBail:false};
@@ -126,6 +126,7 @@ try {
     for(const interruption of ['rejection','exception']) {
         state.gate=Promise.withResolvers();state.lateDone=Promise.withResolvers();
         await invoke(interruption+'-cleanup-delay','timeout');
+        assert.equal(state.delayedCleanups.at(-1),state.runs);
         state.gate.resolve();await state.lateDone.promise;
         state.late.emitDestroy();state.late=null;
         await invoke('pass','survived');

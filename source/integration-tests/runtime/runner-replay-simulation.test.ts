@@ -3,18 +3,21 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
+import type { RunnerResult } from '../../packages/run/run.entry-point.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
 import {
-    executeReplayCli,
+    replayWitnessAuthoringUrl as replayAuthoringUrl,
+    replayWitnessRunner as orchestrator
+} from '../../test-support/replay-witness-fixture.ts';
+import {
+    executeCheckoutReplayCli,
     replayProject,
     writeReplayCase,
-    replayAuthoringUrl,
-    replayResourcesUrl,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
-import { orchestrator, type RunnerResult } from '../../packages/run/run.entry-point.ts';
 
-const wrappersEntryPoint = new URL('../../packages/test/resources.entry-point.ts', import.meta.url);
-const wrappersUrl = wrappersEntryPoint.href;
+const wrappersUrl = integrationSdkEntryPoint('test/resources.entry-point').href;
+const replayResourcesUrl = integrationSdkEntryPoint('resources/resources.entry-point').href;
 type RestoreOutcome = 'cancel' | 'fail' | 'pass';
 
 function simulationSource(shared: boolean, outcome: RestoreOutcome): string {
@@ -183,14 +186,14 @@ async function httpReplay(
     {
         readonly historical: RunnerResult;
         readonly result: RunnerResult;
-        readonly cli: Awaited<ReturnType<typeof executeReplayCli>>;
+        readonly cli: Awaited<ReturnType<typeof executeCheckoutReplayCli>>;
     }
 > {
     const project = await integrationProject(cleanup, false);
     const { historical, witnessPath } = await saveHttpWitness(project);
     await writeReplayCase(project, httpSource(true));
     const result = await replaySimulation(project, witnessPath);
-    const cli = await executeReplayCli(project, [ 'replay-witness', witnessPath, '--profile', 'cases' ]);
+    const cli = await executeCheckoutReplayCli(project, [ 'replay-witness', witnessPath, '--profile', 'cases' ]);
     return { historical, result, cli };
 }
 const restoreCases = [

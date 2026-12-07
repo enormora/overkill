@@ -6,7 +6,7 @@ import { maxJsonDepth, snapshotPortableJsonValue } from '../attachments/json-sna
 import { isPortableValueSnapshot, validatePortableValue } from '../portable-value.ts';
 import type { FamilyValue } from '../engine/test-family.ts';
 import type { CollectedFamilyMetadata, FrozenFamilyDefinition } from './family-catalog.ts';
-import { isFrozenRunValue, retainFrozenRunValue } from './run-support.ts';
+import { isFrozenRunValue, retainFrozenRunValue } from './run-value-snapshot.ts';
 
 function invalidFamilyEvidence(reason: string): never {
     throw new TypeError('Family settings require lossless, acyclic JSON.', {

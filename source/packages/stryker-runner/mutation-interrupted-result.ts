@@ -1,6 +1,8 @@
 import { inspect } from 'node:util';
 import { MutantRunStatus, type MutantRunResult } from '@stryker-mutator/api/test-runner';
-import { executionTermination, workIdentityKey, type RunExecutionReply } from '../run/run.entry-point.ts';
+import { executionTermination } from '../../execution-termination.ts';
+import { workIdentityKey } from '../../engine/identity.ts';
+import type { RunExecutionReply } from '../../run/execution-session-types.ts';
 import { canonicalWork, type mutationLifecycleDataSchema } from './mutation-catalog.ts';
 import { mutationDiagnostics, hasMutationExecutionError, observeMutationCases } from './mutation-diagnostics.ts';
 import { mutationSnapshotError, type MutationInvocationExpectation } from './mutation-observation.ts';
@@ -11,20 +13,8 @@ import { isTimeoutInterruption } from './mutation-timeout.ts';
 type InterruptedReply = Exclude<RunExecutionReply, { readonly kind: 'result'; }>;
 type ParsedLifecycle = ReturnType<typeof mutationLifecycleDataSchema.safeParse>;
 type LifecycleData = Readonly<ReturnType<typeof mutationLifecycleDataSchema.parse>>;
-
-export function hitLimitCollectionReply(
-    reply: Extract<RunExecutionReply, { readonly kind: 'result'; }>,
-    data: LifecycleData | null
-): Extract<RunExecutionReply, { readonly kind: 'timeout'; }> | null {
-    const errors = reply.result.runnerErrors;
-    const guardOnly = errors.length > 0 && errors.every(function collectionGuard(error) {
-        return error.subtype === 'loader' && isWrappedHitLimitGuard(error.cause);
-    });
-    const AndHasNoPerTest = data?.hitLimitExceeded === true && reply.result.perTest.length === 0;
-    return AndHasNoPerTest && guardOnly
-        ? { kind: 'timeout', artifacts: reply.result.artifacts, data: reply.data }
-        : null;
-}
+type Interruption = { readonly kind: 'error' | 'timeout'; readonly reason: string; };
+const hitLimitInterruption = { kind: 'timeout', reason: 'Mutant exceeded its hit limit.' } as const;
 
 function guardOnlyCause(cause: unknown): boolean {
     return cause === null || cause === undefined || isHitLimitGuard(cause);
@@ -79,27 +69,23 @@ function interruptedDiagnostic(reply: InterruptedReply): string {
         : reply.failure.message;
 }
 
-function interruptedTimeout(reply: InterruptedReply, data: LifecycleData | null): boolean {
-    return reply.kind === 'timeout' || data?.hitLimitExceeded === true && trackedHitLimitFailure(reply);
-}
-
-function interruptedReason(reply: InterruptedReply, data: LifecycleData | null): string {
-    return reply.kind === 'failure' && interruptedTimeout(reply, data)
-        ? 'Mutant exceeded its hit limit.'
-        : interruptedDiagnostic(reply);
+function describeInterruption(reply: InterruptedReply, data: LifecycleData | null): Interruption {
+    return reply.kind === 'failure' && data?.hitLimitExceeded === true && trackedHitLimitFailure(reply)
+        ? hitLimitInterruption
+        : { kind: reply.kind === 'timeout' ? 'timeout' : 'error', reason: interruptedDiagnostic(reply) };
 }
 
 function interruptedSnapshotResult(
     root: string,
-    reply: InterruptedReply,
     data: LifecycleData | null,
-    expectation: Extract<MutationInvocationExpectation, { readonly kind: 'mutant'; }>
+    expectation: Extract<MutationInvocationExpectation, { readonly kind: 'mutant'; }>,
+    interruption: Interruption
 ): MutantRunResult {
     const invalid = data === null ? null : snapshotError(root, data, expectation);
     const diagnostics = data ?? mutationDiagnostics([], []);
     const message = [
         invalid,
-        interruptedReason(reply, data),
+        interruption.reason,
         ...diagnostics.infrastructureErrors,
         ...diagnostics.caseFailures.map(function caseMessage(failure) {
             return failure.message;
@@ -112,10 +98,25 @@ function interruptedSnapshotResult(
     if (invalid !== null || hasMutationExecutionError(diagnostics)) {
         return { status: MutantRunStatus.Error, errorMessage: message };
     }
-    if (interruptedTimeout(reply, data)) {
+    if (interruption.kind === 'timeout') {
         return { status: MutantRunStatus.Timeout, reason: message };
     }
     return { status: MutantRunStatus.Error, errorMessage: message };
+}
+
+export function hitLimitCollectionResult(
+    root: string,
+    reply: Extract<RunExecutionReply, { readonly kind: 'result'; }>,
+    data: LifecycleData | null,
+    expectation: Extract<MutationInvocationExpectation, { readonly kind: 'mutant'; }>
+): MutantRunResult | null {
+    const errors = reply.result.runnerErrors;
+    const guardOnly = errors.length > 0 && errors.every(function collectionGuard(error) {
+        return error.subtype === 'loader' && isWrappedHitLimitGuard(error.cause);
+    });
+    return guardOnly && data?.hitLimitExceeded === true && reply.result.perTest.length === 0
+        ? interruptedSnapshotResult(root, data, expectation, hitLimitInterruption)
+        : null;
 }
 
 export function interruptedMutantResult(
@@ -125,7 +126,7 @@ export function interruptedMutantResult(
     parsed: ParsedLifecycle
 ): MutantRunResult {
     if (reply.data === null) {
-        return interruptedSnapshotResult(root, reply, null, expectation);
+        return interruptedSnapshotResult(root, null, expectation, describeInterruption(reply, null));
     }
     if (!parsed.success) {
         return {
@@ -133,7 +134,7 @@ export function interruptedMutantResult(
             errorMessage: `${interruptedDiagnostic(reply)}\nInvalid mutation lifecycle data: ${parsed.error.message}`
         };
     }
-    return interruptedSnapshotResult(root, reply, parsed.data, expectation);
+    return interruptedSnapshotResult(root, parsed.data, expectation, describeInterruption(reply, parsed.data));
 }
 
 export function interruptedCompletedMutant(

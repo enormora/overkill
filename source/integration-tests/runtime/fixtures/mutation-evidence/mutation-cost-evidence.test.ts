@@ -25,6 +25,8 @@ export const sessionObservationSchema = z.strictObject({
     graphIdentity: z.string().min(1),
     planReadyMicroseconds: duration,
     processEntryToLifecycleMicroseconds: duration,
+    processCpuToLifecycleMicroseconds: z.number().int().positive(),
+    processCpuThroughInvocationMicroseconds: z.number().int().positive(),
     completedCases: z.number().int().positive(),
     invocationMicroseconds: duration,
     executionMicroseconds: duration
@@ -47,7 +49,12 @@ export async function writeCostLifecycle(modules: MutationModuleUrls, directory:
 import { createClock } from ${JSON.stringify(modules.clock)};
 const graphs = new WeakMap();
 let nextGraph = 0;
+function processCpuMicroseconds() {
+    const { user, system } = process.cpuUsage();
+    return user + system;
+}
 export async function createCostLifecycle() {
+    const processCpuToLifecycleMicroseconds = processCpuMicroseconds();
     const clock = createClock();
     const entered = clock.currentMonotonicMicroseconds;
     let planReadyMicroseconds = 0;
@@ -70,7 +77,9 @@ export async function createCostLifecycle() {
         },
         snapshot() { return {
             processId:process.pid, graphIdentity, completedCases, planReadyMicroseconds,
-            processEntryToLifecycleMicroseconds:Number(entered)
+            processEntryToLifecycleMicroseconds:Number(entered),
+            processCpuToLifecycleMicroseconds,
+            processCpuThroughInvocationMicroseconds:processCpuMicroseconds()
         }; },
         async dispose() {}
     };
@@ -136,6 +145,7 @@ async function measureExecutionSession(
                 executionMicroseconds: reply.result.timings.summary.testExecutionWallTimeMicroseconds
             });
             assert.equal(data.completedCases, parameters.files * parameters.casesPerFile);
+            assert.ok(data.processCpuThroughInvocationMicroseconds >= data.processCpuToLifecycleMicroseconds);
             observations.push(data);
         }
     } finally {

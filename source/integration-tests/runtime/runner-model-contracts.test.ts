@@ -8,21 +8,30 @@ import {
 
 import { table, suite } from '@overkill-dev/test';
 
+import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
+import {
+    replayWitnessRunner as orchestrator,
+    replayWitnessAuthoringUrl as replayAuthoringUrl,
+    replayWitnessPropertyUrl as replayPropertyUrl,
+    replayWitnessThroughCli
+} from '../../test-support/replay-witness-fixture.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk-build.ts';
 import {
     type ReplayProject,
     replayProject,
-    writeReplayCase,
-    executeReplayCli,
-    replayAuthoringUrl,
-    replayPropertyUrl
+    writeReplayCase
 } from '../../test-support/replay-project-fixture.ts';
-import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
-const modelEntryPoint = new URL('../../packages/model/model.entry-point.ts', import.meta.url);
+const modelEntryPoint = integrationSdkEntryPoint('model/model.entry-point');
 const modelUrl = modelEntryPoint.href;
 
-function modelSource(nested: boolean, mode: 'capture' | 'invalid' | 'replay'): string {
+const directModelTitle = 'direct model contract';
+const nestedModelTitle = 'nested model contract';
+const modelTitles = [ directModelTitle, nestedModelTitle ] as const;
+type ModelTitle = typeof modelTitles[number];
+type SavedModelWitness = { readonly title: ModelTitle; readonly file: string; };
+
+function modelSource(mode: 'capture' | 'invalid' | 'replay'): string {
     const invocation = `{
         initial: () => 0,
         commands() { throw new Error('unexpected generation'); },
@@ -45,16 +54,15 @@ function modelSource(nested: boolean, mode: 'capture' | 'invalid' | 'replay'): s
             if (system.length === 3) sample.assert.fail({message: 'retained model mismatch'});
         }
     }`;
-    const declaration = nested
-        ? `test('model contract', withProperties(async parent => {
+    const direct = `model({title: ${JSON.stringify(directModelTitle)}, settings: {}, ...${invocation}})`;
+    const nested = `test(${JSON.stringify(nestedModelTitle)}, withProperties(async parent => {
             return await parent.forall({key: 'model', ...modelScenario(${invocation})});
-        }))`
-        : `model({title: 'model contract', settings: {}, ...${invocation}})`;
+        }))`;
     return [
         `import {model, modelScenario} from ${JSON.stringify(modelUrl)};`,
         `import {withProperties} from ${JSON.stringify(replayPropertyUrl)};`,
-        `import {test} from ${JSON.stringify(replayAuthoringUrl)};`,
-        `export const testNode = ${declaration};`
+        `import {suite, test} from ${JSON.stringify(replayAuthoringUrl)};`,
+        `export const testNode = suite("model trace targets", [${direct}, ${nested}]);`
     ]
         .join('\n');
 }
@@ -72,29 +80,32 @@ const modelMismatchChecks = function (
     ]);
 };
 
-async function captureModelWitness(project: ReplayProject, nested: boolean): Promise<string> {
-    await writeReplayCase(project, modelSource(nested, 'capture'));
+async function captureModelWitnesses(project: ReplayProject): Promise<readonly SavedModelWitness[]> {
+    await writeReplayCase(project, modelSource('capture'));
     const captured = await orchestrator.run(project.command);
-    const witness = captured
-        .perTest[0]
-        ?.property
-        ?.invocations
-        .find(function (invocation) {
-            return invocation.confirmedWitness !== null;
-        })
-        ?.confirmedWitness;
-    if (witness === undefined || witness === null) {
-        throw new Error('Expected witness to satisfy defined.');
+    if (captured.summary.failed !== modelTitles.length || captured.runnerErrors.length > 0) {
+        throw new Error('Expected both model contracts to capture failures.');
     }
-    const file = path.join(project.cwd, 'model.witness.json');
-    await writeFile(file, JSON.stringify(witness));
-
-    return file;
+    return await Promise.all(modelTitles.map(async function saveModelWitness(title) {
+        const result = captured.perTest.find(function matchesModel(entry) {
+            return entry.id.title === title;
+        });
+        const confirmedInvocation = result?.property?.invocations.find(function confirmed(invocation) {
+            return invocation.confirmedWitness !== null;
+        });
+        const witness = confirmedInvocation?.confirmedWitness;
+        if (witness?.case.title !== title) {
+            throw new Error(`Expected a confirmed witness for ${title}.`);
+        }
+        const file = path.join(project.cwd, `${title.replaceAll(' ', '-')}.witness.json`);
+        await writeFile(file, JSON.stringify(witness));
+        return { title, file };
+    }));
 }
 
 const verifyCorpus = defineCompositeAssertion({
     name: 'verify corpus',
-    async assert(check, project: ReplayProject, file: string) {
+    async assert(check, project: ReplayProject, witnesses: readonly SavedModelWitness[]) {
         const profile = project.command.config.profiles.cases;
         if (profile === undefined) {
             return check.defined(profile);
@@ -110,27 +121,46 @@ const verifyCorpus = defineCompositeAssertion({
                 profiles: {
                     cases: {
                         ...profile,
-                        corpus: { ...profile.corpus, checkedIn: [ file ] }
+                        corpus: {
+                            ...profile.corpus,
+                            checkedIn: witnesses.map(function file(witness) {
+                                return witness.file;
+                            })
+                        }
                     }
                 }
             }
         });
-        const intermediateChecks = modelMismatchChecks(check.annotated('model mismatch'), regression);
-        const target = regression.perTest[0]?.property?.invocations.find(function (invocation) {
-            return (invocation.summary?.accounting.phases['checked-in-corpus'].executed ?? 0) > 0;
+        const targets = modelTitles.map(function replayedModel(title) {
+            const result = regression.perTest.find(function matchesModel(entry) {
+                return entry.id.title === title;
+            });
+            const target = result?.property?.invocations.find(function corpusInvocation(invocation) {
+                return (invocation.summary?.accounting.phases['checked-in-corpus'].executed ?? 0) > 0;
+            });
+            const model = check.annotated(title);
+            const evidence = JSON.stringify(result ?? null);
+            return model.group([
+                model.equal(result?.verdict, 'fail'),
+                model.includes(evidence, 'retained model mismatch'),
+                model.false(evidence.includes('incorrect executed trace')),
+                model.false(evidence.includes('unexpected generation')),
+                model.partialDeepEqual(target ?? {}, {
+                    summary: { accounting: { phases: { exploration: { executed: 0 } } } }
+                })
+            ]);
         });
         return check.group([
-            intermediateChecks,
-            check.partialDeepEqual(target ?? {}, {
-                summary: { accounting: { phases: { exploration: { executed: 0 } } } }
-            })
+            check.deepEqual(regression.runnerErrors, []),
+            check.equal(regression.summary.failed, modelTitles.length),
+            ...targets
         ]);
     }
 });
 
 const verifyReplay = defineCompositeAssertion({
     name: 'verify replay',
-    async assert(check, project: ReplayProject, file: string) {
+    async assert(check, project: ReplayProject, { file, title }: SavedModelWitness) {
         const result = await orchestrator.replayWitness({
             debug: { mode: 'off', selectors: [] },
             cwd: project.cwd,
@@ -140,9 +170,13 @@ const verifyReplay = defineCompositeAssertion({
             profile: 'cases'
         });
         const initialChecks = modelMismatchChecks(check.annotated('model mismatch'), result);
-        const cli = await executeReplayCli(project, [ 'replay-witness', file, '--profile', 'cases' ]);
+        const cli = await replayWitnessThroughCli(project, file);
+        const replayed = result.perTest.map(function modelName(entry) {
+            return entry.id.title;
+        });
         return check.group([
             initialChecks,
+            check.deepEqual(replayed, [ title ]),
             check.equal(cli.code, 1),
             check.includes(cli.output, 'retained model mismatch')
         ]);
@@ -151,8 +185,7 @@ const verifyReplay = defineCompositeAssertion({
 
 const verifyInvalidTrace = defineCompositeAssertion({
     name: 'verify invalid trace',
-    async assert(check, project: ReplayProject, file: string, nested: boolean) {
-        await writeReplayCase(project, modelSource(nested, 'invalid'));
+    async assert(check, project: ReplayProject, { file, title }: SavedModelWitness) {
         const invalid = await orchestrator.replayWitness({
             debug: { mode: 'off', selectors: [] },
             cwd: project.cwd,
@@ -161,7 +194,11 @@ const verifyInvalidTrace = defineCompositeAssertion({
             path: file,
             profile: 'cases'
         });
+        const replayed = invalid.perTest.map(function modelName(entry) {
+            return entry.id.title;
+        });
         return check.group([
+            check.deepEqual(replayed, [ title ]),
             check.includes(JSON.stringify(invalid.perTest), 'Model trace contains a disabled operation at index 2.'),
             check.equal(JSON.stringify(invalid).includes('incorrect executed trace'), false)
         ]);
@@ -172,29 +209,28 @@ export const testNode = suite(
     'runner model contracts',
     [ table({
         title: 'replays model traces',
-        cases: ([ 'in-process', 'supervised-process' ] as const).flatMap(function executionMode(processModel) {
-            return [ false, true ].map(function composition(nested) {
-                return { processModel, nested };
-            });
-        }),
-        caseTitle({ processModel, nested }) {
-            return [ processModel, nested ? 'nested' : 'direct' ].map(String).join(', ');
+        cases: [ 'in-process', 'supervised-process' ] as const,
+        caseTitle(processModel) {
+            return processModel;
         },
         async test(scope) {
-            const { processModel, nested } = scope.parameters;
-
             const project = await replayProject(scope.cleanup, {
                 testFamily: 'property',
                 files: { include: [ 'case.test.ts' ] },
-                execution: { processModel, scheduling: 'serial' },
+                execution: { processModel: scope.parameters, scheduling: 'serial' },
                 property: { newTrials: 1, maxAutomaticEdges: 0, maxExhaustiveValues: 0, maxSize: 0 },
                 timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 5000, hardMilliseconds: 10_000 }
             });
-            const file = await captureModelWitness(project, nested);
-            await writeReplayCase(project, modelSource(nested, 'replay'));
-            await scope.assert(verifyReplay, project, file);
-            await scope.assert(verifyCorpus, project, file);
-            await scope.assert(verifyInvalidTrace, project, file, nested);
+            const witnesses = await captureModelWitnesses(project);
+            await writeReplayCase(project, modelSource('replay'));
+            for (const witness of witnesses) {
+                await scope.assert(verifyReplay, project, witness);
+            }
+            await scope.assert(verifyCorpus, project, witnesses);
+            await writeReplayCase(project, modelSource('invalid'));
+            for (const witness of witnesses) {
+                await scope.assert(verifyInvalidTrace, project, witness);
+            }
             return scope.assert.collect();
         }
     }) ]

@@ -1,11 +1,11 @@
 import type { Clock } from '@enormora/clock';
+import { ConfigError } from '../../config/config-error.ts';
 import {
-    ConfigError,
     createInvocationBudget,
     InvocationDeadlineExceededError,
     isInvocationCancellation,
     type InvocationBudget
-} from '../run/run.entry-point.ts';
+} from '../../invocation-budget.ts';
 import type {
     initializeMutationRunner,
     ReadyMutationRunner,

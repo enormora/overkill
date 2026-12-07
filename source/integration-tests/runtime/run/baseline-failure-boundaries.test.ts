@@ -216,7 +216,7 @@ export const testNode = suite('ordinary baseline failure boundaries', [
             const establishToleratedChangeOriginal = await fixture.entries();
             fixture.setActual(43);
             fixture.setTolerance(1);
-            await scope.assert(matchingSavedBaselines, fixture.command);
+            await scope.assert(matchingSavedBaselines, fixture);
 
             const commands = createBaselineCommands({
                 async loadConfig() {

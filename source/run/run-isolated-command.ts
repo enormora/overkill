@@ -1,5 +1,5 @@
 import { freezeProfileFamily } from './family-profile-transport.ts';
-import { propertyReplayContext } from './run-support.ts';
+import { propertyReplayContext } from './run-selection.ts';
 import { currentExecutionSession, currentSnapshotRun } from './execution-session-context.ts';
 import { assertDirectEntrypointCollectionMatches } from './direct-entrypoint-collection.ts';
 import { inspectLocalTestPlan, type LocalTestPlan, type LocalTestPlanInput } from './run-local-test-plan.ts';

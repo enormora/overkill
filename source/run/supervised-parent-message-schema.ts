@@ -1,22 +1,38 @@
 import { z } from 'zod/v4';
 import { implementationCatalogSchema } from '../implementation-catalog.ts';
 import { caseIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { propertyWitnessSchema } from '../engine/witness-file.ts';
 import { parseChildProcessMessage } from './child-process-protocol.ts';
 import type {
     SupervisedChildCommand,
     SupervisedAssignmentCommand,
     SupervisedParentMessage
 } from './supervised-protocol.ts';
-import {
-    supervisedCommandFields,
-    propertyCorpusSnapshotSchema,
-    witnessReplayCommandSchema
-} from './run-command-schema.ts';
+import { supervisedCommandFields } from './run-command-schema.ts';
 import {
     assignedPropertyPoliciesSchema,
     workloadInputsSchema
 } from './collected-run-plan-schema.ts';
 import { attachmentEndpointSchema } from './attachment-wire-schema.ts';
+
+const corpusDiagnosticSchema = z.strictObject({ path: z.string(), reason: z.string() });
+const propertyCorpusEntriesSchema = z.strictObject({
+    checkedIn: z.array(propertyWitnessSchema),
+    localCache: z.array(propertyWitnessSchema),
+    diagnostics: z.array(corpusDiagnosticSchema)
+});
+const propertyCorpusSnapshotSchema = z
+    .union([
+        propertyCorpusEntriesSchema.extend({ replay: propertyWitnessSchema }),
+        propertyCorpusEntriesSchema
+    ])
+    .default({ checkedIn: [], localCache: [], diagnostics: [] });
+
+const witnessReplayCommandSchema = z.strictObject({
+    ...supervisedCommandFields,
+    kind: z.literal('run'),
+    propertyReplay: propertyWitnessSchema
+});
 
 const commandSchema: z.ZodType<SupervisedChildCommand> = z.union([
     witnessReplayCommandSchema,

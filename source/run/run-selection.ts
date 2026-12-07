@@ -13,7 +13,8 @@ import type {
     RunSeed,
     RunTestFamily,
     RunFacts,
-    ReplayWire
+    ReplayWire,
+    RunCommand
 } from './run-types.ts';
 import { noTestsCollected, RunCollectionError } from './run-errors.ts';
 import { orderedRunItems } from './run-ordering.ts';
@@ -40,6 +41,30 @@ type CollectedCaseInput = {
     readonly file: string;
     readonly testCase: CollectedRunCase;
 };
+
+type PropertyReplaySelection = Extract<RunCommand, { readonly propertyReplay: unknown; }>['propertyReplay'];
+
+export function hasPropertyReplay(
+    value: Record<string, unknown>
+): value is { readonly propertyReplay: PropertyReplaySelection; } {
+    return Object.hasOwn(value, 'propertyReplay');
+}
+
+export function assertReplaySelection(command: RunCommand, valid: boolean): void {
+    if (!valid && hasPropertyReplay(command)) {
+        throw new RunCollectionError(
+            'Witness replay requires exactly one executable property case.',
+            { cause: null },
+            'witness-replay'
+        );
+    }
+}
+
+export function propertyReplayContext(
+    command: RunCommand
+): Record<PropertyKey, never> | { readonly propertyReplay: PropertyReplaySelection; } {
+    return hasPropertyReplay(command) ? { propertyReplay: command.propertyReplay } : {};
+}
 
 function orderedNonEmptyRunCases<Case>(
     cases: NonEmptyReadonlyArray<Case>,

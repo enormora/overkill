@@ -6,12 +6,17 @@ import { strykerCoverageScript } from '../runtime/support/stryker-coverage-scrip
 import { strykerIdentityScript } from '../runtime/support/stryker-identity-scripts.ts';
 import {
     createMutationProject,
-    engineUrl,
-    configUrl,
-    adapterUrl,
-    verifyMutationLifecycle
+    verifyReusedMutationLifecycle
 } from '../runtime/support/stryker-lifecycle-fixture.ts';
+import { engineUrl, configUrl, adapterUrl } from '../runtime/support/stryker-fixture-modules.ts';
 import { executeMutationScript } from '../runtime/support/stryker-script.ts';
+import {
+    booleanSubject,
+    writeInstrumentedBooleanMutants,
+    writeInstrumentedSubject
+} from '../runtime/support/stryker-instrumented-subject.ts';
+
+const coverageSubject = `${booleanSubject} export function untouched() { return true; } export const initial = true;`;
 
 const representativeModes = [
     { processModel: 'in-process', freshState: false },
@@ -46,8 +51,9 @@ const verifyCampaign = defineCompositeAssertion({
 export const testNode = suite('Stryker execution lifecycle', [
     test('tracks swallowed hit limits, cleanup coverage, and counter reset', async function (scope) {
         const cwd = await createMutationProject(scope.cleanup, 'overkill-stryker-hit-limit-');
+        const mutant = await writeInstrumentedSubject(cwd, booleanSubject);
         const output = await executeMutationScript(strykerHitLimitScript, [
-            import.meta.resolve('@stryker-mutator/instrumenter'),
+            mutant,
             adapterUrl,
             engineUrl,
             configUrl
@@ -65,16 +71,18 @@ export const testNode = suite('Stryker execution lifecycle', [
             const { processModel, freshState } = scope.parameters;
 
             const outputs: string[] = [];
-            for (const prefix of [ 'overkill-stryker-identity-', 'overkill-stryker-replacement-' ]) {
-                const cwd = await createMutationProject(scope.cleanup, prefix);
+            for (const identityCheck of [ 'campaign', 'independent-sandbox' ]) {
+                const cwd = await createMutationProject(scope.cleanup, `overkill-stryker-identity-${identityCheck}-`);
+                const mutant = await writeInstrumentedSubject(cwd, booleanSubject);
                 outputs.push(
                     await executeMutationScript(strykerIdentityScript, [
-                        import.meta.resolve('@stryker-mutator/instrumenter'),
                         adapterUrl,
                         engineUrl,
                         configUrl,
                         processModel,
-                        String(freshState)
+                        String(freshState),
+                        mutant,
+                        identityCheck
                     ], cwd)
                 );
             }
@@ -82,18 +90,9 @@ export const testNode = suite('Stryker execution lifecycle', [
             return scope.assert.collect();
         }
     }),
-    table({
-        title: 'freshState executes mutants and reports reload support',
-        cases: representativeModes,
-        caseTitle({ processModel, freshState }) {
-            return [ processModel, String(freshState) ].map(String).join(', ');
-        },
-        async test(scope) {
-            const { processModel, freshState } = scope.parameters;
-
-            await scope.assert(verifyMutationLifecycle, processModel, freshState);
-            return scope.assert.collect();
-        }
+    test('reused state executes mutants without supporting reload', async function (scope) {
+        await scope.assert(verifyReusedMutationLifecycle);
+        return scope.assert.collect();
     }),
     table({
         title: 'freshState coverage',
@@ -108,8 +107,9 @@ export const testNode = suite('Stryker execution lifecycle', [
             const { processModel, freshState, coverageAnalysis } = scope.parameters;
 
             const cwd = await createMutationProject(scope.cleanup, 'overkill-stryker-coverage-');
+            const mutants = await writeInstrumentedBooleanMutants(cwd, coverageSubject);
             const output = await executeMutationScript(strykerCoverageScript, [
-                import.meta.resolve('@stryker-mutator/instrumenter'),
+                JSON.stringify(mutants),
                 adapterUrl,
                 engineUrl,
                 configUrl,

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
     benchmark,
+    defaultSamplingPolicy,
     suite,
     wallClockMeasurement,
     workload,
@@ -47,6 +48,8 @@ async function waitForPeer(directory: string, name: string, signal: AbortSignal)
     }
 }
 
+const placementSamples = 8;
+
 function placementBenchmark(title: string, overlap: boolean, kind: 'bundle-size' | 'runtime') {
     return benchmark(title, {
         kind,
@@ -76,6 +79,11 @@ function placementBenchmark(title: string, overlap: boolean, kind: 'bundle-size'
         ),
         diagnosticMetrics: [],
         budgets: { left: { outputBytes: { maximum: 200 } }, right: { outputBytes: { maximum: 200 } } }
+    }, {
+        annotations: {},
+        controls: {},
+        sampling: { ...defaultSamplingPolicy, minimumSamples: placementSamples, maximumSamples: placementSamples },
+        lifecycle: { garbageCollection: 'off', warmupSamples: 0, cooldown: { mode: 'off' } }
     });
 }
 

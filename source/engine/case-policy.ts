@@ -1,7 +1,9 @@
 import { withResourceCheckCancellation } from '../resource-check-cancellation.ts';
+import { currentResourceCheckDelivery } from '../resource-check-delivery.ts';
 import type { CaseExecutionOptions } from './case-execution-context.ts';
 import type { TestPlanCase } from './test-plan.ts';
 import { readTestBodyFamily, isPropertyBodyAttachment } from './test-body.ts';
+import { hasAttachedResourceDescriptors } from './test-body-resource-attachment.ts';
 
 function resolvedPropertyExecutionError(testCase: TestPlanCase): TypeError | null {
     const { execution } = testCase;
@@ -35,6 +37,12 @@ export async function runCaseBodyWithCancellation<Value>(
     options: Pick<CaseExecutionOptions, 'attempt' | 'controller'>,
     run: () => Promise<Value>
 ): Promise<Value> {
+    if (
+        currentResourceCheckDelivery()?.kind === 'transport' &&
+        !hasAttachedResourceDescriptors(testCase.resourceAttachments)
+    ) {
+        return await run();
+    }
     return await withResourceCheckCancellation(testCase.workId, options.attempt, function cancel(cause) {
         options.controller.abort(cause);
     }, run);

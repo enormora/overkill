@@ -5,21 +5,17 @@ import {
     defineCompositeAssertion
 } from '@overkill-dev/test/assert';
 
-import { type TestScope, suite, test } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 
 import {
-    createBenchmarkBaselineFixture,
+    createBenchmarkBaselineWorkflow,
+    normalizeBenchmarkFixtureConfig,
     readBaselineContents,
     performanceBaselineFixtureFile as fixture,
-    type BaselineFixture
+    type BaselineWorkflow
 } from '../../test-support/benchmark-baseline-fixture.ts';
+import type { BenchmarkBaselineRunResult } from '../../packages/run/run.entry-point.ts';
 import { createPerformanceBaselineStore } from '../../baselines/performance-store.ts';
-import {
-    normalizeConfig,
-    orchestrator,
-    type BenchmarkExecution,
-    type BenchmarkBaselineRunResult
-} from '../../packages/run/run.entry-point.ts';
 
 const successfulWriteChecks = function (
     check: CompositeCheckBuilder<'assert'>,
@@ -33,25 +29,20 @@ const successfulWriteChecks = function (
         check.equal(result.changes.length, count)
     ]);
 };
-const assertSuccessfulWrite = defineCompositeAssertion({
-    name: 'successful write',
-    assert: successfulWriteChecks
-});
-
 const bootstrapAndUpdateChecks = async function (
     check: CompositeCheckBuilder<'assert'>,
-    fixtureData: BaselineFixture,
+    fixtureData: BaselineWorkflow,
     original: readonly string[]
 ): Promise<CompositeAssertionReturn<'assert'>> {
-    const { command } = fixtureData;
-    const bootstrap = await orchestrator.bench.baseline.bootstrap(command, { timing: null });
+    const { command, runner } = fixtureData;
+    const bootstrap = await runner.bench.baseline.bootstrap(command, { timing: null });
     return check.group([
         check.equal(bootstrap.result.summary.failed, 2),
         check.equal(bootstrap.writeOutcome.kind, 'blocked'),
         check.deepEqual(await readBaselineContents(fixtureData), original),
         successfulWriteChecks(
             check.annotated('successful write'),
-            await orchestrator
+            await runner
                 .bench
                 .baseline
                 .update(command, { timing: null }),
@@ -84,8 +75,8 @@ async function addStaleBaselines(
 
 const assertFilteredInventory = defineCompositeAssertion({
     name: 'filtered inventory',
-    async assert(check, fixtureData: BaselineFixture) {
-        const { command } = fixtureData;
+    async assert(check, fixtureData: BaselineWorkflow) {
+        const { command, runner } = fixtureData;
         const original = await readBaselineContents(fixtureData);
         const filtered = {
             ...command,
@@ -97,7 +88,7 @@ const assertFilteredInventory = defineCompositeAssertion({
                 }
             }
         };
-        const filteredApply = await orchestrator.bench.baseline.apply(filtered, { timing: null });
+        const filteredApply = await runner.bench.baseline.apply(filtered, { timing: null });
         return check.group([
             check.equal(filteredApply.changes.length, 0),
             check.deepEqual(await readBaselineContents(fixtureData), original)
@@ -107,12 +98,16 @@ const assertFilteredInventory = defineCompositeAssertion({
 
 const staleDiffAndApplyChecks = async function (
     check: CompositeCheckBuilder<'assert'>,
-    fixtureData: BaselineFixture,
+    fixtureData: BaselineWorkflow,
     original: readonly string[],
     store: Awaited<ReturnType<typeof createPerformanceBaselineStore>>
 ): Promise<CompositeAssertionReturn<'assert'>> {
-    const { command } = fixtureData;
-    const diff = await orchestrator.bench.baseline.diff(command, { timing: null });
+    const { command, runner } = fixtureData;
+    const inventory = await store.list();
+    const retired = inventory.filter(function isRetiredForCurrentMachine({ baseline }) {
+        return baseline.adapter === 'retired' && baseline.expected.calibration.machineClass !== 'other-machine';
+    });
+    const diff = await runner.bench.baseline.diff(command, { timing: null });
     const initialChecks = check.group([
         check.deepEqual(
             diff.changes.map(function changeKind(change) {
@@ -120,27 +115,44 @@ const staleDiffAndApplyChecks = async function (
             }),
             [ 'remove' ]
         ),
+        check.deepEqual(
+            diff.changes.map(function changedBaseline(change) {
+                return change.baseline;
+            }),
+            retired.map(function retiredBaseline(entry) {
+                return entry.baseline;
+            })
+        ),
         check.deepEqual(await readBaselineContents(fixtureData), original),
         successfulWriteChecks(
             check.annotated('successful write'),
-            await orchestrator.bench.baseline.apply(command, { timing: null }),
+            await runner.bench.baseline.apply(command, { timing: null }),
             1
         )
     ]);
     const remaining = await store.list();
-    return check.group([ initialChecks, check.equal(remaining.length, 4) ]);
+    return check.group([
+        initialChecks,
+        check.equal(remaining.length, 4),
+        check.deepEqual(
+            remaining,
+            inventory.filter(function isRetained(entry) {
+                return !retired.includes(entry);
+            })
+        )
+    ]);
 };
 
 const existingWorkflowChecks = async function (
     check: CompositeCheckBuilder<'assert'>,
-    fixtureData: BaselineFixture
+    fixtureData: BaselineWorkflow
 ): Promise<CompositeAssertionReturn<'assert'>> {
-    const { command } = fixtureData;
+    const { command, runner } = fixtureData;
     const original = await readBaselineContents(fixtureData);
-    const compared = await orchestrator.bench.run(command, { timing: null });
+    const compared = await runner.bench.run(command, { timing: null });
     const initialChecks = check.equal(compared.status, 'passed');
     fixtureData.setOffset(10);
-    const preview = await orchestrator.bench.baseline.diff(command, { timing: null });
+    const preview = await runner.bench.baseline.diff(command, { timing: null });
     return check.group([
         initialChecks,
         check.equal(preview.changes.length, 2),
@@ -154,12 +166,12 @@ const assertCompleteInventory = defineCompositeAssertion({
     name: 'complete inventory',
     async assert(
         check,
-        fixtureData: BaselineFixture,
+        fixtureData: BaselineWorkflow,
         store: Awaited<ReturnType<typeof createPerformanceBaselineStore>>
     ) {
-        const { command } = fixtureData;
+        const { command, runner } = fixtureData;
         const original = await readBaselineContents(fixtureData);
-        const update = await orchestrator.bench.baseline.update(command, { timing: null });
+        const update = await runner.bench.baseline.update(command, { timing: null });
         return check.group([
             check.equal(update.writeOutcome.kind, 'blocked'),
             check.equal(update.result.runnerErrors[0]?.subtype, 'artifact'),
@@ -171,15 +183,14 @@ const assertCompleteInventory = defineCompositeAssertion({
 
 const assertWorkflow = defineCompositeAssertion({
     name: 'workflow',
-    async assert(check, registerCleanup: TestScope['cleanup'], execution: BenchmarkExecution) {
-        const fixtureData = await createBenchmarkBaselineFixture(registerCleanup, execution);
-        const { command } = fixtureData;
-        const missing = await orchestrator.bench.run(command, { timing: null });
+    async assert(check, fixtureData: BaselineWorkflow) {
+        const { command, runner } = fixtureData;
+        const missing = await runner.bench.run(command, { timing: null });
         return check.group([
             check.equal(missing.summary.failed, 2),
             successfulWriteChecks(
                 check.annotated('successful write'),
-                await orchestrator
+                await runner
                     .bench
                     .baseline
                     .bootstrap(command, { timing: null }),
@@ -190,49 +201,47 @@ const assertWorkflow = defineCompositeAssertion({
     }
 });
 
+async function seedStaleInventory(
+    fixtureData: BaselineWorkflow
+): Promise<Awaited<ReturnType<typeof createPerformanceBaselineStore>>> {
+    const store = await createPerformanceBaselineStore({
+        directory: path.join(fixtureData.directory, 'baselines'),
+        maxBytes: 10_485_760,
+        projectRoot: process.cwd()
+    });
+    await addStaleBaselines(store);
+    return store;
+}
+
 export const testNode = suite('benchmark baseline commands', [
     test(
-        'baseline verbs preserve comparisons and read-only previews in supervised execution',
+        'supervised baseline verbs preserve comparisons, previews, and other machine classes',
         async function (scope) {
-            await scope.assert(assertWorkflow, scope.cleanup, {
+            const fixtureData = await createBenchmarkBaselineWorkflow(scope.cleanup, {
                 processModel: 'supervised-process',
                 maxConcurrency: 1,
                 scheduling: 'serial'
             });
+            await scope.assert(assertWorkflow, fixtureData);
+            const store = await seedStaleInventory(fixtureData);
+            await scope.assert(assertFilteredInventory, fixtureData);
+            await scope.assert(assertCompleteInventory, fixtureData, store);
             return scope.assert.collect();
         }
     ),
     test(
         'baseline verbs preserve comparisons and read-only previews in worker pools',
         async function (scope) {
-            const defaults = normalizeConfig({
+            const defaults = normalizeBenchmarkFixtureConfig({
                 profiles: { startup: { testFamily: 'benchmark', files: { include: [ fixture ] } } }
             });
             const profile = defaults.profiles.startup;
             if (profile?.testFamily !== 'benchmark') {
                 throw new Error('Missing benchmark profile.');
             }
-            await scope.assert(assertWorkflow, scope.cleanup, profile.execution);
+            const fixtureData = await createBenchmarkBaselineWorkflow(scope.cleanup, profile.execution);
+            await scope.assert(assertWorkflow, fixtureData);
             return scope.assert.collect();
         }
-    ),
-    test('cleanup requires a complete inventory and preserves other machine classes', async function (scope) {
-        const fixtureData = await createBenchmarkBaselineFixture(scope.cleanup, {
-            processModel: 'supervised-process',
-            maxConcurrency: 1,
-            scheduling: 'serial'
-        });
-        const { command } = fixtureData;
-        scope.assert(assertSuccessfulWrite, await orchestrator.bench.baseline.update(command, { timing: null }), 2);
-        const store = await createPerformanceBaselineStore({
-            directory: path.join(fixtureData.directory, 'baselines'),
-            maxBytes: 10_485_760,
-            projectRoot: process.cwd()
-        });
-        await addStaleBaselines(store);
-        await scope.assert(assertFilteredInventory, fixtureData);
-        await scope.assert(assertCompleteInventory, fixtureData, store);
-
-        return scope.assert.collect();
-    })
+    )
 ]);

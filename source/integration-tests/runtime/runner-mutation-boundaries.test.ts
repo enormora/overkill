@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import {
     type CompositeAssertionReturn,
     type CompositeCheckBuilder,
@@ -9,16 +9,14 @@ import {
 
 import { table, suite, test } from '@overkill-dev/test';
 
-import { createMutationSandbox } from '../../packages/stryker-runner/mutation-sandbox.ts';
-import { initializeMutationPolicy } from '../../packages/stryker-runner/mutation-policy-process.ts';
-import { createPlainOutputRenderer, type RunResult } from '../../packages/engine/engine.entry-point.ts';
-import {
-    ConfigError,
-    orchestrator,
-    type FrozenMicrotestPolicy,
-    type FrozenRunCommand
-} from '../../packages/run/run.entry-point.ts';
-import { createMutationExecution, type MutationExecution } from './support/mutation-execution.ts';
+import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
+import type { FrozenMicrotestPolicy, FrozenRunCommand } from '../../packages/run/run.entry-point.ts';
+import { mutationBoundaryFixtureSdk } from './support/mutation-boundary-fixture-sdk.ts';
+import { createMutationExecution, mutationExecutionSdk, type MutationExecution } from './support/mutation-execution.ts';
+import { engineUrl } from './support/stryker-fixture-modules.ts';
+
+const { ConfigError, orchestrator } = mutationExecutionSdk;
+const { createPlainOutputRenderer, createMutationSandbox, initializeMutationPolicy } = mutationBoundaryFixtureSdk;
 
 type ProjectDirectories = { readonly originalRoot: string; readonly cwd: string; };
 type ProcessModel = 'in-process' | 'supervised-process';
@@ -27,9 +25,6 @@ type RejectedImport = {
     readonly protectedFile: string;
     readonly processModel: ProcessModel;
 };
-const engineModule = new URL(`../../packages/engine/engine.entry-point${extname(import.meta.url)}`, import.meta.url);
-const engineUrl = engineModule.href;
-
 async function writeProtectedOriginals(originalRoot: string): Promise<void> {
     await writeFile(join(originalRoot, 'policy.mjs'), 'throw new Error("original configuration evaluated");');
     await writeFile(join(originalRoot, 'case.test.mjs'), 'throw new Error("original test evaluated");');

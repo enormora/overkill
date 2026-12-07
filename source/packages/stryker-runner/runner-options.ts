@@ -1,13 +1,20 @@
 import { z } from 'zod/v4';
-import { createRandomRunSeed } from '../run/run.entry-point.ts';
-import { campaignReceiver } from './campaign-receiver.ts';
+import { createRandomRunSeed } from '../../run/run-seed.ts';
+import type { CampaignEndpoint } from './campaign-protocol.ts';
 import { isStrykerWorker } from './instrumentation-context.entry-point.ts';
 import { seedSchema, workerOptionsSchema } from './runner-settings-schema.ts';
 
+async function localCampaignEndpoint(): Promise<CampaignEndpoint | null> {
+    if (isStrykerWorker()) {
+        return null;
+    }
+
+    const { campaignReceiver } = await import('./campaign-receiver.ts');
+    return await campaignReceiver();
+}
+
 const campaignSeed = createRandomRunSeed().toString();
-export const defaultCampaignEndpoint = isStrykerWorker()
-    ? null
-    : await campaignReceiver();
+export const defaultCampaignEndpoint = await localCampaignEndpoint();
 const campaignOptionsSchema = workerOptionsSchema
     .extend({ seed: seedSchema.default(campaignSeed) })
     .default({

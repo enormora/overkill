@@ -1,5 +1,5 @@
-import { glob, realpath, stat } from 'node:fs/promises';
-import { createRunDiscovery } from './run-discovery.ts';
+import { realpath } from 'node:fs/promises';
+import { createNodeRunDiscovery } from './node-run-discovery.ts';
 import { createRunEngineModuleLoader } from './run-engine-selection.ts';
 import { createRunTestModuleLoader, type RunTestModuleLoader } from './run-test-modules.ts';
 import { resolveTypeScriptBootstrapRead } from './typescript-bootstrap-read.ts';
@@ -9,11 +9,7 @@ export const runFileSystem = {
     resolveTypeScriptBootstrapRead
 };
 
-export const runDiscovery = createRunDiscovery({
-    glob,
-    realpath,
-    stat
-});
+export const runDiscovery = createNodeRunDiscovery();
 
 export const loadRunEngineModule = createRunEngineModuleLoader({
     async importModule(moduleUrl) {

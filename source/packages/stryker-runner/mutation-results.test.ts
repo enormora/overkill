@@ -167,7 +167,10 @@ export const testNode = suite('Stryker result ownership', [
             data: { ...data, catalog: [], selected: [], completed: [] }
         };
         const result = mutantExecutionResult(root, reply, mutantExpectation(original));
-        scope.assert.equal(result.status, MutantRunStatus.Timeout);
+        scope.assert.deepEqual<unknown, unknown>(result, {
+            status: MutantRunStatus.Timeout,
+            reason: 'Mutant exceeded its hit limit.'
+        });
         return scope.assert.collect();
     }),
     test('matches result aliases to canonical coverage owners and killing IDs', function (scope) {

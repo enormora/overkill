@@ -22,6 +22,7 @@ import type {
     SupervisedRunCommand
 } from './supervised-protocol.ts';
 import {
+    createSupervisedHardTimeout,
     kill,
     isSupervisedAnalysis,
     observeSupervisedChildOutput,
@@ -36,7 +37,6 @@ import {
 } from './run-errors.ts';
 import {
     applyEvent,
-    createHardTimeout,
     createReporterDelivery,
     createReporterEventQueue,
     finishSupervisedRuntime,
@@ -425,7 +425,7 @@ async function createLiveRunRuntime(
 
     return {
         ...runtimeWithoutTimeout,
-        timeout: createHardTimeout({ ...runtimeWithoutTimeout, analysis: isSupervisedAnalysis(resolvedRun) })
+        timeout: createSupervisedHardTimeout({ ...runtimeWithoutTimeout, analysis: isSupervisedAnalysis(resolvedRun) })
     };
 }
 

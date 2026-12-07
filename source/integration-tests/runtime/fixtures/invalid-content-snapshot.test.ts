@@ -1,6 +1,6 @@
-import { suite, test } from '@overkill-dev/test';
+import { suite, test } from '../../../packages/test/test.entry-point.ts';
 
-import { snapshot } from '@overkill-dev/test/baselines';
+import { snapshot } from '../../../packages/test/baselines.entry-point.ts';
 
 export const testNode = suite('snapshot publication', [
     test('valid snapshot proposal', async function (scope) {

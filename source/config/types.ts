@@ -88,6 +88,7 @@ type FileWorkDistribution = { readonly mode: 'file'; };
 type CaseWorkDistribution = { readonly mode: 'case'; };
 
 export type WorkGroup = {
+    readonly caseWeight: number;
     readonly fileSets: NonEmptyReadonlyArray<string>;
     readonly granularity: WorkGroupGranularity;
     readonly name: string;

@@ -11,6 +11,7 @@ import {
     type MutationMode,
     type MutationModuleUrls
 } from './mutation-project.test.ts';
+import { executeMutationCampaign, type MutationCampaignInvocation } from './mutation-campaign-launcher.ts';
 
 import { campaignEvidenceSchema, compareMutationCampaigns, type CampaignEvidence, type MutationCoverageMode } from '../../../../test-support/mutation-campaign-evidence.ts';
 const positionSchema = z.strictObject({ line: z.number().int().positive(), column: z.number().int().nonnegative() });
@@ -28,25 +29,31 @@ const campaignResultSchema = z.strictObject({
 });
 
 const campaignScript = `
-import assert from 'node:assert/strict';
-const [modules, mode, seed, coverage, catalog, files, plugins, targets] = JSON.parse(process.argv[1]);
-const { Stryker } = await import(modules.core);
-const results = await new Stryker({
-    testRunner:'overkill', plugins, reporters:catalog ? ['catalog'] : [],
-    files, mutate:[...targets, '!*.test.mjs', '!overkill.config.mjs', '!catalog-reporter.mjs', '!cost-lifecycle.mjs'],
-    testFiles:files.filter(file => file.endsWith('.test.mjs')),
-    overkill:{configPath:'overkill.config.mjs', freshState:mode.freshState, seed},
-    mutator:{excludedMutations:['BlockStatement']}, concurrency:1, maxTestRunnerReuse:1000,
-    disableBail:true, incremental:false, coverageAnalysis:coverage,
-    logLevel:'off', fileLogLevel:'off', timeoutMS:30000, dryRunTimeoutMinutes:2, cleanTempDir:'always'
-}).runMutationTest();
-const excluded = results.filter(result => result.mutatorName === 'BlockStatement');
-for (const result of excluded) {
-    assert.equal(result.status, 'Ignored');
-    assert.equal(result.statusReason, 'Ignored because of excluded mutation "BlockStatement"');
-}
-process.stdout.write(JSON.stringify({results:results.filter(result => result.mutatorName !== 'BlockStatement')}));
+const { executeMutationCampaign } = await import(process.argv[1]);
+process.stdout.write(JSON.stringify(await executeMutationCampaign(JSON.parse(process.argv[2]))));
 `;
+type LaunchCampaign = (invocation: MutationCampaignInvocation) => Promise<unknown>;
+
+async function forkMutationCampaign(invocation: MutationCampaignInvocation): Promise<unknown> {
+    const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
+    const launcher = new URL(`./mutation-campaign-launcher.${extension}`, import.meta.url);
+    const output = await new Promise<string>(function executeCampaign(resolve, reject) {
+        execFile(
+            process.execPath,
+            [ '--disable-warning=PERM0004', '--input-type=module', '--eval', campaignScript,
+                launcher.href, JSON.stringify(invocation) ],
+            { cwd: process.cwd(), timeout: 110_000, maxBuffer: 1_048_576 },
+            function complete(error, stdout, stderr) {
+                if (error !== null) {
+                    reject(new Error(`${stdout}\n${stderr}`, { cause: error }));
+                } else {
+                    resolve(stdout);
+                }
+            }
+        );
+    });
+    return JSON.parse(output);
+}
 
 type CampaignRequest = {
     readonly modules: MutationModuleUrls;
@@ -60,6 +67,13 @@ type CampaignRequest = {
 
 export async function runMutationCampaign(
     request: CampaignRequest
+): ReturnType<typeof collectCampaignEvidence> {
+    return await collectCampaignEvidence(request, forkMutationCampaign);
+}
+
+async function collectCampaignEvidence(
+    request: CampaignRequest,
+    launch: LaunchCampaign
 ): Promise<{ readonly results: z.infer<typeof campaignResultSchema>['results']; readonly durationMicroseconds: number; readonly workers: number; readonly configResolutions: number; readonly reloadRequests: number; }> {
     const { modules, mode, seed, coverage, catalog, targets, reload } = request;
     const files = (await readdir('.')).filter(file => file === 'package.json' || file.endsWith('.mjs') && file !== 'reload-plugin.mjs');
@@ -114,29 +128,11 @@ export const strykerPlugins = [declareFactoryPlugin(PluginKind.Reporter, 'catalo
     }
     const clock = createClock();
     const start = clock.currentMonotonicMicroseconds;
-    const output = await new Promise<string>(function executeCampaign(resolve, reject) {
-        execFile(
-            process.execPath,
-            [ '--disable-warning=PERM0004',
-                '--input-type=module',
-                '--eval',
-                campaignScript,
-                JSON.stringify([ modules, mode, seed, coverage, catalog, files, plugins, targets ])
-            ],
-            { cwd: process.cwd(), timeout: 110_000, maxBuffer: 1_048_576 },
-            function complete(error, stdout, stderr) {
-                if (error !== null) {
-                    reject(new Error(`${stdout}\n${stderr}`, { cause: error }));
-                } else {
-                    resolve(stdout);
-                }
-            }
-        );
-    });
+    const output = await launch({ core: modules.core, mode, seed, coverage, catalog, files, plugins, targets });
     const durationMicroseconds = Number(clock.currentMonotonicMicroseconds - start);
     const events = reload === 'unchanged' ? [] : (await readFile('reload-trace', 'utf8')).trim().split('\n');
     return {
-        ...campaignResultSchema.parse(JSON.parse(output)), durationMicroseconds,
+        ...campaignResultSchema.parse(output), durationMicroseconds,
         workers: new Set(events.filter(event => event.startsWith('worker '))).size,
         configResolutions: new Set(events.filter(event => event.startsWith('config '))).size,
         reloadRequests: events.filter(event => event === 'reload').length
@@ -151,7 +147,10 @@ export async function accuracyCampaign(
 ): Promise<CampaignEvidence> {
     return await withMutationProject(async function campaign(cwd) {
         await writeAccuracyProject(modules, mode);
-        const result = await runMutationCampaign({ modules, mode, seed, coverage, catalog: true, targets: [ '*.mjs' ], reload: 'unchanged' });
+        const result = await collectCampaignEvidence(
+            { modules, mode, seed, coverage, catalog: true, targets: [ '*.mjs' ], reload: 'unchanged' },
+            executeMutationCampaign
+        );
         const tests: unknown = JSON.parse(await readFile('catalog.json', 'utf8'));
         const evidence = campaignEvidenceSchema.parse({
             coverage,
