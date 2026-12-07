@@ -1,16 +1,13 @@
-import {
-    assertReplaySelection,
-    propertyReplayContext,
-    freezeValue,
-    resolveRunReporters
-} from './run-support.ts';
+import { freezeValue } from './run-value-snapshot.ts';
 import { resolveRunScheduling } from './run-profile-facts.ts';
-import { createRunFacts, resolveRunDiagnostics } from './run-facts.ts';
+import { completeResolvedRun, createRunFacts } from './run-facts.ts';
 import { runCaseFactsFromTestPlan } from './run-case-facts.ts';
 import { createRunResultFromCollectedPlan, collectedRunPlanFromTestPlanCases } from './collected-run-plan.ts';
 import type { ResolvedRunInput } from './run-input-resolution.ts';
 import { planTestSelection } from './test-plan-selection.ts';
 import {
+    assertReplaySelection,
+    propertyReplayContext,
     assertTestPlanMatchesTestFamily,
     assertTestPlanCasesMatchProfilePolicy
 } from './run-selection.ts';
@@ -73,7 +70,7 @@ export function createLocalResolvedRunFromTestPlan(
         })
     });
 
-    return freezeValue(resolveRunDiagnostics({
+    return freezeValue(completeResolvedRun({
         collectionRunnerErrors: [],
         config: input.config,
         cwd: command.cwd,
@@ -83,9 +80,8 @@ export function createLocalResolvedRunFromTestPlan(
             kind: 'local',
             testPlan: plannedTestPlan
         },
-        reporters: resolveRunReporters(input.profile, input.config.reporters),
         request: input.request
-    }));
+    }, input.profile));
 }
 
 export function createEmptySelectionResult(
@@ -141,7 +137,7 @@ export function createEmptyShardResolvedRunFromTestPlan(
     });
     const facts = freezeValue(baseFacts);
 
-    return freezeValue(resolveRunDiagnostics({
+    return freezeValue(completeResolvedRun({
         collectionRunnerErrors: [],
         config: input.config,
         cwd: command.cwd,
@@ -151,9 +147,8 @@ export function createEmptyShardResolvedRunFromTestPlan(
             collectedPlan,
             kind: 'empty-shard'
         },
-        reporters: resolveRunReporters(input.profile, input.config.reporters),
         request: input.request
-    }));
+    }, input.profile));
 }
 
 export async function createShardedLocalResolvedRunFromTestPlan(

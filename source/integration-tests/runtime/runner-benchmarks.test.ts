@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
     type CompositeCheckBuilder,
     defineCompositeAssertion,
@@ -9,9 +9,6 @@ import {
 import { table, suite, type TestScope } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
-import { createBenchmarkCommands } from '../../run/benchmark-commands.ts';
-import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 import {
     canonicalIdentityJson,
     defineReporter,
@@ -19,15 +16,19 @@ import {
     type ReporterEvent,
     type RunResult
 } from '../../packages/engine/engine.entry-point.ts';
-import {
-    normalizeConfig,
-    orchestrator,
-    type RunExecutionFacts,
-    type RunCommand,
-    type BenchmarkExecution
-} from '../../packages/run/run.entry-point.ts';
 
-const fixtureUrl = new URL('./fixtures/benchmark.bench.test.ts', import.meta.url);
+import type { RunExecutionFacts, BenchmarkExecution, RunCommand } from '../../packages/run/run.entry-point.ts';
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
+import {
+    benchmarkFixtureRunner,
+    benchmarkFixtureUrl,
+    createCheckoutBenchmarkCommands,
+    normalizeBenchmarkFixtureConfig
+} from '../../test-support/benchmark-baseline-fixture.ts';
+
+const fixtureUrl = benchmarkFixtureUrl('benchmark');
+const fixtureName = basename(fixtureUrl.pathname);
 const workerExecution: BenchmarkExecution = {
     assignmentPolicy: 'case-count-balanced',
     dispatchPolicy: 'dynamic-lease',
@@ -102,11 +103,12 @@ function createBenchmarkCommand(
     directory: string,
     reporter: DefinedReporter
 ): RunCommand {
-    const config = normalizeConfig({
+    const config = normalizeBenchmarkFixtureConfig({
         profiles: {
             startup: {
                 testFamily: 'benchmark',
-                files: { include: [ 'benchmark.bench.test.ts' ] }
+                files: { include: [ fixtureName ] },
+                timeouts: { collectionMilliseconds: 30_000 }
             }
         },
         reporters: [ reporter ],
@@ -130,7 +132,7 @@ function createBenchmarkCommand(
 
 const listedBenchmarkFactsChecks = function (
     check: CompositeCheckBuilder<'assert'>,
-    facts: Awaited<ReturnType<typeof orchestrator.bench.list>>['facts']
+    facts: Awaited<ReturnType<typeof benchmarkFixtureRunner.bench.list>>['facts']
 ): CompositeAssertionReturn<'assert'> {
     const initialChecks = check.group([
         check.equal(facts.execution.testFamily, 'benchmark'),
@@ -156,7 +158,7 @@ const listedBenchmarkFactsChecks = function (
 const assertBenchmarkList = defineCompositeAssertion({
     name: 'benchmark list',
     async assert(check, command: RunCommand, observer: BenchmarkObserver) {
-        const listed = await orchestrator.bench.list(command, { timing: null });
+        const listed = await benchmarkFixtureRunner.bench.list(command, { timing: null });
         return check.group([
             listedBenchmarkFactsChecks(check.annotated('listed benchmark facts'), listed.facts),
             check.deepEqual(await readdir(command.config.runtimeStateDir), []),
@@ -170,11 +172,11 @@ const assertBenchmarkList = defineCompositeAssertion({
 const assertBenchmarkShards = defineCompositeAssertion({
     name: 'benchmark shards',
     async assert(check, command: RunCommand) {
-        const first = await orchestrator.bench.list(
+        const first = await benchmarkFixtureRunner.bench.list(
             { ...command, request: { ...command.request, shard: { index: 1, total: 2 } } },
             { timing: null }
         );
-        const second = await orchestrator.bench.list(
+        const second = await benchmarkFixtureRunner.bench.list(
             { ...command, request: { ...command.request, shard: { index: 2, total: 2 } } },
             { timing: null }
         );
@@ -240,8 +242,10 @@ const benchmarkHostMetadataChecks = function (
 const assertBenchmarkResults = defineCompositeAssertion({
     name: 'benchmark results',
     async assert(check, command: RunCommand, observer: BenchmarkObserver) {
-        const delivery = await orchestrator.bench.runWithReporterDelivery(command, { timing: null });
-        const checks = [
+        const delivery = await benchmarkFixtureRunner.bench.runWithReporterDelivery(command, { timing: null });
+        const lifecycle = join(command.cwd, 'benchmark-lifecycle.txt');
+        const events = await readFile(lifecycle, 'utf8');
+        return check.group([
             check.equal(delivery.result.summary.passed, 1),
             check.equal(delivery.result.summary.failed, 1),
             check.equal(delivery.result.summary.skipped, 1),
@@ -250,7 +254,7 @@ const assertBenchmarkResults = defineCompositeAssertion({
             benchmarkHostMetadataChecks(check.annotated('benchmark host metadata'), delivery.result, observer),
             check
                 .equal(
-                    await readFile(join(command.cwd, 'benchmark-lifecycle.txt'), 'utf8'),
+                    events,
                     'acquire\nbody\ndispose\n'
                 ),
             check.deepEqual(observer.events.flatMap(caseLifecycle), [
@@ -262,15 +266,14 @@ const assertBenchmarkResults = defineCompositeAssertion({
                 'end:skips'
             ]),
             benchmarkArtifactsChecks(check.annotated('benchmark artifacts'), delivery.result)
-        ] as const;
-        return check.group(checks);
+        ]);
     }
 });
 
 const assertBenchmarkEmptySelection = defineCompositeAssertion({
     name: 'benchmark empty selection',
     async assert(check, command: RunCommand) {
-        const empty = await orchestrator.bench.run(
+        const empty = await benchmarkFixtureRunner.bench.run(
             {
                 ...command,
                 request: {
@@ -280,29 +283,28 @@ const assertBenchmarkEmptySelection = defineCompositeAssertion({
             },
             { timing: null }
         );
-        const checks2 = [
+        const lifecycle = join(command.cwd, 'benchmark-lifecycle.txt');
+        const events = await readFile(lifecycle, 'utf8');
+        return check.group([
             check.equal(empty.summary.planned, 0),
             check.equal(
-                await readFile(join(command.cwd, 'benchmark-lifecycle.txt'), 'utf8'),
+                events,
                 'acquire\nbody\ndispose\n'
             )
-        ] as const;
-        return check.group(checks2);
+        ]);
     }
 });
 
 const assertBenchmarkFailureExitCode = defineCompositeAssertion({
     name: 'benchmark failure exit code',
     async assert(check, command: RunCommand) {
-        const commands = createBenchmarkCommands({
-            async createDefaultReporter() {
+        const commands = createCheckoutBenchmarkCommands(
+            command.config,
+            benchmarkFixtureRunner,
+            async function unexpectedDefaultReporter() {
                 throw new Error('Configured reporter must be used.');
-            },
-            async loadConfig() {
-                return { ...command.config, configPath: null };
-            },
-            orchestrator
-        });
+            }
+        );
         const failed = await commands.runBenchmarks({
             cwd: command.cwd,
             configPath: null,
@@ -342,7 +344,7 @@ async function benchmarkProject(
                 return `from ${JSON.stringify(resolved.href)}`;
             }
         );
-    await writeFile(join(directory, 'benchmark.bench.test.ts'), source);
+    await writeFile(join(directory, fixtureName), source);
     const observer = createBenchmarkObserver();
     return { observer, command: createBenchmarkCommand(execution, directory, observer.reporter) };
 }

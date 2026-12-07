@@ -3,13 +3,7 @@ import {
     type SelectedAnalysisCollector,
     type WorkerPoolFamilyCollector
 } from './selected-family-facts.ts';
-import {
-    assertReplaySelection,
-    propertyReplayContext,
-    hasPropertyReplay,
-    freezeValue,
-    resolveRunReporters
-} from './run-support.ts';
+import { freezeValue } from './run-value-snapshot.ts';
 import type { CollectedExecutionPlanInput } from './collected-placement.ts';
 import {
     collectedRunPlanFromEntries,
@@ -18,9 +12,12 @@ import {
 } from './collected-run-plan.ts';
 import { collectedRunCaseFactsFromEntries } from './run-case-facts.ts';
 import { createCollectedExecutionPlan } from './run-collected-planning.ts';
-import { createRunFacts, resolveRunDiagnostics } from './run-facts.ts';
+import { completeResolvedRun, createRunFacts } from './run-facts.ts';
 import type { ResolvedRunInput } from './run-input-resolution.ts';
 import {
+    assertReplaySelection,
+    propertyReplayContext,
+    hasPropertyReplay,
     assertCollectedRunPlanHasCases,
     selectedCollectedRunPlan,
     assertCollectedRunPlanCasesMatchProfilePolicy,
@@ -144,7 +141,7 @@ async function createResolvedRunFromCollectedPlan(input: CollectedResolvedRunInp
         ...recordedFacts === null ? {} : { reproducibility: recordedFacts.reproducibility }
     });
 
-    return freezeValue(resolveRunDiagnostics({
+    return freezeValue(completeResolvedRun({
         collectionRunnerErrors: input.collectionRunnerErrors,
         config: input.config,
         cwd: input.command.cwd,
@@ -154,9 +151,8 @@ async function createResolvedRunFromCollectedPlan(input: CollectedResolvedRunInp
             collectedPlan: plannedCollectedPlan,
             kind: input.planKind
         },
-        reporters: resolveRunReporters(input.profile, input.config.reporters),
         request: input.request
-    }));
+    }, input.profile));
 }
 
 export async function createResolvedRunFromCollection(

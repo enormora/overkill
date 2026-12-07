@@ -1,4 +1,5 @@
-import { RunResolutionError, type MicrotestProfileConfig, type NormalizedConfig } from '../run/run.entry-point.ts';
+import { RunResolutionError } from '../../run/run-errors.ts';
+import type { MicrotestProfileConfig, NormalizedConfig } from '../run/run.entry-point.ts';
 
 export type SelectedMicrotestProfile = {
     readonly name: string;

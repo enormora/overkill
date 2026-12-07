@@ -1,14 +1,13 @@
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { createMutationRunCommand } from '../../packages/stryker-runner/mutation-execution-policy.ts';
-import { normalizeConfig, orchestrator } from '../../packages/run/run.entry-point.ts';
-import { createMutationExecution, type MutationExecution } from './support/mutation-execution.ts';
+import { engineUrl } from './support/stryker-fixture-modules.ts';
+import { createMutationExecution, mutationExecutionSdk, type MutationExecution } from './support/mutation-execution.ts';
 
-const engineModule = new URL(`../../packages/engine/engine.entry-point${extname(import.meta.url)}`, import.meta.url);
-const engineUrl = engineModule.href;
+const { normalizeConfig, orchestrator } = mutationExecutionSdk;
 const all = { kind: 'all' } as const;
 const processModels = [ 'in-process', 'supervised-process' ] as const;
 const executionModes = processModels.flatMap(function processModes(processModel) {

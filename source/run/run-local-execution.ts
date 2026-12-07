@@ -10,10 +10,10 @@ import { resolveDebugSelection } from './run-debug.ts';
 import { resolvedPropertyCorpus } from './property-corpus-execution.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import {
-    hasPropertyReplay,
     createRunResourceRuntimePolicy,
     engineExecution
 } from './run-support.ts';
+import { hasPropertyReplay } from './run-selection.ts';
 import { createResourceLifecycleTiming } from './resource-lifecycle-timing.ts';
 
 type RunResult = Awaited<ReturnType<RunOrchestratorDependencies['execute']>>;

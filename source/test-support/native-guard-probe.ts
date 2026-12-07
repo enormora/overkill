@@ -278,4 +278,3 @@ export const guardOwnershipProbe = {
     title: guardOwnershipTitle,
     createSuite: defineMacro(authorGuardOwnershipSuite)
 };
-export const nativeGuardProbeUrl = import.meta.url;

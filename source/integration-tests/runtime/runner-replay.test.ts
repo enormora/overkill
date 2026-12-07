@@ -8,16 +8,17 @@ import {
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import type { ReplayRunRecord } from '../../run/replay-record-types.ts';
+import type { ReplayRunCommand } from '../../packages/run/run.entry-point.ts';
+import { replayWitnessRunner as orchestrator } from '../../test-support/replay-witness-fixture.ts';
 import {
     replayProject,
     replayProfile,
     writeReplayCase,
-    replayPassingCase,
+    checkoutReplayPassingCase as replayPassingCase,
     replayRecords,
-    executeReplayCli,
+    executeCheckoutReplayCli,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
-import { orchestrator, type ReplayRunCommand } from '../../packages/run/run.entry-point.ts';
 
 function replayInput(project: ReplayProject, runId: string): ReplayRunCommand {
     return {
@@ -31,7 +32,7 @@ function replayInput(project: ReplayProject, runId: string): ReplayRunCommand {
 const executeOriginal = defineCompositeAssertion({
     name: 'execute original',
     async assert(check, project: ReplayProject) {
-        const result = await executeReplayCli(project, [ 'run', '--profile', 'cases', '--record' ]);
+        const result = await executeCheckoutReplayCli(project, [ 'run', '--profile', 'cases', '--record' ]);
         return check.equal(result.code, 0);
     }
 });

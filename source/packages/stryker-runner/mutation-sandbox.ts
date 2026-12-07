@@ -4,7 +4,7 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { FileDescriptions } from '@stryker-mutator/api/core';
 import { z } from 'zod/v4';
-import { ConfigError } from '../run/config.entry-point.ts';
+import { ConfigError } from '../../config/config-error.ts';
 import type { FileModuleBoundary } from '../run/run.entry-point.ts';
 import type { OverkillRunnerOptions } from './runner-settings-schema.ts';
 

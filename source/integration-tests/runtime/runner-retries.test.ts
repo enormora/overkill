@@ -7,7 +7,14 @@ import {
 import { table, suite } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
-import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
+import type {
+    defineReporter as defineSdkReporter,
+    ReporterEvent,
+    DefinedReporter,
+    RunResult
+} from '../../packages/engine/engine.entry-point.ts';
+import type { RunOrchestrator } from '../../packages/run/run.entry-point.ts';
+
 import type { RunCommand } from '../../run/run-types.ts';
 import type { IntegrationExecution, TimeoutPolicy } from '../../config/types.ts';
 import type { RetryArtifactPolicy } from '../../config/execution.ts';
@@ -17,20 +24,25 @@ import {
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
-import {
-    defineReporter,
-    type ReporterEvent,
-    type DefinedReporter,
-    type RunResult
-} from '../../packages/engine/engine.entry-point.ts';
+
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
+
+const engineSdk = integrationSdkEntryPoint('engine/engine.entry-point');
+const runSdk = integrationSdkEntryPoint('run/run.entry-point');
+const { defineReporter } = await import(engineSdk.href) as { readonly defineReporter: typeof defineSdkReporter; };
+const { orchestrator } = await import(runSdk.href) as { readonly orchestrator: RunOrchestrator; };
 
 type RetryFixture = { readonly path: string; readonly timeouts: TimeoutPolicy | null; };
+
+function retryFixturePath(name: string): string {
+    return `source/integration-tests/runtime/fixtures/${name}.test.ts`;
+}
 const fixture: RetryFixture = {
-    path: 'source/integration-tests/runtime/fixtures/retry-policy.test.ts',
+    path: retryFixturePath('retry-policy'),
     timeouts: null
 };
 const hardTimeoutFixture: RetryFixture = {
-    path: 'source/integration-tests/runtime/fixtures/retry-hard-timeout.test.ts',
+    path: retryFixturePath('retry-hard-timeout'),
     timeouts: { collectionMilliseconds: 5000, softMilliseconds: 2000, hardMilliseconds: 3000 }
 };
 
@@ -184,6 +196,23 @@ const assertRetryEvidence = defineCompositeAssertion({
     }
 });
 
+const assertRetryPolicy = defineCompositeAssertion({
+    name: 'run starts with the frozen retry policy',
+    assert(check, events: readonly ReporterEvent[], policy: RetryArtifactPolicy) {
+        const started = events.find(function runStarted(event) {
+            return event.kind === 'run-start';
+        });
+        const execution = started?.facts.execution;
+        const hasExecutionFacts = typeof execution === 'object' && execution !== null;
+        const hasRetryPolicy = hasExecutionFacts && Object.hasOwn(execution, 'retries');
+        const retries: unknown = hasRetryPolicy ? Reflect.get(execution, 'retries') : undefined;
+        return check.group([
+            check.deepEqual(retries, { maxAttempts: 3, artifacts: policy }),
+            check.true(Object.isFrozen(retries))
+        ]);
+    }
+});
+
 const hardTimeoutAttributionChecks = function (
     check: CompositeCheckBuilder<'assert'>,
     result: RunResult
@@ -265,7 +294,7 @@ export const testNode = suite('Runner retries', [
                     events.push(event);
                 }),
                 'all',
-                { path: 'source/integration-tests/runtime/fixtures/worker-late-assertion.test.ts', timeouts: null }
+                { path: retryFixturePath('worker-late-assertion'), timeouts: null }
             ));
 
             scope.assert.equal(result.status, 'failed');
@@ -303,7 +332,7 @@ export const testNode = suite('Runner retries', [
                     events.push(event);
                 }),
                 'all',
-                { path: 'source/integration-tests/runtime/fixtures/retry-late-assertion.test.ts', timeouts: null }
+                { path: retryFixturePath('retry-late-assertion'), timeouts: null }
             ));
 
             scope.assert.equal(result.status, 'failed');
@@ -349,10 +378,8 @@ export const testNode = suite('Runner retries', [
                 events.push(event);
             });
             const command = retryCommand(scope.parameters.execution, reporter, scope.parameters.policy, fixture);
-            const resolved = await orchestrator.resolve(command);
-            scope.assert.equal(resolved.facts.execution.retries?.maxAttempts, 3);
-            scope.assert.true(Object.isFrozen(resolved.facts.execution.retries));
             const result = await orchestrator.run(command);
+            scope.assert(assertRetryPolicy, events, scope.parameters.policy);
             scope.assert(assertRecoveredHistory, result);
             scope.assert(assertRetryEvidence, result, events, scope.parameters.policy);
             return scope.assert.collect();

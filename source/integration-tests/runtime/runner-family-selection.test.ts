@@ -4,12 +4,13 @@ import { table, suite } from '@overkill-dev/test';
 import {
     replayProject,
     writeReplayCase,
-    replayPassingCase,
+    checkoutReplayPassingCase,
     replayRecords,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
-import { family } from './fixtures/imported-runtime-family.ts';
+import { importedFamilyRunner as orchestrator, loadFamilyFixture } from './support/imported-family-fixture.ts';
+
+const family = await loadFamilyFixture('imported-runtime-family');
 
 const assertPreparation = defineCompositeAssertion({
     name: 'preparation',
@@ -57,7 +58,7 @@ export const testNode = suite(
                 execution: { processModel, scheduling: 'serial' },
                 timeouts: { collectionMilliseconds: 60_000, softMilliseconds: 60_000, hardMilliseconds: 60_000 }
             });
-            await writeReplayCase(project, replayPassingCase('unselected family case', true));
+            await writeReplayCase(project, checkoutReplayPassingCase('unselected family case', true));
             const result = await orchestrator.run({
                 ...project.command,
                 request: { ...project.command.request, selection: { kind: 'none' } }

@@ -51,9 +51,11 @@ export const testNode = suite(
                         workingDirectory: null
                     };
                 },
-                async ready(owner) {
-                    while (!owner.output.stdout.text().includes('ready')) {
-                        await wait(5);
+                async ready(owner, context) {
+                    while (
+                        !owner.output.stdout.text().includes('ready') || !owner.output.stderr.text().includes('warning')
+                    ) {
+                        await wait(5, undefined, { signal: context.signal });
                     }
                     if (readinessFails) {
                         throw new Error('Readiness failed.');

@@ -24,12 +24,10 @@ await runOverkillCommandLine({
     },
     cwd: process.cwd(),
     async loadRunner(): Promise<CommandLineRunner> {
-        const [ defaultEngine, runnerModule ] = await Promise.all([
-            import('../engine/engine.entry-point.ts'),
-            import('../run/command-line.entry-point.ts')
-        ]);
-
-        return runnerModule.createNodeCommandLineRunner({ defaultEngine });
+        const runnerModule = await import('../run/command-line.entry-point.ts');
+        return runnerModule.createLazyNodeCommandLineRunner(async function loadDefaultEngine() {
+            return await import('../engine/engine.entry-point.ts');
+        });
     },
     stderr: process.stderr,
     stdout: process.stdout

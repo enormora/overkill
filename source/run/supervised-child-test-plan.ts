@@ -17,7 +17,6 @@ import {
     createRunTestPlanFromFiles,
     type RunTestPlanInput
 } from './run-test-plan.ts';
-import { validateFrozenPolicySource } from './frozen-policy-validation.ts';
 import { withFileModuleBoundary } from './file-module-boundary.ts';
 import {
     frozenSupervisedPolicy,
@@ -162,7 +161,8 @@ export async function validateSupervisedPolicy(
     dependencies: SupervisedChildTestPlanDependencies
 ): Promise<void> {
     const policy = frozenSupervisedPolicy(command);
-    if (policy !== null) {
+    if (policy !== null && policy.source.kind !== 'memory') {
+        const { validateFrozenPolicySource } = await import('./frozen-policy-validation.ts');
         await validateFrozenPolicySource(policy, {
             async discoverRunFilesWithProjectRoot(request) {
                 return { files: await dependencies.discoverRunFiles(request), projectRoot: policy.projectRoot };

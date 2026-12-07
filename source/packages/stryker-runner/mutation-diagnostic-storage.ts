@@ -1,12 +1,10 @@
 import { copyFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { SerializedValue } from '../engine/engine.entry-point.ts';
-import {
-    createNodeFileStore,
-    type FrozenMicrotestPolicy,
-    type RunRecordHeader,
-    type SerializedRunDiagnostics
-} from '../run/run.entry-point.ts';
+import { createNodeFileStore } from '../../file-store.ts';
+import type { FrozenMicrotestPolicy } from '../../run/run-types.ts';
+import type { RunRecordHeader } from '../../run-record-header.ts';
+import type { SerializedRunDiagnostics } from '../../run/run-record-result.ts';
 import type { OverkillRunnerOptions } from './runner-settings-schema.ts';
 
 export type MutationDiagnosticContext = {

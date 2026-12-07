@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { resourceCheckSnapshotKey } from '../resource-check-snapshot.ts';
 import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+import { appendRunnerErrors } from '../engine/execution-result.ts';
+import { hasAttachedResourceDescriptors, hasOnlyCaseLocalResources } from '../engine/test-body-resource-attachment.ts';
 import { resourceCheckClient, finalizeRemoteResourceChecks } from './resource-check-client.ts';
 import {
     workerImplementationPlan,
@@ -11,6 +13,7 @@ import {
 } from './worker-implementation-plan.ts';
 import type {
     TestRuntimePolicy,
+    RunResult,
     RunnerError,
     TestPlanCase
 } from './run-engine-primitives.ts';
@@ -22,7 +25,7 @@ import {
     type ManagedResourceLifecycleTiming,
     type ResourceLifecycleSession
 } from './resource-lifecycle.ts';
-import { resourceLifecycleBoundaryUseCounts } from './resource-lifecycle-boundaries.ts';
+import { caseResourceBoundaryKeys, resourceLifecycleBoundaryUseCounts } from './resource-lifecycle-boundaries.ts';
 import type { ResourceWrapperStep } from './resource-lifecycle-composition.ts';
 import type {
     WorkerResourceTask as WorkerPoolAcquireRunResourcesTask,
@@ -46,7 +49,7 @@ type ResourceWrapperAction = ResourceWrapperStep | {
 type WorkerPoolLifecycleSessionKeyInput = Pick<WorkerPoolRunTask, 'lane' | 'lifecycle'>;
 
 const composedResourceBodyBrand = Symbol.for('@overkill-dev/test/ComposedResourceBody');
-const externallyOwnedResourceScopes: ReadonlySet<string> = new Set([ 'per-file', 'per-run', 'per-suite' ]);
+const externallyOwnedResourceScopes = new Set([ 'per-file', 'per-run', 'per-suite' ] as const);
 const laneDisposalScopes = new Set([ 'per-case', 'per-file', 'per-suite' ] as const);
 
 const runResourceOwners = new Map<string, ResourceLifecycleSession>();
@@ -100,31 +103,89 @@ function runnerError(message: string, cause: unknown): RunnerError {
     };
 }
 
-export function laneResourceSession(
+function createWorkerResourceSession(
     task: WorkerPoolRunTask,
     collectedPlan: CollectedWorkerPoolTestPlan,
     timing: ManagedResourceLifecycleTiming
 ): ResourceLifecycleSession {
-    const key = lifecycleSessionKey(task);
-    const existingSession = laneResourceSessions.get(key);
-
-    if (existingSession !== undefined) {
-        existingSession.updateProjectedResources(task.projectedResources);
-        return existingSession;
+    const runPlan = selectedAssignedWork(
+        collectedPlan.testPlan,
+        task.runWork ?? task.assignedWork,
+        task.workloadInputs
+    );
+    if (
+        task.runWork === null && runPlan.cases.some(function caseUsesSharedResources(testCase) {
+            return !hasOnlyCaseLocalResources(testCase.resourceAttachments);
+        })
+    ) {
+        throw new Error('Assigned worker files no longer have only case-local resources.');
     }
-
-    const runPlan = selectedAssignedWork(collectedPlan.testPlan, task.runWork, task.workloadInputs);
-    const session = createResourceLifecycleSession({
+    return createResourceLifecycleSession({
         testCases: runPlan.cases,
         boundaryUseCounts: resourceLifecycleBoundaryUseCounts(runPlan.cases),
         caseDisposalScopes: laneDisposalScopes,
         projectedResources: task.projectedResources,
         timing
     });
+}
 
+export function laneResourceSession(
+    task: WorkerPoolRunTask,
+    collectedPlan: CollectedWorkerPoolTestPlan,
+    timing: ManagedResourceLifecycleTiming
+): ResourceLifecycleSession {
+    if (task.runWork === null) {
+        return createWorkerResourceSession(task, collectedPlan, timing);
+    }
+
+    const key = lifecycleSessionKey(task);
+    const existing = laneResourceSessions.get(key);
+    if (existing !== undefined) {
+        existing.updateProjectedResources(task.projectedResources);
+        return existing;
+    }
+
+    const session = createWorkerResourceSession(task, collectedPlan, timing);
     laneResourceSessions.set(key, session);
-
     return session;
+}
+
+async function awaitCaseLocalExecution(
+    session: ResourceLifecycleSession,
+    execution: Promise<RunResult>
+): Promise<RunResult> {
+    try {
+        return await execution;
+    } catch (error: unknown) {
+        const cleanupErrors = await session.disposeAll(freshSignal());
+        if (cleanupErrors.length > 0) {
+            throw new AggregateError(
+                [ error, ...cleanupErrors ],
+                'Worker assignment failed and case resource cleanup failed.',
+                { cause: error }
+            );
+        }
+        throw error;
+    }
+}
+
+async function completeCaseLocalResources(
+    session: ResourceLifecycleSession,
+    execution: Promise<RunResult>
+): Promise<RunResult> {
+    const result = await awaitCaseLocalExecution(session, execution);
+    return appendRunnerErrors(result, await session.disposeAll(freshSignal()));
+}
+
+export async function executeWithWorkerResources(
+    task: WorkerPoolRunTask,
+    plan: CollectedWorkerPoolTestPlan,
+    timing: ManagedResourceLifecycleTiming,
+    execute: (policy: TestRuntimePolicy) => Promise<RunResult>
+): Promise<RunResult> {
+    const session = laneResourceSession(task, plan, timing);
+    const result = execute(session.runtimePolicy);
+    return task.runWork === null ? await completeCaseLocalResources(session, result) : await result;
 }
 
 export async function acquireWorkerRunResources(
@@ -363,12 +424,18 @@ async function finishResourceChecks(
 export function withProjectedFailurePreparation(policy: TestRuntimePolicy, task: WorkerPoolRunTask): TestRuntimePolicy {
     const failures = new Map<string, readonly RunnerError[]>();
     const snapshots = new Map<string, ResourceCheckSnapshot>();
+    const projections = new Set(task.projectedResources.resources.map(function boundary(resource) {
+        return resource.boundaryKey;
+    }));
     return {
         ...policy,
         resourceChecks() {
             return [ ...policy.resourceChecks(), ...snapshots.values() ];
         },
         async runAttempt(testCase, attempt, run) {
+            if (!hasAttachedResourceDescriptors(testCase.resourceAttachments)) {
+                return await policy.runAttempt(testCase, attempt, run);
+            }
             await admitResourceChecks(task, testCase, attempt);
             try {
                 return await policy.runAttempt(testCase, attempt, run);
@@ -378,7 +445,13 @@ export function withProjectedFailurePreparation(policy: TestRuntimePolicy, task:
         },
         async prepareAttempt(testCase, attempt) {
             await policy.prepareAttempt(testCase, attempt);
-            if (task.projectedResources.resources.length > 0) {
+            if (
+                projections.size > 0 && caseResourceBoundaryKeys(testCase, externallyOwnedResourceScopes).some(
+                    function belongsToProjection(boundary) {
+                        return projections.has(boundary);
+                    }
+                )
+            ) {
                 const errors = await ownerPreparationErrors(task, testCase, attempt);
                 failures.set(`${workIdentityKey(testCase.workId)}:${attempt.index}`, errors);
             }

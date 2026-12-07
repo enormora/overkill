@@ -1,4 +1,5 @@
 import type { WorkId } from '../engine/identity.ts';
+import { hasOnlyCaseLocalResources } from '../engine/test-body-resource-attachment.ts';
 import { benchmarkProfilePass } from './benchmark-profiling-context.ts';
 import { currentSnapshotRun } from './execution-session-context.ts';
 import { currentReplayWire } from './replay-wire.ts';
@@ -113,24 +114,36 @@ export function createRunCommand(runtime: WorkerPoolRunRuntime, unit: WorkUnit):
     };
 }
 
-function canCollectAssignedFiles(
-    runtime: WorkerPoolRunRuntime,
-    members: readonly WorkerPoolLeaseMember[],
-    command: WorkerPoolCommand
-): boolean {
-    return command.family === null && command.replay === null && command.implementations === null &&
-        command.engine.kind === 'default' &&
-        members.every(function usesFreshWorker(member) {
-            return member.unit.workerLifecycle === 'fresh-worker-per-unit';
-        }) &&
-        runtime.collectedPlan.files.every(function fileUsesCaseResources(file) {
-            return file.cases.every(function caseUsesCaseResources(testCase) {
-                const { resourceGraph, runtimeGraphs } = testCase.resourceAttachments;
-                return runtimeGraphs.length === 0 && resourceGraph.every(function isCaseResource(resource) {
-                    return resource.scope === 'per-case';
-                });
-            });
+const caseLocalCatalogs = new WeakMap<WorkerPoolRunRuntime['collectedPlan'], boolean>();
+
+function catalogUsesCaseLocalResources(plan: WorkerPoolRunRuntime['collectedPlan']): boolean {
+    const cached = caseLocalCatalogs.get(plan);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const caseLocal = plan.files.every(function fileUsesCaseResources(file) {
+        return file.cases.every(function caseUsesCaseResources(testCase) {
+            return hasOnlyCaseLocalResources(testCase.resourceAttachments);
         });
+    });
+    caseLocalCatalogs.set(plan, caseLocal);
+    return caseLocal;
+}
+
+function supportsAssignedFileCollection(command: WorkerPoolCommand): boolean {
+    if (command.workerLifecycle === 'fresh-worker-per-unit') {
+        return true;
+    }
+
+    return command.testFamily === 'integration' && command.benchmarkNormalization === null &&
+        command.propertyPolicy === null;
+}
+
+function canCollectAssignedFiles(runtime: WorkerPoolRunRuntime, command: WorkerPoolCommand): boolean {
+    return supportsAssignedFileCollection(command) && command.family === null && command.replay === null &&
+        command.implementations === null && command.engine.kind === 'default' &&
+        catalogUsesCaseLocalResources(runtime.collectedPlan);
 }
 
 export type WorkerPoolBatchCommand = {
@@ -144,7 +157,7 @@ export function createBatchRunCommand(
 ): WorkerPoolBatchCommand {
     const [ first ] = members;
     const command = createRunCommand(runtime, first.unit);
-    const usesAssignedWork = canCollectAssignedFiles(runtime, members, command);
+    const usesAssignedWork = canCollectAssignedFiles(runtime, command);
     const paths = usesAssignedWork
         ? Array.from(
             new Set(members.flatMap(function assignedFiles(member) {

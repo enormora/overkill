@@ -149,7 +149,7 @@ export async function collectCoverageReports(
     const sources = await prepareCoverageSources(request, runtime.sources);
     const configuredReports = configuredCoverageReports(request);
     const report = runtime.createReport({
-        ...sources.all === null ? {} : { all: sources.all },
+        ...sources.all === null ? {} : { all: { ...sources.all, dir: Array.from(sources.all.dir) } },
         baseDir: request.projectRoot,
         clean: false,
         cleanCache: true,

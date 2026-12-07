@@ -9,7 +9,8 @@ import {
 import { resourceCheckEndpointSchema } from './resource-check-channel.ts';
 import { workloadInputsSchema } from './collected-run-plan-schema.ts';
 import type { WorkerPoolTaskWithoutPort } from './worker-pool-host-protocol.ts';
-import { executionCommandFields, hostProcessSchema } from './run-command-schema.ts';
+import { executionCommandFields } from './run-command-schema.ts';
+import { hostProcessSchema } from './run-execution-descriptors-schema.ts';
 import { attachmentEndpointSchema } from './attachment-wire-schema.ts';
 
 const workUnitSchema = z.strictObject({
@@ -50,7 +51,7 @@ const runSchema = z.strictObject({
     boundaryUseCounts: boundaryUsesSchema,
     command: commandSchema,
     projectedResources: projectedResourcesSchema,
-    runWork: z.array(workIdSchema),
+    runWork: z.array(workIdSchema).nullable(),
     startedAtMilliseconds: z.number()
 });
 const acquireRunResourcesSchema = z.strictObject({

@@ -16,7 +16,7 @@ import {
 import { selectProfile } from './test-profile.ts';
 import { hostProcessFacts } from './run-host-process.ts';
 import { runShardHashAlgorithm } from './run-shard-hash-algorithm.ts';
-import { runEngineFacts } from './run-support.ts';
+import { resolveRunReporters, runEngineFacts } from './run-support.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import type {
     DurationHistoryInput,
@@ -166,9 +166,15 @@ export function createRunFacts(input: RunFactsInput): RunFacts {
     };
 }
 
-export function resolveRunDiagnostics(input: ResolvedRun): ResolvedRun {
+type ResolvedRunPlanInput = Pick<
+    ResolvedRun,
+    'collectionRunnerErrors' | 'config' | 'cwd' | 'engine' | 'facts' | 'plan' | 'request'
+>;
+
+export function completeResolvedRun(input: ResolvedRunPlanInput, profile: ProfileConfig): ResolvedRun {
     const resolved: ResolvedRun = {
         ...input,
+        reporters: resolveRunReporters(profile, input.config.reporters),
         facts: { ...input.facts, execution: { ...input.facts.execution, debuggedCases: debuggedWork(input) } }
     };
     if (!runHasAttachmentScopes(resolved)) {

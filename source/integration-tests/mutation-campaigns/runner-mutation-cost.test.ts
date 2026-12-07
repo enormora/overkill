@@ -53,17 +53,30 @@ function costMetricChecks(
     ]);
 }
 
+function freshHostMetricChecks(
+    check: CompositeCheckBuilder<'assert'>,
+    reading: CostMetrics[string] | undefined,
+    fresh: boolean
+): CompositeAssertionReturn<'assert'> {
+    if (reading === undefined) {
+        return check.defined(reading);
+    }
+    return check.group([
+        check.equal(reading.count, fresh ? 2 : 0),
+        check.true(fresh ? reading.minimum !== null && reading.minimum > 0 : reading.minimum === null)
+    ]);
+}
+
 function hostBootstrapChecks(
     check: CompositeCheckBuilder<'assert'>,
     metrics: CostMetrics,
     mode: MutationMode
 ): CompositeAssertionReturn<'assert'> {
-    const reading: CostMetrics[string] | undefined = metrics.freshHostEntryToLifecycleMicroseconds;
-    if (reading === undefined) {
-        return check.defined(reading);
-    }
+    const fresh = mode.freshState || mode.processModel === 'supervised-process';
     return check.group([
-        check.equal(reading.count, mode.freshState || mode.processModel === 'supervised-process' ? 2 : 0)
+        freshHostMetricChecks(check, metrics.freshHostEntryToLifecycleMicroseconds, fresh),
+        freshHostMetricChecks(check, metrics.freshHostCpuToLifecycleMicroseconds, fresh),
+        freshHostMetricChecks(check, metrics.freshHostCpuThroughInvocationMicroseconds, fresh)
     ]);
 }
 

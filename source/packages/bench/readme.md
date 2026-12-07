@@ -642,7 +642,8 @@ precision uses the `reference` key in `sampling.absolutePrecision`. Change `vers
 reference workload changes. Calibration samples are cached within an execution
 context and collected before benchmark warmup in the executing process. Reused
 workers keep the same reference across batches of one run and refresh it for a new
-run.
+run. Direct serial engine execution also shares one reference per calibration
+workload across the selected cases and refreshes it for the next execution.
 Normalized runs use serial placement.
 
 Saved performance expectations supply their selected display reference when available. Otherwise,

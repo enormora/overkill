@@ -3,24 +3,24 @@ import { join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
+import type {
+    BenchmarkExecution,
+    RunCommand,
+    BenchmarkProfileConfig,
+    BenchmarkBaselineRunResult
+} from '../../packages/run/run.entry-point.ts';
 import { withBenchmarkErrorMetadata } from '../../run/benchmark-report-metadata.ts';
+import { createBenchmarkHtmlReporter } from '../../packages/reporter-benchmark-html/reporter-benchmark-html.entry-point.ts';
 import {
+    benchmarkFixtureRunner,
     createBenchmarkBaselineFixture,
     durationAdapter,
+    normalizeBenchmarkFixtureConfig,
     readBaselineContents,
     type BaselineFixture
 } from '../../test-support/benchmark-baseline-fixture.ts';
 import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 import { readPerformanceBaselineReport } from '../../baselines/performance-report.ts';
-import {
-    orchestrator,
-    normalizeConfig,
-    type BenchmarkExecution,
-    type BenchmarkProfileConfig,
-    type RunCommand,
-    type BenchmarkBaselineRunResult
-} from '../../packages/run/run.entry-point.ts';
-import { createBenchmarkHtmlReporter } from '../../packages/reporter-benchmark-html/reporter-benchmark-html.entry-point.ts';
 
 function benchmarkProfile(fixture: BaselineFixture): BenchmarkProfileConfig {
     const profile = fixture.command.config.profiles.startup;
@@ -105,7 +105,7 @@ const assertRenderedDelivery = defineCompositeAssertion({
             ...fixture.command,
             config: { ...fixture.command.config, reporters: [ createBenchmarkHtmlReporter({ outputFile }) ] }
         };
-        const delivery = await orchestrator.bench.baseline.bootstrap(command, { timing: null });
+        const delivery = await benchmarkFixtureRunner.bench.baseline.bootstrap(command, { timing: null });
         const initialChecks = check.group([
             check.equal(delivery.writeOutcome.kind, 'written'),
             check.deepEqual(delivery.result.runnerErrors, [])
@@ -126,7 +126,7 @@ export const testNode = suite('benchmark HTML runner integration', [
             maxConcurrency: 1
         });
         const command = chartFailureCommand(fixture);
-        const delivery = await orchestrator.bench.baseline.bootstrap(command, { timing: null });
+        const delivery = await benchmarkFixtureRunner.bench.baseline.bootstrap(command, { timing: null });
         scope.assert.equal(delivery.writeOutcome.kind, 'written');
         scope.assert.equal(delivery.result.status, 'failed');
         const contents = await readBaselineContents(fixture);
@@ -143,7 +143,7 @@ export const testNode = suite('benchmark HTML runner integration', [
         return scope.assert.collect();
     }),
     test('renders worker pool evidence', async function (scope: TestScope) {
-        const config = normalizeConfig({
+        const config = normalizeBenchmarkFixtureConfig({
             profiles: { startup: { testFamily: 'benchmark', files: { include: [ 'fixture.bench.ts' ] } } }
         });
         const profile = config.profiles.startup;
@@ -161,7 +161,7 @@ export const testNode = suite('benchmark HTML runner integration', [
             maxConcurrency: 1
         });
         const command = metadataLimitedCommand(fixture);
-        const delivery = await orchestrator.bench.baseline.bootstrap(fixture.command, { timing: null });
+        const delivery = await benchmarkFixtureRunner.bench.baseline.bootstrap(fixture.command, { timing: null });
         const originalResult = { ...delivery.result, preparationFacts: null };
         const result = withBenchmarkErrorMetadata(originalResult, command, null);
         scope.assert.deepEqual({

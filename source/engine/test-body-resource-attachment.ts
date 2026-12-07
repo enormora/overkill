@@ -145,6 +145,12 @@ function validateAttachments(attachments: TestBodyResourceAttachments): void {
     }
 }
 
+export function hasOnlyCaseLocalResources(attachments: TestBodyResourceAttachments): boolean {
+    return attachments.runtimeGraphs.length === 0 && attachments.resourceGraph.every(function isCaseResource(resource) {
+        return resource.scope === 'per-case';
+    });
+}
+
 export function hasAttachedResourceDescriptors(attachments: TestBodyResourceAttachments): boolean {
     return attachments.directResources.length > 0 ||
         attachments.resourceGraph.length > 0 ||

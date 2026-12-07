@@ -4,7 +4,7 @@ import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
 import { planCollectedInvocation, type CollectedRunContext } from './collected-run-planning.ts';
 import { withFileModuleBoundary } from './file-module-boundary.ts';
 import { invalidRequest } from './run-errors.ts';
-import { freezeValue } from './run-support.ts';
+import { freezeValue } from './run-value-snapshot.ts';
 import { createRunTimingMeasurement } from './run-timing-collection.ts';
 import type { CollectedRun, CollectedRunInvocation } from './run-types.ts';
 import { executeCollectedInvocation } from './collected-run-invocation.ts';

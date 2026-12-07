@@ -1,6 +1,7 @@
 import { appendFile } from 'node:fs/promises';
 import {
     benchmark,
+    rawMeasurement,
     wallClockMeasurement,
     workload,
     type BenchmarkMeasureContext,
@@ -84,7 +85,7 @@ const measure = withResource<typeof fixture, Context, BenchmarkMetrics>(fixture,
 export const testNode = benchmark('measurement fixture', {
     kind: 'runtime',
     workloads: [ workload('small', { size: 1 }), workload('large', { size: 2 }) ],
-    measurement: wallClockMeasurement(),
+    measurement: rawMeasurement(wallClockMeasurement()),
     measure: withRuntime<typeof matrix, Context, BenchmarkMetrics>(matrix, measure),
     diagnosticMetrics: [ 'durationMicroseconds' ],
     budgets: { small: { size: { minimum: 1, maximum: 1 } }, large: { size: { minimum: 2, maximum: 2 } } }

@@ -8,7 +8,7 @@ import {
 import { selectedNonEmptyTestPlanCases } from './run-selection.ts';
 import { intersectSelection } from './frozen-run-policy.ts';
 import { invalidRequest } from './run-errors.ts';
-import { freezeValue } from './run-support.ts';
+import { freezeValue } from './run-value-snapshot.ts';
 import type {
     CollectedRunInvocation,
     FileModuleBoundary,

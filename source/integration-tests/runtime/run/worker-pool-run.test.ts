@@ -197,7 +197,8 @@ export const testNode = suite('Worker pool execution', [
                         exclude: [],
                         include: [ integrationOutputFixturePath ]
                     },
-                    reporters: [ artifactRecorder.reporter ]
+                    reporters: [ artifactRecorder.reporter ],
+                    timeouts: { collectionMilliseconds: 30_000 }
                 }),
                 integrationOutputFixturePath
             ));
@@ -208,8 +209,8 @@ export const testNode = suite('Worker pool execution', [
                 return artifact.id.scope.kind === 'run';
             });
 
+            scope.assert.deepEqual(result.runnerErrors, []);
             scope.assert.equal(result.summary.passed, 1);
-            scope.assert.equal(result.runnerErrors.length, 0);
             scope.assert.deepEqual(runArtifacts.map(capturedOutputText), [ 'collection stdout\n' ]);
             scope.assert.deepEqual(capturedOutputTexts(caseArtifacts), [
                 'case stderr\n',

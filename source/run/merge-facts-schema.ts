@@ -19,7 +19,9 @@ const engine = z.discriminatedUnion('kind', [
     })
 ]);
 const profile = normalizedMicrotestProfileSchema.shape;
-const group = workGroupSchema.unwrap().required();
+const group = workGroupSchema.unwrap().required().extend({
+    caseWeight: workGroupSchema.unwrap().shape.caseWeight.unwrap().default(1)
+});
 const execution = {
     ...replayPlanningFields.execution.shape,
     runRecords: z.object({

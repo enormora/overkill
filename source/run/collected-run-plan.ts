@@ -97,62 +97,37 @@ function hasVerdict(verdict: PerTestResult['verdict']): (testResult: PerTestResu
     };
 }
 
-function suiteKey(suitePath: readonly string[]): string {
-    return suitePath.join(' > ');
-}
-
-function emptySuiteRunCounts(): RunResult['bySuite'][string] {
-    return { discovered: 0, executed: 0, planned: 0 };
-}
-
-function incrementSuiteRunCounts(
-    counts: RunResult['bySuite'][string],
-    field: 'discovered' | 'executed' | 'planned'
-): RunResult['bySuite'][string] {
-    return {
-        discovered: counts.discovered + (field === 'discovered' ? 1 : 0),
-        executed: counts.executed + (field === 'executed' ? 1 : 0),
-        planned: counts.planned + (field === 'planned' ? 1 : 0)
-    };
-}
-
-function countSuitePath(
-    counts: RunResult['bySuite'],
-    suitePath: readonly string[],
-    field: 'discovered' | 'executed' | 'planned'
-): RunResult['bySuite'] {
-    let updatedCounts = counts;
-
-    for (let pathLength = 1; pathLength <= suitePath.length; pathLength += 1) {
-        const key = suiteKey(suitePath.slice(0, pathLength));
-        updatedCounts = {
-            ...updatedCounts,
-            [key]: incrementSuiteRunCounts(updatedCounts[key] ?? emptySuiteRunCounts(), field)
-        };
-    }
-
-    return updatedCounts;
-}
-
 function countSuites(plan: CollectedRunPlan, perTest: readonly PerTestResult[]): RunResult['bySuite'] {
-    let counts: RunResult['bySuite'] = {};
+    const counts = new Map<string, RunResult['bySuite'][string]>();
     const executedIds = new Set(perTest.map(function toIdentityKey(testResult) {
         return workIdentityKey(testResult.workId);
     }));
 
-    for (const collectedCase of collectedCases(plan.discoveredFiles)) {
-        counts = countSuitePath(counts, suiteTitles(collectedCase.testCase.suitePath), 'discovered');
-    }
-
-    for (const collectedCase of collectedCases(plan.files)) {
-        counts = countSuitePath(counts, suiteTitles(collectedCase.testCase.suitePath), 'planned');
-
-        if (executedIds.has(workIdentityKey(collectedCaseWorkId(collectedCase.file, collectedCase.testCase)))) {
-            counts = countSuitePath(counts, suiteTitles(collectedCase.testCase.suitePath), 'executed');
+    function countSuitePath(
+        suitePath: CollectedRunCase['suitePath'],
+        field: keyof RunResult['bySuite'][string]
+    ): void {
+        let key = '';
+        for (const [ index, entry ] of suitePath.entries()) {
+            key = index === 0 ? entry.title : `${key} > ${entry.title}`;
+            const suite = counts.get(key) ?? { discovered: 0, executed: 0, planned: 0 };
+            counts.set(key, { ...suite, [field]: suite[field] + 1 });
         }
     }
 
-    return counts;
+    for (const collectedCase of collectedCases(plan.discoveredFiles)) {
+        countSuitePath(collectedCase.testCase.suitePath, 'discovered');
+    }
+
+    for (const collectedCase of collectedCases(plan.files)) {
+        countSuitePath(collectedCase.testCase.suitePath, 'planned');
+
+        if (executedIds.has(workIdentityKey(collectedCaseWorkId(collectedCase.file, collectedCase.testCase)))) {
+            countSuitePath(collectedCase.testCase.suitePath, 'executed');
+        }
+    }
+
+    return Object.fromEntries(counts);
 }
 
 function countOutcomes(plan: CollectedRunPlan, perTest: readonly PerTestResult[]): RunResult['summary'] {

@@ -49,7 +49,7 @@ type AllFileEntry = {
 };
 
 type CoverageAllOptions = {
-    readonly dir: string;
+    readonly dir: readonly string[];
     readonly filter: (filePath: string) => boolean;
     readonly transformer: (entry: AllFileEntry) => Promise<void>;
 };
@@ -136,15 +136,33 @@ async function allRuntimeFiles(
     return runtimeFiles;
 }
 
-function allFilesOptions(request: CoverageSourceRequest, runtimeFiles: ReadonlySet<string>): CoverageAllOptions | null {
-    const { sourceScope } = request;
+function includesAncestorDirectory(directories: ReadonlySet<string>, directory: string): boolean {
+    let child = directory;
+    for (let parent = path.dirname(child); parent !== child; parent = path.dirname(child)) {
+        if (directories.has(parent)) {
+            return true;
+        }
+        child = parent;
+    }
+    return false;
+}
 
-    if (sourceScope.mode === 'loaded') {
+function selectedSourceDirectories(runtimeFiles: ReadonlySet<string>): readonly string[] {
+    const directories = new Set(Array.from(runtimeFiles, function sourceDirectory(file) {
+        return path.dirname(file);
+    }));
+    return Array.from(directories).filter(function needsCoverageScan(directory) {
+        return !includesAncestorDirectory(directories, directory);
+    });
+}
+
+function allFilesOptions(request: CoverageSourceRequest, runtimeFiles: ReadonlySet<string>): CoverageAllOptions | null {
+    if (runtimeFiles.size === 0) {
         return null;
     }
 
     return {
-        dir: request.projectRoot,
+        dir: selectedSourceDirectories(runtimeFiles),
         filter(filePath: string) {
             const resolvedPath = path.resolve(filePath);
 

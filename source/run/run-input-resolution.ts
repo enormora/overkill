@@ -1,7 +1,7 @@
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { copyConfig } from '../config/snapshot.ts';
 import { readCollectionFiles } from './run-collection-source.ts';
-import { copyRunEngineSelection, freezeValue } from './run-support.ts';
+import { copyRunEngineSelection, freezeValue } from './run-value-snapshot.ts';
 import { selectBenchmarkProfile, selectTestProfile } from './test-profile.ts';
 import { copyRunRequest } from './request-snapshot.ts';
 import type { RunCommand, RunRequest, RunCollectionSource, RunFacts } from './run-types.ts';

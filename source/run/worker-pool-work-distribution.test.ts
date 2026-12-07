@@ -175,6 +175,7 @@ function fileSetForFile(file: string): string | null {
 
 function workGroup(name: string, groupFileSets: readonly [string, ...string[]]): WorkGroup {
     return {
+        caseWeight: 1,
         fileSets: groupFileSets,
         granularity: 'group',
         name,

@@ -10,7 +10,7 @@ import { snapshotRunCommand } from './frozen-run-command.ts';
 import { RunResolutionError } from './run-errors.ts';
 import { readResolvedRunInput, resolveRunRequestSeed } from './run-input-resolution.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
-import { freezeValue } from './run-support.ts';
+import { freezeValue } from './run-value-snapshot.ts';
 
 export async function initializeRun(
     suppliedCommand: ConfiguredRunCommand | FrozenRunCommand | RunCommandInput,

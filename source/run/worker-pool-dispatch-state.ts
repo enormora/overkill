@@ -133,7 +133,9 @@ export function createDynamicReservations(): DynamicReservations {
             return reservedFaultCounts.get(faultReservationKey(faultDomain, lane)) ?? 0;
         },
         retainedLane(traceUnit) {
-            return retainedLaneByTraceUnit.get(traceUnitKey(traceUnit));
+            return retainedLaneByTraceUnit.size === 0
+                ? undefined
+                : retainedLaneByTraceUnit.get(traceUnitKey(traceUnit));
         },
         retainUnit(traceUnit, lane) {
             retainedLaneByTraceUnit.set(traceUnitKey(traceUnit), lane.id);

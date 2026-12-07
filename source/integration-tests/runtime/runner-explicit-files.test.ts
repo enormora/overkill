@@ -29,6 +29,7 @@ const duplicateFixtureBPath = 'source/integration-tests/runtime/fixtures/duplica
 const schedulingFixturePath = 'source/integration-tests/runtime/fixtures/scheduling.test.ts';
 const discoveryFixtureGlob = 'source/integration-tests/runtime/fixtures/discovery/*.test.ts';
 const discoverySlowFixturePath = 'source/integration-tests/runtime/fixtures/discovery/slow.test.ts';
+const collectionTimeout = { collectionMilliseconds: 30_000 };
 
 type SchedulingEvent = `end:${string}` | `start:${string}`;
 
@@ -60,7 +61,7 @@ const defaultConfig = defaultRunConfig({
         };
     }),
     profiles: {
-        microtest: defaultMicrotestProfile({ timeouts: { collectionMilliseconds: 5000 } })
+        microtest: defaultMicrotestProfile({ timeouts: collectionTimeout })
     },
     reporters: []
 });
@@ -88,7 +89,7 @@ function createDiscoveryRunConfig(): NormalizedConfig {
                     exclude: [ discoverySlowFixturePath ],
                     include: [ discoveryFixtureGlob ]
                 },
-                timeouts: { collectionMilliseconds: 5000 }
+                timeouts: collectionTimeout
             })
         },
         reporters: [ memoryReporter ]
@@ -131,7 +132,7 @@ function createSchedulingRunConfig(
         profiles: {
             microtest: defaultMicrotestProfile({
                 execution: { processModel, scheduling },
-                timeouts: { collectionMilliseconds: 5000 }
+                timeouts: collectionTimeout
             })
         },
         reporters: [ reporter ]

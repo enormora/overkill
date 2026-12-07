@@ -31,6 +31,8 @@ type ClientState = {
     readonly active: ActiveConsumers;
     readonly pending: PendingRequests;
     readonly send: StoredValue<Send>;
+    readonly sentEvidence: StoredValue<number>;
+    readonly acknowledgedEvidence: StoredValue<number>;
 };
 
 const acknowledgementMilliseconds = 2500;
@@ -53,6 +55,10 @@ async function finalize(
     }
     await operation(frame.interval);
 }
+function sendResourceEvidence(state: ClientState, frame: ResourceCheckFrame): void {
+    state.sentEvidence.write(state.sentEvidence.read() + 1);
+    state.send.read()(frame);
+}
 async function acknowledgeOwner(
     state: ClientState,
     frame: Extract<ResourceCheckFrame, { readonly kind: 'finalize-owner'; }>
@@ -64,7 +70,7 @@ async function acknowledgeOwner(
         }
         return result.reason instanceof Error ? result.reason.message : String(result.reason);
     });
-    state.send.read()({ kind: 'finalized', request: frame.request, errors });
+    sendResourceEvidence(state, { kind: 'finalized', request: frame.request, errors });
 }
 function matchesConsumer(
     consumer: Consumer,
@@ -109,7 +115,7 @@ async function receive(state: ClientState, frame: ResourceCheckFrame): Promise<v
 }
 function checkpoint(state: ClientState, snapshot: ResourceCheckSnapshot): void {
     try {
-        state.send.read()({ kind: 'checkpoint', snapshot: serializeResourceCheckSnapshot(snapshot) });
+        sendResourceEvidence(state, { kind: 'checkpoint', snapshot: serializeResourceCheckSnapshot(snapshot) });
     } catch {
         state.socket.destroy();
     }
@@ -162,17 +168,22 @@ function delivery(state: ClientState, run: string): ResourceCheckDelivery {
         kind: 'transport',
         run,
         async flush() {
+            const revision = state.sentEvidence.read();
+            if (state.acknowledgedEvidence.read() === revision) {
+                return;
+            }
             await exchange(state, { kind: 'flush', request: randomUUID() });
+            state.acknowledgedEvidence.write(Math.max(state.acknowledgedEvidence.read(), revision));
         },
         register(owner, resource, consumers, operation) {
             state.finalizers.set(owner.id, operation);
-            state.send.read()({ kind: 'register', owner, resource, consumers });
+            sendResourceEvidence(state, { kind: 'register', owner, resource, consumers });
         },
         checkpoint(snapshot) {
             checkpoint(state, snapshot);
         },
         stop(owner, interval, cause) {
-            state.send.read()(serializeResourceCheckStop({ kind: 'stop', owner, interval, cause }));
+            sendResourceEvidence(state, serializeResourceCheckStop({ kind: 'stop', owner, interval, cause }));
         },
         active(interval, abort) {
             const key = JSON.stringify([ workIdentityKey(interval.work), interval.attempt.index ]);
@@ -202,6 +213,8 @@ export function createResourceCheckSession(
         finalizers: new Map(),
         active: new Map(),
         pending: new Map(),
+        sentEvidence: createStoredValue(0),
+        acknowledgedEvidence: createStoredValue(0),
         send: createStoredValue<Send>(function disconnected() {
             throw new Error('Resource channel is not connected.');
         })

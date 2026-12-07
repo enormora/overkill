@@ -6,7 +6,7 @@ import {
     normalizedProcessBudgetsSchema
 } from '../config/normalized-microtest-schema.ts';
 import { runDebugRequestSchema } from './run-debug.ts';
-import { executionCommandFields } from './run-command-schema.ts';
+import { portableRunEngineSchema } from './run-execution-descriptors-schema.ts';
 import { runSelectionSchema } from './run-selection-schema.ts';
 import { fileModuleBoundarySchema } from './file-module-boundary.ts';
 
@@ -61,7 +61,7 @@ export const frozenMicrotestPolicySchema = z.strictObject({
     loader: loaderSchema,
     profile: normalizedMicrotestProfileSchema,
     request: requestSchema,
-    engine: executionCommandFields.engine,
+    engine: portableRunEngineSchema,
     history: historyPolicySchema.default(defaultHistoryPolicy),
     runtimeStateDir: z.string().min(1)
 });

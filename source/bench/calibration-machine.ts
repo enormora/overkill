@@ -57,3 +57,13 @@ export function calibrationMachineClass(metadata: HostMetadata): string {
     const digest = createHash('sha256').update(classification).digest('hex').slice(0, machineClassDigestLength);
     return `${metadata.operatingSystem}-${metadata.architecture}-${digest}`;
 }
+
+type BenchmarkMachine = {
+    readonly machineClass: string;
+    readonly metadata: HostMetadata;
+};
+
+export function readBenchmarkMachine(): BenchmarkMachine {
+    const metadata = readCalibrationHostMetadata(process.execArgv);
+    return { machineClass: calibrationMachineClass(metadata), metadata };
+}

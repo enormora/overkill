@@ -28,6 +28,7 @@ type GroupFileSetAssignment = readonly [string, string];
 
 function normalizeWorkGroup(group: ProjectGroupWorkDistribution['groups'][number]): WorkGroup {
     return {
+        caseWeight: group.caseWeight ?? 1,
         fileSets: [ group.fileSets[0], ...group.fileSets.slice(1) ],
         granularity: group.granularity ?? 'group',
         name: group.name,

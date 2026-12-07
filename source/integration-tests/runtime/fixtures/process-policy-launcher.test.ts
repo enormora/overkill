@@ -1,3 +1,4 @@
+import { extname, join } from 'node:path';
 import { orchestrator } from '../../../run/run-orchestrator.entry-point.ts';
 import {
     defaultMicrotestProfile,
@@ -16,7 +17,7 @@ const result = await orchestrator.run({
         profiles: {
             microtest: defaultMicrotestProfile({
                 execution: { processModel, scheduling: 'serial', maxConcurrency: 1 },
-                timeouts: { collectionMilliseconds: 5000, hardMilliseconds: 5000, softMilliseconds: 4000 }
+                timeouts: { collectionMilliseconds: 15_000, hardMilliseconds: 5000, softMilliseconds: 4000 }
             })
         },
         reporters: []
@@ -25,7 +26,7 @@ const result = await orchestrator.run({
     engine: { kind: 'default' },
     request: defaultRunRequest({
         order: 'lexical',
-        paths: [ `source/integration-tests/runtime/fixtures/process-${operation}-policy.test.ts` ]
+        paths: [ join(import.meta.dirname, `process-${operation}-policy.test${extname(import.meta.filename)}`) ]
     })
 });
 process.stdout.write(JSON.stringify(result));

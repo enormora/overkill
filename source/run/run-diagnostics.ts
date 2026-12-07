@@ -62,7 +62,7 @@ export function runHasAttachmentScopes(resolved: ResolvedRun): boolean {
 }
 
 type DiagnosticCase = Pick<LocalCase, 'annotations' | 'id' | 'workId'>;
-function diagnosticCases(input: ResolvedRun): readonly DiagnosticCase[] {
+function diagnosticCases(input: Pick<ResolvedRun, 'plan'>): readonly DiagnosticCase[] {
     if (input.plan.kind === 'local') {
         return input.plan.testPlan.cases;
     }
@@ -70,7 +70,7 @@ function diagnosticCases(input: ResolvedRun): readonly DiagnosticCase[] {
         return { id: entry.id, workId: entry.workId, annotations: entry.testCase.annotations };
     });
 }
-export function debuggedWork(input: ResolvedRun): readonly WorkId[] {
+export function debuggedWork(input: Pick<ResolvedRun, 'plan' | 'request'>): readonly WorkId[] {
     if (input.request.debug.mode === 'off') {
         return [];
     }

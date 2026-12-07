@@ -1,4 +1,4 @@
-import { mkdtempDisposable, readFile, realpath } from 'node:fs/promises';
+import { mkdir, mkdtempDisposable, readFile, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -33,6 +33,7 @@ const placements: readonly Placement[] = [
     { processModel: 'worker-pool', workerLifecycle: 'reuse' },
     { processModel: 'worker-pool', workerLifecycle: 'fresh-worker-per-unit' }
 ];
+const scopes: readonly ProjectedResourceScope[] = [ 'per-file', 'per-run', 'per-suite' ];
 function placementProfile(placement: Placement): IntegrationProfileConfig {
     const options = {
         reporters: [],
@@ -61,7 +62,12 @@ async function runPlacement(
                 profiles: { integration: profile }
             }),
             engine: { kind: 'default' },
-            request: defaultRunRequest({ profile: 'integration', paths: [ 'portable.test.mjs' ] })
+            request: defaultRunRequest({
+                profile: 'integration',
+                paths: scopes.map(function scopedFile(scope) {
+                    return `${scope}/portable.test.mjs`;
+                })
+            })
         });
 }
 const lifetimeChecks = function (
@@ -83,39 +89,51 @@ const lifetimeChecks = function (
 
 const verifyPlacement = defineCompositeAssertion({
     name: 'verify placement',
-    async assert(check, placement: Placement, resourceScope: ProjectedResourceScope) {
+    async assert(check, placement: Placement) {
         await using directory = await mkdtempDisposable(join(tmpdir(), 'overkill-implementation-'));
         const root = await realpath(directory.path);
-        const log = await writeImplementationProject(root, resourceScope);
+        const projects = await Promise.all(scopes.map(async function writeProject(scope) {
+            const project = join(root, scope);
+            await mkdir(project);
+            const log = await writeImplementationProject(project, scope);
+            return { scope, log };
+        }));
         const result = await runPlacement(root, placement);
         const initialChecks = check.group([
             check.deepEqual(result.runnerErrors, []),
-            check.equal(result.summary.passed, 2),
+            check.equal(result.summary.passed, 2 * scopes.length),
             check.equal(result.status, 'passed')
         ]);
-        const events = await readFile(log, 'utf8');
-        return check.group([ initialChecks, lifetimeChecks(check.annotated('lifetime'), events.trim().split('\n')) ]);
+        const projectChecks = await Promise.all(projects.map(async function checkProject({ scope, log }) {
+            const file = `${scope}/portable.test.mjs`;
+            const cases = result.perTest.filter(function belongsToProject(entry) {
+                return entry.id.file === file;
+            });
+            const events = await readFile(log, 'utf8');
+            const local = check.annotated(scope);
+            return local.group([
+                local.deepEqual(
+                    cases.map(function title(entry) {
+                        return { title: entry.id.title, verdict: entry.verdict };
+                    }),
+                    [ { title: 'first', verdict: 'pass' }, { title: 'second', verdict: 'pass' } ]
+                ),
+                lifetimeChecks(local.annotated('lifetime'), events.trim().split('\n'))
+            ]);
+        }));
+        return check.group([ initialChecks, ...projectChecks ]);
     }
 });
 export const testNode = suite(
     'portable implementations across process models',
     [ table({
         title: 'keeps one native owner',
-        cases: placements.flatMap(function placement(value) {
-            const scopes: readonly ProjectedResourceScope[] = [ 'per-file', 'per-run', 'per-suite' ];
-            return scopes.map(function resourcePlacement(resourceScope) {
-                return { value, resourceScope };
-            });
-        }),
-        caseTitle({ value, resourceScope }) {
-            return [ value.processModel, value.workerLifecycle, resourceScope ].map(String).join(
-                ', '
-            );
+        cases: placements,
+        caseTitle({ processModel, workerLifecycle }) {
+            return [ processModel, workerLifecycle ].join(', ');
         },
         async test(scope) {
-            const { value, resourceScope } = scope.parameters;
-
-            await scope.assert(verifyPlacement, value, resourceScope);
+            await scope.assert(verifyPlacement, scope.parameters);
             return scope.assert.collect();
         }
     }) ]

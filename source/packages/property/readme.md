@@ -429,16 +429,17 @@ coverage, codecs, and its single assertion boundary.
 
 ## Integration validation
 
-Run `npx just test-property-integration` with the Node version selected by
+Run `npx just test-integration` with the Node version selected by
 `package.json`. This covers generator contracts, historical codecs, corpus
 policies, nested witness replay, and supervised execution.
 
 Workload measurements use isolated `--expose-gc` processes with seed 42,
-size limits 8 and 64, and depth limits 2 and 5. Candidate production,
+size limits 8 and 64, and depth limits 2 and 5. The processes use the
+checkout's JavaScript build when available. Candidate production,
 reconstruction, rejection, and evaluation counts are separate from total work.
 JSON reports are written to `target/property-measurements/`.
-Forced-GC checkpoints every 128 work units and at completion report the maximum
-observed live heap above baseline. This is a checkpoint estimate of retained
+Forced-GC checkpoints every 128 work units, after each trial, and at completion
+report the maximum observed live heap above baseline. This estimates retained
 memory, not an exact allocation peak or a machine-independent performance gate.
 
 ## Reconstructing trial inputs

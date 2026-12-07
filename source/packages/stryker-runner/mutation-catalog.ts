@@ -2,13 +2,9 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod/v4';
 import { familyVariantSchema } from '../../engine/identity-schema.ts';
-import {
-    parseSerializedRunDiagnostics,
-    workIdentityKey,
-    type WorkId,
-    type CollectedRunPlan,
-    type RunSelection
-} from '../run/run.entry-point.ts';
+import { parseSerializedRunDiagnostics } from '../../run/run-record-result.ts';
+import { workIdentityKey, type WorkId } from '../../engine/identity.ts';
+import type { CollectedRunPlan, RunSelection } from '../../run/run-types.ts';
 
 const caseSchema = z.strictObject({
     file: z.string().nullable(),

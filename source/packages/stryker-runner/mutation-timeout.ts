@@ -1,4 +1,6 @@
-import { type RunExecutionReply, type RunnerError, executionTermination } from '../run/run.entry-point.ts';
+import type { RunExecutionReply } from '../../run/execution-session-types.ts';
+import type { RunnerError } from '../../engine/run-result.ts';
+import { executionTermination } from '../../execution-termination.ts';
 
 type ResultReply = Extract<RunExecutionReply, { readonly kind: 'result'; }>;
 

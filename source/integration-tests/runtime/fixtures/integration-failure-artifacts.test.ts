@@ -53,17 +53,22 @@ const daemon = createLocalProcessServiceResource({
     command() {
         return {
             command: process.execPath,
-            arguments: [ '--disable-warning=PERM0004',
+            arguments: [
+                '--disable-warning=PERM0004',
                 '-e',
-                'process.stdout.write("ready 🌍"); process.stderr.write("service warning"); setInterval(function keepAlive() {}, 1000);'
+                'process.stdout.write("ready 🌍"); process.stderr.write("service warning"); ' +
+                'setInterval(function keepAlive() {}, 1000);'
             ],
             environment: {},
             workingDirectory: null
         };
     },
-    async ready(owner) {
-        while (!owner.output.stdout.text().includes('ready')) {
-            await wait(5);
+    async ready(owner, { signal }) {
+        while (
+            !owner.output.stdout.text().includes('ready') ||
+            !owner.output.stderr.text().includes('service warning')
+        ) {
+            await wait(5, undefined, { signal });
         }
         return { output: owner.output.stdout.text() };
     }

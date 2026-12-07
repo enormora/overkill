@@ -191,10 +191,57 @@ const assertDurationHistoryLoadUsesMedianFallback = defineCompositeAssertion({
     }
 });
 
+function weightedRuntime(plan: PlacementPlan): WorkerPoolRunRuntime {
+    const runtime = runtimeWithEmptyDurationHistory(plan);
+    const { facts } = runtime.resolvedRun;
+    if (facts.execution.processModel !== 'worker-pool') {
+        throw new Error('Expected worker-pool execution facts.');
+    }
+
+    return {
+        ...runtime,
+        resolvedRun: {
+            ...runtime.resolvedRun,
+            facts: {
+                ...facts,
+                execution: {
+                    ...facts.execution,
+                    workDistribution: {
+                        mode: 'group',
+                        unmatched: 'file',
+                        groups: [ {
+                            caseWeight: 8,
+                            fileSets: [ 'expensive' ],
+                            granularity: 'case',
+                            name: 'expensive',
+                            order: 'profile-default',
+                            scheduling: 'profile-default',
+                            workerLifecycle: 'profile-default'
+                        } ]
+                    }
+                }
+            }
+        }
+    };
+}
+
 export const testNode = suite({
     ...testCaseMetadata,
     title: 'Worker pool work load',
     children: [
+        test({
+            ...testCaseMetadata,
+            title: 'prioritizes an expensive single case over a larger unit on a cold run',
+            body(scope) {
+                const ordinary = multiWorkUnit();
+                const expensive = { ...ordinary, group: 'expensive', work: [ firstWork(ordinary) ] } as const;
+                const load = runtimeUnitLoad(weightedRuntime(twoLanePlan(ordinary)));
+
+                scope.assert.equal(load(ordinary), 2);
+                scope.assert.equal(load(expensive), 8);
+                return scope.assert.collect();
+            }
+        }),
         test({
             ...testCaseMetadata,
             title: 'worker-pool duration-history load uses median fallback samples',

@@ -287,9 +287,13 @@ const startupNodes = [
 const eslintNodes = settings.eslintBenchmark === null
     ? []
     : [ (await import(settings.eslintBenchmark)).eslintRuleBenchmark ];
+const runnerNodes = await Promise.all(settings.runnerBenchmarks.map(async function importRunnerBenchmark(url) {
+    return (await import(url)).testNode;
+}));
 
 export const testNode = suite('Overkill performance', [
     ...eslintNodes,
+    ...runnerNodes,
     ...startupNodes.filter(node => settings.startupIds.includes(node.title)),
     ...cases.map(executionCase)
 ]);

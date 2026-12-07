@@ -175,6 +175,27 @@ export const testNode = suite('resource check owner registry', [
         scope.assert.deepEqual(observed, [ snapshot ]);
         return scope.assert.collect();
     }),
+    test('acknowledges flush and admission without sending retained evidence', async function (scope) {
+        const scenario = await registeredOwner(scope.cleanup, 'per-run');
+        await checkpointOwner(scenario);
+        const { registry, socket, send } = scenario;
+        await registry.receive(socket, send, { kind: 'flush', request: 'flush' });
+        await registry.receive(socket, send, { kind: 'admit', request: 'admit', interval: attempt });
+        scope.assert.deepEqual(scenario.sent(), [
+            { kind: 'result', request: 'flush', snapshots: [], errors: [] },
+            { kind: 'result', request: 'admit', snapshots: [], errors: [] }
+        ]);
+        scope.assert.equal(registry.snapshots().length, 2);
+        return scope.assert.collect();
+    }),
+    test('finalizing another attempt does not resend a previous case owner', async function (scope) {
+        const scenario = await registeredOwner(scope.cleanup, 'per-case');
+        await checkpointOwner(scenario);
+        await finalizeInterval(scenario, { ...attempt, attempt: { index: 1 } }, scenario.socket);
+        scope.assert.deepEqual(scenario.sent(), [ { kind: 'result', request: 'finalize', snapshots: [], errors: [] } ]);
+        scope.assert.equal(scenario.registry.snapshots().length, 2);
+        return scope.assert.collect();
+    }),
     table({
         title: 'routes stops to eligible connected consumers',
         cases: [ 'per-case', 'per-run' ] as const,

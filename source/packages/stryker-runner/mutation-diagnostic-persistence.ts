@@ -6,7 +6,7 @@ import {
     type DryRunResult,
     type MutantRunResult
 } from '@stryker-mutator/api/test-runner';
-import { serializeValue } from '../engine/engine.entry-point.ts';
+import { serializeValue } from '../../compare/serialized-value.ts';
 import type { InvocationBudget, RunExecutionReply } from '../run/run.entry-point.ts';
 import { mutationDiagnosticEvidence } from './mutation-diagnostic-evidence.ts';
 import { mutationLifecycleDataSchema } from './mutation-catalog.ts';

@@ -1,11 +1,11 @@
 import { z } from 'zod/v4';
 import type { JsonValue } from 'type-fest';
-import {
-    parseFrozenMicrotestPolicy,
-    parseRunResult,
-    parseRunExecutionFailure,
-    parseRunArtifacts
-} from '../run/run.entry-point.ts';
+import { InvocationDeadlineExceededError, isInvocationCancellation } from '../../invocation-budget.ts';
+import { restoreRunExecutionFailure, runExecutionFailure } from '../../run/execution-failure.ts';
+import { parseFrozenMicrotestPolicy } from '../../run/frozen-run-policy.ts';
+import { parseRunResult } from '../../run/run-result-schema.ts';
+import { parseRunExecutionFailure } from '../../run/execution-failure-schema.ts';
+import { parseRunArtifacts } from '../../run/run-artifact-schema.ts';
 import { campaignBaselineSchema } from './mutation-catalog.ts';
 import { mutationSandboxSchema } from './mutation-sandbox.ts';
 
@@ -75,3 +75,25 @@ export const campaignResponseSchema = z.strictObject({
     response: responseSchema
 });
 export type CampaignResponse = Readonly<z.output<typeof campaignResponseSchema>['response']>;
+
+export function failedCampaignPolicy(error: unknown, signal: Readonly<AbortSignal>): CampaignResponse {
+    if (signal.reason instanceof InvocationDeadlineExceededError && isInvocationCancellation(error, signal)) {
+        return { kind: 'timeout', artifacts: [], data: null };
+    }
+    return { kind: 'failure', artifacts: [], failure: runExecutionFailure(error), data: null };
+}
+
+export function readCampaignPolicy(
+    response: CampaignResponse
+): Extract<CampaignResponse, { readonly kind: 'policy'; }>['policy'] {
+    if (response.kind === 'timeout') {
+        throw new InvocationDeadlineExceededError();
+    }
+    if (response.kind === 'failure') {
+        throw restoreRunExecutionFailure(response.failure);
+    }
+    if (response.kind !== 'policy') {
+        throw new Error('Campaign IPC did not return a frozen execution policy.');
+    }
+    return response.policy;
+}

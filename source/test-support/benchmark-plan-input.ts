@@ -118,6 +118,7 @@ export function mixedLifecycleInput(): PlanningInput {
                     unmatched: 'reject',
                     groups: [
                         {
+                            caseWeight: 1,
                             name: 'reuse',
                             fileSets: [ 'reuse' ],
                             granularity: 'case',
@@ -126,6 +127,7 @@ export function mixedLifecycleInput(): PlanningInput {
                             workerLifecycle: 'reuse'
                         },
                         {
+                            caseWeight: 1,
                             name: 'fresh',
                             fileSets: [ 'fresh' ],
                             granularity: 'case',

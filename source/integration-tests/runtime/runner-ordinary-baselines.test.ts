@@ -1,6 +1,5 @@
 import { execFile } from 'node:child_process';
 import { deserialize } from 'node:v8';
-import { fileURLToPath } from 'node:url';
 import {
     type CompositeAssertionReturn,
     type CompositeCheckBuilder,
@@ -10,14 +9,13 @@ import {
 import { table, suite, test } from '@overkill-dev/test';
 import type { OrdinaryBaselineEntry } from '../../run/baseline-record.ts';
 
+import type { BaselineRunResult } from '../../packages/run/run.entry-point.ts';
 import {
     createOrdinaryBaselineFixture,
     matchingSavedBaselines,
-    ordinaryBaselineFixtureFile as fixture,
     type OrdinaryBaselineFixture
 } from '../../test-support/ordinary-baseline-fixture.ts';
 import type { OrdinaryBaselineStore } from '../../run/baseline-store.ts';
-import { orchestrator, type BaselineRunResult } from '../../packages/run/run.entry-point.ts';
 import type { CoveredBaselineResult } from './support/baseline-coverage-subject.ts';
 
 type BaselineEntries = Awaited<ReturnType<OrdinaryBaselineFixture['entries']>>;
@@ -42,15 +40,15 @@ const assertReadOnlyChanges = defineCompositeAssertion({
     name: 'read only changes',
     async assert(check, data: OrdinaryBaselineFixture, original: BaselineEntries) {
         data.setActual(43);
-        const changed = await orchestrator.run(data.command, { timing: null });
+        const changed = await data.runner.run(data.command, { timing: null });
         const initialChecks = check.equal(changed.summary.failed, 2);
-        const preview = await orchestrator.baseline.diff(data.command, { timing: null });
+        const preview = await data.runner.baseline.diff(data.command, { timing: null });
         const intermediateChecks = check.group([
             check.equal(preview.writeOutcome.kind, 'read-only'),
             check.equal(preview.changes.length, 2),
             check.deepEqual(await data.entries(), original)
         ]);
-        const bootstrap = await orchestrator.baseline.bootstrap(data.command, { timing: null });
+        const bootstrap = await data.runner.baseline.bootstrap(data.command, { timing: null });
         return check.group([
             initialChecks,
             intermediateChecks,
@@ -99,15 +97,15 @@ async function seedStaleEntries(data: OrdinaryBaselineFixture): Promise<Ordinary
 const assertCleanupPreview = defineCompositeAssertion({
     name: 'cleanup preview',
     async assert(check, data: OrdinaryBaselineFixture, store: OrdinaryBaselineStore) {
-        const compared = await orchestrator.run(data.command, { timing: null });
+        const compared = await data.runner.run(data.command, { timing: null });
         const initialChecks = check.equal(compared.status, 'failed');
-        const filtered = { ...data.command, request: { ...data.command.request, paths: [ fixture ] } };
+        const filtered = { ...data.command, request: { ...data.command.request, paths: [ data.fixtureFile ] } };
         const intermediateChecks = writtenChecks(
             check.annotated('written'),
-            await orchestrator.baseline.apply(filtered, { timing: null }),
+            await data.runner.baseline.apply(filtered, { timing: null }),
             0
         );
-        const preview = await orchestrator.baseline.diff(data.command, { timing: null });
+        const preview = await data.runner.baseline.diff(data.command, { timing: null });
         const laterChecks = check.equal(preview.changes.length, 1);
         const entries = await store.list();
         return check.group([ initialChecks, intermediateChecks, laterChecks, check.equal(entries.length, 6) ]);
@@ -127,7 +125,7 @@ async function coveredBaselines(directory: string): Promise<CoveredBaselineResul
             [
                 '--disable-warning=PERM0004',
                 '--allow-inspector',
-                fileURLToPath(new URL('./support/baseline-coverage-subject.ts', import.meta.url)),
+                'source/integration-tests/runtime/support/baseline-coverage-subject.ts',
                 directory
             ],
             { timeout: 60_000, maxBuffer: 16 * 1024 * 1024 },
@@ -165,11 +163,11 @@ const listedOrdinaryBaselines = defineCompositeAssertion({
 const bootstrapBaselines = defineCompositeAssertion({
     name: 'bootstraps both missing baselines',
     async assert(check, data: OrdinaryBaselineFixture) {
-        const missing = await orchestrator.run(data.command, { timing: null });
+        const missing = await data.runner.run(data.command, { timing: null });
         const initial = check.equal(missing.summary.failed, 2);
         return check.group([
             initial,
-            writtenChecks(check, await orchestrator.baseline.bootstrap(data.command, { timing: null }), 2)
+            writtenChecks(check, await data.runner.baseline.bootstrap(data.command, { timing: null }), 2)
         ]);
     }
 });
@@ -211,15 +209,15 @@ export const testNode = suite('ordinary baseline workflows', [
             );
 
             await assert(bootstrapBaselines, data);
-            await assert(matchingSavedBaselines, data.command);
+            await assert(matchingSavedBaselines, data);
 
             const diskOnlyListObserved = data.observations();
             const diskOnlyListEntries = await data.entries();
             assert(listedOrdinaryBaselines, { diskOnlyListEntries, data, diskOnlyListObserved });
 
             await assert(assertReadOnlyChanges, data, diskOnlyListEntries);
-            assert(assertWritten, await orchestrator.baseline.update(data.command, { timing: null }), 2);
-            await assert(matchingSavedBaselines, data.command);
+            assert(assertWritten, await data.runner.baseline.update(data.command, { timing: null }), 2);
+            await assert(matchingSavedBaselines, data);
             return assert.collect();
         }
     }),
@@ -227,12 +225,12 @@ export const testNode = suite('ordinary baseline workflows', [
         'cleans only complete selected inventories and preserves skipped and foreign entries',
         async function (scope) {
             const data = await createOrdinaryBaselineFixture(scope.cleanup, 'in-process', 'text');
-            scope.assert(assertWritten, await orchestrator.baseline.update(data.command, { timing: null }), 2);
+            scope.assert(assertWritten, await data.runner.baseline.update(data.command, { timing: null }), 2);
             const store = await seedStaleEntries(data);
             await scope.assert(assertCleanupPreview, data, store);
-            scope.assert(assertWritten, await orchestrator.baseline.update(data.command, { timing: null }), 0);
+            scope.assert(assertWritten, await data.runner.baseline.update(data.command, { timing: null }), 0);
             await scope.assert(assertEntryCount, store, 6);
-            scope.assert(assertWritten, await orchestrator.baseline.apply(data.command, { timing: null }), 1);
+            scope.assert(assertWritten, await data.runner.baseline.apply(data.command, { timing: null }), 1);
             await scope.assert(assertEntryCount, store, 5);
             return scope.assert.collect();
         }

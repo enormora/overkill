@@ -48,6 +48,7 @@ const benchmarkPolicy = {
 
 const benchmarkFiles = { include: [ 'source/startup.bench.ts' ] } as const;
 const workGroup = {
+    caseWeight: 1,
     name: 'startup',
     fileSets: [ 'startup' ],
     granularity: 'case',

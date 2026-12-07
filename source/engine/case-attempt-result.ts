@@ -5,6 +5,7 @@ import { caseAttemptHistory, resultWithAttemptHistory } from './test-attempt-his
 import { hasCasePolicyErrors } from './execution-async-leak-policy.ts';
 import type { RunnerError, PerTestResult } from './run-result.ts';
 import type { ExecuteCaseInput, ReportedCase } from './case-attempt-context.ts';
+import { hasAttachedResourceDescriptors } from './test-body-resource-attachment.ts';
 
 function resourceCheckSnapshots(input: ExecuteCaseInput): readonly ResourceCheckSnapshot[] {
     return input.context.dependencies.runtimePolicy?.resourceChecks() ?? [];
@@ -17,6 +18,12 @@ function resourceCheckedVerdict(result: PerTestResult, outcome: PerTestResult['o
 function retainedBodyOutcome(result: PerTestResult): PerTestResult['attempts'][number]['outcome'] {
     return result.outcome ?? result.attempts[0].outcome;
 }
+async function flushAttemptResourceChecks(testCase: ExecuteCaseInput['testCase']): Promise<void> {
+    const delivery = currentResourceCheckDelivery();
+    if (delivery?.kind !== 'transport' || hasAttachedResourceDescriptors(testCase.resourceAttachments)) {
+        await delivery?.flush();
+    }
+}
 export async function resourceCheckedAttemptResult(
     result: PerTestResult,
     input: ExecuteCaseInput
@@ -27,7 +34,7 @@ export async function resourceCheckedAttemptResult(
         index: input.attempt
     });
     const outcome = checkedOutcome === bodyOutcome ? result.outcome : checkedOutcome;
-    await currentResourceCheckDelivery()?.flush();
+    await flushAttemptResourceChecks(input.testCase);
     const verdict = resourceCheckedVerdict(result, outcome);
     return {
         ...result,

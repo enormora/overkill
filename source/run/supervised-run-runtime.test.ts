@@ -11,10 +11,9 @@ import {
     type TimeoutRuntimeRecord
 } from '../test-support/supervised-run-runtime-fixture.ts';
 import type { CollectedRunPlan, ResolvedRun } from './run-types.ts';
-import { kill, type SupervisedChildProcess } from './supervised-child-process.ts';
+import { createSupervisedHardTimeout, kill, type SupervisedChildProcess } from './supervised-child-process.ts';
 import { createStoredRunValue, createSupervisedRunState } from './supervised-run-state.ts';
 import {
-    createHardTimeout,
     handleChildMessage,
     handleCollectionSample,
     supervisedCollectedPlan,
@@ -152,10 +151,10 @@ export const testNode = suite('Supervised run runtime', [
 
         return scope.assert.collect();
     }),
-    test('createHardTimeout() reschedules for the oldest active case', function (scope) {
+    test('reschedules the hard timeout for the oldest active case', function (scope) {
         const live = childProcess({ exitCode: null, pid: 1, signalCode: null });
         const record = timeoutRuntime(live.child);
-        const timeout = createHardTimeout({ ...record.runtime, analysis: false });
+        const timeout = createSupervisedHardTimeout({ ...record.runtime, analysis: false });
 
         scheduleOverlappingCases(record, timeout);
         scope.assert.deepEqual(record.delays(), [ 1000, 500, 1000 ]);

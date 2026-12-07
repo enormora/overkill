@@ -1,3 +1,3 @@
-import { calibrateBenchmarkHost } from '../packages/run/benchmark-calibration.entry-point.ts';
+import { calibrateBenchmarkHost } from '../bench/host-calibration.ts';
 
 process.stdout.write(JSON.stringify(calibrateBenchmarkHost()));

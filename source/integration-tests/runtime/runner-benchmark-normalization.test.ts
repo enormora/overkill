@@ -4,19 +4,17 @@ import {
     type CompositeCheckBuilder,
     defineCompositeAssertion
 } from '@overkill-dev/test/assert';
-import { table, type TestScope, suite, test } from '@overkill-dev/test';
-import type { CalibrationReferenceStore } from '../../baselines/calibration-store.ts';
+import { table, suite, test } from '@overkill-dev/test';
+import {
+    parseRunnerResult,
+    type RunCommand
+} from '../../packages/run/run.entry-point.ts';
 
+import { benchmarkFixtureRunner } from '../../test-support/benchmark-baseline-fixture.ts';
 import type { RunResult } from '../../engine/run-result.ts';
 import { normalizationCommand, normalizationReferences } from '../../test-support/benchmark-normalization-fixture.ts';
 
 import { createBenchmarkHtmlReport } from '../../reporters/benchmark-html-model.ts';
-import {
-    type ResolvedRun,
-    type RunCommand,
-    orchestrator,
-    parseRunnerResult
-} from '../../packages/run/run.entry-point.ts';
 import type { BenchmarkNormalizationEvidence } from '../../packages/bench/bench.entry-point.ts';
 
 const chartScalesChecks = function (
@@ -55,6 +53,8 @@ const assertNormalizedResult = defineCompositeAssertion({
             return check.group([ check.defined(measured), check.notNull(measured) ]);
         }
         return check.group([
+            check.deepEqual(result.runnerErrors, []),
+            check.equal(result.status, 'passed'),
             check.partialDeepEqual(measured, {
                 metrics: { value: { median: 100 } },
                 normalization: { metrics: { value: { summary: { median: 50 } } } }
@@ -83,7 +83,7 @@ const captureFixedReference = defineCompositeAssertion({
     name: 'capture fixed reference',
     async assert(check, command: RunCommand) {
         const store = await normalizationReferences(command);
-        const capture = await orchestrator.bench.calibrate(command, { timing: null });
+        const capture = await benchmarkFixtureRunner.bench.calibrate(command, { timing: null });
         const initialChecks = check.group([
             check.deepEqual(capture.result.runnerErrors, []),
             check.equal(capture.result.status, 'passed')
@@ -150,17 +150,11 @@ const assertCaptureInvariant = defineCompositeAssertion({
         ]);
     }
 });
-type DiscoveredNormalizationReferencesEvidence = {
-    readonly listed: ResolvedRun;
-    readonly store: CalibrationReferenceStore;
-};
-
 const discoveredNormalizationReferences = defineCompositeAssertion({
     name: 'discovered normalization references',
-    async assert(
-        check,
-        { listed, store }: DiscoveredNormalizationReferencesEvidence
-    ) {
+    async assert(check, command: RunCommand) {
+        const store = await normalizationReferences(command);
+        const listed = await benchmarkFixtureRunner.bench.list(command, { timing: null });
         return check.group([
             check.equal(listed.facts.benchmarkNormalization, null),
             check.deepEqual(await store.list(), [])
@@ -168,23 +162,67 @@ const discoveredNormalizationReferences = defineCompositeAssertion({
     }
 });
 
+const rawConstructorMetrics = defineCompositeAssertion({
+    name: 'keeps constructor metrics raw without a scaling rule',
+    assert(check, result: RunResult) {
+        const measured = result.perTest[0]?.benchmark;
+        if (measured === undefined || measured === null) {
+            return check.group([ check.defined(measured), check.notNull(measured) ]);
+        }
+        const { groups } = createBenchmarkHtmlReport({
+            result,
+            context: { id: null, startedAt: null, facts: null }
+        })
+            .charts;
+        return check.group([
+            check.deepEqual(result.runnerErrors, []),
+            check.equal(result.status, 'passed'),
+            check.deepEqual(
+                measured.budgets.map(function estimate(budget) {
+                    return budget.estimate;
+                }),
+                [ 0.5, 100 ]
+            ),
+            check.equal(groups.length, 3)
+        ]);
+    }
+});
+
+async function runMixedMetrics(command: RunCommand): Promise<RunResult> {
+    return await benchmarkFixtureRunner.bench.run(
+        {
+            ...command,
+            request: {
+                ...command.request,
+                selection: {
+                    kind: 'filter',
+                    filter: { kind: 'equals', field: 'title', value: 'mixed normalized and raw metrics' }
+                }
+            }
+        },
+        { timing: null }
+    );
+}
+
 export const testNode = suite('benchmark normalization process boundaries', [
     test(
-        'display captures preserve logical identity and canonical budget decisions',
+        'preserves display scales, budget decisions, and raw metrics with one saved reference in reused workers',
         async function (scope) {
             const command = await normalizationCommand(scope.cleanup, 'reuse', 'normalized metric');
-            const canonical = await orchestrator.bench.run(command, { timing: null });
+            await scope.assert(discoveredNormalizationReferences, command);
+            const canonical = await benchmarkFixtureRunner.bench.run(command, { timing: null });
             scope.assert(normalizedBenchmark, canonical);
             await scope.assert(captureFixedReference, command);
-            const captured = await orchestrator.bench.run(command, { timing: null });
-            scope.assert(normalizedBenchmark, captured);
+            const captured = await benchmarkFixtureRunner.bench.run(command, { timing: null });
+            scope.assert(assertNormalizedResult, captured);
             scope.assert(assertCaptureInvariant, canonical, captured);
+            scope.assert(rawConstructorMetrics, await runMixedMetrics(command));
             return scope.assert.collect();
         }
     ),
     table({
         title: 'captures and normalizes across execution boundaries',
-        cases: [ 'supervised-process', 'reuse', 'fresh-worker-per-unit' ] as const,
+        cases: [ 'supervised-process', 'fresh-worker-per-unit' ] as const,
         caseTitle(boundary) {
             return boundary;
         },
@@ -192,12 +230,9 @@ export const testNode = suite('benchmark normalization process boundaries', [
             const boundary = scope.parameters;
 
             const command = await normalizationCommand(scope.cleanup, boundary, 'normalized metric');
-            const store = await normalizationReferences(command);
-            const listed = await orchestrator.bench.list(command, { timing: null });
-            await scope.assert(discoveredNormalizationReferences, { listed, store });
+            await scope.assert(discoveredNormalizationReferences, command);
             await scope.assert(captureFixedReference, command);
-            const result = await orchestrator.bench.run(command, { timing: null });
-            scope.assert(normalizedBenchmark, result);
+            const result = await benchmarkFixtureRunner.bench.run(command, { timing: null });
             scope.assert(assertNormalizedResult, result);
             return scope.assert.collect();
         }
@@ -206,7 +241,7 @@ export const testNode = suite('benchmark normalization process boundaries', [
         'captures without acquiring unrelated fixtures or running benchmark bodies',
         async function (scope) {
             const command = await normalizationCommand(scope.cleanup, 'reuse', 'capture skips benchmark fixtures');
-            const result = await orchestrator.bench.calibrate(command, { timing: null });
+            const result = await benchmarkFixtureRunner.bench.calibrate(command, { timing: null });
             scope.assert(
                 defineCompositeAssertion({
                     name: 'captures without acquiring unrelated fixtures or running benchmark bodies',
@@ -224,49 +259,9 @@ export const testNode = suite('benchmark normalization process boundaries', [
             return scope.assert.collect();
         }
     ),
-    test('keeps constructor metrics raw without a scaling rule', async function (scope: TestScope) {
-        const command = await normalizationCommand(scope.cleanup, 'reuse', 'mixed normalized and raw metrics');
-        await scope.assert(captureFixedReference, command);
-        const result = await orchestrator.bench.run(command, { timing: null });
-        scope.assert(normalizedBenchmark, result);
-        const measured = result.perTest[0]?.benchmark;
-        scope.require.defined(measured);
-        scope.assert(
-            defineCompositeAssertion({
-                name: 'keeps constructor metrics raw without a scaling rule',
-                assert(check) {
-                    return check.group([
-                        check.deepEqual(
-                            measured
-                                .budgets
-                                .map(function estimate(budget) {
-                                    return budget.estimate;
-                                }),
-                            [ 0.5, 100 ]
-                        ),
-                        check.equal(
-                            createBenchmarkHtmlReport({
-                                result,
-                                context: {
-                                    id: null,
-                                    startedAt: null,
-                                    facts: null
-                                }
-                            })
-                                .charts
-                                .groups
-                                .length,
-                            3
-                        )
-                    ]);
-                }
-            })
-        );
-        return scope.assert.collect();
-    }),
     test('normalizes automatically without captured references', async function (scope) {
         const command = await normalizationCommand(scope.cleanup, 'supervised-process', 'normalized metric');
-        const result = await orchestrator.bench.run(command, { timing: null });
+        const result = await benchmarkFixtureRunner.bench.run(command, { timing: null });
         scope.assert(assertAutomaticResult, result);
         const store = await normalizationReferences(command);
         scope.assert.deepEqual(await store.list(), []);

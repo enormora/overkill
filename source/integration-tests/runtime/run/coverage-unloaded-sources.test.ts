@@ -38,6 +38,36 @@ export const testNode = suite('Coverage unloaded sources', [
             return scope.assert.collect();
         }
     ),
+    test('includes unexecuted sources once across nested and sibling directories', async function (scope) {
+        const source = 'export function value(): number { return 42; }\n';
+        await withCoverageSources([
+            { file: 'runner.mjs', loaded: false, source: 'export const seed = 42;\n' },
+            { file: 'packages/value.ts', loaded: false, source },
+            { file: 'packages/nested/value.ts', loaded: false, source },
+            { file: 'tools/value.ts', loaded: false, source },
+            { file: 'scratch/value.ts', loaded: false, source }
+        ], async function verifySelectedSources(fixture) {
+            await collectCoverageScript(fixture, 'runner.mjs');
+            const result = await generateCoverageReports({
+                ...fixture,
+                outputs: [ 'lcov' ],
+                sourceScope: {
+                    exclude: [],
+                    excludedFiles: new Set(),
+                    include: [ 'packages/**/*.ts', 'tools/**/*.ts' ],
+                    mode: 'all'
+                }
+            });
+            const lcov = await readFile(path.join(fixture.coverageDirectory, 'lcov.info'), 'utf8');
+            scope.assert.includes(lcov, 'packages/value.ts');
+            scope.assert.includes(lcov, 'packages/nested/value.ts');
+            scope.assert.includes(lcov, 'tools/value.ts');
+            scope.assert.false(lcov.includes('scratch/value.ts'));
+            scope.assert.equal(lcov.match(/^SF:/gmu)?.length, 3);
+            scope.assert.deepEqual(result.summary.functions, { covered: 0, total: 3 });
+        });
+        return scope.assert.collect();
+    }),
     table({
         title: 'coverage rejects empty executable scope',
         cases: [ 'types.ts', 'missing.ts' ],

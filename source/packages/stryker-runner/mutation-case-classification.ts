@@ -1,5 +1,7 @@
 import { inspect, isDeepStrictEqual } from 'node:util';
-import { executionTermination, workIdentityKey, type PerTestResult, type RunnerError } from '../run/run.entry-point.ts';
+import { executionTermination } from '../../execution-termination.ts';
+import { workIdentityKey } from '../../engine/identity.ts';
+import type { PerTestResult, RunnerError } from '../../engine/run-result.ts';
 import { canonicalWork } from './mutation-catalog.ts';
 import { hitLimitGuardMessage, isHitLimitGuard } from './mutation-hit-limit.ts';
 

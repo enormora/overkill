@@ -42,7 +42,9 @@ const commandLoaders = {
     }
 };
 
-export function createNodeCommandLineRunner(options: NodeCommandLineRunnerOptions): CommandLineRunner {
+type CommandLineEngineLoader = () => Promise<NodeCommandLineRunnerOptions['defaultEngine']>;
+
+export function createLazyNodeCommandLineRunner(loadDefaultEngine: CommandLineEngineLoader): CommandLineRunner {
     const nodeCommandNamespace = createCommandLineCommandNamespace(commandLoaders);
     let runner: Promise<CommandLineRunner> | null = null;
     const loadRunner = async function loadNodeCommandLineRunner(): Promise<CommandLineRunner> {
@@ -51,15 +53,17 @@ export function createNodeCommandLineRunner(options: NodeCommandLineRunnerOption
                 const [
                     runnerModule,
                     runDependencies,
-                    childProcessStarters
+                    childProcessStarters,
+                    defaultEngine
                 ] = await Promise.all([
                     import('../../run/node-command-line-runner.entry-point.ts'),
                     import('../../run/node-run-dependencies.entry-point.ts'),
-                    import('../../run/node-child-process-starters.ts')
+                    import('../../run/node-child-process-starters.ts'),
+                    loadDefaultEngine()
                 ]);
 
                 return runnerModule.createNodeCommandLineRunner({
-                    defaultEngine: options.defaultEngine,
+                    defaultEngine,
                     dependencies: {
                         discoverRunFilesWithProjectRoot: runDependencies.runDiscovery.discoverRunFilesWithProjectRoot,
                         loadRunEngineModule: runDependencies.loadRunEngineModule,
@@ -111,6 +115,12 @@ export function createNodeCommandLineRunner(options: NodeCommandLineRunnerOption
             return await loadedRunner.runTests(request);
         }
     };
+}
+
+export function createNodeCommandLineRunner(options: NodeCommandLineRunnerOptions): CommandLineRunner {
+    return createLazyNodeCommandLineRunner(async function configuredEngine() {
+        return options.defaultEngine;
+    });
 }
 
 async function loadDefaultRunner(): Promise<CommandLineRunner> {

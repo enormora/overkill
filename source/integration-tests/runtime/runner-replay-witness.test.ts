@@ -3,15 +3,17 @@ import path from 'node:path';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import {
+    replayWitnessRunner as orchestrator,
+    replayWitnessAuthoringUrl as replayAuthoringUrl,
+    replayWitnessPropertyUrl as replayPropertyUrl,
+    replayWitnessThroughCli
+} from '../../test-support/replay-witness-fixture.ts';
+import {
     replayRecords,
     replayProject,
     writeReplayCase,
-    executeReplayCli,
-    replayAuthoringUrl,
-    replayPropertyUrl,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
-import { orchestrator } from '../../packages/run/run.entry-point.ts';
 
 function propertySource(nested: boolean, generating: boolean): string {
     const generator = generating
@@ -61,7 +63,7 @@ async function savedPropertyWitness(project: ReplayProject): Promise<string> {
     return file;
 }
 type RetainedPropertyProject = { readonly project: ReplayProject; readonly file: string; };
-async function retainedPropertyProject(
+async function capturePropertyProject(
     cleanup: TestScope['cleanup'],
     nested: boolean,
     mode: 'in-process' | 'supervised-process'
@@ -75,55 +77,73 @@ async function retainedPropertyProject(
     });
     await writeReplayCase(project, propertySource(nested, true));
     const file = await savedPropertyWitness(project);
-    await writeReplayCase(project, propertySource(nested, false));
     return { project, file };
 }
 
-export const testNode = suite('witness replay through public surfaces', [
-    table({
-        title: 'rejects nested witness targets',
-        cases: ([ 'in-process', 'supervised-process' ] as const).flatMap(function invalidTargets(mode) {
-            return ([ 'missing', 'duplicate', 'unreached' ] as const).map(function targetFailure(kind) {
-                return { mode, kind };
-            });
-        }),
-        caseTitle({ mode, kind }) {
-            return [ mode, kind ].map(String).join(', ');
-        },
-        async test(scope) {
-            const { mode, kind } = scope.parameters;
+async function retainedPropertyProject(
+    cleanup: TestScope['cleanup'],
+    nested: boolean,
+    mode: 'in-process' | 'supervised-process'
+): Promise<RetainedPropertyProject> {
+    const captured = await capturePropertyProject(cleanup, nested, mode);
+    await writeReplayCase(captured.project, propertySource(nested, false));
+    return captured;
+}
 
-            const { project, file } = await retainedPropertyProject(scope.cleanup, true, mode);
-            const invocation = `await parent.forall({key: 'retained', generator: gen.constant(0),
-                    test(value, sample) { sample.assert.equal(value, 0); return sample.assert.collect(); }});`;
-            const bodies = {
-                unreached: 'parent.assert.true(true);',
-                duplicate: invocation + invocation,
-                missing: invocation.replace("'retained'", "'missing'")
-            };
-            const body = bodies[kind];
-            await writeReplayCase(
-                project,
-                `
+function nestedReplayCase(body: string): string {
+    return `
 import {test} from ${JSON.stringify(replayAuthoringUrl)};
 import {withProperties, gen} from ${JSON.stringify(replayPropertyUrl)};
 export const testNode = test('retained property', withProperties(async parent => {
     ${body}
     return parent.assert.collect();
-}));`
-            );
-            const result = await orchestrator.replayWitness({
-                debug: { mode: 'off', selectors: [] },
-                cwd: project.cwd,
-                config: project.command.config,
-                signal: null,
-                path: file,
-                profile: 'cases'
-            });
-            scope.assert.true(result.runnerErrors.some(function replayError(error) {
-                return error.subtype === 'witness-replay';
-            }));
-            scope.assert.equal(result.summary.passed, 0);
+}));`;
+}
+
+export const testNode = suite('witness replay through public surfaces', [
+    table({
+        title: 'rejects nested witness targets',
+        cases: [ 'in-process', 'supervised-process' ] as const,
+        caseTitle(mode) {
+            return mode;
+        },
+        async test(scope) {
+            const { project, file } = await capturePropertyProject(scope.cleanup, true, scope.parameters);
+            const invocation = `await parent.forall({key: 'retained', generator: gen.constant(0),
+                    test(value, sample) { sample.assert.equal(value, 0); return sample.assert.collect(); }});`;
+            const cases = [
+                {
+                    kind: 'missing',
+                    body: invocation.replace("'retained'", "'missing'"),
+                    reason: 'invocation target was not reached'
+                },
+                {
+                    kind: 'duplicate',
+                    body: invocation + invocation,
+                    reason: 'encountered a duplicate invocation target'
+                },
+                {
+                    kind: 'unreached',
+                    body: 'parent.assert.true(true);',
+                    reason: 'invocation target was not reached'
+                }
+            ];
+            for (const { kind, body, reason } of cases) {
+                await writeReplayCase(project, nestedReplayCase(body));
+                const result = await orchestrator.replayWitness({
+                    debug: { mode: 'off', selectors: [] },
+                    cwd: project.cwd,
+                    config: project.command.config,
+                    signal: null,
+                    path: file,
+                    profile: 'cases'
+                });
+                const rejectedTarget = result.runnerErrors.some(function replayError(error) {
+                    return error.subtype === 'witness-replay' && error.message.includes(reason);
+                });
+                scope.assert.true(rejectedTarget, { message: `${kind}: ${JSON.stringify(result.runnerErrors)}` });
+                scope.assert.equal(result.summary.passed, 0, { message: kind });
+            }
             return scope.assert.collect();
         }
     }),
@@ -178,13 +198,8 @@ export const testNode = test('retained property', withProperties(async parent =>
             scope.assert.equal(verifyPropertyWitnessResult.summary.failed, 1);
             scope.assert.deepEqual(verifyPropertyWitnessResult.runnerErrors, []);
             scope.assert.false(JSON.stringify(verifyPropertyWitnessResult).includes('generated during replay'));
-            const verifyPropertyWitnessCli = await executeReplayCli(project, [
-                'replay-witness',
-                file,
-                '--profile',
-                'cases'
-            ]);
-            scope.assert.equal(verifyPropertyWitnessCli.code, 1);
+            const verifyPropertyWitnessCli = await replayWitnessThroughCli(project, file);
+            scope.assert.equal(verifyPropertyWitnessCli.code, 1, { message: verifyPropertyWitnessCli.output });
 
             return scope.assert.collect();
         }

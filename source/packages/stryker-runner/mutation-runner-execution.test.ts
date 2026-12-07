@@ -76,9 +76,11 @@ export const testNode = suite('mutation execution environment ownership', [
         await fixture.execution.dispose();
         return scope.assert.collect();
     }),
-    test(
-        'uses campaign execution for a supervised profile even without fresh-state',
-        async function (scope) {
+    table({
+        title: 'supervised profiles use the same campaign execution with either fresh-state setting',
+        cases: [ false, true ],
+        caseTitle: String,
+        async test(scope) {
             const fixture = await mutationExecution(scope.cleanup, scope.signal, true, timeout);
             const policy = {
                 ...fixture.input.policy,
@@ -97,16 +99,18 @@ export const testNode = suite('mutation execution environment ownership', [
                     }
                 }
             } as const;
-            const execution = createCampaignMutationExecution(
-                { ...fixture.input, freshState: false, policy },
+            const execution = await createCampaignMutationExecution(
+                { ...fixture.input, freshState: scope.parameters, policy },
                 fixture.createSession
             );
             scope.assert.equal(execution.environmentLifetime, 'fresh');
             scope.assert.deepEqual(fixture.initialized, []);
+            scope.assert.equal(await execution.run(null, fixture.budget), timeout);
             await execution.dispose();
+            scope.assert.deepEqual(fixture.disposals, [ 'release' ]);
             return scope.assert.collect();
         }
-    ),
+    }),
     test(
         'forwards successful campaign replies without starting a local environment',
         async function (scope) {
@@ -120,7 +124,7 @@ export const testNode = suite('mutation execution environment ownership', [
     ),
     test('rejects invalid campaign execution replies', async function (scope) {
         const fixture = await mutationExecution(scope.cleanup, scope.signal, true, timeout);
-        const execution = createCampaignMutationExecution({
+        const execution = await createCampaignMutationExecution({
             ...fixture.input,
             client: {
                 ...fixture.input.client,
@@ -137,7 +141,7 @@ export const testNode = suite('mutation execution environment ownership', [
     }),
     test('does not invoke or release a cancelled campaign connection', async function (scope) {
         const fixture = await mutationExecution(scope.cleanup, scope.signal, true, timeout);
-        const execution = createCampaignMutationExecution({
+        const execution = await createCampaignMutationExecution({
             ...fixture.input,
             signal: AbortSignal.abort(new Error('Cancelled.'))
         }, fixture.createSession);

@@ -56,6 +56,29 @@ function scenario(): Scenario {
     });
     return { session, clock, connection, sent };
 }
+
+async function acknowledgeFlush(fixture: Scenario, index: number): Promise<void> {
+    const frame = fixture.sent[index];
+    if (frame?.kind === 'flush') {
+        await fixture.session.receive({ kind: 'result', request: frame.request, snapshots: [], errors: [] });
+    }
+}
+
+async function completeFlush(fixture: Scenario, index: number): Promise<void> {
+    const pending = fixture.session.delivery.flush();
+    await acknowledgeFlush(fixture, index);
+    await pending;
+}
+
+async function flushOverlappingCheckpoints(fixture: Scenario): Promise<void> {
+    fixture.session.delivery.checkpoint(snapshot);
+    const first = fixture.session.delivery.flush();
+    fixture.session.delivery.checkpoint({ ...snapshot, revision: 2 });
+    await acknowledgeFlush(fixture, 1);
+    await first;
+    await completeFlush(fixture, 3);
+}
+
 export const testNode = suite('resource observation session policy', [
     test('matches acknowledgements to pending requests', async function (scope) {
         const fixture = scenario();
@@ -236,16 +259,30 @@ export const testNode = suite('resource observation session policy', [
         scope.assert.false(fixture.connection.destroyed);
         return scope.assert.collect();
     }),
-    test('flush waits for its acknowledgement', async function (scope) {
+    test('flush sends no request until there is unpublished evidence', async function (scope) {
         const fixture = scenario();
-        const pending = fixture.session.delivery.flush();
-        const frame = fixture.sent[0];
-        if (frame?.kind !== 'flush') {
-            throw new Error('Expected a flush request.');
-        }
-        await fixture.session.receive({ kind: 'result', request: frame.request, snapshots: [], errors: [] });
-        await pending;
-        scope.assert.equal(fixture.sent.length, 1);
+        await completeFlush(fixture, 0);
+        scope.assert.deepEqual(fixture.sent, []);
+        return scope.assert.collect();
+    }),
+    test('flush acknowledges owner finalization even without a checkpoint', async function (scope) {
+        const fixture = scenario();
+        await fixture.session.receive({ kind: 'finalize-owner', request: 'unavailable', owner, interval });
+        await completeFlush(fixture, 1);
+        const kinds = fixture.sent.map(function kind(frame) {
+            return frame.kind;
+        });
+        scope.assert.deepEqual(kinds, [ 'finalized', 'flush' ]);
+        return scope.assert.collect();
+    }),
+    test('flush waits for its evidence but does not acknowledge later writes', async function (scope) {
+        const fixture = scenario();
+        await flushOverlappingCheckpoints(fixture);
+        await completeFlush(fixture, 4);
+        const kinds = fixture.sent.map(function kind(frame) {
+            return frame.kind;
+        });
+        scope.assert.deepEqual(kinds, [ 'checkpoint', 'flush', 'checkpoint', 'flush' ]);
         return scope.assert.collect();
     })
 ]);

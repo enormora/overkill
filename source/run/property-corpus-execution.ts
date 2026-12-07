@@ -3,7 +3,7 @@ import type { PropertyWitnessFile } from '../engine/witness-file.ts';
 import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../engine/property-corpus.ts';
 import { runStatusFromSummary, type RunResult, type PerTestResult } from '../engine/run-result.ts';
 import type { CorpusDiagnostic } from './property-corpus-cache.ts';
-import { hasPropertyReplay } from './run-support.ts';
+import { hasPropertyReplay } from './run-selection.ts';
 import { currentReplayWitness } from './replay-context.ts';
 import { readPropertyCorpus, savePropertyCorpus } from './property-corpus-storage.ts';
 import type { ResolvedRun } from './run-types.ts';

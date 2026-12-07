@@ -1,22 +1,25 @@
-import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
-import {
-    normalizeConfig,
-    orchestrator,
-    type RunCommand,
-    type RunFacts,
-    type RunExecutionFacts,
-    type BenchmarkGarbageCollectionPolicy
+import type {
+    RunCommand,
+    RunFacts,
+    RunExecutionFacts,
+    BenchmarkGarbageCollectionPolicy
 } from '../../packages/run/run.entry-point.ts';
+import {
+    benchmarkFixtureFile,
+    benchmarkFixtureRunner,
+    normalizeBenchmarkFixtureConfig
+} from '../../test-support/benchmark-baseline-fixture.ts';
+import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { runExposedGarbageCollectionProbe } from './support/benchmark-garbage-collection-probe.ts';
 
-const fixture = 'source/integration-tests/runtime/fixtures/garbage-collection.bench.test.ts';
+const fixture = benchmarkFixtureFile('garbage-collection');
 type Boundary = 'fresh-worker-per-unit' | 'reuse' | 'supervised-process';
 
 async function commandFor(
@@ -30,7 +33,7 @@ async function commandFor(
         await rm(directory, { recursive: true, force: true });
     });
     return {
-        config: normalizeConfig({
+        config: normalizeBenchmarkFixtureConfig({
             runtimeStateDir: directory,
             profiles: {
                 bench: {
@@ -119,27 +122,6 @@ const assertDisabledCollection = defineCompositeAssertion({
     }
 });
 
-async function runExposedGarbageCollectionProbe(): Promise<string> {
-    return new Promise(function captureProbeOutput(resolve, reject) {
-        execFile(
-            process.execPath,
-            [
-                '--disable-warning=PERM0004',
-                '--expose-gc',
-                'source/integration-tests/runtime/fixtures/direct-garbage-collection.test.ts'
-            ],
-            { encoding: 'utf8' },
-            function completed(error: Error | null, stdout: string) {
-                if (error !== null) {
-                    reject(error);
-                    return;
-                }
-                resolve(stdout);
-            }
-        );
-    });
-}
-
 const directOriginalHost = defineCompositeAssertion({
     name: 'preserves the original direct worker host',
     assert(check, profile: RunCommand['config']['profiles'][string] | undefined) {
@@ -166,7 +148,7 @@ export const testNode = suite('benchmark GC process boundaries', [
     test('derives each shard host from its own selected benchmark work', async function (scope) {
         const command = await commandFor(scope.cleanup, 'reuse', 'off', 'after-sample');
         const listed = await Promise.all([ 1, 2 ].map(async function (index) {
-            return await orchestrator.bench.list(
+            return await benchmarkFixtureRunner.bench.list(
                 {
                     ...command,
                     request: {
@@ -202,12 +184,12 @@ export const testNode = suite('benchmark GC process boundaries', [
 
             const originalGc = globalThis.gc;
             const command = await commandFor(scope.cleanup, boundary, 'off', 'after-sample');
-            const listed = await orchestrator.bench.list(command, { timing: null });
+            const listed = await benchmarkFixtureRunner.bench.list(command, { timing: null });
             scope.assert(assertRequestedHost, listed.facts.execution);
 
             scope.assert(directOriginalHost, command.config.profiles.bench);
 
-            const result = await orchestrator.bench.run(command, { timing: null });
+            const result = await benchmarkFixtureRunner.bench.run(command, { timing: null });
             scope.assert(assertGarbageCollectionRun, result);
             scope.assert.equal(globalThis.gc, originalGc);
             return scope.assert.collect();
@@ -217,20 +199,20 @@ export const testNode = suite('benchmark GC process boundaries', [
         'keeps unselected GC requests out of host resolution and honors an off override',
         async function (scope) {
             const command = await commandFor(scope.cleanup, 'reuse', 'after-sample', 'off');
-            const listed = await orchestrator.bench.list(command, { timing: null });
+            const listed = await benchmarkFixtureRunner.bench.list(command, { timing: null });
             const { execution } = listed.facts;
             if (execution.processModel !== 'worker-pool') {
                 throw new Error('Expected worker-pool facts.');
             }
             scope.assert.deepEqual(execution.hostProcess, { kind: 'direct' });
-            const result = await orchestrator.bench.run(command, { timing: null });
+            const result = await benchmarkFixtureRunner.bench.run(command, { timing: null });
             scope.assert(assertDisabledCollection, result);
             return scope.assert.collect();
         }
     ),
     test('passes the profile default through hosted worker commands', async function (scope) {
         const command = await commandFor(scope.cleanup, 'reuse', 'after-sample', 'profile-default');
-        const result = await orchestrator.bench.run(command, { timing: null });
+        const result = await benchmarkFixtureRunner.bench.run(command, { timing: null });
         scope.assert(assertGarbageCollectionRun, result);
         return scope.assert.collect();
     })

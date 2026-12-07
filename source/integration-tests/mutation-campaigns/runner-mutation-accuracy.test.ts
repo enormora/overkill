@@ -7,7 +7,7 @@ import {
 import { compareMutationCampaigns } from '../../test-support/mutation-campaign-evidence.ts';
 import { mutationCacheScript } from '../runtime/fixtures/mutation-evidence/mutation-cache.test.ts';
 import { executeMutationScript } from '../runtime/support/stryker-script.ts';
-import { captureMutationCampaign } from './support/mutation-accuracy-driver.ts';
+import { captureMutationCampaigns } from './support/mutation-accuracy-driver.ts';
 
 const projectUrl = new URL(
     '../runtime/fixtures/mutation-evidence/mutation-project.test.ts',
@@ -21,22 +21,14 @@ const cacheModes: readonly MutationMode[] = [
 
 export const testNode = suite('mutation campaign accuracy', [
     test('preserves mutant classification and test identity across execution models', async function (scope) {
-        const reused = await captureMutationCampaign(
-            sourceMutationModules,
-            { processModel: 'in-process', freshState: false },
-            '42',
-            'perTest'
-        );
-        const fresh = await captureMutationCampaign(
-            sourceMutationModules,
-            { processModel: 'supervised-process', freshState: true },
-            '42',
-            'off'
-        );
+        const campaigns = await captureMutationCampaigns(sourceMutationModules, [
+            { mode: { processModel: 'in-process', freshState: false }, seed: '42', coverage: 'perTest' },
+            { mode: { processModel: 'supervised-process', freshState: true }, seed: '42', coverage: 'off' }
+        ]);
 
-        compareMutationCampaigns([ reused, fresh ]);
+        compareMutationCampaigns(campaigns);
         scope.assert.deepEqual(
-            [ reused, fresh ].map(function killedCount(evidence) {
+            campaigns.map(function killedCount(evidence) {
                 return evidence
                     .mutants
                     .filter(function killed(mutant) {

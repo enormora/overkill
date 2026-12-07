@@ -3,28 +3,23 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { table, suite } from '@overkill-dev/test';
 
-import { adapterUrl, engineUrl, configUrl } from './support/stryker-lifecycle-fixture.ts';
+import { adapterUrl, engineUrl, configUrl } from './support/stryker-fixture-modules.ts';
 import { executeMutationScript } from './support/stryker-script.ts';
 import { strykerCatalogScript } from './support/stryker-catalog-scripts.ts';
+import { mutationExecutionModes } from './support/stryker-execution-modes.ts';
 
-const modes = ([ 'in-process', 'supervised-process' ] as const).flatMap(function processModes(processModel) {
-    return [ false, true ].flatMap(function stateModes(freshState) {
-        return [ 'all-files', 'listed-files', 'skips' ].map(function restrictions(restriction) {
-            return { processModel, freshState, restriction };
-        });
-    });
-});
+const restrictions = [ 'all-files', 'listed-files', 'skips' ] as const;
 
 export const testNode = suite(
     'Stryker catalog execution',
     [ table({
         title: 'freshState freezes the catalog',
-        cases: modes,
-        caseTitle({ processModel, freshState, restriction }) {
-            return [ processModel, String(freshState), restriction ].map(String).join(', ');
+        cases: mutationExecutionModes,
+        caseTitle({ processModel, freshState }) {
+            return [ processModel, String(freshState) ].join(', ');
         },
         async test(scope) {
-            const { processModel, freshState, restriction } = scope.parameters;
+            const { processModel, freshState } = scope.parameters;
 
             const createdDirectory = await mkdtemp(join(tmpdir(), 'overkill-stryker-catalog-'));
             const cwd = await realpath(createdDirectory);
@@ -37,10 +32,10 @@ export const testNode = suite(
                 configUrl,
                 processModel,
                 String(freshState),
-                restriction,
+                JSON.stringify(restrictions),
                 import.meta.resolve('@stryker-mutator/api/test-runner')
             ], cwd);
-            scope.assert.equal(output, 'catalog passed\n');
+            scope.assert.equal(output, 'all-files passed\nlisted-files passed\nskips passed\n');
             return scope.assert.collect();
         }
     }) ]

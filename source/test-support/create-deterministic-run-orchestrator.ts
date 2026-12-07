@@ -258,6 +258,9 @@ function createDeterministicRunCoordinatorWithDependencies(
     const dependencies: RunOrchestratorDependencies = {
         ...deterministicRuntimeState(),
         collectBenchmarkHost: benchmarkHostSnapshot,
+        async collectBenchmarkCalibration() {
+            throw new Error('Deterministic runs do not collect performance calibration.');
+        },
         availableParallelism: 4,
         createProcessUsageTracker: createDeterministicProcessUsageTracker,
         createSeed,

@@ -4,10 +4,8 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import { workIdentityKey } from '../../../engine/identity.ts';
 import { inspectRun, type RunInspection, type RunInspectionQuery } from '../../../packages/run/run.entry-point.ts';
 import {
-    type CommandOutput,
     assertCliContinuation,
     execute,
-    historyTestBinary as binary,
     inHistoryProject,
     markUnexpectedTestImport,
     snapshotRuntimeState
@@ -19,6 +17,8 @@ import {
     readRecordedRunId,
     writeFailingTest
 } from '../../../test-support/history-show-fixture.ts';
+import { executeOverkillCommand, type CommandOutput } from '../../../test-support/overkill-command-fixture.ts';
+import { integrationSdkCli as binary, integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
 
 const inspectionQuery: RunInspectionQuery = {
     work: [],
@@ -64,7 +64,6 @@ async function assertContinuedProfileOmission(
     cursor: string
 ): Promise<void> {
     const args = [
-        binary,
         'history',
         'show',
         request.runId,
@@ -77,8 +76,8 @@ async function assertContinuedProfileOmission(
     ];
     const query = profileInspectionQuery;
     const [ shown, continued, second, attempted, failed ] = await Promise.all([
-        execute(process.execPath, args, { cwd }),
-        execute(process.execPath, [ ...args, '--cursor', cursor ], { cwd }),
+        executeOverkillCommand(args, { cwd }),
+        executeOverkillCommand([ ...args, '--cursor', cursor ], { cwd }),
         inspectRun({ ...request, query: { ...query, cursor } }),
         inspectRun({ ...request, query: { ...query, attempts: [ 0 ] } }),
         inspectRun({ ...request, query: { ...query, failures: [ 'a'.repeat(64) ] } })
@@ -205,8 +204,7 @@ async function assertPresentInspection(
     fixture: Awaited<ReturnType<typeof prepareInspection>>
 ): Promise<void> {
     const { file, index, source } = fixture;
-    const show = await execute(process.execPath, [
-        binary,
+    const show = await executeOverkillCommand([
         'history',
         'show',
         'retained',
@@ -242,7 +240,7 @@ async function recordFailureThenReplaceSource(
     titles: readonly string[],
     comparison: 'complete' | 'partial'
 ): Promise<string> {
-    await writeFailingTest(cwd, titles, comparison);
+    await writeFailingTest(cwd, titles, comparison, integrationSdkEntryPoint('test/test.entry-point'));
     const run = await execute(process.execPath, [ binary, 'run', '--profile', 'unit', '--record', 'example.ts' ], {
         cwd
     });
@@ -274,11 +272,7 @@ async function assertMissingAttachment(
             { availability: 'not-recorded' }
         ]
     });
-    const missing = await execute(
-        process.execPath,
-        [ binary, 'history', 'show', 'retained', '--section', 'artifacts' ],
-        { cwd }
-    );
+    const missing = await executeOverkillCommand([ 'history', 'show', 'retained', '--section', 'artifacts' ], { cwd });
     assert.deepEqual([ missing.code, missing.stderr ], [ 0, '' ]);
     assert.includes(missing.stdout, 'attachment.bin (unavailable)');
     assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
@@ -290,8 +284,7 @@ async function assertSelectedFailureOutput(
     runId: string,
     key: string
 ): Promise<void> {
-    const projected = await execute(process.execPath, [
-        binary,
+    const projected = await executeOverkillCommand([
         'history',
         'show',
         runId,
@@ -359,19 +352,19 @@ async function assertTypedContinuation(
 }
 
 async function assertCliBudget(assert: TestScope['assert'], cwd: string, maxBytes: number): Promise<void> {
-    const shown = await execute(
-        process.execPath,
-        [ binary, 'history', 'show', 'retained', '--section', 'output', '--max-bytes', '640' ],
-        { cwd }
-    );
+    const shown = await executeOverkillCommand([
+        'history',
+        'show',
+        'retained',
+        '--section',
+        'output',
+        '--max-bytes',
+        '640'
+    ], { cwd });
     assert.equal(shown.code, 0);
     assert.includes(shown.stdout, 'omitted by the response byte limit');
     assert.true(Buffer.byteLength(shown.stdout) <= maxBytes);
-    const tiny = await execute(
-        process.execPath,
-        [ binary, 'history', 'show', 'retained', '--max-bytes', '1' ],
-        { cwd }
-    );
+    const tiny = await executeOverkillCommand([ 'history', 'show', 'retained', '--max-bytes', '1' ], { cwd });
     assert.equal(tiny.code, 3);
 }
 
@@ -402,7 +395,7 @@ export const testNode = suite('history show', [
             const runtimeStateDir = path.join(cwd, '.overkill');
             const before = await snapshotRuntimeState(runtimeStateDir);
             const [ shown, inspection ] = await Promise.all([
-                execute(process.execPath, [ binary, 'history', 'show', runId ], { cwd }),
+                executeOverkillCommand([ 'history', 'show', runId ], { cwd }),
                 inspectRun({ runtimeStateDir, runId })
             ]);
             scope.assert.deepEqual(
@@ -445,7 +438,6 @@ export const testNode = suite('history show', [
                 sections: { artifacts: 'query-excluded' }
             });
             const args = [
-                binary,
                 'history',
                 'show',
                 'retained',
@@ -502,11 +494,11 @@ export const testNode = suite('history show', [
     }),
     test('show rejects missing IDs and unsupported records', async function (scope) {
         await inHistoryProject(async function rejectRequests(cwd) {
-            const absentId = await execute(process.execPath, [ binary, 'history', 'show' ], { cwd });
+            const absentId = await executeOverkillCommand([ 'history', 'show' ], { cwd });
             scope.assert.equal(absentId.code, 3);
             const { file } = await prepareInspection(cwd);
             await writeFile(file, JSON.stringify({ version: 99 }));
-            const unsupported = await execute(process.execPath, [ binary, 'history', 'show', 'retained' ], { cwd });
+            const unsupported = await executeOverkillCommand([ 'history', 'show', 'retained' ], { cwd });
             scope.assert.equal(unsupported.code, 2);
             scope.assert.includes(unsupported.stderr, 'Unsupported run record schema version 99');
         });

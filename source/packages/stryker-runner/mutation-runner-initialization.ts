@@ -1,17 +1,16 @@
 import type { FileDescriptions } from '@stryker-mutator/api/core';
 import type { Logger } from '@stryker-mutator/api/logging';
-import {
-    InvocationDeadlineExceededError,
-    type InvocationBudget,
-    restoreRunExecutionFailure,
-    type FrozenMicrotestPolicy
-} from '../run/run.entry-point.ts';
+import { InvocationDeadlineExceededError, type InvocationBudget } from '../../invocation-budget.ts';
 import { createMutationDiagnosticContext, type MutationDiagnosticContext } from './mutation-diagnostic-storage.ts';
 import { parseRunnerOptions, type OverkillRunnerOptions } from './runner-settings-schema.ts';
 import { assertExcludedAdapter, createMutationSandbox, type MutationSandbox } from './mutation-sandbox.ts';
 import { connectCampaign, type CampaignClient } from './campaign-client.ts';
-import { campaignEndpointSchema, type CampaignResponse } from './campaign-protocol.ts';
-import { createMutationRunnerExecution, type MutationRunnerExecution } from './mutation-runner-execution.ts';
+import { campaignEndpointSchema, readCampaignPolicy } from './campaign-protocol.ts';
+import {
+    createMutationRunnerExecution,
+    type MutationRunnerExecution,
+    type MutationRunnerExecutionInput
+} from './mutation-runner-execution.ts';
 
 const originalRoot = process.cwd();
 export type ReadyMutationRunner = {
@@ -35,19 +34,6 @@ type RegisteredRunnerInitialization = {
     readonly signal: AbortSignal;
     readonly budget: () => InvocationBudget | null;
 };
-function resolvedPolicy(response: CampaignResponse): FrozenMicrotestPolicy {
-    if (response.kind === 'timeout') {
-        throw new InvocationDeadlineExceededError();
-    }
-    if (response.kind === 'failure') {
-        throw restoreRunExecutionFailure(response.failure);
-    }
-    if (response.kind !== 'policy') {
-        throw new Error('Campaign IPC did not return a frozen execution policy.');
-    }
-    return response.policy;
-}
-
 async function initializeRegisteredRunner(
     input: RegisteredRunnerInitialization,
     createExecution: MutationInitializationRuntime['execute']
@@ -61,8 +47,8 @@ async function initializeRegisteredRunner(
         throw new Error('Campaign IPC did not return campaign identity.');
     }
     const response = await client.request({ kind: 'resolve-policy', sandbox, settings }, budget());
-    const policy = resolvedPolicy(response);
-    const execution = createExecution({
+    const policy = readCampaignPolicy(response);
+    const execution = await createExecution({
         policy,
         seed: settings.seed,
         freshState: settings.freshState,
@@ -96,7 +82,9 @@ export type MutationInitializationRuntime = {
     readonly sandbox: typeof createMutationSandbox;
     readonly exclude: typeof assertExcludedAdapter;
     readonly connect: typeof connectCampaign;
-    readonly execute: typeof createMutationRunnerExecution;
+    readonly execute: (
+        input: MutationRunnerExecutionInput
+    ) => MutationRunnerExecution | Promise<MutationRunnerExecution>;
 };
 export async function initializeCampaignRunner(
     input: RunnerInitialization,

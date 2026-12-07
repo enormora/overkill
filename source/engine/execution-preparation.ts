@@ -1,4 +1,5 @@
 import type { Clock } from '@enormora/clock';
+import { directBenchmarkExecutionEnvironment } from './benchmark-environment.ts';
 import {
     createExecutionAsyncLeakMonitor,
     type AsyncLeakDependencies,
@@ -40,12 +41,30 @@ export type PreparedExecution = {
     readonly options: NormalizedExecuteOptions;
 };
 
+function withDirectNormalization(options: NormalizedExecuteOptions, plan: TestPlan): NormalizedExecuteOptions {
+    if (
+        options.execution.mode !== 'serial-in-process' ||
+        (options.benchmarkEnvironment?.normalization ?? null) !== null ||
+        plan.cases.every(function needsNormalization({ execution }) {
+            return !(execution.kind === 'body' && execution.bodyMode === 'benchmark' &&
+                Object.keys(execution.definition.normalization).length > 0);
+        })
+    ) {
+        return options;
+    }
+
+    return { ...options, benchmarkEnvironment: directBenchmarkExecutionEnvironment(options.benchmarkEnvironment) };
+}
+
 function prepareExecution(
     dependencies: ExecuteDependencies,
     options: ExecuteOptionsDefinition | undefined,
     testPlan: TestPlan
 ): PreparedExecution {
-    const executeOptions = executeOptionsWithDefaults(options, testPlan, dependencies.benchmarkEnvironment);
+    const executeOptions = withDirectNormalization(
+        executeOptionsWithDefaults(options, testPlan, dependencies.benchmarkEnvironment),
+        testPlan
+    );
     const asyncLeakMonitor = createExecutionAsyncLeakMonitor(dependencies.asyncLeakDiagnostics);
     const globalErrorObserver = createExecutionGlobalErrorObserver('in-process');
 

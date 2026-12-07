@@ -1,3 +1,5 @@
+import { stallTestThread } from './stall-test-thread.ts';
+
 export const strykerCampaignScript = `
 import assert from 'node:assert/strict';
 import { writeFile, readdir } from 'node:fs/promises';
@@ -5,8 +7,11 @@ const { Stryker } = await import(process.argv[1]);
 const [adapter, engine, configApi, processModel, freshState] = process.argv.slice(2);
 await writeFile('package.json', '{"type":"module"}');
 const looping = process.argv[9] === 'true';
+const stallModule = ${JSON.stringify(`export function stall(){${stallTestThread(null)}}`)};
+if (looping) await writeFile('stall.mjs', stallModule);
 await writeFile('subject.mjs', looping
-    ? 'export const initial = true; export function value() { const done = true; while (!done) {} return true; }'
+    ? 'import { stall } from "./stall.mjs"; export const initial = true; ' +
+      'export function value() { const done = true; while (!done) { stall(); } return true; }'
     : 'export const initial = true; export function value() { return true; }' +
       ' export function untouched() { return true; }');
 await writeFile('case.test.mjs',
@@ -21,23 +26,30 @@ await writeFile('overkill.config.mjs',
     'export const config = defineConfig(' + JSON.stringify({ profiles: { microtest: {
         testFamily: 'microtest', files: { include: ['case.test.mjs'] },
         execution: { processModel, scheduling: 'concurrent' },
-        timeouts: { collectionMilliseconds: 30000, softMilliseconds: 30000, hardMilliseconds: 60000 }
+        timeouts: {
+            collectionMilliseconds: 30000,
+            softMilliseconds: looping ? 1000 : 30000,
+            hardMilliseconds: looping ? 1500 : 60000
+        }
     } } }) + ');');
 const results = await new Stryker({
     testRunner: 'overkill', plugins: [adapter], mutate: ['subject.mjs'], testFiles: ['case.test.mjs'],
-    files: ['package.json', 'subject.mjs', 'case.test.mjs', 'overkill.config.mjs'],
+    files: ['package.json', 'subject.mjs', 'case.test.mjs', 'overkill.config.mjs', ...(looping ? ['stall.mjs'] : [])],
     overkill: { configPath: 'overkill.config.mjs', freshState: freshState === 'true', seed: '42' },
     mutator: { excludedMutations: ['BlockStatement'] },
     concurrency: 2, maxTestRunnerReuse: Number(process.argv[7] ?? '1'), reporters: [],
     logLevel: 'off', fileLogLevel: 'debug',
-    timeoutMS: looping ? 5000 : 30000, dryRunTimeoutMinutes: 2, coverageAnalysis: process.argv[8] ?? 'perTest',
+    timeoutMS: 30000, dryRunTimeoutMinutes: 2, coverageAnalysis: process.argv[8] ?? 'perTest',
     cleanTempDir: true, tempDirName: '.stryker-tmp'
 }).runMutationTest();
 const booleans = results.filter(result => result.mutatorName === 'BooleanLiteral');
 assert.equal(booleans.length, looping ? 4 : 3, JSON.stringify(results));
 if (looping) {
     assert.equal(booleans.filter(result => result.status === 'Killed').length, 2, JSON.stringify(results));
-    assert.equal(booleans.filter(result => result.status === 'Timeout').length, 2, JSON.stringify(results));
+    const timedOut = booleans.filter(result => result.status === 'Timeout');
+    assert.equal(timedOut.length, 2, JSON.stringify(results));
+    assert.ok(timedOut.every(result => result.statusReason === 'Mutant invocation exceeded its deadline.'),
+        JSON.stringify(timedOut));
 } else {
     assert.deepEqual(booleans.map(result => result.status).sort(),
         ['Killed', 'Killed', (process.argv[8] ?? 'perTest') === 'off' ? 'Survived' : 'NoCoverage'],
@@ -61,13 +73,8 @@ console.log('campaign passed');
 export const strykerHitLimitScript = `
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
-const { Instrumenter } = await import(process.argv[1]);
 const { strykerPlugins } = await import(process.argv[2]);
 const logger = { info() {}, debug() {}, trace() {}, warn() {}, error() {}, fatal() {}, isDebugEnabled: () => false };
-const instrumented = await new Instrumenter(logger).instrument([
-    { name: process.cwd() + '/subject.mjs', content: 'export function value() { return true; }', mutate: true }
-], { excludedMutations: ['BlockStatement'], ignorers: [], plugins: null });
-await writeFile('subject.mjs', instrumented.files[0].content);
 await writeFile('package.json', '{"type":"module"}');
 await writeFile('case.test.mjs',
     'import { createTestCase } from ' + JSON.stringify(process.argv[3]) + ';' +
@@ -91,7 +98,7 @@ const runner = strykerPlugins[0].factory({ overkill: {
 try {
     const dry = await runner.dryRun({ coverageAnalysis: 'all', timeout: 30000, disableBail: false });
     assert.equal(dry.status, 'complete', JSON.stringify(dry));
-    const mutant = instrumented.mutants.find(mutant => mutant.mutatorName === 'BooleanLiteral');
+    const mutant = JSON.parse(process.argv[1]);
     assert.ok(mutant);
     assert.deepEqual(dry.mutantCoverage, { static: { [mutant.id]: 2 }, perTest: {} });
     const runtime = globalThis.__stryker__;

@@ -22,8 +22,19 @@ function median(values: readonly number[]): number {
         : ((sorted[middle - 1] ?? value) + value) / medianDivisor;
 }
 
-function caseCountLoad(unit: WorkUnit): number {
-    return unit.work.length + unit.resourceConstraints.capacityWeight - 1;
+function configuredCaseLoad(runtime: WorkerPoolRunRuntime): UnitLoad {
+    const { execution } = runtime.resolvedRun.facts;
+    const groups = execution.processModel === 'worker-pool' && execution.workDistribution.mode === 'group'
+        ? execution.workDistribution.groups
+        : [];
+    const caseWeight = new Map(groups.map(function weightByGroup(group) {
+        return [ group.name, group.caseWeight ];
+    }));
+
+    return function unitLoad(unit) {
+        const weight = unit.group === null ? 1 : caseWeight.get(unit.group) ?? 1;
+        return unit.work.length * weight + unit.resourceConstraints.capacityWeight - 1;
+    };
 }
 
 function durationHistoryUnitLoad(
@@ -57,5 +68,5 @@ function durationHistoryLoad(runtime: WorkerPoolRunRuntime): UnitLoad | null {
 }
 
 export function runtimeUnitLoad(runtime: WorkerPoolRunRuntime): UnitLoad {
-    return durationHistoryLoad(runtime) ?? caseCountLoad;
+    return durationHistoryLoad(runtime) ?? configuredCaseLoad(runtime);
 }

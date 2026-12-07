@@ -175,7 +175,7 @@ async function runWorkerTask(request: WorkerTaskRunRequest): Promise<WorkerPoolR
             request.resourceLifecycle,
             runWork
         ),
-        runWork,
+        runWork: assignment.leaseOwnsResources ? null : runWork,
         startedAtMilliseconds: request.startedAtMilliseconds
     }, {
         name: 'runTask',

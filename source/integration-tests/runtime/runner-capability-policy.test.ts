@@ -171,7 +171,7 @@ function createIntegrationRunConfig(reporter: DefinedReporter): NormalizedConfig
                 runRecords: { persist: 'on-demand' },
                 timings: { collection: 'summary' },
                 timeouts: {
-                    collectionMilliseconds: 5000,
+                    collectionMilliseconds: fixtureTimeouts.collectionMilliseconds,
                     hardMilliseconds: 7000,
                     softMilliseconds: 5000
                 }
@@ -383,7 +383,9 @@ export const testNode = suite('Runner capability policy', [
         const [ testResult ] = result.perTest;
 
         await rm(integrationUnrestrictedRuntimeOutputPath, { force: true });
-        scope.assert.equal(testResult?.verdict, 'pass');
+        scope.assert.equal(testResult?.verdict, 'pass', {
+            message: JSON.stringify({ outcome: testResult?.outcome, runnerErrors: result.runnerErrors })
+        });
         scope.assert.equal(result.summary.runtimePolicy, 0);
         scope.assert.equal(result.runnerErrors.length, 0);
 

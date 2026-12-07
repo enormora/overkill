@@ -49,6 +49,15 @@ export const testNode = suite('history lock acquisition policy', [
         scope.assert.deepEqual(fixture.waits, []);
         return scope.assert.collect();
     }),
+    test('retries when a contended lock is released before it can be checked', async function (scope) {
+        const acquisition = Object.assign(new Error('Lock file is already being held'), { code: 'ELOCKED' });
+        const fixture = historyLockAcquisition({ ...historyLockScenario, acquisition, failures: 1 }, 100);
+        const release = await fixture.acquire();
+        await release();
+        scope.assert.equal(fixture.attempts.length, 2);
+        scope.assert.deepEqual(fixture.waits, [ 25 ]);
+        return scope.assert.collect();
+    }),
     test('stops retrying at the caller deadline', async function (scope) {
         const failure = new Error('busy');
         const fixture = historyLockAcquisition({

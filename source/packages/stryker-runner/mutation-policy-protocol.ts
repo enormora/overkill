@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { parseFrozenMicrotestPolicy } from '../run/run.entry-point.ts';
+import { parseFrozenMicrotestPolicy } from '../../run/frozen-run-policy.ts';
 import { mutationSandboxSchema } from './mutation-sandbox.ts';
 
 export const mutationPolicyRequestSchema = z.strictObject({

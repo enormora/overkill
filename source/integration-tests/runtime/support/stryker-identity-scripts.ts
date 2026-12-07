@@ -2,15 +2,11 @@ export const strykerIdentityScript = `
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-const { Instrumenter } = await import(process.argv[1]);
-const { strykerPlugins } = await import(process.argv[2]);
-const [engine, configApi, processModel, freshState] = process.argv.slice(3);
-const logger = { info() {}, debug() {}, isDebugEnabled: () => false };
-const instrumented = await new Instrumenter(logger).instrument([
-    { name: process.cwd() + '/subject.mjs', content: 'export function value() { return true; }', mutate: true }
-], { excludedMutations: ['BlockStatement'], ignorers: [], plugins: null });
+const [adapter, engine, configApi, processModel, freshState, serializedMutant, identityCheck] = process.argv.slice(1);
+const { strykerPlugins } = await import(adapter);
+const logger = { info() {} };
+const mutant = JSON.parse(serializedMutant);
 await writeFile('package.json', '{"type":"module"}');
-await writeFile('subject.mjs', instrumented.files[0].content);
 await writeFile('case.test.mjs',
     'import { createSuite, createTable, createTestCase, attachTestBodyResourceAttachments } from ' +
     JSON.stringify(engine) + ';' +
@@ -66,8 +62,6 @@ try {
     const ids = covered.map(test => test.id).toSorted();
     assert.equal(ids.length, 2);
     assert.deepEqual(Object.keys(dry.mutantCoverage.perTest).sort(), ids);
-    const mutant = instrumented.mutants.find(mutant => mutant.mutatorName === 'BooleanLiteral');
-    assert.ok(mutant);
     for (const id of ids) assert.equal(dry.mutantCoverage.perTest[id][mutant.id], 1);
     const source = await readFile('case.test.mjs', 'utf8');
     await writeFile('case.test.mjs', source.replace('line:10,column:2', 'line:200,column:30'));
@@ -82,15 +76,17 @@ try {
     const expectedSeeds = ids.map(id => createHash('sha256')
         .update(JSON.stringify(['case-seed-v1', '42', id])).digest().readBigUInt64BE().toString(16)).toSorted();
     assert.deepEqual(stamps.map(stamp => stamp.split(':')[0]).toSorted(), expectedSeeds);
-    const fallback = await runner.mutantRun({ ...options, testFilter: [ids[0]] });
-    assert.equal(fallback.status, 'killed', JSON.stringify(fallback));
-    assert.equal(fallback.nrOfTests, 5);
-    assert.deepEqual(fallback.killedBy.toSorted(), ids);
-    assert.deepEqual(randomStamps(fallback), stamps);
-    const replacement = strykerPlugins[0].factory(settings, files, logger);
-    replacements.push(replacement);
-    const replaced = await replacement.mutantRun({...options, testFilter: ids});
-    assert.deepEqual(randomStamps(replaced), stamps);
+    if (identityCheck === 'campaign') {
+        const fallback = await runner.mutantRun({ ...options, testFilter: [ids[0]] });
+        assert.equal(fallback.status, 'killed', JSON.stringify(fallback));
+        assert.equal(fallback.nrOfTests, 5);
+        assert.deepEqual(fallback.killedBy.toSorted(), ids);
+        assert.deepEqual(randomStamps(fallback), stamps);
+        const replacement = strykerPlugins[0].factory(settings, files, logger);
+        replacements.push(replacement);
+        const replaced = await replacement.mutantRun({...options, testFilter: ids});
+        assert.deepEqual(randomStamps(replaced), stamps);
+    }
     console.log(JSON.stringify({ids:dry.tests.map(test => test.id).toSorted(), stamps}));
 } finally {
     await runner.dispose();

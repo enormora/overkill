@@ -1,4 +1,4 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
     type CompositeAssertionReturn,
@@ -9,23 +9,37 @@ import {
 import { table, suite } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
-import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
-import type { IntegrationExecution } from '../../config/types.ts';
+import type {
+    defineReporter as createReporter,
+    RunArtifact,
+    ReporterEvent
+} from '../../packages/engine/engine.entry-point.ts';
+
+import type { RunCommand, RunOrchestrator, RunnerResult } from '../../packages/run/run.entry-point.ts';
+import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 import {
     defaultIntegrationProfile,
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
-import {
-    defineReporter,
-    type ReporterEvent,
-    type RunResult,
-    type RunArtifact
-} from '../../packages/engine/engine.entry-point.ts';
 import { readFixtureJson } from '../../test-support/read-fixture-json.ts';
 
-const fixture = 'source/integration-tests/runtime/fixtures/runtime-attachments.test.ts';
-const failureFixture = 'source/integration-tests/runtime/fixtures/integration-failure-artifacts.test.ts';
+const engineSdk = integrationSdkEntryPoint('engine/engine.entry-point');
+const runSdk = integrationSdkEntryPoint('run/run.entry-point');
+const { defineReporter } = await import(engineSdk.href) as { readonly defineReporter: typeof createReporter; };
+const { orchestrator } = await import(runSdk.href) as { readonly orchestrator: RunOrchestrator; };
+
+function attachmentFixture(name: string): string {
+    return `source/integration-tests/runtime/fixtures/${name}.test.ts`;
+}
+
+const fixture = attachmentFixture('runtime-attachments');
+const failureFixture = attachmentFixture('integration-failure-artifacts');
+
+type IntegrationExecution = Extract<
+    RunCommand['config']['profiles'][string],
+    { readonly testFamily: 'integration'; }
+>['execution'];
 
 const workerExecution: IntegrationExecution = {
     assignmentPolicy: 'case-count-balanced',
@@ -50,7 +64,7 @@ async function runAttachmentFixture(
     execution: IntegrationExecution,
     runtimeStateDir: string,
     file: string
-): Promise<{ readonly result: RunResult; readonly events: readonly ReporterEvent[]; }> {
+): Promise<{ readonly result: RunnerResult; readonly events: readonly ReporterEvent[]; }> {
     const events: ReporterEvent[] = [];
     const reporter = defineReporter(function createAttachmentObserver() {
         return {
@@ -121,12 +135,12 @@ const assertAttemptArtifacts = defineCompositeAssertion({
 
 const assertRecordExists = defineCompositeAssertion({
     name: 'record exists',
-    async assert(check, runtimeStateDir: string) {
-        const recordNames = await readdir(path.join(runtimeStateDir, 'runs'));
-        const records = recordNames.filter(function recordFile(name) {
-            return name.endsWith('.json');
-        });
-        return check.true(records.length > 0);
+    async assert(check, runtimeStateDir: string, runId: string | null) {
+        if (runId === null) {
+            return check.notEqual(runId, null);
+        }
+        const record: unknown = JSON.parse(await readFile(path.join(runtimeStateDir, 'runs', `${runId}.json`), 'utf8'));
+        return check.partialDeepEqual(record, { id: runId, status: 'completed' });
     }
 });
 
@@ -157,6 +171,16 @@ const witnessEvidenceChecks = async function (
         check.true(artifact.payload.content.path.includes('witnesses/'))
     ]);
 };
+
+function stderrPayloadChecks(
+    check: CompositeCheckBuilder<'assert'>,
+    payload: Extract<RunArtifact['payload'], { readonly kind: 'runtime-attachment'; }>
+): readonly CompositeAssertionReturn<'assert'>[] {
+    return payload.name === 'stderr'
+        ? [ check.partialDeepEqual(payload.content, { kind: 'text', text: 'service warning' }) ]
+        : [];
+}
+
 const failureArtifactChecks = async function (
     check: CompositeCheckBuilder<'assert'>,
     artifact: RunArtifact
@@ -171,7 +195,8 @@ const failureArtifactChecks = async function (
     return check.group([
         check.equal(artifact.payload.capture, 'automatic'),
         ...owner === null ? [] : [ owner ],
-        ...witness === null ? [] : [ witness ]
+        ...witness === null ? [] : [ witness ],
+        ...stderrPayloadChecks(check, artifact.payload)
     ]);
 };
 const assertFailureEvidence = defineCompositeAssertion({
@@ -207,7 +232,7 @@ const assertCrashEvidence = defineCompositeAssertion({
         const { result } = await runAttachmentFixture(
             execution,
             `target/failure-artifact-crash-${index}`,
-            'source/integration-tests/runtime/fixtures/integration-artifact-crash.test.ts'
+            attachmentFixture('integration-artifact-crash')
         );
         const initialChecks = check.equal(result.status, 'failed');
         const artifact = result.artifacts.find(function capturedPrefix(entry) {
@@ -245,7 +270,7 @@ export const testNode = suite('Runner attachments', [
             });
             scope.assert(assertReportedAttachments, artifacts, events);
             await scope.assert(assertAttemptArtifacts, artifacts);
-            await scope.assert(assertRecordExists, runtimeStateDir);
+            await scope.assert(assertRecordExists, runtimeStateDir, result.context.id);
             return scope.assert.collect();
         }
     }),

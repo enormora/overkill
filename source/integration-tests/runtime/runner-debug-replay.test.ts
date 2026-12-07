@@ -6,9 +6,9 @@ import {
     replayProject,
     replayProfile,
     writeReplayCase,
-    replayPassingCase,
+    checkoutReplayPassingCase,
     replayRecords,
-    executeReplayCli,
+    executeCheckoutReplayCli,
     type ReplayProject
 } from '../../test-support/replay-project-fixture.ts';
 
@@ -57,8 +57,8 @@ const scopedReplayOutput = defineCompositeAssertion({
 type RecordedDebugRun = { readonly project: ReplayProject; readonly record: ReplayRunRecord; };
 async function recordedDebugRun(cleanup: TestScope['cleanup']): Promise<RecordedDebugRun> {
     const project = await replayProject(cleanup, replayProfile('in-process'));
-    await writeReplayCase(project, replayPassingCase('retained case', true));
-    const initial = await executeReplayCli(project, [ 'run', '--profile', 'cases', '--debug' ]);
+    await writeReplayCase(project, checkoutReplayPassingCase('retained case', true));
+    const initial = await executeCheckoutReplayCli(project, [ 'run', '--profile', 'cases', '--debug' ]);
     if (initial.code !== 0) {
         throw new Error(initial.output);
     }
@@ -74,8 +74,8 @@ export const testNode = suite('debug replay activation', [
         scope.assert.equal(record.request.debug.mode, 'all');
         const source = { project, runId: record.id };
 
-        const ordinaryReplay = await executeReplayCli(source.project, [ 'replay', source.runId ]);
-        const debugReplay = await executeReplayCli(source.project, [
+        const ordinaryReplay = await executeCheckoutReplayCli(source.project, [ 'replay', source.runId ]);
+        const debugReplay = await executeCheckoutReplayCli(source.project, [
             'replay',
             source.runId,
             '--debug-scope',

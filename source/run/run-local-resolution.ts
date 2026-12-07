@@ -1,9 +1,8 @@
 import { resolveFamilyRun, disposeResolvedFamily } from './family-profile-run.ts';
-import { assertReplaySelection } from './run-support.ts';
 import { recordedRunPlan } from './recorded-run-plan.ts';
 import type { ResolvedRunInput } from './run-input-resolution.ts';
 import { createLocalTestPlan, type LocalTestPlanInput } from './run-local-test-plan.ts';
-import { selectedNonEmptyTestPlanCases, selectedTestPlan } from './run-selection.ts';
+import { assertReplaySelection, selectedNonEmptyTestPlanCases, selectedTestPlan } from './run-selection.ts';
 import {
     createEmptySelectionResult,
     createEmptyShardResolvedRunFromTestPlan,

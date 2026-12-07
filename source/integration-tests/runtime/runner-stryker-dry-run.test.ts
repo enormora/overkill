@@ -3,26 +3,28 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { table, suite } from '@overkill-dev/test';
 
-import { adapterUrl, engineUrl, configUrl } from './support/stryker-lifecycle-fixture.ts';
+import { adapterUrl, engineUrl, configUrl } from './support/stryker-fixture-modules.ts';
 import { executeMutationScript } from './support/stryker-script.ts';
-import { strykerDryRunScript } from './support/stryker-dry-run-scripts.ts';
+import {
+    strykerDryRunScript,
+    structuredDryRunScenarios,
+    failedDryRunScenarios
+} from './support/stryker-dry-run-scripts.ts';
+import { mutationExecutionModes } from './support/stryker-execution-modes.ts';
 
-const modes = ([ 'in-process', 'supervised-process' ] as const).flatMap(function executionModes(processModel) {
-    return [ false, true ]
-        .flatMap(function stateModes(freshState) {
-            return [ 'mixed', 'cleanup', 'timeout' ].map(function scenarios(scenario) {
-                return { processModel, freshState, scenario, campaign: 'none' };
-            });
-        })
-        .concat([ 'cleanup', 'timeout' ].map(function failedCampaigns(scenario) {
-            return {
-                processModel,
-                freshState: false,
-                scenario,
-                campaign: import.meta.resolve('@stryker-mutator/core')
-            };
-        }));
-});
+const modes = [
+    ...mutationExecutionModes.map(function executionMode(mode) {
+        return { ...mode, scenario: structuredDryRunScenarios.join(' + '), campaign: 'none' };
+    }),
+    ...([ 'in-process', 'supervised-process' ] as const).map(function failedCampaigns(processModel) {
+        return {
+            processModel,
+            freshState: false,
+            scenario: failedDryRunScenarios.join(' + '),
+            campaign: import.meta.resolve('@stryker-mutator/core')
+        };
+    })
+];
 
 export const testNode = suite(
     'Stryker structured dry runs',
@@ -50,7 +52,6 @@ export const testNode = suite(
                 configUrl,
                 mode.processModel,
                 String(mode.freshState),
-                mode.scenario,
                 mode.campaign,
                 import.meta.resolve('@stryker-mutator/api/test-runner')
             ], cwd);

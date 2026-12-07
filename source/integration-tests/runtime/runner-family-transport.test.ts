@@ -2,13 +2,21 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { isDefinedFamilyProfile } from '../../config/types.ts';
 
+import type { NormalizedConfig } from '../../packages/run/run.entry-point.ts';
 import { defaultRunRequest, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
-import { normalizeConfig, orchestrator, type NormalizedConfig } from '../../packages/run/run.entry-point.ts';
-import { family as analysisFamily } from './fixtures/imported-analysis-family.ts';
-import { family } from './fixtures/imported-runtime-family.ts';
-import { family as stalledFamily } from './fixtures/stalled-family.ts';
+import {
+    importedFamilyRunner as orchestrator,
+    loadFamilyFixture,
+    normalizeImportedFamilyConfig as normalizeConfig,
+    resolveFamilyFixturePath
+} from './support/imported-family-fixture.ts';
 
-const files = { include: [ 'source/integration-tests/runtime/fixtures/passing.test.ts' ] } as const;
+const [ analysisFamily, family, stalledFamily ] = await Promise.all([
+    loadFamilyFixture('imported-analysis-family'),
+    loadFamilyFixture('imported-runtime-family'),
+    loadFamilyFixture('stalled-family')
+]);
+const files = { include: [ resolveFamilyFixturePath('passing.test') ] } as const;
 const timeouts = { collectionMilliseconds: 60_000, softMilliseconds: 60_000, hardMilliseconds: 60_000 };
 
 function hostedRuntimeConfig(): NormalizedConfig {
@@ -98,7 +106,7 @@ export const testNode = suite('imported family transport', [
                     custom: {
                         testFamily: analysisFamily,
                         settings: null,
-                        files: { include: [ 'source/integration-tests/runtime/fixtures/analysis-body.test.ts' ] },
+                        files: { include: [ resolveFamilyFixturePath('analysis-body.test') ] },
                         execution,
                         timeouts
                     }

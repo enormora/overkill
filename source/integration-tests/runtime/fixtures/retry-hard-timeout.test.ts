@@ -27,9 +27,7 @@ export const testNode = test(
         await evidence.close();
         await scope.yieldToNextTurn();
         if (attempts > 1) {
-            for (;;) {
-                Math.sqrt(attempts);
-            }
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)), 0, 0);
         }
         scope.assert.fail();
         return scope.assert.collect();

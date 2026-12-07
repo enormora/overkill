@@ -1,6 +1,6 @@
-import { test } from '@overkill-dev/test';
+import { test } from '../../../packages/test/test.entry-point.ts';
 
-import { snapshot } from '@overkill-dev/test/baselines';
+import { snapshot } from '../../../packages/test/baselines.entry-point.ts';
 
 export const testNode = test('content snapshots', async function (scope) {
     scope.plan(3);

@@ -20,7 +20,7 @@ function declaration(log: string, scope: ProjectedResourceScope): string {
             JSON.stringify(log)
         }},[close]));`,
         "const consumer=defineResourceConsumerReference(reference('./consumer.mjs','consumer',null));",
-        `const native=defineResourceReference({name:'native',scope:${
+        `const native=defineResourceReference({name:'native-${scope}',scope:${
             JSON.stringify(scope)
         },requirements:[],dependencies:{},`,
         'scenarios:{},workload:null,owner,consumer});',

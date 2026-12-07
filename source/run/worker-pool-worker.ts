@@ -9,7 +9,7 @@ import {
     completeWorkerResourceOwnerWork,
     disposeWorkerLaneLifecycle,
     disposeWorkerRunResources,
-    laneResourceSession
+    executeWithWorkerResources
 } from './worker-pool-worker-resources.ts';
 import { resolveDebugSelection } from './run-debug.ts';
 import { withReplayWire, wirePropertyCorpus } from './replay-wire.ts';
@@ -127,11 +127,7 @@ async function runAssignment(
     }, []);
     const startedAtMicroseconds = Number(wallClock.currentMonotonicMicroseconds);
     const testPlan = selectedWorkerPlan(collectedPlan.testPlan, assignedUnit.work, task);
-    const resourceSession = laneResourceSession(
-        task,
-        collectedPlan,
-        createWorkerResourceLifecycleTiming(task, wallClock)
-    );
+    const resourceTiming = createWorkerResourceLifecycleTiming(task, wallClock);
     const result = await measureWorkerSpan(
         task,
         wallClock,
@@ -141,32 +137,41 @@ async function runAssignment(
                 `${task.lifecycle.token}:${task.lane}`,
                 testPlan,
                 async function executeAdmitted(resolved) {
-                    return await execute(resolved, {
-                        debug: resolveDebugSelection(task.command.debug, testPlan.cases),
-                        seed: BigInt(task.command.seed),
-                        execution: engineExecution(task.command.scheduling, task.command.maxConcurrency),
-                        reporters: [ createWorkerPoolReporter(task) ],
-                        failureArtifacts: task.command.failureArtifacts,
-                        processUsageSamplingIntervalMilliseconds: task.command.processUsageSamplingIntervalMilliseconds,
-                        retryPolicy: task.command.retryPolicy,
-                        processBudgets: workerProcessBudgets(task.command),
-                        processUsageTracker: createWorkerProcessUsageTracker(task.command),
-                        runtimePolicy: composeRunRuntimePolicies(
-                            createRunPermissionRuntimePolicy(),
-                            withProjectedFailurePreparation(resourceSession.runtimePolicy, task)
-                        ),
-                        propertyRun: {
-                            corpus: wirePropertyCorpus(task.command.replay),
-                            seed: BigInt(task.command.seed),
-                            projectRoot: task.command.cwd
-                        },
-                        runFacts: {},
-                        startedAt: startedAtIso(task.startedAtMilliseconds),
-                        timeoutPolicy: {
-                            hardTimeoutMilliseconds: task.command.hardTimeoutMilliseconds,
-                            timeoutMilliseconds: task.command.timeoutMilliseconds
+                    return await executeWithWorkerResources(
+                        task,
+                        collectedPlan,
+                        resourceTiming,
+                        async function executeScoped(policy) {
+                            return await execute(resolved, {
+                                debug: resolveDebugSelection(task.command.debug, testPlan.cases),
+                                seed: BigInt(task.command.seed),
+                                execution: engineExecution(task.command.scheduling, task.command.maxConcurrency),
+                                reporters: [ createWorkerPoolReporter(task) ],
+                                failureArtifacts: task.command.failureArtifacts,
+                                processUsageSamplingIntervalMilliseconds: task
+                                    .command
+                                    .processUsageSamplingIntervalMilliseconds,
+                                retryPolicy: task.command.retryPolicy,
+                                processBudgets: workerProcessBudgets(task.command),
+                                processUsageTracker: createWorkerProcessUsageTracker(task.command),
+                                runtimePolicy: composeRunRuntimePolicies(
+                                    createRunPermissionRuntimePolicy(),
+                                    withProjectedFailurePreparation(policy, task)
+                                ),
+                                propertyRun: {
+                                    corpus: wirePropertyCorpus(task.command.replay),
+                                    seed: BigInt(task.command.seed),
+                                    projectRoot: task.command.cwd
+                                },
+                                runFacts: {},
+                                startedAt: startedAtIso(task.startedAtMilliseconds),
+                                timeoutPolicy: {
+                                    hardTimeoutMilliseconds: task.command.hardTimeoutMilliseconds,
+                                    timeoutMilliseconds: task.command.timeoutMilliseconds
+                                }
+                            });
                         }
-                    });
+                    );
                 }
             );
         }

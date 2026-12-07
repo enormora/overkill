@@ -19,6 +19,7 @@ import {
     acquireWorkerRunResources,
     disposeWorkerLaneLifecycle,
     disposeWorkerRunResources,
+    executeWithWorkerResources,
     laneResourceSession
 } from './worker-pool-worker-resources.ts';
 
@@ -382,6 +383,23 @@ export const testNode = suite({
             async body(scope) {
                 await scope.assert(assertScopeWrappersDoNotAcquireRunResources);
 
+                return scope.assert.collect();
+            }
+        }),
+        test({
+            ...testCaseMetadata,
+            title: 'reject newly shared resources in assigned-file collection',
+            async body(scope) {
+                const database = projectedDatabaseResource(createEventLog());
+                const plan = collectedWorkerPlan(withResources({ database }, function checkResource(resourceScope) {
+                    return resourceScope.assert.collect();
+                }));
+                const task = { ...runTask(plan, { endpoint: null, token: 'case-local-collection' }), runWork: null };
+                await scope.assert.rejects(async function runAssignment() {
+                    await executeWithWorkerResources(task, plan, null, async function executeUnexpectedAssignment() {
+                        throw new Error('Assignment should not execute when resource scope has changed.');
+                    });
+                }, { message: 'Assigned worker files no longer have only case-local resources.' });
                 return scope.assert.collect();
             }
         }),

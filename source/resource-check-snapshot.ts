@@ -1,7 +1,7 @@
 import { workIdentityKey } from './engine/identity.ts';
 import type { ResourceCheckSnapshot } from './resource-check-protocol.ts';
 
-export function resourceCheckSnapshotKey(snapshot: ResourceCheckSnapshot): string {
+export function resourceCheckSnapshotKey(snapshot: Pick<ResourceCheckSnapshot, 'interval' | 'owner'>): string {
     const { interval } = snapshot;
     return JSON.stringify([
         snapshot.owner.run,

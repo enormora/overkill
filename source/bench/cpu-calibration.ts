@@ -1,4 +1,7 @@
-import { runCpuCalibrationWorkload } from '../packages/run/benchmark-calibration.entry-point.ts';
+import {
+    expectedCpuCalibrationChecksum,
+    runCpuCalibrationWorkload
+} from '../packages/run/benchmark-calibration.entry-point.ts';
 import { defineCalibrationResource } from './calibration-resource.ts';
 import type { CalibrationOptions, CalibrationResource } from './calibration-definition.ts';
 import { measurementStrategy } from './measurement-strategy.ts';
@@ -13,9 +16,8 @@ function createCpuCalibration(configuration: readonly [] | readonly [Calibration
         dependencies: {},
         measurement: measurementStrategy([ threadCpuCollector() ]),
         measure({ sample }) {
-            const expected = runCpuCalibrationWorkload();
             const measured = sample.measure(runCpuCalibrationWorkload);
-            if (measured.value !== expected) {
+            if (measured.value !== expectedCpuCalibrationChecksum) {
                 throw new TypeError('CPU calibration checksum changed.');
             }
             const reading = measured.metrics.threadCpuTotalMicroseconds;

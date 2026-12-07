@@ -64,7 +64,7 @@ async function declaredCoverageMap(request: CoverageMapRequest): Promise<TraceMa
 }
 
 async function resolveCoverageMap(request: CoverageMapRequest): Promise<TraceMap | null> {
-    const declared = await declaredCoverageMap(request);
+    const declared = request.source.includes('sourceMappingURL') ? await declaredCoverageMap(request) : null;
 
     if (declared !== null) {
         return declared;

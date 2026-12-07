@@ -2,12 +2,12 @@ import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { TestScope } from '@overkill-dev/test';
 import { emptyCompactHistory } from '../run/compact-history.ts';
 import type { CompactHistory } from '../run/compact-history-schema.ts';
 import { completedHistoryRecord } from './history-record-fixture.ts';
 import { mergeRecordFixture } from './merge-record-fixture.ts';
+import { executeOverkillCommand, type CommandOptions, type CommandOutput } from './overkill-command-fixture.ts';
 
 export async function inHistoryProject(operation: (cwd: string) => Promise<void>): Promise<void> {
     const temporary = await mkdtemp(path.join(os.tmpdir(), 'overkill-history-command-'));
@@ -119,8 +119,6 @@ export async function prepareCaseHistory(cwd: string): Promise<CaseHistoryFixtur
     return { runtimeStateDir, indexPath, mergedPath };
 }
 
-type CommandOptions = { readonly cwd: string; };
-export type CommandOutput = { readonly stdout: string; readonly stderr: string; readonly code: number; };
 export async function execute(
     command: string,
     args: readonly string[],
@@ -137,7 +135,6 @@ export async function execute(
         });
     });
 }
-export const historyTestBinary = fileURLToPath(new URL('../packages/test/overkill.entry-point.ts', import.meta.url));
 
 type HistoryContinuationSource = { readonly file: string; readonly source: string; };
 
@@ -147,14 +144,14 @@ export async function assertCliContinuation(
     args: readonly string[],
     fixture: HistoryContinuationSource
 ): Promise<void> {
-    const nextPage = await execute(process.execPath, args, { cwd });
-    assert.equal(nextPage.code, 0);
-    assert.includes(nextPage.stdout, 'stdout [run] (capture truncated) retained text');
-    assert.false(nextPage.stdout.includes('Continue with'));
-    const mismatch = await execute(process.execPath, [ ...args, '--attempt', '0' ], { cwd });
+    const continuation = await executeOverkillCommand(args, { cwd });
+    assert.equal(continuation.code, 0);
+    assert.includes(continuation.stdout, 'stdout [run] (capture truncated) retained text');
+    assert.false(continuation.stdout.includes('Continue with'));
+    const mismatch = await executeOverkillCommand([ ...args, '--attempt', '0' ], { cwd });
     assert.equal(mismatch.code, 3);
     await writeFile(fixture.file, `${fixture.source}\n`);
-    const stale = await execute(process.execPath, args, { cwd });
+    const stale = await executeOverkillCommand(args, { cwd });
     assert.equal(stale.code, 3);
     assert.includes(stale.stderr, 'cursor is stale');
 }

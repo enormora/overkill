@@ -158,4 +158,3 @@ export const nativeWriteOwnershipProbe = {
     title: nativeWriteOwnershipTitle,
     createSuite: defineMacro(authorNativeWriteOwnershipSuite)
 };
-export const nativeWriteOwnershipProbeUrl = import.meta.url;

@@ -1,16 +1,10 @@
 import { match, P } from 'ts-pattern';
 import type { JsonValue } from 'type-fest';
-import {
-    type InvocationBudget,
-    normalizeConfig,
-    orchestrator,
-    type FrozenMicrotestPolicy,
-    type RunExecutionSessionOptions,
-    type RunExecutionReply,
-    type RunExecutionSession
-} from '../run/run.entry-point.ts';
+import type { InvocationBudget } from '../../invocation-budget.ts';
+import type { FrozenMicrotestPolicy, RunExecutionSessionOptions } from '../../run/run-types.ts';
+import type { RunExecutionReply, RunExecutionSession } from '../../run/execution-session-types.ts';
 import type { CampaignClient } from './campaign-client.ts';
-import { mutationLifecycleUrl } from './mutation-lifecycle.ts';
+import { mutationSessionOptions, openMutationSession } from './mutation-session.ts';
 
 export type MutationRunnerExecution = {
     readonly admitEnvironment: (mode: 'dry' | 'runtime' | 'static', reload: boolean) => void;
@@ -26,33 +20,19 @@ export type MutationRunnerExecutionInput = {
     readonly client: CampaignClient;
     readonly signal: AbortSignal;
 };
-export type MutationExecutionSessionFactory = (options: RunExecutionSessionOptions) => RunExecutionSession;
-export function mutationSessionOptions(
-    policy: FrozenMicrotestPolicy,
-    seed: string,
-    environment: RunExecutionSessionOptions['environment']
-): RunExecutionSessionOptions {
-    const { outputRenderer } = normalizeConfig({});
-    return {
-        command: {
-            kind: 'frozen-policy',
-            policy,
-            invocation: { seed: { value: BigInt(seed) }, selection: { kind: 'all' } },
-            reporting: { outputRenderer, reporters: [] }
-        },
-        lifecycle: { moduleUrl: mutationLifecycleUrl, exportName: 'createMutationLifecycle' },
-        environment
-    };
-}
+export type MutationExecutionSessionFactory = (
+    options: RunExecutionSessionOptions
+) => Promise<RunExecutionSession> | RunExecutionSession;
 
-export function createCampaignMutationExecution(
+export async function createCampaignMutationExecution(
     input: MutationRunnerExecutionInput,
     createSession: MutationExecutionSessionFactory
-): MutationRunnerExecution {
+): Promise<MutationRunnerExecution> {
     const { policy, seed, freshState, client, signal } = input;
     let loaded: 'pristine' | 'runtime' | 'static' = 'pristine';
     const fresh = freshState || policy.profile.execution.processModel === 'supervised-process';
-    const local = fresh ? null : createSession(mutationSessionOptions(policy, seed, 'profile-default'));
+    const options = fresh ? null : mutationSessionOptions(policy, seed, 'profile-default');
+    const local = options === null ? null : await createSession(options);
     return {
         admitEnvironment(mode, reload) {
             const replacement = reload || [ loaded, mode ].includes('static');
@@ -97,6 +77,10 @@ export function createCampaignMutationExecution(
     };
 }
 
-export function createMutationRunnerExecution(input: MutationRunnerExecutionInput): MutationRunnerExecution {
-    return createCampaignMutationExecution(input, orchestrator.createExecutionSession);
+export async function createMutationRunnerExecution(
+    input: MutationRunnerExecutionInput
+): Promise<MutationRunnerExecution> {
+    return await createCampaignMutationExecution(input, async function openLocalSession(options) {
+        return await openMutationSession(options, input.signal);
+    });
 }

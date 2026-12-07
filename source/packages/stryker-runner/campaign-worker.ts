@@ -1,23 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { realpath } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
+import { InvocationDeadlineExceededError } from '../../invocation-budget.ts';
+import type { FrozenMicrotestPolicy, RunExecutionSession } from '../run/run.entry-point.ts';
 import { createStoredValue } from '../../stored-value.ts';
-import {
-    InvocationDeadlineExceededError,
-    isInvocationCancellation,
-    orchestrator,
-    runExecutionFailure,
-    type RunExecutionSession,
-    type FrozenMicrotestPolicy
-} from '../run/run.entry-point.ts';
-import { mutationSessionOptions } from './mutation-runner-execution.ts';
+import { mutationSessionOptions, openMutationSession } from './mutation-session.ts';
 import { initializeMutationPolicy } from './mutation-policy-process.ts';
 import { parseRunnerOptions } from './runner-settings-schema.ts';
-import type { campaignRequestSchema, CampaignResponse } from './campaign-protocol.ts';
-import type { CampaignBaseline } from './mutation-catalog.ts';
+import { type campaignRequestSchema, type CampaignResponse, failedCampaignPolicy } from './campaign-protocol.ts';
 
 type WorkerRequest = Readonly<ReturnType<typeof campaignRequestSchema.parse>['request']>;
 type SessionRequest = Extract<WorkerRequest, { readonly kind: 'invoke'; }>;
+type CampaignBaseline = Readonly<Extract<WorkerRequest, { readonly kind: 'publish'; }>['baseline']>;
 function invocationTimeout(timeoutMilliseconds: number | null): number {
     if (timeoutMilliseconds === null) {
         throw new Error('Campaign execution requires an invocation budget.');
@@ -38,9 +32,10 @@ type CampaignAuthority = {
     readonly seed: string;
 };
 
-function createOwnedExecution(authority: CampaignAuthority): RunExecutionSession {
+async function createOwnedExecution(authority: CampaignAuthority): Promise<RunExecutionSession> {
     const { policy, seed } = authority;
-    return orchestrator.createExecutionSession(mutationSessionOptions(policy, seed, 'fresh-invocation'));
+    const options = mutationSessionOptions(policy, seed, 'fresh-invocation');
+    return await openMutationSession(options, null);
 }
 function publishBaseline(
     baselines: Readonly<Map<string, CampaignBaseline>>,
@@ -58,25 +53,41 @@ export type CampaignWorkerRuntime = {
     readonly canonicalRoot: (path: string) => Promise<string>;
     readonly identify: () => string;
     readonly policy: typeof initializeMutationPolicy;
-    readonly execution: typeof createOwnedExecution;
+    readonly execution: (authority: CampaignAuthority) => OpeningExecution;
 };
+type OpeningExecution = Promise<RunExecutionSession> | RunExecutionSession;
+type OpenedExecution = { readonly session: RunExecutionSession; readonly startupMilliseconds: number; };
 type CampaignState = {
     readonly baselines: Readonly<Map<string, CampaignBaseline>>;
     readonly campaigns: Readonly<Map<string, string>>;
 };
+
+async function openedSession(opening: OpeningExecution | null): Promise<RunExecutionSession | null> {
+    try {
+        return await opening;
+    } catch {
+        return null;
+    }
+}
+
+async function disposeExecution(opening: OpeningExecution | null): Promise<void> {
+    const session = await openedSession(opening);
+    await session?.dispose();
+}
+
 export function createCampaignSession(state: CampaignState, runtime: CampaignWorkerRuntime): CampaignWorker {
     const cancellation = new AbortController();
     const connection = {
         registrationStarted: createStoredValue(false),
         sandboxRoot: createStoredValue<string | null>(null),
         authority: createStoredValue<CampaignAuthority | null>(null),
-        execution: createStoredValue<RunExecutionSession | null>(null),
+        execution: createStoredValue<OpeningExecution | null>(null),
         disposal: createStoredValue<Promise<void> | null>(null)
     };
 
     async function dispose(): Promise<void> {
         cancellation.abort();
-        const pending = connection.disposal.read() ?? connection.execution.read()?.dispose() ?? Promise.resolve();
+        const pending = connection.disposal.read() ?? disposeExecution(connection.execution.read());
         connection.disposal.write(pending);
         return pending;
     }
@@ -91,6 +102,15 @@ export function createCampaignSession(state: CampaignState, runtime: CampaignWor
         state.campaigns.set(root, campaign);
         return { kind: 'registered', campaign };
     }
+    async function openExecution(authority: CampaignAuthority): Promise<OpenedExecution> {
+        const startedAt = performance.now();
+        const opening = connection.execution.read() ?? runtime.execution(authority);
+        connection.execution.write(opening);
+        const session = await opening;
+        connection.execution.write(session);
+        return { session, startupMilliseconds: opening === session ? 0 : performance.now() - startedAt };
+    }
+
     async function invoke(
         request: SessionRequest,
         signal: AbortSignal,
@@ -100,11 +120,14 @@ export function createCampaignSession(state: CampaignState, runtime: CampaignWor
         if (authority === null) {
             throw new Error('Campaign execution requires a frozen policy.');
         }
-        const execution = connection.execution.read() ?? runtime.execution(authority);
-        connection.execution.write(execution);
-        return await execution.run({
+        const { session, startupMilliseconds } = await openExecution(authority);
+        if (signal.aborted && signal.reason instanceof InvocationDeadlineExceededError) {
+            return { kind: 'timeout', artifacts: [], data: null };
+        }
+        signal.throwIfAborted();
+        return await session.run({
             data: request.data,
-            timeoutMilliseconds,
+            timeoutMilliseconds: timeoutMilliseconds - startupMilliseconds,
             signal
         });
     }
@@ -137,10 +160,7 @@ export function createCampaignSession(state: CampaignState, runtime: CampaignWor
         try {
             return await freezeRegisteredPolicy(request, signal, cwd);
         } catch (error: unknown) {
-            if (signal.reason instanceof InvocationDeadlineExceededError && isInvocationCancellation(error, signal)) {
-                return { kind: 'timeout', artifacts: [], data: null };
-            }
-            return { kind: 'failure', artifacts: [], failure: runExecutionFailure(error), data: null };
+            return failedCampaignPolicy(error, signal);
         }
     }
     async function respondRegistered(

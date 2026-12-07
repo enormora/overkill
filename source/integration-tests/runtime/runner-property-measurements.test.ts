@@ -5,7 +5,9 @@ import { table, suite } from '@overkill-dev/test';
 import { z } from 'zod/v4';
 
 import { propertyWorkloads, type PropertyWorkload } from '../../test-support/property-workload.ts';
+import { integrationFixtureUrl } from '../../test-support/integration-sdk.ts';
 
+const measurementModule = integrationFixtureUrl('source/test-support/property-workload.ts');
 async function execute(args: readonly string[]): Promise<string> {
     return await new Promise(function executeDriver(resolve, reject) {
         execFile(
@@ -48,9 +50,7 @@ async function measured(
     size: number,
     depth: number
 ): Promise<z.output<typeof measurement>> {
-    const moduleUrl = new URL('../../test-support/property-workload.ts', import.meta.url);
-    const module = moduleUrl.href;
-    const driver = `const {measurePropertyWorkload} = await import(${JSON.stringify(module)});
+    const driver = `const {measurePropertyWorkload} = await import(${JSON.stringify(measurementModule.href)});
         console.log(JSON.stringify(measurePropertyWorkload(${JSON.stringify(workload)}, ${size}, ${depth})));`;
     const result = await execute([ '--expose-gc', '--input-type=module', '--eval', driver ]);
     return measurement.parse(JSON.parse(result));
@@ -94,19 +94,24 @@ export const testNode = suite(
                     first.candidatesProduced,
                     first.reconstructions,
                     first.rejectedInputs,
-                    first.bodyEvaluations
+                    first.bodyEvaluations,
+                    first.checkpoints
                 ],
                 [
                     second.workConsumed,
                     second.candidatesProduced,
                     second.reconstructions,
                     second.rejectedInputs,
-                    second.bodyEvaluations
+                    second.bodyEvaluations,
+                    second.checkpoints
                 ]
             );
-            scope.assert.equal(
-                first.maximumCheckpointHeapDeltaBytes,
-                first.maximumCheckpointHeapBytes - first.baselineHeapBytes
+            scope.assert.deepEqual(
+                [ first.maximumCheckpointHeapDeltaBytes, second.maximumCheckpointHeapDeltaBytes ],
+                [
+                    first.maximumCheckpointHeapBytes - first.baselineHeapBytes,
+                    second.maximumCheckpointHeapBytes - second.baselineHeapBytes
+                ]
             );
             scope.assert.deepEqual(
                 { workConsumed: first.workConsumed > 0, skippedBody: first.bodyEvaluations === 0 },

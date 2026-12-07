@@ -1,4 +1,5 @@
 import { mkdir, readFile, rename } from 'node:fs/promises';
+import { dirname } from 'node:path/posix';
 import {
     type CompositeAssertionReturn,
     type CompositeCheckBuilder,
@@ -6,16 +7,18 @@ import {
 } from '@overkill-dev/test/assert';
 import { defineMacro, type TestScope, suite, test } from '@overkill-dev/test';
 
+import { defineReporter, type DefinedReporter, type PerTestResult } from '../../packages/engine/engine.entry-point.ts';
+import type { RunCommand } from '../../packages/run/run.entry-point.ts';
 import type { PerformanceBaselineAdapter } from '../../baselines/performance-adapter.ts';
 import {
+    benchmarkFixtureRunner,
     createBenchmarkBaselineFixture,
     durationAdapter,
     readBaselineContents,
+    normalizeBenchmarkFixtureConfig,
     performanceBaselineFixtureFile,
     type BaselineFixture
 } from '../../test-support/benchmark-baseline-fixture.ts';
-import { defineReporter, type DefinedReporter, type PerTestResult } from '../../packages/engine/engine.entry-point.ts';
-import { normalizeConfig, orchestrator, type RunCommand } from '../../packages/run/run.entry-point.ts';
 
 const execution = { processModel: 'supervised-process', maxConcurrency: 1, scheduling: 'serial' } as const;
 
@@ -52,7 +55,7 @@ const assertObservationFailure = defineMacro(function (title: string) {
                     : adapter.observe(input);
             }
         } ]);
-        const result = await orchestrator.bench.baseline.update(command, { timing: null });
+        const result = await benchmarkFixtureRunner.bench.baseline.update(command, { timing: null });
         scope.assert.equal(result.changes.length, 1);
         scope.assert.equal(result.writeOutcome.kind, 'blocked');
         scope.assert.equal(result.result.runnerErrors[0]?.subtype, 'artifact');
@@ -96,7 +99,7 @@ function interruptSecondWrite(filePath: string): DefinedReporter {
 
 type BaselinePaths = { readonly first: string; readonly second: string; };
 async function baselinePaths(fixture: BaselineFixture): Promise<BaselinePaths> {
-    const entries = await orchestrator.bench.baseline.list({
+    const entries = await benchmarkFixtureRunner.bench.baseline.list({
         ...fixture.command,
         request: { paths: [], profile: 'startup' }
     });
@@ -136,7 +139,7 @@ const assertPartialWrite = defineCompositeAssertion({
             config: { ...fixture.command.config, reporters: [ interruptSecondWrite(second) ] },
             request: { ...fixture.command.request, order: 'lexical' as const }
         };
-        const result = await orchestrator.bench.baseline.update(command, { timing: null });
+        const result = await benchmarkFixtureRunner.bench.baseline.update(command, { timing: null });
         if (result.writeOutcome.kind !== 'failed') {
             throw new Error('Expected a failed baseline write.');
         }
@@ -150,7 +153,7 @@ const assertPartialWrite = defineCompositeAssertion({
 
 function diskOnlyCommand(command: RunCommand): RunCommand {
     const profile = command.config.profiles.startup;
-    const defaults = normalizeConfig({
+    const defaults = normalizeBenchmarkFixtureConfig({
         profiles: { startup: { testFamily: 'benchmark', files: { include: [ 'missing-file.bench.ts' ] } } }
     })
         .profiles
@@ -222,7 +225,7 @@ function commandWithFailingCase(command: RunCommand, failedCase: FailingBenchmar
 const assertFailedCaseBlocksWrites = defineMacro(function (title: string) {
     return test(title, async function (scope) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
-        const result = await orchestrator.bench.baseline.update(
+        const result = await benchmarkFixtureRunner.bench.baseline.update(
             commandWithFailingCase(fixture.command, {
                 file: 'source/integration-tests/runtime/fixtures/benchmark.bench.test.ts',
                 title: 'fails'
@@ -268,7 +271,7 @@ const assertCleanupGcEvidence = defineCompositeAssertion({
 const assertSampleCleanupBlocksWrites = defineMacro(function (title: string) {
     return test(title, async function (scope: TestScope) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
-        const result = await orchestrator.bench.baseline.update(
+        const result = await benchmarkFixtureRunner.bench.baseline.update(
             commandWithFailingCase(fixture.command, {
                 file: 'source/integration-tests/runtime/fixtures/benchmark-cleanup-failure.bench.test.ts',
                 title: 'sample cleanup fails'
@@ -289,13 +292,31 @@ const assertSampleCleanupBlocksWrites = defineMacro(function (title: string) {
     });
 });
 
+const assertInitialUpdate = defineCompositeAssertion({
+    name: 'initial baseline update',
+    async assert(check, command: RunCommand) {
+        const initialized = await benchmarkFixtureRunner.bench.baseline.update(command, { timing: null });
+        return check.group([
+            check.equal(initialized.result.status, 'passed'),
+            check.deepEqual(initialized.result.runnerErrors, []),
+            check.equal(initialized.writeOutcome.kind, 'written'),
+            check.deepEqual(
+                initialized.changes.map(function changeKind(change) {
+                    return change.kind;
+                }),
+                [ 'create', 'create' ]
+            )
+        ]);
+    }
+});
+
 export const testNode = suite('benchmark baseline failure boundaries', [
     assertSampleCleanupBlocksWrites('sample cleanup failures retain readings and block pending creates'),
     assertFailedCaseBlocksWrites('case assertion failures block pending creates'),
     test('calibration process failures block writes before benchmark execution', async function (scope) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
         const command = diskOnlyCommand(fixture.command);
-        const result = await orchestrator.bench.baseline.update(
+        const result = await benchmarkFixtureRunner.bench.baseline.update(
             { ...command, request: { ...command.request, paths: [ performanceBaselineFixtureFile ] } },
             { timing: null }
         );
@@ -319,7 +340,7 @@ export const testNode = suite('benchmark baseline failure boundaries', [
                 }
             };
         });
-        const result = await orchestrator.bench.baseline.update(
+        const result = await benchmarkFixtureRunner.bench.baseline.update(
             { ...fixture.command, config: { ...fixture.command.config, reporters: [ reporter ] } },
             { timing: null }
         );
@@ -334,10 +355,10 @@ export const testNode = suite('benchmark baseline failure boundaries', [
     assertObservationFailure('missing observations block all pending writes with case attribution'),
     test('bootstrap mismatches block creation of unrelated missing metrics', async function (scope) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
-        await orchestrator.bench.baseline.update(fixture.command, { timing: null });
+        await scope.assert(assertInitialUpdate, fixture.command);
         const original = await readBaselineContents(fixture);
         fixture.setOffset(10);
-        const result = await orchestrator.bench.baseline.bootstrap(withAdditionalMetric(fixture.command), {
+        const result = await benchmarkFixtureRunner.bench.baseline.bootstrap(withAdditionalMetric(fixture.command), {
             timing: null
         });
         scope.assert.equal(result.changes.length, 2);
@@ -349,21 +370,21 @@ export const testNode = suite('benchmark baseline failure boundaries', [
     }),
     test('later I/O failures preserve and report completed writes', async function (scope) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
-        await orchestrator.bench.baseline.update(fixture.command, { timing: null });
+        await benchmarkFixtureRunner.bench.baseline.update(fixture.command, { timing: null });
         await scope.assert(assertPartialWrite, fixture);
         return scope.assert.collect();
     }),
     test('listing reads persisted identities without collection or calibration', async function (scope) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, execution);
-        await orchestrator.bench.baseline.update(fixture.command, { timing: null });
+        await benchmarkFixtureRunner.bench.baseline.update(fixture.command, { timing: null });
         const { config } = diskOnlyCommand(fixture.command);
-        const entries = await orchestrator.bench.baseline.list({
+        const entries = await benchmarkFixtureRunner.bench.baseline.list({
             config,
             cwd: fixture.command.cwd,
-            request: { paths: [ 'source/integration-tests/runtime/fixtures' ], profile: 'startup' }
+            request: { paths: [ dirname(performanceBaselineFixtureFile) ], profile: 'startup' }
         });
         scope.assert.equal(entries.length, 2);
-        const unselected = await orchestrator.bench.baseline.list({
+        const unselected = await benchmarkFixtureRunner.bench.baseline.list({
             config,
             cwd: fixture.command.cwd,
             request: { paths: [ 'another-source' ], profile: 'startup' }

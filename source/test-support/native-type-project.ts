@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
 import { mkdtemp, writeFile, rm, mkdir, chmod } from 'node:fs/promises';
-import { join, resolve as resolvePath } from 'node:path';
-import TypeScript from 'typescript';
+import { basename, join, resolve as resolvePath } from 'node:path';
 import { z } from 'zod';
 import type { TestScope } from '@overkill-dev/test';
 import { readProcessEnvironment } from '../run/node-host-readers.ts';
@@ -10,13 +9,44 @@ import type { TypeTestSettings } from '../packages/type-test/profile-settings.ts
 const readOnlyProjectMode = 0o555;
 const writableProjectMode = 0o755;
 
+type NativeProjectModules = {
+    readonly engine: string;
+    readonly authoring: string;
+    readonly assertions: string;
+    readonly compiler: string;
+    readonly resources: string;
+    readonly profile: string;
+};
+
+function nativeProjectModules(packages: string): NativeProjectModules {
+    function modulePath(name: string): string {
+        return join(packages, `${name}.ts`);
+    }
+    return {
+        engine: modulePath('engine/engine.entry-point'),
+        authoring: modulePath('test/test.entry-point'),
+        assertions: modulePath('type-test/type-test.entry-point'),
+        compiler: modulePath('type-test/compiler-plan'),
+        resources: modulePath('test/resources.entry-point'),
+        profile: modulePath('type-test/profile.entry-point')
+    };
+}
+
+const fixtureModules = nativeProjectModules(resolvePath(import.meta.dirname, '../packages'));
+
+export const nativeTypeAssertionModulePath = fixtureModules.assertions;
+
 const checkerFactsVersion = 3;
 const completionsSchema = z.array(z.object({ title: z.string(), verdict: z.string() }));
 const identitiesVariantSchema = z.object({ case: z.object({ title: z.string() }) });
 const identitiesSchema = z.array(identitiesVariantSchema);
-const issuesVariantSchema = z.object({ reason: z.string(), location: z.object({ kind: z.string() }) });
-const issuesSchema = z.array(issuesVariantSchema);
 const ownersVariantSchema = z.object({ case: z.object({ title: z.string() }) });
+const issuesVariantSchema = z.object({
+    reason: z.string(),
+    location: z.object({ kind: z.string() }),
+    owner: ownersVariantSchema
+});
+const issuesSchema = z.array(issuesVariantSchema);
 const ownersSchema = z.array(ownersVariantSchema);
 const evidenceVariantSchema = z.object({
     path: z.string(),
@@ -53,22 +83,24 @@ const resultSchema = z
         events: z.array(z.string()),
         phase: z.enum([ 'prepare', 'collect', 'execute' ]),
         completions: completionsSchema,
-        checkerFacts: checkerFactsSchema
-            .nullable()
+        checkerFacts: checkerFactsSchema.nullable()
     })
     .readonly();
 export type NativeProjectResult = z.infer<typeof resultSchema>;
 type ProjectChange = 'config' | 'identity' | 'source';
+type TypeDirective = { readonly packageName: string; readonly declaration: string; };
 type ProjectRequest = {
     readonly compiler: TypeTestSettings['compiler'];
-    readonly prefix: string;
+    readonly directive: TypeDirective | null;
     readonly definitions: string;
     readonly titles: readonly string[] | null;
     readonly compiled: boolean;
     readonly change: ProjectChange | null;
+    readonly modules: NativeProjectModules;
+    readonly checkUnusedLocals: boolean;
 };
 
-function executionSource(request: ProjectRequest): string {
+function executionSource(request: ProjectRequest, sourceName: string): string {
     if (request.change === null) {
         const caseSelection = request.titles === null
             ? 'prepared.testPlan.cases.map(c=>c.workId)'
@@ -96,7 +128,8 @@ result=engine.createRunResult(engine.createTestPlan(root),[],[{subtype:'loader',
     testExecutionWallTimeMicroseconds:0,processUsage:null,planStatus:'planned'});
 }`;
     }
-    const path = request.change === 'source' ? 'import.meta.filename' : "import.meta.dirname+'/tsconfig.json'";
+    const changedFile = request.change === 'source' ? sourceName : 'tsconfig.json';
+    const path = `import.meta.dirname+'/' + ${JSON.stringify(changedFile)}`;
     const change = request.change === 'identity'
         ? `plan={...plan,cases:[{...plan.cases[0],workId:{...plan.cases[0].workId,
     familyVariant:{family:'@overkill-dev/type-test',key:'typescript@0.0.0'}}},...plan.cases.slice(1)]};`
@@ -123,26 +156,33 @@ result=engine.createRunResult(plan,[],[{subtype:'loader',cause:error,message:Str
 }`;
 }
 
-function fixtureSource(request: ProjectRequest): string {
-    const packages = resolvePath(import.meta.dirname, '../packages');
-    const engineImport = JSON.stringify(join(packages, 'engine/engine.entry-point.ts'));
-    const authoringImport = JSON.stringify(join(packages, 'test/test.entry-point.ts'));
-    const assertionImport = JSON.stringify(join(packages, 'type-test/type-test.entry-point.ts'));
-    const compilerImport = JSON.stringify(join(packages, 'type-test/compiler-plan.ts'));
-    const resourceImport = JSON.stringify(join(packages, 'test/resources.entry-point.ts'));
-    const profileImport = JSON.stringify(join(packages, 'type-test/profile.entry-point.ts'));
-    return `${request.prefix}import * as engine from ${engineImport};
-import { test, suite, table, defineMacro, defineParameterizedTestBody } from ${authoringImport};
-import { types } from ${assertionImport};
-import { prepare as prepareCompilerPlan } from ${compilerImport};
-import { defineResource, withResource } from ${resourceImport};
-import { family } from ${profileImport};
+function authoredSource(request: ProjectRequest): string {
+    const { modules } = request;
+    const prefix = request.directive === null
+        ? ''
+        : `#!/usr/bin/env node\n/// <reference types=${JSON.stringify(request.directive.packageName)} />\n`;
+    return `${prefix}import * as engine from ${JSON.stringify(modules.engine)};
+import { test, suite, table, defineMacro, defineParameterizedTestBody } from ${JSON.stringify(modules.authoring)};
+import { types } from ${JSON.stringify(modules.assertions)};
+import { prepare as prepareCompilerPlan } from ${JSON.stringify(modules.compiler)};
+import { defineResource, withResource } from ${JSON.stringify(modules.resources)};
+import { family } from ${JSON.stringify(modules.profile)};
 const metadata = { annotations: {}, controls: {}, definitionLocations: [{ kind: 'unknown' }] } as const;
 let bodyCalls = 0;
-let phase: 'prepare' | 'collect' | 'execute' = 'prepare';
-const events: string[] = [];
+export const events: string[] = [];
 ${request.definitions}
-const completions: {title:string;verdict:string}[] = [];
+export const root = engine.createRoot({ title: 'native', annotations: {}, controls: {}, children: nodes });
+export function readBodyCalls() { return bodyCalls; }
+`;
+}
+
+function driverSource(request: ProjectRequest, sourceName: string, entryName: string): string {
+    const { modules } = request;
+    return `import * as engine from ${JSON.stringify(modules.engine)};
+import { family } from ${JSON.stringify(modules.profile)};
+import { root,readBodyCalls,events } from ${JSON.stringify(`./${entryName}`)};
+let phase = 'prepare';
+const completions = [];
 const reporter = engine.defineReporter(() => ({
     kind:'real-time',name:'type-test fixture',sinks:[{kind:'memory'}],onFinish:null,dispose:null,
     onEvent(event) {
@@ -150,18 +190,15 @@ const reporter = engine.defineReporter(() => ({
         if(event.kind==='test-end') completions.push({title:event.case.title,verdict:event.verdict});
     }
 }));
-const root = engine.createRoot({ title: 'native', annotations: {}, controls: {}, children: nodes });
-${executionSource(request)}
+${executionSource(request, sourceName)}
 const checkerArtifact = result.artifacts.find(artifact=>artifact.payload.kind==='adapter'&&
     artifact.payload.adapter==='@overkill-dev/type-test');
 const facts = checkerArtifact?.payload.kind==='adapter'
-    ? checkerArtifact.payload.facts as {
-        version:number;identities:unknown[];compilers:{issues:unknown[];evidence?:unknown[]}[]
-    }
+    ? checkerArtifact.payload.facts
     : null;
 console.log(JSON.stringify({
     status: result.status, summary: result.summary, titles: result.perTest.map(r => r.id.title),
-    errors: result.runnerErrors.map(r => r.message), bodyCalls, events, phase,
+    errors: result.runnerErrors.map(r => r.message), bodyCalls: readBodyCalls(), events, phase,
     durations: result.perTest.map(r => r.durationMicroseconds),
     compilerVersions: result.perTest.map(r =>
         r.workId.familyVariant?.key.replace('typescript@', '') ?? 'missing'),
@@ -202,6 +239,7 @@ async function executeProject(path: string, temporaryDirectory: string, args: re
 }
 
 async function writeCompiledProject(directory: string, sourceName: string, source: string): Promise<string> {
+    const { default: TypeScript } = await import('typescript');
     const emitted = TypeScript.transpileModule(source, {
         fileName: sourceName,
         compilerOptions: {
@@ -217,8 +255,17 @@ async function writeCompiledProject(directory: string, sourceName: string, sourc
     return join(directory, 'cases.js');
 }
 
-async function writeProject(directory: string, request: ProjectRequest): Promise<string> {
-    const sourceName = request.compiled ? 'cases.tsx' : 'cases.ts';
+async function writeDirectiveTypePackage(directory: string, directive: TypeDirective): Promise<void> {
+    const types = join(directory, 'node_modules', '@types', directive.packageName);
+    await mkdir(types, { recursive: true });
+    await writeFile(join(types, 'index.d.ts'), directive.declaration);
+    await writeFile(
+        join(types, 'package.json'),
+        JSON.stringify({ name: `@types/${directive.packageName}`, version: '1.0.0', types: 'index.d.ts' })
+    );
+}
+
+async function writeCompilerConfig(directory: string, request: ProjectRequest, sourceName: string): Promise<void> {
     const config = {
         compilerOptions: {
             target: 'ESNext',
@@ -229,20 +276,31 @@ async function writeProject(directory: string, request: ProjectRequest): Promise
             strict: true,
             skipLibCheck: true,
             noEmit: true,
+            noUnusedLocals: request.checkUnusedLocals,
             allowImportingTsExtensions: true,
-            types: [ 'node' ]
+            types: [ 'node' ],
+            ...request.directive === null ? {} : {
+                typeRoots: [ join(directory, 'node_modules', '@types'), resolvePath('node_modules', '@types') ]
+            }
         },
         files: [ sourceName ]
     };
-    const source = fixtureSource(request);
+    if (request.directive !== null) {
+        await writeDirectiveTypePackage(directory, request.directive);
+    }
     await writeFile(join(directory, 'tsconfig.json'), JSON.stringify(config));
+}
+
+async function writeProject(directory: string, request: ProjectRequest): Promise<string> {
+    const sourceName = request.compiled ? 'cases.tsx' : 'cases.ts';
+    const source = authoredSource(request);
+    await writeCompilerConfig(directory, request, sourceName);
     await writeFile(join(directory, sourceName), source);
-    const packages = resolvePath(import.meta.dirname, '../packages');
     await writeFile(
         join(directory, 'dependency.ts'),
         `
-import type { TestScope } from ${JSON.stringify(join(packages, 'engine/engine.entry-point.ts'))};
-import { types } from ${JSON.stringify(join(packages, 'type-test/type-test.entry-point.ts'))};
+import type { TestScope } from ${JSON.stringify(request.modules.engine)};
+import { types } from ${JSON.stringify(request.modules.assertions)};
 export type Value = { readonly value: string };
 export function importedBody(scope: TestScope) {
     throwIfExecuted();
@@ -252,10 +310,12 @@ export function importedBody(scope: TestScope) {
 function throwIfExecuted(): void { throw new Error('Imported static body ran.'); }
 `
     );
-    if (!request.compiled) {
-        return join(directory, sourceName);
-    }
-    return await writeCompiledProject(directory, sourceName, source);
+    const entry = request.compiled
+        ? await writeCompiledProject(directory, sourceName, source)
+        : join(directory, sourceName);
+    const driver = join(directory, 'driver.mjs');
+    await writeFile(driver, driverSource(request, sourceName, basename(entry)));
+    return driver;
 }
 
 type NativeProject = {
@@ -288,18 +348,34 @@ async function runProject(cleanup: TestScope['cleanup'], request: ProjectRequest
     return await projectResult(await createProject(cleanup, request), []);
 }
 
-export async function runNativeProject(
-    cleanup: TestScope['cleanup'],
-    definitions: string,
-    titles: readonly string[] | null
-): Promise<NativeProjectResult> {
-    return await runProject(cleanup, {
+function createNativeProjectRequest(definitions: string, titles: readonly string[] | null): ProjectRequest {
+    return {
         compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
         definitions,
         titles,
         compiled: false,
         change: null,
-        prefix: ''
+        modules: fixtureModules,
+        checkUnusedLocals: false,
+        directive: null
+    };
+}
+
+export async function runNativeProject(
+    cleanup: TestScope['cleanup'],
+    definitions: string,
+    titles: readonly string[] | null
+): Promise<NativeProjectResult> {
+    return await runProject(cleanup, createNativeProjectRequest(definitions, titles));
+}
+
+export async function runTypeProjectCheckingUnusedImports(
+    cleanup: TestScope['cleanup'],
+    definitions: string
+): Promise<NativeProjectResult> {
+    return await runProject(cleanup, {
+        ...createNativeProjectRequest(definitions, null),
+        checkUnusedLocals: true
     });
 }
 
@@ -307,14 +383,7 @@ export async function recheckNativeProject(
     cleanup: TestScope['cleanup'],
     definitions: string
 ): Promise<readonly [NativeProjectResult, NativeProjectResult, NativeProjectResult, NativeProjectResult]> {
-    const project = await createProject(cleanup, {
-        compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
-        definitions,
-        titles: null,
-        compiled: false,
-        change: null,
-        prefix: ''
-    });
+    const project = await createProject(cleanup, createNativeProjectRequest(definitions, null));
     const initial = await projectResult(project, []);
     const repeat = await projectResult(project, []);
     const drift = await projectResult(project, [ 'edit-after-collection' ]);
@@ -326,14 +395,7 @@ export async function runCompiledTypeProject(
     definitions: string,
     titles: readonly string[] | null
 ): Promise<NativeProjectResult> {
-    return await runProject(cleanup, {
-        compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
-        definitions,
-        titles,
-        compiled: true,
-        change: null,
-        prefix: ''
-    });
+    return await runProject(cleanup, { ...createNativeProjectRequest(definitions, titles), compiled: true });
 }
 
 export async function runChangedTypeProject(
@@ -341,28 +403,17 @@ export async function runChangedTypeProject(
     definitions: string,
     change: ProjectChange
 ): Promise<NativeProjectResult> {
-    return await runProject(cleanup, {
-        compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
-        definitions,
-        titles: null,
-        compiled: false,
-        change,
-        prefix: ''
-    });
+    return await runProject(cleanup, { ...createNativeProjectRequest(definitions, null), change });
 }
 
 export async function runPrefixedTypeProject(
     cleanup: TestScope['cleanup'],
     definitions: string,
-    prefix: string
+    directive: TypeDirective
 ): Promise<NativeProjectResult> {
     return await runProject(cleanup, {
-        compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
-        definitions,
-        titles: null,
-        compiled: false,
-        change: null,
-        prefix
+        ...createNativeProjectRequest(definitions, null),
+        directive
     });
 }
 
@@ -371,11 +422,7 @@ export async function runMatrixTypeProject(
     definitions: string
 ): Promise<NativeProjectResult> {
     return await runProject(cleanup, {
-        definitions,
-        titles: null,
-        compiled: false,
-        change: null,
-        prefix: '',
+        ...createNativeProjectRequest(definitions, null),
         compiler: {
             kind: 'matrix',
             compilers: [

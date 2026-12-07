@@ -2,8 +2,10 @@ import type { FreezePolicyInput, FrozenMicrotestPolicy } from './run-types.ts';
 import { parseFrozenMicrotestPolicy } from './frozen-run-policy.ts';
 import {
     readResolvedRunInput,
+    readRunPolicyInput,
     type ResolvedRunInput,
-    type RunInputResolutionDependencies
+    type RunInputResolutionDependencies,
+    type RunInvocation
 } from './run-input-resolution.ts';
 import { configuredFilesRunCollectionSource } from './run-collection-source.ts';
 import { RunResolutionError } from './run-errors.ts';
@@ -31,9 +33,9 @@ export function freezeResolvedRunPolicy(input: FreezePolicyInput, resolved: Reso
     });
 }
 
-export async function freezeRunPolicy(
+async function freezePortableRunPolicy(
     input: FreezePolicyInput,
-    dependencies: RunInputResolutionDependencies
+    resolvePolicy: (invocation: RunInvocation) => Promise<ResolvedRunInput>
 ): Promise<FrozenMicrotestPolicy> {
     if (
         selectTestProfile(input.command.request.profile, input.command.config).testFamily !== 'microtest' ||
@@ -45,10 +47,31 @@ export async function freezeRunPolicy(
             'unsupported-request'
         );
     }
-    const resolved = await readResolvedRunInput(
-        { command: commandWithDebug(input.command), namespace: 'test' },
-        dependencies,
-        configuredFilesRunCollectionSource
-    );
-    return freezeResolvedRunPolicy(input, resolved);
+    const invocation: RunInvocation = { command: commandWithDebug(input.command), namespace: 'test' };
+    return freezeResolvedRunPolicy(input, await resolvePolicy(invocation));
+}
+
+export async function freezeRunPolicy(
+    input: FreezePolicyInput,
+    dependencies: RunInputResolutionDependencies
+): Promise<FrozenMicrotestPolicy> {
+    return await freezePortableRunPolicy(input, async function resolveIncludingHistory(invocation) {
+        return await readResolvedRunInput(invocation, dependencies, configuredFilesRunCollectionSource);
+    });
+}
+
+export async function freezeRunPolicyWithoutHistory(
+    input: FreezePolicyInput,
+    dependencies: Pick<RunInputResolutionDependencies, 'discoverRunFilesWithProjectRoot'>
+): Promise<FrozenMicrotestPolicy> {
+    return await freezePortableRunPolicy(input, async function resolveWithoutHistory(invocation) {
+        if (invocation.command.request.lastFailed) {
+            throw new RunResolutionError(
+                'Policy freezing requires run history for last-failed selection.',
+                undefined,
+                'unsupported-request'
+            );
+        }
+        return await readRunPolicyInput(invocation, dependencies, configuredFilesRunCollectionSource);
+    });
 }

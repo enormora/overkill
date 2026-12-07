@@ -4,35 +4,45 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { runWithAttachmentContext } from '../../../attachments/attachment-context.ts';
-import { options, measuredMachine, firstBenchmark, executeMachine } from '../../../test-support/normalized-machine.ts';
-import { createRoot, createTestPlan, execute, type TestCase } from '../../../packages/engine/engine.entry-point.ts';
+import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import {
     benchmark,
+    calibratedMeasurement,
     wallClockMeasurement,
     moduleMeasurement,
     timelineMeasurement,
     workload
 } from '../../../packages/bench/bench.entry-point.ts';
+import {
+    options,
+    measuredMachine,
+    firstBenchmark,
+    executeMachine,
+    executeDirectBenchmarkFixture,
+    referenceResource
+} from '../../../test-support/normalized-machine.ts';
+import {
+    type BenchmarkExecutionResult,
+    type RunResult,
+    type TestCase,
+    createRoot,
+    createTestPlan
+} from '../../../packages/engine/engine.entry-point.ts';
 
-function durationBenchmark(garbageCollection: 'after-sample' | 'off'): TestCase {
-    return benchmark(
-        'automatic duration',
-        {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                const measured = sample.measure(function () {
-                    return 1;
-                });
-                return { durationMicroseconds: measured.metrics.durationMicroseconds };
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { durationMicroseconds: { maximum: 1000, statistic: { kind: 'observed-maximum' } } } }
+function createDurationBenchmark(): TestCase {
+    return benchmark('automatic duration', {
+        kind: 'runtime',
+        workloads: [ workload('one', {}) ],
+        measurement: wallClockMeasurement(),
+        measure({ sample }) {
+            const measured = sample.measure(function () {
+                return 1;
+            });
+            return { durationMicroseconds: measured.metrics.durationMicroseconds };
         },
-        { ...options, lifecycle: { ...options.lifecycle, garbageCollection } }
-    );
+        diagnosticMetrics: [],
+        budgets: { one: { durationMicroseconds: { maximum: 1000, statistic: { kind: 'observed-maximum' } } } }
+    }, options);
 }
 async function moduleImportBenchmark(cleanup: TestScope['cleanup']): Promise<TestCase> {
     const directory = await mkdtemp(join(tmpdir(), 'overkill-normalized-import-'));
@@ -63,53 +73,140 @@ async function moduleImportBenchmark(cleanup: TestScope['cleanup']): Promise<Tes
     });
 }
 
+function benchmarkResult(result: RunResult, title: string): BenchmarkExecutionResult {
+    const measured = result
+        .perTest
+        .find(function (entry) {
+            return entry.id.title === title;
+        })
+        ?.benchmark;
+    if (measured === null || measured === undefined) {
+        throw new Error(`Missing benchmark evidence for ${title}.`);
+    }
+    return measured;
+}
+
+const assertColdImportReference = defineCompositeAssertion({
+    name: 'cold import reference',
+    assert(check, result: BenchmarkExecutionResult) {
+        return check.group([
+            check.equal(result.normalization?.metrics.durationMicroseconds?.source, 'canonical'),
+            check.equal(result.metrics.durationMicroseconds?.provenance.collector, 'module-import-v1'),
+            check.equal(result.lifecycle?.warmup.samples, 1),
+            check.equal(result.timeline?.status, 'omitted')
+        ]);
+    }
+});
+
+const assertOneDirectReference = defineCompositeAssertion({
+    name: 'one direct reference',
+    assert(check, result: RunResult) {
+        const imported = benchmarkResult(result, 'automatic cold import');
+        const { normalization } = benchmarkResult(result, 'automatic duration');
+        const importNormalization = imported.normalization;
+        if (normalization === null || importNormalization === null) {
+            return check.group([ check.defined(normalization), check.defined(importNormalization) ]);
+        }
+        return check.group([
+            check.deepEqual(result.runnerErrors, []),
+            check.equal(result.status, 'passed'),
+            check.equal(result.summary.passed, 2),
+            check.equal(normalization.metrics.durationMicroseconds?.source, 'canonical'),
+            check.equal(normalization.calibrations[0]?.identity.workload.name, 'integer-mix'),
+            check.deepEqual(normalization.calibrations, importNormalization.calibrations)
+        ]);
+    }
+});
+
 export const testNode = suite('automatic benchmark normalization', [
     test(
-        'normalizes cold imports while retaining their own process provenance and trace',
+        'normalizes cold imports and runtime measurements using one direct CPU reference',
         async function (scope) {
-            const node = await moduleImportBenchmark(scope.cleanup);
-            const result = await runWithAttachmentContext(null, async function () {
-                return await execute(createTestPlan(createRoot({
-                    title: 'cold imports',
-                    annotations: {},
-                    controls: {},
-                    children: [ node ]
-                })));
-            });
-            const measured = firstBenchmark(result);
-            scope.assert.deepEqual(result.runnerErrors, []);
-            scope.assert.equal(result.status, 'passed');
-            scope.assert.equal(measured.normalization?.metrics.durationMicroseconds?.source, 'canonical');
-            scope.assert.equal(measured.metrics.durationMicroseconds?.provenance.collector, 'module-import-v1');
-            scope.assert.equal(measured.lifecycle?.warmup.samples, 1);
-            scope.assert.equal(measured.timeline?.status, 'omitted');
+            const cold = await moduleImportBenchmark(scope.cleanup);
+            const duration = createDurationBenchmark();
+            const result = await executeDirectBenchmarkFixture(createTestPlan(createRoot({
+                title: 'direct normalization',
+                annotations: {},
+                controls: {},
+                children: [ cold, duration ]
+            })));
+            scope.assert(assertOneDirectReference, result);
+            scope.assert(assertColdImportReference, benchmarkResult(result, 'automatic cold import'));
             return scope.assert.collect();
         }
     ),
-    test(
-        'executes automatic CPU normalization directly without runner configuration',
-        async function (scope) {
-            const node = durationBenchmark('off');
-            const result = await runWithAttachmentContext(null, async function () {
-                return await execute(
-                    createTestPlan(
-                        createRoot({ title: 'automatic', annotations: {}, controls: {}, children: [ node ] })
-                    )
-                );
-            });
-            const measured = firstBenchmark(result);
-            scope.assert.deepEqual(result.runnerErrors, []);
-            scope.assert.equal(result.status, 'passed');
-            scope.assert.equal(measured.normalization?.metrics.durationMicroseconds?.source, 'canonical');
-            scope.assert.equal(measured.normalization?.calibrations[0]?.identity.workload.name, 'integer-mix');
-            return scope.assert.collect();
-        }
-    ),
+    test('refreshes shared direct calibration for the next execution', async function (scope) {
+        let samples = 0;
+        const calibration = referenceResource(10, function observe() {
+            samples += 1;
+        });
+        const measurement = calibratedMeasurement(wallClockMeasurement(), {
+            value: { calibration, scaling: 'proportional' }
+        });
+        const nodes = [ 'first', 'second' ].map(function (title) {
+            return benchmark(title, {
+                kind: 'runtime',
+                workloads: [ workload('one', {}) ],
+                measurement,
+                measure({ sample }) {
+                    return {
+                        value: sample
+                            .measure(function () {
+                                return 6;
+                            })
+                            .value
+                    };
+                },
+                diagnosticMetrics: [],
+                budgets: { one: { value: { maximum: 10, statistic: { kind: 'observed-maximum' } } } }
+            }, options);
+        });
+        const plan = createTestPlan(
+            createRoot({ title: 'direct calibration', annotations: {}, controls: {}, children: nodes })
+        );
+        const first = await executeDirectBenchmarkFixture(plan);
+        scope.assert.deepEqual(
+            { passed: first.summary.passed, errors: first.runnerErrors, samples },
+            { passed: 2, errors: [], samples: 128 }
+        );
+        const second = await executeDirectBenchmarkFixture(plan);
+        scope.assert.deepEqual(
+            { passed: second.summary.passed, errors: second.runnerErrors, samples },
+            { passed: 2, errors: [], samples: 256 }
+        );
+        return scope.assert.collect();
+    }),
     test(
         'preserves existing GC capabilities when adding an automatic calibration context',
         async function (scope) {
             let collections = 0;
-            const result = await executeMachine(durationBenchmark('after-sample'), {
+            let references = 0;
+            const calibration = referenceResource(10, function observe() {
+                references += 1;
+            });
+            const measured = benchmark(
+                'runtime garbage collection',
+                {
+                    kind: 'runtime',
+                    workloads: [ workload('one', {}) ],
+                    measurement: calibratedMeasurement(wallClockMeasurement(), {
+                        value: { calibration, scaling: 'proportional' }
+                    }),
+                    measure({ sample }) {
+                        return {
+                            value: sample
+                                .measure(function () {
+                                    return 60;
+                                })
+                                .value
+                        };
+                    },
+                    diagnosticMetrics: [],
+                    budgets: { one: { value: { maximum: 10, statistic: { kind: 'observed-maximum' } } } }
+                },
+                { ...options, lifecycle: { ...options.lifecycle, garbageCollection: 'after-sample' } }
+            );
+            const result = await executeMachine(measured, {
                 normalization: null,
                 profileGarbageCollection: 'off',
                 garbageCollection: {
@@ -119,13 +216,24 @@ export const testNode = suite('automatic benchmark normalization', [
                     }
                 }
             });
-            scope.assert.deepEqual(result.runnerErrors, []);
-            scope.assert.equal(result.status, 'passed');
-            scope.assert.equal(collections, 128);
-            scope.assert.equal(
-                firstBenchmark(result).normalization?.metrics.durationMicroseconds?.source,
-                'canonical'
-            );
+            const evidence = firstBenchmark(result);
+            scope.assert.deepEqual({
+                errors: result.runnerErrors,
+                status: result.status,
+                collections,
+                references,
+                normalization: evidence.normalization?.metrics.value?.source,
+                rawMedian: evidence.metrics.value?.median,
+                normalizedEstimate: evidence.budgets[0]?.estimate
+            }, {
+                errors: [],
+                status: 'passed',
+                collections: 128,
+                references: 128,
+                normalization: 'canonical',
+                rawMedian: 60,
+                normalizedEstimate: 6
+            });
             return scope.assert.collect();
         }
     ),

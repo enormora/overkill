@@ -1,8 +1,14 @@
+import {
+    createNodeRunDiscovery,
+    freezeRunPolicyWithoutHistory,
+    withFileModuleBoundary
+} from '../run/frozen-policy.entry-point.ts';
 import { loadConfig } from '../run/config.entry-point.ts';
-import { orchestrator, withFileModuleBoundary } from '../run/run.entry-point.ts';
 import { assertExcludedMutationFiles } from './mutation-sandbox.ts';
 import { mutationPolicyRequestSchema, type MutationPolicyRequest } from './mutation-policy-protocol.ts';
 import { resolveMutationPolicyRequest } from './mutation-policy-resolver.ts';
+
+const runDiscovery = createNodeRunDiscovery();
 
 async function readPolicyRequest(): Promise<MutationPolicyRequest> {
     return new Promise(function receivePolicyRequest(resolve, reject) {
@@ -22,7 +28,9 @@ async function resolveMutationPolicy(): Promise<void> {
     const input = await readPolicyRequest();
     const response = await resolveMutationPolicyRequest(input, {
         load: loadConfig,
-        freeze: orchestrator.freezePolicy,
+        async freeze(policy) {
+            return await freezeRunPolicyWithoutHistory(policy, runDiscovery);
+        },
         boundary: withFileModuleBoundary,
         exclude: assertExcludedMutationFiles
     });

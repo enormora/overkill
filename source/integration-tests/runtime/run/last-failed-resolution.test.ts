@@ -3,7 +3,7 @@ import { table, suite, test } from '@overkill-dev/test';
 import { lastFailedRunFixture } from '../../../test-support/last-failed-run-fixture.ts';
 import { historyWork } from '../../../test-support/history-record-fixture.ts';
 import { readResolvedRunInput } from '../../../run/run-input-resolution.ts';
-import { freezeRunPolicy } from '../../../run/freeze-run-policy.ts';
+import { freezeRunPolicy, freezeRunPolicyWithoutHistory } from '../../../run/freeze-run-policy.ts';
 import { parseRunSelection } from '../../../run/run-selection-schema.ts';
 
 export const testNode = suite('last-failed resolution', [
@@ -20,6 +20,32 @@ export const testNode = suite('last-failed resolution', [
             { kind: 'configured-files' }
         );
         scope.assert.deepEqual(resolved.request.selection, { kind: 'all' });
+        return scope.assert.collect();
+    }),
+    test('freezes the same ordinary policy with file discovery alone', async function (scope) {
+        const fixture = lastFailedRunFixture(false);
+        const input = {
+            command: fixture.invocation.command,
+            moduleBoundary: null,
+            source: { kind: 'memory' }
+        } as const;
+        const { discoverRunFilesWithProjectRoot } = fixture.dependencies;
+        const discovery = await freezeRunPolicyWithoutHistory(input, { discoverRunFilesWithProjectRoot });
+        const full = await freezeRunPolicy(input, fixture.dependencies);
+        scope.assert.deepEqual(discovery, full);
+        return scope.assert.collect();
+    }),
+    test('requires history when freezing a last-failed selection', async function (scope) {
+        const fixture = lastFailedRunFixture(true);
+        const input = {
+            command: fixture.invocation.command,
+            moduleBoundary: null,
+            source: { kind: 'memory' }
+        } as const;
+        const { discoverRunFilesWithProjectRoot } = fixture.dependencies;
+        await scope.assert.rejects(async function freezeWithoutHistory() {
+            await freezeRunPolicyWithoutHistory(input, { discoverRunFilesWithProjectRoot });
+        }, { message: 'Policy freezing requires run history for last-failed selection.' });
         return scope.assert.collect();
     }),
     test('failed identities resolve without mutating the supplied request', async function (scope) {

@@ -3,13 +3,15 @@ import { join, relative } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
 import { createPerformanceBaselineStore, type PerformanceBaselineStore } from '../baselines/performance-store.ts';
 import { createNullReporter } from '../reporters/null-reporter.ts';
+import type { RunCommand } from '../packages/run/run.entry-point.ts';
 import { createCalibrationReferenceStore, type CalibrationReferenceStore } from '../baselines/calibration-store.ts';
-import { normalizeConfig, type RunCommand } from '../packages/run/run.entry-point.ts';
 import { normalizationBaselineAdapter } from './normalization-baseline-adapter.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
+import { benchmarkFixtureFile, normalizeBenchmarkFixtureConfig } from './benchmark-baseline-fixture.ts';
 
 const replacementCalibrationSample = 400;
-const fixture = 'source/integration-tests/runtime/fixtures/normalization.bench.test.ts';
+export const normalizationFixtureFile = benchmarkFixtureFile('normalization');
+export const rawNormalizationFixtureFile = benchmarkFixtureFile('normalization-raw');
 export type Boundary = 'fresh-worker-per-unit' | 'reuse' | 'supervised-process';
 export async function normalizationCommand(
     cleanup: TestScope['cleanup'],
@@ -21,7 +23,7 @@ export async function normalizationCommand(
         await rm(directory, { recursive: true, force: true });
     });
     return {
-        config: normalizeConfig({
+        config: normalizeBenchmarkFixtureConfig({
             runtimeStateDir: join(directory, 'state'),
             reporters: [ createNullReporter() ],
             profiles: {
@@ -29,7 +31,7 @@ export async function normalizationCommand(
                     testFamily: 'benchmark',
                     timeouts: { collectionMilliseconds: 30_000 },
                     baselines: { directory: relative(process.cwd(), directory), adapters: [] },
-                    files: { include: [ fixture ] },
+                    files: { include: [ normalizationFixtureFile ] },
                     execution: boundary === 'supervised-process'
                         ? { processModel: 'supervised-process' }
                         : { processModel: 'worker-pool', workerLifecycle: boundary }
@@ -79,7 +81,10 @@ export function withBaselineAdapters(command: RunCommand, adapters: readonly str
 }
 
 export async function baselineCommand(cleanup: TestScope['cleanup'], adapters: readonly string[]): Promise<RunCommand> {
-    return withBaselineAdapters(await normalizationCommand(cleanup, 'reuse', 'normalized metric'), adapters);
+    return withBaselineAdapters(
+        await normalizationCommand(cleanup, 'supervised-process', 'normalized metric'),
+        adapters
+    );
 }
 
 async function performanceStore(command: RunCommand): Promise<PerformanceBaselineStore> {
@@ -96,11 +101,16 @@ async function performanceStore(command: RunCommand): Promise<PerformanceBaselin
 
 export async function replaceSavedCalibration(
     command: RunCommand,
+    adapter: string,
     component: 'actual' | 'reference'
 ): Promise<void> {
     const store = await performanceStore(command);
     const entries = await store.list();
-    const baseline = entries[0]?.baseline;
+    const baseline = entries
+        .find(function matchesAdapter(entry) {
+            return entry.baseline.adapter === adapter;
+        })
+        ?.baseline;
     if (baseline === undefined) {
         throw new Error('Expected a saved baseline.');
     }

@@ -67,6 +67,6 @@ export async function mutationExecution(
         initialized,
         local,
         disposals,
-        execution: createCampaignMutationExecution(input, createSession)
+        execution: await createCampaignMutationExecution(input, createSession)
     };
 }

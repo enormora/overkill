@@ -8,7 +8,7 @@ import type {
     RunSelection
 } from './run-types.ts';
 import { frozenMicrotestPolicySchema } from './frozen-run-policy-schema.ts';
-import { freezeValue } from './run-support.ts';
+import { freezeValue } from './run-value-snapshot.ts';
 import { validateRunInput } from './run-validation.ts';
 import { resolveProcessUsagePolicy } from './run-profile-facts.ts';
 import { validateFrozenPolicyOrigins } from './frozen-policy-origins.ts';

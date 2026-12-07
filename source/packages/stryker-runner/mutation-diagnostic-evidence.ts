@@ -1,9 +1,9 @@
 import {
     serializeRunDiagnostics,
     parseSerializedRunDiagnostics,
-    type SerializedRunDiagnostics,
-    type RunExecutionReply
-} from '../run/run.entry-point.ts';
+    type SerializedRunDiagnostics
+} from '../../run/run-record-result.ts';
+import type { RunExecutionReply } from '../../run/execution-session-types.ts';
 import { canonicalWork, mutationLifecycleDataSchema } from './mutation-catalog.ts';
 
 type CaseId = SerializedRunDiagnostics['perTest'][number]['id'];

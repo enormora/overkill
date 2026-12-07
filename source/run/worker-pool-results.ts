@@ -18,9 +18,7 @@ import type { RunOrchestratorDependencies } from './run-orchestrator-dependencie
 import { resultWithResolvedTimingCollection } from './run-timing-collection.ts';
 import type { CollectedRunPlan } from './run-types.ts';
 import { createReporterDelivery } from './supervised-run-runtime.ts';
-import type {
-    SupervisedRunState
-} from './supervised-run-state.ts';
+import { measureCaseExecutionWindow, type SupervisedRunState } from './supervised-run-state.ts';
 import {
     workerPoolCollectedPlan,
     workerPoolPlacementTrace,
@@ -167,18 +165,6 @@ async function retainHostErrors(runtime: WorkerPoolRunRuntime): Promise<void> {
     }
 }
 
-function completedExecutionTime(
-    runtime: WorkerPoolRunRuntime,
-    completedTaskRuns: readonly WorkerPoolTaskRun[]
-): number {
-    return Math.max(
-        runtime.runState.testExecutionWallTimeMicroseconds(),
-        ...completedTaskRuns.map(function toExecutionTime(taskRun) {
-            return taskRun.state.testExecutionWallTimeMicroseconds();
-        })
-    );
-}
-
 export async function finishWorkerPoolRun(
     runtime: WorkerPoolRunRuntime,
     completedTaskRuns: readonly WorkerPoolTaskRun[],
@@ -201,6 +187,12 @@ export async function finishWorkerPoolRun(
             })
         ]
     );
+    const caseStates = [
+        runtime.runState,
+        ...completedTaskRuns.map(function (task) {
+            return task.state;
+        })
+    ];
     const result = resultWithArtifacts(
         createRunResultFromCollectedPlan(
             runtime.collectedPlan,
@@ -211,7 +203,7 @@ export async function finishWorkerPoolRun(
                 planStatus: 'planned',
                 processUsage: finishPoolProcessUsage(runtime),
                 startedAtMicroseconds,
-                testExecutionWallTimeMicroseconds: completedExecutionTime(runtime, completedTaskRuns)
+                testExecutionWallTimeMicroseconds: measureCaseExecutionWindow(caseStates)
             }
         ),
         [
@@ -264,7 +256,7 @@ export async function createEmptyWorkerPoolResult(
                 planStatus: emptyWorkerPoolPlanStatus(resolvedRun),
                 processUsage: null,
                 startedAtMicroseconds,
-                testExecutionWallTimeMicroseconds: collectionRunState.testExecutionWallTimeMicroseconds()
+                testExecutionWallTimeMicroseconds: measureCaseExecutionWindow([ collectionRunState ])
             }
         ),
         collectionRunState.artifacts()

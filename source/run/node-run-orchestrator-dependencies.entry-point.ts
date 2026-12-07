@@ -38,6 +38,10 @@ export function createNodeRunOrchestratorDependencies(input: NodeRunOrchestrator
     });
 
     return {
+        async collectBenchmarkCalibration(request) {
+            const { collectBenchmarkCalibration } = await import('./benchmark-calibration.ts');
+            return await collectBenchmarkCalibration(request);
+        },
         async collectBenchmarkHost(request) {
             const { collectBenchmarkHost } = await import('./benchmark-host.ts');
             return await collectBenchmarkHost(request, wallClock);

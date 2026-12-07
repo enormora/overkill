@@ -5,10 +5,10 @@ import type { WorkerPoolMessage, WorkerTaskPort } from '../run/worker-pool-proto
 import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
 import type { TestPlanCase } from '../engine/test-plan.ts';
 import type { RunnerError } from '../engine/run-result.ts';
-import { managedCase } from './managed-resource-acquisition.ts';
+import { projectedOwnerCase } from './managed-resource-acquisition.ts';
 import { workerTaskRuntime } from './worker-task-runtime.ts';
 
-export type PreparationScenario = 'closed' | 'empty' | 'error' | 'success' | 'throw';
+export type PreparationScenario = 'closed' | 'empty' | 'error' | 'success' | 'throw' | 'unrelated';
 const preparationFailure: RunnerError = {
     attributedTo: null,
     attributedToAttempt: null,
@@ -25,8 +25,9 @@ type ProjectedPreparationFixture = {
     readonly listeners: () => number;
     readonly dispose: () => Promise<void>;
 };
+
 export function projectedPreparation(scenario: PreparationScenario): ProjectedPreparationFixture {
-    const testCase = managedCase();
+    const { testCase, boundaryKey } = projectedOwnerCase();
     const sent: WorkerPoolMessage[] = [];
     const emitter = new EventEmitter();
     const session = createResourceLifecycleSession({
@@ -70,7 +71,12 @@ export function projectedPreparation(scenario: PreparationScenario): ProjectedPr
         ...task,
         lifecycle: { endpoint: null, token: `remote-preparation:${scenario}` },
         port,
-        projectedResources: { resources: scenario === 'empty' ? [] : [ { boundaryKey: 'run:owner', payload: {} } ] }
+        projectedResources: {
+            resources: scenario === 'empty' ? [] : [ {
+                boundaryKey: scenario === 'unrelated' ? 'unrelated' : boundaryKey,
+                payload: null
+            } ]
+        }
     });
     return {
         policy,

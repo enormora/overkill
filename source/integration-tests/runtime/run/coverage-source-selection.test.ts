@@ -60,7 +60,7 @@ export const testNode = suite('coverage source policy', [
                 '/project/source/value.ts',
                 '/project/source/other.js'
             ]);
-            scope.assert.equal(all.dir, '/project');
+            scope.assert.deepEqual(all.dir, [ '/project/source' ]);
             return scope.assert.collect();
         }
     ),
