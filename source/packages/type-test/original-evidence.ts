@@ -1,7 +1,7 @@
 import type { Node, TypeNode } from 'typescript-beta/ast';
 import type { Type } from 'typescript-beta/async';
 import type { CallDiagnostic } from './call-diagnostics.ts';
-import type { CallProbe, KeyReference } from './native-reference.ts';
+import type { ActualOperand, CallProbe, KeyReference } from './native-reference.ts';
 import type { NativeSite } from './original-assertions.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 import type { SiteEvidence } from './native-results.ts';
@@ -30,6 +30,12 @@ async function hasAuthoredRecoveryType(
         }
     }
     return false;
+}
+
+async function resolveActual(analysis: TypeAnalysis, actual: ActualOperand): Promise<Type> {
+    return actual.kind === 'type'
+        ? await analysis.checker.getTypeFromTypeNode(actual.node)
+        : await analysis.checker.getTypeAtLocation(actual.node);
 }
 
 async function projectedKeyType(checker: TypeAnalysis['checker'], wrapped: Type): Promise<Type | undefined> {
@@ -94,7 +100,7 @@ async function keyResult(
     if (keys === undefined) {
         return { kind: 'inconclusive', reason: 'The compiler did not resolve the available key type.' };
     }
-    if (actual.isErrorType() || await hasAuthoredRecoveryType(analysis, [ reference.actual, reference.key ])) {
+    if (actual.isErrorType() || await hasAuthoredRecoveryType(analysis, [ reference.actual.node, reference.key ])) {
         return { kind: 'inconclusive', reason: recoveryTypeReason };
     }
     const problem = await invalidOperand(analysis, [ key, keys ]);
@@ -106,7 +112,7 @@ async function keyResult(
 async function evaluateKey(analysis: TypeAnalysis, reference: KeyReference): Promise<Evidence> {
     const { checker } = analysis;
     const [ actual, key, keys ] = await Promise.all([
-        checker.getTypeFromTypeNode(reference.actual),
+        resolveActual(analysis, reference.actual),
         checker.getTypeFromTypeNode(reference.key),
         availableKeys(analysis, reference)
     ]);
@@ -142,10 +148,10 @@ async function evaluateRelation(
     reference: Extract<NativeSite['reference'], { readonly kind: 'relation'; }>
 ): Promise<Evidence> {
     const [ actual, expected ] = await Promise.all([
-        analysis.checker.getTypeFromTypeNode(reference.actual),
+        resolveActual(analysis, reference.actual),
         analysis.checker.getTypeFromTypeNode(reference.expected)
     ]);
-    const result = await hasAuthoredRecoveryType(analysis, [ reference.actual, reference.expected ])
+    const result = await hasAuthoredRecoveryType(analysis, [ reference.actual.node, reference.expected ])
         ? { kind: 'inconclusive' as const, reason: recoveryTypeReason }
         : await compareRelation(analysis, reference.relation, actual, expected);
     const [ actualText, expectedText ] = await Promise.all([
@@ -156,7 +162,7 @@ async function evaluateRelation(
     const showSources = actualText === expectedText && failure;
     return {
         diagnostics: [],
-        actual: showSources ? `${actualText} (${reference.actual.getText()})` : actualText,
+        actual: showSources ? `${actualText} (${reference.actual.node.getText()})` : actualText,
         expected: showSources ? `${expectedText} (${reference.expected.getText()})` : expectedText,
         result: negateResult(result, reference.negated)
     };

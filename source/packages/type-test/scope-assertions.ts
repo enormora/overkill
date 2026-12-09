@@ -132,15 +132,31 @@ async function rejectNestedAssertions(
         await rejectNestedAssertions(analysis, child, scope);
     }
 }
+function referenceOperands(analysis: SourceAnalysis, reference: Expression | undefined): readonly Expression[] {
+    const { compiler } = analysis;
+    if (
+        reference === undefined || !compiler.isCallExpression(reference) ||
+        !compiler.isPropertyAccessExpression(reference.expression)
+    ) {
+        return [];
+    }
+    const subject = reference.expression.expression;
+    return [
+        ...compiler.isCallExpression(subject) ? subject.arguments : [],
+        ...reference.arguments
+    ];
+}
+
 async function validateOperands(
     analysis: SourceAnalysis,
     call: CallExpression,
     scope: Identifier | null
 ): Promise<void> {
-    for (const operand of call.arguments.slice(1)) {
+    for (const operand of [ ...referenceOperands(analysis, call.arguments[0]), ...call.arguments.slice(1) ]) {
         await rejectNestedAssertions(analysis, operand, scope);
     }
 }
+
 async function checkedScopeNode(
     analysis: SourceAnalysis,
     node: Node,

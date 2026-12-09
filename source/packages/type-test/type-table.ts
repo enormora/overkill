@@ -19,11 +19,11 @@ import {
     readAuthoringControls
 } from '../test/authoring-test-data.ts';
 import type { TableDefinition } from '../test/table-authoring.ts';
-import { isComparisonReference, type ComparisonReference } from './assertion-reference.ts';
+import type { CallReference, ComparisonReference } from './assertion-reference.ts';
 
 type TypeTableCase = {
     readonly title: string;
-    readonly assertions: NonEmptyReadonlyArray<ComparisonReference<unknown, unknown>>;
+    readonly assertions: () => NonEmptyReadonlyArray<CallReference | ComparisonReference<unknown, unknown>>;
 };
 
 type TypeTableDefinition = Pick<TableDefinition<string>, 'annotations' | 'controls' | 'title'> & {
@@ -39,11 +39,8 @@ export function ownsTypeTableBody(body: TestBodyOrigin['body']): boolean {
 
 function assertTypeTableCases(cases: TypeTableDefinition['cases']): void {
     for (const row of cases) {
-        if (
-            !Array.isArray(row.assertions) || row.assertions.length === 0 ||
-            !row.assertions.every(isComparisonReference)
-        ) {
-            throw new TypeError('Each type-table case requires at least one type comparison.');
+        if (typeof row.assertions !== 'function') {
+            throw new TypeError('Each type-table case requires an assertions callback.');
         }
     }
 }

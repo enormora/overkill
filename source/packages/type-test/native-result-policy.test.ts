@@ -34,7 +34,7 @@ function ownedSite(input: NativeCheckEvidence, message: string | null): NativeSi
             kind: 'relation',
             relation: 'equal',
             negated: false,
-            actual: factory.createKeywordTypeNode(SyntaxKind.StringKeyword),
+            actual: { kind: 'type', node: factory.createKeywordTypeNode(SyntaxKind.StringKeyword) },
             expected: factory.createKeywordTypeNode(SyntaxKind.NumberKeyword)
         }
     };

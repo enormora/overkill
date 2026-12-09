@@ -9,19 +9,19 @@ declare const typesUnderTest: typeof sourceTypes;
 
 export const testNode = test('comparison references are assert-only and take no runtime operands', function (scope) {
     scope.assert(types.acceptsCall, function () {
-        testScope.assert(typesUnderTest.equal<string, number>());
+        testScope.assert(typesUnderTest.of<string>().equal<number>());
     });
     scope.assert(types.rejectsCall('argument-count'), function () {
-        testScope.require(typesUnderTest.equal<string, string>());
+        testScope.require(typesUnderTest.of<string>().equal<string>());
     });
     scope.assert(types.rejectsCall('argument-type'), async function () {
-        return testScope.assert(typesUnderTest.assignableTo<string, unknown>(), 'value');
+        return testScope.assert(typesUnderTest.of<string>().assignableTo<unknown>(), 'value');
     });
     scope.assert(types.acceptsCall, function () {
-        testScope.assert(typesUnderTest.hasKey<{ readonly value: string; }, 'value'>());
+        testScope.assert(typesUnderTest.of<{ readonly value: string; }>().hasKey<'value'>());
     });
     scope.assert(types.rejectsCall('argument-count'), function () {
-        typesUnderTest.hasKey<{ readonly value: string; }, 'other' | 'value'>();
+        typesUnderTest.of<{ readonly value: string; }>().hasKey<'other' | 'value'>();
     });
     return scope.assert.collect();
 });

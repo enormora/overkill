@@ -52,7 +52,7 @@ const slowCaseMilliseconds = 80;
 const regularCaseMilliseconds = 1;
 const passingBody = 'scope.assert.equal(42, 42); return scope.assert.collect();';
 const runtimeBodies = {
-    compiler: 'scope.assert(types.equal<number, number>()); return scope.assert.collect();',
+    compiler: 'scope.assert(types.of<number>().equal<number>()); return scope.assert.collect();',
     resources: 'scope.assert.equal(scope.resources.fixture, 42); return scope.assert.collect();'
 };
 

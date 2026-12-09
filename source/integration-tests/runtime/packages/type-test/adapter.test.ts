@@ -191,7 +191,7 @@ export const testNode = suite('native type-test adapter', [
         const definitions = `const nodes=[...${basicCaseNodes},
 engine.createTestCase({...metadata,title:'directive',body(scope){
     bodyCalls++;
-    scope.assert(types.equal<PrefixProbe,'preserved'>());
+    scope.assert(types.of<PrefixProbe>().equal<'preserved'>());
     return scope.assert.collect();
 }})];`;
         const result = await runPrefixedTypeProject(scope.cleanup, definitions, {
@@ -214,7 +214,7 @@ engine.createTestCase({...metadata,title:'directive',body(scope){
         void [types,suite,table,defineMacro,defineParameterizedTestBody,
             defineResource,withResource,family,prepareCompilerPlan,metadata];
         const nodes=[test('unused imports',scope=>{
-            scope.assert(onlyInline.equal<string,string>());return scope.assert.collect();
+            scope.assert(onlyInline.of<string>().equal<string>());return scope.assert.collect();
 })];`;
             const result = await runTypeProjectCheckingUnusedImports(scope.cleanup, definitions);
             scope.assert.equal(result.status, 'passed', {
@@ -233,7 +233,7 @@ engine.createTestCase({...metadata,title:'directive',body(scope){
         const definitions = `const nodes=[test('expression error',scope=>{
             const value={present:1};
             const missing = value.missing;
-            scope.assert(types.equal<typeof missing,number>());
+            scope.assert(types.of(missing).equal<number>());
             return scope.assert.collect();
         })];`;
         const result = await runNativeProject(scope.cleanup, definitions, null);
@@ -247,10 +247,10 @@ engine.createTestCase({...metadata,title:'directive',body(scope){
         const definitions = `const nodes=[...${basicCaseNodes},
     engine.createTable({...metadata,title:'low rows',cases:[
         {...metadata,title:'first',parameters:1,body(scope){
-            scope.assert(types.equal<string,string>());return scope.assert.collect();
+            scope.assert(types.of<string>().equal<string>());return scope.assert.collect();
         }},
         {...metadata,title:'second',parameters:2,body(scope){
-            scope.assert(types.equal<string,number>());return scope.assert.collect();
+            scope.assert(types.of<string>().equal<number>());return scope.assert.collect();
         }}
     ]}),
     engine.createSkippedTestCase({...metadata,title:'skip',reason:'deliberate'}),
@@ -262,9 +262,9 @@ engine.createTestCase({...metadata,title:'directive',body(scope){
     }),
     test('reports selected compiled rows in request order with one shared site', async function (scope) {
         const definitions = `const nodes=[
-test('excluded',scope=>{scope.assert(types.equal<string,number>());return scope.assert.collect();}),
+test('excluded',scope=>{scope.assert(types.of<string>().equal<number>());return scope.assert.collect();}),
 table({title:'rows',cases:['first','second'] as const,caseTitle:String,test:scope=>{
-    scope.assert(types.equal<typeof scope.parameters,'first'|'second'>());return scope.assert.collect();
+    scope.assert(types.of(scope.parameters).equal<'first'|'second'>());return scope.assert.collect();
 }})];`;
         const titles = [ 'second', 'first' ];
         const result = await runCompiledTypeProject(scope.cleanup, definitions, titles);
@@ -288,7 +288,7 @@ table({title:'rows',cases:['first','second'] as const,caseTitle:String,test:scop
 test('empty',scope=>scope.assert.collect()),
 test('excluded',scope=>{
     // @ts-expect-error
-    scope.assert(types.equal<string,string>());return scope.assert.collect();
+    scope.assert(types.of<string>().equal<string>());return scope.assert.collect();
 })];`;
         const result = await runNativeProject(scope.cleanup, definitions, [ 'empty' ]);
         scope.assert.deepEqual(result.completions, [ { title: 'empty', verdict: 'inconclusive' } ]);
@@ -370,7 +370,7 @@ test('excluded',scope=>{
     }),
     test('rejects runtime case controls for static execution', async function (scope) {
         const definitions = `const nodes=[test({title:'controlled',controls:{timeoutMilliseconds:1},body:scope=>{
-    scope.assert(types.equal<string,string>());return scope.assert.collect();
+    scope.assert(types.of<string>().equal<string>());return scope.assert.collect();
 }})];`;
         const result = await runNativeProject(scope.cleanup, definitions, null);
         scope.assert.equal(result.status, 'failed');
@@ -400,7 +400,7 @@ test('excluded',scope=>{
         const definitions = `const resource=defineResource({name:'never',scope:'per-case',requirements:[],
     acquire():{value:number}{throw new Error('Do not acquire');},dispose:null});
 const nodes=[test('wrapped',withResource(resource,scope=>{
-    bodyCalls++;scope.assert(types.equal<typeof scope.resources.never.value,number>());return scope.assert.collect();
+    bodyCalls++;scope.assert(types.of(scope.resources.never.value).equal<number>());return scope.assert.collect();
 }))];`;
         const result = await runNativeProject(scope.cleanup, definitions, null);
         scope.assert.equal(result.status, 'failed');

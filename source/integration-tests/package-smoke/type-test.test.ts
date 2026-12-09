@@ -14,7 +14,7 @@ import { family, types } from '@overkill-dev/type-test';
 const metadata = { annotations: {}, controls: {}, definitionLocations: [{kind:'unknown'}] } as const;
 export const testNode = engine.createTestCase({...metadata, title:'native', body(scope) {
     throwIfExecuted();
-    scope.assert(types.equal<string,string>());
+    scope.assert(types.of<string>().equal<string>());
     return scope.assert.collect();
 }});
 function throwIfExecuted():void { throw new Error('Static bodies must not execute.'); }`;
@@ -200,12 +200,12 @@ function greet(name: string): string { return name ?? 'guest'; }
 function supply(callback: (name: string) => void): void { callback('Ada'); }
 export const testNode = suite('type contracts', [
     test('requires a name', scope => {
-        scope.assert(types.acceptsCall, () => greet('Ada'));
-        scope.assert(types.rejectsCall('argument-count'), function () { greet(); });
+        scope.assert(types.ofCall(() => greet('Ada')).isAccepted());
+        scope.assert(types.ofCall(function () { greet(); }).isRejected('argument-count'));
         return scope.assert.collect();
     }),
     test('infers the callback parameter', scope => {
-        supply(name => { scope.assert(types.equal<typeof name, string>()); });
+        supply(name => { scope.assert(types.of(name).equal<string>()); });
         return scope.assert.collect();
     })
 ]);`;
@@ -252,16 +252,16 @@ type Api = { readonly [event]?: string; [index: number]: string };
 export const testNode = checks.table({
     title: 'packed type comparisons',
     cases: [
-        { title: 'includes the event and index', assertions: [
-            checks.hasKey<Api, typeof event>(), checks.hasKey<Api, 0>()
+        { title: 'includes the event and index', assertions: () => [
+            checks.of<Api>().hasKey<typeof event>(), checks.of<Api>().hasKey<0>()
         ] },
-        { title: 'hides load', assertions: [checks.lacksKey<Api, 'load'>()] },
-        { title: 'compares labeled tuple elements in order', assertions: [
-            checks.equal<readonly [id: string, code?: number], readonly [string, number?]>(),
-            checks.notEqual<readonly [string], [string]>(),
-            checks.notEqual<[string?], [string | undefined]>(),
-            checks.notEqual<[boolean, ...string[]], [boolean, string?]>(),
-            checks.notEqual<[string, number], [number, string]>()
+        { title: 'hides load', assertions: () => [checks.of<Api>().lacksKey<'load'>()] },
+        { title: 'compares labeled tuple elements in order', assertions: () => [
+            checks.of<readonly [id: string, code?: number]>().equal<readonly [string, number?]>(),
+            checks.of<readonly [string]>().notEqual<[string]>(),
+            checks.of<[string?]>().notEqual<[string | undefined]>(),
+            checks.of<[boolean, ...string[]]>().notEqual<[boolean, string?]>(),
+            checks.of<[string, number]>().notEqual<[number, string]>()
         ] }
     ]
 });`
@@ -360,7 +360,7 @@ export const testNode = checks.table({
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 const cwd=process.cwd();
 const source=await readFile('runner.mts','utf8');
-await writeFile('runner.mts',source.replace('types.equal<string,string>()','types.equal<string,number>()'));
+await writeFile('runner.mts',source.replace('types.of<string>().equal<string>()','types.of<string>().equal<number>()'));
 const original=await commandLineRunner.runTests({cwd,configPath:null,
     runRequest:${request}});
 if(original.exitCode!==1||original.runResult?.summary.failed!==1) {
@@ -371,7 +371,7 @@ const [file]=await readdir(runs);
 const record=JSON.parse(await readFile(runs+'/'+file,'utf8'));
 const facts=record.facts.family;
 const compiler=facts.preparation.compilers[0];
-if(facts.version!=='3'||compiler.version!=='7.1.0-beta'||!compiler.projectFingerprint||
+if(facts.version!=='4'||compiler.version!=='7.1.0-beta'||!compiler.projectFingerprint||
     !compiler.configuration.files.length||facts.collection.compilers[0].assertions.length!==1) {
     throw new Error('Missing original compiler evidence');
 }
@@ -422,7 +422,7 @@ console.log('reproduced and rejected drift');`;
         const script = `import * as api from '@overkill-dev/type-test';
 const {family,types}=api;
 if(Object.keys(api).sort().join(',')!=='family,types')throw new Error('Unexpected type-test exports');
-types.equal();types.assignableTo();types.notAssignableTo();
+types.of(1).equal();types.of(1).assignableTo();types.of(1).notAssignableTo();
 if(family.id!=='@overkill-dev/type-test')throw new Error('Missing family');
 for(const subpath of ['profile','check']) {
     try { await import('@overkill-dev/type-test/'+subpath); throw new Error('Unexpected public subpath'); }

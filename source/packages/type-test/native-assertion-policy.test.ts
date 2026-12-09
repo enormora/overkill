@@ -36,15 +36,19 @@ function matcher(declarationPath: string, exported: boolean): SourceFixture {
     return fixture;
 }
 function referenceCall(member: string, called: boolean): Expression {
-    const expression = sourceMember(factory.createIdentifier('types'), member);
+    const subject = factory.createCallExpression(
+        sourceMember(factory.createIdentifier('types'), 'of'),
+        undefined,
+        [ factory.createKeywordTypeNode(SyntaxKind.StringKeyword) ],
+        [],
+        NodeFlags.None
+    );
+    const expression = sourceMember(subject, member);
     const node = called
         ? factory.createCallExpression(
             expression,
             undefined,
-            [
-                factory.createKeywordTypeNode(SyntaxKind.StringKeyword),
-                factory.createKeywordTypeNode(SyntaxKind.NumberKeyword)
-            ],
+            [ factory.createKeywordTypeNode(SyntaxKind.NumberKeyword) ],
             [],
             NodeFlags.None
         )
@@ -136,7 +140,7 @@ export const testNode = suite('native assertion boundary validation', [
         if (result.kind !== 'relation') {
             throw new Error('Expected a type relation.');
         }
-        scope.assert.equal(result.actual.kind, SyntaxKind.StringKeyword);
+        scope.assert.equal(result.actual.node.kind, SyntaxKind.StringKeyword);
         scope.assert.equal(result.expected.kind, SyntaxKind.NumberKeyword);
         scope.assert.false(result.negated);
         return scope.assert.collect();
@@ -162,15 +166,15 @@ export const testNode = suite('native assertion boundary validation', [
             const fixture = matcher(adapterSource, true);
             await scope.assert.rejects(async function () {
                 return nativeReference(fixture.analysis, referenceCall(member, false));
-            }, { message: /require two type arguments and no runtime operands/u });
+            }, { message: /not an export of the type-test package/u });
             return scope.assert.collect();
         }
     }),
     test('rejects unknown reference members', async function (scope) {
         const fixture = matcher(adapterSource, true);
         await scope.assert.rejects(async function () {
-            return nativeReference(fixture.analysis, referenceCall('unknown', false));
-        }, { message: /not an export of the type-test package/u });
+            return nativeReference(fixture.analysis, referenceCall('unknown', true));
+        }, { message: /Unknown type comparison/u });
         const nested = sourceMember(referenceCall('equal', false), 'extra');
         sourceTree(factory.createExpressionStatement(nested));
         await scope.assert.rejects(async function () {
@@ -180,7 +184,8 @@ export const testNode = suite('native assertion boundary validation', [
     }),
     test('rejects runtime operands on reference factories', async function (scope) {
         const fixture = matcher(adapterSource, true);
-        const tree2 = sourceCall(sourceMember(factory.createIdentifier('types'), 'equal'), [
+        const subject = sourceCall(sourceMember(factory.createIdentifier('types'), 'of'), []);
+        const tree2 = sourceCall(sourceMember(subject, 'equal'), [
             factory.createStringLiteral('value', TokenFlags.None)
         ]);
         const reference = sourceTree(
@@ -189,7 +194,7 @@ export const testNode = suite('native assertion boundary validation', [
         sourceTree(factory.createExpressionStatement(reference));
         await scope.assert.rejects(async function () {
             return nativeReference(fixture.analysis, reference);
-        }, { message: /require two type arguments and no runtime operands/u });
+        }, { message: /require one expected type/u });
         return scope.assert.collect();
     }),
     test(

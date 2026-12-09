@@ -31,7 +31,7 @@ export const testNode = suite('performance consumer fixtures', [
         const source = files.get('file-0.mts');
         scope.require.defined(source);
         scope.assert.includes(source, "from '@overkill-dev/type-test'");
-        scope.assert.includes(source, 'types.equal<number, number>()');
+        scope.assert.includes(source, 'types.of<number>().equal<number>()');
         return scope.assert.collect();
     }),
     test('put one failed assertion in the first reporter fixture file', function (scope) {

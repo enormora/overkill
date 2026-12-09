@@ -8,12 +8,12 @@ export const testNode = suite('public type comparisons', [
 const nodes=[test('comparisons',scope=>{
     bodyCalls++;
     const value = literal();
-    scope.assert(types.equal<typeof value, 'literal'>());
-    scope.assert(types.notEqual<typeof value, string>());
-    scope.assert(types.assignableTo<typeof value, string>());
-    scope.assert(types.notAssignableTo<string, typeof value>());
-    scope.assert(types.hasKey<{ value?: string }, 'value'>());
-    scope.assert(types.lacksKey<{ value?: string }, 'load'>());
+    scope.assert(types.of(value).equal<'literal'>());
+    scope.assert(types.of(value).notEqual<string>());
+    scope.assert(types.of(value).assignableTo<string>());
+    scope.assert(types.of<string>().notAssignableTo<typeof value>());
+    scope.assert(types.of<{ value?: string }>().hasKey<'value'>());
+    scope.assert(types.of<{ value?: string }>().lacksKey<'load'>());
     return scope.assert.collect();
 })];`;
         const result = await runNativeProject(scope.cleanup, definitions, null);

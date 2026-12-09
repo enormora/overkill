@@ -27,7 +27,7 @@ function identity<Value>(value: Value): Value {
 
 export const testNode = test('preserves literal inference', (scope) => {
     const result = identity('hello' as const);
-    scope.assert(types.equal<typeof result, 'hello'>());
+    scope.assert(types.of(result).equal<'hello'>());
     return scope.assert.collect();
 });
 ```
@@ -106,17 +106,18 @@ loads the new compiler modules.
 
 ## Write assertions
 
-Each comparison lists the actual type first. Assignability reads from left
-to right.
+Select the actual operand with `types.of(expression)` or `types.of<Actual>()`.
+Then call one comparison method with the expected type or key:
 
-- `types.equal<Actual, Expected>()` and `types.notEqual<Actual, Expected>()`
-- `types.assignableTo<Actual, Expected>()` and `types.notAssignableTo<Actual, Expected>()`
-- `types.hasKey<Actual, Key>()` and `types.lacksKey<Actual, Key>()`
+- `.equal<Expected>()` and `.notEqual<Expected>()`
+- `.assignableTo<Expected>()` and `.notAssignableTo<Expected>()`
+- `.hasKey<Key>()` and `.lacksKey<Key>()`
 
 A key assertion checks one literal or unique symbol against TypeScript's
-`keyof Actual`. Bind expressions to a local and use `typeof` to check inference.
+`keyof Actual`. The expected type does not guide inference of the expression.
+You can pass a local directly without using `typeof` or changing your lint rules.
 
-Use a regular type-test table for two or more named groups of comparisons:
+Use a type-test table for two or more named groups of assertions:
 
 ```ts
 import { types } from '@overkill-dev/type-test';
@@ -126,16 +127,18 @@ type User = { readonly id: string; };
 export const testNode = types.table({
     title: 'public user type',
     cases: [
-        { title: 'exposes the ID', assertions: [ types.hasKey<User, 'id'>() ] },
-        { title: 'hides secrets', assertions: [ types.lacksKey<User, 'secret'>() ] }
+        { title: 'exposes the ID', assertions: () => [ types.of<User>().hasKey<'id'>() ] },
+        { title: 'hides secrets', assertions: () => [ types.of<User>().lacksKey<'secret'>() ] }
     ]
 });
 ```
 
-Write the cases and comparisons inline. Each case can be selected by title,
-and failures point to the comparison and print the actual and expected types.
-For example, adding a `secret` field fails `hides secrets` and shows the requested
-key and available keys. Use a regular callback for call probes and inference setup.
+Each row has an inline, parameterless callback returning a nonempty array
+of assertions. Use a block with a final inline array return when the row
+needs local setup. The compiler analyzes callbacks without calling them.
+Each row can be selected by title, and failures point to the assertion.
+For example, adding a `secret` field fails `hides secrets` and shows the
+requested key and available keys.
 
 Equality preserves literals, optional and readonly members, and nominal
 declaration identity. Tuple equality compares elements in order, including
@@ -150,11 +153,11 @@ Pass an inline, parameterless function with a single TypeScript call. The body
 can be an arrow expression, a call statement, or a return of the call.
 
 ```ts
-scope.assert(types.acceptsCall, () => greet('Ada'));
-scope.assert(types.rejectsCall('argument-count'), () => greet());
+scope.assert(types.ofCall(() => greet('Ada')).isAccepted());
+scope.assert(types.ofCall(() => greet()).isRejected('argument-count'));
 ```
 
-Import both assertions from `@overkill-dev/type-test`. The compiler checks the
+The compiler checks the
 original call and infers its arguments. The supported rejection reasons are
 `argument-count`, `argument-type`, and `no-matching-overload`. A rejection for
 another reason or a call that starts compiling fails the owning test. Unrelated
@@ -216,7 +219,7 @@ const root = engine.createRoot({
             title: 'preserves the literal type',
             body(scope) {
                 const value = 'hello' as const;
-                scope.assert(types.equal<typeof value, 'hello'>());
+                scope.assert(types.of(value).equal<'hello'>());
                 return scope.assert.collect();
             }
         })

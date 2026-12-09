@@ -12,11 +12,11 @@ import {
 } from '../../../../packages/engine/engine.entry-point.ts';
 
 const sharedBody = `const nodes=[table({title:'rows',cases:[1,2],test:scope=>{
-    bodyCalls++;scope.assert(types.equal<typeof scope.parameters,number>());return scope.assert.collect();
+    bodyCalls++;scope.assert(types.of(scope.parameters).equal<number>());return scope.assert.collect();
 }})];`;
 
 const changedAfterChecking = String.raw`const nodes=[test('passing',scope=>{
-    bodyCalls++;scope.assert(types.equal<string,string>());return scope.assert.collect();
+    bodyCalls++;scope.assert(types.of<string>().equal<string>());return scope.assert.collect();
 })];
 const {Program}=await import('typescript-beta/async');
 const {appendFileSync}=await import('node:fs');

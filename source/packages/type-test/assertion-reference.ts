@@ -31,14 +31,11 @@ export function typeAssertionReference<Arguments extends readonly unknown[], Typ
 
 export type CallRejection = 'argument-count' | 'argument-type' | 'no-matching-overload';
 
-export type CallReference = TypeAssertionReference<readonly [call: () => unknown], readonly []>;
+export type CallReference = TypeAssertionReference<readonly [], readonly []>;
 
-const comparisonBrand = Symbol('TypeComparison');
 const keyProjection = Symbol('keyProjection');
 
-export type ComparisonReference<Actual, Expected> = TypeAssertionReference<readonly [], readonly [Actual, Expected]> & {
-    readonly [comparisonBrand]: true;
-};
+export type ComparisonReference<Actual, Expected> = TypeAssertionReference<readonly [], readonly [Actual, Expected]>;
 
 export type KeyReference<Actual, Key extends PropertyKey> = ComparisonReference<Actual, Key> & {
     readonly [keyProjection]: readonly [keyof Actual] | null;
@@ -48,16 +45,6 @@ export type KeyArguments<Key extends PropertyKey> = IsLiteral<Key> extends true
     ? IsUnion<Key> extends false ? readonly [] : readonly [singleKeyRequired: never]
     : readonly [singleKeyRequired: never];
 
-export function isComparisonReference(value: unknown): boolean {
-    return typeof value === 'object' && value !== null && Reflect.get(value, comparisonBrand) === true;
-}
-
-export function comparisonReference<Actual, Expected>(name: string): ComparisonReference<Actual, Expected> {
-    return Object.assign(typeAssertionReference<readonly [], readonly [Actual, Expected]>(name), {
-        [comparisonBrand]: true as const
-    });
-}
-
 export function keyReference<Actual, Key extends PropertyKey>(name: string): KeyReference<Actual, Key> {
-    return Object.assign(comparisonReference<Actual, Key>(name), { [keyProjection]: null });
+    return Object.assign(typeAssertionReference<readonly [], readonly [Actual, Key]>(name), { [keyProjection]: null });
 }

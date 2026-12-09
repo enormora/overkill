@@ -230,12 +230,12 @@ const assertOriginalFiles = defineCompositeAssertion({
 const unsupportedCases = `
 function symbolic<T>(scope: engine.TestScope) {
     bodyCalls++;
-    scope.assert(types.equal<T extends string ? T : never, T extends number ? T : never>());
+    scope.assert(types.of<T extends string ? T : never>().equal<T extends number ? T : never>());
     return scope.assert.collect();
 }
 function negatedSymbolic<T>(scope: engine.TestScope) {
     bodyCalls++;
-    scope.assert(types.notEqual<T extends string ? T : never, T extends number ? T : never>());
+    scope.assert(types.of<T extends string ? T : never>().notEqual<T extends number ? T : never>());
     return scope.assert.collect();
 }
 const symbolicCases=[test('symbolic',symbolic),test('negated symbolic',negatedSymbolic)];
@@ -244,11 +244,11 @@ const symbolicCases=[test('symbolic',symbolic),test('negated symbolic',negatedSy
 const staticBodyCases = `
 function generic<T extends string>() {
     return test('generic source',scope=>{
-        bodyCalls++;scope.assert(types.equal<T,'literal'>());return scope.assert.collect();
+        bodyCalls++;scope.assert(types.of<T>().equal<'literal'>());return scope.assert.collect();
     });
 }
 const staticCases=[generic<'literal'>(),table({title:'static rows',cases:[1,2],test:scope=>{
-    bodyCalls++;scope.assert(types.equal<typeof scope.parameters,1>());return scope.assert.collect();
+    bodyCalls++;scope.assert(types.of(scope.parameters).equal<1>());return scope.assert.collect();
 }})];
 `;
 
@@ -268,31 +268,31 @@ const inferenceCases=[suite('composition',[
     test('authored inference',scope=>{
         bodyCalls++;
         const result = identity('literal' as const);
-        scope.assert(types.equal<typeof result,'literal'>());
+        scope.assert(types.of(result).equal<'literal'>());
         const box = new Box(42 as const);
-        scope.assert(types.equal<typeof box,Box<42>>());
+        scope.assert(types.of(box).equal<Box<42>>());
         const name = contextual({name:'value'},value=>value.name);
-        scope.assert(types.equal<typeof name,string>());
+        scope.assert(types.of(name).equal<string>());
         return scope.assert.collect();
     }),
     test('overload order',scope=>{
         bodyCalls++;
         const wide = wideFirst('text');
-        scope.assert(types.equal<typeof wide,'wide'>());
+        scope.assert(types.of(wide).equal<'wide'>());
         const narrow = narrowFirst('text');
-        scope.assert(types.equal<typeof narrow,'narrow'>());
-        scope.assert(types.notEqual<typeof wideFirst,typeof narrowFirst>());
+        scope.assert(types.of(narrow).equal<'narrow'>());
+        scope.assert(types.of(wideFirst).notEqual<typeof narrowFirst>());
         return scope.assert.collect();
     }),
     test('nominal identity',scope=>{
         bodyCalls++;
-        scope.assert(types.equal<Nominal,import('./cases.ts').Nominal>());
-        scope.assert(types.notEqual<Nominal,Other>());
+        scope.assert(types.of<Nominal>().equal<import('./cases.ts').Nominal>());
+        scope.assert(types.of<Nominal>().notEqual<Other>());
         return scope.assert.collect();
     }),
     test('assertion in a skipped branch',scope=>{
         bodyCalls++;
-        if(false)scope.assert(types.equal<string,number>());
+        if(false)scope.assert(types.of<string>().equal<number>());
         return scope.assert.collect();
     })
 ])];
@@ -302,31 +302,31 @@ const recoveryCases = `
 const recoveryTypeCases = [
 test('assignable to', scope => {
     // @ts-expect-error fixture intentionally refers to a missing type
-    scope.assert(types.assignableTo<{ item: Missing }, { item: string }>());
+    scope.assert(types.of<{ item: Missing }>().assignableTo<{ item: string }>());
     return scope.assert.collect();
 }),
 test('assignable from', scope => {
     // @ts-expect-error fixture intentionally refers to a missing type
-    scope.assert(types.assignableTo<{ item: Missing[] }, { item: string[] }>());
+    scope.assert(types.of<{ item: Missing[] }>().assignableTo<{ item: string[] }>());
     return scope.assert.collect();
 }),
 test('negated', scope => {
     // @ts-expect-error fixture intentionally refers to a missing type
-    scope.assert(types.notAssignableTo<{ item: Missing }, { item: string }>());
+    scope.assert(types.of<{ item: Missing }>().notAssignableTo<{ item: string }>());
     return scope.assert.collect();
 }),
 test('equality', scope => {
     // @ts-expect-error fixture intentionally refers to a missing type
-    scope.assert(types.equal<{ item: Missing }, { item: any }>());
+    scope.assert(types.of<{ item: Missing }>().equal<{ item: any }>());
     return scope.assert.collect();
 }),
 test('erased missing type', scope => {
     // @ts-expect-error the union would otherwise erase the missing type
-    scope.assert(types.assignableTo<string | Missing | any, string>());
+    scope.assert(types.of<string | Missing | any>().assignableTo<string>());
     return scope.assert.collect();
 }),
 test('explicit any', scope => {
-    scope.assert(types.assignableTo<{ item: any }, { item: string }>());
+    scope.assert(types.of<{ item: any }>().assignableTo<{ item: string }>());
     return scope.assert.collect();
 })
 ];

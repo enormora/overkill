@@ -215,7 +215,7 @@ function identity<Value>(value: Value): Value {
 
 export const testNode = test('preserves inference', (scope) => {
     const result = identity('hello' as const);
-    scope.assert(types.equal<typeof result, 'hello'>());
+    scope.assert(types.of(result).equal<'hello'>());
     return scope.assert.collect();
 });
 ```
@@ -228,8 +228,9 @@ caches are analysis data, not replacement source files.
 
 ### Public Package API
 
-The root exposes `types` for comparison references and declaration-only tables.
-Comparisons use actual-first type arguments. The key checks accept one literal
+The root exposes `types` for original-source assertions and type tables.
+Select the actual type with `types.of(expression)` or `types.of<Actual>()`,
+then apply a comparison with the expected type. The key checks accept one literal
 or unique symbol against `keyof Actual`.
 
 ```ts
@@ -240,16 +241,16 @@ type PublicApi = { readonly run: () => void; };
 export const testNode = types.table({
     title: 'public API',
     cases: [
-        { title: 'exposes run', assertions: [ types.hasKey<PublicApi, 'run'>() ] },
-        { title: 'hides load', assertions: [ types.lacksKey<PublicApi, 'load'>() ] }
+        { title: 'exposes run', assertions: () => [ types.of<PublicApi>().hasKey<'run'>() ] },
+        { title: 'hides load', assertions: () => [ types.of<PublicApi>().lacksKey<'load'>() ] }
     ]
 });
 ```
 
 The helper delegates to the standard table builder. The checker maps planned
-rows to inline assertions in the original project by row index and title.
-Use a regular callback with `scope.assert(types.equal<typeof result, Expected>())`
-for inference setup or narrowing. Call probes also use ordinary callbacks.
+rows to inline callbacks in the original project by row index and title.
+Each row can set up its own operands and return an inline assertion array.
+Like ordinary type-test bodies, these callbacks are analyzed without execution.
 
 ### Compiler settings
 
@@ -303,10 +304,10 @@ does not imply production support for unstable APIs.
 
 `assignableTo<Actual, Expected>` asks the selected compiler whether `Actual` is
 assignable to `Expected` under the actual project options. The compiler's
-`any` and `never` assignability rules apply. Use `types.equal` for exact comparisons. Error-recovery types and missing
+`any` and `never` assignability rules apply. Use `.equal<Expected>()` for exact comparisons. Error-recovery types and missing
 symbols are invalid evidence, not instances of intentionally authored `any`.
 
-`types.equal` means structural type equivalence with nominal identities and
+`.equal<Expected>()` means structural type equivalence with nominal identities and
 inference-relevant modifiers preserved. It is not syntax equality and not a
 promise to decide mathematical equivalence of arbitrary conditional types.
 The following observable rules define its minimum contract:
