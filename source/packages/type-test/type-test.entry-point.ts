@@ -1,5 +1,4 @@
 import {
-    comparisonReference,
     keyReference,
     typeAssertionReference,
     type CallReference,
@@ -14,44 +13,54 @@ export type { CallRejection } from './assertion-reference.ts';
 export type { CompilerSelection, CompilerPolicy, TypeTestSettings } from './profile-settings.ts';
 export { family } from './profile.entry-point.ts';
 
-const acceptsCall: CallReference = typeAssertionReference('acceptsCall');
-
-function rejectsCall(reason: CallRejection): CallReference {
-    return typeAssertionReference(`rejectsCall (${reason})`);
-}
-
-type TypeAssertions = {
-    readonly equal: <Actual, Expected>() => ComparisonReference<Actual, Expected>;
-    readonly notEqual: <Actual, Expected>() => ComparisonReference<Actual, Expected>;
-    readonly assignableTo: <Actual, Expected>() => ComparisonReference<Actual, Expected>;
-    readonly notAssignableTo: <Actual, Expected>() => ComparisonReference<Actual, Expected>;
-    readonly hasKey: <Actual, Key extends PropertyKey>(...key: KeyArguments<Key>) => KeyReference<Actual, Key>;
-    readonly lacksKey: <Actual, Key extends PropertyKey>(...key: KeyArguments<Key>) => KeyReference<Actual, Key>;
-    readonly acceptsCall: CallReference;
-    readonly rejectsCall: typeof rejectsCall;
-    readonly table: typeof typeTable;
+type TypeSubject<Actual> = {
+    readonly equal: <Expected>() => ComparisonReference<Actual, Expected>;
+    readonly notEqual: <Expected>() => ComparisonReference<Actual, Expected>;
+    readonly assignableTo: <Expected>() => ComparisonReference<Actual, Expected>;
+    readonly notAssignableTo: <Expected>() => ComparisonReference<Actual, Expected>;
+    readonly hasKey: <Key extends PropertyKey>(...key: KeyArguments<Key>) => KeyReference<Actual, Key>;
+    readonly lacksKey: <Key extends PropertyKey>(...key: KeyArguments<Key>) => KeyReference<Actual, Key>;
 };
 
-export const types: TypeAssertions = {
-    equal<Actual, Expected>() {
-        return comparisonReference<Actual, Expected>('equal');
-    },
-    notEqual<Actual, Expected>() {
-        return comparisonReference<Actual, Expected>('notEqual');
-    },
-    assignableTo<Actual, Expected>() {
-        return comparisonReference<Actual, Expected>('assignableTo');
-    },
-    notAssignableTo<Actual, Expected>() {
-        return comparisonReference<Actual, Expected>('notAssignableTo');
-    },
-    hasKey<Actual, Key extends PropertyKey>() {
-        return keyReference<Actual, Key>('hasKey');
-    },
-    lacksKey<Actual, Key extends PropertyKey>() {
-        return keyReference<Actual, Key>('lacksKey');
-    },
-    acceptsCall,
-    rejectsCall,
-    table: typeTable
+type CallSubject = {
+    readonly isAccepted: () => CallReference;
+    readonly isRejected: (reason: CallRejection) => CallReference;
 };
+
+type SelectTypeSubject = <Actual>(...operands: readonly [] | readonly [actual: Actual]) => TypeSubject<Actual>;
+
+const of: SelectTypeSubject = function of<Actual>(): TypeSubject<Actual> {
+    return {
+        equal<Expected>() {
+            return typeAssertionReference<readonly [], readonly [Actual, Expected]>('equal');
+        },
+        notEqual<Expected>() {
+            return typeAssertionReference<readonly [], readonly [Actual, Expected]>('notEqual');
+        },
+        assignableTo<Expected>() {
+            return typeAssertionReference<readonly [], readonly [Actual, Expected]>('assignableTo');
+        },
+        notAssignableTo<Expected>() {
+            return typeAssertionReference<readonly [], readonly [Actual, Expected]>('notAssignableTo');
+        },
+        hasKey<Key extends PropertyKey>() {
+            return keyReference<Actual, Key>('hasKey');
+        },
+        lacksKey<Key extends PropertyKey>() {
+            return keyReference<Actual, Key>('lacksKey');
+        }
+    };
+};
+
+const ofCall: (probe: () => unknown) => CallSubject = function ofCall(): CallSubject {
+    return {
+        isAccepted() {
+            return typeAssertionReference('acceptsCall');
+        },
+        isRejected(reason) {
+            return typeAssertionReference(`rejectsCall (${reason})`);
+        }
+    };
+};
+
+export const types = Object.freeze({ of, ofCall, table: typeTable });

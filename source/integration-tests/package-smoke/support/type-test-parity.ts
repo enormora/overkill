@@ -230,15 +230,15 @@ function mustNotRun(): void { throw new Error('Static body ran'); }
 export const testNode=engine.createSuite({...metadata,title:'root',children:[
     engine.createTestCase({...metadata,title:'selected z',body(scope){
         mustNotRun();
-        scope.assert(types.equal<string,string>());return scope.assert.collect();
+        scope.assert(types.of<string>().equal<string>());return scope.assert.collect();
     }}),
     engine.createTestCase({...metadata,title:'selected a',body(scope){
         mustNotRun();
-        scope.assert(types.equal<string,number>());return scope.assert.collect();
+        scope.assert(types.of<string>().equal<number>());return scope.assert.collect();
     }}),
     engine.createSkippedTestCase({...metadata,title:'skipped',reason:'authored skip'}),
     engine.createTestCase({...metadata,title:'excluded',body(scope){
-        scope.assert(types.equal<number,boolean>());return scope.assert.collect();
+        scope.assert(types.of<number>().equal<boolean>());return scope.assert.collect();
     }})
 ]});`;
 

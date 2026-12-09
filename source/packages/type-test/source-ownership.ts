@@ -10,7 +10,8 @@ import type {
     SourceFile,
     Identifier,
     ObjectLiteralExpression,
-    Expression
+    Expression,
+    Block
 } from 'typescript-beta/ast';
 import { resolveSourceLocation, isTableBodyOrigin, type TestBodyOrigin } from '../engine/engine.entry-point.ts';
 import type { SourceAnalysis } from './source-analysis-port.ts';
@@ -335,6 +336,58 @@ function inlineList(
     return node.elements;
 }
 
+function hasEarlyReturn(compiler: CompilerSyntax, node: Node): boolean {
+    if (compiler.isFunctionLike(node)) {
+        return false;
+    }
+    return compiler.isReturnStatement(node) || node.forEachChild(function returnsEarly(child) {
+        return hasEarlyReturn(compiler, child) || undefined;
+    }) === true;
+}
+
+function assertionsCallback(analysis: SourceAnalysis, source: Expression | undefined): SourceBody {
+    const { compiler } = analysis;
+    const field = inlineObject(analysis, source).properties.findLast(function assertions(property) {
+        return (compiler.isPropertyAssignment(property) || compiler.isMethodDeclaration(property)) &&
+            (compiler.isIdentifier(property.name) || compiler.isStringLiteral(property.name)) &&
+            property.name.text === 'assertions';
+    });
+    const callback = field !== undefined && compiler.isPropertyAssignment(field) ? field.initializer : field;
+    if (
+        callback === undefined ||
+        !isSourceBody(compiler, callback)
+    ) {
+        throw new UnsupportedEvidenceError('Use an inline type-table assertions callback.', undefined);
+    }
+    return callback;
+}
+
+function finalAssertionList(compiler: CompilerSyntax, body: Block): Expression {
+    const last = body.statements.at(-1);
+    if (
+        last === undefined || !compiler.isReturnStatement(last) || last.expression === undefined ||
+        body.statements.slice(0, -1).some(function returnsEarly(statement) {
+            return hasEarlyReturn(compiler, statement);
+        })
+    ) {
+        throw new UnsupportedEvidenceError(
+            'Return one inline list of type-table assertions at the end of the body.',
+            undefined
+        );
+    }
+    return last.expression;
+}
+
+function returnedAssertions(analysis: SourceAnalysis, callback: SourceBody): readonly Expression[] {
+    const { compiler } = analysis;
+    const { body } = callback;
+    if (body === undefined || callback.parameters.length > 0) {
+        throw new UnsupportedEvidenceError('Use a parameterless type-table assertions callback.', undefined);
+    }
+    const array = compiler.isBlock(body) ? finalAssertionList(compiler, body) : body;
+    return inlineList(analysis, array, 'assertions');
+}
+
 type PlannedRow = { readonly index: number; readonly title: string; };
 
 function rowAssertions(
@@ -347,7 +400,7 @@ function rowAssertions(
     if (!analysis.compiler.isStringLiteralLike(title) || title.text !== row.title) {
         throw new UnsupportedEvidenceError('Use a literal type-table case title matching the planned case.', undefined);
     }
-    return inlineList(analysis, inlineField(analysis, source, 'assertions'), 'assertions');
+    return returnedAssertions(analysis, assertionsCallback(analysis, source));
 }
 
 export async function resolveTypeTableRow(

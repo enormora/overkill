@@ -34,18 +34,29 @@ const nativeDiagnostics = defineCompositeAssertion({
 export const testNode = suite('authored type assertions', [
     test('reports and selects type-table, inferred callback, and call assertions', async function (scope) {
         const definitions = `type PublicApi = { readonly run?: () => void };
+function probe<Value>(value: Value): Value { bodyCalls++; return value; }
 const describe = types.table({
     title: 'public API',
     cases: [
-        { title: 'exposes run', assertions: [types.hasKey<PublicApi, 'run'>()] },
-        { title: 'hides run', assertions: [types.equal<1, 1>(), types.lacksKey<PublicApi, 'run'>()] }
+        { title: 'exposes run', assertions() {
+            const api = probe<PublicApi>({});
+            return [
+                types.of(api).hasKey<'run'>(),
+                types.of(probe('literal' as const)).equal<'literal'>(),
+                types.ofCall(() => probe('works')).isAccepted()
+            ];
+        } },
+        { title: 'hides run', assertions: () => [
+            types.ofCall(() => probe()).isRejected('argument-count'),
+            types.of<PublicApi>().lacksKey<'run'>()
+        ] }
     ]
 });
 function supply(callback: (value: string) => void): void { callback('Ada'); }
 const inferredCallback=test('nested',scope=>{
     supply(value => {
-        scope.assert(types.equal<typeof value,string>());
-        scope.assert(types.equal<typeof value,number>());
+        scope.assert(types.of(value).equal<string>());
+        scope.assert(types.of(value).equal<number>());
     });
     return scope.assert.collect();
 });
@@ -56,25 +67,25 @@ function overloaded(value: string | number): string | number { return value; }
 const callAssertions=[
     test('accepts a name',scope=>{
         bodyCalls++;
-        scope.assert(types.acceptsCall, () => greet('Adá'));
+        scope.assert(types.ofCall(() => greet('Adá')).isAccepted());
         return scope.assert.collect();
     }),
     test('requires a name',scope=>{
-        scope.assert(types.rejectsCall('argument-count'), () => greet());
-        scope.assert(types.rejectsCall('argument-type'), () => greet(42));
-        scope.assert(types.rejectsCall('no-matching-overload'), () => overloaded(true));
+        scope.assert(types.ofCall(() => greet()).isRejected('argument-count'));
+        scope.assert(types.ofCall(() => greet(42)).isRejected('argument-type'));
+        scope.assert(types.ofCall(() => overloaded(true)).isRejected('no-matching-overload'));
         return scope.assert.collect();
     }),
     test('reports a different reason',scope=>{
-        scope.assert(types.rejectsCall('argument-count'), () => greet(42));
+        scope.assert(types.ofCall(() => greet(42)).isRejected('argument-count'));
         return scope.assert.collect();
     }),
     test('reports an unexpectedly rejected call',scope=>{
-        scope.assert(types.acceptsCall, () => greet(42));
+        scope.assert(types.ofCall(() => greet(42)).isAccepted());
         return scope.assert.collect();
     }),
     test('reports an unexpectedly valid call',scope=>{
-        scope.assert(types.rejectsCall('argument-count'), () => greet('Ada'));
+        scope.assert(types.ofCall(() => greet('Ada')).isRejected('argument-count'));
         return scope.assert.collect();
     })
 ];
@@ -101,11 +112,31 @@ const nodes = [describe, inferredCallback, ...callAssertions];`;
         ]);
         return scope.assert.collect();
     }),
+    test('reports unsupported row returns without calling row callbacks', async function (scope) {
+        const definitions = `declare const useFirst: boolean;
+const nodes = [types.table({
+    title: 'row return shapes',
+    cases: [
+        { title: 'early return', assertions() {
+            if (useFirst) return [types.of<string>().equal<string>()];
+            return [types.of<string>().equal<number>()];
+        } },
+        { title: 'inline return', assertions: () => [types.of<string>().equal<string>()] }
+    ]
+})];`;
+        const result = await runNativeProject(scope.cleanup, definitions, null);
+        scope.assert.deepEqual(result.completions, [
+            { title: 'early return', verdict: 'inconclusive' },
+            { title: 'inline return', verdict: 'pass' }
+        ]);
+        scope.assert.includes(result.errors.join('\n'), 'Return one inline list of type-table assertions');
+        return scope.assert.collect();
+    }),
     test('keeps unrelated callback diagnostics as project errors', async function (scope) {
         const definitions = `function greet(name: string): string { return name; }
 function supply(callback: () => string): string { return callback(); }
 const nodes=[test('unrelated callback error',scope=>{
-    scope.assert(types.rejectsCall('argument-type'), () => supply(() => greet(42)));
+    scope.assert(types.ofCall(() => supply(() => greet(42))).isRejected('argument-type'));
     return scope.assert.collect();
 })];`;
         const result = await runNativeProject(scope.cleanup, definitions, null);
@@ -117,7 +148,7 @@ const nodes=[test('unrelated callback error',scope=>{
         const definitions = `function greet(name: string): string { return name; }
 const nodes=[test('shadowed scope',scope=>{
     function nested(scope: engine.TestScope): void {
-        scope.assert(types.rejectsCall('argument-count'), () => greet());
+        scope.assert(types.ofCall(() => greet()).isRejected('argument-count'));
     }
     void nested;
     return scope.assert.collect();

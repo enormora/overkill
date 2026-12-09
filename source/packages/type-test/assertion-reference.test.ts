@@ -8,7 +8,7 @@ import { types } from './type-test.entry-point.ts';
 
 export const testNode = suite('native type assertion references', [
     test('fails ordinary execution instead of reporting a successful erased check', function (scope) {
-        const reference = types.equal<string, number>();
+        const reference = types.of<string>().equal<number>();
         scope.assert.throws(function () {
             return getCompositeAssertionReferenceRecord(reference).run({
                 message: null,
@@ -21,7 +21,7 @@ export const testNode = suite('native type assertion references', [
     }),
     test('keeps negation and key checks checker-only', function (scope) {
         scope.assert.throws(function () {
-            return getCompositeAssertionReferenceRecord(types.notEqual<string, number>()).run({
+            return getCompositeAssertionReferenceRecord(types.of<string>().notEqual<number>()).run({
                 message: null,
                 parameters: [],
                 source: 'assert',
@@ -29,7 +29,7 @@ export const testNode = suite('native type assertion references', [
             });
         }, { message: /notEqual/u });
         scope.assert.throws(function () {
-            return getCompositeAssertionReferenceRecord(types.hasKey<{ readonly value: number; }, 'value'>()).run({
+            return getCompositeAssertionReferenceRecord(types.of<{ readonly value: number; }>().hasKey<'value'>()).run({
                 message: null,
                 parameters: [],
                 source: 'assert',

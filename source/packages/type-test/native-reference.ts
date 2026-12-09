@@ -1,9 +1,13 @@
-import type { TypeNode, CallExpression, Expression, Block } from 'typescript-beta/ast';
+import type { TypeNode, CallExpression, Expression, Block, PropertyAccessExpression } from 'typescript-beta/ast';
 import type { Relation } from './relation-evidence.ts';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import type { AnalyzedSymbol, SourceAnalysis } from './source-analysis-port.ts';
 import { sourceSymbol } from './source-analysis.ts';
 import type { CallRejection } from './assertion-reference.ts';
+
+export type ActualOperand =
+    { readonly kind: 'expression'; readonly node: Expression; } |
+    { readonly kind: 'type'; readonly node: TypeNode; };
 
 type CallRelation = 'acceptsCall' | 'rejectsCall';
 
@@ -11,7 +15,7 @@ type NativeRelationReference = {
     readonly kind: 'relation';
     readonly relation: Relation;
     readonly negated: boolean;
-    readonly actual: TypeNode;
+    readonly actual: ActualOperand;
     readonly expected: TypeNode;
 };
 export type CallProbe = {
@@ -25,7 +29,7 @@ export type KeyReference = {
     readonly kind: 'key';
     readonly relation: 'hasKey' | 'lacksKey';
     readonly negated: false;
-    readonly actual: TypeNode;
+    readonly actual: ActualOperand;
     readonly key: TypeNode;
     readonly expression: CallExpression;
 };
@@ -37,7 +41,7 @@ const comparisons: ReadonlyMap<string, Relation> = new Map([
     [ 'assignableTo', 'assignableTo' ],
     [ 'notAssignableTo', 'assignableTo' ]
 ]);
-const typeMembers = new Set([ ...comparisons.keys(), 'hasKey', 'lacksKey', 'acceptsCall', 'rejectsCall', 'table' ]);
+const typeMembers = new Set([ 'of', 'ofCall', 'table' ]);
 
 async function expressionSymbol(
     analysis: SourceAnalysis,
@@ -59,37 +63,6 @@ export async function typesMember(
     return symbol?.name === 'types' && exports.includes(symbol) ? expression.name.text : null;
 }
 
-type ReferenceSyntax = {
-    readonly expression: Expression;
-    readonly types: readonly TypeNode[];
-    readonly operands: readonly Expression[];
-    readonly called: boolean;
-};
-function referenceSyntax(analysis: SourceAnalysis, node: Expression): ReferenceSyntax {
-    return analysis.compiler.isCallExpression(node)
-        ? {
-            expression: node.expression,
-            types: Array.from(node.typeArguments ?? []),
-            operands: node.arguments,
-            called: true
-        }
-        : { expression: node, types: [], operands: [], called: false };
-}
-type TypeOperands = readonly [actual: TypeNode, expected: TypeNode];
-
-function typeOperands(syntax: ReferenceSyntax, operands: readonly Expression[]): TypeOperands {
-    const [ actual, expected, ...extra ] = syntax.types;
-    if (
-        actual === undefined || expected === undefined || extra.length > 0 ||
-        syntax.operands.length > 0 || operands.length > 0
-    ) {
-        throw new UnsupportedEvidenceError(
-            'Type comparisons require two type arguments and no runtime operands.',
-            undefined
-        );
-    }
-    return [ actual, expected ];
-}
 function rejectionReason(value: string): CallRejection {
     const reasons: readonly CallRejection[] = [ 'argument-count', 'argument-type', 'no-matching-overload' ];
     const match = reasons.find(function matches(reason) {
@@ -99,21 +72,6 @@ function rejectionReason(value: string): CallRejection {
         return match;
     }
     throw new UnsupportedEvidenceError('Unknown call rejection reason.', undefined);
-}
-
-function callReason(
-    compiler: SourceAnalysis['compiler'],
-    relation: CallRelation,
-    syntax: ReferenceSyntax
-): CallRejection | null {
-    const [ reason ] = syntax.operands;
-    if (relation === 'acceptsCall') {
-        return null;
-    }
-    if (reason === undefined || syntax.operands.length !== 1 || !compiler.isStringLiteral(reason)) {
-        throw new UnsupportedEvidenceError('Call rejection requires one literal reason.', undefined);
-    }
-    return rejectionReason(reason.text);
 }
 
 function blockProbe(
@@ -158,38 +116,96 @@ function probeExpression(
     throw new UnsupportedEvidenceError('A call assertion requires an inline function containing one call.', undefined);
 }
 
+function singleOperand<Operand>(operands: readonly Operand[]): Operand | undefined {
+    return operands.length === 1 ? operands[0] : undefined;
+}
+
+function callRejection(
+    analysis: SourceAnalysis,
+    member: string,
+    operands: readonly Expression[]
+): CallRejection | null {
+    if (member === 'isAccepted' && operands.length === 0) {
+        return null;
+    }
+    const reason = singleOperand(operands);
+    if (
+        member === 'isRejected' && reason !== undefined &&
+        analysis.compiler.isStringLiteral(reason)
+    ) {
+        return rejectionReason(reason.text);
+    }
+    throw new UnsupportedEvidenceError(
+        'Use isAccepted() or isRejected() with one literal rejection reason.',
+        undefined
+    );
+}
+
 function callProbe(
     analysis: SourceAnalysis,
-    relation: CallRelation,
-    syntax: ReferenceSyntax,
-    operands: readonly Expression[]
+    subject: CallExpression,
+    assertion: CallExpression,
+    member: string
 ): CallProbe {
-    if (syntax.types.length > 0 || syntax.called !== (relation === 'rejectsCall')) {
-        throw new UnsupportedEvidenceError('Invalid native call assertion reference.', undefined);
+    if (subject.typeArguments !== undefined || assertion.typeArguments !== undefined) {
+        throw new UnsupportedEvidenceError('Call assertions do not take type arguments.', undefined);
     }
+    const reason = callRejection(analysis, member, assertion.arguments);
     return {
         kind: 'call',
-        relation,
+        relation: reason === null ? 'acceptsCall' : 'rejectsCall',
         negated: false,
-        reason: callReason(analysis.compiler, relation, syntax),
-        probe: probeExpression(analysis.compiler, operands)
+        reason,
+        probe: probeExpression(analysis.compiler, subject.arguments)
     };
 }
 
-function modernReference(
+function expressionOperand(analysis: SourceAnalysis, subject: CallExpression): Expression | undefined {
+    if (subject.typeArguments !== undefined) {
+        return undefined;
+    }
+    const expression = singleOperand(subject.arguments);
+    return expression === undefined || analysis.compiler.isSpreadElement(expression) ? undefined : expression;
+}
+
+function actualOperand(analysis: SourceAnalysis, subject: CallExpression): ActualOperand {
+    const expression = expressionOperand(analysis, subject);
+    if (expression !== undefined) {
+        return { kind: 'expression', node: expression };
+    }
+    const type = singleOperand(subject.typeArguments ?? []);
+    if (type !== undefined && subject.arguments.length === 0) {
+        return { kind: 'type', node: type };
+    }
+    throw new UnsupportedEvidenceError('types.of requires one type argument or one expression.', undefined);
+}
+
+function expectedOperand(assertion: CallExpression): TypeNode {
+    const expected = singleOperand(assertion.typeArguments ?? []);
+    if (expected === undefined || assertion.arguments.length > 0) {
+        throw new UnsupportedEvidenceError(
+            'Type comparisons require one expected type and no value arguments.',
+            undefined
+        );
+    }
+    return expected;
+}
+
+function comparison(
     analysis: SourceAnalysis,
-    member: string,
-    syntax: ReferenceSyntax,
-    operands: readonly Expression[]
+    subject: CallExpression,
+    assertion: CallExpression,
+    member: string
 ): NativeReference {
-    if (member === 'acceptsCall' || member === 'rejectsCall') {
-        return callProbe(analysis, member, syntax, operands);
+    const expected = expectedOperand(assertion);
+    const actual = actualOperand(analysis, subject);
+    if (member === 'hasKey' || member === 'lacksKey') {
+        return { kind: 'key', relation: member, negated: false, actual, key: expected, expression: assertion };
     }
     const relation = comparisons.get(member);
     if (relation === undefined) {
-        throw new UnsupportedEvidenceError('Unknown comparison on types.', undefined);
+        throw new UnsupportedEvidenceError('Unknown type comparison.', undefined);
     }
-    const [ actual, expected ] = typeOperands(syntax, operands);
     return {
         kind: 'relation',
         relation,
@@ -199,28 +215,40 @@ function modernReference(
     };
 }
 
-function keyComparison(
-    member: KeyReference['relation'],
-    expression: CallExpression,
-    syntax: ReferenceSyntax,
-    operands: readonly Expression[]
-): KeyReference {
-    const [ actual, key ] = typeOperands(syntax, operands);
-    return { kind: 'key', relation: member, negated: false, actual, key, expression };
+function isOptionalReference(
+    assertion: CallExpression,
+    member: PropertyAccessExpression,
+    subject: CallExpression
+): boolean {
+    return assertion.questionDotToken !== undefined || member.questionDotToken !== undefined ||
+        subject.questionDotToken !== undefined;
 }
 
-export async function nativeReference(
-    analysis: SourceAnalysis,
-    node: Expression,
-    operands: readonly Expression[] = []
-): Promise<NativeReference> {
-    const syntax = referenceSyntax(analysis, node);
-    const member = await typesMember(analysis, syntax.expression);
-    if (member === null) {
-        throw new UnsupportedEvidenceError('Assertion reference is not an export of the type-test package.', undefined);
+type AssertionSyntax = {
+    readonly assertion: CallExpression;
+    readonly subject: CallExpression;
+    readonly terminal: string;
+};
+
+function assertionSyntax(analysis: SourceAnalysis, node: Expression): AssertionSyntax {
+    const { compiler } = analysis;
+    if (compiler.isCallExpression(node) && compiler.isPropertyAccessExpression(node.expression)) {
+        const subject = node.expression.expression;
+        if (compiler.isCallExpression(subject) && !isOptionalReference(node, node.expression, subject)) {
+            return { assertion: node, subject, terminal: node.expression.name.text };
+        }
     }
-    if ((member === 'hasKey' || member === 'lacksKey') && analysis.compiler.isCallExpression(node)) {
-        return keyComparison(member, node, syntax, operands);
+    throw new UnsupportedEvidenceError('Assertion reference is not an export of the type-test package.', undefined);
+}
+
+export async function nativeReference(analysis: SourceAnalysis, node: Expression): Promise<NativeReference> {
+    const { assertion, subject, terminal } = assertionSyntax(analysis, node);
+    const author = await typesMember(analysis, subject.expression);
+    if (author === 'ofCall') {
+        return callProbe(analysis, subject, assertion, terminal);
     }
-    return modernReference(analysis, member, syntax, operands);
+    if (author === 'of') {
+        return comparison(analysis, subject, assertion, terminal);
+    }
+    throw new UnsupportedEvidenceError('Assertion reference is not an export of the type-test package.', undefined);
 }

@@ -195,11 +195,17 @@ export const testNode = suite('isolated callback source ownership', [
                 factory.createKeywordTypeNode(SyntaxKind.StringKeyword),
                 factory.createKeywordTypeNode(SyntaxKind.StringKeyword)
             ];
-            const relation = sourceMember(factory.createIdentifier('alias'), scope.parameters);
-            const reference = sourceTree(factory.createCallExpression(
-                relation,
+            const subject = factory.createCallExpression(
+                sourceMember(factory.createIdentifier('alias'), 'of'),
                 undefined,
-                [ actual, expected ],
+                [ actual ],
+                [],
+                NodeFlags.None
+            );
+            const reference = sourceTree(factory.createCallExpression(
+                sourceMember(subject, scope.parameters),
+                undefined,
+                [ expected ],
                 [],
                 NodeFlags.None
             ));
@@ -208,7 +214,7 @@ export const testNode = suite('isolated callback source ownership', [
                 kind: 'relation',
                 relation: scope.parameters,
                 negated: false,
-                actual,
+                actual: { kind: 'type', node: actual },
                 expected
             });
             return scope.assert.collect();

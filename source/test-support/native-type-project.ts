@@ -304,7 +304,7 @@ import { types } from ${JSON.stringify(request.modules.assertions)};
 export type Value = { readonly value: string };
 export function importedBody(scope: TestScope) {
     throwIfExecuted();
-    scope.assert(types.equal<Value, { readonly value: string }>());
+    scope.assert(types.of<Value>().equal<{ readonly value: string }>());
     return scope.assert.collect();
 }
 function throwIfExecuted(): void { throw new Error('Imported static body ran.'); }

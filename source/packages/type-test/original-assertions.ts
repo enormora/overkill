@@ -78,11 +78,8 @@ async function tableSite(
     owner: WorkId
 ): Promise<NativeSite> {
     const binding = await nativeReference(analysis, node);
-    if (binding.kind === 'call') {
-        throw new UnsupportedEvidenceError('Type-table rows require direct comparisons from types.', undefined);
-    }
     return {
-        ...authoredPosition(node),
+        ...authoredPosition(binding.kind === 'call' ? binding.probe : node),
         call: node,
         owners: [ owner ],
         message: null,
@@ -101,7 +98,10 @@ async function assertionSite(
     if (reference === undefined) {
         throw new UnsupportedEvidenceError('Native assertion is missing its reference.', undefined);
     }
-    const binding = await nativeReference(analysis, reference, call.arguments.slice(1));
+    if (call.arguments.length !== 1) {
+        throw new UnsupportedEvidenceError('Native assertions require exactly one assertion reference.', undefined);
+    }
+    const binding = await nativeReference(analysis, reference);
     return {
         call,
         reference: binding,
@@ -198,7 +198,7 @@ async function collectTableRow(
             collection.recordIssue({
                 owner,
                 location: authoredLocation(node),
-                reason: 'Author each type comparison directly inside the row.'
+                reason: 'Author each type assertion directly in the returned row array.'
             });
         }
     }
