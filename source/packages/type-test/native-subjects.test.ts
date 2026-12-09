@@ -81,8 +81,9 @@ export const testNode = suite('native type assertion subjects', [
     test('rejects a subject with neither a type nor a value', async function (scope) {
         const fixture = subjectFixture();
         const expected = factory.createKeywordTypeNode(SyntaxKind.NumberKeyword);
+        const subject = authorSubject('of', []);
         const assertion = sourceTree(factory.createCallExpression(
-            sourceMember(authorSubject('of', []), 'equal'),
+            sourceMember(subject, 'equal'),
             undefined,
             [ expected ],
             [],
