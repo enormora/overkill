@@ -22,7 +22,7 @@ function requireCleanProject(diagnostics: readonly Diagnostic[]): void {
 
 function retainSourceDiagnostics(scope: DiagnosticScope, diagnostics: readonly Diagnostic[]): readonly Diagnostic[] {
     return diagnostics.filter(function inScope(diagnostic) {
-        return isDiagnosticInScope(scope, diagnostic);
+        return isDiagnosticInScope(scope, diagnostic.fileName, diagnostic.pos);
     });
 }
 

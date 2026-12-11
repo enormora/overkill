@@ -1,5 +1,5 @@
 import { workIdentityKey, type TestPlan } from '../engine/engine.entry-point.ts';
-import { collectDiagnosticScope, discoveredModulePaths, type DiagnosticScope } from './diagnostic-scope.ts';
+import { discoveredModulePaths, resolveDiagnosticScope, type DiagnosticScope } from './diagnostic-scope.ts';
 import type { FrozenProject } from './frozen-project.ts';
 import { collectOriginalAssertions, type NativeSite, type OriginalAssertionPlan } from './original-assertions.ts';
 import { projectSourceAnalysis } from './project-source-analysis.ts';
@@ -41,7 +41,8 @@ export async function collectProjectAssertions(plan: TestPlan, project: FrozenPr
     const unselected = otherCases === null
         ? null
         : await collectOriginalAssertions(analysis, { ...plan, cases: otherCases });
-    const scope = await collectDiagnosticScope(project, discoveredModulePaths(plan, project.projectRoot), [
+    const paths = await project.sourceProgram.getSourceFileNames();
+    const scope = resolveDiagnosticScope(paths, discoveredModulePaths(plan, project.projectRoot), [
         ...selected.bodies,
         ...unselected?.bodies ?? []
     ]);

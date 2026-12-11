@@ -1,10 +1,8 @@
 import { findSourceMap } from 'node:module';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { Diagnostic } from 'typescript-beta/async';
 import type { TestPlan } from '../engine/engine.entry-point.ts';
 import { compilerFileSystem } from './compiler-file-system.ts';
-import type { FrozenProject } from './frozen-project.ts';
 import type { AuthoredRange } from './original-assertions.ts';
 
 type SourceRange = AuthoredRange['range'];
@@ -42,8 +40,7 @@ export function discoveredModulePaths(plan: TestPlan, projectRoot: string): read
     return Array.from(new Set(Array.from(modules).flatMap(originalModulePaths))).toSorted(comparePaths);
 }
 
-async function discoveredCompilerFiles(project: FrozenProject, modules: readonly string[]): Promise<readonly string[]> {
-    const paths = await project.sourceProgram.getSourceFileNames();
+function discoveredCompilerFiles(paths: readonly string[], modules: readonly string[]): readonly string[] {
     const names = new Set<string>(paths);
     const unresolved = modules.filter(function needsCanonicalPath(file) {
         return !names.has(file);
@@ -66,32 +63,32 @@ function distinctRanges(bodies: readonly AuthoredRange[]): readonly SourceRange[
     return Array.from(ranges.values()).toSorted(compareRanges);
 }
 
-export async function collectDiagnosticScope(
-    project: FrozenProject,
+export function resolveDiagnosticScope(
+    paths: readonly string[],
     modules: readonly string[] | null,
     bodies: readonly AuthoredRange[]
-): Promise<DiagnosticScope> {
+): DiagnosticScope {
     if (modules === null) {
         return null;
     }
-    const files = new Set(await discoveredCompilerFiles(project, modules));
+    const files = new Set(discoveredCompilerFiles(paths, modules));
     const rangesByFile = Map.groupBy(bodies, function authoredFile(body) {
         return body.path;
     });
-    const paths = new Set([ ...files, ...rangesByFile.keys() ]);
+    const scopedPaths = new Set([ ...files, ...rangesByFile.keys() ]);
     return new Map(
-        Array.from(paths).toSorted(comparePaths).map(function fileScope(path) {
+        Array.from(scopedPaths).toSorted(comparePaths).map(function fileScope(path) {
             return [ path, files.has(path) ? null : distinctRanges(rangesByFile.get(path) ?? []) ];
         })
     );
 }
 
-export function isDiagnosticInScope(scope: DiagnosticScope, diagnostic: Diagnostic): boolean {
-    if (scope === null || diagnostic.fileName === undefined) {
+export function isDiagnosticInScope(scope: DiagnosticScope, file: string | undefined, position: number): boolean {
+    if (scope === null || file === undefined) {
         return true;
     }
-    const ranges = scope.get(diagnostic.fileName);
+    const ranges = scope.get(file);
     return ranges === null || ranges?.some(function touchesBody(range) {
-        return range.start <= diagnostic.pos && diagnostic.pos < range.end;
+        return range.start <= position && position < range.end;
     }) === true;
 }
