@@ -150,6 +150,7 @@ export const testNode = suite('isolated callback source ownership', [
         });
         scope.assert.equal(result.modules.length, 1);
         scope.assert.equal(result.modules[0]?.originalText, fixture.body.getSourceFile().text);
+        scope.assert.equal(result.bodies.length, 1);
         scope.assert.deepEqual(result.sites, []);
         return scope.assert.collect();
     }),
@@ -166,7 +167,8 @@ export const testNode = suite('isolated callback source ownership', [
         scope.assert.deepEqual(await collectOriginalAssertions(fixture.analysis, { ...plan, cases: [ selected ] }), {
             modules: [],
             sites: [],
-            issues: []
+            issues: [],
+            bodies: []
         });
         return scope.assert.collect();
     }),

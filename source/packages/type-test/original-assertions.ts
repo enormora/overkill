@@ -1,4 +1,4 @@
-import type { CallExpression, Node, SourceFile, Expression } from 'typescript-beta/ast';
+import type { CallExpression, Node, Expression } from 'typescript-beta/ast';
 import {
     resolveSourceLocation,
     type SourceLocation,
@@ -18,6 +18,7 @@ type SourceRange = {
     readonly start: number;
     readonly end: number;
 };
+export type AuthoredRange = { readonly path: string; readonly range: SourceRange; };
 export type NativeSite = {
     readonly path: string;
     readonly range: SourceRange;
@@ -47,6 +48,7 @@ export type OriginalAssertionPlan = {
         readonly reason: string;
     }[];
 };
+type OriginalAssertions = OriginalAssertionPlan & { readonly bodies: readonly AuthoredRange[]; };
 function authoredPosition(node: Node): Pick<NativeSite, 'column' | 'line' | 'path' | 'range'> {
     const file = node.getSourceFile();
     const range = { start: node.getStart(file), end: node.end };
@@ -137,7 +139,7 @@ async function ownedBody(analysis: SourceAnalysis, testCase: TestPlan['cases'][n
 type AssertionCollection = {
     readonly site: (call: CallExpression) => NativeSite | undefined;
     readonly recordSite: (site: NativeSite) => void;
-    readonly recordModule: (file: SourceFile) => void;
+    readonly recordBody: (body: SourceBody) => void;
     readonly recordIssue: (issue: OriginalAssertionPlan['issues'][number]) => void;
 };
 
@@ -174,7 +176,7 @@ async function collectBody(
     body: SourceBody,
     owner: WorkId
 ): Promise<void> {
-    collection.recordModule(body.getSourceFile());
+    collection.recordBody(body);
     const scope = body.parameters.length === 0 ? null : namedBodyParameter(analysis, body);
     const calls = await scopeAssertions(analysis, body, scope, function unsupported(node, error) {
         collection.recordIssue({ owner, location: authoredLocation(node), reason: error.message });
@@ -191,7 +193,6 @@ async function collectTableRow(
     owner: WorkId
 ): Promise<void> {
     for (const node of row) {
-        collection.recordModule(node.getSourceFile());
         if (analysis.compiler.isCallExpression(node)) {
             await collectSite(analysis, collection, node, { owner, read: tableSite });
         } else {
@@ -215,7 +216,8 @@ async function collectOwnedCase(
         await collectBody(analysis, collection, await ownedBody(analysis, testCase), workId);
         return;
     }
-    await collectTableRow(analysis, collection, row, workId);
+    collection.recordBody(row.callback);
+    await collectTableRow(analysis, collection, row.assertions, workId);
 }
 
 async function collectCase(
@@ -237,17 +239,20 @@ async function collectCase(
 export async function collectOriginalAssertions(
     analysis: SourceAnalysis,
     plan: TestPlan
-): Promise<OriginalAssertionPlan> {
+): Promise<OriginalAssertions> {
     const modules = new Map<string, string>();
     const sites = new Map<CallExpression, NativeSite>();
+    const bodies = new Map<SourceBody, AuthoredRange>();
     const issues: OriginalAssertionPlan['issues'][number][] = [];
     const collection: AssertionCollection = {
         site: sites.get.bind(sites),
         recordSite(site) {
             sites.set(site.call, site);
         },
-        recordModule(file) {
+        recordBody(body) {
+            const file = body.getSourceFile();
             modules.set(file.fileName, file.text);
+            bodies.set(body, { path: file.fileName, range: { start: body.getStart(file), end: body.end } });
         },
         recordIssue(issue) {
             issues.push(issue);
@@ -264,6 +269,7 @@ export async function collectOriginalAssertions(
             return { path, originalText };
         }),
         sites: Array.from(sites.values()),
-        issues
+        issues,
+        bodies: Array.from(bodies.values())
     };
 }

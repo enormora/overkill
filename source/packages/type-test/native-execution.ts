@@ -1,5 +1,5 @@
 import { parseAdapterFacts } from '../../config/adapter-facts.ts';
-import { workIdentityKey, type TestPlan } from '../engine/engine.entry-point.ts';
+import type { TestPlan } from '../engine/engine.entry-point.ts';
 import type { CheckerExecution } from './checker-plan.ts';
 import {
     verifyFrozenProject,
@@ -8,16 +8,15 @@ import {
     type FrozenProject
 } from './frozen-project.ts';
 import {
-    collectOriginalAssertions,
     identifyOriginalSource,
     type OriginalAssertionPlan,
     type NativeSite
 } from './original-assertions.ts';
 import { nativeCheckResult, type SiteEvidence } from './native-results.ts';
+import { collectProjectAssertions } from './project-assertions.ts';
 import { projectDiagnostics } from './project-diagnostics.ts';
 import { evaluateSite } from './original-evidence.ts';
 
-import { projectSourceAnalysis } from './project-source-analysis.ts';
 import { validateCompilerProject, type RememberProjectValidation } from './project-validation-cache.ts';
 
 const assertionsPerBatch = 16;
@@ -80,31 +79,12 @@ export async function collectProject(
     project: FrozenProject,
     collectionSignal: AbortSignal
 ): Promise<CompilerCheck> {
-    const { assertionPlan, probes } = await project.execute(collectionSignal, async function collectAssertions() {
-        const analysis = projectSourceAnalysis(project);
-        const selectedPlan = await collectOriginalAssertions(analysis, plan);
-        const selected = new Set(plan.cases.map(function identity(entry) {
-            return workIdentityKey(entry.workId);
-        }));
-        const otherCases = plan.discoveredCases.filter(function unselected(entry) {
-            return entry.workId.familyVariant?.key === `typescript@${project.compiler.version}` &&
-                !selected.has(workIdentityKey(entry.workId));
-        });
-        const [ first, ...rest ] = otherCases;
-        const unselectedPlan = first === undefined
-            ? null
-            : await collectOriginalAssertions(analysis, { ...plan, cases: [ first, ...rest ] });
-        const byAssertion = new Map(
-            [ ...selectedPlan.sites, ...unselectedPlan?.sites ?? [] ]
-                .filter(function probe(site) {
-                    return site.reference.kind === 'call';
-                })
-                .map(function byCall(site) {
-                    return [ site.call, site ];
-                })
-        );
-        return { assertionPlan: selectedPlan, probes: Array.from(byAssertion.values()) };
-    });
+    const { assertionPlan, probes, scope } = await project.execute(
+        collectionSignal,
+        async function collectAssertions() {
+            return await collectProjectAssertions(plan, project);
+        }
+    );
     const sourceFacts = {
         identities: plan.cases.map(function (testCase) {
             return testCase.workId;
@@ -123,12 +103,12 @@ export async function collectProject(
         remember: RememberProjectValidation
     ): Promise<readonly SiteEvidence[]> {
         if (probes.length === 0) {
-            await validateCompilerProject(project, signal, async function validate() {
-                await projectDiagnostics(project, signal, []);
+            await validateCompilerProject({ project, scope }, signal, async function validate() {
+                await projectDiagnostics(project, scope, signal, []);
             }, remember);
             return await checkOriginalAssertions(project, assertionPlan, new Map(), signal);
         }
-        const diagnostics = await projectDiagnostics(project, signal, probes);
+        const diagnostics = await projectDiagnostics(project, scope, signal, probes);
         return await checkOriginalAssertions(project, assertionPlan, diagnostics, signal);
     }
     const facts = parseAdapterFacts(sourceFacts);

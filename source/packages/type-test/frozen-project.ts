@@ -42,6 +42,7 @@ type CapturedProject = {
 };
 
 export type FrozenProject = CapturedProject & {
+    readonly projectRoot: string;
     readonly execute: <Value>(signal: AbortSignal, operation: () => Promise<Value>) => Promise<Value>;
     readonly ownership: AsyncDisposableStack;
 };
@@ -129,6 +130,7 @@ export async function loadProject(
     verifyProjectInputs(project.inputs, signal);
     return {
         ...project,
+        projectRoot,
         ownership: ownership.move(),
         async execute(operationSignal, operation) {
             return await runCompilerOperation(lifetime, operationSignal, operation);
