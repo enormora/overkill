@@ -8,6 +8,7 @@ import { sealConsumerDependencies } from './support/consumer-resolution-boundary
 import { consumerEnvironment } from './support/consumer-environment.ts';
 import { packageConsumer } from './support/package-consumer.ts';
 import { serializedTypeTestRequest, writeParityProject } from './support/type-test-parity.ts';
+import { checkFileTitleFiltering } from './support/type-test-filter-project.ts';
 
 const engineCaseSource = `import * as engine from '@overkill-dev/engine';
 import { family, types } from '@overkill-dev/type-test';
@@ -39,7 +40,12 @@ if(result.perTest[0]!.workId.familyVariant?.family !== '@overkill-dev/type-test'
 console.log('native check passed');`;
 
 type ScriptOutput = { readonly code: number; readonly stdout: string; readonly stderr: string; };
-async function runNode(directory: string, argumentList: readonly string[]): Promise<ScriptOutput> {
+async function runTypeTestProcess(
+    directory: string,
+    argumentList: readonly string[],
+    nodeOptions: readonly string[]
+): Promise<ScriptOutput> {
+    const environment = consumerEnvironment(directory);
     return await new Promise(function execute(resolve, reject) {
         execFile(
             process.execPath,
@@ -48,7 +54,8 @@ async function runNode(directory: string, argumentList: readonly string[]): Prom
                 cwd: directory,
                 timeout: 120_000,
                 env: {
-                    ...consumerEnvironment(directory),
+                    ...environment,
+                    NODE_OPTIONS: [ environment.NODE_OPTIONS ?? '', ...nodeOptions ].join(' '),
                     TS_API_TIMING_DIR: join(directory, 'compiler-timings')
                 }
             },
@@ -67,6 +74,10 @@ async function runNode(directory: string, argumentList: readonly string[]): Prom
             }
         );
     });
+}
+
+async function runNode(directory: string, argumentList: readonly string[]): Promise<ScriptOutput> {
+    return await runTypeTestProcess(directory, argumentList, []);
 }
 
 async function provisionCompiler(directory: string): Promise<void> {
@@ -210,14 +221,17 @@ export const testNode = suite('type contracts', [
     })
 ]);`;
 
+async function runTypeTestCli(directory: string, args: readonly string[]): Promise<ScriptOutput> {
+    return await runTypeTestProcess(
+        directory,
+        [ 'node_modules/@overkill-dev/test/packages/test/overkill.entry-point.js', ...args ],
+        [ '--enable-source-maps' ]
+    );
+}
+
 async function runCallContract(directory: string, source: string): Promise<ScriptOutput> {
     await writeFile(join(directory, 'runner.mts'), source);
-    return await runNode(directory, [
-        'node_modules/@overkill-dev/test/packages/test/overkill.entry-point.js',
-        'run',
-        '--profile',
-        'types'
-    ]);
+    return await runTypeTestCli(directory, [ 'run', '--profile', 'types' ]);
 }
 
 async function assertCallContractPasses(assert: TestScope['assert'], directory: string): Promise<void> {
@@ -241,6 +255,23 @@ const { table, test } = packageConsumer('packaged native type tests', function c
 });
 
 export const testNode = suite('packaged native type tests', [
+    table({
+        title: 'composes type-test file scopes with title selection',
+        cases: [ 'in-process', 'supervised-process' ] as const,
+        caseTitle: String,
+        async test(scope) {
+            const directory = await scope.resources.consumer.isolatedConsumer('cli');
+            await checkFileTitleFiltering({
+                assert: scope.assert,
+                directory,
+                processModel: scope.parameters,
+                async run(args) {
+                    return await runTypeTestCli(directory, args);
+                }
+            });
+            return scope.assert.collect();
+        }
+    }),
     test('checks keys and tuple shapes through a packaged type table', async function (scope) {
         const directory = await scope.resources.consumer.isolatedConsumer('cli');
         await writeRunnerProject(directory, 'supervised-process');

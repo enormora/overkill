@@ -11,6 +11,7 @@ import {
 } from '../engine/engine.entry-point.ts';
 import { ownsTypeTableBody } from './type-table.ts';
 import type { TypeTestSettings } from './profile-settings.ts';
+import { discoveredModulePaths } from './diagnostic-scope.ts';
 
 const formatVersion = 2;
 export type BackendModuleEntry = Pick<Dirent, 'isFile' | 'name'>;
@@ -129,6 +130,7 @@ export function compilerAnalysisKey(input: CompilerInput, settings: TypeTestSett
             identity,
             input.projectRoot,
             settings,
+            discoveredModulePaths(input.testPlan, input.projectRoot),
             input.testPlan.cases.map(function work(testCase) {
                 return workIdentityKey(testCase.workId);
             }),

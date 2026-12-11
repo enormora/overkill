@@ -11,14 +11,16 @@ import {
 } from './frozen-inputs.ts';
 import { sourceFingerprint } from './compiler-file-system.ts';
 import { verifyProjectInputs } from './project-input-verifier.ts';
+import type { DiagnosticScope } from './diagnostic-scope.ts';
 
 export type RememberProjectValidation = (save: () => Promise<void>) => void;
+type ProjectValidation = { readonly project: FrozenProject; readonly scope: DiagnosticScope; };
 
 const files = createNodeFileStore();
-const cacheFormatVersion = 3;
+const cacheFormatVersion = 4;
 const validationSchema = z.strictObject({ key: z.string(), inputs: frozenInputsSchema.nullable() });
 
-function projectValidationKey(project: FrozenProject, inputs: FrozenInputs): string {
+function projectValidationKey(project: FrozenProject, scope: DiagnosticScope, inputs: FrozenInputs): string {
     return sourceFingerprint(JSON.stringify([
         cacheFormatVersion,
         project.compiler.version,
@@ -27,6 +29,7 @@ function projectValidationKey(project: FrozenProject, inputs: FrozenInputs): str
         project.projectConfigPath,
         project.projectFingerprint,
         originalProjectFacts(project),
+        scope === null ? null : Array.from(scope),
         inputs
     ]));
 }
@@ -41,13 +44,17 @@ async function validationDirectory(): Promise<string | null> {
     }
 }
 
-async function validationEntry(project: FrozenProject, inputs: FrozenInputs): Promise<ValidationEntry | null> {
+async function validationEntry(
+    validation: ProjectValidation,
+    inputs: FrozenInputs
+): Promise<ValidationEntry | null> {
+    const { project, scope } = validation;
     const directory = await validationDirectory();
     if (directory === null) {
         return null;
     }
     const slot = sourceFingerprint(JSON.stringify([ project.projectConfigPath, project.compiler.packageUrl ]));
-    return { path: join(directory, slot), key: projectValidationKey(project, inputs) };
+    return { path: join(directory, slot), key: projectValidationKey(project, scope, inputs) };
 }
 
 function parseValidation(contents: string | null): z.output<typeof validationSchema> | null {
@@ -101,21 +108,21 @@ async function saveValidation(entry: ValidationEntry, inputs: FrozenInputs | nul
 }
 
 export async function validateCompilerProject(
-    project: FrozenProject,
+    validation: ProjectValidation,
     signal: AbortSignal,
     validate: () => Promise<void>,
     remember: RememberProjectValidation
 ): Promise<void> {
     signal.throwIfAborted();
-    const before = project.observation.snapshot();
-    const entry = await validationEntry(project, before);
-    if (entry !== null && await restoreValidation(entry, project, signal)) {
+    const before = validation.project.observation.snapshot();
+    const entry = await validationEntry(validation, before);
+    if (entry !== null && await restoreValidation(entry, validation.project, signal)) {
         return;
     }
     signal.throwIfAborted();
     await validate();
     if (entry !== null) {
-        const inputs = additionalProjectInputs(before, project.observation.snapshot());
+        const inputs = additionalProjectInputs(before, validation.project.observation.snapshot());
         remember(async function persist() {
             await saveValidation(entry, inputs);
         });

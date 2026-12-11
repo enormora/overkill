@@ -530,8 +530,11 @@ reusable comparison API are recorded in
     and ordering. Collect evidence ownership for the selected plan. Never discover
     extra cases from compiler traversal during execution.
 4. Read operand types and diagnostics from the original program and evaluate only
-    selected assertion sites. Reuse shared static evidence within that program
-    while retaining each selected case's ownership and selected result order.
+    selected assertion sites. Attribute expected call diagnostics across all
+    discovered cases. For file-backed plans, report file diagnostics only in
+    discovered modules and the authored callbacks they use. Case filters do not
+    change this scope or the types available from other project files. Reuse
+    shared static evidence while retaining selected ownership and result order.
 5. Return evidence through the engine's common assertion, result, reporter, timing,
     and artifact contracts. The engine validates identities and completeness.
     Compiler setup and unattributed project diagnostics remain run-level failures;

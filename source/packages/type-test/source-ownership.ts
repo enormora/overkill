@@ -389,25 +389,27 @@ function returnedAssertions(analysis: SourceAnalysis, callback: SourceBody): rea
 }
 
 type PlannedRow = { readonly index: number; readonly title: string; };
+type TypeTableRow = { readonly callback: SourceBody; readonly assertions: readonly Expression[]; };
 
 function rowAssertions(
     analysis: SourceAnalysis,
     cases: readonly Expression[],
     row: PlannedRow
-): readonly Expression[] {
+): TypeTableRow {
     const source = cases[row.index];
     const title = inlineField(analysis, source, 'title');
     if (!analysis.compiler.isStringLiteralLike(title) || title.text !== row.title) {
         throw new UnsupportedEvidenceError('Use a literal type-table case title matching the planned case.', undefined);
     }
-    return returnedAssertions(analysis, assertionsCallback(analysis, source));
+    const callback = assertionsCallback(analysis, source);
+    return { callback, assertions: returnedAssertions(analysis, callback) };
 }
 
 export async function resolveTypeTableRow(
     analysis: SourceAnalysis,
     origin: TestBodyOrigin,
     title: string
-): Promise<readonly Expression[] | null> {
+): Promise<TypeTableRow | null> {
     if (!isTableBodyOrigin(origin) || !ownsTypeTableBody(origin.body)) {
         return null;
     }

@@ -102,7 +102,14 @@ unsupported versions fail preparation. Install the compiler before running
 checks. After changing its implementation, restart the execution host so Node
 loads the new compiler modules.
 
-`npx overkill run --profile types --title "preserves literal inference"` runs the matching case.
+```sh
+npx overkill run --profile types --title "preserves literal inference"
+npx overkill run --profile types tests/api.type-test.ts --title "preserves literal inference"
+```
+
+Profile file rules and positional paths determine which modules are discovered
+and checked for diagnostics. `--title` and `--file` filter cases after discovery.
+Combine a positional path with `--title` to narrow both the files and the cases.
 
 ## Write assertions
 
@@ -160,10 +167,10 @@ scope.assert(types.ofCall(() => greet()).isRejected('argument-count'));
 The compiler checks the
 original call and infers its arguments. The supported rejection reasons are
 `argument-count`, `argument-type`, and `no-matching-overload`. A rejection for
-another reason or a call that starts compiling fails the owning test. Unrelated
-errors remain project diagnostics. Use a dedicated compiler project checked by
-Overkill for suites that contain intentionally invalid calls. Select cases by
-profile filters so Overkill can still identify call probes in unselected cases.
+another reason or a call that starts compiling fails the owning test. Overkill
+recognizes call probes in all discovered cases, even when a case filter excludes
+their owners. Use a dedicated compiler project checked by Overkill for suites
+that contain intentionally invalid calls.
 
 ### Source requirements
 
@@ -281,8 +288,13 @@ original project again.
 | TypeScript diagnostics or checker failure     | Run error and inconclusive cases for the affected compiler                          |
 | Observed inputs change during the run         | The invocation's evidence is invalidated. Run again with fresh preparation.         |
 
-Only selected cases contribute assertion evidence. TypeScript can still report
-diagnostics anywhere in the original project, including unselected source.
+Only selected cases contribute assertion evidence. Syntax and semantic errors
+in discovered modules still fail the run, including errors in unmatched cases.
+For reusable callbacks in other files, Overkill reports diagnostics within the
+authored callbacks. Other files still contribute types to the original compiler
+program, but their unrelated diagnostics do not fail a file-scoped run. Project
+configuration and global errors still fail the run. Direct engine plans without
+file identities validate the whole project.
 Case-start events mark entry to the compiler check. Each case's duration
 includes its share of assertion evaluation. Run timings include shared project
 validation. On systems with Unix user IDs, successful single-compiler runs
