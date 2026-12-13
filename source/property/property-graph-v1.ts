@@ -45,7 +45,7 @@ function graphKind(value: unknown): GraphKind {
         throw new TypeError('Unsupported property input brand or object state.');
     }
     if (
-        kind === 'record' && Object.values(types).some(function nativeState(isNative) {
+        kind === 'record' && Object.values<(value: unknown) => boolean>(types).some(function nativeState(isNative) {
             return isNative(value);
         })
     ) {

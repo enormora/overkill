@@ -60,10 +60,10 @@ type BuildPackage = Readonly<z.infer<typeof packageSchema>>;
 type BuildEntry = Readonly<BuildPackage['roots'][string]>;
 type BuildAsset = Readonly<BuildPackage['additionalFiles'][number]>;
 
-async function linkDependency(modules: string, name: string): Promise<void> {
+async function linkDependency(modules: string, name: string, source: string): Promise<void> {
     const target = join(modules, name);
     await mkdir(dirname(target), { recursive: true });
-    await symlink(join(checkoutModules, name), target, 'dir');
+    await symlink(source, target, 'dir');
 }
 
 function packageRoot(spec: BuildPackage, name: string): BuildEntry {
@@ -145,7 +145,8 @@ function resolveEntryPoints(build: string, packages: readonly BuildPackage[]): P
 
 export async function preparePerformancePackages(
     workspace: string,
-    needsCompiler: boolean
+    needsCompiler: boolean,
+    tstychePackage: string | null
 ): Promise<PerformanceEntryPoints> {
     const modules = join(workspace, 'node_modules');
     const build = join(workspace, 'build', 'source');
@@ -168,10 +169,13 @@ export async function preparePerformancePackages(
             return copyBuildAsset(build, asset);
         }),
         ...dependencies.map(async function (dependency) {
-            return linkDependency(modules, dependency);
+            return linkDependency(modules, dependency, join(checkoutModules, dependency));
         }),
+        ...tstychePackage === null ? [] : [ linkDependency(modules, 'tstyche', tstychePackage) ],
         ...needsCompiler
-            ? [ linkDependency(modules, 'typescript-beta'), linkDependency(modules, '@types/node') ]
+            ? [ 'typescript-beta', '@types/node' ].map(async function (dependency) {
+                return linkDependency(modules, dependency, join(checkoutModules, dependency));
+            })
             : []
     ]);
     return entryPoints;

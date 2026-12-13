@@ -18,7 +18,10 @@ function performanceHost(): z.infer<typeof hostSchema> {
     };
 }
 
-const metric = z.object({ count: z.number(), maximum: z.number().nonnegative().nullable() });
+const metric = z.object({
+    count: z.number(),
+    maximum: z.number().nonnegative().nullable()
+});
 const budget = z.object({
     metric: z.string(),
     decision: z.enum([ 'pass', 'fail', 'undecided', 'unavailable' ]),
@@ -158,4 +161,28 @@ export function captureReference(
 
 export function verifyPerformance(input: unknown, inventory: PerformanceInventory): void {
     thresholdsFor(input, inventory, true);
+}
+
+const maximumTstycheRatio = 0.95;
+
+const pairedMetric = z.object({ count: z.number(), median: z.number().nonnegative() });
+const pairedMetrics = z.object({ wallMicroseconds: pairedMetric, tstycheWallMicroseconds: pairedMetric });
+const pairedResult = z.object({ workload: z.object({ name: z.string() }), metrics: pairedMetrics });
+const pairedEntry = z.object({ benchmark: pairedResult });
+const pairedEvidence = z.object({ entries: z.array(pairedEntry) });
+
+export function verifyTstycheComparison(input: unknown, inventory: PerformanceInventory): void {
+    thresholdsFor(input, inventory, false);
+    const evidence = pairedEvidence.parse(input);
+    const failures = evidence.entries.filter(function missesTarget(entry) {
+        const { wallMicroseconds: wall, tstycheWallMicroseconds: tstyche } = entry.benchmark.metrics;
+        return tstyche.count !== inventory.samples || wall.median > maximumTstycheRatio * tstyche.median;
+    });
+    if (failures.length > 0) {
+        const summaries = failures.map(function describe({ benchmark: result }) {
+            const { wallMicroseconds: wall, tstycheWallMicroseconds: tstyche } = result.metrics;
+            return `${result.workload.name} (Overkill ${wall.median}, TSTyche ${tstyche.median})`;
+        });
+        throw new Error(`Expected each workload to beat TSTyche by 5%. Median microseconds: ${summaries.join(', ')}.`);
+    }
 }

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { ok } from 'node:assert/strict';
+import { join } from 'node:path';
 import { defineReporter } from '@overkill-dev/engine';
 import { defineConfig } from '@overkill-dev/test/config';
 import { printCompletion } from './consumer-evidence.mjs';
@@ -53,13 +54,17 @@ const reporters = route === 'cli' ? [ ...selectedReporters, completionReporter ]
 
 const testFamily = family === 'type-test' ? (await import('@overkill-dev/type-test')).family : family;
 const policy = {
-    runtimeStateDir: './state',
+    runtimeStateDir: workload.startsWith('recursive-find') && process.env.TMPDIR !== undefined
+        ? join(process.env.TMPDIR, 'state')
+        : './state',
     ...(outputRenderer === undefined ? {} : { outputRenderer }),
     profiles: {
         measured: {
             testFamily,
             execution,
-            ...family === 'type-test' ? {} : {
+            ...workload.startsWith('recursive-find')
+                ? { timeouts: { collectionMilliseconds: 60_000, softMilliseconds: 62_000, hardMilliseconds: 65_000 } }
+                : family === 'type-test' ? {} : {
                 timeouts: { collectionMilliseconds: 60000, softMilliseconds: 12000, hardMilliseconds: 15000 }
             },
             files: execution.workDistribution?.mode === 'group'

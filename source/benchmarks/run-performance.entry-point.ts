@@ -1,10 +1,10 @@
 import { execFile, type ExecFileOptions } from 'node:child_process';
-import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod/v4';
 import { writeBenchmarkTemplate, writeConsumer, writeStartupConsumer } from './consumer-fixture.ts';
-import { captureReference, readReference, verifyPerformance } from './performance-evidence.ts';
+import { captureReference, readReference, verifyPerformance, verifyTstycheComparison } from './performance-evidence.ts';
 import { performanceCases, startupCases } from './performance-cases.ts';
 import { preparePerformancePackages } from './performance-packages.ts';
 
@@ -33,15 +33,17 @@ async function commandOutput(executable: string, args: readonly string[], option
     });
 }
 
-const modeSchema = z.enum([ 'run', 'capture', 'compare' ]);
-const [ rawMode, outputPath, selection = 'all', baselinePath = '', compiler = 'cc' ] = process.argv.slice(
+const modeSchema = z.enum([ 'run', 'capture', 'compare', 'tstyche', 'profile' ]);
+const [ rawMode, outputPath, selection = 'all', referenceOrComparator = '', compiler = 'cc' ] = process.argv.slice(
     argumentOffset
 );
 const mode = modeSchema.parse(rawMode);
-if (outputPath === undefined || mode !== 'run' && baselinePath === '') {
+const needsReference = mode === 'capture' || mode === 'compare';
+const paired = mode === 'tstyche';
+if (outputPath === undefined || referenceOrComparator === '' && (needsReference || paired)) {
     throw new Error([
-        'Usage: run-performance.entry-point.ts <run|capture|compare> <output directory>',
-        '[all|startup|eslint|runner|case-id] [reference file] [compiler]'
+        'Usage: run-performance.entry-point.ts <run|capture|compare|tstyche|profile> <output directory>',
+        '[all|startup|eslint|runner|recursive-types|case-id] [reference file or TSTyche package directory] [compiler]'
     ]
         .join(' '));
 }
@@ -49,15 +51,18 @@ if (process.platform !== 'linux' && process.platform !== 'darwin') {
     throw new Error('Performance measurement supports Linux and Darwin.');
 }
 const output = resolvePath(outputPath);
+const recursiveOnly = paired || mode === 'profile';
 const selectedCases = performanceCases
     .filter(function (spec) {
-        return selection === 'all' || selection === spec.id;
+        const recursive = spec.workload.startsWith('recursive-find');
+        return (!recursiveOnly || recursive) &&
+            (selection === 'all' || selection === spec.id || selection === 'recursive-types' && recursive);
     })
     .map(function describeTerminal(spec) {
         return { ...spec, terminal: spec.workload.endsWith('-pty') };
     });
 const startupIds = startupCases.filter(function (id) {
-    return [ 'all', 'startup', id ].includes(selection);
+    return !recursiveOnly && [ 'all', 'startup', id ].includes(selection);
 });
 const caseIds = [
     ...startupIds,
@@ -65,8 +70,10 @@ const caseIds = [
         return spec.id;
     })
 ];
-const eslintCases = [ 'all', 'eslint' ].includes(selection) ? [ 'canonical names', 'macro factory' ] : [];
-const runnerCases = [ 'all', 'runner' ].includes(selection) ? runnerBenchmarks : [];
+const eslintCases = !recursiveOnly && [ 'all', 'eslint' ].includes(selection)
+    ? [ 'canonical names', 'macro factory' ]
+    : [];
+const runnerCases = !recursiveOnly && [ 'all', 'runner' ].includes(selection) ? runnerBenchmarks : [];
 const fixedCases = [
     ...eslintCases,
     ...runnerCases.map(function workloadName(benchmark) {
@@ -77,6 +84,7 @@ if (caseIds.length === 0 && fixedCases.length === 0) {
     throw new Error(`Unknown performance selection: ${selection}`);
 }
 
+const baselinePath = needsReference ? referenceOrComparator : '';
 const baseline = mode === 'compare'
     ? readReference(JSON.parse(await readFile(baselinePath, 'utf8')))
     : {};
@@ -88,10 +96,14 @@ if (
     throw new Error('The reference does not cover the selected workload inventory.');
 }
 
+const tstychePackage = paired ? await realpath(referenceOrComparator) : null;
+if (tstychePackage !== null) {
+    await access(join(tstychePackage, 'dist', 'bin.js'));
+}
+
 const regularSamples = 20;
 const captureSamples = 3;
 const samples = mode === 'capture' ? captureSamples : regularSamples;
-const jsonIndent = 4;
 await mkdir(dirname(output), { recursive: true });
 await mkdir(output);
 const workspace = await realpath(output);
@@ -117,14 +129,14 @@ const needsCompiler = selectedCases.some(function usesCompiler(spec) {
 });
 const { cli, rootImport } = caseIds.length === 0
     ? { cli: fileURLToPath(new URL('../packages/test/overkill.entry-point.ts', import.meta.url)), rootImport: '' }
-    : await preparePerformancePackages(workspace, needsCompiler);
+    : await preparePerformancePackages(workspace, needsCompiler, tstychePackage);
 const startupDirectory = join(workspace, 'startup');
 if (startupIds.length > 0) {
     await writeStartupConsumer(startupDirectory);
 }
 const cases = await Promise.all(selectedCases.map(async function (spec) {
     const directory = join(workspace, spec.id);
-    await writeConsumer(directory, spec);
+    await writeConsumer(directory, spec, paired);
     if (spec.workload === 'straggler') {
         await commandOutput(process.execPath, [ join(directory, 'consumer-driver.mjs') ], {
             cwd: directory,
@@ -133,53 +145,97 @@ const cases = await Promise.all(selectedCases.map(async function (spec) {
     }
     return { ...spec, directory };
 }));
-await writeFile(
-    join(workspace, 'measurement.json'),
-    JSON.stringify({
-        mode,
-        samples,
-        cases,
-        baseline,
-        launcher,
-        environment,
-        cli,
-        startupIds,
-        eslintBenchmark: eslintCases.length > 0 ? eslintRuleBenchmark.href : null,
-        runnerBenchmarks: runnerCases.map(function runnerBenchmarkUrl(benchmark) {
-            const url = new URL(benchmark.file, runnerBenchmarkDirectory);
-            return url.href;
-        }),
-        startup: { directory: startupDirectory, rootImport }
-    })
-);
-for (const script of [ 'performance-suite.mjs', 'performance-config.mjs' ]) {
-    await writeBenchmarkTemplate(workspace, script);
-}
-
-await commandOutput(process.execPath, [
-    cli,
-    'bench',
-    'run',
-    '--config',
-    'performance-config.mjs',
-    '--profile',
-    'performance',
-    '--seed',
-    '42',
-    '--order',
-    'lexical'
-], { cwd: workspace, env: environment });
-
-const result: unknown = JSON.parse(await readFile(join(workspace, 'measurements.json'), 'utf8'));
-if (mode === 'compare') {
-    verifyPerformance(result, { caseIds, samples, fixedCases });
+if (mode === 'profile') {
+    await writeBenchmarkTemplate(workspace, 'profile-recursive-types.mjs');
+    for (const spec of cases) {
+        for (const kind of [ 'cpu', 'heap' ]) {
+            const profilePath = join(workspace, `${spec.id}.${kind}profile`);
+            const temp = join(spec.directory, `profile-${kind}-cache`);
+            await mkdir(temp);
+            try {
+                await commandOutput(process.execPath, [
+                    cli,
+                    'run',
+                    '--config',
+                    'consumer-config.mjs',
+                    '--profile',
+                    'measured'
+                ], {
+                    cwd: spec.directory,
+                    timeout: 20_000,
+                    env: {
+                        ...environment,
+                        TMPDIR: temp,
+                        NODE_OPTIONS: `--import=${JSON.stringify(join(workspace, 'profile-recursive-types.mjs'))}`,
+                        OVERKILL_TYPE_PROFILE: kind,
+                        OVERKILL_TYPE_PROFILE_PATH: profilePath
+                    }
+                });
+            } catch {
+                process.stderr.write(
+                    `${spec.id}/${kind} did not complete successfully. Checking the captured profile.\n`
+                );
+            }
+            const profile = JSON.parse(await readFile(profilePath, 'utf8')) as unknown;
+            z.object(kind === 'cpu' ? { nodes: z.array(z.unknown()).min(1) } : { head: z.object({}) }).parse(profile);
+        }
+    }
+    process.stdout.write(`Profiles: ${workspace}\n`);
 } else {
-    const captured = captureReference(result, { caseIds, samples, fixedCases });
-    const destination = mode === 'capture' ? baselinePath : join(workspace, 'reference.json');
-    await writeFile(destination, `${JSON.stringify(captured, null, jsonIndent)}\n`, { flag: 'wx' });
+    const jsonIndent = 4;
+    await writeFile(
+        join(workspace, 'measurement.json'),
+        JSON.stringify({
+            mode,
+            samples,
+            cases,
+            baseline,
+            launcher,
+            environment,
+            cli,
+            startupIds,
+            eslintBenchmark: eslintCases.length > 0 ? eslintRuleBenchmark.href : null,
+            runnerBenchmarks: runnerCases.map(function runnerBenchmarkUrl(benchmark) {
+                const url = new URL(benchmark.file, runnerBenchmarkDirectory);
+                return url.href;
+            }),
+            startup: { directory: startupDirectory, rootImport }
+        })
+    );
+    if (paired) {
+        await writeBenchmarkTemplate(workspace, 'paired-type-commands.mjs');
+    }
+    for (const script of [ 'performance-suite.mjs', 'performance-config.mjs' ]) {
+        await writeBenchmarkTemplate(workspace, script);
+    }
+
+    await commandOutput(process.execPath, [
+        cli,
+        'bench',
+        'run',
+        '--config',
+        'performance-config.mjs',
+        '--profile',
+        'performance',
+        '--seed',
+        '42',
+        '--order',
+        'lexical'
+    ], { cwd: workspace, env: environment });
+
+    const result: unknown = JSON.parse(await readFile(join(workspace, 'measurements.json'), 'utf8'));
+    if (mode === 'compare') {
+        verifyPerformance(result, { caseIds, samples, fixedCases });
+    } else if (paired) {
+        verifyTstycheComparison(result, { caseIds, samples, fixedCases });
+    } else {
+        const captured = captureReference(result, { caseIds, samples, fixedCases });
+        const destination = mode === 'capture' ? baselinePath : join(workspace, 'reference.json');
+        await writeFile(destination, `${JSON.stringify(captured, null, jsonIndent)}\n`, { flag: 'wx' });
+    }
+    process.stdout.write(
+        `Verified ${caseIds.length + fixedCases.length} performance workloads (${mode}). Report: ${
+            join(workspace, 'report.html')
+        }\n`
+    );
 }
-process.stdout.write(
-    `Verified ${caseIds.length + fixedCases.length} performance workloads (${mode}). Report: ${
-        join(workspace, 'report.html')
-    }\n`
-);

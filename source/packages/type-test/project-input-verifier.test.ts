@@ -26,10 +26,7 @@ const inputs: FrozenInputs = {
 const evidence: ProjectInputEvidence = {
     projectConfigPath: config,
     projectFingerprint: 'config',
-    sources: [ { path: source, fingerprint: 'source' }, { path: external, fingerprint: 'external' } ],
-    readInputs() {
-        return inputs;
-    }
+    sources: [ { path: source, fingerprint: 'source' }, { path: external, fingerprint: 'external' } ]
 };
 
 function createAccess(changed: keyof FrozenInputs | null, recordProbe: (path: string) => void): ProjectInputAccess {

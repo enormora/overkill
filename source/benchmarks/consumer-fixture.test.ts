@@ -1,6 +1,7 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { consumerCaseFiles } from './consumer-fixture.ts';
 import { performanceCases, type PerformanceCase } from './performance-cases.ts';
+import { recursiveTypeAssertionCount, recursiveTypeFixture } from './recursive-type-fixture.ts';
 
 function filesFor(workload: PerformanceCase['workload']): ReadonlyMap<string, string> {
     const spec = performanceCases.find(function usesWorkload(candidate) {
@@ -32,6 +33,32 @@ export const testNode = suite('performance consumer fixtures', [
         scope.require.defined(source);
         scope.assert.includes(source, "from '@overkill-dev/type-test'");
         scope.assert.includes(source, 'types.of<number>().equal<number>()');
+        return scope.assert.collect();
+    }),
+    test('uses only the harness imports in the recursive fixture', function (scope: TestScope) {
+        const source = filesFor('recursive-find').get('find.mts');
+        scope.require.defined(source);
+        const imports = source.split('\n').filter(function isImport(line) {
+            return line.startsWith('import ');
+        });
+        scope.assert.deepEqual(imports, [
+            "import { test } from '@overkill-dev/test';",
+            "import { types } from '@overkill-dev/type-test';"
+        ]);
+        return scope.assert.collect();
+    }),
+    test('generates the same recursive assertion inventory for both tools', function (scope) {
+        const overkill = recursiveTypeFixture(true, false);
+        const tstyche = recursiveTypeFixture(true, true);
+        scope.assert.equal(
+            Array.from(overkill.matchAll(/scope\.assert\(/gu)).length,
+            recursiveTypeAssertionCount(true)
+        );
+        scope.assert.equal(Array.from(tstyche.matchAll(/expect\(/gu)).length, recursiveTypeAssertionCount(true));
+        scope.assert.includes(overkill, "types.of(root.find({ value: { name: 'leaf' } })).equal<");
+        scope.assert.includes(tstyche, "expect(root.find({ value: { name: 'leaf' } })).type.toBe<");
+        scope.assert.includes(overkill, 'types.of(root.children).assignableTo<');
+        scope.assert.includes(tstyche, 'expect(root.children).type.toBeAssignableTo<');
         return scope.assert.collect();
     }),
     test('put one failed assertion in the first reporter fixture file', function (scope) {
