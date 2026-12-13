@@ -1,10 +1,21 @@
-import type { Symbol as CompilerSymbol, Type } from 'typescript-beta/async';
+import type { Type } from 'typescript-beta/async';
 import type { Node, TypeNode } from 'typescript-beta/ast';
 import { sourceDeclarations } from './source-analysis.ts';
-import type { TypeAnalysis } from './source-analysis-port.ts';
+import type { SourceSymbol, TypeAnalysis } from './source-analysis-port.ts';
 import type { RelationEvidence } from './relation-evidence.ts';
 
-function namesParameter(analysis: TypeAnalysis, names: ReadonlySet<string>, node: Node): boolean {
+type TypeIdentity = Readonly<Pick<Type, 'id'>>;
+type AliasSymbol = Pick<SourceSymbol, 'declarations'> & TypeIdentity;
+type AliasOperand<Argument extends TypeIdentity> = {
+    readonly getAliasSymbol: () => Promise<AliasSymbol | undefined>;
+    readonly getAliasTypeArguments: () => Promise<readonly Argument[]>;
+};
+type AliasAnalysis = {
+    readonly compiler: Pick<TypeAnalysis['compiler'], 'isIdentifier' | 'isTypeAliasDeclaration'>;
+    readonly checker: { readonly getTypeFromTypeNode: (node: TypeNode) => Promise<TypeIdentity>; };
+};
+
+function namesParameter(analysis: AliasAnalysis, names: ReadonlySet<string>, node: Node): boolean {
     if (analysis.compiler.isIdentifier(node) && names.has(node.text)) {
         return true;
     }
@@ -14,8 +25,8 @@ function namesParameter(analysis: TypeAnalysis, names: ReadonlySet<string>, node
 }
 
 async function defaultArguments(
-    analysis: TypeAnalysis,
-    symbol: CompilerSymbol,
+    analysis: AliasAnalysis,
+    symbol: AliasSymbol,
     offset: number
 ): Promise<readonly (TypeNode | undefined)[]> {
     const declarations = await sourceDeclarations(symbol);
@@ -30,7 +41,11 @@ async function defaultArguments(
     });
 }
 
-async function matchesDefault(analysis: TypeAnalysis, node: TypeNode | undefined, argument: Type): Promise<boolean> {
+async function matchesDefault(
+    analysis: AliasAnalysis,
+    node: TypeNode | undefined,
+    argument: TypeIdentity
+): Promise<boolean> {
     if (node === undefined) {
         return false;
     }
@@ -39,10 +54,10 @@ async function matchesDefault(analysis: TypeAnalysis, node: TypeNode | undefined
 }
 
 async function matchesDefaults(
-    analysis: TypeAnalysis,
-    symbol: CompilerSymbol,
+    analysis: AliasAnalysis,
+    symbol: AliasSymbol,
     length: number,
-    longer: readonly Type[]
+    longer: readonly TypeIdentity[]
 ): Promise<boolean> {
     if (length === longer.length) {
         return true;
@@ -57,10 +72,10 @@ async function matchesDefaults(
     return true;
 }
 
-async function equivalentArguments(
-    actual: readonly Type[],
-    expected: readonly Type[],
-    compare: (actual: Type, expected: Type) => Promise<RelationEvidence>
+async function equivalentArguments<Argument extends TypeIdentity>(
+    actual: readonly Argument[],
+    expected: readonly Argument[],
+    compare: (actual: Argument, expected: Argument) => Promise<RelationEvidence>
 ): Promise<boolean> {
     for (const [ index, argument ] of actual.entries()) {
         const target = expected[index];
@@ -75,11 +90,11 @@ async function equivalentArguments(
     return true;
 }
 
-export async function sameAliasArguments(
-    analysis: TypeAnalysis,
-    actual: Type,
-    expected: Type,
-    compare: (actual: Type, expected: Type) => Promise<RelationEvidence>
+export async function sameAliasArguments<Argument extends TypeIdentity>(
+    analysis: AliasAnalysis,
+    actual: AliasOperand<Argument>,
+    expected: AliasOperand<Argument>,
+    compare: (actual: Argument, expected: Argument) => Promise<RelationEvidence>
 ): Promise<boolean> {
     const [ left, right ] = await Promise.all([ actual.getAliasSymbol(), expected.getAliasSymbol() ]);
     if (left === undefined || left.id !== right?.id) {
