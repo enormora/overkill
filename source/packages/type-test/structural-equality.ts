@@ -1,10 +1,11 @@
 import type { Type, TypeParameter, Signature, Symbol as CompilerSymbol, IndexInfo } from 'typescript-beta/async';
 
+import { sameAliasArguments } from './alias-equality.ts';
 import { sameNominalMember, sameNominalSymbols } from './nominal-evidence.ts';
 import { sourceDeclarations } from './source-analysis.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 
-import { established, matchingEvidence, type RelationEvidence } from './relation-evidence.ts';
+import { established, matchingEvidence, unorderedEvidence, type RelationEvidence } from './relation-evidence.ts';
 
 const maximumComparisonDepth = 256;
 
@@ -192,22 +193,6 @@ async function optionalType(
     return actual === undefined || expected === undefined
         ? established(actual === expected)
         : await context.compare(context, actual, expected);
-}
-
-async function union(
-    context: Comparison,
-    actual: readonly Type[],
-    expected: readonly Type[]
-): Promise<RelationEvidence> {
-    if (actual.length !== expected.length) {
-        return established(false);
-    }
-    const matrix = await Promise.all(actual.map(async function (type) {
-        return await Promise.all(expected.map(async function (target) {
-            return await context.compare(context, type, target);
-        }));
-    }));
-    return matchingEvidence(matrix, unsupported);
 }
 
 async function member(
@@ -406,7 +391,14 @@ async function unions(context: Comparison, actual: Type, expected: Type): Promis
         return null;
     }
     return actual.isUnionType() && expected.isUnionType()
-        ? await union(context, await actual.getTypes(), await expected.getTypes())
+        ? await unorderedEvidence(
+            await actual.getTypes(),
+            await expected.getTypes(),
+            unsupported,
+            async function compareMember(left, right) {
+                return await context.compare(context, left, right);
+            }
+        )
         : established(false);
 }
 
@@ -447,14 +439,27 @@ async function objectStructure(context: Comparison, actual: Type, expected: Type
     ]);
 }
 
+async function compareUnboundObjects(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence> {
+    if (!await mutuallyAssignable(context, actual, expected)) {
+        return established(false);
+    }
+    const equivalent = await sameAliasArguments(
+        context.analysis,
+        actual,
+        expected,
+        async function compareArgument(left, right) {
+            return await context.compare(context, left, right);
+        }
+    );
+    return equivalent ? established(true) : await objectStructure(context, actual, expected);
+}
+
 async function structuredEvidence(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence> {
     if (await symbolicMapped(actual) || await symbolicMapped(expected)) {
         return unsupported;
     }
     if (context.binders.size === 0) {
-        return await mutuallyAssignable(context, actual, expected)
-            ? await objectStructure(context, actual, expected)
-            : established(false);
+        return await compareUnboundObjects(context, actual, expected);
     }
     return await sameReferenceArguments(context, actual, expected)
         ? established(true)
@@ -488,9 +493,14 @@ async function structure(context: Comparison, actual: Type, expected: Type): Pro
     return structured(actual) && structured(expected) ? await structuredEvidence(context, actual, expected) : null;
 }
 
+function compilerIdentity(context: Comparison, actual: Type, expected: Type): ComparisonResult {
+    return context.binders.size === 0 && actual.id === expected.id && !opaque(actual) ? established(true) : null;
+}
+
 const rules: readonly ComparisonRule[] = [
     substitution,
     typeParameter,
+    compilerIdentity,
     symbolic,
     intrinsic,
     enumLiteral,

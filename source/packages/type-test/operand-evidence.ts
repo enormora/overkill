@@ -3,6 +3,7 @@ import { sourceDeclarations } from './source-analysis.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 
 const maximumOperandTypes = 2048;
+const observedChildren = new WeakMap<TypeAnalysis, Map<number, Promise<readonly Type[]>>>();
 export const recoveryTypeReason = 'Recovery types cannot establish a type relation.';
 
 async function signatureTypes(checker: TypeAnalysis['checker'], signature: Signature): Promise<readonly Type[]> {
@@ -118,6 +119,29 @@ async function nestedTypes(analysis: TypeAnalysis, type: Type): Promise<readonly
     });
 }
 
+function childObservations(analysis: TypeAnalysis): Map<number, Promise<readonly Type[]>> {
+    const existing = observedChildren.get(analysis);
+    if (existing !== undefined) {
+        return existing;
+    }
+    const children = new Map<number, Promise<readonly Type[]>>();
+    observedChildren.set(analysis, children);
+    return children;
+}
+
+async function inspectChildren(analysis: TypeAnalysis, type: Type): Promise<readonly Type[]> {
+    const children = childObservations(analysis);
+    const known = children.get(type.id);
+    if (known !== undefined) {
+        return await known;
+    }
+    const inspected = nestedTypes(analysis, type);
+    if (children.size < maximumOperandTypes) {
+        children.set(type.id, inspected);
+    }
+    return await inspected;
+}
+
 function operandProblem(type: Type, inspected: number): string | null {
     if (type.isErrorType()) {
         return recoveryTypeReason;
@@ -137,7 +161,7 @@ export async function invalidOperand(analysis: TypeAnalysis, operands: readonly 
         const problem = operandProblem(type, seen.size);
         if (problem === null) {
             seen.add(type.id);
-            const children = await nestedTypes(analysis, type);
+            const children = await inspectChildren(analysis, type);
             for (const child of children) {
                 pending.push(child);
             }

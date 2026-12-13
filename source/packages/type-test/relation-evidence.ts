@@ -57,3 +57,34 @@ export function matchingEvidence(matrix: ComparisonMatrix, inconclusive: Relatio
     }
     return completeMatching(matrix, true) ? inconclusive : established(false);
 }
+
+export async function unorderedEvidence<Entry>(
+    actual: readonly Entry[],
+    expected: readonly Entry[],
+    inconclusive: RelationEvidence,
+    compare: (actual: Entry, expected: Entry) => Promise<RelationEvidence>
+): Promise<RelationEvidence> {
+    if (actual.length !== expected.length) {
+        return established(false);
+    }
+    const pairs = actual.map(async function aligned(entry, index) {
+        const target = expected[index];
+        return target === undefined ? Promise.resolve(established(false)) : compare(entry, target);
+    });
+    const aligned = await Promise.all(pairs);
+    if (
+        aligned.every(function equivalent(result) {
+            return result.kind === 'established' && result.holds;
+        })
+    ) {
+        return established(true);
+    }
+    return matchingEvidence(
+        await Promise.all(actual.map(async function compareToExpected(entry, row) {
+            return await Promise.all(expected.map(async function compareMember(target, column) {
+                return (row === column ? aligned[row] : undefined) ?? await compare(entry, target);
+            }));
+        })),
+        inconclusive
+    );
+}
