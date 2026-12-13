@@ -38,7 +38,10 @@ export const testNode = suite('performance consumer fixtures', [
     test('uses only the harness imports in the recursive fixture', function (scope: TestScope) {
         const source = filesFor('recursive-find').get('find.mts');
         scope.require.defined(source);
-        scope.assert.deepEqual(source.match(/^import .+$/gmu), [
+        const imports = source.split('\n').filter(function isImport(line) {
+            return line.startsWith('import ');
+        });
+        scope.assert.deepEqual(imports, [
             "import { test } from '@overkill-dev/test';",
             "import { types } from '@overkill-dev/type-test';"
         ]);
