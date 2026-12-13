@@ -1,0 +1,17 @@
+import { execFile } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+
+const execute = promisify(execFile);
+const [launcher, order, encoded] = process.argv.slice(2);
+const commands = JSON.parse(encoded);
+const results = {};
+for (const tool of order === 'tstyche' ? ['tstyche', 'overkill'] : ['overkill', 'tstyche']) {
+    const TMPDIR = join(process.env.TMPDIR, tool);
+    await mkdir(TMPDIR);
+    results[tool] = await execute(launcher, ['--sample-resident', process.execPath, ...commands[tool]], {
+        env: { ...process.env, TMPDIR }
+    });
+}
+process.stdout.write(JSON.stringify(results));

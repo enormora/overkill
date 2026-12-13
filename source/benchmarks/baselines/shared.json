@@ -163,6 +163,16 @@
             "cpuMicroseconds": 570,
             "peakResidentBytes": 530000000
         },
+        "type-test-cli-one-recursive-find": {
+            "wallMicroseconds": 104,
+            "cpuMicroseconds": 150,
+            "sampledResidentBytes": 564000000
+        },
+        "type-test-cli-one-recursive-find-suite": {
+            "wallMicroseconds": 105,
+            "cpuMicroseconds": 161,
+            "sampledResidentBytes": 575000000
+        },
         "type-test-engine-many-suites-serial": {
             "wallMicroseconds": 160,
             "cpuMicroseconds": 240,

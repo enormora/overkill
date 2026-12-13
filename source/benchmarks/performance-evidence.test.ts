@@ -1,5 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
-import { captureReference, readReference, verifyPerformance } from './performance-evidence.ts';
+import { captureReference, readReference, verifyPerformance, verifyTstycheComparison } from './performance-evidence.ts';
 
 const count = 20;
 const inventory = { caseIds: [ 'startup' ], samples: count, fixedCases: [] };
@@ -30,7 +30,32 @@ function observation(decision: string, upper: number, maximum: number): unknown 
     };
 }
 
+function pairedEvidence(median: number): unknown {
+    return {
+        status: 'passed',
+        errors: [],
+        entries: [ {
+            ...startup,
+            benchmark: {
+                ...startup.benchmark,
+                metrics: {
+                    ...startup.benchmark.metrics,
+                    wallMicroseconds: { count, maximum: 100, median },
+                    tstycheWallMicroseconds: { count, maximum: 120, median: 100 }
+                }
+            }
+        } ]
+    };
+}
+
 export const testNode = suite('performance reference evidence', [
+    test('rejects a paired workload with less than a five percent wall-time lead', function (scope) {
+        verifyTstycheComparison(pairedEvidence(95), inventory);
+        scope.assert.throws(function compare() {
+            verifyTstycheComparison(pairedEvidence(96), inventory);
+        }, { type: Error, message: /beat TSTyche by 5%/u });
+        return scope.assert.collect();
+    }),
     test('rounds the calibrated ceiling in the same units as the budget', function (scope) {
         const reference = captureReference(observation('pass', 74_321, 80_000), inventory);
         scope.assert.deepEqual(reference.thresholds, { startup: { [metric]: 75_000 } });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { copyFile, cp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { findPackageJSON } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod/v4';
 
@@ -60,10 +61,23 @@ type BuildPackage = Readonly<z.infer<typeof packageSchema>>;
 type BuildEntry = Readonly<BuildPackage['roots'][string]>;
 type BuildAsset = Readonly<BuildPackage['additionalFiles'][number]>;
 
-async function linkDependency(modules: string, name: string): Promise<void> {
+async function linkDependency(modules: string, name: string, source: string): Promise<void> {
     const target = join(modules, name);
     await mkdir(dirname(target), { recursive: true });
-    await symlink(join(checkoutModules, name), target, 'dir');
+    await symlink(source, target, 'dir');
+}
+
+async function linkFixturePackages(modules: string): Promise<void> {
+    const packages = [
+        [ 'react', findPackageJSON('react', import.meta.url) ],
+        [ 'react-introspect', findPackageJSON('react-introspect', import.meta.url) ],
+        [ '@types/react', findPackageJSON('@types/react', import.meta.url) ],
+        [ 'tstyche', findPackageJSON('tstyche', import.meta.url) ]
+    ] as const;
+    await Promise.all(packages.map(async function linkFixture([ name, manifest ]) {
+        assert.ok(manifest !== undefined, `Missing benchmark fixture dependency ${name}.`);
+        await linkDependency(modules, name, dirname(manifest));
+    }));
 }
 
 function packageRoot(spec: BuildPackage, name: string): BuildEntry {
@@ -145,7 +159,8 @@ function resolveEntryPoints(build: string, packages: readonly BuildPackage[]): P
 
 export async function preparePerformancePackages(
     workspace: string,
-    needsCompiler: boolean
+    needsCompiler: boolean,
+    needsRecursiveFixture: boolean
 ): Promise<PerformanceEntryPoints> {
     const modules = join(workspace, 'node_modules');
     const build = join(workspace, 'build', 'source');
@@ -168,10 +183,13 @@ export async function preparePerformancePackages(
             return copyBuildAsset(build, asset);
         }),
         ...dependencies.map(async function (dependency) {
-            return linkDependency(modules, dependency);
+            return linkDependency(modules, dependency, join(checkoutModules, dependency));
         }),
+        ...needsRecursiveFixture ? [ linkFixturePackages(modules) ] : [],
         ...needsCompiler
-            ? [ linkDependency(modules, 'typescript-beta'), linkDependency(modules, '@types/node') ]
+            ? [ 'typescript-beta', '@types/node' ].map(async function (dependency) {
+                return linkDependency(modules, dependency, join(checkoutModules, dependency));
+            })
             : []
     ]);
     return entryPoints;

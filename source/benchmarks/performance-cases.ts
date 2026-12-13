@@ -23,7 +23,14 @@ const cliWorkloads = [
     'run-coverage'
 ] as const;
 type CliWorkload = typeof cliWorkloads[number];
-type Workload = CliWorkload | RuntimeWorkload | 'artifact' | 'compiler' | 'sampling';
+type Workload =
+    CliWorkload |
+    RuntimeWorkload |
+    'artifact' |
+    'compiler' |
+    'recursive-find' |
+    'recursive-find-suite' |
+    'sampling';
 
 type Scenario = {
     readonly id: string;
@@ -194,6 +201,14 @@ export const performanceCases: readonly PerformanceCase[] = [
     ...familyCases('integration', 'resources'),
     ...familyCases('property', 'assertions'),
     ...familyCases('type-test', 'compiler'),
+    ...([ 'recursive-find', 'recursive-find-suite' ] as const).map(function (workload) {
+        return matrixCase('type-test', 'cli', one, {
+            id: workload,
+            workload,
+            execution: serialProcess('supervised-process'),
+            hosted: false
+        });
+    }),
     ...familyCases('benchmark', 'sampling'),
     ...asyncCases('microtest'),
     ...asyncCases('property'),

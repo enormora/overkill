@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
     availableMetric, benchmark, calibratedMeasurement, cpuCalibration, defaultSamplingPolicy, moduleMeasurement,
@@ -51,11 +51,11 @@ function performanceCase(id, kind, strategy, metrics, diagnosticMetrics, measure
     }, options);
 }
 
-function command(sample, args, cwd) {
+function command(sample, args, cwd, env = environment) {
     return sample.process({
         command: args,
         cwd,
-        env: environment,
+        env,
         io: { kind: 'pipes' },
         completion: { kind: 'exit', readiness: null, steps: [], expectedExitCodes: [ 0, 1, 2, 3 ] }
     });
@@ -206,7 +206,61 @@ function verifyTerminalOutput(output, dot, caseCount, columns) {
     }
 }
 
+function recursiveTypeCase(spec) {
+    const { directory, id } = spec;
+    const paired = mode === 'tstyche';
+    const metrics = ['wallMicroseconds', 'cpuMicroseconds', 'sampledResidentBytes'];
+    const diagnostics = paired ? ['tstycheWallMicroseconds'] : [];
+    let trial = 0;
+    return performanceCase(id, 'runtime', commandMeasurement, metrics, diagnostics, async function measureTypes({ sample }) {
+        const temp = await mkdtemp(join(directory, 'cold-'));
+        const env = { ...environment, TMPDIR: temp, NO_COLOR: '1' };
+        const overkill = cliArguments(spec);
+        let usage;
+        let comparison = null;
+        try {
+            if (paired) {
+                const tstyche = ['../node_modules/tstyche/dist/bin.js', '--config', 'tstyche.json',
+                    '--tsconfig', 'tsconfig.tstyche.json', '--target', '6.0.3'];
+                const order = trial++ % 2 === 0 ? 'tstyche' : 'overkill';
+                const result = await command(sample, [
+                    process.execPath, join(directory, '..', 'paired-type-commands.mjs'), launcher,
+                    order, JSON.stringify({ overkill, tstyche })
+                ], directory, env);
+                const pair = JSON.parse(commandOutput(result, 0).stdout.text);
+                const { expected: { typeAssertions: count } } = JSON.parse(
+                    await readFile(join(directory, 'definition.json'), 'utf8')
+                );
+                if (!new RegExp(`Assertions:\\s+${count} passed, ${count} total`, 'u').test(pair.tstyche.stdout)) {
+                    throw new Error('Unexpected TSTyche result: ' + pair.tstyche.stdout);
+                }
+                verifyCommandOutput(spec, { stdout: { text: pair.overkill.stdout } });
+                usage = readUsage(pair.overkill.stderr);
+                comparison = readUsage(pair.tstyche.stderr);
+            } else {
+                const result = await command(sample, [
+                    launcher, '--sample-resident', process.execPath, ...overkill
+                ], directory, env);
+                const output = commandOutput(result, 0);
+                verifyCommandOutput(spec, output);
+                usage = readUsage(output.stderr.text);
+            }
+        } finally {
+            await rm(temp, { recursive: true, force: true });
+        }
+        return {
+            wallMicroseconds: reading(usage.wallMicroseconds, 'microseconds'),
+            cpuMicroseconds: reading(usage.userMicroseconds + usage.systemMicroseconds, 'microseconds'),
+            sampledResidentBytes: reading(usage.sampledResidentBytes, 'bytes', 'sampled-process-tree-rss-v1'),
+            ...comparison === null ? {} : { tstycheWallMicroseconds: reading(comparison.wallMicroseconds, 'microseconds') }
+        };
+    });
+}
+
 function executionCase(spec) {
+    if (spec.workload.startsWith('recursive-find')) {
+        return recursiveTypeCase(spec);
+    }
     if (spec.terminal) {
         return terminalCase(spec);
     }
