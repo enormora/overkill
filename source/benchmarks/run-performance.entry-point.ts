@@ -1,5 +1,5 @@
 import { execFile, type ExecFileOptions } from 'node:child_process';
-import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod/v4';
@@ -34,14 +34,16 @@ async function commandOutput(executable: string, args: readonly string[], option
 }
 
 const modeSchema = z.enum([ 'run', 'capture', 'compare', 'tstyche', 'profile' ]);
-const [ rawMode, outputPath, selection = 'all', baselinePath = '', compiler = 'cc' ] = process.argv.slice(
+const [ rawMode, outputPath, selection = 'all', referenceOrComparator = '', compiler = 'cc' ] = process.argv.slice(
     argumentOffset
 );
 const mode = modeSchema.parse(rawMode);
-if (outputPath === undefined || baselinePath === '' && (mode === 'capture' || mode === 'compare')) {
+const needsReference = mode === 'capture' || mode === 'compare';
+const paired = mode === 'tstyche';
+if (outputPath === undefined || referenceOrComparator === '' && (needsReference || paired)) {
     throw new Error([
         'Usage: run-performance.entry-point.ts <run|capture|compare|tstyche|profile> <output directory>',
-        '[all|startup|eslint|runner|recursive-types|case-id] [reference file] [compiler]'
+        '[all|startup|eslint|runner|recursive-types|case-id] [reference file or TSTyche package directory] [compiler]'
     ]
         .join(' '));
 }
@@ -49,7 +51,7 @@ if (process.platform !== 'linux' && process.platform !== 'darwin') {
     throw new Error('Performance measurement supports Linux and Darwin.');
 }
 const output = resolvePath(outputPath);
-const recursiveOnly = mode === 'tstyche' || mode === 'profile';
+const recursiveOnly = paired || mode === 'profile';
 const selectedCases = performanceCases
     .filter(function (spec) {
         const recursive = spec.workload.startsWith('recursive-find');
@@ -82,6 +84,7 @@ if (caseIds.length === 0 && fixedCases.length === 0) {
     throw new Error(`Unknown performance selection: ${selection}`);
 }
 
+const baselinePath = needsReference ? referenceOrComparator : '';
 const baseline = mode === 'compare'
     ? readReference(JSON.parse(await readFile(baselinePath, 'utf8')))
     : {};
@@ -91,6 +94,11 @@ if (
     })
 ) {
     throw new Error('The reference does not cover the selected workload inventory.');
+}
+
+const tstychePackage = paired ? await realpath(referenceOrComparator) : null;
+if (tstychePackage !== null) {
+    await access(join(tstychePackage, 'dist', 'bin.js'));
 }
 
 const regularSamples = 20;
@@ -121,20 +129,14 @@ const needsCompiler = selectedCases.some(function usesCompiler(spec) {
 });
 const { cli, rootImport } = caseIds.length === 0
     ? { cli: fileURLToPath(new URL('../packages/test/overkill.entry-point.ts', import.meta.url)), rootImport: '' }
-    : await preparePerformancePackages(
-        workspace,
-        needsCompiler,
-        selectedCases.some(function (spec) {
-            return spec.workload.startsWith('recursive-find');
-        })
-    );
+    : await preparePerformancePackages(workspace, needsCompiler, tstychePackage);
 const startupDirectory = join(workspace, 'startup');
 if (startupIds.length > 0) {
     await writeStartupConsumer(startupDirectory);
 }
 const cases = await Promise.all(selectedCases.map(async function (spec) {
     const directory = join(workspace, spec.id);
-    await writeConsumer(directory, spec);
+    await writeConsumer(directory, spec, paired);
     if (spec.workload === 'straggler') {
         await commandOutput(process.execPath, [ join(directory, 'consumer-driver.mjs') ], {
             cwd: directory,
@@ -200,7 +202,7 @@ if (mode === 'profile') {
             startup: { directory: startupDirectory, rootImport }
         })
     );
-    if (mode === 'tstyche') {
+    if (paired) {
         await writeBenchmarkTemplate(workspace, 'paired-type-commands.mjs');
     }
     for (const script of [ 'performance-suite.mjs', 'performance-config.mjs' ]) {
@@ -224,7 +226,7 @@ if (mode === 'profile') {
     const result: unknown = JSON.parse(await readFile(join(workspace, 'measurements.json'), 'utf8'));
     if (mode === 'compare') {
         verifyPerformance(result, { caseIds, samples, fixedCases });
-    } else if (mode === 'tstyche') {
+    } else if (paired) {
         verifyTstycheComparison(result, { caseIds, samples, fixedCases });
     } else {
         const captured = captureReference(result, { caseIds, samples, fixedCases });

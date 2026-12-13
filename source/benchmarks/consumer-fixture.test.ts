@@ -35,6 +35,15 @@ export const testNode = suite('performance consumer fixtures', [
         scope.assert.includes(source, 'types.of<number>().equal<number>()');
         return scope.assert.collect();
     }),
+    test('uses only the harness imports in the recursive fixture', function (scope: TestScope) {
+        const source = filesFor('recursive-find').get('find.mts');
+        scope.require.defined(source);
+        const imports = Array.from(source.matchAll(/^import .+ from '(?<specifier>[^']+)';$/gmu), function packageName(match) {
+            return match.groups?.specifier;
+        });
+        scope.assert.deepEqual(imports, [ '@overkill-dev/test', '@overkill-dev/type-test' ]);
+        return scope.assert.collect();
+    }),
     test('generates the same recursive assertion inventory for both tools', function (scope) {
         const overkill = recursiveTypeFixture(true, false);
         const tstyche = recursiveTypeFixture(true, true);
@@ -43,10 +52,10 @@ export const testNode = suite('performance consumer fixtures', [
             recursiveTypeAssertionCount(true)
         );
         scope.assert.equal(Array.from(tstyche.matchAll(/expect\(/gu)).length, recursiveTypeAssertionCount(true));
-        scope.assert.includes(overkill, 'types.of(button.find(Button)).equal<');
-        scope.assert.includes(tstyche, 'expect(button.find(Button)).type.toBe<');
-        scope.assert.includes(overkill, 'types.of(button.findAll(Button)).assignableTo<');
-        scope.assert.includes(tstyche, 'expect(button.findAll(Button)).type.toBeAssignableTo<');
+        scope.assert.includes(overkill, "types.of(root.find({ value: { name: 'leaf' } })).equal<");
+        scope.assert.includes(tstyche, "expect(root.find({ value: { name: 'leaf' } })).type.toBe<");
+        scope.assert.includes(overkill, 'types.of(root.children).assignableTo<');
+        scope.assert.includes(tstyche, 'expect(root.children).type.toBeAssignableTo<');
         return scope.assert.collect();
     }),
     test('put one failed assertion in the first reporter fixture file', function (scope) {

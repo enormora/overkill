@@ -288,16 +288,22 @@ async function writeTstycheFixture(directory: string, multiple: boolean): Promis
     await writeFile(join(directory, 'tstyche.json'), JSON.stringify({ testFileMatch: [ 'find.tstyche.mts' ] }));
 }
 
-async function writeTypeFixtures(directory: string, spec: PerformanceCase, files: readonly string[]): Promise<void> {
+async function writeTypeFixtures(
+    directory: string,
+    spec: PerformanceCase,
+    files: readonly string[],
+    paired: boolean
+): Promise<void> {
     await writeCompilerProject(directory, files);
-    if (spec.workload.startsWith('recursive-find')) {
+    if (paired) {
         await writeTstycheFixture(directory, spec.workload === 'recursive-find-suite');
     }
 }
 
 export async function writeConsumer(
     directory: string,
-    spec: PerformanceCase
+    spec: PerformanceCase,
+    paired: boolean
 ): Promise<void> {
     await mkdir(directory, { recursive: true });
     const fixtures = consumerCaseFiles(spec);
@@ -308,7 +314,7 @@ export async function writeConsumer(
     }
     await writeConsumerDefinition(directory, spec, files);
     if (spec.family === 'type-test') {
-        await writeTypeFixtures(directory, spec, files);
+        await writeTypeFixtures(directory, spec, files, paired);
     }
 }
 

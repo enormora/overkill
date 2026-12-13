@@ -66,18 +66,6 @@ async function linkDependency(modules: string, name: string, source: string): Pr
     await symlink(source, target, 'dir');
 }
 
-async function linkFixturePackages(modules: string): Promise<void> {
-    const packages = [
-        [ 'react', new URL('./', import.meta.resolve('react/package.json')) ],
-        [ 'react-introspect', new URL('./', import.meta.resolve('react-introspect')) ],
-        [ '@types/react', new URL('./', import.meta.resolve('@types/react/package.json')) ],
-        [ 'tstyche', new URL('../', import.meta.resolve('tstyche')) ]
-    ] as const;
-    await Promise.all(packages.map(async function linkFixture([ name, directory ]) {
-        await linkDependency(modules, name, fileURLToPath(directory));
-    }));
-}
-
 function packageRoot(spec: BuildPackage, name: string): BuildEntry {
     const root = spec.roots[name];
     if (root === undefined) {
@@ -158,7 +146,7 @@ function resolveEntryPoints(build: string, packages: readonly BuildPackage[]): P
 export async function preparePerformancePackages(
     workspace: string,
     needsCompiler: boolean,
-    needsRecursiveFixture: boolean
+    tstychePackage: string | null
 ): Promise<PerformanceEntryPoints> {
     const modules = join(workspace, 'node_modules');
     const build = join(workspace, 'build', 'source');
@@ -183,7 +171,7 @@ export async function preparePerformancePackages(
         ...dependencies.map(async function (dependency) {
             return linkDependency(modules, dependency, join(checkoutModules, dependency));
         }),
-        ...needsRecursiveFixture ? [ linkFixturePackages(modules) ] : [],
+        ...tstychePackage === null ? [] : [ linkDependency(modules, 'tstyche', tstychePackage) ],
         ...needsCompiler
             ? [ 'typescript-beta', '@types/node' ].map(async function (dependency) {
                 return linkDependency(modules, dependency, join(checkoutModules, dependency));
