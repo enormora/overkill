@@ -21,9 +21,9 @@ import {
     type ProjectInputObservation
 } from './frozen-inputs.ts';
 import {
+    createProjectInputVerifier,
     readSourceFingerprint,
-    verifyProjectEvidence,
-    verifyProjectInputs,
+    verifyProjectEvidenceWith,
     type ProjectInputEvidence
 } from './project-input-verifier.ts';
 import type { SourceAnalysis, TypeAnalysis } from './source-analysis-port.ts';
@@ -42,6 +42,7 @@ type CapturedProject = {
 };
 
 export type FrozenProject = CapturedProject & {
+    readonly verifyInputs: ReturnType<typeof createProjectInputVerifier>;
     readonly projectRoot: string;
     readonly execute: <Value>(signal: AbortSignal, operation: () => Promise<Value>) => Promise<Value>;
     readonly ownership: AsyncDisposableStack;
@@ -113,24 +114,27 @@ export async function loadProject(
     const compiler = await resolveInstalledCompiler(projectRoot, selection, signal);
     await using ownership = new AsyncDisposableStack();
     const observation = observeProjectInputs();
+    const verifyInputs = createProjectInputVerifier(observation.snapshot);
     const lifetime = ownership.use(createCompilerLifetime());
     const api = openCompiler(compiler, projectRoot, observation);
     ownership.defer(async function releaseCompiler() {
         await closeCompilerConnection(lifetime, api.close.bind(api));
     });
     const project = await runCompilerOperation(lifetime, signal, async function capture() {
-        return await captureProject({
+        const captured = await captureProject({
             compiler,
             api,
             observation,
             signal,
             projectConfigPath: resolve(projectRoot, projectPath)
         });
+        verifyInputs(signal);
+        return captured;
     });
-    verifyProjectInputs(project.inputs, signal);
     return {
         ...project,
         projectRoot,
+        verifyInputs,
         ownership: ownership.move(),
         async execute(operationSignal, operation) {
             return await runCompilerOperation(lifetime, operationSignal, operation);
@@ -160,12 +164,15 @@ async function verifyProjectSources(
     sources: ProjectInputEvidence['sources'],
     signal: AbortSignal
 ): Promise<void> {
-    await verifyProjectEvidence({
-        projectConfigPath: project.projectConfigPath,
-        projectFingerprint: project.projectFingerprint,
-        sources,
-        readInputs: project.observation.snapshot
-    }, signal);
+    await verifyProjectEvidenceWith(
+        {
+            projectConfigPath: project.projectConfigPath,
+            projectFingerprint: project.projectFingerprint,
+            sources
+        },
+        signal,
+        project.verifyInputs
+    );
 }
 
 export async function withVerifiedCompiler<Value>(

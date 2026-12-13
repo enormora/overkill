@@ -25,16 +25,7 @@ async function verifyCachedInputs(
     verification: ProjectVerification,
     signal: AbortSignal
 ): Promise<void> {
-    await verifyProjectEvidenceWith(
-        {
-            ...project,
-            readInputs() {
-                return project.inputs;
-            }
-        },
-        signal,
-        verification.verify
-    );
+    await verifyProjectEvidenceWith(project, signal, verification.verify);
 }
 
 export type CachedProjectRuntime = {

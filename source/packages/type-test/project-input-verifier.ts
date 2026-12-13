@@ -74,11 +74,17 @@ export function verifyProjectInputs(inputs: FrozenInputs, signal: AbortSignal): 
     return verifyObservedInputs(inputs, signal, projectInputAccess, planObservedRealPaths(inputs)());
 }
 
-export function createProjectInputVerifier(inputs: FrozenInputs): (signal: AbortSignal) => ReadonlyMap<string, string> {
+export function createProjectInputVerifier(
+    source: FrozenInputs | (() => FrozenInputs)
+): (signal: AbortSignal) => ReadonlyMap<string, string> {
     const access = { ...projectInputAccess, readFingerprint: createCompilerFileFingerprinter() };
-    const beginRealPathLookup = planObservedRealPaths(inputs);
+    let planned: { readonly inputs: FrozenInputs; readonly begin: () => RealPathLookup; } | null = null;
     return function verifyProject(signal) {
-        return verifyObservedInputs(inputs, signal, access, beginRealPathLookup());
+        const inputs = typeof source === 'function' ? source() : source;
+        if (planned?.inputs !== inputs) {
+            planned = { inputs, begin: planObservedRealPaths(inputs) };
+        }
+        return verifyObservedInputs(inputs, signal, access, planned.begin());
     };
 }
 
@@ -92,7 +98,6 @@ export type ProjectInputEvidence = {
     readonly projectConfigPath: string;
     readonly projectFingerprint: string;
     readonly sources: readonly AssertionSourceInput[];
-    readonly readInputs: () => FrozenInputs;
 };
 
 type VerifyFrozenInputs = (signal: AbortSignal) => Promise<ReadonlyMap<string, string>> | ReadonlyMap<string, string>;
@@ -124,10 +129,4 @@ export async function verifyProjectEvidenceWith(
     verify: VerifyFrozenInputs
 ): Promise<void> {
     await verifyKnownProjectEvidence(evidence, signal, verify, readSourceFingerprint);
-}
-
-export async function verifyProjectEvidence(evidence: ProjectInputEvidence, signal: AbortSignal): Promise<void> {
-    await verifyProjectEvidenceWith(evidence, signal, function verifyInputs(verifySignal) {
-        return verifyProjectInputs(evidence.readInputs(), verifySignal);
-    });
 }

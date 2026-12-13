@@ -7,7 +7,7 @@ import { observeProjectInputs, type FrozenInputs } from '../../../../packages/ty
 import {
     createProjectInputVerifier,
     readSourceFingerprint,
-    verifyProjectEvidence,
+    verifyProjectEvidenceWith,
     verifyProjectInputs
 } from '../../../../packages/type-test/project-input-verifier.ts';
 import {
@@ -112,23 +112,16 @@ export const testNode = suite('frozen compiler inputs', [
         scope.assert.equal(await readSourceFingerprint(path), expected);
         return scope.assert.collect();
     }),
-    test('detects an observed path replaced by a symlink to identical bytes', async function (scope) {
+    test('detects a newly observed path replaced by a symlink to identical bytes', async function (scope) {
         const directory = await frozenTypeProject(scope.cleanup, {
             'case.ts': projectFiles['value.d.ts'],
-            'copy.ts': projectFiles['value.d.ts'],
-            'first.ts': projectFiles['value.d.ts'],
-            'second.ts': projectFiles['value.d.ts']
+            'copy.ts': projectFiles['value.d.ts']
         });
         const path = join(directory, 'case.ts');
         const observed = observeProjectInputs();
-        observed.captureRealPaths([
-            path,
-            join(directory, 'copy.ts'),
-            join(directory, 'first.ts'),
-            join(directory, 'second.ts')
-        ], scope.signal);
-        const verifyInputs = createProjectInputVerifier(observed.snapshot());
+        const verifyInputs = createProjectInputVerifier(observed.snapshot);
         verifyInputs(scope.signal);
+        observed.captureRealPaths([ path ], scope.signal);
         await unlink(path);
         await symlink(join(directory, 'copy.ts'), path, 'file');
         scope.assert.throws(function rejectChangedLink() {
@@ -189,22 +182,19 @@ export const testNode = suite('frozen compiler inputs', [
             scope.cleanup(async function () {
                 await disposeProject(frozen);
             });
-            const recorded = structuredClone(frozen.inputs);
             const evidence = {
                 projectConfigPath: frozen.projectConfigPath,
                 projectFingerprint: frozen.projectFingerprint,
-                sources: [],
-                readInputs() {
-                    return recorded;
-                }
+                sources: []
             };
-            await verifyProjectEvidence(evidence, scope.signal);
-            scope.assert.true(recorded.files.some(function isObserved(input) {
+            const verify = createProjectInputVerifier(structuredClone(frozen.inputs));
+            await verifyProjectEvidenceWith(evidence, scope.signal, verify);
+            scope.assert.true(frozen.inputs.files.some(function isObserved(input) {
                 return input.path === join(directory, scope.parameters);
             }));
             await writeFile(join(directory, scope.parameters), `${projectFiles[scope.parameters]}\n`);
             await scope.assert.rejects(async function verifyChangedInputs() {
-                await verifyProjectEvidence(evidence, scope.signal);
+                await verifyProjectEvidenceWith(evidence, scope.signal, verify);
             }, { message: /input changed/u });
             return scope.assert.collect();
         }
