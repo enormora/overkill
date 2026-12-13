@@ -103,9 +103,14 @@ export const configuration = {
             roots: {
                 assertionProtocol: moduleRoot('packages/engine/assertion-protocol.entry-point'),
                 main: moduleRoot('packages/engine/engine.entry-point'),
-                rawComparison: moduleRoot('compare/raw-comparison')
+                rawComparison: moduleRoot('compare/raw-comparison'),
+                runtimeExecution: { javaScript: 'engine/execution-test-plan-process-usage.js' }
             },
-            defaultModuleRoot: 'main'
+            defaultModuleRoot: 'main',
+            packageInterface: {
+                modules: packageModules({ '.': 'main' }),
+                privateRoots: [ 'runtimeExecution' ]
+            }
         },
         {
             name: 'assert',
@@ -221,6 +226,7 @@ export const configuration = {
                 commandLine: moduleRoot('packages/run/command-line.entry-point'),
                 config: moduleRoot('packages/run/config.entry-point'),
                 coverageSession: { javaScript: 'run/coverage-session.js' },
+                executionSessionChild: { javaScript: 'run/execution-session-child.js' },
                 executionSessionEnvironment: { javaScript: 'run/execution-session-environment.js' },
                 filters: moduleRoot('packages/run/filters.entry-point'),
                 frozenPolicy: moduleRoot('packages/run/frozen-policy.entry-point'),
@@ -241,6 +247,7 @@ export const configuration = {
                 recordedCoverage: { javaScript: 'run/recorded-coverage-run.js' },
                 recordedRun: { javaScript: 'run/recorded-run.js' },
                 resourceLifecycle: moduleRoot('packages/run/resource-lifecycle.entry-point'),
+                resourceLifecycleRuntime: { javaScript: 'run/resource-lifecycle.js' },
                 snapshotPreparation: { javaScript: 'run/snapshot-preparation.js' },
                 transcriptStore: moduleRoot('packages/run/transcript-store.entry-point'),
                 workerPoolWorker: { javaScript: 'run/worker-pool-bootstrap.entry-point.js' }
@@ -289,6 +296,7 @@ export const configuration = {
                     'benchmarkProfilePass',
                     'benchmarkProfileReport',
                     'coverageSession',
+                    'executionSessionChild',
                     'executionSessionEnvironment',
                     'historyCommands',
                     'historyCaseCommand',
@@ -305,6 +313,7 @@ export const configuration = {
                     'nodeFamilyResolution',
                     'recordedCoverage',
                     'recordedRun',
+                    'resourceLifecycleRuntime',
                     'snapshotPreparation',
                     'workerPoolWorker'
                 ]

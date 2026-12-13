@@ -1,6 +1,6 @@
 import type { Clock } from '@enormora/clock';
 import { resolveDebugSelection } from './run-debug.ts';
-import { completeSupervisedExecutionSession, type ExecutionSessionPlanSelection } from './execution-session-child.ts';
+import type { ExecutionSessionPlanSelection } from './execution-session-child.ts';
 import type {
     RunResult,
     RunnerError,
@@ -239,10 +239,13 @@ async function executeAssignment(input: SupervisedAssignmentExecution): Promise<
         const testPlan = command.kind === 'run-session'
             ? input.collectedPlan.testPlan
             : supervisedAssignedPlan(input.collectedPlan.testPlan, input.assignment);
-        const resourceTiming = createSupervisedResourceLifecycleTiming(input.wallClock, host.send);
         const executionPolicy = command.analysis === true
             ? null
-            : createRunResourceRuntimePolicy(testPlan.cases, runtimePolicy, resourceTiming);
+            : await createRunResourceRuntimePolicy(
+                testPlan.cases,
+                runtimePolicy,
+                createSupervisedResourceLifecycleTiming(input.wallClock, host.send)
+            );
         host.dropBodyReadPermission(command);
         const replay = supervisedPropertyReplay(command);
 
@@ -357,6 +360,7 @@ async function runSupervisedSession(
     dependencies: SupervisedChildDependencies,
     stopObserving: () => unknown
 ): Promise<void> {
+    const { completeSupervisedExecutionSession } = await import('./execution-session-child.ts');
     const result = await completeSupervisedExecutionSession(command, async function sendSessionData(data, kind) {
         if (kind === 'execution-data') {
             stopObserving();

@@ -11,7 +11,8 @@ import type {
 import { observeConfiguredRunPolicy } from './run-runtime-policy.ts';
 import type { RunCommand, RunEngineFacts, ResolvedRun } from './run-types.ts';
 import { withBenchmarkErrorMetadata } from './benchmark-report-metadata.ts';
-import { createResourceLifecycleRuntimePolicy } from './resource-lifecycle.ts';
+
+import type { ManagedResourceLifecycleTiming } from './resource-lifecycle.ts';
 
 export type RunResultSession = {
     readonly prepareResult: (result: RunResult) => RunResult;
@@ -98,11 +99,12 @@ export function composeRunRuntimePolicies(
     };
 }
 
-export function createRunResourceRuntimePolicy(
+export async function createRunResourceRuntimePolicy(
     testCases: readonly TestPlanCase[],
     runtimePolicy: TestRuntimePolicy | null,
-    timing: Parameters<typeof createResourceLifecycleRuntimePolicy>[1]
-): TestRuntimePolicy {
+    timing: ManagedResourceLifecycleTiming
+): Promise<TestRuntimePolicy> {
+    const { createResourceLifecycleRuntimePolicy } = await import('./resource-lifecycle.ts');
     const resourcePolicy = createResourceLifecycleRuntimePolicy(testCases, timing);
     return composeRunRuntimePolicies(runtimePolicy, resourcePolicy) ?? resourcePolicy;
 }
