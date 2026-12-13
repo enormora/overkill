@@ -38,10 +38,10 @@ export const testNode = suite('performance consumer fixtures', [
     test('uses only the harness imports in the recursive fixture', function (scope: TestScope) {
         const source = filesFor('recursive-find').get('find.mts');
         scope.require.defined(source);
-        const imports = Array.from(source.matchAll(/^import .+ from '(?<specifier>[^']+)';$/gmu), function packageName(match) {
-            return match.groups?.specifier;
-        });
-        scope.assert.deepEqual(imports, [ '@overkill-dev/test', '@overkill-dev/type-test' ]);
+        scope.assert.deepEqual(source.match(/^import .+$/gmu), [
+            "import { test } from '@overkill-dev/test';",
+            "import { types } from '@overkill-dev/type-test';"
+        ]);
         return scope.assert.collect();
     }),
     test('generates the same recursive assertion inventory for both tools', function (scope) {
