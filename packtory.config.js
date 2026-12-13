@@ -4,15 +4,11 @@ import path from 'node:path';
 const projectFolder = process.cwd();
 const rootPackageJson = JSON.parse(await fs.readFile(path.join(projectFolder, 'package.json'), 'utf8'));
 
-const packageMetadata = {
-    author: rootPackageJson.author,
-    bugs: rootPackageJson.bugs,
-    homepage: rootPackageJson.homepage,
-    keywords: rootPackageJson.keywords,
-    license: rootPackageJson.license,
-    repository: rootPackageJson.repository,
-    engines: rootPackageJson.engines
-};
+const packageMetadata = Object.fromEntries(
+    [ 'author', 'bugs', 'homepage', 'keywords', 'license', 'repository', 'engines' ].map(function metadata(name) {
+        return [ name, rootPackageJson[name] ];
+    })
+);
 
 const benchmarkHtmlClientAsset = {
     inputFilePath: path.join(projectFolder, 'target/benchmark-html/client.txt'),
@@ -106,10 +102,9 @@ export const configuration = {
                 rawComparison: moduleRoot('compare/raw-comparison'),
                 runtimeExecution: { javaScript: 'engine/execution-test-plan-process-usage.js' }
             },
-            defaultModuleRoot: 'main',
             packageInterface: {
                 modules: packageModules({ '.': 'main' }),
-                privateRoots: [ 'runtimeExecution' ]
+                privateRoots: [ 'assertionProtocol', 'rawComparison', 'runtimeExecution' ]
             }
         },
         {

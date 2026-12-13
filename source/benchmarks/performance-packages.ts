@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { copyFile, cp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { findPackageJSON } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod/v4';
 
@@ -69,14 +68,13 @@ async function linkDependency(modules: string, name: string, source: string): Pr
 
 async function linkFixturePackages(modules: string): Promise<void> {
     const packages = [
-        [ 'react', findPackageJSON('react', import.meta.url) ],
-        [ 'react-introspect', findPackageJSON('react-introspect', import.meta.url) ],
-        [ '@types/react', findPackageJSON('@types/react', import.meta.url) ],
-        [ 'tstyche', findPackageJSON('tstyche', import.meta.url) ]
+        [ 'react', new URL('./', import.meta.resolve('react/package.json')) ],
+        [ 'react-introspect', new URL('./', import.meta.resolve('react-introspect')) ],
+        [ '@types/react', new URL('./', import.meta.resolve('@types/react/package.json')) ],
+        [ 'tstyche', new URL('../', import.meta.resolve('tstyche')) ]
     ] as const;
-    await Promise.all(packages.map(async function linkFixture([ name, manifest ]) {
-        assert.ok(manifest !== undefined, `Missing benchmark fixture dependency ${name}.`);
-        await linkDependency(modules, name, dirname(manifest));
+    await Promise.all(packages.map(async function linkFixture([ name, directory ]) {
+        await linkDependency(modules, name, fileURLToPath(directory));
     }));
 }
 
