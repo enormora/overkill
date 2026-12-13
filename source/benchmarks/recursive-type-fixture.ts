@@ -59,7 +59,7 @@ export function recursiveTypeFixture(multiple: boolean, tstyche: boolean): strin
         : `import { test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 ${declarations}
-export const testNode = test('recursive consumer types', scope => {
+export const testNode = test("case 0", scope => {
 ${check}
 return scope.assert.collect();
 });`;
