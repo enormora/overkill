@@ -437,23 +437,6 @@ Source:
 
 ## Workload Profiling
 
-The repository's recursive type-test workloads exercise the same consumer
-assertions with Overkill and TSTyche. After building the packages with
-`just _build-packages`, run the paired comparison or record CPU and allocation
-profiles from the analysis child.
-
-```sh
-node source/benchmarks/run-performance.entry-point.ts tstyche target/type-comparison
-node source/benchmarks/run-performance.entry-point.ts profile target/type-profiles
-```
-
-The comparison alternates tool order and starts each command with fresh caches.
-It requires Overkill's median wall time to beat TSTyche by at least 5% on each
-workload. TSTyche uses the pinned TypeScript 6.0.3 compiler. Overkill uses its
-supported TypeScript 7.1 beta. The regular CI job checks Overkill against its
-wall-time, CPU-time, and process-tree memory budgets. Profile runs record
-diagnostic evidence separately from timing samples.
-
 `bench run --cpu-profile` requests sampled CPU stacks. `bench run --heap-profile`
 requests sampled JavaScript allocation stacks. These are run-level options
 that apply to every eligible selected workload. The usual selection options
