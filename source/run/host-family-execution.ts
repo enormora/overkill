@@ -1,6 +1,5 @@
 import { createPlainOutputRenderer } from '../engine/reporter-output.ts';
 import { createExecute, type ExecuteDependencies, type RuntimeExecute } from '../engine/execution.ts';
-import { loadRuntimeExecution } from '../engine/family-execution.ts';
 import type { TestPlan } from '../engine/test-plan.ts';
 import type { SupervisedRunCommand } from './supervised-protocol.ts';
 import { executeHostFamily } from './host-family-plan.ts';
@@ -8,7 +7,7 @@ import { executeHostFamily } from './host-family-plan.ts';
 export type HostExecutionInput = {
     readonly command: Pick<
         SupervisedRunCommand,
-        'analysis' | 'benchmarkGarbageCollection' | 'benchmarkNormalization' | 'benchmarkProfilePass' | 'testFamily'
+        'benchmarkGarbageCollection' | 'benchmarkNormalization' | 'benchmarkProfilePass' | 'testFamily'
     >;
     readonly processModel: 'direct' | 'hosted-worker' | 'supervised-process';
     readonly readActiveResourceTypes: ExecuteDependencies['readActiveResourceTypes'];
@@ -34,9 +33,6 @@ async function hostBenchmarkEnvironment(
 }
 
 export async function createHostExecutionDriver(input: HostExecutionInput): Promise<RuntimeExecute> {
-    if (input.command.analysis !== true) {
-        await loadRuntimeExecution();
-    }
     const benchmarkEnvironment = await hostBenchmarkEnvironment(input);
     const execute = createExecute({
         benchmarkEnvironment,

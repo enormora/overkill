@@ -4,11 +4,15 @@ import path from 'node:path';
 const projectFolder = process.cwd();
 const rootPackageJson = JSON.parse(await fs.readFile(path.join(projectFolder, 'package.json'), 'utf8'));
 
-const packageMetadata = Object.fromEntries(
-    [ 'author', 'bugs', 'homepage', 'keywords', 'license', 'repository', 'engines' ].map(function metadata(name) {
-        return [ name, rootPackageJson[name] ];
-    })
-);
+const packageMetadata = {
+    author: rootPackageJson.author,
+    bugs: rootPackageJson.bugs,
+    homepage: rootPackageJson.homepage,
+    keywords: rootPackageJson.keywords,
+    license: rootPackageJson.license,
+    repository: rootPackageJson.repository,
+    engines: rootPackageJson.engines
+};
 
 const benchmarkHtmlClientAsset = {
     inputFilePath: path.join(projectFolder, 'target/benchmark-html/client.txt'),
@@ -99,13 +103,9 @@ export const configuration = {
             roots: {
                 assertionProtocol: moduleRoot('packages/engine/assertion-protocol.entry-point'),
                 main: moduleRoot('packages/engine/engine.entry-point'),
-                rawComparison: moduleRoot('compare/raw-comparison'),
-                runtimeExecution: { javaScript: 'engine/execution-test-plan-process-usage.js' }
+                rawComparison: moduleRoot('compare/raw-comparison')
             },
-            packageInterface: {
-                modules: packageModules({ '.': 'main' }),
-                privateRoots: [ 'assertionProtocol', 'rawComparison', 'runtimeExecution' ]
-            }
+            defaultModuleRoot: 'main'
         },
         {
             name: 'assert',
@@ -242,7 +242,6 @@ export const configuration = {
                 recordedCoverage: { javaScript: 'run/recorded-coverage-run.js' },
                 recordedRun: { javaScript: 'run/recorded-run.js' },
                 resourceLifecycle: moduleRoot('packages/run/resource-lifecycle.entry-point'),
-                resourceLifecycleRuntime: { javaScript: 'run/resource-lifecycle.js' },
                 snapshotPreparation: { javaScript: 'run/snapshot-preparation.js' },
                 transcriptStore: moduleRoot('packages/run/transcript-store.entry-point'),
                 workerPoolWorker: { javaScript: 'run/worker-pool-bootstrap.entry-point.js' }
@@ -308,7 +307,6 @@ export const configuration = {
                     'nodeFamilyResolution',
                     'recordedCoverage',
                     'recordedRun',
-                    'resourceLifecycleRuntime',
                     'snapshotPreparation',
                     'workerPoolWorker'
                 ]

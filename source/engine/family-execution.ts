@@ -3,7 +3,7 @@ import { executeFamilyAnalysis } from './family-evidence.ts';
 import type { FamilyExecutionRequest } from './family-run.ts';
 import type { NormalizedExecuteOptions } from './execution-options.ts';
 import type { PreparedExecution } from './execution-preparation.ts';
-import type { executeTestPlanCasesAndMeasureProcessUsage } from './execution-test-plan-process-usage.ts';
+import { executeTestPlanCasesAndMeasureProcessUsage } from './execution-test-plan-process-usage.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import type { RunArtifact } from './run-result.ts';
 import type { TestPlan } from './test-plan.ts';
@@ -23,15 +23,9 @@ type ExecutedWork = RuntimeWork & {
     readonly executedTestPlan: RuntimeWork['executedTestPlan'] & { readonly artifacts: readonly RunArtifact[]; };
 };
 
-export async function loadRuntimeExecution(): Promise<typeof executeTestPlanCasesAndMeasureProcessUsage> {
-    const runtime = await import('./execution-test-plan-process-usage.ts');
-    return runtime.executeTestPlanCasesAndMeasureProcessUsage;
-}
-
 async function executeRuntimeWork(input: ExecutionWorkInput): Promise<ExecutedWork> {
     const { family, testPlan, options, context: { dependencies, reporterDelivery } } = input;
-    const executeCases = await loadRuntimeExecution();
-    const runtime = await executeCases(
+    const runtime = await executeTestPlanCasesAndMeasureProcessUsage(
         testPlan,
         options,
         { dependencies, reporterDelivery, signal: family?.signal ?? null }

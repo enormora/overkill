@@ -241,7 +241,7 @@ async function executeAssignment(input: SupervisedAssignmentExecution): Promise<
             : supervisedAssignedPlan(input.collectedPlan.testPlan, input.assignment);
         const executionPolicy = command.analysis === true
             ? null
-            : await createRunResourceRuntimePolicy(
+            : createRunResourceRuntimePolicy(
                 testPlan.cases,
                 runtimePolicy,
                 createSupervisedResourceLifecycleTiming(input.wallClock, host.send)
