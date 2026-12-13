@@ -6,7 +6,7 @@ import type { RelationEvidence } from './relation-evidence.ts';
 
 type TypeIdentity = Readonly<Pick<Type, 'id'>>;
 type AliasSymbol = Pick<SourceSymbol, 'declarations'> & TypeIdentity;
-type AliasOperand<Argument extends TypeIdentity> = {
+export type AliasOperand<Argument extends TypeIdentity> = {
     readonly getAliasSymbol: () => Promise<AliasSymbol | undefined>;
     readonly getAliasTypeArguments: () => Promise<readonly Argument[]>;
 };

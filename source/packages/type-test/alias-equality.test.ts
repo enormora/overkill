@@ -1,13 +1,12 @@
 import { suite, table, test } from '@overkill-dev/test';
 import { factory, isIdentifier, isTypeAliasDeclaration, SyntaxKind, type TypeNode } from 'typescript-beta/ast';
 import { sourceSymbol } from '../../test-support/native-source-fixture.ts';
-import { sameAliasArguments } from './alias-equality.ts';
+import { sameAliasArguments, type AliasOperand } from './alias-equality.ts';
 import type { SourceSymbol } from './source-analysis-port.ts';
 import { established, type RelationEvidence } from './relation-evidence.ts';
 
 type TypeIdentity = { readonly id: number; };
 type AliasSymbol = SourceSymbol & TypeIdentity;
-type AliasOperand = Parameters<typeof sameAliasArguments<TypeIdentity>>[1];
 
 function alias(defaultType: TypeNode | undefined, id: number): AliasSymbol {
     const declaration = factory.createTypeAliasDeclaration(undefined, factory.createIdentifier('Container'), [
@@ -23,7 +22,7 @@ function alias(defaultType: TypeNode | undefined, id: number): AliasSymbol {
     return { ...sourceSymbol('Container', [ declaration ]), id };
 }
 
-function operand(symbol: AliasSymbol | undefined, ids: readonly number[]): AliasOperand {
+function operand(symbol: AliasSymbol | undefined, ids: readonly number[]): AliasOperand<TypeIdentity> {
     return {
         async getAliasSymbol() {
             return symbol;
