@@ -1,18 +1,16 @@
 import { copyFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { createProjectStoreAccess, type ProjectStoreAccess } from '../../run/project-store.ts';
+import { createProjectStoreAccess } from '../run/project-store.entry-point.ts';
 import type { SerializedValue } from '../engine/engine.entry-point.ts';
 import { createNodeFileStore } from '../../file-store.ts';
 import type { FrozenMicrotestPolicy } from '../../run/run-types.ts';
 import type { RunRecordHeader } from '../../run-record-header.ts';
 import type { SerializedRunDiagnostics } from '../../run/run-record-result.ts';
-import { runtimeStatePath } from '../../config/types.ts';
 import type { OverkillRunnerOptions } from './runner-settings-schema.ts';
 
 export type MutationDiagnosticContext = {
     readonly mode: OverkillRunnerOptions['artifactPersistence'];
-    readonly directory: string;
-    readonly projectStore?: ProjectStoreAccess | undefined;
+    readonly resolveDirectory: () => Promise<string>;
     readonly root: string;
     readonly campaign: string;
     readonly seed: string;
@@ -42,10 +40,12 @@ type DiagnosticArtifact = SerializedRunDiagnostics['artifacts'][number];
 const jsonIndentation = 2;
 
 export function createMutationDiagnosticContext(input: DiagnosticInitialization): MutationDiagnosticContext {
+    const store = createProjectStoreAccess(input.originalRoot, { runtimeStateDir: input.policy.runtimeStateDir });
     return {
         mode: input.settings.artifactPersistence,
-        directory: path.resolve(input.originalRoot, runtimeStatePath(input.policy.runtimeStateDir), 'mutation'),
-        projectStore: createProjectStoreAccess(input.originalRoot, { runtimeStateDir: input.policy.runtimeStateDir }),
+        async resolveDirectory() {
+            return path.join(await store.writeDirectory(), 'mutation');
+        },
         root: input.root,
         campaign: input.campaign,
         seed: input.settings.seed,
@@ -97,9 +97,7 @@ export function createMutationDiagnosticStorage(
         context: MutationDiagnosticContext,
         document: MutationDiagnosticDocument
     ): Promise<void> {
-        const root = context.projectStore === undefined
-            ? context.directory
-            : path.join(await context.projectStore.writeDirectory(), 'mutation');
+        const root = await context.resolveDirectory();
         const directory = path.join(root, context.campaign, document.id);
         const artifacts: DiagnosticArtifact[] = [];
         for (const [ index, artifact ] of document.diagnostics.artifacts.entries()) {

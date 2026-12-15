@@ -13,7 +13,7 @@ import {
 } from './project-store-location.ts';
 import { RunCollectionError } from './run-errors.ts';
 
-export type ProjectStoreAccess = {
+type ProjectStoreAccess = {
     readonly readDirectory: () => Promise<string>;
     readonly writeDirectory: () => Promise<string>;
 };

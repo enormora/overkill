@@ -50,7 +50,9 @@ export function mutationInvocations(
             root: '/project',
             diagnostics: {
                 mode: 'off',
-                directory: '/diagnostics',
+                async resolveDirectory() {
+                    return '/diagnostics';
+                },
                 root: '/project',
                 campaign: 'campaign',
                 seed: '42',

@@ -24,7 +24,9 @@ export function mutationRunnerRuntime(): MutationRunnerFixture {
         root: '/project',
         diagnostics: {
             mode: 'off',
-            directory: '/project/diagnostics',
+            async resolveDirectory() {
+                return '/project/diagnostics';
+            },
             root: '/project',
             campaign: 'campaign',
             seed: '42',

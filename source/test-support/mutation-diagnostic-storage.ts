@@ -18,7 +18,9 @@ type DiagnosticStorageFixture = {
 const context: MutationDiagnosticContext = {
     mode: 'all',
     root: '/project',
-    directory: '/project/diagnostics',
+    async resolveDirectory() {
+        return '/project/diagnostics';
+    },
     campaign: 'campaign',
     seed: '42',
     profile: 'unit'

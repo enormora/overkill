@@ -65,6 +65,9 @@ use `runtimeStateDir: { directory: '/path/to/store', projectNamespace: 'project'
 Start with a fresh directory. The store verifies that its recorded namespace
 matches the configured name.
 
+Runner integrations can use `@overkill-dev/run/project-store` to resolve the
+same store without starting a run.
+
 Configuration loading and authoring are also exposed through
 `@overkill-dev/run/config` for packages that need the config-owned surface
 without importing orchestration.
