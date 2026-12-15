@@ -5,7 +5,8 @@ import type { ActualOperand, CallProbe, KeyReference } from './native-reference.
 import type { NativeSite } from './original-assertions.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 import type { SiteEvidence } from './native-results.ts';
-import { invalidOperand, recoveryTypeReason } from './operand-evidence.ts';
+import { invalidOperand } from './operand-evidence.ts';
+import { recoveryTypeReason } from './operand-inspection.ts';
 import { compareRelation } from './type-relations.ts';
 
 async function hasAuthoredRecoveryType(

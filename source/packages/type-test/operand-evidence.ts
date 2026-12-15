@@ -1,12 +1,9 @@
 import type { Signature, Type } from 'typescript-beta/async';
 import { sourceDeclarations } from './source-analysis.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
+import { inspectOperands, maximumOperandTypes, type OperandInspection } from './operand-inspection.ts';
 
-const maximumOperandTypes = 2048;
-const maximumIdenticalOperandTypes = 32_768;
-const identicalOperandBatchSize = 64;
 const observedChildren = new WeakMap<TypeAnalysis, Map<number, Promise<readonly Type[]>>>();
-export const recoveryTypeReason = 'Recovery types cannot establish a type relation.';
 
 async function signatureTypes(checker: TypeAnalysis['checker'], signature: Signature): Promise<readonly Type[]> {
     const [ parameters, bindings, receiver, returns, predicate ] = await Promise.all([
@@ -144,89 +141,19 @@ async function inspectChildren(analysis: TypeAnalysis, type: Type): Promise<read
     return await inspected;
 }
 
-function operandProblem(type: Type, inspected: number, limit: number): string | null {
-    if (type.isErrorType()) {
-        return recoveryTypeReason;
-    }
-    return inspected >= limit
-        ? `Type relation operands exceed the supported inspection limit of ${limit} types.`
-        : null;
-}
-
-const inspectionPolicies = {
-    identity: { limit: maximumIdenticalOperandTypes, batchSize: identicalOperandBatchSize },
-    standard: { limit: maximumOperandTypes, batchSize: 1 }
-} as const;
-type OperandInspection = keyof typeof inspectionPolicies;
-type InspectionPolicy = typeof inspectionPolicies[OperandInspection];
-type PendingOperands = {
-    readonly hasPending: () => boolean;
-    readonly takeUnseen: () => Type | undefined;
-    readonly inspectedCount: () => number;
-    readonly add: (children: readonly Type[]) => void;
-};
-type OperandBatch =
-    { readonly kind: 'batch'; readonly types: readonly Type[]; } |
-    { readonly kind: 'problem'; readonly problem: string; };
-
-function createPendingOperands(operands: readonly Type[]): PendingOperands {
-    const pending = Array.from(operands);
-    const seen = new Set<number>();
-    return {
-        hasPending() {
-            return pending.length > 0;
-        },
-        takeUnseen() {
-            for (let type = pending.pop(); type !== undefined; type = pending.pop()) {
-                if (!seen.has(type.id)) {
-                    seen.add(type.id);
-                    return type;
-                }
-            }
-            return undefined;
-        },
-        inspectedCount() {
-            return seen.size;
-        },
-        add(children) {
-            for (const child of children) {
-                pending.push(child);
-            }
-        }
-    };
-}
-
-function readOperandBatch(operands: PendingOperands, policy: InspectionPolicy): OperandBatch {
-    const types: Type[] = [];
-    for (let type = operands.takeUnseen(); type !== undefined; type = operands.takeUnseen()) {
-        const problem = operandProblem(type, operands.inspectedCount() - 1, policy.limit);
-        if (problem !== null) {
-            return { kind: 'problem', problem };
-        }
-        types.push(type);
-        if (types.length === policy.batchSize) {
-            break;
-        }
-    }
-    return { kind: 'batch', types };
-}
-
 export async function invalidOperand(
     analysis: TypeAnalysis,
     operands: readonly Type[],
     inspection: OperandInspection
 ): Promise<string | null> {
-    const queue = createPendingOperands(operands);
-    while (queue.hasPending()) {
-        analysis.signal.throwIfAborted();
-        const batch = readOperandBatch(queue, inspectionPolicies[inspection]);
-        if (batch.kind === 'problem') {
-            return batch.problem;
-        }
-        const inspected = await Promise.all(batch.types.map(async function childrenOf(type) {
-            return await inspectChildren(analysis, type);
-        }));
-        queue.add(inspected.flat());
-    }
-    return null;
+    return await inspectOperands(
+        {
+            signal: analysis.signal,
+            async readChildren(operand) {
+                return await inspectChildren(analysis, operand);
+            }
+        },
+        operands,
+        inspection
+    );
 }
