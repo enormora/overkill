@@ -65,8 +65,14 @@ npx --no-install overkill bench run --profile performance --seed 42 --order lexi
 The measured CLI, engine, and Stryker workloads use the checkout's TypeScript
 sources. Type-test workloads still measure the compiler. Each reference workload
 takes 20 samples. The full matrix needs a C compiler for descendant CPU and
-memory readings. The HTML report is written to `target/performance/report.html`.
-Run records and attachments are under `target/overkill`.
+memory readings. Run records and attachments are under `target/overkill`. CI
+renders the HTML report after measurement. To render a local record, replace
+`<run-id>` with the ID from `overkill history list`:
+
+```sh
+node source/test-support/performance/render-performance-report.entry-point.ts \
+  target/performance/report.html "target/overkill/runs/<run-id>.json"
+```
 
 Use `overkill bench list --profile performance` to see the matrix and
 `--filter 'workload=many-files'` to select a payload shape.

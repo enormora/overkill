@@ -16,6 +16,7 @@ const configFiles = [
 ];
 
 const entryPointFiles = [
+    String.raw`^source/test-support/performance/render-performance-report\.entry-point\.ts$`,
     String.raw`^source/packages/.+/.+\.entry-point\.ts$`,
     '^source/reporters/',
     String.raw`^source/run/(child-process|supervised-child)\.entry-point\.ts$`

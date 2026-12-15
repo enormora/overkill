@@ -225,7 +225,13 @@ jobs:
             - name: Install dependencies
               run: npm ci
             - name: Benchmark the checkout
+              id: benchmark
               run: npx --no-install overkill bench run --profile performance --seed 42 --order lexical
+            - name: Render performance report
+              if: ${{ !cancelled() && (steps.benchmark.outcome == 'success' || steps.benchmark.outcome == 'failure') }}
+              run: >-
+                  node source/test-support/performance/render-performance-report.entry-point.ts
+                  target/performance/report.html target/overkill/runs/*.json
             - name: Retain performance evidence
               if: ${{ !cancelled() }}
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

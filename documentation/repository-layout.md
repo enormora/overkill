@@ -81,7 +81,8 @@ The `performance` benchmark profile runs Stryker startup, campaign, and
 execution-session workloads against the checkout's TypeScript sources. Run it
 with `overkill bench run --profile performance --seed 42 --order lexical`.
 Workload parameters describe the payload and preparation runs outside sampling.
-The native run record and HTML report retain measurements and budget verdicts.
+The native run record retains measurements and budget verdicts. Render HTML
+from that record after the run.
 
 Shared fixtures in `source/test-support` use the test-support lint preset,
 which permits fixture casts and literal sample data. Author suites and cases

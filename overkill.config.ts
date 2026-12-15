@@ -1,7 +1,7 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig, type ProjectFamilyProfileConfig } from '@overkill-dev/test/config';
 import { family as typeTestFamily } from '@overkill-dev/type-test';
-import { createBenchmarkHtmlReporter, createBriefReporter } from '@overkill-dev/test/reporters';
+import { createBriefReporter } from '@overkill-dev/test/reporters';
 
 const concurrency = availableParallelism();
 const integrationPolicy = {
@@ -76,10 +76,7 @@ const runtimeConfig = defineConfig({
                     'source/integration-tests/lint/published-author-names.bench.test.ts'
                 ]
             },
-            reporters: [
-                createBriefReporter(),
-                createBenchmarkHtmlReporter({ outputFile: 'target/performance/report.html' })
-            ]
+            reporters: [ createBriefReporter() ]
         },
         'performance-compiler-profile': {
             ...performanceProfile,

@@ -72,6 +72,7 @@
         "@ls-lint/ls-lint": "2.3.2",
         "@overkill-dev/engine": "0.0.94",
         "@overkill-dev/eslint-test": "0.0.20",
+        "@overkill-dev/run": "0.0.120",
         "@overkill-dev/test": "0.0.51",
         "@overkill-dev/type-test": "0.0.19",
         "@packtory/cli": "0.0.127",
