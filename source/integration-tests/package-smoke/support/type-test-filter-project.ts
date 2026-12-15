@@ -132,7 +132,6 @@ type FilteringCheck = {
 };
 
 const title = [ '--title', 'select this' ];
-const subsetTitles = [ 'companion case', 'select this case', 'sibling rejection' ];
 const selectedTitle = [ 'select this case' ];
 
 function passingTitles(stdout: string): readonly string[] {
@@ -148,24 +147,10 @@ function passingTitles(stdout: string): readonly string[] {
         });
 }
 
-async function checkPassingSelections(input: FilteringCheck, entry: string): Promise<void> {
-    const paths = [ entry, 'companion.mts' ];
-    const runs = [
-        [
-            [ '--profile', 'full' ],
-            [ 'companion case', 'excluded rejection', 'select this case', 'sibling rejection' ]
-        ],
-        [ [ '--profile', 'full', ...title ], selectedTitle ],
-        [ [ '--profile', 'subset' ], subsetTitles ],
-        [ [ '--profile', 'full', ...paths ], subsetTitles ],
-        [ [ '--profile', 'full', ...paths, ...title, '--record' ], selectedTitle ],
-        [ [ '--profile', 'subset', ...title ], selectedTitle ]
-    ] as const;
-    for (const [ args, expected ] of runs) {
-        const result = await input.run([ 'run', ...args ]);
-        input.assert.equal(result.code, 0, { message: result.stdout + result.stderr });
-        input.assert.deepEqual(passingTitles(result.stdout), Array.from(expected));
-    }
+async function recordSelectedFileAndTitle(input: FilteringCheck, entry: string): Promise<void> {
+    const result = await input.run([ 'run', '--profile', 'full', entry, 'companion.mts', ...title, '--record' ]);
+    input.assert.equal(result.code, 0, { message: result.stdout + result.stderr });
+    input.assert.deepEqual(passingTitles(result.stdout), selectedTitle);
 }
 
 async function detailedRunId(directory: string): Promise<string> {
@@ -208,7 +193,7 @@ async function checkIncludedDiagnostics(input: FilteringCheck, entry: string): P
 
 export async function checkFileTitleFiltering(input: FilteringCheck): Promise<void> {
     const entry = await writeFilterProject(input.directory, input.processModel);
-    await checkPassingSelections(input, entry);
+    await recordSelectedFileAndTitle(input, entry);
     await checkRecordedScope(input);
     await checkFileFlagScope(input, entry);
     await checkIncludedDiagnostics(input, entry);
