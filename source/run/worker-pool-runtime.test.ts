@@ -147,7 +147,7 @@ function childHostResolvedRun(): ResolvedRun {
 function supervisedExecutionFacts(): ResolvedRun['facts']['execution'] {
     const command = {
         config: defaultRunConfig(),
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' as const },
         request: defaultRunRequest({ profile: 'integration' })
     };
@@ -285,21 +285,21 @@ export const testNode = suite('Worker pool runtime', [
             scope.assert.notEqual(result.measuredTracker, null);
             scope.assert.deepEqual(result.createdWorkerPools, [
                 {
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     hostProcess: { kind: 'direct' },
                     testFamily: 'integration',
                     workerCount: 0,
                     workerLifecycle: 'reuse'
                 },
                 {
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     hostProcess: { kind: 'direct' },
                     testFamily: 'integration',
                     workerCount: 1,
                     workerLifecycle: 'reuse'
                 },
                 {
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     hostProcess: { kind: 'child', nodeArguments: [ '--conditions=overkill-test' ] },
                     testFamily: 'integration',
                     workerCount: 1,
@@ -320,7 +320,7 @@ export const testNode = suite('Worker pool runtime', [
         scope.assert.equal(runtime.pool.options.maxThreads, 1);
         scope.assert.deepEqual(fixture.createdWorkerPools, [
             {
-                cwd: process.cwd(),
+                cwd: '/project',
                 hostProcess: { kind: 'direct' },
                 testFamily: 'integration',
                 workerCount: 1,

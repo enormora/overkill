@@ -14,7 +14,7 @@ const metadata = { definitionLocations: [ { kind: 'unknown' } ] } as const;
 const file = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const command = {
     config: defaultRunConfig(),
-    cwd: process.cwd(),
+    cwd: '/project',
     engine: { kind: 'default' },
     request: defaultRunRequest({ paths: [ file ] })
 } as const;
@@ -73,7 +73,7 @@ async function cancelAt(phase: Phase): Promise<EngineRunResult> {
             fileSet: null,
             href: `virtual:${file}`,
             path: file
-        } ], { projectRoot: process.cwd(), source: { kind: 'configured-files' }, normalization: null }),
+        } ], { projectRoot: '/project', source: { kind: 'configured-files' }, normalization: null }),
         {
             ...fakeWorkerPoolRuntimeDependencies(),
             async startSupervisedChild() {

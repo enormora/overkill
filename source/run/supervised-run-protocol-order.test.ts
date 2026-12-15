@@ -15,7 +15,7 @@ const file = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const profile = defaultMicrotestProfile();
 const command = {
     config: defaultRunConfig(),
-    cwd: process.cwd(),
+    cwd: '/project',
     engine: { kind: 'default' },
     request: defaultRunRequest({ paths: [ file ] })
 } as const;
@@ -24,7 +24,7 @@ const supervisedCommand = createSupervisedRunCommand(command, profile, [ {
     fileSet: null,
     href: `virtual:${file}`,
     path: file
-} ], { projectRoot: process.cwd(), source: { kind: 'configured-files' }, normalization: null });
+} ], { projectRoot: '/project', source: { kind: 'configured-files' }, normalization: null });
 const collectionError = {
     attributedTo: null,
     attributedToAttempt: null,

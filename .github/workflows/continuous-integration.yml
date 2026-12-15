@@ -90,6 +90,8 @@ jobs:
               run: npm ci
             - name: Run microtests with coverage
               run: npx just test-microtests-with-coverage
+            - name: Run property tests
+              run: npx just test-properties
             - name: Retain microtest coverage report
               if: ${{ !cancelled() }}
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -179,7 +181,7 @@ jobs:
               with:
                   node-version-file: package.json
             - run: npm ci
-            - run: npx just test-cli-integration
+            - run: npx just test-native-process-integration
 
     workflow-security:
         runs-on: ubuntu-latest
@@ -205,7 +207,6 @@ jobs:
     performance:
         runs-on: ubuntu-latest
         name: Performance
-        timeout-minutes: 120
         permissions:
             contents: read
         steps:

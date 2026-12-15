@@ -1,6 +1,5 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig, type ProjectFamilyProfileConfig } from '@overkill-dev/test/config';
-import { createBenchmarkHtmlReporter, createLineReporter } from '@overkill-dev/test/reporters';
 import { family as typeTestFamily } from '@overkill-dev/type-test';
 
 const concurrency = availableParallelism();
@@ -33,7 +32,8 @@ const runtimeFileSets = {
     'mutation-campaigns': {
         include: [
             'source/integration-tests/mutation-campaigns/runner-mutation-accuracy.test.ts',
-            'source/integration-tests/mutation-campaigns/runner-stryker-lifecycle.test.ts'
+            'source/integration-tests/mutation-campaigns/runner-stryker-lifecycle.test.ts',
+            'source/integration-tests/mutation-campaigns/runner-mutation-cost.test.ts'
         ]
     },
     'ordinary-runtime': {
@@ -41,12 +41,6 @@ const runtimeFileSets = {
         exclude: [ `${runtimeDirectory}/fixtures/**`, ...expensiveRuntimeFiles ]
     }
 } as const;
-
-const mutationCampaignPolicy = {
-    ...integrationPolicy,
-    execution: { ...integrationPolicy.execution, workDistribution: { mode: 'case' as const } },
-    timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 360_000, hardMilliseconds: 365_000 }
-};
 
 const types: ProjectFamilyProfileConfig<typeof typeTestFamily> = {
     testFamily: typeTestFamily,
@@ -62,27 +56,13 @@ const types: ProjectFamilyProfileConfig<typeof typeTestFamily> = {
 const runtimeConfig = defineConfig({
     runtimeStateDir: 'target/overkill',
     profiles: {
-        'mutation-cost': {
-            testFamily: 'benchmark',
-            files: {
-                include: [
-                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-cost.bench.test.ts',
-                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-startup.bench.test.ts'
-                ]
-            },
-            timeouts: mutationCampaignPolicy.timeouts,
-            reporters: [
-                createLineReporter(),
-                createBenchmarkHtmlReporter({ outputFile: 'target/mutation-cost/report.html' })
-            ]
-        },
         microtests: {
             testFamily: 'microtest',
             execution: { processModel: 'supervised-process', scheduling: 'concurrent', maxConcurrency: concurrency },
             timeouts: { ...integrationPolicy.timeouts, collectionMilliseconds: 120_000 },
             files: {
                 include: [ 'source/**/*.test.ts' ],
-                exclude: [ 'source/integration-tests/**' ]
+                exclude: [ 'source/integration-tests/**', 'source/property-tests/**' ]
             },
             coverage: {
                 sources: {
@@ -118,18 +98,15 @@ const runtimeConfig = defineConfig({
                 }
             }
         },
-        'mutation-campaigns-extended': {
-            ...mutationCampaignPolicy,
-            files: {
-                include: [
-                    'source/integration-tests/mutation-campaigns/runner-mutation-accuracy-matrix.test.ts',
-                    'source/integration-tests/mutation-campaigns/runner-mutation-cost.test.ts'
-                ]
-            }
+        properties: {
+            testFamily: 'property',
+            execution: { processModel: 'supervised-process', scheduling: 'concurrent', maxConcurrency: concurrency },
+            timeouts: integrationPolicy.timeouts,
+            files: { include: [ 'source/property-tests/**/*.test.ts' ] }
         },
-        cli: {
+        'native-process': {
             ...integrationPolicy,
-            files: { include: [ 'source/integration-tests/cli/**/*.test.ts' ] }
+            files: { include: [ 'source/integration-tests/native-process/**/*.test.ts' ] }
         },
         'package-smoke': {
             ...integrationPolicy,

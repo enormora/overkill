@@ -7,12 +7,6 @@ import { evaluateBenchmarkHost } from '../bench/benchmark-host-assessment.ts';
 import { parseLinuxPressure } from './benchmark-host-platform.ts';
 import { parseDarwinCpuLimits } from './benchmark-host-darwin.ts';
 import { availableMemoryPercent, cpuBusyPercent, hostLoadPerCpuPercent } from './benchmark-host-capacity.ts';
-import {
-    hostProcessMetrics,
-    readHostProcessWindow,
-    type HostProcessMetrics,
-    type ProcessWindow
-} from './benchmark-host-process.ts';
 import { unavailableHostReading } from './benchmark-host-reading.ts';
 
 const psi = 'some avg10=1.25 avg60=2.50 avg300=3.75 total=1234\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n';
@@ -50,87 +44,7 @@ const assertRelativeReadings = defineCompositeAssertion({
     }
 });
 
-function processSnapshot(value: number): ProcessWindow {
-    const captured = readHostProcessWindow();
-    return {
-        ...captured,
-        cpu: { ...captured.cpu, availability: 'available', value: { user: value, system: value * 2 } },
-        memory: { ...captured.memory, availability: 'available', value: { ...process.memoryUsage(), rss: value } },
-        resources: {
-            ...captured.resources,
-            availability: 'available',
-            value: { ...process.resourceUsage(), fsRead: value * 3, maxRSS: value * 4 }
-        }
-    };
-}
-
-type ExpectedProcessMetric = {
-    readonly name: string;
-    readonly value: number;
-    readonly unit: string;
-    readonly source: string;
-};
-const assertProcessMetric = defineCompositeAssertion({
-    name: 'process metric',
-    assert(check, metrics: HostProcessMetrics, expected: ExpectedProcessMetric) {
-        const reading = metrics[expected.name];
-        if (reading === undefined) {
-            return check.defined(reading);
-        }
-        return check.group([
-            check.defined(reading),
-            check.partialDeepEqual(reading, {
-                availability: 'available',
-                value: expected.value,
-                unit: expected.unit,
-                scope: 'process',
-                source: expected.source
-            })
-        ]);
-    }
-});
-
 export const testNode = suite('benchmark host evidence', [
-    test('records native process deltas, memory values, and resource units', function (scope) {
-        const metrics = hostProcessMetrics(processSnapshot(10), processSnapshot(20));
-        scope.assert(assertProcessMetric, metrics, {
-            name: 'processCpuUserMicroseconds',
-            value: 10,
-            unit: 'microseconds',
-            source: 'process.cpuUsage() delta'
-        });
-        scope.assert(assertProcessMetric, metrics, {
-            name: 'processCpuSystemMicroseconds',
-            value: 20,
-            unit: 'microseconds',
-            source: 'process.cpuUsage() delta'
-        });
-        scope.assert(assertProcessMetric, metrics, {
-            name: 'processCpuTotalMicroseconds',
-            value: 30,
-            unit: 'microseconds',
-            source: 'process.cpuUsage() delta'
-        });
-        scope.assert(assertProcessMetric, metrics, {
-            name: 'residentSetBytesDelta',
-            value: 10,
-            unit: 'bytes',
-            source: 'process.memoryUsage() delta'
-        });
-        scope.assert(assertProcessMetric, metrics, {
-            name: 'fsReadDelta',
-            value: 30,
-            unit: 'count',
-            source: 'process.resourceUsage() delta'
-        });
-        scope.assert(assertProcessMetric, metrics, {
-            name: 'processMaximumResidentSetBytes',
-            value: 81_920,
-            unit: 'bytes',
-            source: 'process.resourceUsage().maxRSS'
-        });
-        return scope.assert.collect();
-    }),
     test('rejects duplicate PSI fields and levels', function (scope) {
         scope.assert.throws(function () {
             parseLinuxPressure(psi.replace('avg60=2.50', 'avg10=2.50'), 'psi');

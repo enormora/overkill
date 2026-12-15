@@ -39,7 +39,7 @@ export const testNode = suite('Run validation', [
         const { debug: _debug, ...request } = defaultRequest;
         const command = {
             config: defaultConfig,
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' as const },
             request
         };
@@ -50,7 +50,7 @@ export const testNode = suite('Run validation', [
         return scope.assert.collect();
     }),
     test('programmatic debug requests validate their shape and selectors', function (scope) {
-        const command = { config: defaultConfig, cwd: process.cwd(), engine: { kind: 'default' as const } };
+        const command = { config: defaultConfig, cwd: '/project', engine: { kind: 'default' as const } };
         const empty = { mode: 'selected', selectors: [] } as unknown as RunRequest['debug'];
         scope.assert.throws(function validateEmptySelection() {
             validateRunInput({ ...command, request: { ...defaultRequest, debug: empty } });
@@ -77,7 +77,7 @@ export const testNode = suite('Run validation', [
             await scope.assert.rejects(async function resolveInvalidShard() {
                 await runOrchestrator.resolve(createRunCommand({
                     config: defaultConfig,
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     engine: { kind: 'default' },
                     request: { ...defaultRequest, shard: invalidShardCase.shard }
                 }));
@@ -92,7 +92,7 @@ export const testNode = suite('Run validation', [
         await scope.assert.rejects(async function runInvalidRequest() {
             await runOrchestrator.run(createRunCommand({
                 config: defaultConfig,
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: { ...defaultRequest, seed: { value: -1n } }
             }));
@@ -100,7 +100,7 @@ export const testNode = suite('Run validation', [
         await scope.assert.rejects(async function runInvalidSelectionRequest() {
             await runOrchestrator.run(createRunCommand({
                 config: defaultConfig,
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: {
                     ...defaultRequest,

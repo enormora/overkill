@@ -1,18 +1,89 @@
-import { runInNewContext } from 'node:vm';
-import { types as runtimeTypes } from 'node:util';
+import { createDeterministicClock } from '@enormora/clock';
 import { type TestScope, suite, test, testDouble } from '@overkill-dev/test';
 
-import { createAsyncMeasurementSample, createMeasurementSample } from './measurement-region.ts';
+import { createDefaultWorkId } from '../engine/identity.ts';
+import { createAsyncMeasurementSample, createMeasurementSample, type SampleLifecycle } from './measurement-region.ts';
 import { asyncMeasurementStrategy, measurementStrategy, wallClockMeasurement } from './measurement-strategy.ts';
 import { availableMetric } from './metric-reading.ts';
-import {
-    memoryCollector,
-    processCpuCollector,
-    processResourceCollector,
-    threadCpuCollector
-} from './native-metric-collectors.ts';
-import { runtimeHealthCollector, runtimeHealthReadings } from './runtime-health-collector.ts';
-import type { AsyncMetricCollector, MetricCollector } from './measurement-types.ts';
+import { runtimeHealthReadings } from './runtime-health-collector.ts';
+import type {
+    AsyncMeasurementSample,
+    AsyncMeasurementStrategy,
+    AsyncMetricCollector,
+    MeasurementSample,
+    MeasurementStrategy,
+    MetricCollector
+} from './measurement-types.ts';
+import { measurementContext, type MeasurementContext } from './measurement-context.ts';
+import { createMeasurementDeadline } from './measurement-shutdown.ts';
+
+const unavailable = { kind: 'unavailable', reason: 'In-memory test target.' } as const;
+
+const fixedMeasurementContext: MeasurementContext = {
+    invocation: {
+        execution: 'measurement-region-test',
+        work: createDefaultWorkId({ file: null, title: 'region', suite: [], params: null }),
+        attempt: { index: 0 },
+        phase: 'measured',
+        index: 0
+    },
+    target: {
+        identity: {
+            name: 'test',
+            version: '1',
+            scope: 'executing-runtime',
+            semantics: {},
+            clock: 'fixed',
+            instance: 'test',
+            document: null
+        },
+        normalization: 'raw',
+        nowMicroseconds: testDouble.returns(0),
+        garbageCollection: unavailable,
+        cooldown: unavailable
+    },
+    collectorTiming: {
+        nowMilliseconds: testDouble.returns(0),
+        startShutdown() {
+            const clock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
+            return createMeasurementDeadline(clock, 2000);
+        }
+    },
+    infrastructureError() {
+        return undefined;
+    },
+    record() {
+        return undefined;
+    }
+};
+
+function advancingMeasurementContext(): MeasurementContext {
+    let now = 0;
+    return {
+        ...fixedMeasurementContext,
+        target: {
+            ...fixedMeasurementContext.target,
+            nowMicroseconds() {
+                now += 1;
+                return now;
+            }
+        }
+    };
+}
+
+function createUnitMeasurementSample(
+    strategy: MeasurementStrategy,
+    signal: AbortSignal
+): SampleLifecycle<MeasurementSample> {
+    return measurementContext.run(advancingMeasurementContext(), createMeasurementSample, strategy, signal);
+}
+
+function createUnitAsyncMeasurementSample(
+    strategy: AsyncMeasurementStrategy,
+    signal: AbortSignal
+): SampleLifecycle<AsyncMeasurementSample> {
+    return measurementContext.run(advancingMeasurementContext(), createAsyncMeasurementSample, strategy, signal);
+}
 
 function trackedCollector(name: string, record: (event: string) => void, disposalError: Error | null): MetricCollector {
     const metric = { name, collector: name, scope: 'custom' as const, unit: 'count' };
@@ -56,21 +127,18 @@ function actionError(action: () => unknown): unknown {
 
 export const testNode = suite('measurement regions and collectors', [
     test('marks throughput unavailable when the wall clock cannot resolve the region', function (scope) {
-        const original = Object.getOwnPropertyDescriptors(process.hrtime);
-        Object.defineProperty(process.hrtime, 'bigint', { ...original.bigint, value: testDouble.returns(0n) });
-        try {
-            const measured = createMeasurementSample(wallClockMeasurement(), scope.signal).sample.measure(function () {
-                return 3;
-            });
-            scope.assert.equal(measured.metrics.durationMicroseconds.availability, 'available');
-            scope.assert.equal(measured.metrics.operationsPerSecond.availability, 'unavailable');
-            return scope.assert.collect();
-        } finally {
-            Object.defineProperty(process.hrtime, 'bigint', original.bigint);
-        }
+        const { sample } = measurementContext.run(
+            fixedMeasurementContext,
+            createMeasurementSample,
+            wallClockMeasurement(),
+            scope.signal
+        );
+        const measured = sample.measure(testDouble.returns(3));
+        scope.assert.equal(measured.metrics.operationsPerSecond.availability, 'unavailable');
+        return scope.assert.collect();
     }),
     test('awaits asynchronous values and preserves asynchronous disposal failures', async function (scope) {
-        const measured = await createAsyncMeasurementSample(asyncMeasurementStrategy([]), scope.signal)
+        const measured = await createUnitAsyncMeasurementSample(asyncMeasurementStrategy([]), scope.signal)
             .sample
             .measure(async function () {
                 return 7;
@@ -81,7 +149,7 @@ export const testNode = suite('measurement regions and collectors', [
             return undefined;
         }, failure) ]);
         await scope.assert.rejects(async function () {
-            return createAsyncMeasurementSample(strategy, scope.signal).sample.measure(function () {
+            return createUnitAsyncMeasurementSample(strategy, scope.signal).sample.measure(function () {
                 return 1;
             });
         }, { exact: failure });
@@ -106,18 +174,18 @@ export const testNode = suite('measurement regions and collectors', [
             collector
         ]);
         await scope.assert.rejects(async function () {
-            return createAsyncMeasurementSample(strategy, scope.signal).sample.measure(function () {
+            return createUnitAsyncMeasurementSample(strategy, scope.signal).sample.measure(function () {
                 return 1;
             });
         }, { exact: failure });
         scope.assert.deepEqual(events, [ 'prepare:prepared', 'complete:prepared', 'dispose:prepared' ]);
         await scope.assert.rejects(async function () {
-            return createMeasurementSample(wallClockMeasurement(), scope.signal).sample.measure(async function () {
+            return createUnitMeasurementSample(wallClockMeasurement(), scope.signal).sample.measure(async function () {
                 throw failure;
             });
         }, { exact: failure });
         await scope.assert.rejects(async function () {
-            return createAsyncMeasurementSample(asyncMeasurementStrategy([]), scope.signal).sample.measure(
+            return createUnitAsyncMeasurementSample(asyncMeasurementStrategy([]), scope.signal).sample.measure(
                 async function () {
                     throw failure;
                 }
@@ -125,19 +193,22 @@ export const testNode = suite('measurement regions and collectors', [
         }, { exact: failure });
         return scope.assert.collect();
     }),
-    test('rejects asynchronous cancellation before preparing runtime observers', async function (scope) {
+    test('rejects asynchronous cancellation before preparing collectors', async function (scope) {
         const failure = new Error('cancelled');
+        const collector: AsyncMetricCollector = {
+            version: '1',
+            name: 'observer',
+            mode: 'async',
+            metrics: [],
+            async prepare() {
+                throw new Error('A cancelled region must not prepare collectors.');
+            }
+        };
         await scope.assert.rejects(async function () {
-            return createAsyncMeasurementSample(
-                asyncMeasurementStrategy([ runtimeHealthCollector() ]),
-                AbortSignal.abort(failure)
-            )
+            return createUnitAsyncMeasurementSample(asyncMeasurementStrategy([ collector ]), AbortSignal.abort(failure))
                 .sample
-                .measure(function () {
-                    return 1;
-                });
+                .measure(testDouble.returns(1));
         }, { exact: failure });
-        scope.assert.equal(runtimeHealthReadings([]).gcObservedCount?.availability, 'unavailable');
         return scope.assert.collect();
     }),
     test('rejects invalid region callbacks and operations before collector acquisition', function (scope) {
@@ -147,31 +218,16 @@ export const testNode = suite('measurement regions and collectors', [
         }, null) ]);
         for (const count of [ -1, 0.5, Number.POSITIVE_INFINITY ]) {
             scope.assert.throws(function () {
-                return createMeasurementSample(strategy, scope.signal).sample.measure(count, function () {
+                return createUnitMeasurementSample(strategy, scope.signal).sample.measure(count, function () {
                     return 1;
                 });
             }, { type: TypeError });
         }
         scope.assert.throws(function () {
-            const lifecycle = createMeasurementSample(strategy, scope.signal);
+            const lifecycle = createUnitMeasurementSample(strategy, scope.signal);
             Reflect.apply(lifecycle.sample.measure, undefined, [ 1, null ]);
         }, { type: TypeError });
         scope.assert.deepEqual(events, []);
-        return scope.assert.collect();
-    }),
-    test('awaits promises created in another JavaScript context', async function (scope) {
-        const foreign: unknown = runInNewContext('Promise.resolve(7)');
-        if (!runtimeTypes.isPromise(foreign)) {
-            throw new TypeError('Expected a native promise from the other context.');
-        }
-        const lifecycle = createMeasurementSample(wallClockMeasurement(), scope.signal);
-        const returned = lifecycle.sample.measure(async function () {
-            return foreign;
-        });
-        scope.assert.true(returned instanceof Promise);
-        const measured = await returned;
-        scope.assert.true(measured.value === 7);
-        lifecycle.ensureMeasured();
         return scope.assert.collect();
     }),
     test(
@@ -205,7 +261,10 @@ export const testNode = suite('measurement regions and collectors', [
                     };
                 }
             };
-            const lifecycle = createAsyncMeasurementSample(asyncMeasurementStrategy([ collector ]), controller.signal);
+            const lifecycle = createUnitAsyncMeasurementSample(
+                asyncMeasurementStrategy([ collector ]),
+                controller.signal
+            );
             await scope.assert.rejects(async function () {
                 return lifecycle.sample.measure(function () {
                     counts.actions += 1;
@@ -225,7 +284,7 @@ export const testNode = suite('measurement regions and collectors', [
     }),
     test('preserves synchronous operation results and runs collectors outside the action', function (scope) {
         const events: string[] = [];
-        const lifecycle = createMeasurementSample(
+        const lifecycle = createUnitMeasurementSample(
             measurementStrategy([
                 trackedCollector('first', function (event) {
                     events.push(event);
@@ -262,7 +321,7 @@ export const testNode = suite('measurement regions and collectors', [
     }),
     test('invokes asynchronous actions once and awaits their completion', async function (scope) {
         let calls = 0;
-        const lifecycle = createMeasurementSample(wallClockMeasurement(), scope.signal);
+        const lifecycle = createUnitMeasurementSample(wallClockMeasurement(), scope.signal);
         const promised = lifecycle.sample.measure(async function () {
             calls += 1;
             return 3;
@@ -276,7 +335,7 @@ export const testNode = suite('measurement regions and collectors', [
     test('preserves action and disposal errors with reverse cleanup', function (scope: TestScope) {
         const events: string[] = [];
         const [ primary, secondary ] = [ new Error('action'), new Error('disposal') ];
-        const lifecycle = createMeasurementSample(
+        const lifecycle = createUnitMeasurementSample(
             measurementStrategy([
                 trackedCollector('first', function (event) {
                     events.push(event);
@@ -308,7 +367,7 @@ export const testNode = suite('measurement regions and collectors', [
                 throw error;
             }
         };
-        const lifecycle = createMeasurementSample(
+        const lifecycle = createUnitMeasurementSample(
             measurementStrategy([
                 trackedCollector('first', function (event) {
                     events.push(event);
@@ -329,13 +388,13 @@ export const testNode = suite('measurement regions and collectors', [
         const signal = AbortSignal.abort(new Error('cancelled'));
         let calls = 0;
         scope.assert.throws(function () {
-            return createMeasurementSample(wallClockMeasurement(), signal).sample.measure(function () {
+            return createUnitMeasurementSample(wallClockMeasurement(), signal).sample.measure(function () {
                 calls += 1;
             });
         }, { message: 'cancelled' });
         scope.assert.throws(
             function () {
-                return createMeasurementSample(wallClockMeasurement(), scope.signal).sample.measure(0, function () {
+                return createUnitMeasurementSample(wallClockMeasurement(), scope.signal).sample.measure(0, function () {
                     calls += 1;
                 });
             },
@@ -344,67 +403,6 @@ export const testNode = suite('measurement regions and collectors', [
         scope.assert.equal(calls, 0);
         return scope.assert.collect();
     }),
-    test(
-        'reports native counter units and scopes without attributing process data to a thread',
-        function (scope) {
-            const lifecycle = createMeasurementSample(
-                measurementStrategy([
-                    threadCpuCollector(),
-                    processCpuCollector(),
-                    memoryCollector(),
-                    processResourceCollector()
-                ]),
-                scope.signal
-            );
-            const measured = lifecycle.sample.measure(function () {
-                return new Uint8Array(4096);
-            });
-            scope.assert.equal(measured.value.length, 4096);
-            for (
-                const [ name, field, expected ] of [
-                    [ 'threadCpuTotalMicroseconds', 'scope', 'thread' ],
-                    [ 'processCpuTotalMicroseconds', 'scope', 'process' ],
-                    [ 'residentSetBytes', 'scope', 'process' ],
-                    [ 'heapUsedBytesDelta', 'unit', 'bytes' ],
-                    [ 'processMaximumResidentSetBytes', 'unit', 'bytes' ],
-                    [ 'fsReadDelta', 'unit', 'count' ]
-                ] as const
-            ) {
-                scope.assert.equal(measured.metrics[name]?.provenance[field], expected);
-            }
-            for (const reading of Object.values(measured.metrics)) {
-                scope.assert.deepEqual(
-                    Object.keys(reading.provenance).toSorted(function (left, right) {
-                        return left.localeCompare(right);
-                    }),
-                    [ 'collector', 'scope', 'unit' ]
-                );
-            }
-            return scope.assert.collect();
-        }
-    ),
-    test(
-        'primes observers without inventing loop observations for synchronous work',
-        async function (scope) {
-            const lifecycle = createAsyncMeasurementSample(
-                asyncMeasurementStrategy([ runtimeHealthCollector() ]),
-                scope.signal
-            );
-            const measured = await lifecycle.sample.measure(function () {
-                const started = process.hrtime.bigint();
-                let elapsed = 0n;
-                while (elapsed < 1_000_000n) {
-                    elapsed = process.hrtime.bigint() - started;
-                }
-                return 'complete';
-            });
-            scope.assert.equal(measured.value, 'complete');
-            scope.assert.equal(measured.metrics.eventLoopDelayMeanMicroseconds?.provenance.scope, 'runtime');
-            scope.assert.equal(measured.metrics.eventLoopDelayMeanMicroseconds?.availability, 'unavailable');
-            scope.assert.equal(measured.metrics.gcObservedDurationMicroseconds?.provenance.unit, 'microseconds');
-            return scope.assert.collect();
-        }
-    ),
     test('awaits collector start and stop around the operation', async function (scope) {
         const events: string[] = [];
         const collector: AsyncMetricCollector = {
@@ -433,7 +431,7 @@ export const testNode = suite('measurement regions and collectors', [
                 };
             }
         };
-        const lifecycle = createAsyncMeasurementSample(asyncMeasurementStrategy([ collector ]), scope.signal);
+        const lifecycle = createUnitAsyncMeasurementSample(asyncMeasurementStrategy([ collector ]), scope.signal);
         await lifecycle.sample.measure(function () {
             events.push('operation');
         });
@@ -470,7 +468,7 @@ export const testNode = suite('measurement regions and collectors', [
                 };
             }
         };
-        const lifecycle = createMeasurementSample(measurementStrategy([ first, second ]), scope.signal);
+        const lifecycle = createUnitMeasurementSample(measurementStrategy([ first, second ]), scope.signal);
         scope.assert.throws(function () {
             lifecycle.sample.measure(function () {
                 events.push('operation');

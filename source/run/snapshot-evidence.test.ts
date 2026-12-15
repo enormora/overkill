@@ -22,7 +22,7 @@ export const testNode = suite('snapshot evidence planning', [
                 work: attachmentWork,
                 mode: 'update',
                 existing: new Map([ [ baselineIdentityKey(ordinaryBaselineIdentity2), baseline ] ]),
-                projectRoot: process.cwd()
+                projectRoot: '/project'
             });
             scope.assert.equal(observed.changes.length, previous === 'hello' ? 0 : 1);
             scope.assert.equal(observed.identities.length, 1);
@@ -53,7 +53,7 @@ export const testNode = suite('snapshot evidence planning', [
                     work: attachmentWork,
                     mode: 'update',
                     existing: new Map(),
-                    projectRoot: process.cwd()
+                    projectRoot: '/project'
                 });
             }, { message: 'Snapshot evidence must contain complete JSON.' });
         }

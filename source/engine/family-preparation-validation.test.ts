@@ -16,7 +16,7 @@ import {
 } from '../packages/engine/engine.entry-point.ts';
 
 const { signal } = new AbortController();
-const projectRoot = process.cwd();
+const projectRoot = '/project';
 const options: FamilyExecuteOptions = {
     debug: { mode: 'off' },
     signal,

@@ -42,6 +42,11 @@ export const testNode = suite('bounded JSON frames', [
         [ Buffer.from('abc'), Buffer.from('d') ],
         'JSON message exceeded its frame limit.'
     ),
+    assertRejectedWebFrame(
+        'Web frames count every byte of a split multibyte character',
+        [ Buffer.from('🦊').subarray(0, 2), Buffer.from('🦊').subarray(2) ],
+        'JSON message exceeded its frame limit.'
+    ),
     test('frame limiters retain chunks and reset at newlines', async function (scope) {
         const frames = new Transform({ transform: createJsonFrameLimiter(3, 'JSON') });
         const reading = buffer(frames);

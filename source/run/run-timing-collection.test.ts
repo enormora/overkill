@@ -31,7 +31,7 @@ const passingFixturePath = 'source/integration-tests/runtime/fixtures/passing.te
 function runCommand(config: NormalizedConfig, request: RunRequest): RunCommand {
     return {
         config,
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request
     };

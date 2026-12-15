@@ -9,7 +9,7 @@ import {
 
 import { createLineReporter } from '../../packages/reporter-line/reporter-line.entry-point.ts';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
-import { mutationModes, type MutationMode } from '../runtime/fixtures/mutation-evidence/mutation-project.test.ts';
+import type { MutationMode } from '../runtime/fixtures/mutation-evidence/mutation-project.test.ts';
 import { normalizeConfig, orchestrator, type PerTestResult } from '../../packages/run/run.entry-point.ts';
 
 const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
@@ -87,21 +87,24 @@ const executionSessionPhases = [
     'subsequentExecutionMicroseconds',
     'initialInvocationMicroseconds',
     'subsequentInvocationMicroseconds',
-    'disposalMicroseconds'
+    'disposalMicroseconds',
+    'testHosts',
+    'collections'
 ];
+const campaignPhases = [ 'campaignMicroseconds', 'workers', 'configResolutions', 'reloadRequests', 'executedCases' ];
 const mutationCostEvidence = defineCompositeAssertion({
     name: 'mutation measurements retain every cost phase and bootstrap sample',
     assert(check, result: Awaited<ReturnType<typeof orchestrator.bench.run>>, mode: MutationMode) {
         return check.group([
             check.deepEqual(result.runnerErrors, []),
-            check.equal(result.summary.passed, 3),
+            check.equal(result.summary.passed, 1),
             ...result.perTest.map(function measuredCosts(entry) {
                 const { benchmark } = entry;
                 if (benchmark === null) {
                     return check.defined(benchmark);
                 }
                 const session = entry.id.title.includes('execution-session');
-                const phases = session ? executionSessionPhases : [ 'campaignMicroseconds' ];
+                const phases = session ? executionSessionPhases : campaignPhases;
                 const bootstrap = session ? [ hostBootstrapChecks(check, benchmark.metrics, mode) ] : [];
                 return check.group([
                     check.partialDeepEqual(benchmark, {
@@ -119,17 +122,26 @@ const mutationCostEvidence = defineCompositeAssertion({
     }
 });
 
+const measuredModes = [
+    { processModel: 'in-process', freshState: false },
+    { processModel: 'supervised-process', freshState: true }
+] as const;
+const measuredCoverage = [ 'perTest', 'off', 'none' ] as const;
+const measurements = measuredModes.flatMap(function workloads(mode) {
+    return measuredCoverage.map(function coverageMode(coverage) {
+        return { mode, workload: `1-files-2-cases-${mode.processModel}-${String(mode.freshState)}-${coverage}` };
+    });
+});
+
 export const testNode = suite(
     'mutation cost measurement completeness',
     [ table({
         title: 'records mutation work and duration across execution boundaries',
-        cases: mutationModes,
-        caseTitle(mode) {
-            return `${mode.processModel} freshState ${String(mode.freshState)}`;
+        cases: measurements,
+        caseTitle({ workload }) {
+            return workload;
         },
-        async test(
-            { cleanup, assert: assertContext, parameters: mode }
-        ) {
+        async test({ cleanup, assert: assertContext, parameters: { mode, workload } }) {
             const { file, directory } = await costFixture(cleanup, mode);
             const config = normalizeConfig({
                 profiles: {
@@ -147,7 +159,11 @@ export const testNode = suite(
                     config,
                     cwd: process.cwd(),
                     engine: { kind: 'default' },
-                    request: defaultRunRequest({ profile: 'costs', order: 'lexical' })
+                    request: defaultRunRequest({
+                        profile: 'costs',
+                        order: 'lexical',
+                        selection: { kind: 'filter', filter: { kind: 'equals', field: 'workload', value: workload } }
+                    })
                 },
                 { timing: null }
             );

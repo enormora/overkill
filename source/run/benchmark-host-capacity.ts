@@ -3,11 +3,40 @@ import { percentScale } from '../config/benchmark-host.ts';
 import type { BenchmarkHostSnapshot, HostReading } from '../bench/benchmark-host-snapshot.ts';
 import { hostNumber, hostPercentage, observeHost, unavailableHostReading } from './benchmark-host-reading.ts';
 
-export function readBenchmarkHostCapacity(): BenchmarkHostSnapshot['capacity'] {
+type HostCapacitySources = Readonly<
+    Pick<typeof os, 'availableParallelism' | 'cpus' | 'freemem' | 'loadavg' | 'totalmem'>
+>;
+type ProcessCapacitySources = Readonly<Pick<typeof process, 'availableMemory' | 'constrainedMemory' | 'platform'>>;
+
+function readLoadAverage(
+    host: HostCapacitySources,
+    currentProcess: ProcessCapacitySources
+): HostReading<readonly [number, number, number]> {
+    return observeHost('os.loadavg()', 'host', 'load', function loadAverage() {
+        const [ one, five, fifteen ] = host.loadavg();
+        if (currentProcess.platform === 'win32') {
+            throw new TypeError('Load average is unsupported on Windows.');
+        }
+        if (
+            one === undefined || five === undefined || fifteen === undefined ||
+            [ one, five, fifteen ].some(function isInvalidLoad(value) {
+                return !(Number.isFinite(value) && value >= 0);
+            })
+        ) {
+            throw new TypeError('Load averages are unavailable.');
+        }
+        return [ one, five, fifteen ];
+    });
+}
+
+export function readBenchmarkHostCapacity(
+    host: HostCapacitySources,
+    currentProcess: ProcessCapacitySources
+): BenchmarkHostSnapshot['capacity'] {
     return {
-        availableParallelism: hostNumber('os.availableParallelism()', 'process', 'count', os.availableParallelism),
+        availableParallelism: hostNumber('os.availableParallelism()', 'process', 'count', host.availableParallelism),
         logicalCpuCount: hostNumber('os.cpus()', 'host', 'count', function cpuCount() {
-            const count = os.cpus().length;
+            const count = host.cpus().length;
             if (count === 0) {
                 throw new TypeError('Logical CPU count is unavailable.');
             }
@@ -17,7 +46,7 @@ export function readBenchmarkHostCapacity(): BenchmarkHostSnapshot['capacity'] {
             return Array
                 .from(
                     new Set(
-                        os
+                        host
                             .cpus()
                             .map(function model(cpu) {
                                 return cpu.model;
@@ -29,36 +58,27 @@ export function readBenchmarkHostCapacity(): BenchmarkHostSnapshot['capacity'] {
                 });
         }),
         totalMemoryBytes: hostNumber('os.totalmem()', 'host', 'bytes', function totalMemory() {
-            const bytes = os.totalmem();
+            const bytes = host.totalmem();
             if (bytes === 0) {
                 throw new TypeError('Physical memory capacity is unavailable.');
             }
             return bytes;
         }),
-        freeMemoryBytes: hostNumber('os.freemem()', 'host', 'bytes', os.freemem),
-        availableMemoryBytes: hostNumber('process.availableMemory()', 'process', 'bytes', process.availableMemory),
+        freeMemoryBytes: hostNumber('os.freemem()', 'host', 'bytes', host.freemem),
+        availableMemoryBytes: hostNumber(
+            'process.availableMemory()',
+            'process',
+            'bytes',
+            currentProcess.availableMemory
+        ),
         constrainedMemoryBytes: hostNumber('process.constrainedMemory()', 'process', 'bytes', function constraint() {
-            const value = process.constrainedMemory();
+            const value = currentProcess.constrainedMemory();
             if (!Number.isSafeInteger(value) || value <= 0) {
                 throw new TypeError('Memory constraint is unknown or not imposed.');
             }
             return value;
         }),
-        loadAverage: observeHost('os.loadavg()', 'host', 'load', function loadAverage() {
-            const [ one, five, fifteen ] = os.loadavg();
-            if (process.platform === 'win32') {
-                throw new TypeError('Load average is unsupported on Windows.');
-            }
-            if (
-                one === undefined || five === undefined || fifteen === undefined ||
-                [ one, five, fifteen ].some(function validLoad(value) {
-                    return !(Number.isFinite(value) && value >= 0);
-                })
-            ) {
-                throw new TypeError('Load averages are unavailable.');
-            }
-            return [ one, five, fifteen ];
-        })
+        loadAverage: readLoadAverage(host, currentProcess)
     };
 }
 

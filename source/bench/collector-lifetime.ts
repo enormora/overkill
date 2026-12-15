@@ -8,7 +8,7 @@ import type {
     MetricDeclaration,
     MetricReadings
 } from './measurement-types.ts';
-import { createMeasurementShutdown, type MeasurementShutdown } from './measurement-shutdown.ts';
+import type { MeasurementShutdown } from './measurement-shutdown.ts';
 
 export type CollectorState<Session> = {
     readonly name: string;
@@ -58,13 +58,13 @@ function throwMeasurementErrors(errors: readonly unknown[]): void {
 }
 export function createCollectorLifetime(input: MeasurementContext, signal: AbortSignal): CollectorLifetime {
     const errors: unknown[] = [];
-    const started = performance.now();
+    const started = input.collectorTiming.nowMilliseconds();
     let duration: number | null = null;
     let outcome: MeasurementOutcome = { kind: 'success' };
     let shutdown: MeasurementShutdown | null = null;
     const context = { invocation: input.invocation, target: input.target.identity, signal };
     const cleanup = function cleanupDeadline(): MeasurementShutdown {
-        shutdown = shutdown ?? createMeasurementShutdown();
+        shutdown = shutdown ?? input.collectorTiming.startShutdown();
         return shutdown;
     };
     return {
@@ -125,7 +125,7 @@ export function createCollectorLifetime(input: MeasurementContext, signal: Abort
                 durationMicroseconds: duration,
                 lifecycleMicroseconds: duration === null ? null : Math.max(
                     0,
-                    (performance.now() - started) * microsecondsPerMillisecond - duration
+                    (input.collectorTiming.nowMilliseconds() - started) * microsecondsPerMillisecond - duration
                 )
             });
             throwMeasurementErrors(failures);

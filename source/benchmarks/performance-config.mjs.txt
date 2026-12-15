@@ -26,7 +26,7 @@ const evidence = defineReporter(function createPerformanceReporter(context) {
         dispose: null,
         onResult(report) {
             const { result } = report;
-            const entries = result.perTest.map(entry => ({ benchmark: entry.benchmark, verdict: entry.verdict }));
+            const entries = result.perTest.map(entry => ({ title: entry.id.title, benchmark: entry.benchmark, verdict: entry.verdict }));
             writeFileSync('measurements.json', JSON.stringify({
                 entries, errors: result.runnerErrors.map(error => error.message), status: result.status
             }));

@@ -59,7 +59,7 @@ export const testNode = suite('Run capability policy', [
                         })
                     }
                 }),
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: defaultRunRequest({ paths: [ loadEnvPolicyFixturePath ] })
             });
@@ -100,7 +100,7 @@ export const testNode = suite('Run capability policy', [
                     })
                 }
             }),
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' },
             request: defaultRunRequest({ paths: [ passingFixturePath ] })
         });

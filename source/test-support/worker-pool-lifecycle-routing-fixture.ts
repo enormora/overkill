@@ -76,7 +76,7 @@ function baseResolvedRun(): ResolvedRun {
     return {
         collectionRunnerErrors: [],
         config: defaultRunConfig(),
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         facts: {
             implementations: null,
@@ -92,7 +92,7 @@ function baseResolvedRun(): ResolvedRun {
             cases: [],
             environment: {
                 node: { arch: 'x64', platform: 'linux', version: '26.1.1' },
-                projectRoot: process.cwd(),
+                projectRoot: '/project',
                 runtimeStateDir: '.overkill'
             },
             execution: {

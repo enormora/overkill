@@ -10,7 +10,7 @@ function command(processModel: 'in-process' | 'supervised-process'): RunCommand 
         config: defaultRunConfig({
             profiles: { microtest: defaultMicrotestProfile({ execution: { processModel } }) }
         }),
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request: defaultRunRequest({ paths: [ 'missing.test.ts' ] })
     };

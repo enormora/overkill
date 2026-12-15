@@ -17,7 +17,7 @@ import { createMeasurementRegionLifetime } from './measurement-region-lifetime.t
 
 type RegionOperation<Value> = () => Promise<Value> | Value;
 type RegionInput<Value> = readonly [number, RegionOperation<Value>] | readonly [RegionOperation<Value>];
-type SampleLifecycle<Sample> = {
+export type SampleLifecycle<Sample> = {
     readonly sample: Sample;
     readonly ensureMeasured: () => void;
     readonly dispose: () => Promise<void>;

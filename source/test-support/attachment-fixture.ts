@@ -24,6 +24,7 @@ export type AttachmentFixture = {
 };
 function createAttachmentFixture(
     directory: string,
+    projectRoot: string,
     limits: AttachmentLimits,
     work: readonly WorkId[]
 ): AttachmentFixture {
@@ -37,7 +38,7 @@ function createAttachmentFixture(
         },
         directory,
         limits,
-        projectRoot: process.cwd(),
+        projectRoot,
         work
     });
     const execution = createAttachmentExecution(async function exchangeAttachment(operation) {
@@ -53,7 +54,7 @@ export async function attachmentFixtureForWork(
 ): Promise<AttachmentFixture> {
     await mkdir('target/attachment-tests', { recursive: true });
     const directory = await mkdtemp('target/attachment-tests/run-');
-    const fixture = createAttachmentFixture(directory, limits, work);
+    const fixture = createAttachmentFixture(directory, process.cwd(), limits, work);
     cleanup(async function removeAttachmentRun() {
         try {
             await fixture.store.finish(null);
@@ -65,7 +66,7 @@ export async function attachmentFixtureForWork(
 }
 
 export function inlineAttachmentFixture(limits: AttachmentLimits, work: readonly WorkId[]): AttachmentFixture {
-    return createAttachmentFixture('/project/attachments', limits, work);
+    return createAttachmentFixture('/project/attachments', '/project', limits, work);
 }
 
 export async function attachmentFixture(

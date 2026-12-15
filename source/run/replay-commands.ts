@@ -17,6 +17,8 @@ export type ReplayCommands = {
     readonly replayRun: CommandLineCommand;
     readonly replayWitness: CommandLineCommand;
 };
+type ReplayDelivery = Pick<ReplayOperations, 'replayWithReporterDelivery' | 'replayWitnessWithReporterDelivery'>;
+
 type ReplayKind = 'record' | 'witness';
 type ReplayOperands = { readonly target: string; readonly profile: string; };
 const witnessOperandCount = 2;
@@ -38,7 +40,7 @@ async function deliverReplay(
     context: CommandLineCommandContext,
     kind: ReplayKind,
     loadConfig: ConfigLoader,
-    operations: ReplayOperations
+    operations: ReplayDelivery
 ): ReturnType<CommandLineCommand> {
     const parsed = parseReplayDebugArguments(context.arguments);
     const { target, profile } = operands({ ...context, arguments: parsed.operands }, kind);
@@ -58,7 +60,7 @@ async function deliverReplay(
         stdoutLines: []
     };
 }
-export function createReplayCommands(loadConfig: ConfigLoader, operations: ReplayOperations): ReplayCommands {
+export function createReplayCommands(loadConfig: ConfigLoader, operations: ReplayDelivery): ReplayCommands {
     async function execute(context: CommandLineCommandContext, kind: ReplayKind): ReturnType<CommandLineCommand> {
         try {
             return await deliverReplay(context, kind, loadConfig, operations);

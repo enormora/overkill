@@ -23,20 +23,30 @@ be tested. Runtime coverage checks exercise both microtest execution modes.
 One source CLI check exercises coverage flag and report wiring, and one packed
 CLI check exercises the installed supervised worker and reporter.
 
-| Profile                       | Boundary                                                            | Command                                 |
-| ----------------------------- | ------------------------------------------------------------------- | --------------------------------------- |
-| `microtests`                  | In-memory behavior, supervised execution                            | `just test-microtests`                  |
-| `runtime`                     | Node runtime, native compiler, and representative Stryker campaigns | `just test-integration`                 |
-| `cli`                         | CLI execution and process ownership on Linux and macOS              | `just test-cli-integration`             |
-| `package-smoke`               | Freshly packed package exports, consumers, and executable startup   | `just test-package-smoke`               |
-| `mutation-campaigns-extended` | Full accuracy matrix and mutation-cost evidence                     | `just test-mutation-campaigns-extended` |
+| Profile          | Boundary                                                      | Command                                |
+| ---------------- | ------------------------------------------------------------- | -------------------------------------- |
+| `microtests`     | Deterministic in-memory behavior                              | `just test-microtests`                 |
+| `properties`     | Generated invariants using Overkill's property family         | `just test-properties`                 |
+| `types`          | Type assertions checked with the pinned compiler              | `just test-types`                      |
+| `runtime`        | Real Node, compiler, and Stryker interactions                 | `just test-integration`                |
+| `native-process` | PTY interaction and process reaping on Linux and macOS        | `just test-native-process-integration` |
+| `package-smoke`  | Exports, resolution, and execution of freshly packed packages | `just test-package-smoke`              |
 
-Integration files live under `source/integration-tests/<profile>`. Fixtures are
-excluded from profile discovery. Runtime and CLI use reusable worker pools.
-Runtime normally dispatches by file. Expensive compiler and Stryker cases are
-dispatched individually. Engine singleton checks use fresh workers. Pools run
-one case per worker, with capacity following Node's available CPU parallelism.
-Microtests use the same CPU limit for concurrent cases in one supervised process.
+Runtime excludes its fixture directory and dispatches expensive compiler and
+Stryker cases individually. Package engine singleton checks use fresh workers.
+Worker pools run one case per worker. Microtests execute concurrently in one
+supervised process.
+
+Keep microtest inputs explicit, including time, randomness, environment, paths,
+and platform values. Use small inline fixtures and controlled in-memory doubles.
+Import larger fixtures only when the exact data is part of the contract, such
+as historical serialized evidence. Exercise edge cases at the API that owns
+them. Higher-level tests use representative inputs to exercise wiring and cover
+failures specific to their boundary.
+
+Author generated invariants with `@overkill-dev/test/property` under
+`source/property-tests`. The property command uses seed `42` and runs in CI
+alongside microtests.
 
 CI runs microtests once with native coverage using
 `just test-microtests-with-coverage`. Coverage includes production TypeScript and
@@ -62,17 +72,14 @@ environment inputs explicitly when a consumer needs them.
 
 ## Mutation validation
 
-The standard integration gate compares representative real Stryker runs across
-both process models, checks fresh-state cleanup, and reproduces the reused-state
-cache limitation. Use `just test-mutation-campaigns-extended` for the full
-coverage, process-model, freshness, seed, and repetition matrix and for
-mutation-cost evidence. Package smoke loads the packed adapter to run one
-mutant against a one-line module.
+Runtime compares real Stryker campaigns across both process models and all
+coverage modes, checks fresh-state cleanup and reused-state caching, and
+verifies mutation phase measurements. Package smoke loads the packed adapter
+to run one mutant.
 
-`just benchmark-mutation-cost` records execution and campaign measurements using
-the compiled JavaScript in `target/mutation-cost/report.html`. Measurements include Stryker reload and
-worker replacement behavior; timings remain diagnostic. CI does not enforce a
-mutation-score or mutation-cost gate for this repository.
+`just benchmark` runs the full performance suite, including Stryker startup,
+campaign, and execution-session workloads against the compiled checkout. The
+shared JSON and HTML reports retain their measurements and fixed budget verdicts.
 
 Shared fixtures in `source/test-support` use the test-support lint preset,
 which permits fixture casts and literal sample data. Author suites and cases

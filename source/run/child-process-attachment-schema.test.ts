@@ -1,14 +1,14 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
-import { suite, test, type TestScope } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 
-import { runResultFactory } from '../../../test-support/run-result-factory.ts';
-import { attachmentFixture, attachmentWork } from '../../../test-support/attachment-fixture.ts';
-import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../../../engine/runtime-attachment.ts';
-import { childProcessEnvelope, envelopeMessage } from '../../../run/child-process-protocol.ts';
-import { ordinarySupervisedParentMessageSchema } from '../../../run/supervised-parent-message-schema.ts';
-import { supervisedChildMessageSchema } from '../../../run/supervised-child-message-schema.ts';
-import type { SupervisedChildMessage } from '../../../run/supervised-protocol.ts';
-import type { HedgedConflictArtifact } from '../../../packages/engine/engine.entry-point.ts';
+import { runResultFactory } from '../test-support/run-result-factory.ts';
+import { attachmentWork } from '../test-support/attachment-fixture.ts';
+import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { HedgedConflictArtifact } from '../packages/engine/engine.entry-point.ts';
+import { childProcessEnvelope, envelopeMessage } from './child-process-protocol.ts';
+import { ordinarySupervisedParentMessageSchema } from './supervised-parent-message-schema.ts';
+import { supervisedChildMessageSchema } from './supervised-child-message-schema.ts';
+import type { SupervisedChildMessage } from './supervised-protocol.ts';
 
 function decode(message: unknown): SupervisedChildMessage | null {
     return envelopeMessage(childProcessEnvelope('run', message), 'run', supervisedChildMessageSchema);
@@ -100,16 +100,28 @@ export const testNode = suite('child process attachment payloads', [
     }),
     test(
         'completed results retain attachments and hedged evidence while rejecting malformed content',
-        async function (scope: TestScope) {
-            const { execution, store } = await attachmentFixture(scope.cleanup, defaultAttachmentLimits);
-            await execution.runAttempt(attachmentWork, { index: 1 }, async function captureEvidence() {
-                await execution.context.forProducer({ kind: 'case' }).json(
-                    { name: 'evidence', mediaType: 'application/json' },
-                    { ready: true }
-                );
-            });
-            const attachment = store.artifacts()[0];
-            scope.require.defined(attachment);
+        function (scope) {
+            const attachment: RuntimeAttachmentArtifact = {
+                id: {
+                    familyVariant: null,
+                    runtimes: [],
+                    workload: null,
+                    scope: { kind: 'run' },
+                    attempt: null,
+                    sequence: 0,
+                    subtype: 'attachment'
+                },
+                source: 'native',
+                payload: {
+                    kind: 'runtime-attachment',
+                    capture: 'opt-in',
+                    capturedAtMicroseconds: 0,
+                    name: 'evidence',
+                    mediaType: 'application/json',
+                    producer: { kind: 'case' },
+                    content: { kind: 'json', value: { ready: true }, byteLength: 14 }
+                }
+            };
             scope.assert(assertAttachmentResult, attachment);
             return scope.assert.collect();
         }

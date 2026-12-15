@@ -2,6 +2,7 @@ import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
 import { completedHistoryRecord } from '../test-support/history-record-fixture.ts';
 import { comparisonWork, recordsWithRetry } from '../test-support/run-comparison-fixture.ts';
+import { workIdentityKey } from '../engine/identity.ts';
 import { reportRunComparison } from './history-compare-command.ts';
 import { compareRetainedRuns } from './run-comparison.ts';
 import type { RetainedRecordStore } from './run-inspection-record.ts';
@@ -40,29 +41,68 @@ const interrupted = {
     result: { ...after.result, perTest: [] }
 };
 
+type ComparedRun = Extract<Awaited<ReturnType<typeof compareRetainedRuns>>, { readonly kind: 'compared'; }>;
+
+async function comparedSnapshots(): Promise<ComparedRun> {
+    const comparison = await compareRetainedRuns(retainRecords({ before, after }), request);
+    if (comparison.kind !== 'compared') {
+        throw new Error('Expected both retained snapshots to be available.');
+    }
+    return comparison;
+}
+
 export const testNode = suite('retained comparison policy', [
-    test('reports final transitions, unfinished work, and recorded conditions', async function (scope) {
-        const comparison = await compareRetainedRuns(retainRecords({ before, after }), request);
+    test('distinguishes final transitions from unfinished work', async function (scope) {
+        const comparison = await comparedSnapshots();
         const { regression, recovery, unfinished } = comparisonWork;
-        scope.assert.equal(comparison.kind, 'compared');
-        if (comparison.kind === 'compared') {
-            scope.assert.deepEqual(
-                [
-                    comparison.newlyFailing[0]?.workId,
-                    comparison.recovered[0]?.workId,
-                    comparison.unfinished[0]?.workId
-                ],
-                [ regression, recovery, unfinished ]
-            );
-            scope.assert.deepEqual(
-                comparison.conditions.filter(function (condition) {
-                    return condition.field === 'seed';
-                }),
-                [ { field: 'seed', kind: 'changed', before: '42', after: '99' } ]
-            );
-        }
-        const report = reportRunComparison(comparison);
-        scope.assert.equal(report.exitCode, 0);
+        scope.assert.partialDeepEqual(comparison, {
+            newlyFailing: [ { workId: regression } ],
+            recovered: [ { workId: recovery } ],
+            unfinished: [ { workId: unfinished, before: { kind: 'observed' }, after: { kind: 'unfinished' } } ]
+        });
+        return scope.assert.collect();
+    }),
+    test('keeps runtime and workload variants as separate one-sided outcomes', async function (scope) {
+        const comparison = await comparedSnapshots();
+        const { runtimeVariant, workloadVariant, failedVariant, passingVariant } = comparisonWork;
+        const observed = comparison.oneSided.map(function identity(entry) {
+            return workIdentityKey(entry.workId);
+        });
+        scope.assert.deepEqual(
+            observed,
+            [ runtimeVariant, workloadVariant, failedVariant, passingVariant ].map(workIdentityKey)
+        );
+        return scope.assert.collect();
+    }),
+    test('compares recorded conditions and preserves unavailable metadata', async function (scope) {
+        const comparison = await comparedSnapshots();
+        const conditions = new Map(comparison.conditions.map(function condition(entry) {
+            return [ entry.field, entry ];
+        }));
+        scope.assert.deepEqual(
+            [
+                conditions.get('seed'),
+                conditions.get('runtimes')?.kind,
+                conditions.get('workloads')?.kind,
+                conditions.get('runtimeMetadata')?.kind,
+                conditions.has('selectedIdentities')
+            ],
+            [ { field: 'seed', kind: 'changed', before: '42', after: '99' }, 'changed', 'changed', 'unknown', false ]
+        );
+        return scope.assert.collect();
+    }),
+    test('preserves skip and inconclusive transitions in comparison evidence', async function (scope) {
+        const comparison = await comparedSnapshots();
+        scope.assert.deepEqual(
+            comparison.otherTransitions.map(function verdict(entry) {
+                return entry.after.verdict;
+            }),
+            [ 'inconclusive', 'skip' ]
+        );
+        return scope.assert.collect();
+    }),
+    test('summarizes outcomes and unfinished work in the comparison report', async function (scope) {
+        const report = reportRunComparison(await comparedSnapshots());
         scope.assert.true(report.stdoutLines.includes(
             'Newly failing 1, recovered 1, other transitions 2, one-sided 4, unfinished 1'
         ));

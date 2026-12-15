@@ -166,7 +166,7 @@ async function prepareAnalysis(
         testPlan: analysisPlan(engine),
         testFamily: analysisFamily(observe, badEvidence),
         settings: null,
-        projectRoot: process.cwd(),
+        projectRoot: '/project',
         signal
     });
 }
@@ -369,7 +369,7 @@ export const testNode = suite('engine family runs', [
                 testPlan,
                 testFamily: runtimeFamily(),
                 settings: null,
-                projectRoot: process.cwd(),
+                projectRoot: '/project',
                 signal
             });
             const collected = await prepared.collect({
@@ -422,7 +422,7 @@ export const testNode = suite('engine family runs', [
             testPlan,
             testFamily: runtimeFamily(),
             settings: null,
-            projectRoot: process.cwd(),
+            projectRoot: '/project',
             signal
         });
         const collected = await prepared.collect({ workIds: [ prepared.testPlan.cases[0].workId ], signal });
@@ -444,7 +444,7 @@ export const testNode = suite('engine family runs', [
             testPlan,
             testFamily: runtimeFamily(),
             settings: null,
-            projectRoot: process.cwd(),
+            projectRoot: '/project',
             signal
         });
         const collected = await prepared.collect({ workIds: [ prepared.testPlan.cases[0].workId ], signal });
@@ -466,7 +466,7 @@ export const testNode = suite('engine family runs', [
             testPlan,
             testFamily,
             settings: null,
-            projectRoot: process.cwd(),
+            projectRoot: '/project',
             signal
         });
         const collected = await prepared.collect({ workIds: [ prepared.testPlan.cases[0].workId ], signal });

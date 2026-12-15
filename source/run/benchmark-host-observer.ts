@@ -27,6 +27,7 @@ export type BenchmarkHostObservationRuntime = {
     readonly now: () => number;
     readonly utilization: (previous: HealthWindow['utilization'] | null) => HealthWindow['utilization'];
     readonly processWindow: typeof readHostProcessWindow;
+    readonly platform: string;
     readonly cpu: typeof readHostCpuTimes;
     readonly wait: (milliseconds: number, signal: AbortSignal) => Promise<void>;
     readonly settle: (signal: AbortSignal) => Promise<void>;
@@ -127,7 +128,7 @@ async function recordWindow(
     const { utilization } = runtime.utilization(window.utilization);
     await runtime.settle(signal);
     await runtime.settle(signal);
-    return { ...hostProcessMetrics(before, after), ...healthMetrics(window, stopTime, utilization) };
+    return { ...hostProcessMetrics(before, after, runtime.platform), ...healthMetrics(window, stopTime, utilization) };
 }
 
 async function observeRuntime(signal: AbortSignal, runtime: BenchmarkHostObservationRuntime): Promise<ObserverWindow> {
@@ -203,6 +204,7 @@ export async function observeBenchmarkHostWindow(signal: AbortSignal): Promise<H
                 : runtimePerformance.eventLoopUtilization(previous);
         },
         processWindow: readHostProcessWindow,
+        platform: process.platform,
         cpu: readHostCpuTimes,
         async wait(milliseconds, cancellation) {
             await wait(milliseconds, undefined, { signal: cancellation });

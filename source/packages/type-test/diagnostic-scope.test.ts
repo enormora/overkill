@@ -1,12 +1,11 @@
-import { resolve } from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 import { observationPlan } from '../../test-support/observation-lifetime.ts';
 import type { TestPlan } from '../engine/engine.entry-point.ts';
 import { discoveredModulePaths, isDiagnosticInScope, resolveDiagnosticScope } from './diagnostic-scope.ts';
 
-const included = resolve('included.mts');
-const shared = resolve('shared.mts');
-const excluded = resolve('excluded.mts');
+const included = '/project/included.mts';
+const shared = '/project/shared.mts';
+const excluded = '/project/excluded.mts';
 
 function fileBackedCase(entry: TestPlan['cases'][number], file: string, title: string): TestPlan['cases'][number] {
     const id = { ...entry.id, file, title };
@@ -25,10 +24,10 @@ export const testNode = suite('type-test diagnostic scope', [
                 ...plan,
                 cases: [ selected ],
                 discoveredCases: [ selected, unselected, sibling ]
-            }, process.cwd()) ?? [],
+            }, '/project') ?? [],
             [ included, shared ]
         );
-        scope.assert.null(discoveredModulePaths(plan, process.cwd()));
+        scope.assert.null(discoveredModulePaths(plan, '/project'));
         return scope.assert.collect();
     }),
     test('admits whole discovered files and distinct shared callback ranges', function (scope) {

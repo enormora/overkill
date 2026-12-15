@@ -70,7 +70,7 @@ export const testNode = benchmark('loads the Stryker adapter without starting te
     budgets: { coordinator: budget, worker: budget }
 }, {
     annotations: {},
-    controls: {},
+    controls: { timeoutMilliseconds: 360_000 },
     lifecycle: { garbageCollection: 'off', warmupSamples: 0, cooldown: { mode: 'off' } },
     sampling: { ...defaultSamplingPolicy, minimumSamples: samples, maximumSamples: samples }
 });

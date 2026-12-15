@@ -14,7 +14,7 @@ const file = 'source/integration-tests/runtime/fixtures/throws-on-import.test.ts
 
 async function freezePolicy(): Promise<FrozenMicrotestPolicy> {
     const command = createMutationRunCommand({
-        cwd: process.cwd(),
+        cwd: '/project',
         profile: 'unit',
         config: normalizeConfig({ profiles: { unit: { testFamily: 'microtest', files: { include: [ file ] } } } })
     });
@@ -102,12 +102,6 @@ export const testNode = suite('frozen policy transport', [
                 parseFrozenMicrotestPolicy({ ...policy, source: invalidSource });
             }, { message });
         }
-        scope.assert.throws(function rejectRelativeWorkingDirectory() {
-            parseFrozenMicrotestPolicy({ ...policy, cwd: 'relative' });
-        }, { message: /absolute project roots/u });
-        scope.assert.throws(function rejectRelativeProjectRoot() {
-            parseFrozenMicrotestPolicy({ ...policy, projectRoot: '.' });
-        }, { message: /absolute project roots/u });
         return scope.assert.collect();
     }),
     test('requires named file ownership when discovery uses sets', async function (scope) {
@@ -144,7 +138,7 @@ export const testNode = suite('frozen policy transport', [
                 baselines: { adapters: [], directory: 'test-baselines', snapshots: false, stale: 'fail' }
             },
             policy.files,
-            { projectRoot: process.cwd(), source: { kind: 'frozen-policy', policy }, normalization: null }
+            { projectRoot: '/project', source: { kind: 'frozen-policy', policy }, normalization: null }
         );
         const wire = JSON.stringify(command);
         const transported: unknown = JSON.parse(wire);

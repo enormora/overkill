@@ -143,12 +143,13 @@ export async function accuracyCampaign(
     modules: MutationModuleUrls,
     mode: MutationMode,
     seed: string,
-    coverage: MutationCoverageMode
+    coverage: MutationCoverageMode,
+    targets: readonly string[]
 ): Promise<CampaignEvidence> {
     return await withMutationProject(async function campaign(cwd) {
         await writeAccuracyProject(modules, mode);
         const result = await collectCampaignEvidence(
-            { modules, mode, seed, coverage, catalog: true, targets: [ '*.mjs' ], reload: 'unchanged' },
+            { modules, mode, seed, coverage, catalog: true, targets, reload: 'unchanged' },
             executeMutationCampaign
         );
         const tests: unknown = JSON.parse(await readFile('catalog.json', 'utf8'));

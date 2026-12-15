@@ -18,7 +18,7 @@ type RunCommandParts = {
 const customEngineFixturePath = 'source/integration-tests/runtime/fixtures/custom-engine.ts';
 const customEnginePassingFixturePath = 'source/integration-tests/runtime/fixtures/custom-engine-passing.test.ts';
 const passingFixturePath = 'source/integration-tests/runtime/fixtures/passing.test.ts';
-const customEngineModuleUrl = pathToFileURL(`${process.cwd()}/${customEngineFixturePath}`).href;
+const customEngineModuleUrl = pathToFileURL(`/project/${customEngineFixturePath}`).href;
 const supervisedCollectionConfig = defaultRunConfig({
     profiles: {
         microtest: defaultMicrotestProfile({
@@ -57,7 +57,7 @@ function customEngineCommand(
 ): RunCommand {
     return createRunCommand({
         config: supervisedCollectionConfig,
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: {
             exportKind,
             exportName,
@@ -83,7 +83,7 @@ function moduleEngine(moduleUrl: string, exportName: string, exportKind: 'getter
 function invalidCustomEngineCommand(engine: RunCommand['engine']): RunCommand {
     return createRunCommand({
         config: supervisedCollectionConfig,
-        cwd: process.cwd(),
+        cwd: '/project',
         engine,
         request: defaultRunRequest({ paths: [ customEnginePassingFixturePath ] })
     });
@@ -96,7 +96,7 @@ export const testNode = suite('Custom runner engines', [
         await scope.assert.rejects(async function runWithCustomSupervisedEngine() {
             await orchestrator.run(createRunCommand({
                 config: defaultRunConfig(),
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { engine: defaultRunEngine, kind: 'instance' },
                 request: defaultRunRequest({ paths: [ passingFixturePath ] })
             }));
@@ -134,7 +134,7 @@ export const testNode = suite('Custom runner engines', [
             }));
         }, { message: 'Supervised custom engine moduleUrl must be a file URL under cwd.' });
         await scope.assert.rejects(async function runWithOutsideModuleUrl() {
-            const sourceUrl = pathToFileURL(`${process.cwd()}-outside/custom-engine.js`);
+            const sourceUrl = pathToFileURL('/project-outside/custom-engine.js');
             await orchestrator.run(invalidCustomEngineCommand({
                 exportKind: 'value',
                 exportName: 'engine',
@@ -183,7 +183,7 @@ export const testNode = suite('Custom runner engines', [
             await loadRunEngineModule(moduleEngine(moduleUrl, 'getEngine', 'getter'));
         }, { message: 'Custom engine getter export must be a function.' });
         await scope.assert.rejects(async function loadMissingEngineModule() {
-            const sourceUrl2 = pathToFileURL(`${process.cwd()}-missing.js`);
+            const sourceUrl2 = pathToFileURL('/project-missing.js');
             await loadRunEngineModule(
                 moduleEngine(sourceUrl2.href, 'engine', 'value')
             );

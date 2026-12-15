@@ -167,7 +167,7 @@ export const testNode = suite('Command line runner error', [
         const runner = createCommandLineRunner(createRunnerDependencies(createRunOnlyOrchestrator(run)));
         const result = await runner.runTests({
             configPath: null,
-            cwd: process.cwd(),
+            cwd: '/project',
             runRequest: defaultRequest
         });
 
@@ -182,7 +182,7 @@ export const testNode = suite('Command line runner error', [
         const runner = createCommandLineRunner(createRunnerDependencies(createRunOnlyOrchestrator(run)));
         const result = await runner.runTests({
             configPath: null,
-            cwd: process.cwd(),
+            cwd: '/project',
             runRequest: defaultRequest
         });
 

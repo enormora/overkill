@@ -144,14 +144,14 @@ export const testNode = suite('Worker pool lifecycle routing', [
         await scope.assert(assertRoutedLifecycleRuns, runtime, calls.routedLifecycles, calls.routedHostOutputSinks);
         scope.assert.deepEqual(calls.createdPools, [
             {
-                cwd: process.cwd(),
+                cwd: '/project',
                 hostProcess: { kind: 'direct' },
                 testFamily: 'integration',
                 workerCount: 1,
                 workerLifecycle: 'reuse'
             },
             {
-                cwd: process.cwd(),
+                cwd: '/project',
                 hostProcess: { kind: 'direct' },
                 testFamily: 'integration',
                 workerCount: 1,

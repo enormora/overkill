@@ -58,7 +58,7 @@ export const testNode = suite({
                 await scope.assert.rejects(async function resolveMicrotestLiveCapture() {
                     await runOrchestrator.resolve(createRunCommand({
                         config: defaultConfig,
-                        cwd: process.cwd(),
+                        cwd: '/project',
                         engine: { kind: 'default' },
                         request: defaultRunRequest({
                             capture: 'live',
@@ -79,7 +79,7 @@ export const testNode = suite({
                 await scope.assert.rejects(async function resolveMicrotestWorkerCount() {
                     await runOrchestrator.resolve(createRunCommand({
                         config: defaultConfig,
-                        cwd: process.cwd(),
+                        cwd: '/project',
                         engine: { kind: 'default' },
                         request: defaultRunRequest({
                             paths: [ passingFixturePath ],
@@ -100,7 +100,7 @@ export const testNode = suite({
                 await scope.assert.rejects(async function resolveMicrotestCaptureControls() {
                     await runOrchestrator.resolve(createRunCommand({
                         config: defaultConfig,
-                        cwd: process.cwd(),
+                        cwd: '/project',
                         engine: { kind: 'default' },
                         request: defaultRunRequest({
                             paths: [ microtestCaptureControlsFixturePath ]
@@ -118,7 +118,7 @@ export const testNode = suite({
                 const runOrchestrator = createUnitRunOrchestrator();
                 const resolvedRun = await runOrchestrator.resolve(createRunCommand({
                     config: defaultConfig,
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     engine: { kind: 'default' },
                     request: defaultRequest
                 }));
@@ -200,7 +200,7 @@ export const testNode = suite({
                 const runOrchestrator = createUnitRunOrchestrator();
                 const resolvedRun = await runOrchestrator.resolve(createRunCommand({
                     config: defaultConfig,
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     engine: { kind: 'default' },
                     request: {
                         ...defaultRequest,
@@ -222,7 +222,7 @@ export const testNode = suite({
                 await scope.assert.rejects(async function resolveEmptyPaths() {
                     await runOrchestrator.resolve(createRunCommand({
                         config: defaultConfig,
-                        cwd: process.cwd(),
+                        cwd: '/project',
                         engine: { kind: 'default' },
                         request: {
                             ...defaultRequest,
@@ -245,7 +245,7 @@ export const testNode = suite({
                 await scope.assert.rejects(async function resolveInvalidSeed() {
                     await runOrchestrator.resolve(createRunCommand({
                         config: defaultConfig,
-                        cwd: process.cwd(),
+                        cwd: '/project',
                         engine: { kind: 'default' },
                         request: {
                             ...defaultRequest,
@@ -268,7 +268,7 @@ export const testNode = suite({
                 await scope.assert.rejects(async function resolveUnknownProfile() {
                     await runOrchestrator.resolve(createRunCommand({
                         config: defaultConfig,
-                        cwd: process.cwd(),
+                        cwd: '/project',
                         engine: { kind: 'default' },
                         request: {
                             ...defaultRequest,
@@ -291,7 +291,7 @@ export const testNode = suite({
                 await scope.assert.rejects(async function resolveInvalidProcessUsage() {
                     await runOrchestrator.resolve(createRunCommand({
                         config: defaultConfig,
-                        cwd: process.cwd(),
+                        cwd: '/project',
                         engine: { kind: 'default' },
                         request: {
                             ...defaultRequest,
@@ -331,7 +331,7 @@ export const testNode = suite({
                         },
                         reporters: [ reporter ]
                     },
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     engine: { kind: 'default' },
                     request: defaultRequest
                 }));
@@ -433,7 +433,7 @@ export const testNode = suite({
                             })
                         }
                     }),
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     engine: { kind: 'default' },
                     request: defaultRequest
                 });

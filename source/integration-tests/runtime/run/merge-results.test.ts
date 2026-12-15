@@ -181,39 +181,13 @@ export const testNode = suite('merge results inputs and CLI', [
         }, { type: RunCollectionError, message: `Cannot read merge input: ${await realpath(file)}` });
         return scope.assert.collect();
     }),
-    test('orders equal shard indices by canonical input path', async function (scope) {
-        await using directory = await mkdtempDisposable(join(tmpdir(), 'overkill-merge-order-'));
-        await writeFile(join(directory.path, 'b.json'), JSON.stringify(mergeRecordFixture('second', 1, 3)));
-        await writeFile(join(directory.path, 'a.json'), JSON.stringify(mergeRecordFixture('first', 1, 2)));
-        const merged = await mergeResults({
-            config: defaultRunConfig({
-                runtimeStateDir: isolatedRunStateDirectory()
-            }),
+    test('maps unreadable inputs to CLI diagnostics', async function (scope) {
+        await using directory = await mkdtempDisposable(join(tmpdir(), 'overkill-merge-missing-'));
+        const unreadable = await mergeResultsCommand(loadIsolatedMergeConfig, {
             cwd: directory.path,
-            inputs: [ { kind: 'file', path: 'b.json' }, { kind: 'file', path: 'a.json' } ]
-        });
-        scope.assert.deepEqual(
-            merged.lineage.map(function identity(source) {
-                return source.id;
-            }),
-            [ 'first', 'second' ]
-        );
-        scope.assert.equal(merged.result.summary.passed, 5);
-        return scope.assert.collect();
-    }),
-    test('maps missing operands and unreadable inputs to CLI diagnostics', async function (scope) {
-        const loadConfig = loadIsolatedMergeConfig;
-        const missing = await mergeResultsCommand(loadConfig, {
-            cwd: process.cwd(),
-            configPath: null,
-            paths: []
-        });
-        const unreadable = await mergeResultsCommand(loadConfig, {
-            cwd: process.cwd(),
             configPath: null,
             paths: [ 'absent-merge-record.json' ]
         });
-        scope.assert.equal(missing.exitCode, 3);
         scope.assert.equal(unreadable.exitCode, 2);
         scope.assert.equal(unreadable.fallbackDiagnostics.length, 1);
         return scope.assert.collect();

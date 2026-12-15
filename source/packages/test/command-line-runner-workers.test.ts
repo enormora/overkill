@@ -1,6 +1,6 @@
-import { suite, test, type TestScope } from '@overkill-dev/test';
+import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
-import { passingResult, runCommandLine } from '../../../../test-support/command-line-test-driver.ts';
+import { passingResult, runCommandLine } from '../../test-support/command-line-test-driver.ts';
 
 export const testNode = suite({
     title: 'Overkill CLI workers',
@@ -24,19 +24,23 @@ export const testNode = suite({
                 return scope.assert.collect();
             }
         }),
-        test({
+        table({
             title: 'rejects invalid worker counts',
+            cases: [ '0', '-1', '1.5', '9007199254740992' ],
+            caseTitle: String,
+            async test(scope) {
+                const workers = scope.parameters;
+                const result = await runCommandLine([ 'run', '--workers', workers ], passingResult());
 
-            async body(
-                scope
-            ) {
-                for (const workers of [ '0', '-1', '1.5', '9007199254740992' ]) {
-                    const result = await runCommandLine([ 'run', '--workers', workers ], passingResult());
-
-                    scope.assert.deepEqual(result.exitCodes, [ 3 ]);
-                    scope.assert.equal(result.runRequests.length, 0);
-                    scope.assert.true(result.stderr.includes('Worker count must be a positive safe integer:'));
-                }
+                scope.assert.deepEqual(
+                    {
+                        exitCodes: result.exitCodes,
+                        runRequests: result.runRequests,
+                        runnerLoadCount: result.runnerLoadCount
+                    },
+                    { exitCodes: [ 3 ], runRequests: [], runnerLoadCount: 0 }
+                );
+                scope.assert.includes(result.stderr, 'Worker count must be a positive safe integer:');
 
                 return scope.assert.collect();
             }

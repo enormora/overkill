@@ -50,7 +50,7 @@ export const testNode = suite('CLI list errors', [
         });
         const result = await runner.listTests({
             configPath: null,
-            cwd: process.cwd(),
+            cwd: '/project',
             listRequest: {
                 lastFailed: false,
                 order: 'seeded',

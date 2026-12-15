@@ -89,7 +89,7 @@ function createTerminalFinishReporter(): DefinedReporter {
 function createFakeCollectionResultCommand(): RunCommand {
     return createRunCommand({
         config: defaultRunConfig(),
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request: defaultRequest
     });
@@ -121,7 +121,7 @@ export const testNode = suite('Run collection error reporting', [
         const runOrchestrator = createUnitRunOrchestrator();
         const importFailureResult = await runOrchestrator.run(createRunCommand({
             config: supervisedCollectionConfig,
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' },
             request: {
                 ...defaultRequest,
@@ -130,7 +130,7 @@ export const testNode = suite('Run collection error reporting', [
         }));
         const collectionFailureResult = await runOrchestrator.run(createRunCommand({
             config: supervisedCollectionConfig,
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' },
             request: {
                 ...defaultRequest,
@@ -183,7 +183,7 @@ export const testNode = suite('Run collection error reporting', [
                 profiles: supervisedCollectionConfig.profiles,
                 reporters: [ lifecycle.reporter ]
             }),
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' },
             request: {
                 ...defaultRequest,
@@ -214,7 +214,7 @@ export const testNode = suite('Run collection error reporting', [
                     profiles: supervisedCollectionConfig.profiles,
                     reporters: [ terminalFinishReporter ]
                 }),
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: {
                     ...defaultRequest,

@@ -287,7 +287,7 @@ export const testNode = suite('Run selection', [
             const runOrchestrator = createUnitRunOrchestrator();
             const allCases = await runOrchestrator.resolve(createRunCommand({
                 config: localSelectionConfig,
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: defaultRunRequest({ paths: [ selectionFixturePath ] })
             }));
@@ -312,7 +312,7 @@ export const testNode = suite('Run selection', [
             for (const scenario of scenarios) {
                 const resolvedRun = await runOrchestrator.resolve(createRunCommand({
                     config: localSelectionConfig,
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     engine: { kind: 'default' },
                     request: selectionRequest(scenario.filter)
                 }));
@@ -355,7 +355,7 @@ export const testNode = suite('Run selection', [
         await scope.assert.rejects(async function resolveMissingSelection() {
             const command = createRunCommand({
                 config: localSelectionConfig,
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: selectionRequest(title('missing'))
             });
@@ -370,7 +370,7 @@ export const testNode = suite('Run selection', [
             const runOrchestrator = createUnitRunOrchestrator();
             const command2 = createRunCommand({
                 config: localSelectionConfig,
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: selectionRequest(title('missing'))
             });
@@ -404,7 +404,7 @@ export const testNode = suite('Run selection', [
             const runOrchestrator = createUnitRunOrchestrator();
             const command3 = createRunCommand({
                 config: supervisedSelectionConfig,
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: selectionRequest(tag('fast'))
             });
@@ -444,7 +444,7 @@ export const testNode = suite('Run selection', [
             const runOrchestrator = createUnitRunOrchestrator();
             const command4 = createRunCommand({
                 config: supervisedSelectionConfig,
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: selectionRequest(title('missing'))
             });

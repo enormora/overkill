@@ -46,18 +46,19 @@ const checkpointEntryCount = 64;
 const providerMetadataBytes = 128;
 const measurementCount = 5;
 const nanosecondsPerMicrosecond = 1000;
+const bodyStartOffset = 0n;
 function ignoreCheckpoint(): void {
     return undefined;
 }
 
-function entryAt(kind: TimelineEntry['kind'], origin: bigint, declared: number | null): TimelineEntry {
+function entryAt(kind: TimelineEntry['kind'], elapsed: bigint, declared: number | null): TimelineEntry {
     return {
         kind,
         declared,
         reason: null,
         label: null,
         sourceLocations: [],
-        atNanoseconds: kind === 'body-start' ? '0' : (process.hrtime.bigint() - origin).toString()
+        atNanoseconds: elapsed.toString()
     };
 }
 function snapshotLocation(location: SourceLocation): SourceLocation {
@@ -75,13 +76,13 @@ function assertionLocations(assertion: AssertionNode): TimelineEntry['sourceLoca
         return [];
     }
 }
-export function createDebugAttempt(work: WorkId): DebugAttempt {
+export function createDebugAttempt(work: WorkId, nowNanoseconds: () => bigint): DebugAttempt {
     const timeline: TimelineEntry[] = [];
     const moduleLoads: ModuleObservation[] = [];
     const providers: DebugRecordingProvider[] = [];
     const overlapping = new Map<string, WorkId>();
     const state = {
-        origin: process.hrtime.bigint(),
+        origin: nowNanoseconds(),
         bodyStarted: false,
         open: true,
         bytes: 0,
@@ -148,11 +149,13 @@ export function createDebugAttempt(work: WorkId): DebugAttempt {
                 return;
             }
             if (kind === 'body-start' && timeline.length === 0) {
-                state.origin = process.hrtime.bigint();
+                state.origin = nowNanoseconds();
                 state.bodyStarted = true;
             }
             count(kind, declared);
-            retainTimeline(entryAt(kind, state.origin, declared));
+            retainTimeline(
+                entryAt(kind, kind === 'body-start' ? bodyStartOffset : nowNanoseconds() - state.origin, declared)
+            );
         },
         assertion(assertion) {
             if (!state.open) {
@@ -160,7 +163,7 @@ export function createDebugAttempt(work: WorkId): DebugAttempt {
             }
             count(assertion.source, null);
             retainTimeline({
-                ...entryAt(assertion.source, state.origin, null),
+                ...entryAt(assertion.source, nowNanoseconds() - state.origin, null),
                 label: assertion.message ?? assertion.check,
                 sourceLocations: assertionLocations(assertion)
             });
@@ -170,9 +173,9 @@ export function createDebugAttempt(work: WorkId): DebugAttempt {
                 return;
             }
             const entry: TimelineEntry = completion.kind === 'returned'
-                ? entryAt('body-end', state.origin, null)
+                ? entryAt('body-end', nowNanoseconds() - state.origin, null)
                 : {
-                    ...entryAt('rejection', state.origin, null),
+                    ...entryAt('rejection', nowNanoseconds() - state.origin, null),
                     reason: serializeValueWithin(completion.reason, terminalReserveBytes)
                 };
             state.bytes += Buffer.byteLength(JSON.stringify(entry));
@@ -264,7 +267,11 @@ type DebugModuleOperation = {
     readonly resolvedUrl: string;
     readonly start: bigint;
 };
-export function captureDebugModule(attempt: DebugAttempt, operation: DebugModuleOperation): void {
+export function captureDebugModule(
+    attempt: DebugAttempt,
+    operation: DebugModuleOperation,
+    nowNanoseconds: () => bigint
+): void {
     if (debugAttempts.getStore() !== attempt || !attempt.isOpen()) {
         return;
     }
@@ -277,6 +284,6 @@ export function captureDebugModule(attempt: DebugAttempt, operation: DebugModule
         specifier: operation.specifier,
         resolvedUrl: operation.resolvedUrl,
         atNanoseconds: (operation.start - origin).toString(),
-        durationMicroseconds: Number(process.hrtime.bigint() - operation.start) / nanosecondsPerMicrosecond
+        durationMicroseconds: Number(nowNanoseconds() - operation.start) / nanosecondsPerMicrosecond
     });
 }

@@ -28,7 +28,7 @@ type RecordedPoolDependencies = {
 function workerPoolCommand(hostProcess: WorkerPoolCommand['hostProcess']): WorkerPoolCommand {
     return {
         implementations: null,
-        implementationContext: { projectRoot: process.cwd() },
+        implementationContext: { projectRoot: '/project' },
 
         family: null,
         debug: { mode: 'off', selectors: [] },
@@ -43,7 +43,7 @@ function workerPoolCommand(hostProcess: WorkerPoolCommand['hostProcess']): Worke
         attachmentEndpoint: null,
         retryPolicy: null,
         collectionTimeoutMilliseconds: 100,
-        cwd: process.cwd(),
+        cwd: '/project',
         definitionLocationCapture: 'disabled',
         engine: { kind: 'default' },
         hardTimeoutMilliseconds: 1000,
@@ -57,7 +57,7 @@ function workerPoolCommand(hostProcess: WorkerPoolCommand['hostProcess']): Worke
             residentSetGrowthBytesPerSecond: null
         },
         processUsageSamplingIntervalMilliseconds: 1,
-        root: { annotations: {}, controls: {}, title: process.cwd() },
+        root: { annotations: {}, controls: {}, title: '/project' },
         scheduling: 'serial',
         testFamily: 'integration',
         timeoutMilliseconds: 1000,
