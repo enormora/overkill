@@ -2,6 +2,40 @@ import { suite, test } from '@overkill-dev/test';
 
 import { runNativeProject } from '../../../../test-support/native-type-project.ts';
 
+const aliasCases = `import type { Node as ImportedNode } from './cases.ts';
+export type Node<Props> = {
+    readonly props: Props;
+    get<Key extends keyof Props>(key: Key): Props[Key];
+};
+type Props = { readonly label: string };
+type Projected<Value> = { [Key in keyof Value]: Value[Key] };
+type Local = Node<Props>;
+type Forwarded = (Local);
+type Imported = ImportedNode<Props>;
+declare const view: { find(): Node<Projected<Props>> | undefined };
+const nodes = [
+    test('inline expected type', scope => {
+        scope.assert(types.of(view.find()).equal<Node<Props> | undefined>());
+        return scope.assert.collect();
+    }),
+    test('local alias expected type', scope => {
+        scope.assert(types.of(view.find()).equal<Local | undefined>());
+        return scope.assert.collect();
+    }),
+    test('forwarded alias actual type', scope => {
+        scope.assert(types.of<Forwarded | undefined>().equal<Node<Projected<Props>> | undefined>());
+        return scope.assert.collect();
+    }),
+    test('imported alias expected type', scope => {
+        scope.assert(types.of(view.find()).equal<Imported | undefined>());
+        return scope.assert.collect();
+    }),
+    test('different alias arguments', scope => {
+        scope.assert(types.of(view.find()).notEqual<Node<{ label: string }> | undefined>());
+        return scope.assert.collect();
+    })
+];`;
+
 const wideCases = `type Bit = '0' | '1';
 type Byte = \`\${Bit}\${Bit}\${Bit}\${Bit}\${Bit}\${Bit}\${Bit}\${Bit}\`;
 type Wide = \`\${Byte}\${Bit}\${Bit}\${Bit}\`;
@@ -37,6 +71,17 @@ const nodes = [
 ];`;
 
 export const testNode = suite('type equality evidence', [
+    test('compares forwarding aliases by their target and arguments', async function (scope) {
+        const result = await runNativeProject(scope.cleanup, aliasCases, null);
+        scope.assert.deepEqual(result.completions, [
+            { title: 'inline expected type', verdict: 'pass' },
+            { title: 'local alias expected type', verdict: 'pass' },
+            { title: 'forwarded alias actual type', verdict: 'pass' },
+            { title: 'imported alias expected type', verdict: 'pass' },
+            { title: 'different alias arguments', verdict: 'pass' }
+        ]);
+        return scope.assert.collect();
+    }),
     test(
         'allows wider identity comparisons while retaining recovery checks and inspection limits',
         async function (scope) {

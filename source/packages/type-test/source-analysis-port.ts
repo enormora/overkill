@@ -119,6 +119,8 @@ export type TypeAnalysis = {
     readonly program: Pick<Program, 'isSourceFileDefaultLibrary'>;
     readonly compiler: CompilerSyntax;
     readonly checker: {
+        readonly getAliasedSymbol: Checker['getAliasedSymbol'];
+        readonly getSymbolAtLocation: Checker['getSymbolAtLocation'];
         readonly getParameterType: Checker['getParameterType'];
         readonly getReturnTypeOfSignature: Checker['getReturnTypeOfSignature'];
         readonly getTypeAtLocation: Checker['getTypeAtLocation'];
