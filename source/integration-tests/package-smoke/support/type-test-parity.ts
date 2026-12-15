@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
 
@@ -247,21 +247,18 @@ export const testNode=engine.createSuite({...metadata,title:'root',children:[
 
 export async function writeParityProject(directory: string): Promise<void> {
     const configPath = join(directory, 'overkill.config.js');
-    const config = await readFile(configPath, 'utf8');
-    const configWithReporters = config.replace(
-        'defineConfig({profiles:',
-        "defineConfig({runtimeStateDir:'parity-state',reporters:[reporter,finalReporter],profiles:"
-    );
-    const timedConfig = configWithReporters.replace(
-        'testFamily:family,',
-        'testFamily:family,timeouts:{collectionMilliseconds:60000,softMilliseconds:60000},'
-    );
+    await rename(configPath, join(directory, 'runner.config.mjs'));
     const request = serializedTypeTestRequest({ order: 'lexical', profile: 'types', record: true });
     await Promise.all([
         writeFile(
             configPath,
-            `import {reporter,finalReporter} from './parity-reporter.mjs';
-${timedConfig}`
+            `import {defineConfig} from '@overkill-dev/run/config';
+import {config as runnerConfig} from './runner.config.mjs';
+import {reporter,finalReporter} from './parity-reporter.mjs';
+export const config=defineConfig({
+    ...runnerConfig,runtimeStateDir:'parity-state',reporters:[reporter,finalReporter],
+    profiles:{types:{...runnerConfig.profiles.types,timeouts:{collectionMilliseconds:60000,softMilliseconds:60000}}}
+});`
         ),
         mkdir(join(directory, 'parity-state')),
         writeFile(join(directory, 'runner.mts'), parityCases),
