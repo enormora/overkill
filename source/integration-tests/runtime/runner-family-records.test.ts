@@ -1,4 +1,3 @@
-import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
     type CompositeAssertionReturn,
@@ -10,7 +9,7 @@ import { table, type TestScope, suite } from '@overkill-dev/test';
 
 import type { ReplayRunRecord } from '../../run/replay-record-types.ts';
 import {
-    replayProject,
+    createReplayProject,
     writeReplayCase,
     checkoutReplayPassingCase,
     replayRecords,
@@ -38,15 +37,17 @@ async function configuredFamilyProject(
     processModel: ProcessModel
 ): Promise<ReplayProject> {
     const policy = { ...commonPolicy, execution: { processModel, scheduling: 'serial' as const } };
-    const project = await replayProject(cleanup, { ...policy, testFamily: configuredFamily });
     const familyUrl = resolveFamilyFixtureUrl('imported-runtime-family').href;
     const policySource = JSON.stringify(policy);
-    await writeFile(
-        path.join(project.cwd, 'overkill.config.ts'),
-        `import {defineTestFamily} from ${JSON.stringify(familyFixtureEngineUrl)};
+    const project = await createReplayProject(
+        cleanup,
+        { ...policy, testFamily: configuredFamily },
+        function render(config) {
+            return `import {defineTestFamily} from ${JSON.stringify(familyFixtureEngineUrl)};
 import {family as definition} from ${JSON.stringify(familyUrl)};
 const family=defineTestFamily({...definition,module:null});
-export const config={profiles:{cases:{...${policySource},testFamily:family}}};`
+export const config={...${config},profiles:{cases:{...${policySource},testFamily:family}}};`;
+        }
     );
     await writeReplayCase(project, checkoutReplayPassingCase('family case', true));
     return project;
