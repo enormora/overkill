@@ -45,7 +45,7 @@ async function createResolvedRunWithOrphanLocation(
                     {
                         definitionLocations: [ {
                             column: 11,
-                            file: `${process.cwd()}/source/orphan.test.ts`,
+                            file: '/project/source/orphan.test.ts',
                             kind: 'known' as const,
                             line: 7
                         } ],
@@ -141,7 +141,7 @@ export const testNode = suite('Command line list runner', [
 
             await runner.listTests({
                 configPath: null,
-                cwd: process.cwd(),
+                cwd: '/project',
                 listRequest: {
                     lastFailed: false,
                     order: 'seeded',

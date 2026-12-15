@@ -32,7 +32,7 @@ export async function collectBenchmarkHost(
         AbortSignal.any([ signal, AbortSignal.timeout(probeTimeoutMilliseconds) ])
     );
     const observer = await observeBenchmarkHostWindow(signal);
-    const capacity = readBenchmarkHostCapacity();
+    const capacity = readBenchmarkHostCapacity(os, process);
     return {
         version: 1,
         startedAt,

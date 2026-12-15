@@ -1,6 +1,6 @@
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { createClock } from '@enormora/clock';
+import { createDeterministicClock } from '@enormora/clock';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
 import { normalizeConfig } from '../config/config.ts';
 
@@ -28,7 +28,7 @@ function unexpectedOperation(): never {
     throw new Error('Unexpected maintenance operation.');
 }
 function maintenance(remove: MaintenanceInput['store']['remove']): MaintenanceInput {
-    const wallClock = createClock();
+    const wallClock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
     const config = normalizeConfig({
         profiles: { bench: { testFamily: 'benchmark', files: { include: [ '*.bench.ts' ] } } }
     });
@@ -52,7 +52,7 @@ function maintenance(remove: MaintenanceInput['store']['remove']): MaintenanceIn
             config,
             profile,
             engine: { kind: 'default' },
-            projectRoot: process.cwd(),
+            projectRoot: '/project',
             files: [ { file: 'old.bench.ts', fileSet: null, href: 'file:///old.bench.ts', path: '/old.bench.ts' } ],
             request: defaultRunRequest({ profile: 'bench', selection: { kind: 'all' }, baselineUpdateMode: 'apply' })
         },

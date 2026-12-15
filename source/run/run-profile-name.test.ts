@@ -14,7 +14,7 @@ const emptyProfileNameMessage = 'Invalid profile name "". ' +
 function runCommand(profile: string, config = defaultRunConfig()): RunCommand {
     return {
         config,
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request: defaultRunRequest({
             paths: [ passingFixturePath ],

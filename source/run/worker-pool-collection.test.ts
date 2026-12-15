@@ -36,7 +36,7 @@ type InvalidOwnedPoolResult = {
 function workerPoolCommand(): WorkerPoolCommand {
     return {
         implementations: null,
-        implementationContext: { projectRoot: process.cwd() },
+        implementationContext: { projectRoot: '/project' },
 
         family: null,
         debug: { mode: 'off', selectors: [] },
@@ -51,7 +51,7 @@ function workerPoolCommand(): WorkerPoolCommand {
         attachmentEndpoint: null,
         retryPolicy: null,
         collectionTimeoutMilliseconds: 100,
-        cwd: process.cwd(),
+        cwd: '/project',
         definitionLocationCapture: 'disabled',
         engine: { kind: 'default' },
         hardTimeoutMilliseconds: 1000,
@@ -65,7 +65,7 @@ function workerPoolCommand(): WorkerPoolCommand {
             residentSetGrowthBytesPerSecond: null
         },
         processUsageSamplingIntervalMilliseconds: 1,
-        root: { annotations: {}, controls: {}, title: process.cwd() },
+        root: { annotations: {}, controls: {}, title: '/project' },
         scheduling: 'serial',
         testFamily: 'microtest',
         timeoutMilliseconds: 1000,

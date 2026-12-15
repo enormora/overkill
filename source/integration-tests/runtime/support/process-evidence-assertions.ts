@@ -83,18 +83,22 @@ const terminalEvidenceChecks = function (
 
 export const assertCompletedBenchmarks = defineCompositeAssertion({
     name: 'completed process benchmarks',
-    assert(check, result: RunResult) {
-        const html = createBenchmarkHtmlReport({ result, context: { id: null, startedAt: null, facts: null } });
+    assert(check, result: RunResult, target: 'pipe' | 'terminal') {
+        const html = target === 'pipe'
+            ? JSON.stringify(
+                createBenchmarkHtmlReport({ result, context: { id: null, startedAt: null, facts: null } }).cases
+            )
+            : null;
         return check.group([
             check.deepEqual(result.runnerErrors, []),
-            check.equal(result.summary.passed, 2),
-            pipeEvidenceChecks(check, result),
-            terminalEvidenceChecks(check, result),
+            check.equal(result.summary.passed, 1),
+            target === 'pipe' ? pipeEvidenceChecks(check, result) : terminalEvidenceChecks(check, result),
             ...result.perTest.map(function unnormalizedBenchmark(tested) {
                 return check.equal(tested.benchmark?.normalization, null);
             }),
-            check.includes(JSON.stringify(html.cases), 'node-child-cpu-v1'),
-            check.includes(JSON.stringify(html.cases), 'instrumentation')
+            ...html === null
+                ? []
+                : [ check.includes(html, 'node-child-cpu-v1'), check.includes(html, 'instrumentation') ]
         ]);
     }
 });

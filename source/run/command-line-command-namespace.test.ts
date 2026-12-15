@@ -20,7 +20,7 @@ const commandLineCommandContextFactory = createFactory<CommandLineCommandContext
         return {
             arguments: [],
             configPath: null,
-            cwd: process.cwd()
+            cwd: '/project'
         };
     }
 );

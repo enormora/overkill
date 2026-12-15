@@ -29,7 +29,7 @@ export const testNode = suite('mutation execution policy', [
                         }
                     }
                 });
-                const command = createMutationRunCommand({ config, cwd: process.cwd(), profile: 'unit' });
+                const command = createMutationRunCommand({ config, cwd: '/project', profile: 'unit' });
                 const { profile } = selectMicrotestProfile(config, 'unit');
                 const resolved = await createUnitRunOrchestrator().resolve({
                     ...command,
@@ -92,7 +92,7 @@ export const testNode = suite('mutation execution policy', [
     }),
     test('serial request intent leaves ordinary coverage available', async function (scope: TestScope) {
         const config = normalizeConfig({ profiles: { unit: { testFamily: 'microtest' } } });
-        const command = createMutationRunCommand({ config, cwd: process.cwd(), profile: 'unit' });
+        const command = createMutationRunCommand({ config, cwd: '/project', profile: 'unit' });
         const resolved = await createUnitRunOrchestrator().resolve({
             ...command,
             request: { ...command.request, coverage: true, paths: [ fixture ] }

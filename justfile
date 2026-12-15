@@ -41,11 +41,11 @@ test-microtests: benchmark-html-browser
 test-integration: benchmark-html-browser
     overkill run --profile runtime
 
-test-mutation-campaigns-extended: benchmark-html-browser
-    overkill run --profile mutation-campaigns-extended
+test-properties:
+    overkill run --profile properties --seed 42
 
-test-cli-integration: benchmark-html-browser
-    overkill run --profile cli
+test-native-process-integration: benchmark-html-browser
+    overkill run --profile native-process
 
 test-microtests-with-coverage: benchmark-html-browser
     overkill run --profile microtests --coverage
@@ -60,10 +60,6 @@ test-package-smoke: _build-packages
 publish-dry-run: _build-packages
     NODE_OPTIONS="${NODE_OPTIONS:-} {{packtory-node-options}}" packtory publish
 
-[positional-arguments]
-benchmark-mutation-cost *OPTIONS: benchmark-html-browser
-    tsc --build source/tsconfig.tests.json
-    overkill bench run --profile mutation-cost --seed 42 --order lexical "$@"
-
 benchmark mode="compare" output="target/performance/full" reference="source/benchmarks/baselines/shared.json" compiler="cc": _build-packages
+    tsc --build source/tsconfig.tests.json
     node source/benchmarks/run-performance.entry-point.ts {{mode}} "{{output}}" all "{{reference}}" "{{compiler}}"

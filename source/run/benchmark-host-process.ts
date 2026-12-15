@@ -58,7 +58,7 @@ function processMetric(
     return observerMetric(observeHost(source, 'process', unit, read), scope);
 }
 
-export function hostProcessMetrics(before: ProcessWindow, after: ProcessWindow): HostProcessMetrics {
+export function hostProcessMetrics(before: ProcessWindow, after: ProcessWindow, platform: string): HostProcessMetrics {
     const cpu = Object.fromEntries([ 'user', 'system', 'total' ].map(function cpuMetric(field) {
         return [
             `processCpu${field.charAt(0).toUpperCase()}${field.slice(1)}Microseconds`,
@@ -95,7 +95,7 @@ export function hostProcessMetrics(before: ProcessWindow, after: ProcessWindow):
             `${field}Delta`,
             processMetric('process.resourceUsage() delta', 'count', function resourceDelta() {
                 if (
-                    process.platform === 'win32' &&
+                    platform === 'win32' &&
                     [ 'majorPageFault', 'voluntaryContextSwitches', 'involuntaryContextSwitches' ].includes(field)
                 ) {
                     throw new TypeError('Counter unavailable on this platform.');

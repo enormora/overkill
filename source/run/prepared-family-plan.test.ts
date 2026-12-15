@@ -1,4 +1,4 @@
-import { createClock } from '@enormora/clock';
+import { createDeterministicClock } from '@enormora/clock';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createTestEngine } from '../test-support/create-test-engine.ts';
@@ -90,7 +90,7 @@ async function preparation(): Promise<RunnerFamilyPreparation> {
         definition,
         binding,
         prepared,
-        wallClock: createClock(),
+        wallClock: createDeterministicClock({ initialUnixEpochMicroseconds: 0n }),
         projectRoot: '/project'
     };
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { z } from 'zod/v4';
 
-export const mutationCoverageModes = [ 'perTest', 'all', 'off' ] as const;
+const mutationCoverageModes = [ 'perTest', 'all', 'off' ] as const;
 export type MutationCoverageMode = typeof mutationCoverageModes[number];
 const positionSchema = z.strictObject({ line: z.number().int().positive(), column: z.number().int().nonnegative() });
 const testsSchema = z.array(
@@ -31,6 +31,8 @@ type ExpectedMutant = {
     readonly killers: readonly string[];
     readonly optimizedCases: number;
 };
+export const coarseCoverageMutantFiles = [ 'shared.mjs', 'survivor.mjs', 'uncovered.mjs' ] as const;
+
 export const expectedMutationManifest: readonly ExpectedMutant[] = [
     { file: 'disjoint.mjs', line: 1, status: 'Killed', killers: [ 'disjoint first' ], optimizedCases: 1 },
     { file: 'disjoint.mjs', line: 2, status: 'Killed', killers: [ 'disjoint second' ], optimizedCases: 1 },
@@ -129,6 +131,16 @@ function validateMutant(
     );
 }
 
+function expectedCampaignMutants(coverage: MutationCoverageMode): readonly ExpectedMutant[] {
+    return coverage === 'perTest'
+        ? expectedMutationManifest
+        : expectedMutationManifest.filter(function selectedTarget(mutant) {
+            return coarseCoverageMutantFiles.some(function matches(file) {
+                return mutant.file === file;
+            });
+        });
+}
+
 function validateCampaign(evidence: CampaignEvidence): void {
     const testIds = new Set(evidence.tests.map(testIdentity));
     const mutantIds = new Set(evidence.mutants.map(mutantKey));
@@ -139,11 +151,15 @@ function validateCampaign(evidence: CampaignEvidence): void {
         })
         .length;
     assert.equal(testIds.size, evidence.tests.length, 'Duplicate test identity');
-    assert.equal(evidence.tests.length, 10, 'Incomplete dry-run catalog');
-    assert.equal(evidence.tests.length - successfulTests, 1);
-    assert.equal(evidence.mutants.length, expectedMutationManifest.length, 'Mutant inventory changed');
+    assert.deepEqual(
+        [ evidence.tests.length, evidence.tests.length - successfulTests ],
+        [ 10, 1 ],
+        'Incomplete dry-run catalog'
+    );
+    const expectedMutants = expectedCampaignMutants(evidence.coverage);
+    assert.equal(evidence.mutants.length, expectedMutants.length, 'Mutant inventory changed');
     assert.equal(mutantIds.size, evidence.mutants.length, 'Duplicate mutant');
-    for (const expected of expectedMutationManifest) {
+    for (const expected of expectedMutants) {
         validateMutant(evidence, expected, successfulTests, testIds);
     }
 }

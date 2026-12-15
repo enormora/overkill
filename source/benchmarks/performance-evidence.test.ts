@@ -1,8 +1,14 @@
 import { suite, test } from '@overkill-dev/test';
-import { captureReference, readReference, verifyPerformance, verifyTstycheComparison } from './performance-evidence.ts';
+import {
+    captureReference,
+    readReference,
+    verifyPerformance,
+    verifyTstycheComparison,
+    mutationWorkloadId
+} from './performance-evidence.ts';
 
 const count = 20;
-const inventory = { caseIds: [ 'startup' ], samples: count, fixedCases: [] };
+const inventory = { caseIds: [ 'startup' ], samples: count, fixedCases: new Map<string, number | null>() };
 const metric = 'durationMicroseconds';
 
 const startup = {
@@ -48,6 +54,31 @@ function pairedEvidence(median: number): unknown {
     };
 }
 
+const completedMetric = 'completedInvocations';
+const batchWorkload = 'reused in-process campaign';
+type CostBatch = { readonly title: string; readonly verdict: string; readonly benchmark: unknown; };
+
+function costBatch(title: string, samples: number, lower: number): CostBatch {
+    return {
+        title,
+        verdict: 'pass',
+        benchmark: {
+            workload: { name: batchWorkload },
+            status: 'complete',
+            samples,
+            metrics: { [completedMetric]: { count: samples, maximum: lower } },
+            budgets: [ {
+                metric: completedMetric,
+                decision: 'pass',
+                precise: true,
+                interval: { lower, upper: lower },
+                minimum: 2,
+                maximum: null
+            } ]
+        }
+    };
+}
+
 export const testNode = suite('performance reference evidence', [
     test('rejects a paired workload with less than a five percent wall-time lead', function (scope) {
         verifyTstycheComparison(pairedEvidence(95), inventory);
@@ -86,6 +117,33 @@ export const testNode = suite('performance reference evidence', [
         }, { type: Error, message: /missing.*import/u });
         return scope.assert.collect();
     }),
+    test('verifies same-named workloads in separate mutation batches', function (scope) {
+        const first = costBatch('first batch', 2, 2);
+        const second = costBatch('second batch', 3, 2);
+        const reference = captureReference({
+            status: 'passed',
+            errors: [],
+            entries: [ startup, first, second ]
+        }, {
+            ...inventory,
+            fixedCases: new Map([
+                [ mutationWorkloadId(first.title, batchWorkload), 2 ],
+                [ mutationWorkloadId(second.title, batchWorkload), 3 ]
+            ])
+        });
+        scope.assert.deepEqual(reference.thresholds, { startup: { [metric]: 45 } });
+        return scope.assert.collect();
+    }),
+    test('rejects a mutation batch below its declared minimum', function (scope) {
+        const batch = costBatch('first batch', 2, 1);
+        scope.assert.throws(function compare() {
+            verifyPerformance(
+                { status: 'passed', errors: [], entries: [ startup, batch ] },
+                { ...inventory, fixedCases: new Map([ [ mutationWorkloadId(batch.title, batchWorkload), 2 ] ]) }
+            );
+        }, { message: /Budget unproven/u });
+        return scope.assert.collect();
+    }),
     test('checks fixed budgets with their own sampling and keeps them out of the reference', function (scope) {
         const evidence = { status: 'passed', errors: [], entries: [ startup ] };
         const fixed = {
@@ -97,7 +155,7 @@ export const testNode = suite('performance reference evidence', [
                 metrics: { [metric]: { count: 128, maximum: 50 } }
             }
         };
-        const mixed = { ...inventory, fixedCases: [ 'eslint' ] };
+        const mixed = { ...inventory, fixedCases: new Map([ [ 'eslint', null ] ]) };
         const reference = captureReference({ ...evidence, entries: [ startup, fixed ] }, mixed);
         scope.assert.deepEqual(reference.thresholds, { startup: { [metric]: 45 } });
         scope.assert.throws(function compare() {

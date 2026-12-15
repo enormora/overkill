@@ -32,7 +32,7 @@ function createRunCommand(profile: ProfileConfig): RunCommand {
                 microtest: defaultMicrotestProfile()
             }
         }),
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request: defaultRunRequest({
             capture: 'live',
@@ -68,7 +68,7 @@ export const testNode = suite('Worker pool command planning', [
 
         scope.assert.deepEqual(
             createSupervisedCollectCommand(command, profile, discoveredFiles(), {
-                projectRoot: process.cwd(),
+                projectRoot: '/project',
                 source: configuredFilesRunCollectionSource,
                 normalization: null
             })
@@ -77,7 +77,7 @@ export const testNode = suite('Worker pool command planning', [
         );
         scope.assert.deepEqual(
             createWorkerPoolCommand({
-                projectRoot: process.cwd(),
+                projectRoot: '/project',
                 benchmarkNormalization: null,
                 command,
                 definitionLocationCapture: 'enabled',
@@ -104,7 +104,7 @@ export const testNode = suite('Worker pool command planning', [
             });
             const command = createRunCommand(profile);
             const workerCommand = createWorkerPoolCommand({
-                projectRoot: process.cwd(),
+                projectRoot: '/project',
                 benchmarkNormalization: null,
                 command,
                 definitionLocationCapture: 'disabled',
@@ -132,7 +132,7 @@ export const testNode = suite('Worker pool command planning', [
 
         scope.assert.throws(function createCommandForInstanceEngine() {
             createWorkerPoolCommand({
-                projectRoot: process.cwd(),
+                projectRoot: '/project',
                 benchmarkNormalization: null,
                 command,
                 definitionLocationCapture: 'enabled',

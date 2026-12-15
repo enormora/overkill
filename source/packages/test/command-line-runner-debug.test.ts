@@ -1,8 +1,8 @@
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { passingResult, runCommandLine } from '../../../test-support/command-line-test-driver.ts';
+import { passingResult, runCommandLine } from '../../test-support/command-line-test-driver.ts';
 
-export const testNode = suite('debug requests', [
+export const testNode = suite('CLI debug requests', [
     test(
         'standalone debug scopes preserve selection and repeated selectors',
         async function (scope: TestScope) {
@@ -18,14 +18,20 @@ export const testNode = suite('debug requests', [
             return scope.assert.collect();
         }
     ),
-    test('debug all is accepted by ordinary and benchmark run commands', async function (scope: TestScope) {
-        const ordinary = await runCommandLine([ 'run', '--debug' ], passingResult());
-        const benchmark = await runCommandLine([ 'bench', 'run', '--debug' ], passingResult());
-        scope.assert.deepEqual(ordinary.exitCodes, [ 0 ]);
-        const request = ordinary.runRequests[0];
+    test('enables all debug scopes for an ordinary run', async function (scope: TestScope) {
+        const result = await runCommandLine([ 'run', '--debug' ], passingResult());
+        const [ request ] = result.runRequests;
         scope.require.defined(request);
+        scope.assert.deepEqual(result.exitCodes, [ 0 ]);
         scope.assert.deepEqual(request.runRequest.debug, { mode: 'all', selectors: [] });
-        scope.assert.deepEqual(benchmark.exitCodes, [ 0 ]);
+        return scope.assert.collect();
+    }),
+    test('enables all debug scopes for a benchmark run', async function (scope: TestScope) {
+        const result = await runCommandLine([ 'bench', 'run', '--debug' ], passingResult());
+        const [ request ] = result.benchmarkRunRequests;
+        scope.require.defined(request);
+        scope.assert.deepEqual(result.exitCodes, [ 0 ]);
+        scope.assert.deepEqual(request.runRequest.debug, { mode: 'all', selectors: [] });
         return scope.assert.collect();
     }),
     table({

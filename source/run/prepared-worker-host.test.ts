@@ -17,7 +17,7 @@ function observeHostStarts(nodeArguments: readonly string[]): HostStarts {
     const started: SupervisedChildProcess[] = [];
     const stopped: SupervisedChildProcess[] = [];
     const options: WorkerPoolHostProcessStartOptions = {
-        cwd: process.cwd(),
+        cwd: '/project',
         environmentVariables: {},
         nodeArguments,
         testFamily: 'integration'

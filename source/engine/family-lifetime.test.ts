@@ -48,7 +48,7 @@ async function prepare(
     return await engine.prepareFamily({
         testPlan: engine.createTestPlan(root),
         settings: null,
-        projectRoot: process.cwd(),
+        projectRoot: '/project',
         signal,
         testFamily: defineTestFamily({
             id: '@example/lifetime',

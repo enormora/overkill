@@ -16,7 +16,7 @@ export const testNode = suite('Run coverage request', [
                         integration: defaultIntegrationProfile({})
                     }
                 }),
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: defaultRunRequest({
                     coverage: true,
@@ -32,7 +32,7 @@ export const testNode = suite('Run coverage request', [
         const runOrchestrator = createUnitRunOrchestrator();
         const resolvedRun = await runOrchestrator.resolve({
             config: defaultRunConfig(),
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' },
             request: defaultRunRequest({
                 coverage: true,

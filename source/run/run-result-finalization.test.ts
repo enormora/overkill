@@ -25,7 +25,7 @@ export const testNode = suite('Run result finalization', [
                 };
                 const run = await createUnitRunOrchestrator().resolve(command);
                 const attempt = await createCoverageRunRecord(
-                    process.cwd(),
+                    '/project',
                     fixture.request.input,
                     fixture.request.dependencies,
                     null

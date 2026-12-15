@@ -14,7 +14,7 @@ function serialCommand(): RunCommand {
                 benchmark: { testFamily: 'benchmark', files: { include: [ 'never-imported.test.ts' ] } }
             }
         }),
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request: defaultRunRequest({ execution: { mode: 'serial' }, paths: [] })
     };

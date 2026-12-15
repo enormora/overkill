@@ -2,7 +2,7 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { TraceMap, type SourceMapSegment } from '@jridgewell/trace-mapping';
 
-import { normalizedSourceMap, validateSourceMapMappings } from './source-map-data.ts';
+import { normalizedSourceMap, sourceMapDataSchema, validateSourceMapMappings } from './source-map-data.ts';
 
 function mappedSource(segment: Readonly<SourceMapSegment>): TraceMap {
     return new TraceMap({
@@ -31,6 +31,16 @@ export const testNode = suite('source map coordinate validation', [
             }, { message: 'Source map has no usable original mappings.' });
             return scope.assert.collect();
         }
+    }),
+    test('rejects invalid mapping encoding', function (scope) {
+        scope.assert.false(
+            sourceMapDataSchema.safeParse({ version: 3, sources: [ 'source.ts' ], mappings: '?' }).success
+        );
+        return scope.assert.collect();
+    }),
+    test('rejects a map without original sources', function (scope) {
+        scope.assert.false(sourceMapDataSchema.safeParse({}).success);
+        return scope.assert.collect();
     }),
     test('allows unmapped statements only when the source contains no runtime', function (scope) {
         const map = mappedSource([ 0 ]);

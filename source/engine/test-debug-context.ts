@@ -12,7 +12,7 @@ import type { PerTestResult } from './run-result.ts';
 type DebugCapture = { readonly before: DebugNativeSnapshot; readonly stop: () => Promise<void>; };
 const active = new Set<DebugAttempt>();
 function createAttempt(input: ExecuteCaseInput): DebugAttempt {
-    const attempt = createDebugAttempt(input.testCase.workId);
+    const attempt = createDebugAttempt(input.testCase.workId, process.hrtime.bigint);
     for (const current of active) {
         attempt.overlap(current.work);
         current.overlap(attempt.work);
@@ -78,13 +78,21 @@ export async function withDebugAttempt<Value>(
         resolve(specifier, _parentURL, nextResolve) {
             const start = process.hrtime.bigint();
             const resolved = nextResolve();
-            captureDebugModule(attempt, { phase: 'resolve', specifier, resolvedUrl: resolved.url, start });
+            captureDebugModule(
+                attempt,
+                { phase: 'resolve', specifier, resolvedUrl: resolved.url, start },
+                process.hrtime.bigint
+            );
             return resolved;
         },
         load(url, nextLoad) {
             const start = process.hrtime.bigint();
             const loaded = nextLoad();
-            captureDebugModule(attempt, { phase: 'load', specifier: url, resolvedUrl: url, start });
+            captureDebugModule(
+                attempt,
+                { phase: 'load', specifier: url, resolvedUrl: url, start },
+                process.hrtime.bigint
+            );
             return loaded;
         }
     }, async function captureAttempt() {

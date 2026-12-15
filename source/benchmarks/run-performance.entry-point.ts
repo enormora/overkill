@@ -4,7 +4,13 @@ import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod/v4';
 import { writeBenchmarkTemplate, writeConsumer, writeStartupConsumer } from './consumer-fixture.ts';
-import { captureReference, readReference, verifyPerformance, verifyTstycheComparison } from './performance-evidence.ts';
+import {
+    mutationWorkloadId,
+    captureReference,
+    readReference,
+    verifyPerformance,
+    verifyTstycheComparison
+} from './performance-evidence.ts';
 import { performanceCases, startupCases } from './performance-cases.ts';
 import { preparePerformancePackages } from './performance-packages.ts';
 
@@ -15,6 +21,42 @@ const runnerBenchmarks = [
     { file: 'runner-planning.bench.test.ts', workload: 'integration plan' },
     { file: 'runner-coverage-reporting.bench.test.ts', workload: 'scoped sources' }
 ];
+
+const mutationBenchmarks = [ 'mutation-cost', 'mutation-startup' ].map(function mutationBenchmark(file) {
+    const url = new URL(`mutation-evidence/${file}.bench.test.ts`, runnerBenchmarkDirectory);
+    return url.href;
+});
+const sampleLimits = z.object({ minimumSamples: z.number(), maximumSamples: z.number() });
+const benchmarkWorkload = z.object({ name: z.string() });
+const benchmarkExecution = z.object({
+    definition: z.object({ policy: sampleLimits }),
+    workloads: z.array(benchmarkWorkload)
+});
+const benchmarkDeclaration = z.object({ title: z.string(), execution: benchmarkExecution });
+const singleBenchmark = benchmarkDeclaration.transform(function asArray(benchmark) {
+    return [ benchmark ];
+});
+const benchmarkSuite = z.object({ children: z.array(benchmarkDeclaration) }).transform(function children(suite) {
+    return suite.children;
+});
+const importedBenchmark = z.object({ testNode: z.union([ benchmarkSuite, singleBenchmark ]) });
+
+async function mutationInventory(files: readonly string[]): Promise<ReadonlyMap<string, number>> {
+    const modules = await Promise.all(files.map(async function importBenchmark(url) {
+        return importedBenchmark.parse(await import(url)).testNode;
+    }));
+    return new Map(
+        modules.flat().flatMap(function caseWorkloads(benchmark) {
+            const { minimumSamples, maximumSamples } = benchmark.execution.definition.policy;
+            if (minimumSamples !== maximumSamples) {
+                throw new Error(`Expected fixed sampling for ${benchmark.title}.`);
+            }
+            return benchmark.execution.workloads.map(function workload(work) {
+                return [ mutationWorkloadId(benchmark.title, work.name), minimumSamples ] as const;
+            });
+        })
+    );
+}
 
 async function commandOutput(executable: string, args: readonly string[], options: ExecFileOptions): Promise<string> {
     return await new Promise(function collectOutput(resolve, reject) {
@@ -73,15 +115,24 @@ const caseIds = [
 const eslintCases = !recursiveOnly && [ 'all', 'eslint' ].includes(selection)
     ? [ 'canonical names', 'macro factory' ]
     : [];
+const mutationFiles = !recursiveOnly && selection === 'all' ? mutationBenchmarks : [];
+const mutationCases = await mutationInventory(mutationFiles);
 const runnerCases = !recursiveOnly && [ 'all', 'runner' ].includes(selection) ? runnerBenchmarks : [];
-const fixedCases = [
+const diagnosticWorkloads = [
     ...eslintCases,
     ...runnerCases.map(function workloadName(benchmark) {
         return benchmark.workload;
     })
 ];
-if (caseIds.length === 0 && fixedCases.length === 0) {
+if (caseIds.length === 0 && diagnosticWorkloads.length === 0) {
     throw new Error(`Unknown performance selection: ${selection}`);
+}
+
+const fixedCases = new Map<string, number | null>(diagnosticWorkloads.map(function diagnosticId(id) {
+    return [ id, null ] as const;
+}));
+for (const [ id, count ] of mutationCases) {
+    fixedCases.set(id, count);
 }
 
 const baselinePath = needsReference ? referenceOrComparator : '';
@@ -195,10 +246,13 @@ if (mode === 'profile') {
             cli,
             startupIds,
             eslintBenchmark: eslintCases.length > 0 ? eslintRuleBenchmark.href : null,
-            runnerBenchmarks: runnerCases.map(function runnerBenchmarkUrl(benchmark) {
-                const url = new URL(benchmark.file, runnerBenchmarkDirectory);
-                return url.href;
-            }),
+            runnerBenchmarks: [
+                ...mutationFiles,
+                ...runnerCases.map(function runnerBenchmarkUrl(benchmark) {
+                    const url = new URL(benchmark.file, runnerBenchmarkDirectory);
+                    return url.href;
+                })
+            ],
             startup: { directory: startupDirectory, rootImport }
         })
     );
@@ -234,7 +288,7 @@ if (mode === 'profile') {
         await writeFile(destination, `${JSON.stringify(captured, null, jsonIndent)}\n`, { flag: 'wx' });
     }
     process.stdout.write(
-        `Verified ${caseIds.length + fixedCases.length} performance workloads (${mode}). Report: ${
+        `Verified ${caseIds.length + fixedCases.size} performance workloads (${mode}). Report: ${
             join(workspace, 'report.html')
         }\n`
     );

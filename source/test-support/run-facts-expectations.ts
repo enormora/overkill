@@ -10,7 +10,7 @@ export function expectedRunEnvironment(): RunFacts['environment'] {
             platform: 'linux',
             version: '26.1.1'
         },
-        projectRoot: process.cwd(),
+        projectRoot: '/project',
         runtimeStateDir: '.overkill'
     };
 }

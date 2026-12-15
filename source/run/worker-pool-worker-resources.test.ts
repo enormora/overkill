@@ -96,7 +96,7 @@ function command(): WorkerPoolCommand {
             residentSetGrowthBytesPerSecond: null
         },
         processUsageSamplingIntervalMilliseconds: 10,
-        root: { annotations: {}, controls: {}, title: process.cwd() },
+        root: { annotations: {}, controls: {}, title: '/project' },
         scheduling: 'serial',
         testFamily: 'integration',
         timeoutMilliseconds: 100,

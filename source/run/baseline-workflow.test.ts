@@ -31,7 +31,7 @@ async function workflowFixture(
                 }
             } ]
         },
-        projectRoot: process.cwd(),
+        projectRoot: '/project',
         request: defaultRunRequest({ profile: 'unit', baselineUpdateMode: 'update' })
     });
     return {

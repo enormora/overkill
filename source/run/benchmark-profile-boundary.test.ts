@@ -79,10 +79,10 @@ export const testNode = suite('benchmark profile command boundaries', [
             });
             const request = defaultRunRequest({ profile: 'startup', paths: [ 'missing.bench.ts' ] });
             const result = command === 'run'
-                ? await runner.runTests({ configPath: null, cwd: process.cwd(), runRequest: request })
+                ? await runner.runTests({ configPath: null, cwd: '/project', runRequest: request })
                 : await runner.listTests({
                     configPath: null,
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     listRequest: { ...request, order: 'seeded', withLocations: false, withOrphans: false }
                 });
             scope.assert.equal(result.exitCode, 3);
@@ -104,7 +104,7 @@ export const testNode = suite('benchmark profile command boundaries', [
             const snapshot = copyConfig(config);
             const resolved = await createDeterministicRunOrchestrator().resolve({
                 config,
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: defaultRunRequest({
                     profile: 'benchmark',
@@ -130,7 +130,7 @@ export const testNode = suite('benchmark profile command boundaries', [
             await scope.assert.rejects(async function () {
                 await createDeterministicRunOrchestrator().resolve({
                     config,
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     engine: { kind: 'default' },
                     request: defaultRunRequest({ profile: 'startup', paths: [ 'missing.bench.ts' ] })
                 });
@@ -160,7 +160,7 @@ export const testNode = suite('benchmark profile command boundaries', [
             await scope.assert.rejects(async function () {
                 await createDeterministicRunOrchestrator().resolve({
                     config,
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     engine: { kind: 'default' },
                     request: defaultRunRequest({ paths: [ 'missing.test.ts' ] })
                 });

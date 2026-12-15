@@ -286,7 +286,7 @@ export const createMutationCostSuite = defineMacro(
                         }))
                 }, {
                     annotations: {},
-                    controls: {},
+                    controls: includeLarge ? { timeoutMilliseconds: 360_000 } : {},
                     sampling: { ...defaultSamplingPolicy, minimumSamples: sampleCount, maximumSamples: sampleCount },
                     lifecycle: { warmupSamples: 0, garbageCollection: 'off', cooldown: { mode: 'off' } }
                 });

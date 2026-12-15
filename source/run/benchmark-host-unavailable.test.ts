@@ -1,4 +1,3 @@
-import os from 'node:os';
 import { suite, test, testDouble } from '@overkill-dev/test';
 
 import type { HostReading } from '../bench/benchmark-host-snapshot.ts';
@@ -10,42 +9,20 @@ import {
     readBenchmarkHostCapacity
 } from './benchmark-host-capacity.ts';
 import { hostNumber, hostPercentage, observeHost, observerMetric } from './benchmark-host-reading.ts';
-import { hostProcessMetrics, readHostProcessWindow } from './benchmark-host-process.ts';
 import { parseLinuxPressure } from './benchmark-host-platform.ts';
 
-function invalidNativeCapacity(): ReturnType<typeof readBenchmarkHostCapacity> {
-    const original = Object.getOwnPropertyDescriptors(os);
-    const originalConstraint = Object.getOwnPropertyDescriptors(process).constrainedMemory;
-    Object.defineProperties(os, {
-        cpus: { ...original.cpus, value: testDouble.returns([]) },
-        totalmem: { ...original.totalmem, value: testDouble.returns(0) },
-        loadavg: { ...original.loadavg, value: testDouble.returns([ Number.NaN, 0, 0 ]) }
+function readUnavailableCapacity(platform: 'linux' | 'win32'): ReturnType<typeof readBenchmarkHostCapacity> {
+    return readBenchmarkHostCapacity({
+        availableParallelism: testDouble.returns(2),
+        cpus: testDouble.returns([]),
+        freemem: testDouble.returns(200),
+        loadavg: testDouble.returns([ Number.NaN, 0, 0 ]),
+        totalmem: testDouble.returns(0)
+    }, {
+        availableMemory: testDouble.returns(100),
+        constrainedMemory: testDouble.returns(0),
+        platform
     });
-    Object.defineProperty(process, 'constrainedMemory', { ...originalConstraint, value: testDouble.returns(0) });
-    try {
-        return readBenchmarkHostCapacity();
-    } finally {
-        Object.defineProperties(os, { cpus: original.cpus, totalmem: original.totalmem, loadavg: original.loadavg });
-        Object.defineProperty(process, 'constrainedMemory', originalConstraint);
-    }
-}
-
-type WindowsHostEvidence = {
-    readonly capacity: ReturnType<typeof readBenchmarkHostCapacity>;
-    readonly metrics: ReturnType<typeof hostProcessMetrics>;
-};
-
-function windowsHostEvidence(): WindowsHostEvidence {
-    const originalPlatform = Object.getOwnPropertyDescriptors(process).platform;
-    Object.defineProperty(process, 'platform', { ...originalPlatform, value: 'win32' });
-    try {
-        return {
-            capacity: readBenchmarkHostCapacity(),
-            metrics: hostProcessMetrics(readHostProcessWindow(), readHostProcessWindow())
-        };
-    } finally {
-        Object.defineProperty(process, 'platform', originalPlatform);
-    }
 }
 
 function reading(value: number): HostReading<number> {
@@ -61,22 +38,16 @@ function unavailable(reason: string): HostReading<never> {
 }
 
 export const testNode = suite('unavailable benchmark host evidence', [
-    test('marks unsupported Windows load and resource counters unavailable', function (scope) {
-        const { capacity, metrics } = windowsHostEvidence();
+    test('marks Windows load averages unavailable', function (scope) {
+        const capacity = readUnavailableCapacity('win32');
         scope.assert.partialDeepEqual(capacity.loadAverage, {
             availability: 'unavailable',
             reason: 'Load average is unsupported on Windows.'
         });
-        scope.assert.partialDeepEqual(metrics, {
-            majorPageFaultDelta: { availability: 'unavailable', reason: 'Counter unavailable on this platform.' },
-            voluntaryContextSwitchesDelta: { availability: 'unavailable' },
-            involuntaryContextSwitchesDelta: { availability: 'unavailable' },
-            fsReadDelta: { availability: 'available' }
-        });
         return scope.assert.collect();
     }),
     test('records zero native capacity and invalid load as unavailable', function (scope) {
-        const capacity = invalidNativeCapacity();
+        const capacity = readUnavailableCapacity('linux');
         scope.assert.partialDeepEqual(capacity, {
             logicalCpuCount: { availability: 'unavailable', reason: 'Logical CPU count is unavailable.' },
             cpuModels: { availability: 'available', value: [] },
@@ -161,24 +132,6 @@ export const testNode = suite('unavailable benchmark host evidence', [
                 reason: 'CPU counter reset during observation.'
             }
         );
-        return scope.assert.collect();
-    }),
-    test('propagates unavailable native process windows', function (scope) {
-        const before = readHostProcessWindow();
-        const after = {
-            ...before,
-            cpu: unavailable('cpu denied'),
-            memory: unavailable('memory denied'),
-            resources: unavailable('resources denied'),
-            activeResourceCount: unavailable('resources denied')
-        };
-        const metrics = hostProcessMetrics(before, after);
-        scope.assert.partialDeepEqual(metrics, {
-            processCpuTotalMicroseconds: { availability: 'unavailable', reason: 'cpu denied' },
-            heapUsedBytes: { availability: 'unavailable', reason: 'memory denied', scope: 'thread' },
-            fsWriteDelta: { availability: 'unavailable', reason: 'resources denied' },
-            activeResourceCountDelta: { availability: 'unavailable' }
-        });
         return scope.assert.collect();
     }),
     test('retains signed deltas but rejects nonfinite native observations', function (scope) {

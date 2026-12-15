@@ -198,9 +198,13 @@ async function waitForCompilerShutdown(directory: string): Promise<void> {
 type ConsumerMode = 'cli' | 'engine' | 'runner';
 
 async function copyConsumerPackages(source: string, destination: string, mode: ConsumerMode): Promise<void> {
-    const known = { engine: [ 'engine', 'type-test' ], runner: [ 'engine', 'run', 'type-test' ] };
-    const packages = mode === 'cli' ? await readdir(source) : known[mode];
-    for (const name of packages) {
+    const packages = {
+        engine: [ 'engine', 'type-test' ],
+        runner: [ 'engine', 'run', 'type-test' ],
+        cli: [ 'engine', 'run', 'test', 'type-test' ]
+    };
+    const selectedPackages = packages[mode];
+    for (const name of selectedPackages) {
         await cp(join(source, name), join(destination, name), { recursive: true });
     }
 }

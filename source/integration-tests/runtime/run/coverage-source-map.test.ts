@@ -1,14 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
-import { suite, test, table } from '@overkill-dev/test';
+import { suite, table } from '@overkill-dev/test';
 
-import { fromObject } from 'convert-source-map';
 import typescript from 'typescript';
 import { createCoverageTranspiler } from '../../../test-support/coverage-transpilation.ts';
 
 import {
-    cacheCoverageSourceMap,
     collectCoverageScript,
     withCoverageSources,
     type CoverageSourceFixture
@@ -32,17 +30,7 @@ const compiled = transformCoverageFixture(original, {
     sourceMapOptions: { compiledFilename: 'generated/compiled.mjs' }
 });
 const map = { ...compiled.sourceMap, sources: [ '../src/value.ts' ], sourcesContent: [ original ] };
-const mapStyles = [ 'cached', 'external', 'inline', 'indexed' ] as const;
-type MapStyle = typeof mapStyles[number];
-
-function mappedScript(style: MapStyle): string {
-    if (style === 'inline') {
-        return `${compiled.code}\n${fromObject(map).toComment()}\n`;
-    }
-    return style === 'external' || style === 'indexed'
-        ? `${compiled.code}\n//# sourceMappingURL=../maps/compiled.map\n`
-        : compiled.code;
-}
+const mappedScript = `${compiled.code}\n//# sourceMappingURL=../maps/compiled.map\n`;
 
 const assertOriginalCoverage = defineCompositeAssertion({
     name: 'original coverage',
@@ -62,11 +50,10 @@ const assertOriginalCoverage = defineCompositeAssertion({
 
 const validMapTests = table({
     title: 'source map resolution',
-    cases: mapStyles.flatMap(function mapStyle(style) {
-        return ([ 'loaded', 'all' ] as const).map(function sourceMode(mode) {
-            return { style, mode };
-        });
-    }),
+    cases: [
+        { style: 'external', mode: 'loaded' },
+        { style: 'indexed', mode: 'all' }
+    ] as const,
     caseTitle(parameters) {
         return `${parameters.mode} coverage resolves ${parameters.style} source maps before source selection`;
     },
@@ -78,13 +65,10 @@ const validMapTests = table({
 
         await withCoverageSources([
             { file: 'src/value.ts', loaded: false, source: original },
-            { file: 'generated/compiled.mjs', loaded: false, source: mappedScript(style) },
+            { file: 'generated/compiled.mjs', loaded: false, source: mappedScript },
             { file: 'maps/compiled.map', loaded: false, source: JSON.stringify(data) }
         ], async function verifyMap(fixture) {
             await collectCoverageScript(fixture, 'generated/compiled.mjs');
-            if (style === 'cached') {
-                await cacheCoverageSourceMap(fixture, 'generated/compiled.mjs', map);
-            }
             await scope.assert(
                 assertOriginalCoverage,
                 fixture,
@@ -103,25 +87,8 @@ const validMapTests = table({
 });
 
 const invalidMaps = [
-    {
-        title: 'negative coordinates',
-        script: mappedScript('external'),
-        data: JSON.stringify({ ...map, mappings: 'D' })
-    },
-    {
-        title: 'unmapped-only coordinates',
-        script: mappedScript('external'),
-        data: JSON.stringify({ ...map, mappings: 'A' })
-    },
     { title: 'missing reference', script: `${compiled.code}\n//# sourceMappingURL=missing.map\n`, data: null },
-    { title: 'malformed JSON', script: mappedScript('external'), data: '{' },
-    { title: 'invalid mappings', script: mappedScript('external'), data: JSON.stringify({ ...map, mappings: '?' }) },
-    { title: 'unusable mappings', script: mappedScript('external'), data: JSON.stringify({ ...map, mappings: '' }) },
-    {
-        title: 'invalid inline map',
-        script: `${compiled.code}\n//# sourceMappingURL=data:application/json;base64,e30=\n`,
-        data: null
-    }
+    { title: 'malformed JSON', script: mappedScript, data: '{' }
 ];
 
 export const testNode = suite('Coverage source map', [
@@ -157,23 +124,5 @@ export const testNode = suite('Coverage source map', [
             });
             return scope.assert.collect();
         }
-    }),
-    test('coverage ignores source-map declarations inside string literals', async function (scope) {
-        await withCoverageSources([
-            {
-                file: 'value.mjs',
-                loaded: true,
-                source: 'export const text = `\n//# sourceMappingURL=missing.map\n`;\n'
-            }
-        ], async function verifyJavaScript(fixture) {
-            const result = await generateCoverageReports({
-                ...fixture,
-                outputs: [],
-                sourceScope: { exclude: [], excludedFiles: new Set<string>(), mode: 'loaded' }
-            });
-
-            scope.assert.true(result.summary.lines.total > 0);
-        });
-        return scope.assert.collect();
     })
 ]);

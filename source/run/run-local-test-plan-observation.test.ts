@@ -30,7 +30,7 @@ export const testNode = test(
         const delivery = await monitor.runCase(testCase, async function collectNestedEntrypoint() {
             return await createDeterministicRunCoordinator().runDirectEntrypoint({
                 config: defaultRunConfig({ profiles: { microtest: defaultMicrotestProfile() } }),
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: defaultRunRequest({
                     paths: [ 'source/integration-tests/runtime/fixtures/passing.test.ts' ]

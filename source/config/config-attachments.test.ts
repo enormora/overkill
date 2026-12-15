@@ -21,7 +21,7 @@ export const testNode = suite('Configuration attachments', [
         };
         const command: RunCommand = {
             config: defaultRunConfig({ profiles: { integration: profile } }),
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' },
             request: defaultRunRequest()
         };

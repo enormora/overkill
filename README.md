@@ -68,8 +68,8 @@ macro factories for `overkill/published-author-names`, measured against fixed
 median budgets of 0.10 ms and 0.20 ms. Runner planning and scoped coverage
 reporting use fixed thread CPU budgets in the same suite.
 
-`npx just benchmark-mutation-cost` measures mutation campaigns and execution
-sessions with the checkout's compiled JavaScript.
+The full run also measures Stryker adapter startup, mutation campaigns, and
+execution sessions against the compiled checkout, using fixed budgets.
 
 CLI workloads measure file discovery, title filtering, and plan listings with
 source locations. Matching fixtures measure line, dot, and brief output against

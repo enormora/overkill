@@ -91,6 +91,7 @@ export function hostObservation(input: HostObservationScenario): HostObservation
         processWindow() {
             return { activeResourceCount: unavailable, cpu: unavailable, memory: unavailable, resources: unavailable };
         },
+        platform: 'linux',
         cpu() {
             cpuReads += 1;
             return input.cpuAvailable

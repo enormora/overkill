@@ -220,7 +220,7 @@ async function runTests(dependencies: CommandLineRunnerDependencies): Promise<Co
 
     return await runner.runTests({
         configPath: null,
-        cwd: process.cwd(),
+        cwd: '/project',
         runRequest: defaultRequest
     });
 }
@@ -243,7 +243,7 @@ export const testNode = suite({
                 });
                 const result = await createCommandLineRunner(dependencies).runTests({
                     configPath: null,
-                    cwd: process.cwd(),
+                    cwd: '/project',
                     runRequest: { ...defaultRequest, lastFailed: true }
                 });
                 scope.assert.equal(result.exitCode, 0);

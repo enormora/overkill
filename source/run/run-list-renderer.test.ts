@@ -109,7 +109,7 @@ function createResolvedRun(testPlan: TestPlan): ResolvedRun {
     return {
         collectionRunnerErrors: [],
         config,
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         facts: {
             implementations: null,
@@ -134,7 +134,7 @@ function createResolvedRun(testPlan: TestPlan): ResolvedRun {
             }),
             environment: {
                 node: { arch: 'x64', platform: 'linux', version: '26.1.1' },
-                projectRoot: process.cwd(),
+                projectRoot: '/project',
                 runtimeStateDir: config.runtimeStateDir
             },
             execution: {

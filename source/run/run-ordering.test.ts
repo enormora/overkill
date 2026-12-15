@@ -46,7 +46,7 @@ function runRequest(order: RunRequest['order'], seed: bigint): RunRequest {
 function runCommand(config: NormalizedConfig, request: RunRequest): RunCommand {
     return {
         config,
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request
     };

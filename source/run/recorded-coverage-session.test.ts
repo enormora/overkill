@@ -13,7 +13,7 @@ export const testNode = suite('Recorded coverage session', [
             [],
             async function assertCleanupFailure(fixture) {
                 const attempt = await createCoverageRunRecord(
-                    process.cwd(),
+                    '/project',
                     fixture.request.input,
                     fixture.request.dependencies,
                     null
@@ -48,7 +48,7 @@ export const testNode = suite('Recorded coverage session', [
             [],
             async function assertCombinedFailure(fixture) {
                 const attempt = await createCoverageRunRecord(
-                    process.cwd(),
+                    '/project',
                     fixture.request.input,
                     fixture.request.dependencies,
                     null

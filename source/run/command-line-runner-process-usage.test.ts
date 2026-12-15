@@ -81,7 +81,7 @@ export const testNode = suite('Command line runner process usage', [
             const runner = createCommandLineRunner(createRunnerDependencies(recordedCommands));
             const result = await runner.runTests({
                 configPath: null,
-                cwd: process.cwd(),
+                cwd: '/project',
                 runRequest: {
                     ...defaultRequest,
                     processBudgetOverrides: {

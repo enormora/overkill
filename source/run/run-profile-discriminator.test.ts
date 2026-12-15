@@ -8,7 +8,7 @@ import type { RunCommand } from './run-types.ts';
 function createRunCommand(config: NormalizedConfig, profileName: string): RunCommand {
     return {
         config,
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request: defaultRunRequest({
             paths: [ 'source/integration-tests/runtime/fixtures/passing.test.ts' ],

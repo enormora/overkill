@@ -93,7 +93,7 @@ async function analyze(execute: Analyze, executionOptions: FamilyExecuteOptions)
         testPlan,
         testFamily,
         settings: null,
-        projectRoot: process.cwd(),
+        projectRoot: '/project',
         signal: controller.signal
     });
     const collected = await prepared.collect({ workIds: [ workId ], signal: controller.signal });

@@ -83,7 +83,7 @@ async function invalidJsonHistoryRejected(): Promise<boolean> {
                     return undefined;
                 }
             },
-            process.cwd(),
+            '/project',
             '.overkill'
         );
 
@@ -139,7 +139,7 @@ async function readHistoryFailure(
     runtimeStateDir: string
 ): Promise<string> {
     try {
-        await readDurationHistoryIndex(store, process.cwd(), runtimeStateDir);
+        await readDurationHistoryIndex(store, '/project', runtimeStateDir);
 
         return 'not rejected';
     } catch (error: unknown) {
@@ -204,7 +204,7 @@ export const testNode = suite('Duration history', [
                         return undefined;
                     }
                 },
-                process.cwd(),
+                '/project',
                 '.overkill'
             );
 
@@ -220,7 +220,7 @@ export const testNode = suite('Duration history', [
     ),
     test('rejects unsupported shapes and wraps read errors', async function (scope) {
         let requestedPath = '';
-        const absoluteRuntimeStateDir = `${process.cwd()}/target/duration-history-test`;
+        const absoluteRuntimeStateDir = '/project/target/duration-history-test';
         const invalidShapeMessage = await readHistoryFailure({
             async read(filePath) {
                 requestedPath = filePath;

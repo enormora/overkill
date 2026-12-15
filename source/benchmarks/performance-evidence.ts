@@ -27,6 +27,7 @@ const budget = z.object({
     decision: z.enum([ 'pass', 'fail', 'undecided', 'unavailable' ]),
     precise: z.boolean(),
     interval: z.object({ lower: z.number().nullable(), upper: z.number().nullable() }),
+    minimum: z.number().nullable().default(null),
     maximum: z.number().nullable()
 });
 const benchmark = z.object({
@@ -37,7 +38,9 @@ const benchmark = z.object({
     budgets: z.array(budget).min(1)
 });
 
-const entriesSchema = z.array(z.object({ benchmark: benchmark.nullable(), verdict: z.string() }));
+const entriesSchema = z.array(
+    z.object({ title: z.string().default(''), benchmark: benchmark.nullable(), verdict: z.string() })
+);
 const evidenceSchema = z.object({
     entries: entriesSchema,
     errors: z.array(z.string()),
@@ -65,16 +68,15 @@ type Budget = Readonly<z.infer<typeof budget>>;
 type PerformanceInventory = {
     readonly caseIds: readonly string[];
     readonly samples: number;
-    readonly fixedCases: readonly string[];
+    readonly fixedCases: ReadonlyMap<string, number | null>;
 };
 
 function completedResult(
     entry: Readonly<Evidence['entries'][number]>,
-    samples: number,
-    fixed: ReadonlySet<string>
+    samples: number | null
 ): BenchmarkResult {
     const result = entry.benchmark;
-    if (result === null || entry.verdict !== 'pass' || !fixed.has(result.workload.name) && result.samples !== samples) {
+    if (result === null || entry.verdict !== 'pass' || samples !== null && result.samples !== samples) {
         throw new Error(`Incomplete benchmark evidence: ${JSON.stringify(entry)}`);
     }
     return result;
@@ -89,11 +91,22 @@ function metricCeiling(result: BenchmarkResult, item: Budget): number {
     return maximum;
 }
 
+function includesLowerBound(interval: Readonly<Budget['interval']>, minimum: number | null): boolean {
+    return minimum === null || interval.lower !== null && interval.lower >= minimum;
+}
+
+function includesUpperBound(interval: Readonly<Budget['interval']>, maximum: number | null): boolean {
+    return maximum === null || interval.upper !== null && interval.upper <= maximum;
+}
+
+function budgetBoundsPass(item: Budget): boolean {
+    const hasBound = item.maximum !== null || item.minimum !== null;
+    return hasBound && includesLowerBound(item.interval, item.minimum) &&
+        includesUpperBound(item.interval, item.maximum);
+}
+
 function verifyBudget(id: string, item: Budget): void {
-    if (
-        item.decision !== 'pass' || !item.precise || item.maximum === null || item.interval.upper === null ||
-        item.interval.upper > item.maximum
-    ) {
+    if (!item.precise || item.decision !== 'pass' || !budgetBoundsPass(item)) {
         throw new Error(`Budget unproven for ${id}/${item.metric}: ${JSON.stringify(item)}`);
     }
 }
@@ -125,23 +138,48 @@ function readThresholds(result: BenchmarkResult, verify: boolean): Readonly<Reco
     }));
 }
 
+export function mutationWorkloadId(title: string, workload: string): string {
+    return JSON.stringify([ title, workload ]);
+}
+
+function verifyFixedBudgets(result: BenchmarkResult): void {
+    for (const item of result.budgets) {
+        verifyBudget(result.workload.name, item);
+        const summary = result.metrics[item.metric];
+        if (summary?.count !== result.samples || summary.maximum === null) {
+            throw new Error(`Incomplete metric ${result.workload.name}/${item.metric}`);
+        }
+    }
+}
+
+function workloadEvidenceId(
+    entry: Readonly<Evidence['entries'][number]>,
+    fixedCases: PerformanceInventory['fixedCases']
+): string {
+    const workload = entry.benchmark?.workload.name ?? '';
+    const qualified = mutationWorkloadId(entry.title, workload);
+    return fixedCases.has(qualified) ? qualified : workload;
+}
+
 function thresholdsFor(
     input: unknown,
     inventory: PerformanceInventory,
     compare: boolean
 ): PerformanceThresholds {
     const evidence = evidenceSchema.parse(input);
-    const pending = new Set([ ...inventory.caseIds, ...inventory.fixedCases ]);
-    const fixed = new Set(inventory.fixedCases);
+    const pending = new Set([ ...inventory.caseIds, ...inventory.fixedCases.keys() ]);
     const thresholds = evidence.entries.flatMap(function readWorkload(entry) {
-        const result = completedResult(entry, inventory.samples, fixed);
-        const id = result.workload.name;
+        const id = workloadEvidenceId(entry, inventory.fixedCases);
+        const requestedSamples = inventory.fixedCases.get(id);
         if (!pending.delete(id)) {
             throw new Error(`Unexpected or duplicate benchmark case ${id}`);
         }
-        const isFixed = fixed.has(id);
-        const metrics = readThresholds(result, compare || isFixed);
-        return isFixed ? [] : [ [ id, metrics ] as const ];
+        const result = completedResult(entry, requestedSamples === undefined ? inventory.samples : requestedSamples);
+        if (requestedSamples !== undefined) {
+            verifyFixedBudgets(result);
+            return [];
+        }
+        return [ [ id, readThresholds(result, compare) ] as const ];
     });
     verifyInventory(evidence, pending);
     return Object.fromEntries(thresholds);

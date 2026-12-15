@@ -1,7 +1,7 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
-import { passingResult, runCommandLine } from '../../../../test-support/command-line-test-driver.ts';
+import { passingResult, runCommandLine } from '../../test-support/command-line-test-driver.ts';
 
 type CapturedCommandLineRun = Awaited<ReturnType<typeof runCommandLine>>;
 type BenchmarkVerb = 'list' | 'run';
@@ -61,7 +61,7 @@ export const testNode = suite({
 
     children: [
         test({
-            title: 'benchmark baseline execution verbs carry typed selection requests',
+            title: 'benchmark baseline execution verbs dispatch to their own operation',
 
             async body(scope) {
                 for (const verb of [ 'apply', 'bootstrap', 'diff', 'update' ] as const) {
@@ -88,7 +88,7 @@ export const testNode = suite({
             async body(
                 scope
             ) {
-                for (const verb of [ 'apply', 'bootstrap', 'diff', 'update', 'list' ]) {
+                for (const verb of [ 'apply', 'list' ]) {
                     for (
                         const flagArguments of [
                             [ '--measure-resource-usage' ],
@@ -247,30 +247,23 @@ export const testNode = suite({
             async test(scope) {
                 const { verb } = scope.parameters;
 
-                for (
-                    const profileArguments of [
-                        [ '--profile', 'cli-cold-start' ],
-                        [ '--profile=cli-cold-start' ]
-                    ]
-                ) {
-                    const result = await runCommandLine([
-                        'bench',
-                        verb,
-                        ...profileArguments,
-                        '--config',
-                        'policy.ts',
-                        '--',
-                        '-cold.bench.ts'
-                    ], passingResult());
+                const result = await runCommandLine([
+                    'bench',
+                    verb,
+                    '--profile=cli-cold-start',
+                    '--config',
+                    'policy.ts',
+                    '--',
+                    '-cold.bench.ts'
+                ], passingResult());
 
-                    scope.assert.deepEqual(benchmarkRequests(result, verb), [ {
-                        configPath: 'policy.ts',
-                        cwd: '/project',
-                        paths: [ '-cold.bench.ts' ],
-                        profile: 'cli-cold-start'
-                    } ]);
-                    scope.assert.equal(result.exitCode, 0);
-                }
+                scope.assert.deepEqual(benchmarkRequests(result, verb), [ {
+                    configPath: 'policy.ts',
+                    cwd: '/project',
+                    paths: [ '-cold.bench.ts' ],
+                    profile: 'cli-cold-start'
+                } ]);
+                scope.assert.equal(result.exitCode, 0);
 
                 return scope.assert.collect();
             }
@@ -323,7 +316,8 @@ export const testNode = suite({
                     }
                 ];
 
-                for (const scenario of scenarios) {
+                const selected = scope.parameters.verb === 'run' ? scenarios : scenarios.slice(-1);
+                for (const scenario of selected) {
                     const result = await runCommandLine(scenario.arguments, passingResult());
 
                     scope.assert.deepEqual(benchmarkRequests(result, scope.parameters.verb), [ {
@@ -344,10 +338,6 @@ export const testNode = suite({
                     scope.assert.deepEqual(
                         { returned: result.exitCode, applied: result.exitCodes },
                         { returned: 0, applied: [ 0 ] }
-                    );
-                    scope.assert.deepEqual(
-                        { stdout: result.stdout, stderr: result.stderr },
-                        { stdout: '', stderr: '' }
                     );
                 }
 

@@ -64,8 +64,8 @@ export async function loadDefaultConfig(): Promise<LoadedConfig> {
 
 function createPassingPlan(): TestPlan {
     const engine = createTestEngine();
-    const suiteLocation = { column: 5, file: `${process.cwd()}/source/a.test.ts`, kind: 'known' as const, line: 3 };
-    const testLocation = { column: 9, file: `${process.cwd()}/source/a.test.ts`, kind: 'known' as const, line: 5 };
+    const suiteLocation = { column: 5, file: '/project/source/a.test.ts', kind: 'known' as const, line: 3 };
+    const testLocation = { column: 9, file: '/project/source/a.test.ts', kind: 'known' as const, line: 5 };
     const testNode = engine.createSuite({
         children: [
             engine.createTestCase({
@@ -216,7 +216,7 @@ export async function listTests(
 
     return await runner.listTests({
         configPath: null,
-        cwd: process.cwd(),
+        cwd: '/project',
         listRequest: {
             lastFailed: false,
             order: 'seeded',

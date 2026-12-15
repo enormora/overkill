@@ -34,7 +34,7 @@ function plainData(value: unknown): unknown {
 function createRunCommand(config: NormalizedConfig, request: RunRequest): RunCommand {
     return {
         config,
-        cwd: process.cwd(),
+        cwd: '/project',
         engine: { kind: 'default' },
         request
     };

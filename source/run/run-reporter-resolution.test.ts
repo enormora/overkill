@@ -61,7 +61,7 @@ export const testNode = suite('Run reporter resolution', [
         const runOrchestrator = createDeterministicRunOrchestrator();
         const resolvedRun = await runOrchestrator.resolve(createRunCommand({
             config: runConfigWithReporters(globalReporter, [ profileReporter ]),
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' },
             request: defaultRequest
         }));
@@ -77,7 +77,7 @@ export const testNode = suite('Run reporter resolution', [
             const runOrchestrator = createDeterministicRunOrchestrator();
             const resolvedRun = await runOrchestrator.resolve(createRunCommand({
                 config: runConfigWithReporters(globalReporter, null),
-                cwd: process.cwd(),
+                cwd: '/project',
                 engine: { kind: 'default' },
                 request: defaultRequest
             }));
@@ -93,7 +93,7 @@ export const testNode = suite('Run reporter resolution', [
         const runOrchestrator = createDeterministicRunOrchestrator();
         const result = await runOrchestrator.run(createRunCommand({
             config: runConfigWithReporters(globalReporter, [ profileReporter ]),
-            cwd: process.cwd(),
+            cwd: '/project',
             engine: { kind: 'default' },
             request: defaultRequest
         }));

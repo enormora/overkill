@@ -10,7 +10,7 @@ import type { SupervisedChildProcess, SupervisedChildProcessStarter } from './su
 const request = defaultRunRequest();
 const command = {
     config: defaultRunConfig(),
-    cwd: process.cwd(),
+    cwd: '/project',
     engine: { kind: 'default' },
     request
 } as const;
