@@ -6,10 +6,10 @@ default:
     @just --list
 
 compile: _build-packages
-    node node_modules/typescript/bin/tsc --build
+    tsc --build
 
 _build-packages: benchmark-html-browser
-    node node_modules/typescript/bin/tsc --project source/tsconfig.sources.json --outDir target/package-build --tsBuildInfoFile target/buildcache/package-sources.tsbuildinfo
+    tsc --project source/tsconfig.sources.json --outDir target/package-build --tsBuildInfoFile target/buildcache/package-sources.tsbuildinfo
 
 benchmark-html-browser:
     node build-benchmark-html.js
@@ -61,5 +61,5 @@ publish-dry-run: _build-packages
     NODE_OPTIONS="${NODE_OPTIONS:-} {{packtory-node-options}}" packtory publish
 
 benchmark mode="compare" output="target/performance/full" reference="source/benchmarks/baselines/shared.json" compiler="cc": _build-packages
-    node node_modules/typescript/bin/tsc --build source/tsconfig.tests.json
+    tsc --build source/tsconfig.tests.json
     node source/benchmarks/run-performance.entry-point.ts {{mode}} "{{output}}" all "{{reference}}" "{{compiler}}"
