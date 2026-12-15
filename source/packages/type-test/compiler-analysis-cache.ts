@@ -55,7 +55,7 @@ async function cacheFor(
     settings: TypeTestSettings,
     runtime: CompilerAnalysisRuntime
 ): Promise<AnalysisCache | null> {
-    if (settings.compiler.kind === 'matrix' || runtime.hasOverrides()) {
+    if (runtime.hasOverrides()) {
         return null;
     }
     const [ path, identity ] = await Promise.all([
@@ -70,30 +70,26 @@ async function cacheFor(
 
 async function restoreVerifiedAnalysis(
     input: CompilerPreparationInput,
-    settings: TypeTestSettings,
     cache: AnalysisCache,
     runtime: CompilerAnalysisRuntime
 ): Promise<CachedCompilerProject | null> {
     const analysis = await runtime.read(cache.path, cache.key);
-    if (analysis === null || settings.compiler.kind === 'matrix') {
+    if (analysis === null) {
         return null;
     }
     return await runtime.restore({
         analysis,
-        compilerSelection: settings.compiler,
-        projectRoot: input.projectRoot,
         signal: input.signal
     });
 }
 
 async function restoreCachedProject(
     input: CompilerPreparationInput,
-    settings: TypeTestSettings,
     cache: AnalysisCache,
     runtime: CompilerAnalysisRuntime
 ): Promise<CachedCompilerProject | null> {
     try {
-        return await restoreVerifiedAnalysis(input, settings, cache, runtime);
+        return await restoreVerifiedAnalysis(input, cache, runtime);
     } catch {
         input.signal.throwIfAborted();
         return null;
@@ -294,7 +290,7 @@ export async function prepareWithCompilerAnalysisUsing(
     if (cache === null) {
         return await prepareFresh(input.signal);
     }
-    const cached = await restoreCachedProject(input, settings, cache, runtime);
+    const cached = await restoreCachedProject(input, cache, runtime);
     return cached === null
         ? recordingPreparation(cache, await prepareFresh(input.signal), runtime)
         : await restorePreparation(input, cached, prepareFresh, runtime);

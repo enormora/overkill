@@ -37,13 +37,16 @@ function parityProgram(request: string): string {
 import {channel} from 'node:diagnostics_channel';
 import {access,readFile,readdir,realpath,writeFile} from 'node:fs/promises';
 import {join,relative} from 'node:path';
-import {API,Program} from 'typescript-beta/async';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
 import * as engine from '@overkill-dev/engine';
 import {family} from '@overkill-dev/type-test';
 import {commandLineRunner} from '@overkill-dev/run/command-line';
 import {testNode} from './runner.mts';
 import {events,reporter,results,finalReporter,evidence} from './parity-reporter.mjs';
 
+const requireTypeTest=createRequire(import.meta.resolve('@overkill-dev/type-test'));
+const {API,Program}=await import(pathToFileURL(requireTypeTest.resolve('typescript-compiler/async')).href);
 const cwd=await realpath(process.cwd());
 const project=join(cwd,'tsconfig.json');
 const source=join(cwd,'runner.mts');
@@ -94,7 +97,7 @@ const signal=new AbortController().signal;
 const plan=engine.createTestPlanFromTestFiles({
     root:{title:cwd,annotations:{},controls:{}},files:[{file:'runner.mts',testNode}]
 });
-const settings={projectConfigPath:project,compiler:{kind:'package',specifier:'typescript-beta',version:'7.1.0-beta'}};
+const settings={projectConfigPath:project};
 await using prepared=await engine.prepareFamily({testPlan:plan,testFamily:family,settings,projectRoot:cwd,signal});
 const workIds=prepared.testPlan.cases.filter(item=>item.id.title!=='excluded').map(item=>item.workId);
 const collected=await prepared.collect({workIds,signal});
@@ -142,7 +145,7 @@ assert.equal(paths.length,1);
 const record=JSON.parse(await readFile(join('parity-state/runs',paths[0]),'utf8'));
 assert.deepEqual(record.facts.family,directEvents[0].family);
 const {preparation,collection}=record.facts.family;
-assert.equal(preparation.compilers[0].version,'7.1.0-beta');
+assert.equal(preparation.compilers[0].version,'7.1.1-rc');
 assert.ok(preparation.compilers[0].projectFingerprint);
 assert.deepEqual(collection.compilers[0].assertions.map(site=>site.owners),workIds.slice(0,2).map(id=>[id]));
 assert.deepEqual(record.result.perTest.map(item=>[item.workId,item.verdict]),

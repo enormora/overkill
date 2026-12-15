@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { cp, mkdir, realpath } from 'node:fs/promises';
+import { access, cp, mkdir, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { flattenDiagnosticMessageText, getPreEmitDiagnostics, type Program } from 'typescript';
 
@@ -22,6 +22,20 @@ export async function installConsumerTypes(): Promise<void> {
         })
     ] as const;
     await Promise.all(pending);
+}
+
+export async function installTypeTestNativeCompiler(): Promise<void> {
+    const require = createRequire(import.meta.url);
+    const compiler = createRequire(require.resolve('typescript-compiler/package.json'));
+    const nativePackage = `@typescript/typescript-${process.platform}-${process.arch}`;
+    const nativeManifest = compiler.resolve(`${nativePackage}/package.json`);
+    const packedCompiler = resolve(
+        'target/package-smoke/node_modules/@overkill-dev/type-test/node_modules/typescript-compiler'
+    );
+    await access(join(packedCompiler, 'package.json'));
+    const target = join(packedCompiler, 'node_modules', nativePackage);
+    await mkdir(dirname(target), { recursive: true });
+    await cp(dirname(nativeManifest), target, { recursive: true });
 }
 
 export async function consumerTypeDiagnostics(program: Program, directory: string): Promise<readonly string[]> {

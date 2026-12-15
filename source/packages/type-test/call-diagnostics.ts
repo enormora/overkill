@@ -1,5 +1,5 @@
-import type { Diagnostic } from 'typescript-beta/async';
-import type { Node } from 'typescript-beta/ast';
+import type { Diagnostic } from 'typescript-compiler/async';
+import type { Node } from 'typescript-compiler/ast';
 import type { CompilerSyntax } from './installed-compiler.ts';
 import type { CallRejection } from './assertion-reference.ts';
 import type { NativeSite } from './original-assertions.ts';

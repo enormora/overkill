@@ -105,9 +105,9 @@ const nodes=[
 ];`;
 
 export const repeatedChecks = `import type { Value } from './dependency.ts';
-const {Program}=await import('typescript-beta/async');
+const {Program}=await import('typescript-compiler/async');
 const diagnostics=Program.prototype.getGlobalDiagnostics;
-Program.prototype.getGlobalDiagnostics=async function readDiagnostics(this:import('typescript-beta/async').Program){
+Program.prototype.getGlobalDiagnostics=async function readDiagnostics(this:import('typescript-compiler/async').Program){
     events.push('project-diagnostics');
     return await diagnostics.call(this);
 };

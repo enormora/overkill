@@ -7,7 +7,7 @@ import type {
     SourceFile,
     Node,
     Declaration
-} from 'typescript-beta/ast';
+} from 'typescript-compiler/ast';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import type { AnalyzedSymbol, SourceAnalysis } from './source-analysis-port.ts';
 import {

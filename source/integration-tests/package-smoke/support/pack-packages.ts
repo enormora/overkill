@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { packAllPackages } from 'packtory';
 import { z } from 'zod/v4';
 import { sealConsumerDependencies } from './consumer-resolution-boundary.ts';
-import { installConsumerTypes } from './consumer-types.ts';
+import { installConsumerTypes, installTypeTestNativeCompiler } from './consumer-types.ts';
 
 const { configuration } = z.object({ configuration: z.unknown() }).parse(
     await import(pathToFileURL(resolve('packtory.config.js')).href)
@@ -23,7 +23,7 @@ if (outcome.result.isErr) {
     throw new Error('Package smoke installation failed.', { cause: outcome.result.error });
 }
 
-await installConsumerTypes();
+await Promise.all([ installConsumerTypes(), installTypeTestNativeCompiler() ]);
 await sealConsumerDependencies(directory);
 
 await writeFile(

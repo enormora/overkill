@@ -8,8 +8,8 @@ import {
     SyntaxKind,
     TokenFlags,
     NodeFlags
-} from 'typescript-beta/ast';
-import { SymbolFlags } from 'typescript-beta/async';
+} from 'typescript-compiler/ast';
+import { SymbolFlags } from 'typescript-compiler/async';
 
 import {
     sourceFixture,

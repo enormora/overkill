@@ -10,9 +10,15 @@ import type {
     LineAndCharacter,
     PropertyAssignment,
     VariableStatement
-} from 'typescript-beta/ast';
-import { DiagnosticCategory, ModuleKind, ModuleResolutionKind, SymbolFlags, TypeFlags } from 'typescript-beta/async';
-import { CaseSensitivity, toRootedFilePath, pathKey } from 'typescript-beta/path';
+} from 'typescript-compiler/ast';
+import {
+    DiagnosticCategory,
+    ModuleKind,
+    ModuleResolutionKind,
+    SymbolFlags,
+    TypeFlags
+} from 'typescript-compiler/async';
+import { CaseSensitivity, toRootedFilePath, pathKey } from 'typescript-compiler/path';
 import {
     createSourceAnalysis,
     isSourceNode,
@@ -22,7 +28,7 @@ import {
     type SourceChecker
 } from '../packages/type-test/source-analysis-port.ts';
 
-const syntax = await import('typescript-beta/ast');
+const syntax = await import('typescript-compiler/ast');
 
 const compilerSyntax = {
     ...syntax,

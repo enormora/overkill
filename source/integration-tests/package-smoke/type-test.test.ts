@@ -23,8 +23,7 @@ const consumerSource = `${engineCaseSource}
 const root=engine.createRoot({...metadata,title:'root',children:[testNode]});
 const signal = new AbortController().signal;
 await using prepared=await engine.prepareFamily({testPlan:engine.createTestPlan(root),testFamily:family,
-    settings:{projectConfigPath:'./tsconfig.json',
-        compiler:{kind:'package',specifier:'typescript-beta',version:'7.1.0-beta'}},
+    settings:{projectConfigPath:'./tsconfig.json'},
     projectRoot:PROJECT_ROOT,signal});
 const collected=await prepared.collect({workIds:prepared.testPlan.cases.map(entry=>entry.workId),signal});
 const result=await engine.execute(collected,{signal,debug:{mode:'off'},retryPolicy:null,reporters:[],
@@ -33,7 +32,7 @@ if(result.status!=='passed'||result.summary.passed!==1) {
     throw new Error(JSON.stringify({summary:result.summary,errors:result.runnerErrors}));
 }
 
-if(result.perTest[0]!.workId.familyVariant?.family !== '@overkill-dev/type-test') {
+if(result.perTest[0]!.workId.familyVariant?.key !== 'typescript@7.1.1-rc') {
     throw new Error('Missing compiler identity.');
 }
 
@@ -80,15 +79,6 @@ async function runNode(directory: string, argumentList: readonly string[]): Prom
     return await runTypeTestProcess(directory, argumentList, []);
 }
 
-async function provisionCompiler(directory: string): Promise<void> {
-    await cp(join(process.cwd(), 'node_modules/typescript-beta'), join(directory, 'node_modules/typescript-beta'), {
-        recursive: true
-    });
-    await cp(join(process.cwd(), 'node_modules/@typescript'), join(directory, 'node_modules/@typescript'), {
-        recursive: true
-    });
-}
-
 async function writeCheckingProject(directory: string): Promise<void> {
     await writeFile(
         join(directory, 'case.mts'),
@@ -120,8 +110,7 @@ import {fileURLToPath} from 'node:url';
 export const config=defineConfig({profiles:{types:{testFamily:family,
     execution:{processModel:'${processModel}',scheduling:'serial',maxConcurrency:1},
     files:{include:['runner.mts']},settings:{
-    projectConfigPath:fileURLToPath(new URL('./tsconfig.json',import.meta.url)),
-    compiler:{kind:'package',specifier:'typescript-beta',version:'7.1.0-beta'}}}}});`
+    projectConfigPath:fileURLToPath(new URL('./tsconfig.json',import.meta.url))}}}});`
     );
     await writeFile(
         join(directory, 'tsconfig.json'),
@@ -250,7 +239,6 @@ const { table, test } = packageConsumer('packaged native type tests', function c
         const destination = join(directory, 'node_modules/@overkill-dev');
         await mkdir(destination, { recursive: true });
         await copyConsumerPackages(join(consumerDirectory, 'node_modules/@overkill-dev'), destination, mode);
-        await provisionCompiler(directory);
         await sealConsumerDependencies(directory);
         await writeFile(join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
         return directory;
@@ -319,11 +307,14 @@ export const testNode = checks.table({
         return scope.assert.collect();
     }),
     test(
-        'runs a registered profile through the public runner without the high-level distribution',
+        'runs a supervised profile when the project installs TypeScript 6',
         async function (scope) {
             const { isolatedConsumer } = scope.resources.consumer;
 
             const directory = await isolatedConsumer('runner');
+            await cp(join(process.cwd(), 'node_modules/typescript'), join(directory, 'node_modules/typescript'), {
+                recursive: true
+            });
             await writeRunnerProject(directory, 'supervised-process');
             const result = await runNode(directory, [ 'runner.mts' ]);
             scope.assert.equal(result.code, 0, { message: result.stderr });
@@ -406,7 +397,7 @@ const [file]=await readdir(runs);
 const record=JSON.parse(await readFile(runs+'/'+file,'utf8'));
 const facts=record.facts.family;
 const compiler=facts.preparation.compilers[0];
-if(facts.version!=='4'||compiler.version!=='7.1.0-beta'||!compiler.projectFingerprint||
+if(facts.version!=='5'||compiler.version!=='7.1.1-rc'||!compiler.projectFingerprint||
     !compiler.configuration.files.length||facts.collection.compilers[0].assertions.length!==1) {
     throw new Error('Missing original compiler evidence');
 }

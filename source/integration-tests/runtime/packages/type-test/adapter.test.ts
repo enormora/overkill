@@ -6,7 +6,6 @@ import {
     nativeTypeAssertionModulePath,
     runNativeProject,
     recheckNativeProject,
-    runMatrixTypeProject,
     runPrefixedTypeProject,
     runChangedTypeProject,
     runCompiledTypeProject,
@@ -170,20 +169,6 @@ export const testNode = suite('native type-test adapter', [
         const result = await runCompiledTypeProject(scope.cleanup, basicCases, null);
         scope.assert.equal(result.summary.passed, 1, { message: result.errors.join('\n') });
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.equal(result.bodyCalls, 0);
-        return scope.assert.collect();
-    }),
-    test('deduplicates installed selections without duplicating logical cases', async function (scope) {
-        const result = await runMatrixTypeProject(scope.cleanup, basicCases);
-        scope.assert.equal(result.summary.passed, 1, { message: result.errors.join('\n') });
-        scope.assert.equal(result.summary.failed, 1);
-        scope.assert.equal(result.logicalCaseCount, 2);
-        scope.assert.deepEqual(
-            Array.from(new Set(result.compilerVersions)).toSorted(function (left, right) {
-                return left.localeCompare(right);
-            }),
-            [ '7.1.0-beta' ]
-        );
         scope.assert.equal(result.bodyCalls, 0);
         return scope.assert.collect();
     }),

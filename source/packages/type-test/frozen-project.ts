@@ -1,13 +1,12 @@
 import { setTimeout as yieldToTimers } from 'node:timers/promises';
 import { resolve } from 'node:path';
-import type { API, Project, ParsedCommandLine } from 'typescript-beta/async';
+import type { API, Project, ParsedCommandLine } from 'typescript-compiler/async';
 import {
     closeCompilerConnection,
     createCompilerLifetime,
     runCompilerOperation
 } from './compiler-lifetime.ts';
 import { openCompiler } from './compiler-process.entry-point.ts';
-import type { CompilerSelection } from './profile-settings.ts';
 import {
     resolveInstalledCompiler,
     verifyInstalledCompiler,
@@ -106,12 +105,11 @@ async function captureProject(input: ProjectSession): Promise<CapturedProject> {
 
 export async function loadProject(
     projectPath: string,
-    selection: CompilerSelection,
     projectRoot: string,
     signal: AbortSignal
 ): Promise<FrozenProject> {
     signal.throwIfAborted();
-    const compiler = await resolveInstalledCompiler(projectRoot, selection, signal);
+    const compiler = await resolveInstalledCompiler(signal);
     await using ownership = new AsyncDisposableStack();
     const observation = observeProjectInputs();
     const verifyInputs = createProjectInputVerifier(observation.snapshot);

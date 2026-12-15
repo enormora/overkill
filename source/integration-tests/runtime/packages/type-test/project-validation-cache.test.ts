@@ -15,7 +15,6 @@ async function validateProject(directory: string, dependency: string, signal: Ab
     await using ownership = new AsyncDisposableStack();
     const project = await loadProject(
         join(directory, 'tsconfig.json'),
-        { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
         process.cwd(),
         signal
     );
@@ -43,7 +42,6 @@ async function validateFiles(directory: string, files: readonly string[], signal
     await using ownership = new AsyncDisposableStack();
     const project = await loadProject(
         join(directory, 'tsconfig.json'),
-        { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
         process.cwd(),
         signal
     );

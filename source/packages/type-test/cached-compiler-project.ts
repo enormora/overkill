@@ -2,15 +2,12 @@ import { isDeepStrictEqual } from 'node:util';
 import type { CompilerAnalysis } from './compiler-analysis-store.ts';
 import { withVerifiedCompiler } from './frozen-project.ts';
 import { resolveCompilerEvidence, type InstalledCompilerEvidence } from './installed-compiler.ts';
-import type { CompilerSelection } from './profile-settings.ts';
 import { verifyProjectEvidenceWith } from './project-input-verifier.ts';
 import type { FrozenInputs } from './frozen-inputs.ts';
 import { openProjectVerification, type ProjectVerification } from './project-verification-worker.ts';
 
 type Candidate = {
     readonly analysis: CompilerAnalysis;
-    readonly compilerSelection: CompilerSelection;
-    readonly projectRoot: string;
     readonly signal: AbortSignal;
 };
 export type CachedCompilerProject = {
@@ -39,9 +36,9 @@ async function resolveVerifiedCompiler(
     verification: ProjectVerification,
     runtime: CachedProjectRuntime
 ): Promise<InstalledCompilerEvidence | null> {
-    const { analysis, compilerSelection, projectRoot, signal } = input;
+    const { analysis, signal } = input;
     const [ compiler, verified ] = await Promise.allSettled([
-        runtime.resolve(projectRoot, compilerSelection, signal),
+        runtime.resolve(signal),
         runtime.verify(analysis.project, verification, signal)
     ]);
     if (compiler.status === 'rejected') {

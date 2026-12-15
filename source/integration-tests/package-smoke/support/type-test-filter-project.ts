@@ -79,8 +79,7 @@ import { family } from '@overkill-dev/type-test';
 const policy = {
     testFamily: family,
     execution: { processModel: ${JSON.stringify(processModel)}, scheduling: 'serial', maxConcurrency: 1 },
-    settings: { projectConfigPath: './tsconfig.json',
-        compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' } }
+    settings: { projectConfigPath: './tsconfig.json' }
 };
 export const config = defineConfig({ profiles: {
     full: { ...policy, files: { include: ${JSON.stringify([ ...subset, 'excluded.mts' ])} } },

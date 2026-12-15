@@ -1,4 +1,4 @@
-import type { Signature, Type } from 'typescript-beta/async';
+import type { Signature, Type } from 'typescript-compiler/async';
 import { sourceDeclarations } from './source-analysis.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 import { inspectOperands, maximumOperandTypes, type OperandInspection } from './operand-inspection.ts';

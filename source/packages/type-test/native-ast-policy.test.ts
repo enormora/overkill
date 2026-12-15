@@ -1,7 +1,7 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { type Identifier, factory, SyntaxKind, TokenFlags } from 'typescript-beta/ast';
-import { SymbolFlags } from 'typescript-beta/async';
+import { type Identifier, factory, SyntaxKind, TokenFlags } from 'typescript-compiler/ast';
+import { SymbolFlags } from 'typescript-compiler/async';
 
 import {
     rejectUnsupportedSite,

@@ -42,11 +42,6 @@ async function linkedProject(cleanup: TestScope['cleanup'], signal: AbortSignal)
     await symlink(join(directory, 'original'), alias, 'dir');
     const frozen = await loadProject(
         join(alias, 'tsconfig.json'),
-        {
-            kind: 'package',
-            specifier: 'typescript-beta',
-            version: '7.1.0-beta'
-        },
         process.cwd(),
         signal
     );
@@ -171,11 +166,6 @@ export const testNode = suite('frozen compiler inputs', [
             const directory = await frozenTypeProject(scope.cleanup, projectFiles);
             const frozen = await loadProject(
                 join(directory, 'tsconfig.json'),
-                {
-                    kind: 'package',
-                    specifier: 'typescript-beta',
-                    version: '7.1.0-beta'
-                },
                 process.cwd(),
                 scope.signal
             );
@@ -208,11 +198,6 @@ export const testNode = suite('frozen compiler inputs', [
         const types = join(directory, 'node_modules', '@types');
         const frozen = await loadProject(
             join(directory, 'tsconfig.json'),
-            {
-                kind: 'package',
-                specifier: 'typescript-beta',
-                version: '7.1.0-beta'
-            },
             process.cwd(),
             scope.signal
         );
@@ -238,7 +223,6 @@ export const testNode = suite('frozen compiler inputs', [
         const configPath = join(directory, 'tsconfig.json');
         const frozen = await loadProject(
             configPath,
-            { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
             process.cwd(),
             scope.signal
         );
@@ -260,11 +244,6 @@ export const testNode = suite('frozen compiler inputs', [
         });
         const frozen = await loadProject(
             join(directory, 'tsconfig.json'),
-            {
-                kind: 'package',
-                specifier: 'typescript-beta',
-                version: '7.1.0-beta'
-            },
             process.cwd(),
             scope.signal
         );

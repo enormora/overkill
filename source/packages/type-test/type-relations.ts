@@ -1,4 +1,4 @@
-import type { Type } from 'typescript-beta/async';
+import type { Type } from 'typescript-compiler/async';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 import { invalidOperand } from './operand-evidence.ts';
 import { compareEquality } from './structural-equality.ts';

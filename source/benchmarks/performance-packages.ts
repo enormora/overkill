@@ -173,7 +173,7 @@ export async function preparePerformancePackages(
         }),
         ...tstychePackage === null ? [] : [ linkDependency(modules, 'tstyche', tstychePackage) ],
         ...needsCompiler
-            ? [ 'typescript-beta', '@types/node' ].map(async function (dependency) {
+            ? [ '@types/node' ].map(async function (dependency) {
                 return linkDependency(modules, dependency, join(checkoutModules, dependency));
             })
             : []

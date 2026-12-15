@@ -1,6 +1,6 @@
 import { table, suite } from '@overkill-dev/test';
 
-import { type Statement, factory, TokenFlags } from 'typescript-beta/ast';
+import { type Statement, factory, TokenFlags } from 'typescript-compiler/ast';
 
 import {
     sourceFixture,

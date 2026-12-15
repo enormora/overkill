@@ -255,22 +255,8 @@ Like ordinary type-test bodies, these callbacks are analyzed without execution.
 ### Compiler settings
 
 ```ts
-type CompilerSelection =
-    { readonly kind: 'local'; } |
-    {
-        readonly kind: 'package';
-        readonly specifier: string;
-        readonly version: string;
-    };
-
-type CompilerPolicy = CompilerSelection | {
-    readonly kind: 'matrix';
-    readonly compilers: NonEmptyReadonlyArray<CompilerSelection>;
-};
-
 type TypeTestSettings = {
     readonly projectConfigPath: string;
-    readonly compiler: CompilerPolicy;
 };
 
 declare const family: TestFamily<TypeTestSettings>;
@@ -283,26 +269,13 @@ path are rejected. Compiler subprocess ownership follows the selected execution
 boundary and its deadline.
 
 Resolve `projectConfigPath` against the explicit project root and use that actual
-configuration. Missing configuration is an error; there is no inferred-project
-fallback. `local` resolves the installed `typescript` package from that root.
-`package` resolves an explicitly installed package specifier from the same root
-and requires its reported version to match `version` exactly. Package aliases
-allow a matrix, such as `typescript6` and `typescript7`. Checking never installs,
-downloads, or substitutes compilers. Provisioning is an explicit project setup
-step, and a missing or unsupported compiler is a preparation error.
-The current integration supports only the exact `7.1.0-beta` package. Stable
-releases and other prereleases are rejected; expanding support requires explicit
-compatibility validation.
-
-Deduplicate matrix entries only when their resolved compiler identity and
-fingerprint agree. Preserve first occurrence order. A version alone does not
-prove compiler identity. Exact prerelease packages can be used for compatibility
-evaluation only when explicitly supported by the integration; their existence
-does not imply production support for unstable APIs.
+configuration. A missing configuration fails preparation. The type-test package
+installs the compiler it uses as a regular dependency. The project configuration
+and the compiler installation may come from different packages.
 
 ### Relation Semantics
 
-`assignableTo<Actual, Expected>` asks the selected compiler whether `Actual` is
+`assignableTo<Actual, Expected>` asks the compiler whether `Actual` is
 assignable to `Expected` under the actual project options. The compiler's
 `any` and `never` assignability rules apply. Use `.equal<Expected>()` for exact comparisons. Error-recovery types and missing
 symbols are invalid evidence, not instances of intentionally authored `any`.
@@ -464,8 +437,7 @@ export const config = defineConfig({
             testFamily: typeTests,
             files: { include: [ 'source/**/*.types.ts' ] },
             settings: {
-                projectConfigPath: './tsconfig.json',
-                compiler: { kind: 'local' }
+                projectConfigPath: './tsconfig.json'
             }
         }
     }
@@ -486,7 +458,7 @@ project runner configuration or a `RunnerResult` wrapper. A package convenience
 API may delegate to that same path; it must not implement a second pipeline.
 
 Existing root ownership, selection, and reporting contracts apply to both entry
-points. Source availability and compiler selection are explicit inputs.
+points. Source files and project configuration are required inputs.
 The concrete calls are `engine.prepareFamily`, `prepared.collect`, and the
 `engine.execute(collected, options)` overload defined by the family contract.
 Prepared type-test execution must not fall back to invoking static case bodies.
@@ -522,10 +494,9 @@ reusable comparison API are recorded in
 
 1. Collect the ordinary Overkill tree and validate it against the selected family.
     Resolve original source bodies and assertion ownership without invoking them.
-2. Prepare the actual compiler project for each selected exact compiler version.
-    Preserve its compiler options, references, resolution settings, and original
-    source files. Compiler variants expand `WorkId.familyVariant`, not logical
-    `CaseId`.
+2. Prepare the original project with the compiler installed by the type-test
+    package. Preserve compiler options, references, resolution settings, and
+    original source files. Record the compiler version in each executable work ID.
 3. Freeze project inputs and expanded case identities before filtering, sharding,
     and ordering. Collect evidence ownership for the selected plan. Never discover
     extra cases from compiler traversal during execution.
@@ -556,10 +527,8 @@ update real compiler projects without creating generated-file feedback loops.
 
 ### Frozen Compiler Plans And Reproduction
 
-Compiler selection accepts one selection or an explicit non-empty matrix.
-Resolve local selections once, deduplicate matching compiler identities, and expand executable
-work before selection. Programs, original configuration, assertion ownership,
-and observed compiler inputs belong to the retained family preparation.
+The retained preparation owns one compiler project, the original configuration,
+assertion ownership, and observed compiler inputs.
 
 Record compiler and family implementation versions, configuration dependencies,
 effective options, original roots and references, source and declaration
@@ -572,12 +541,11 @@ invalidates the invocation and requires fresh collection. This validates observe
 inputs; it is not a hermetic snapshot or a guarantee against transient changes.
 No generated-input policy or temporary-path provenance is needed.
 
-Direct and runner execution share the same selected plan. Runtime and compiler
-expansion precede filtering; sharding precedes ordering. Seeded execution uses a
+Direct and runner execution share the same selected plan. Runtime expansion and compiler work identity assignment
+precede filtering; sharding precedes ordering. Seeded execution uses a
 resolved seed. Empty shards succeed without assertion evaluation. Unsupported
 nested assertion selectors are rejected rather than widened to an enclosing case.
 
 Historical results remain readable without executing family code. Reproduction
-requires a compatible explicitly resolved family, compiler, and original project
-inputs. Unknown or incompatible implementations produce diagnostics rather than
-falling back to runtime execution or a different compiler.
+requires the recorded family implementation, compiler identity, and original
+project inputs. Incompatible implementations fail replay.
