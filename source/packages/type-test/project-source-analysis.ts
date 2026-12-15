@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Symbol as CompilerSymbol } from 'typescript-beta/async';
+import type { Symbol as CompilerSymbol } from 'typescript-compiler/async';
 import type { FrozenProject } from './frozen-project.ts';
 import { compilerFileSystem } from './compiler-file-system.ts';
 import { createSourceAnalysis, type SourceAnalysis } from './source-analysis-port.ts';

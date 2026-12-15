@@ -6,10 +6,10 @@ default:
     @just --list
 
 compile: _build-packages
-    tsc --build
+    node node_modules/typescript/bin/tsc --build
 
 _build-packages: benchmark-html-browser
-    tsc --project source/tsconfig.sources.json --outDir target/package-build --tsBuildInfoFile target/buildcache/package-sources.tsbuildinfo
+    node node_modules/typescript/bin/tsc --project source/tsconfig.sources.json --outDir target/package-build --tsBuildInfoFile target/buildcache/package-sources.tsbuildinfo
 
 benchmark-html-browser:
     node build-benchmark-html.js

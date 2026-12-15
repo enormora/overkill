@@ -1,6 +1,6 @@
 import { suite, table, test } from '@overkill-dev/test';
 
-import { factory, type Expression, type Block, SyntaxKind, NodeFlags, TokenFlags } from 'typescript-beta/ast';
+import { factory, type Expression, type Block, SyntaxKind, NodeFlags, TokenFlags } from 'typescript-compiler/ast';
 import {
     sourceCall,
     sourceFixture,

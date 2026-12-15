@@ -1,4 +1,4 @@
-import type { TypeNode, CallExpression, Expression, Block, PropertyAccessExpression } from 'typescript-beta/ast';
+import type { TypeNode, CallExpression, Expression, Block, PropertyAccessExpression } from 'typescript-compiler/ast';
 import type { Relation } from './relation-evidence.ts';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import type { AnalyzedSymbol, SourceAnalysis } from './source-analysis-port.ts';

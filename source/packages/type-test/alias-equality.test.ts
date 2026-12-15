@@ -1,5 +1,5 @@
 import { suite, table, test } from '@overkill-dev/test';
-import { factory, isIdentifier, isTypeAliasDeclaration, SyntaxKind, type TypeNode } from 'typescript-beta/ast';
+import { factory, isIdentifier, isTypeAliasDeclaration, SyntaxKind, type TypeNode } from 'typescript-compiler/ast';
 import { sourceSymbol } from '../../test-support/native-source-fixture.ts';
 import { sameAliasArguments, type AliasOperand } from './alias-equality.ts';
 import type { SourceSymbol } from './source-analysis-port.ts';

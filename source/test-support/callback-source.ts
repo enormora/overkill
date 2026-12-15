@@ -6,7 +6,7 @@ import {
     type SourceFile,
     type Expression,
     type Statement
-} from 'typescript-beta/ast';
+} from 'typescript-compiler/ast';
 import type { TestPlan, TestBodyOrigin } from '../packages/engine/engine.entry-point.ts';
 import { observationPlan } from './observation-lifetime.ts';
 import {

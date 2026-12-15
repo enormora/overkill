@@ -1,5 +1,5 @@
-import type { Type } from 'typescript-beta/async';
-import type { Node, TypeNode } from 'typescript-beta/ast';
+import type { Type } from 'typescript-compiler/async';
+import type { Node, TypeNode } from 'typescript-compiler/ast';
 import { sourceDeclarations } from './source-analysis.ts';
 import type { SourceSymbol, TypeAnalysis } from './source-analysis-port.ts';
 import type { RelationEvidence } from './relation-evidence.ts';

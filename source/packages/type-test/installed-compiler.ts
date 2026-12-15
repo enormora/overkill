@@ -1,13 +1,13 @@
 import { createRequire } from 'node:module';
 import { readFile, realpath, readdir } from 'node:fs/promises';
-import { dirname, resolve, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { hash } from 'node:crypto';
 import { z } from 'zod';
 import pLimit from 'p-limit';
+import type { Except } from 'type-fest';
 
-import type { isTypeAssertion, isStringLiteralLikeNode, isFunctionLikeDeclaration } from 'typescript-beta/ast';
-import type { CompilerSelection } from './profile-settings.ts';
+import type { isTypeAssertion, isStringLiteralLikeNode, isFunctionLikeDeclaration } from 'typescript-compiler/ast';
 
 type CompilerFile = {
     readonly path: string;
@@ -15,7 +15,7 @@ type CompilerFile = {
 };
 type CompilerResolution = { readonly path: string; readonly target: string | null; };
 type NativeModule = Pick<
-    typeof import('typescript-beta/async'),
+    typeof import('typescript-compiler/async'),
     'API' | 'DiagnosticCategory' | 'ModuleKind' | 'ModuleResolutionKind' | 'SymbolFlags' | 'TypeFlags'
 >;
 type NativeSyntax = Pick<
@@ -27,7 +27,10 @@ type SyntaxAliases = {
     readonly isStringLiteralLike: typeof isStringLiteralLikeNode;
     readonly isFunctionLike: typeof isFunctionLikeDeclaration;
 };
-export type CompilerSyntax = Readonly<NativeSyntax & SyntaxAliases & typeof import('typescript-beta/ast')>;
+type CompilerAst = Readonly<typeof import('typescript-compiler/ast')>;
+export type CompilerSyntax = Readonly<
+    Except<CompilerAst, Extract<keyof CompilerAst, keyof SyntaxAliases>> & NativeSyntax & SyntaxAliases
+>;
 export type InstalledCompilerEvidence = {
     readonly version: string;
     readonly packageUrl: string;
@@ -43,14 +46,15 @@ type Installation = {
     readonly packageUrl: string;
     readonly files: readonly CompilerFile[];
     readonly resolutions: readonly CompilerResolution[];
-    readonly require: ReturnType<typeof createRequire>;
-    readonly specifier: string;
+    readonly version: string;
 };
 const compilerReadConcurrency = 8;
 const maximumRetainedExecutableBytes = 33_554_432;
 const readCompilerFile = pLimit(compilerReadConcurrency);
 const retainedExecutables = new WeakMap<CompilerFile, { readonly contents: Buffer; readonly fingerprint: string; }>();
-const manifestSchema = z.object({ name: z.literal('typescript'), version: z.string() });
+const manifestSchema = z.object({ version: z.string() });
+const compilerSpecifier = 'typescript-compiler';
+const requireCompiler = createRequire(import.meta.url);
 const loadedImplementations = new Map<string, string>();
 const nativeSchema = z.custom<NativeModule>(function nativeModule(value) {
     return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'API') === 'function' &&
@@ -60,7 +64,7 @@ const nativeSchema = z.custom<NativeModule>(function nativeModule(value) {
             }
         );
 });
-const syntaxSchema = z.custom<typeof import('typescript-beta/ast')>(function syntaxModule(value) {
+const syntaxSchema = z.custom<typeof import('typescript-compiler/ast')>(function syntaxModule(value) {
     return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'SyntaxKind') === 'object' &&
         [ 'isIdentifier', 'isTypeAssertion', 'isStringLiteralLikeNode', 'isFunctionLikeDeclaration' ].every(
             function exported(name) {
@@ -91,7 +95,6 @@ async function compilerFiles(
     binaryManifestPath: string,
     signal: AbortSignal
 ): Promise<readonly CompilerFile[]> {
-    z.object({ version: z.literal('7.1.0-beta') }).parse(JSON.parse(await readFile(binaryManifestPath, 'utf8')));
     const executable = join(dirname(binaryManifestPath), 'lib', process.platform === 'win32' ? 'tsc.exe' : 'tsc');
     const entries = await readdir(root, { recursive: true, withFileTypes: true });
     const paths = entries
@@ -125,7 +128,7 @@ async function resolutionTarget(path: string): Promise<string | null> {
 }
 
 async function observeResolution(
-    require: Readonly<Installation['require']>,
+    require: ReturnType<typeof createRequire>,
     specifier: string,
     manifest: string
 ): Promise<readonly CompilerResolution[]> {
@@ -143,34 +146,19 @@ async function observeResolution(
             throw new Error('Compiler resolution changed after loading; restart the execution host.');
         }
     }
-    throw new Error('Cannot verify the resolved compiler package from the project.');
+    throw new Error('Cannot verify the resolved compiler package.');
 }
 
-async function verifyCompilerVersion(manifestPath: string, selection: CompilerSelection): Promise<void> {
-    const manifest = manifestSchema.parse(JSON.parse(await readFile(manifestPath, 'utf8')));
-    if (selection.kind === 'package' && selection.version !== manifest.version) {
-        throw new Error('Installed compiler does not match the requested exact version.');
-    }
-    if (manifest.version !== '7.1.0-beta') {
-        throw new Error(`Unsupported TypeScript compiler: ${manifest.version}; expected 7.1.0-beta.`);
-    }
-}
-
-async function installation(
-    projectRoot: string,
-    selection: CompilerSelection,
-    signal: AbortSignal
-): Promise<Installation> {
-    const require = createRequire(pathToFileURL(resolve(projectRoot, 'package.json')));
-    const specifier = selection.kind === 'local' ? 'typescript' : selection.specifier;
-    const manifestPath = await realpath(require.resolve(`${specifier}/package.json`));
-    await verifyCompilerVersion(manifestPath, selection);
+async function installation(signal: AbortSignal): Promise<Installation> {
+    signal.throwIfAborted();
+    const manifestPath = await realpath(requireCompiler.resolve('typescript-compiler/package.json'));
+    const { version } = manifestSchema.parse(JSON.parse(await readFile(manifestPath, 'utf8')));
     const root = dirname(manifestPath);
     const nativeSpecifier = `@typescript/typescript-${process.platform}-${process.arch}`;
     const compilerRequire = createRequire(manifestPath);
     const nativeManifest = await realpath(compilerRequire.resolve(`${nativeSpecifier}/package.json`));
     const resolutions = [
-        ...await observeResolution(require, specifier, manifestPath),
+        ...await observeResolution(requireCompiler, compilerSpecifier, manifestPath),
         ...await observeResolution(compilerRequire, nativeSpecifier, nativeManifest)
     ];
     return {
@@ -178,8 +166,7 @@ async function installation(
         resolutions,
         packageUrl: pathToFileURL(`${root}/`).href,
         files: await compilerFiles(root, nativeManifest, signal),
-        require,
-        specifier
+        version
     };
 }
 function verifyLoadedImplementation(input: Installation): void {
@@ -224,7 +211,7 @@ export async function verifyInstalledCompiler(compiler: InstalledCompilerEvidenc
 
 function installationEvidence(input: Installation): InstalledCompilerEvidence {
     return {
-        version: '7.1.0-beta',
+        version: input.version,
         packageUrl: input.packageUrl,
         files: input.files,
         resolutions: input.resolutions
@@ -232,12 +219,8 @@ function installationEvidence(input: Installation): InstalledCompilerEvidence {
 }
 
 async function loadCompiler(input: Installation): Promise<InstalledCompiler> {
-    const native = nativeSchema.parse(
-        await import(pathToFileURL(input.require.resolve(`${input.specifier}/async`)).href)
-    );
-    const ast = syntaxSchema.parse(await import(pathToFileURL(input.require.resolve(`${input.specifier}/ast`)).href));
-    const reported: unknown = await import(pathToFileURL(input.require.resolve(input.specifier)).href);
-    z.object({ version: z.literal('7.1.0-beta') }).parse(reported);
+    const native = nativeSchema.parse(await import('typescript-compiler/async'));
+    const ast = syntaxSchema.parse(await import('typescript-compiler/ast'));
     const syntax = {
         ...ast,
         SymbolFlags: native.SymbolFlags,
@@ -253,20 +236,16 @@ async function loadCompiler(input: Installation): Promise<InstalledCompiler> {
 }
 
 export async function resolveCompilerEvidence(
-    projectRoot: string,
-    selection: CompilerSelection,
     signal: AbortSignal
 ): Promise<InstalledCompilerEvidence> {
-    const input = await installation(projectRoot, selection, signal);
+    const input = await installation(signal);
     verifyLoadedImplementation(input);
     return installationEvidence(input);
 }
 export async function resolveInstalledCompiler(
-    projectRoot: string,
-    selection: CompilerSelection,
     signal: AbortSignal
 ): Promise<InstalledCompiler> {
-    const input = await installation(projectRoot, selection, signal);
+    const input = await installation(signal);
     verifyLoadedImplementation(input);
     const compiler = await loadCompiler(input);
     await verifyInstalledCompiler(compiler, signal);

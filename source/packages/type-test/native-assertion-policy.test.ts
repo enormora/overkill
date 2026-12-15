@@ -1,6 +1,13 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { factory, type Expression, SyntaxKind, NodeFlags, type CallExpression, TokenFlags } from 'typescript-beta/ast';
+import {
+    factory,
+    type Expression,
+    SyntaxKind,
+    NodeFlags,
+    type CallExpression,
+    TokenFlags
+} from 'typescript-compiler/ast';
 
 import {
     rejectUnsupportedSite,

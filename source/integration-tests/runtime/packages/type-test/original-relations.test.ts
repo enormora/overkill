@@ -8,7 +8,7 @@ import {
 
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import type { Type } from 'typescript-beta/async';
+import type { Type } from 'typescript-compiler/async';
 import { runNativeProject } from '../../../../test-support/native-type-project.ts';
 import { relationSource } from '../../../../test-support/type-test-relation-project.ts';
 import {
@@ -118,11 +118,6 @@ async function originalProject(
     await writeFixture(directory);
     const project = await loadProject(
         join(directory, 'tsconfig.json'),
-        {
-            kind: 'package',
-            specifier: 'typescript-beta',
-            version: '7.1.0-beta'
-        },
         process.cwd(),
         signal
     );

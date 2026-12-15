@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { factory, SyntaxKind } from 'typescript-beta/ast';
+import { factory, SyntaxKind } from 'typescript-compiler/ast';
 
 import { sourceCall } from '../../test-support/native-source-fixture.ts';
 import { observationPlan } from '../../test-support/observation-lifetime.ts';
@@ -42,7 +42,7 @@ function ownedSite(input: NativeCheckEvidence, message: string | null): NativeSi
 function checkedSite(site: NativeSite, result: SiteEvidence['result']): SiteEvidence {
     return {
         site,
-        compilerVersion: '7.1.0-beta',
+        compilerVersion: '7.1.1-rc',
         actual: 'string',
         expected: 'number',
         diagnostics: [],

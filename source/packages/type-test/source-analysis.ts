@@ -1,4 +1,4 @@
-import type { Node, SourceFile, Identifier, Declaration } from 'typescript-beta/ast';
+import type { Node, SourceFile, Identifier, Declaration } from 'typescript-compiler/ast';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import type { SourceAnalysis, AnalyzedSymbol } from './source-analysis-port.ts';
 

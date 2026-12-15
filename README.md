@@ -45,8 +45,8 @@ event logs, model transitions, and result semantics.
 
 ## Type testing
 
-Install `@overkill-dev/type-test` and an explicit TypeScript compiler to assert
-type relationships in your original project. See the
+Install `@overkill-dev/type-test` to assert type relationships in your original
+project with the compiler it installs. See the
 [package guide](source/packages/type-test/readme.md) for runner profiles, direct
 engine execution, and recorded replay.
 

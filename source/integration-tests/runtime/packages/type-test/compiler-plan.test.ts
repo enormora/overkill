@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { suite, test, type TestScope } from '@overkill-dev/test';
+import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { frozenTypeProject } from '../../../../test-support/frozen-type-project.ts';
 import { observationPlan } from '../../../../test-support/observation-lifetime.ts';
@@ -48,8 +48,7 @@ async function preparedProject(
         'tsconfig.json': JSON.stringify({ compilerOptions: { noLib: true, types: [] }, files })
     });
     const settings: TypeTestSettings = {
-        projectConfigPath: join(directory, 'tsconfig.json'),
-        compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' }
+        projectConfigPath: join(directory, 'tsconfig.json')
     };
     const preparation = await prepare(original, settings, {
         projectRoot: process.cwd(),
@@ -63,24 +62,21 @@ async function preparedProject(
 }
 
 export const testNode = suite('compiler planning', [
-    test('rejects empty matrices and non-exact versions', function (scope) {
-        scope.assert.false(
-            typeTestSettingsSchema
-                .safeParse({
-                    projectConfigPath: 'tsconfig.json',
-                    compiler: { kind: 'matrix', compilers: [] }
-                })
-                .success
-        );
-        scope.assert.false(
-            typeTestSettingsSchema
-                .safeParse({
-                    projectConfigPath: 'tsconfig.json',
-                    compiler: { kind: 'version', version: '^6.0.3' }
-                })
-                .success
-        );
-        return scope.assert.collect();
+    table({
+        title: 'rejects removed compiler selectors',
+        cases: [
+            { kind: 'local' },
+            { kind: 'package', specifier: 'typescript', version: '7.1.1-rc' },
+            { kind: 'matrix', compilers: [ { kind: 'local' } ] }
+        ],
+        caseTitle(compiler) {
+            return compiler.kind;
+        },
+        test(scope) {
+            const settings = { projectConfigPath: 'tsconfig.json', compiler: scope.parameters };
+            scope.assert.false(typeTestSettingsSchema.safeParse(settings).success);
+            return scope.assert.collect();
+        }
     }),
     test('preserves complete immutable input facts', async function (scope) {
         const { preparation, original } = await preparedProject(scope.cleanup, scope.signal, skippedPlan());

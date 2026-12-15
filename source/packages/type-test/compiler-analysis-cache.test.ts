@@ -16,11 +16,11 @@ import { failedCompilerExecution } from './compiler-plan.ts';
 import type { CheckerExecution, CheckerPreparation } from './checker-plan.ts';
 import type { TypeTestSettings } from './profile-settings.ts';
 
-const settings: TypeTestSettings = { compiler: { kind: 'local' }, projectConfigPath: '/project/tsconfig.json' };
+const settings: TypeTestSettings = { projectConfigPath: '/project/tsconfig.json' };
 const preparationFacts = { compiler: 'original' };
 const collectionFacts = { assertions: 2 };
 const executionFacts = { checked: 2 };
-const compiler = { version: '7.1.0-beta', packageUrl: 'file:///compiler', files: [], resolutions: [] };
+const compiler = { version: '7.1.1-rc', packageUrl: 'file:///compiler', files: [], resolutions: [] };
 const project = {
     projectConfigPath: settings.projectConfigPath,
     projectFingerprint: 'config',

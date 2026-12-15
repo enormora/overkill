@@ -4,7 +4,6 @@ import { basename, join, resolve as resolvePath } from 'node:path';
 import { z } from 'zod';
 import type { TestScope } from '@overkill-dev/test';
 import { readProcessEnvironment } from '../run/node-host-readers.ts';
-import type { TypeTestSettings } from '../packages/type-test/profile-settings.ts';
 
 const readOnlyProjectMode = 0o555;
 const writableProjectMode = 0o755;
@@ -90,7 +89,6 @@ export type NativeProjectResult = z.infer<typeof resultSchema>;
 type ProjectChange = 'config' | 'identity' | 'source';
 type TypeDirective = { readonly packageName: string; readonly declaration: string; };
 type ProjectRequest = {
-    readonly compiler: TypeTestSettings['compiler'];
     readonly directive: TypeDirective | null;
     readonly definitions: string;
     readonly titles: readonly string[] | null;
@@ -110,7 +108,7 @@ function executionSource(request: ProjectRequest, sourceName: string): string {
 try {
 const signal = new AbortController().signal;
 await using prepared = await engine.prepareFamily({testPlan:engine.createTestPlan(root),testFamily:family,
-    settings:{projectConfigPath:import.meta.dirname+'/tsconfig.json',compiler:${JSON.stringify(request.compiler)}},
+    settings:{projectConfigPath:import.meta.dirname+'/tsconfig.json'},
     projectRoot:import.meta.dirname,signal});
 const workIds=${caseSelection};
 phase='collect';
@@ -134,8 +132,7 @@ result=engine.createRunResult(engine.createTestPlan(root),[],[{subtype:'loader',
         ? `plan={...plan,cases:[{...plan.cases[0],workId:{...plan.cases[0].workId,
     familyVariant:{family:'@overkill-dev/type-test',key:'typescript@0.0.0'}}},...plan.cases.slice(1)]};`
         : String.raw`await appendFile(${path},'\n');`;
-    return `const settings={projectConfigPath:import.meta.dirname+'/tsconfig.json',
-    compiler:{kind:'package',specifier:'typescript-beta',version:'7.1.0-beta'}};
+    return `const settings={projectConfigPath:import.meta.dirname+'/tsconfig.json'};
 const signal=new AbortController().signal;
 await using prepared=await engine.prepareFamily({testPlan:engine.createTestPlan(root),testFamily:family,settings,
     projectRoot:import.meta.dirname,signal});
@@ -350,7 +347,6 @@ async function runProject(cleanup: TestScope['cleanup'], request: ProjectRequest
 
 function createNativeProjectRequest(definitions: string, titles: readonly string[] | null): ProjectRequest {
     return {
-        compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
         definitions,
         titles,
         compiled: false,
@@ -414,22 +410,5 @@ export async function runPrefixedTypeProject(
     return await runProject(cleanup, {
         ...createNativeProjectRequest(definitions, null),
         directive
-    });
-}
-
-export async function runMatrixTypeProject(
-    cleanup: TestScope['cleanup'],
-    definitions: string
-): Promise<NativeProjectResult> {
-    return await runProject(cleanup, {
-        ...createNativeProjectRequest(definitions, null),
-        compiler: {
-            kind: 'matrix',
-            compilers: [
-                { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
-                { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' },
-                { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' }
-            ]
-        }
     });
 }

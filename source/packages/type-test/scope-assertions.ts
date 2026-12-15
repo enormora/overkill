@@ -1,4 +1,4 @@
-import type { Expression, Node, Identifier, CallExpression } from 'typescript-beta/ast';
+import type { Expression, Node, Identifier, CallExpression } from 'typescript-compiler/ast';
 import type { SourceAnalysis } from './source-analysis-port.ts';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';
 import { sourceSymbol, sourceChildren } from './source-analysis.ts';

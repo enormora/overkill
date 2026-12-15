@@ -1,5 +1,5 @@
-import type { Symbol as CompilerSymbol, Type } from 'typescript-beta/async';
-import type { EntityName, TypeAliasDeclaration, TypeNode, TypeReferenceNode } from 'typescript-beta/ast';
+import type { Symbol as CompilerSymbol, Type } from 'typescript-compiler/async';
+import type { EntityName, TypeAliasDeclaration, TypeNode, TypeReferenceNode } from 'typescript-compiler/ast';
 
 import type { AliasOperand } from './alias-equality.ts';
 import { sourceDeclarations } from './source-analysis.ts';

@@ -2,7 +2,7 @@ import { suite, table, test } from '@overkill-dev/test';
 import { restoreCachedCompilerProjectUsing, type CachedProjectRuntime } from './cached-compiler-project.ts';
 import type { CompilerAnalysis } from './compiler-analysis-store.ts';
 
-const compiler = { version: '7.1.0-beta', packageUrl: 'file:///compiler', files: [], resolutions: [] };
+const compiler = { version: '7.1.1-rc', packageUrl: 'file:///compiler', files: [], resolutions: [] };
 const analysis: CompilerAnalysis = {
     compiler,
     project: {
@@ -71,8 +71,6 @@ export const testNode = suite('cached compiler project ownership', [
             await scope.assert.rejects(async function restore() {
                 await restoreCachedCompilerProjectUsing({
                     analysis,
-                    compilerSelection: { kind: 'local' },
-                    projectRoot: '/project',
                     signal: scope.signal
                 }, runtime);
             }, { message: error });
@@ -84,8 +82,6 @@ export const testNode = suite('cached compiler project ownership', [
         const { activity, runtime } = createFixture('different compiler');
         const restored = await restoreCachedCompilerProjectUsing({
             analysis,
-            compilerSelection: { kind: 'local' },
-            projectRoot: '/project',
             signal: scope.signal
         }, runtime);
         scope.assert.null(restored);
@@ -96,8 +92,6 @@ export const testNode = suite('cached compiler project ownership', [
         const { activity, runtime } = createFixture('same compiler');
         const restored = await restoreCachedCompilerProjectUsing({
             analysis,
-            compilerSelection: { kind: 'local' },
-            projectRoot: '/project',
             signal: scope.signal
         }, runtime);
         scope.assert.deepEqual<unknown, unknown>(restored?.compiler, compiler);

@@ -10,7 +10,7 @@ import {
 import { typeTable } from './type-table.ts';
 
 export type { CallRejection } from './assertion-reference.ts';
-export type { CompilerSelection, CompilerPolicy, TypeTestSettings } from './profile-settings.ts';
+export type { TypeTestSettings } from './profile-settings.ts';
 export { family } from './profile.entry-point.ts';
 
 type TypeSubject<Actual> = {

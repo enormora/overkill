@@ -1,4 +1,4 @@
-import type { Type, TypeParameter, Signature, Symbol as CompilerSymbol, IndexInfo } from 'typescript-beta/async';
+import type { Type, TypeParameter, Signature, Symbol as CompilerSymbol, IndexInfo } from 'typescript-compiler/async';
 
 import { sameAliasArguments } from './alias-equality.ts';
 import { resolveForwardingAlias } from './forwarding-alias.ts';

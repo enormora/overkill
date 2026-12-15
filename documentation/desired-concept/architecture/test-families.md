@@ -24,8 +24,7 @@ export const config = defineConfig({
             testFamily: typeTests,
             files: { include: [ 'source/**/*.types.ts' ] },
             settings: {
-                projectConfigPath: './tsconfig.json',
-                compiler: { kind: 'local' }
+                projectConfigPath: './tsconfig.json'
             }
         }
     }
@@ -175,7 +174,7 @@ infer a union of unrelated settings from the entire config or erase settings to
 
 Acceptance examples are a config mixing type tests, a differently typed custom
 family, and a built-in profile; rejection examples are swapped settings, missing
-required fields, invalid compiler selections, and a string-only optional family.
+required fields, removed compiler settings, and a string-only optional family.
 `prepareFamily` applies the same `NoInfer` constraint for direct callers.
 
 ### Plan Construction With Collection Policy
@@ -248,15 +247,14 @@ cases, replace bodies, or take ownership of another engine's nodes.
 unique variant keys. The engine owns the resulting plan and IDs. Each `WorkId`
 adds `familyVariant: { family: TestFamilyId; key: string; } | null`; ordinary
 unexpanded work uses `null`. Runtime and workload identity remain independent.
-TypeScript variants use keys such as `typescript@6.0.3`, with compiler identity
-and input fingerprints in facts. There is no TypeScript-only identity union.
+Type tests assign one variant per case, keyed by the package-owned compiler
+version, such as `typescript@7.1.1-rc`. Facts retain compiler identity and input
+fingerprints.
 Work-unit identity, placement, and case artifacts also retain `familyVariant`,
 so work from different compiler variants cannot collide or share a unit
 accidentally. Null variants are omitted from canonical identity keys to preserve
 existing unexpanded keys and shard assignments; non-null variants contribute
-the family and key. See [Artifact Identity](./artifact-identity.md). Two
-different compiler implementations claiming the same version must not be
-silently deduplicated; reject conflicting identities.
+the family and key. See [Artifact Identity](./artifact-identity.md).
 
 The engine validates plan ownership, identity, and expansion before exposing the
 preparation. Facts are immutable JSON. A backend may retain a compiler program,
@@ -397,8 +395,7 @@ await using prepared = await engine.prepareFamily({
     testPlan: engine.createTestPlan(root),
     testFamily: typeTests,
     settings: {
-        projectConfigPath: './tsconfig.json',
-        compiler: { kind: 'local' }
+        projectConfigPath: './tsconfig.json'
     },
     projectRoot: process.cwd(),
     signal
