@@ -1,15 +1,19 @@
-import path from 'node:path';
+import type { NormalizedConfig } from '../config/types.ts';
 import { withFailureFollowUp } from '../engine/failure-follow-up-context.ts';
 import { inspectFailureFollowUp } from './retained-failure-follow-up.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import { inspectRunArtifacts } from './run-inspection-artifacts.ts';
 import { createNodeRetainedRecordStore, readRetainedRunRecord } from './run-inspection-record.ts';
+import { resolveStoredConfig } from './project-store.ts';
 
 type FollowUpRecord = {
     readonly id: string;
     readonly failureFollowUp?: DetailedInspectionRecord['failureFollowUp'];
 };
-type InspectionCommand = { readonly cwd: string; readonly config: { readonly runtimeStateDir: string; }; };
+type InspectionCommand = {
+    readonly cwd: string;
+    readonly config: Pick<NormalizedConfig, 'runtimeStateDir' | 'storageProjectRoot'>;
+};
 
 type RetainedFollowUp = DetailedInspectionRecord['failureFollowUp'];
 
@@ -50,6 +54,7 @@ export async function withInspectedFailureFollowUp(
         if ((record.failureFollowUp?.length ?? 0) === 0) {
             return [];
         }
-        return await readRecordedFollowUp(path.resolve(command.cwd, command.config.runtimeStateDir), record.id);
+        const config = await resolveStoredConfig(command.cwd, command.config, 'read');
+        return await readRecordedFollowUp(config.runtimeStateDir, record.id);
     }, deliver);
 }

@@ -22,6 +22,26 @@ export const testNode = suite('frozen policy source validation', [
         scope.assert.deepEqual(fixture.events, []);
         return scope.assert.collect();
     }),
+    test(
+        'accepts a legacy frozen custom path when the loaded config provides its project root',
+        async function (scope) {
+            const fixture = await frozenPolicyValidation();
+            const runtimeStateDir = 'legacy-evidence';
+            await revalidateFrozenPolicy(
+                {
+                    ...fixture.policy,
+                    runtimeStateDir,
+                    storageProjectRoot: undefined
+                },
+                fixture.dependencies,
+                async function loadProjectConfig(request) {
+                    return { ...await fixture.load(request), runtimeStateDir, storageProjectRoot: '/project' };
+                }
+            );
+            scope.assert.deepEqual(fixture.events, [ 'load', 'discover' ]);
+            return scope.assert.collect();
+        }
+    ),
     test('rejects changed runtime state storage', async function (scope) {
         const fixture = await frozenPolicyValidation();
         await scope.assert.rejects(async function () {

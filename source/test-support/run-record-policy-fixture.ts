@@ -2,7 +2,7 @@ import { createDeterministicClock } from '@enormora/clock';
 import { z } from 'zod/v4';
 import { normalizeConfig } from '../config/config.ts';
 import type { ResolvedRunInput } from '../run/run-input-resolution.ts';
-import type { RunRecordExecutionDependencies } from '../run/run-record-input.ts';
+import type { RunRecordExecutionDependencies } from '../run/run-record-dependencies.ts';
 import { createMemoryHistoryStorage } from './memory-history-storage.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
 

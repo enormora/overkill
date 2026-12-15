@@ -4,6 +4,7 @@ import type { TestPlan } from '../engine/test-plan.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
 import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { renderResolvedRunList } from './run-list-renderer.ts';
 import type { ResolvedRun } from './run-types.ts';
 
@@ -135,7 +136,7 @@ function createResolvedRun(testPlan: TestPlan): ResolvedRun {
             environment: {
                 node: { arch: 'x64', platform: 'linux', version: '26.1.1' },
                 projectRoot: '/project',
-                runtimeStateDir: config.runtimeStateDir
+                runtimeStateDir: runtimeStatePath(config.runtimeStateDir)
             },
             execution: {
                 debuggedCases: [],

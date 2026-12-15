@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { FileStore } from '../file-store.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import type { HistoryRunSummary as StoredSummary } from './compact-history-schema.ts';
 import type { HistoryRecord } from './history-record.ts';
 import { compareHistoryRuns } from './history-state-access.ts';
@@ -84,7 +85,7 @@ async function readReplayCandidate(summary: StoredSummary, directory: string): P
 }
 
 export async function listReplayCandidates(options: HistoryOptions): Promise<readonly HistoryRunSummary[]> {
-    const directory = path.resolve(options.projectRoot, options.config.runtimeStateDir);
+    const directory = path.resolve(options.projectRoot, runtimeStatePath(options.config.runtimeStateDir));
     const summaries = await readSummaries(createNodeRetainedRecordStore(), directory);
     const candidates = await Promise.all(
         summaries

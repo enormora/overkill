@@ -2,6 +2,7 @@ import { createDeterministicClock } from '@enormora/clock';
 import { defaultRunEngine } from '../run/default-run-engine.ts';
 import type { CreatedWorkerPool, RunOrchestratorDependencies } from '../run/run-orchestrator-dependencies.ts';
 import type { WorkerPoolRunRuntime } from '../run/worker-pool-runtime.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { createTestExecution } from './create-test-engine.ts';
 import { createMemoryHistoryStorage } from './memory-history-storage.ts';
 import { benchmarkHostSnapshot } from './benchmark-host-snapshot.ts';
@@ -57,6 +58,9 @@ export function fakeWorkerPoolRuntimeDependencies(): WorkerPoolRunRuntime['depen
         }
     };
     return {
+        async resolveStoredConfig(_cwd, config) {
+            return { ...config, runtimeStateDir: runtimeStatePath(config.runtimeStateDir) };
+        },
         createHistoryStorage: createMemoryHistoryStorage,
         async readRunVersions(_engine, node) {
             return { engine: null, node, packages: {} };

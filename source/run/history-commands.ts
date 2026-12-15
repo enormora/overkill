@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { realpath } from 'node:fs/promises';
 import type { ConfigLoader, ConfigLoadRequest } from '../config/config-loader.ts';
 import {
@@ -10,6 +9,7 @@ import {
 import { createHistory } from './history.ts';
 import type { History } from './history-types.ts';
 import { confirmHistoryClear } from './history-confirmation.ts';
+import { resolveStoredConfig } from './project-store.ts';
 
 type MaintenanceVerb = Exclude<keyof HistoryCommands, 'case' | 'compare' | 'show'>;
 
@@ -80,9 +80,9 @@ async function executeHistoryCommand(
     request: HistoryCommandRequest,
     runtime: HistoryCommandRuntime
 ): Promise<CommandLineRunnerResult> {
-    const config = await loadConfig(request);
+    const loaded = await loadConfig(request);
     const projectRoot = await runtime.canonical(request.cwd);
-    const history = runtime.create({ projectRoot, config });
+    const history = runtime.create({ projectRoot, config: loaded });
     const output = await operations[verb](history, request, runtime);
     return { exitCode: 0, runResult: null, ...output };
 }
@@ -96,9 +96,10 @@ async function resolveHistoryDirectory(
     request: ConfigLoadRequest,
     runtime: HistoryCommandRuntime
 ): Promise<string> {
-    const config = await loadConfig(request);
+    const loaded = await loadConfig(request);
     const projectRoot = await runtime.canonical(request.cwd);
-    return path.resolve(projectRoot, config.runtimeStateDir);
+    const config = await resolveStoredConfig(projectRoot, loaded, 'read');
+    return config.runtimeStateDir;
 }
 
 export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: HistoryCommandRuntime): HistoryCommands {

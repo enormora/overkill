@@ -3,6 +3,7 @@ import { selectTestProfile } from '../run/test-profile.ts';
 import type { LoadedConfig, RunCommand } from '../packages/run/run.entry-point.ts';
 import type { CommandLineRunnerDependencies } from '../packages/run/command-line.entry-point.ts';
 import type { TestPlan } from '../packages/engine/engine.entry-point.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { createTestEngine } from './create-test-engine.ts';
 import { defineFixedOutputRenderer, defineFixedReporter } from './reporter-definition.ts';
 import {
@@ -122,7 +123,7 @@ export function createRunnerDependencies(recordedCommands: RecordedRunCommands):
                     environment: {
                         node: { arch: 'x64', platform: 'linux', version: '26.1.1' },
                         projectRoot: command.cwd,
-                        runtimeStateDir: command.config.runtimeStateDir
+                        runtimeStateDir: runtimeStatePath(command.config.runtimeStateDir)
                     },
                     execution: testRunExecutionFacts(command, profile),
                     loader: command.config.loader,

@@ -18,6 +18,7 @@ export function freezeResolvedRunPolicy(input: FreezePolicyInput, resolved: Reso
     }
     const { reporters: _reporters, baselines: _baselines, ...profile } = resolved.profile;
     const { seed: _seed, ...request } = resolved.request;
+    const storageProjectRoot = input.command.storageProjectRoot ?? input.command.config.storageProjectRoot;
     return parseFrozenMicrotestPolicy({
         moduleBoundary: input.moduleBoundary,
         source: input.source,
@@ -29,7 +30,8 @@ export function freezeResolvedRunPolicy(input: FreezePolicyInput, resolved: Reso
         profile,
         request,
         engine: resolved.engine,
-        runtimeStateDir: resolved.config.runtimeStateDir
+        runtimeStateDir: input.command.config.runtimeStateDir,
+        ...storageProjectRoot === undefined ? {} : { storageProjectRoot }
     });
 }
 

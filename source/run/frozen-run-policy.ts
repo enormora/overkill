@@ -46,7 +46,8 @@ export function frozenPolicyCommand(input: FrozenRunCommand): RunCommand {
             profiles: {
                 [policy.request.profile]: frozenPolicyProfile(policy)
             },
-            runtimeStateDir: policy.runtimeStateDir
+            runtimeStateDir: policy.runtimeStateDir,
+            ...policy.storageProjectRoot === undefined ? {} : { storageProjectRoot: policy.storageProjectRoot }
         },
         cwd: policy.cwd,
         engine: policy.engine,

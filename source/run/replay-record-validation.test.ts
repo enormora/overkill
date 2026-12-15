@@ -206,7 +206,7 @@ async function readContent(content: string | null, onRead: () => void, runId: st
     return await readRecordedReplay({
         debug: { mode: 'off', selectors: [] },
         cwd: run.cwd,
-        config: run.config,
+        config: { ...run.config, runtimeStateDir: '.overkill' },
         signal: null,
         runId
     }, {

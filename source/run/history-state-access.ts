@@ -3,6 +3,7 @@ import path from 'node:path';
 import { hostname } from 'node:os';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod';
+import { runtimeStatePath } from '../config/types.ts';
 import {
     checkHistoryMaintenanceBudget,
     historyMaintenanceDiagnostics,
@@ -77,7 +78,7 @@ export function openHistoryAccess(
     createStorage: HistoryStorageFactory,
     runtime: HistoryAccessRuntime
 ): HistoryAccess {
-    const directory = path.resolve(options.projectRoot, options.config.runtimeStateDir);
+    const directory = path.resolve(options.projectRoot, runtimeStatePath(options.config.runtimeStateDir));
     const policy = options.config.history;
     const store = createStorage(directory, policy);
     const abandonedOwners = new Set<string>();

@@ -19,6 +19,7 @@ import {
 } from '../../../test-support/merge-record-fixture.ts';
 import { isolatedRunStateDirectory, defaultRunConfig } from '../../../test-support/run-command-factory.ts';
 import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
+import { runtimeStatePath } from '../../../config/types.ts';
 
 async function prepare(directory: string): Promise<MergeResultsCommand> {
     const records = retainPassingShardWork([
@@ -60,7 +61,7 @@ export const testNode = suite('merged record sessions', [
         const merged = await mergeResults(command);
         await scope.assert(retainedMergedRecord, command, merged);
         const inspection = await inspectRun({
-            runtimeStateDir: resolve(command.cwd, command.config.runtimeStateDir),
+            runtimeStateDir: resolve(command.cwd, runtimeStatePath(command.config.runtimeStateDir)),
             runId: merged.id,
             query: {
                 work: [],

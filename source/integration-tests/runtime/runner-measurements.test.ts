@@ -8,7 +8,7 @@ import {
 
 import { createTestFacade, suite } from '@overkill-dev/test';
 
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { configuredStateDirectory, defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { artifactReferenceKey } from '../../engine/run-artifact.ts';
 
 import { testWorkspace } from '../../test-support/test-workspace.ts';
@@ -104,9 +104,10 @@ const listedMeasurementsChecks = async function (
     lifecycleFile: string
 ): Promise<CompositeAssertionReturn<'assert'>> {
     const listed = await orchestrator.bench.list(command, { timing: null });
+    const stateDirectory = configuredStateDirectory(command.config);
     return check.group([
         check.equal(listed.facts.cases.length, 4),
-        check.deepEqual(await readdir(command.config.runtimeStateDir), []),
+        check.deepEqual(await readdir(stateDirectory), []),
         check.equal(events.length, 0),
         await check.rejects(async function () {
             return readFile(lifecycleFile);

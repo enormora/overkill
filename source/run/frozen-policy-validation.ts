@@ -45,7 +45,8 @@ function policyFacts(policy: FrozenMicrotestPolicy): Readonly<Record<string, unk
         },
         processUsage: resolveProcessUsagePolicy(command.request, profile),
         history: policy.history,
-        runtimeStateDir: policy.runtimeStateDir
+        runtimeStateDir: policy.runtimeStateDir,
+        ...policy.storageProjectRoot === undefined ? {} : { storageProjectRoot: policy.storageProjectRoot }
     };
 }
 
@@ -89,6 +90,14 @@ async function reevaluatePolicy(
     }
 }
 
+function compareStoragePolicy(policy: FrozenMicrotestPolicy, actual: FrozenMicrotestPolicy): FrozenMicrotestPolicy {
+    const legacyStorage = policy.storageProjectRoot === undefined && typeof policy.runtimeStateDir === 'string';
+    const runtimeStateDir = policy.runtimeStateDir === '.overkill' && actual.runtimeStateDir === null
+        ? policy.runtimeStateDir
+        : actual.runtimeStateDir;
+    return legacyStorage ? { ...actual, runtimeStateDir, storageProjectRoot: undefined } : actual;
+}
+
 export async function revalidateFrozenPolicy(
     policy: FrozenMicrotestPolicy,
     dependencies: Pick<RunInputResolutionDependencies, 'discoverRunFilesWithProjectRoot'>,
@@ -99,7 +108,7 @@ export async function revalidateFrozenPolicy(
         return;
     }
     const expectedFacts = policyFacts(policy);
-    const actualFacts = policyFacts(actual);
+    const actualFacts = policyFacts(compareStoragePolicy(policy, actual));
     const conflicts = Object.keys(expectedFacts).filter(function changedFact(field) {
         return !isDeepStrictEqual(expectedFacts[field], actualFacts[field]);
     });

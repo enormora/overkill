@@ -11,6 +11,7 @@ import {
 } from '../test-support/run-command-factory.ts';
 import type { LoadedConfig, ConfiguredRunCommand, RunCommand } from '../packages/run/run.entry-point.ts';
 import type { TestPlan } from '../packages/engine/engine.entry-point.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { snapshotRunCommand } from './frozen-run-command.ts';
 import { createCommandLineRunner, type CommandLineRunnerDependencies } from './command-line-runner.ts';
 import { selectTestProfile } from './test-profile.ts';
@@ -122,7 +123,7 @@ async function resolvePassingRun(
             environment: {
                 node: { arch: 'x64', platform: 'linux', version: '26.1.1' },
                 projectRoot: command.cwd,
-                runtimeStateDir: command.config.runtimeStateDir
+                runtimeStateDir: runtimeStatePath(command.config.runtimeStateDir)
             },
             execution: testRunExecutionFacts(command, profile),
             loader: command.config.loader,

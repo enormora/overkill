@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
-import { profileFamilyId } from '../config/types.ts';
+import { runtimeStatePath, profileFamilyId } from '../config/types.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { recordedRunPlan } from './recorded-run-plan.ts';
 import { updateCompactHistory } from './history-storage.ts';
@@ -29,7 +29,12 @@ export function createRunRecordSession(
     dependencies: RunRecordDependencies
 ): RunRecordSession {
     const value = initialRecord(cwd, input, dependencies);
-    const filePath = path.resolve(input.projectRoot, input.config.runtimeStateDir, 'runs', `${value.id}.json`);
+    const filePath = path.resolve(
+        input.projectRoot,
+        runtimeStatePath(input.config.runtimeStateDir),
+        'runs',
+        `${value.id}.json`
+    );
     const directory = path.dirname(path.dirname(filePath));
     const storage = createRunRecordStorage(filePath, value, {
         detail: dependencies.detail,

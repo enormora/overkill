@@ -1,8 +1,5 @@
-import path from 'node:path';
-import { ulid } from 'ulid';
-import { withRunnerInfrastructure } from '../execution-ownership.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { currentReplayWitness } from './replay-context.ts';
-import { resolveRunRecordPersistence } from './run-profile-facts.ts';
 import { currentRunRecordVersion } from './run-record-format.ts';
 import type { SingleRunRecord, RunRecordVersions } from './run-record-types.ts';
 import type { ResolvedRunInput } from './run-input-resolution.ts';
@@ -79,7 +76,7 @@ export function initialRecord(
         environment: {
             node: dependencies.node,
             projectRoot: input.projectRoot,
-            runtimeStateDir: input.config.runtimeStateDir
+            runtimeStateDir: runtimeStatePath(input.config.runtimeStateDir)
         },
         execution: input.profile.execution,
         facts: null,
@@ -104,35 +101,3 @@ export function initialRecord(
 }
 
 export type RunRecordInput = Pick<ResolvedRunInput, 'config' | 'engine' | 'profile' | 'projectRoot' | 'request'>;
-export type RunRecordExecutionDependencies = Pick<
-    RunOrchestratorDependencies,
-    'createHistoryStorage' | 'maintainHistory' | 'node' | 'readRunVersions' | 'runtimeStateStore' | 'wallClock'
->;
-
-export async function createRunRecordDependencies(
-    input: RunRecordInput,
-    dependencies: RunRecordExecutionDependencies
-): Promise<RunRecordDependencies> {
-    const persistence = resolveRunRecordPersistence(input.request, input.profile);
-    return {
-        detail: persistence.reasons.includes('history') ? 'compact' : 'detailed',
-        async maintainHistory() {
-            try {
-                return await dependencies.maintainHistory({ projectRoot: input.projectRoot, config: input.config });
-            } catch (error: unknown) {
-                return [ `History maintenance failed: ${error instanceof Error ? error.message : String(error)}` ];
-            }
-        },
-        history: dependencies.createHistoryStorage(
-            path.resolve(input.projectRoot, input.config.runtimeStateDir),
-            input.config.history
-        ),
-        createId() {
-            return withRunnerInfrastructure(ulid);
-        },
-        node: dependencies.node,
-        store: dependencies.runtimeStateStore,
-        versions: await dependencies.readRunVersions(input.engine, dependencies.node.version),
-        wallClock: dependencies.wallClock
-    };
-}

@@ -408,3 +408,10 @@ export const unexpectedBenchmarkOrchestrator: BenchmarkOrchestrator = {
 export function isolatedRunStateDirectory(): string {
     return resolve('target/integration-state', randomUUID());
 }
+
+export function configuredStateDirectory(config: NormalizedConfig): string {
+    if (typeof config.runtimeStateDir !== 'string') {
+        throw new TypeError('Expected an explicit test state directory.');
+    }
+    return config.runtimeStateDir;
+}

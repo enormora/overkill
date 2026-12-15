@@ -5,7 +5,7 @@ import type { BenchmarkBaselinePolicy, OrdinaryBaselinePolicy } from '../baselin
 import type { DefinedTestFamily, BoundFamilySettings, FamilyValue } from '../engine/test-family.ts';
 import type { ProfileEvidencePolicy } from './evidence-policy.ts';
 import type { ReportingPolicy } from './reporting-schema.ts';
-import type { HistoryPolicy } from './history-policy.ts';
+import type { HistoryPolicy, RuntimeStateDirectory } from './history-policy.ts';
 import type { BenchmarkHostPolicy } from './benchmark-host.ts';
 import type {
     IntegrationRetryPolicy as IntegrationRetryPolicyDefinition,
@@ -250,7 +250,8 @@ export type NormalizedConfig = {
     readonly outputRenderer: ReportingPolicy['outputRenderer'];
     readonly profiles: ProfilesConfig;
     readonly reporters: ReportingPolicy['reporters'];
-    readonly runtimeStateDir: string;
+    readonly runtimeStateDir: RuntimeStateDirectory;
+    readonly storageProjectRoot?: string | undefined;
 };
 export type RunOrder = 'lexical' | 'plan' | 'seeded';
 
@@ -287,4 +288,12 @@ export function profileFamilyId(profile: ProfileConfig): string {
 
 export function isDefinedFamilyProfile(profile: ProfileConfig): profile is DefinedFamilyProfile {
     return typeof profile.testFamily !== 'string';
+}
+
+const defaultLocalStateDirectory = '.overkill';
+
+export function runtimeStatePath(location: RuntimeStateDirectory): string {
+    return typeof location === 'object' && location !== null
+        ? location.directory
+        : location ?? defaultLocalStateDirectory;
 }

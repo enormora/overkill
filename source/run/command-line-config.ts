@@ -38,7 +38,8 @@ export async function createCommandLineConfig(
         outputRenderer: loadedConfig.outputRenderer,
         profiles: loadedConfig.profiles,
         reporters: await loadCommandLineReporterFallback(reporterFallback, dependencies),
-        runtimeStateDir: loadedConfig.runtimeStateDir
+        runtimeStateDir: loadedConfig.runtimeStateDir,
+        ...loadedConfig.storageProjectRoot === undefined ? {} : { storageProjectRoot: loadedConfig.storageProjectRoot }
     };
 }
 
@@ -75,6 +76,7 @@ export function createCommandLineListConfig(loadedConfig: LoadedConfig, profileN
         outputRenderer: loadedConfig.outputRenderer,
         profiles: listProfiles(loadedConfig.profiles),
         reporters: [],
-        runtimeStateDir: loadedConfig.runtimeStateDir
+        runtimeStateDir: loadedConfig.runtimeStateDir,
+        ...loadedConfig.storageProjectRoot === undefined ? {} : { storageProjectRoot: loadedConfig.storageProjectRoot }
     };
 }

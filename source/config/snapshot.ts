@@ -321,11 +321,14 @@ function copyProfilesConfig(profiles: ProfilesConfig): ProfilesConfig {
 
 export function copyConfig(config: NormalizedConfig): NormalizedConfig {
     return {
+        ...config,
         history: { ...config.history },
         loader: copyLoaderConfig(config.loader),
         outputRenderer: config.outputRenderer,
         profiles: copyProfilesConfig(config.profiles),
         reporters: copyReporters(config.reporters),
-        runtimeStateDir: config.runtimeStateDir
+        runtimeStateDir: typeof config.runtimeStateDir === 'object' && config.runtimeStateDir !== null
+            ? { ...config.runtimeStateDir }
+            : config.runtimeStateDir
     };
 }

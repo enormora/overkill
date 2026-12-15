@@ -9,7 +9,7 @@ import type { MergeResultsCommand, MergedRunRecord } from './merge-results-types
 import { formatRunnerErrorDiagnostics } from './command-line-command.ts';
 import { RunCollectionError } from './run-errors.ts';
 
-type MergedStorage = Awaited<ReturnType<typeof createMergedRecordStorage>>;
+type MergedStorage = Awaited<ReturnType<typeof createMergedRecordStorage>>['storage'];
 export type MergedRecordOutcome = {
     readonly record: MergedRunRecord;
     readonly diagnostics: readonly string[];
@@ -109,7 +109,8 @@ export async function executeMergedRecord(
     command: MergeResultsCommand,
     initial: MergedRunRecord
 ): Promise<MergedRecordOutcome> {
-    return await runMergedRecordSession(command, await createMergedRecordStorage(command, initial), {
+    const resolved = await createMergedRecordStorage(command, initial);
+    return await runMergedRecordSession(resolved.command, resolved.storage, {
         dispatcher: mergeDispatcher(),
         maintain: maintainHistory
     });

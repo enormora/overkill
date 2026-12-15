@@ -89,7 +89,12 @@ separate stores; remote URLs and package names are not repository identities.
 Non-Git projects default to `<project-root>/.overkill`. Explicit
 `runtimeStateDir` chooses project-local or custom storage; resolve relative
 values against the resolved project root. A shared custom location must identify
-the intended project namespace explicitly and reject accidental mixing.
+the intended project namespace explicitly with
+`runtimeStateDir: { directory, projectNamespace }` and reject accidental mixing.
+A string override can open existing unmarked project-local or custom evidence.
+CLI storage uses the nearest project config or the explicit config's directory.
+Without a config it uses the Git worktree root, or the invocation directory
+outside Git. Programmatic run callers can supply `storageProjectRoot`.
 Resolve storage only when persistence or history access requires it, once per
 invocation, never per test. Execution sessions that suppress recording skip the
 run history store.

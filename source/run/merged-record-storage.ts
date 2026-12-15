@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import type { FileStore } from '../file-store.ts';
 import type { RunnerError } from '../engine/run-result.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { serializeRunDiagnostics } from './run-record-result.ts';
 import { runRecordPersistenceError } from './run-record-error.ts';
 import { historyRecordSchema } from './history-record.ts';
@@ -24,7 +25,7 @@ export async function openMergedRecordStorage(
     initial: MergedRunRecord,
     runtime: MergedRecordRuntime
 ): Promise<MergedRecordStorage> {
-    const directory = resolve(command.cwd, command.config.runtimeStateDir);
+    const directory = resolve(command.cwd, runtimeStatePath(command.config.runtimeStateDir));
     const file = resolve(directory, 'runs', `${initial.id}.json`);
     const { files: store, history } = runtime;
     const release = await history.beginRun(initial.id);
