@@ -9,11 +9,11 @@ import { completedHistoryRecord } from './history-record-fixture.ts';
 import { mergeRecordFixture } from './merge-record-fixture.ts';
 import { executeOverkillCommand, type CommandOptions, type CommandOutput } from './overkill-command-fixture.ts';
 
-export async function inHistoryProject(operation: (cwd: string) => Promise<void>): Promise<void> {
+export async function inHistoryProject<Result>(operation: (cwd: string) => Promise<Result>): Promise<Result> {
     const temporary = await mkdtemp(path.join(os.tmpdir(), 'overkill-history-command-'));
     const cwd = await realpath(temporary);
     try {
-        await operation(cwd);
+        return await operation(cwd);
     } finally {
         await rm(cwd, { force: true, recursive: true });
     }

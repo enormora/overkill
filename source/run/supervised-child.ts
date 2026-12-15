@@ -98,9 +98,13 @@ function createForwardingProcessUsageTracker(
     host: SupervisedChildHost,
     dependencies: SupervisedChildDependencies,
     wallClock: Clock
-): RunProcessUsageTracker {
+): RunProcessUsageTracker | null {
+    const samplingIntervalMilliseconds = command.processUsageSamplingIntervalMilliseconds;
+    if (samplingIntervalMilliseconds === null) {
+        return null;
+    }
     const tracker = dependencies.createProcessUsageTracker(wallClock, {
-        samplingIntervalMilliseconds: command.processUsageSamplingIntervalMilliseconds
+        samplingIntervalMilliseconds
     });
 
     return {

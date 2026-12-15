@@ -63,7 +63,7 @@ type SupervisedCommandBase = {
     readonly hardTimeoutMilliseconds: number;
     readonly maxConcurrency: MaxConcurrency;
     readonly processBudgets: ProcessBudgets;
-    readonly processUsageSamplingIntervalMilliseconds: number;
+    readonly processUsageSamplingIntervalMilliseconds: number | null;
     readonly root: RunCollectionRoot;
     readonly scheduling: Scheduling;
     readonly family: FrozenFamilyDefinition | null;

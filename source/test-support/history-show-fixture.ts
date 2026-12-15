@@ -168,11 +168,12 @@ export async function readRecordedRunId(cwd: string): Promise<string> {
     return path.basename(record, '.json');
 }
 
+const authoring = new URL('../packages/test/test.entry-point.ts', import.meta.url);
+
 export async function writeFailingTest(
     cwd: string,
     titles: readonly string[],
-    comparison: 'complete' | 'partial',
-    authoring: URL
+    comparison: 'complete' | 'partial'
 ): Promise<string> {
     const config = {
         profiles: {
@@ -200,4 +201,36 @@ export async function writeFailingTest(
             .join('\n')
     );
     return testFile;
+}
+
+export async function writeMixedFailureProject(cwd: string): Promise<void> {
+    const brief = new URL('../packages/reporter-brief/reporter-brief.entry-point.ts', import.meta.url);
+    await writeFile(
+        path.join(cwd, 'overkill.config.js'),
+        [
+            `import { createBriefReporter } from ${JSON.stringify(brief.href)};`,
+            'export const config = { reporters: [createBriefReporter()], profiles: {',
+            '    microtest: { testFamily: "microtest", execution: { processModel: "in-process" } }',
+            '} };'
+        ]
+            .join('\n')
+    );
+    await writeFile(
+        path.join(cwd, 'example.ts'),
+        [
+            `import { suite, test } from ${JSON.stringify(authoring.href)};`,
+            'const prefix = "x".repeat(9000);',
+            'const circular = [];',
+            'circular.push(circular);',
+            'const operands = [',
+            '    ["repeat one", 1], ["repeat two", 1], ["distinct", 2],',
+            '    ["long one", prefix + "hidden one"], ["long two", prefix + "hidden two"], ["cycle", circular]',
+            '];',
+            'export const testNode = suite("mixed failures", operands.map(([title, actual]) => test(title, (scope) => {',
+            '    scope.assert.equal(actual, 0);',
+            '    return scope.assert.collect();',
+            '})));'
+        ]
+            .join('\n')
+    );
 }

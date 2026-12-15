@@ -43,7 +43,7 @@ type SupervisedCommandBase = {
     readonly maxConcurrency: SupervisedRunCommand['maxConcurrency'];
     readonly paths: readonly string[];
     readonly processBudgets: SupervisedRunCommand['processBudgets'];
-    readonly processUsageSamplingIntervalMilliseconds: number;
+    readonly processUsageSamplingIntervalMilliseconds: SupervisedRunCommand['processUsageSamplingIntervalMilliseconds'];
     readonly root: SupervisedRunCommand['root'];
     readonly scheduling: SupervisedRunCommand['scheduling'];
     readonly family: SupervisedRunCommand['family'];
@@ -134,9 +134,18 @@ function resolvedPaths(files: LocalTestPlanInput['files']): readonly string[] {
     });
 }
 
-function createSupervisedCommandBase(input: SupervisedCommandBaseInput): SupervisedCommandBase {
-    const processUsagePolicy = resolveProcessUsagePolicy(input.command.request, input.profile);
+function supervisedProcessUsage(
+    request: RunRequest,
+    profile: LocalTestPlanInput['profile']
+): Pick<SupervisedCommandBase, 'processBudgets' | 'processUsageSamplingIntervalMilliseconds'> {
+    const policy = resolveProcessUsagePolicy(request, profile);
+    return {
+        processBudgets: policy.budgets,
+        processUsageSamplingIntervalMilliseconds: policy.measure ? policy.samplingIntervalMilliseconds : null
+    };
+}
 
+function createSupervisedCommandBase(input: SupervisedCommandBaseInput): SupervisedCommandBase {
     return {
         benchmarkNormalization: input.benchmarkNormalization,
         benchmarkGarbageCollection: input.profile.testFamily === 'benchmark' ? input.profile.garbageCollection : null,
@@ -164,8 +173,7 @@ function createSupervisedCommandBase(input: SupervisedCommandBaseInput): Supervi
         hardTimeoutMilliseconds: input.profile.timeouts.hardMilliseconds,
         maxConcurrency: input.profile.execution.maxConcurrency,
         paths: resolvedPaths(input.files),
-        processBudgets: processUsagePolicy.budgets,
-        processUsageSamplingIntervalMilliseconds: processUsagePolicy.samplingIntervalMilliseconds,
+        ...supervisedProcessUsage(input.command.request, input.profile),
         ...runCollectionContext(input.source, input.command.cwd, input.profile),
         scheduling: resolveRunScheduling(input.command.request, input.profile),
         debug: input.command.request.debug,

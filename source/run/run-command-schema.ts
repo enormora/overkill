@@ -78,6 +78,9 @@ export const executionCommandFields = {
 
 export const supervisedCommandFields = {
     ...executionCommandFields,
+    processUsageSamplingIntervalMilliseconds: executionCommandFields
+        .processUsageSamplingIntervalMilliseconds
+        .nullable(),
     capabilityRestrictions: z.strictObject({ mode: z.enum([ 'disabled', 'enabled' ]) }),
     capture: z.enum([ 'buffered', 'live' ])
 };
