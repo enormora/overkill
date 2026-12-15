@@ -2,6 +2,7 @@ import { arch, platform } from 'node:os';
 import { z } from 'zod/v4';
 
 const referenceVersion = 4;
+export const referenceSampleCount = 3;
 const decimalBase = 10;
 const thresholdDigits = 2;
 const hostSchema = z.strictObject({

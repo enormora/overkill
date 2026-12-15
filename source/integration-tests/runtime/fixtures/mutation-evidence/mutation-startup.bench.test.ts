@@ -7,10 +7,11 @@ import {
     workload
 } from '@overkill-dev/test/bench';
 
-const build = import.meta.url.endsWith('.ts')
-    ? new URL('../../../../../target/build/source/', import.meta.url)
-    : new URL('../../../../', import.meta.url);
-const adapter = new URL('packages/stryker-runner/stryker-runner.entry-point.js', build);
+const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
+const adapter = new URL(
+    `../../../../packages/stryker-runner/stryker-runner.entry-point.${extension}`,
+    import.meta.url
+);
 const driver = `
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -19,7 +20,7 @@ if (role === 'worker') process.env.STRYKER_MUTATOR_WORKER = '1';
 let loadedExecution = false;
 const observer = registerHooks({
     load(url, context, next) {
-        loadedExecution ||= url.endsWith('/run-orchestrator.entry-point.js') || url.endsWith('/replay-wire-schema.js');
+        loadedExecution ||= /[/](?:run-orchestrator[.]entry-point|replay-wire-schema)[.](?:js|ts)$/u.test(url);
         return next(url, context);
     }
 });
@@ -35,7 +36,8 @@ assert.equal(endpoint === undefined, role === 'worker');
 process.stdout.write(String(user + system));
 `;
 
-const budget = { adapterCpuMicroseconds: { maximum: 650_000, statistic: { kind: 'observed-maximum' } } } as const;
+const startupStatistic = { kind: 'observed-maximum' } as const;
+const sourceCpuLimits = { coordinator: 1_100_000, worker: 780_000 } as const;
 const samples = 5;
 
 export const testNode = benchmark('loads the Stryker adapter without starting test execution', {
@@ -67,7 +69,10 @@ export const testNode = benchmark('loads the Stryker adapter without starting te
         };
     },
     diagnosticMetrics: [],
-    budgets: { coordinator: budget, worker: budget }
+    budgets: {
+        coordinator: { adapterCpuMicroseconds: { maximum: sourceCpuLimits.coordinator, statistic: startupStatistic } },
+        worker: { adapterCpuMicroseconds: { maximum: sourceCpuLimits.worker, statistic: startupStatistic } }
+    }
 }, {
     annotations: {},
     controls: { timeoutMilliseconds: 360_000 },

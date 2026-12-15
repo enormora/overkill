@@ -1,0 +1,57 @@
+import { processCpuCollector, measurementStrategy, type Measured } from '../../packages/test/bench.entry-point.ts';
+import { createMeasurementSample } from '../../bench/measurement-region.ts';
+
+const batchSize = 24;
+const strategy = measurementStrategy([ processCpuCollector() ]);
+
+async function executeBatch<Result>(run: () => Promise<Result>, verify: (result: Result) => void): Promise<Result> {
+    let result = await run();
+    verify(result);
+    for (let index = 1; index < batchSize; index += 1) {
+        result = await run();
+        verify(result);
+    }
+    return result;
+}
+
+async function measureBatch<Result>(
+    run: () => Promise<Result>,
+    verify: (result: Result) => void,
+    signal: AbortSignal
+): Promise<Measured<Result>> {
+    const region = createMeasurementSample(strategy, signal);
+    try {
+        const measured = await region.sample.measure(batchSize, async function execute() {
+            return await executeBatch(run, verify);
+        });
+        region.ensureMeasured();
+        return measured;
+    } finally {
+        await region.dispose();
+    }
+}
+
+function writeWarmReadings(metrics: Measured<unknown>['metrics'], retainedHeapBytes: number): void {
+    const wall = metrics.durationMicroseconds;
+    const cpu = metrics.processCpuTotalMicroseconds;
+    if (wall.availability !== 'available' || cpu?.availability !== 'available') {
+        throw new Error('Expected elapsed and CPU readings for the warm batch.');
+    }
+    process.stdout.write(`overkill-warm-batch ${Math.floor(wall.value)} ${cpu.value} ${retainedHeapBytes}\n`);
+}
+
+export async function measureWarmBatch<Result>(
+    run: () => Promise<Result>,
+    verify: (result: Result) => void,
+    signal: AbortSignal
+): Promise<Result> {
+    if (globalThis.gc === undefined) {
+        throw new Error('Warm batch measurement requires exposed garbage collection.');
+    }
+    globalThis.gc();
+    const initialHeap = process.memoryUsage().heapUsed;
+    const measured = await measureBatch(run, verify, signal);
+    globalThis.gc();
+    writeWarmReadings(measured.metrics, Math.max(0, process.memoryUsage().heapUsed - initialHeap));
+    return measured.value;
+}

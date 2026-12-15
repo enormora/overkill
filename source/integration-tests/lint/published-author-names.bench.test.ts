@@ -1,13 +1,13 @@
 import { TSESLint } from '@typescript-eslint/utils';
-import { eslintTypeScriptParser as parser } from '../../test-support/eslint-typescript-parser.ts';
-import { publishedAuthorNames } from '../../eslint-plugin/published-author-names.ts';
 import {
     benchmark,
     defaultSamplingPolicy,
     rawMeasurement,
     wallClockMeasurement,
     workload
-} from '../../packages/test/bench.entry-point.ts';
+} from '@overkill-dev/test/bench';
+import { eslintTypeScriptParser as parser } from '../../test-support/eslint-typescript-parser.ts';
+import { publishedAuthorNames } from '../../eslint-plugin/published-author-names.ts';
 
 const ruleName = 'overkill/published-author-names';
 const cases = Array
@@ -56,7 +56,7 @@ function readRuleMilliseconds(result: Readonly<TSESLint.ESLint.LintResult>): num
     return ruleMilliseconds;
 }
 
-export const eslintRuleBenchmark = benchmark('published author names', {
+export const testNode = benchmark('published author names', {
     kind: 'runtime',
     workloads: [ workload('canonical names', { isSupport: false }), workload('macro factory', { isSupport: true }) ],
     measurement: rawMeasurement(wallClockMeasurement()),

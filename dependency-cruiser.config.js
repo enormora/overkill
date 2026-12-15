@@ -11,11 +11,11 @@ const configFiles = [
     String.raw`^dependency-cruiser\.config\.js$`,
     String.raw`^eslint\.config\.js$`,
     String.raw`^overkill\.config\.ts$`,
+    String.raw`^source/test-support/performance/overkill-performance\.config\.ts$`,
     String.raw`^packtory\.config\.js$`
 ];
 
 const entryPointFiles = [
-    String.raw`^source/benchmarks/run-performance\.entry-point\.ts$`,
     String.raw`^source/packages/.+/.+\.entry-point\.ts$`,
     '^source/reporters/',
     String.raw`^source/run/(child-process|supervised-child)\.entry-point\.ts$`

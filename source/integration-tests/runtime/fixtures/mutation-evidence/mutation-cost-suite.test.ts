@@ -75,6 +75,8 @@ function defineCostProject(runtime: MutationCostRuntime) {
 
 const commonMetrics = [ 'durationMicroseconds', 'driverStartupMilliseconds' ];
 const hostInvocationCpuMetric = 'freshHostCpuThroughInvocationMicroseconds';
+const compiledHostCpuLimit = 1_500_000;
+const sourceHostCpuLimit = 1_700_000;
 
 const sessionMetrics = [
     'initialPlanReadyMicroseconds',
@@ -272,15 +274,21 @@ export const createMutationCostSuite = defineMacro(
                     budgets: Object.fromEntries(workloads
                         .map((workload, index) => {
                             const parameter = tierParameters[index];
-                            const expected = parameter?.tier === 'campaign' ? parameter.mutants : 2;
-                            const fresh = parameter?.processModel === 'supervised-process' || parameter?.freshState === true;
+                            if (parameter === undefined) {
+                                throw new Error('Expected mutation workload parameters.');
+                            }
+                            const expected = parameter.tier === 'campaign' ? parameter.mutants : 2;
+                            const fresh = parameter.processModel === 'supervised-process' || parameter.freshState;
+                            const hostCpuLimit = build === 'source'
+                                ? sourceHostCpuLimit
+                                : compiledHostCpuLimit;
                             return [ workload.name, {
                                 completedInvocations: [
                                     { minimum: expected, statistic: { kind: 'observed-minimum' as const } },
                                     { maximum: expected, statistic: { kind: 'observed-maximum' as const } }
                                 ],
                                 ...enforceHostCpu && fresh ? {
-                                    [hostInvocationCpuMetric]: { maximum: 1_500_000, statistic: { kind: 'observed-maximum' as const } }
+                                    [hostInvocationCpuMetric]: { maximum: hostCpuLimit, statistic: { kind: 'observed-maximum' as const } }
                                 } : {}
                             } ];
                         }))

@@ -60,6 +60,5 @@ test-package-smoke: _build-packages
 publish-dry-run: _build-packages
     NODE_OPTIONS="${NODE_OPTIONS:-} {{packtory-node-options}}" packtory publish
 
-benchmark mode="compare" output="target/performance/full" reference="source/benchmarks/baselines/shared.json" compiler="cc": _build-packages
-    tsc --build source/tsconfig.tests.json
-    node source/benchmarks/run-performance.entry-point.ts {{mode}} "{{output}}" all "{{reference}}" "{{compiler}}"
+benchmark:
+    overkill bench run --profile performance --seed 42 --order lexical

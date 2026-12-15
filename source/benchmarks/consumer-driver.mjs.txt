@@ -49,22 +49,9 @@ async function executeDirect() {
     if (workload !== 'repeated') {
         return await execute(plan);
     }
-    let result = await execute(plan);
-    verifyWork(result, expected, null);
-    globalThis.gc();
-    const start = process.memoryUsage().heapUsed;
-    const startedAt = process.hrtime.bigint();
-    const startedCpu = process.cpuUsage();
-    for (let index = 0; index < 24; index += 1) {
-        result = await execute(plan);
-        verifyWork(result, expected, null);
-    }
-    const elapsed = Number((process.hrtime.bigint() - startedAt) / 1000n);
-    const cpu = process.cpuUsage(startedCpu);
-    globalThis.gc();
-    const retained = Math.max(0, process.memoryUsage().heapUsed - start);
-    process.stdout.write(`overkill-warm-batch ${elapsed} ${cpu.user + cpu.system} ${retained}\n`);
-    return result;
+    verifyWork(await execute(plan), expected, null);
+    const { measureWarmBatch } = await import(definition.warmBatchModule);
+    return await measureWarmBatch(() => execute(plan), result => verifyWork(result, expected, null), signal);
 }
 
 async function executeThroughRunner() {

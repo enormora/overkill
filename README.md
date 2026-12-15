@@ -56,20 +56,20 @@ Use the npm-installed Overkill packages to author and run this repository’s te
 
 ## Performance regression checks
 
-Run `npx just benchmark` for the full matrix, including the root import and
-CLI startup checks. It builds the current checkout before timing.
-The harness imports Overkill from source before measurement. The measured
-commands and fresh workers load the local JavaScript build, and the type-test
-workloads still check TypeScript fixtures. Use a fresh output directory for each
-run. Each reference workload takes 20 samples. Linux and macOS use the same commands.
-The full matrix needs a C compiler and saves measurements and an HTML report
-under `target/performance`. The report also includes direct author calls and
-macro factories for `overkill/published-author-names`, measured against fixed
-median budgets of 0.10 ms and 0.20 ms. Runner planning and scoped coverage
-reporting use fixed thread CPU budgets in the same suite.
+Run the same command locally and in CI after `npm ci`:
 
-The full run also measures Stryker adapter startup, mutation campaigns, and
-execution sessions against the compiled checkout, using fixed budgets.
+```sh
+npx --no-install overkill bench run --profile performance --seed 42 --order lexical
+```
+
+The measured CLI, engine, and Stryker workloads use the checkout's TypeScript
+sources. Type-test workloads still measure the compiler. Each reference workload
+takes 20 samples. The full matrix needs a C compiler for descendant CPU and
+memory readings. The HTML report is written to `target/performance/report.html`.
+Run records and attachments are under `target/overkill`.
+
+Use `overkill bench list --profile performance` to see the matrix and
+`--filter 'workload=many-files'` to select a payload shape.
 
 CLI workloads measure file discovery, title filtering, and plan listings with
 source locations. Matching fixtures measure line, dot, and brief output against
@@ -83,16 +83,25 @@ runtime, and child CPU and peak RSS, and retain output and checkpoint timelines
 in the HTML report. The checkpoints track terminal output, before any emulator
 paints it.
 
-Use `npx just benchmark capture target/performance/capture target/performance/reference.json`
-to collect three samples per reference workload and round each ceiling up to two
-significant digits. The default command compares 20 samples per reference workload
-against the shared reference and fails when a required median confidence
-interval falls outside or overlaps a threshold.
+Regression limits live in `source/benchmarks/baselines/shared.json`. Use the
+reference's Node version to collect comparable measurements. Run the reference
+profile to write a candidate to `target/performance/reference.json`:
 
-CI and local runs use the same `source/benchmarks/baselines/shared.json`
-thresholds. The reference records the original capture host. Timing
-thresholds use Overkill’s CPU reference workload units. Memory thresholds use
-bytes across supported platforms and Node versions.
+```sh
+npx --no-install overkill bench run --config source/test-support/performance/overkill-performance.config.ts \
+  --profile performance-reference --seed 42 --order lexical
+```
+
+Review the candidate and confirm it with the regular profile before updating the
+limits.
+Timing thresholds use Overkill's CPU reference workload units. Memory
+thresholds use bytes.
+
+For paired compiler runs, link the TSTyche package at
+`target/performance/tstyche-package` and select `--profile performance-tstyche` with
+the same config. Use `--cpu-profile` and `--heap-profile` to capture profiles of
+eligible workloads. Use `--profile performance-compiler-profile` for CPU and
+heap profiles from the supervised TypeScript compiler child.
 
 Execution matrix measurements include CPU from reaped descendants and report the
 largest single-process peak RSS in bytes. A dedicated workload samples the

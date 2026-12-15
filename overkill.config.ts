@@ -1,6 +1,7 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig, type ProjectFamilyProfileConfig } from '@overkill-dev/test/config';
 import { family as typeTestFamily } from '@overkill-dev/type-test';
+import { createBenchmarkHtmlReporter, createBriefReporter } from '@overkill-dev/test/reporters';
 
 const concurrency = availableParallelism();
 const integrationPolicy = {
@@ -53,16 +54,48 @@ const types: ProjectFamilyProfileConfig<typeof typeTestFamily> = {
     }
 };
 
+const performanceProfile = {
+    testFamily: 'benchmark',
+    execution: { processModel: 'worker-pool', scheduling: 'serial', maxWorkers: 1 },
+    timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 540_000, hardMilliseconds: 600_000 },
+    runRecords: { persist: 'always' }
+} as const;
+
 const runtimeConfig = defineConfig({
     runtimeStateDir: 'target/overkill',
     profiles: {
+        performance: {
+            ...performanceProfile,
+            files: {
+                include: [
+                    'source/benchmarks/performance.bench.test.ts',
+                    'source/integration-tests/runtime/fixtures/runner-planning.bench.test.ts',
+                    'source/integration-tests/runtime/fixtures/runner-coverage-reporting.bench.test.ts',
+                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-cost.bench.test.ts',
+                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-startup.bench.test.ts',
+                    'source/integration-tests/lint/published-author-names.bench.test.ts'
+                ]
+            },
+            reporters: [
+                createBriefReporter(),
+                createBenchmarkHtmlReporter({ outputFile: 'target/performance/report.html' })
+            ]
+        },
+        'performance-compiler-profile': {
+            ...performanceProfile,
+            files: { include: [ 'source/benchmarks/compiler-profile.bench.test.ts' ] }
+        },
         microtests: {
             testFamily: 'microtest',
             execution: { processModel: 'supervised-process', scheduling: 'concurrent', maxConcurrency: concurrency },
             timeouts: { ...integrationPolicy.timeouts, collectionMilliseconds: 120_000 },
             files: {
                 include: [ 'source/**/*.test.ts' ],
-                exclude: [ 'source/integration-tests/**', 'source/property-tests/**' ]
+                exclude: [
+                    'source/integration-tests/**',
+                    'source/property-tests/**',
+                    'source/benchmarks/*.bench.test.ts'
+                ]
             },
             coverage: {
                 sources: {

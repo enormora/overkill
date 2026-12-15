@@ -41,6 +41,8 @@ type Scenario = {
 
 export type PerformanceCase = {
     readonly id: string;
+    readonly shape: string;
+    readonly scenario: string;
     readonly family: Family;
     readonly route: Route;
     readonly files: number;
@@ -76,6 +78,8 @@ function serialProcess(processModel: MicrotestProcessModel): MicrotestExecution 
 function matrixCase(family: Family, route: Route, shape: typeof shapes[number], scenario: Scenario): PerformanceCase {
     return {
         id: [ family, route, shape.name, scenario.id ].join('-'),
+        shape: shape.name,
+        scenario: scenario.id,
         family,
         route,
         files: shape.files,

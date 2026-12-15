@@ -77,9 +77,11 @@ coverage modes, checks fresh-state cleanup and reused-state caching, and
 verifies mutation phase measurements. Package smoke loads the packed adapter
 to run one mutant.
 
-`just benchmark` runs the full performance suite, including Stryker startup,
-campaign, and execution-session workloads against the compiled checkout. The
-shared JSON and HTML reports retain their measurements and fixed budget verdicts.
+The `performance` benchmark profile runs Stryker startup, campaign, and
+execution-session workloads against the checkout's TypeScript sources. Run it
+with `overkill bench run --profile performance --seed 42 --order lexical`.
+Workload parameters describe the payload and preparation runs outside sampling.
+The native run record and HTML report retain measurements and budget verdicts.
 
 Shared fixtures in `source/test-support` use the test-support lint preset,
 which permits fixture casts and literal sample data. Author suites and cases
