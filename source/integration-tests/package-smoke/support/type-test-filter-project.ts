@@ -81,7 +81,7 @@ const policy = {
     execution: { processModel: ${JSON.stringify(processModel)}, scheduling: 'serial', maxConcurrency: 1 },
     settings: { projectConfigPath: './tsconfig.json' }
 };
-export const config = defineConfig({ profiles: {
+export const config = defineConfig({ runtimeStateDir: '.overkill', profiles: {
     full: { ...policy, files: { include: ${JSON.stringify([ ...subset, 'excluded.mts' ])} } },
     subset: { ...policy, files: { include: ${JSON.stringify(subset)} } }
 } });`;

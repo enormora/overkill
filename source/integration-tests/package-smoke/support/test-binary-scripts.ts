@@ -16,6 +16,7 @@ export const packageSmokeConfigScript = [
     '});',
     '',
     'export const config = defineConfig({',
+    "    runtimeStateDir: '.overkill',",
     '    reporters: [ packageSmokeReporter ],',
     '    profiles: {',
     '        microtest: {',
