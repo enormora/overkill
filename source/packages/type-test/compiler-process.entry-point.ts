@@ -1,4 +1,4 @@
-import type { API } from 'typescript-beta/async';
+import type { API } from 'typescript-compiler/async';
 import type { InstalledCompiler } from './installed-compiler.ts';
 import type { ProjectInputObservation } from './frozen-inputs.ts';
 

@@ -12,7 +12,7 @@ import type {
     ObjectLiteralExpression,
     Expression,
     Block
-} from 'typescript-beta/ast';
+} from 'typescript-compiler/ast';
 import { resolveSourceLocation, isTableBodyOrigin, type TestBodyOrigin } from '../engine/engine.entry-point.ts';
 import type { SourceAnalysis } from './source-analysis-port.ts';
 import { UnsupportedEvidenceError } from './unsupported-evidence-error.ts';

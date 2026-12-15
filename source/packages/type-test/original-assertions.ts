@@ -1,4 +1,4 @@
-import type { CallExpression, Node, Expression } from 'typescript-beta/ast';
+import type { CallExpression, Node, Expression } from 'typescript-compiler/ast';
 import {
     resolveSourceLocation,
     type SourceLocation,

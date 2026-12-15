@@ -6,7 +6,7 @@ import {
     type CallExpression,
     factory,
     type Identifier
-} from 'typescript-beta/ast';
+} from 'typescript-compiler/ast';
 
 import {
     sourceFixture,

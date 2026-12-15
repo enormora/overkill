@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { type Expression, factory, TokenFlags, SyntaxKind } from 'typescript-beta/ast';
+import { type Expression, factory, TokenFlags, SyntaxKind } from 'typescript-compiler/ast';
 
 import {
     ownedCallback,

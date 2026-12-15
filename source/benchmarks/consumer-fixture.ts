@@ -36,7 +36,6 @@ async function writeConsumerTemplate(directory: string, filename: string): Promi
     await writeFile(join(directory, filename), content);
 }
 
-const compiler = { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' };
 const innerSamples = 2;
 const propertyTrials = 16;
 const imports = {
@@ -254,7 +253,7 @@ async function writeConsumerDefinition(
     files: readonly string[]
 ): Promise<void> {
     const failed = Number(spec.workload.endsWith('-failure'));
-    const settings = { projectConfigPath: './tsconfig.json', compiler };
+    const settings = { projectConfigPath: './tsconfig.json' };
     await writeFile(
         join(directory, 'definition.json'),
         JSON.stringify({

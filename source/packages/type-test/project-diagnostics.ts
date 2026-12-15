@@ -1,4 +1,4 @@
-import type { Diagnostic } from 'typescript-beta/async';
+import type { Diagnostic } from 'typescript-compiler/async';
 import { attributeCallDiagnostics, type AttributedCallDiagnostics } from './call-diagnostics.ts';
 import { isDiagnosticInScope, type DiagnosticScope } from './diagnostic-scope.ts';
 import type { FrozenProject } from './frozen-project.ts';

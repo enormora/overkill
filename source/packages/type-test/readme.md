@@ -7,11 +7,10 @@ Compiler code loads when you prepare the selected family.
 ## Run your first type test
 
 Use Node.js 26.9 or later in the 26.x series. Install the standard authoring
-and CLI package, the type-test package, and the supported compiler under an
-alias:
+and CLI package and the type-test package:
 
 ```sh
-npm install -D @overkill-dev/test @overkill-dev/type-test typescript-beta@npm:typescript@7.1.0-beta
+npm install -D @overkill-dev/test @overkill-dev/type-test
 ```
 
 Set `"type": "module"` in `package.json` for this example. Create
@@ -60,12 +59,7 @@ export const config = defineConfig({
             testFamily: family,
             files: { include: [ 'source/**/*.types.mts' ] },
             settings: {
-                projectConfigPath: './tsconfig.json',
-                compiler: {
-                    kind: 'package',
-                    specifier: 'typescript-beta',
-                    version: '7.1.0-beta'
-                }
+                projectConfigPath: './tsconfig.json'
             }
         }
     }
@@ -81,26 +75,15 @@ The imported `family` value selects analysis for the profile. The runner's
 `files.include` discovers test modules. The TypeScript configuration defines the
 compiler project and its dependency graph.
 
-## Choose an installed compiler
+## Configure the TypeScript project
 
 `projectConfigPath` resolves from the project root and must point to an existing
 configuration. TypeScript uses its options, inherited configuration, project
 references, and module resolution.
 
-- `{ kind: 'local' }` resolves the project's installed `typescript`.
-- `{ kind: 'package', specifier, version }` resolves an installed specifier from
-    the same root and checks the reported version exactly. An npm alias lets the
-    checker use a different installation from the project's build.
-- `{ kind: 'matrix', compilers: [...] }` takes a nonempty list of local or package
-    selections. It preserves first occurrence order and deduplicates only when
-    canonical installation and fingerprints agree. Distinct implementations
-    claiming the same version are rejected. Each compiler variant has its own
-    executable work ID and shares the logical case ID.
-
-Only `7.1.0-beta` is supported. Missing packages, version mismatches, and
-unsupported versions fail preparation. Install the compiler before running
-checks. After changing its implementation, restart the execution host so Node
-loads the new compiler modules.
+Overkill installs and uses TypeScript 7.1.1 RC for type tests. To migrate an
+existing profile, delete `settings.compiler`. If you installed a TypeScript
+alias solely for Overkill, remove that dependency from your project.
 
 ```sh
 npx overkill run --profile types --title "preserves literal inference"
@@ -240,8 +223,7 @@ await using prepared = await engine.prepareFamily({
     testPlan: engine.createTestPlan(root),
     testFamily: family,
     settings: {
-        projectConfigPath: './tsconfig.json',
-        compiler: { kind: 'package', specifier: 'typescript-beta', version: '7.1.0-beta' }
+        projectConfigPath: './tsconfig.json'
     },
     projectRoot: process.cwd(),
     signal
@@ -319,7 +301,7 @@ npx overkill replay <run-id>
 
 Use the ID of a retained detailed record. A profile can also set
 `runRecords: { persist: 'always' }` to retain replay details by default.
-Records preserve the family implementation, settings, compiler variants,
+Records preserve the family implementation, settings, compiler identity,
 project and observed input fingerprints, assertion ownership, and outcomes.
 Replay uses the recorded selection and validates the family implementation,
 installed compiler identity, and original inputs before checking. After
@@ -327,4 +309,4 @@ changing a compiler, source file, or configuration, start a fresh run.
 Historical results can still be inspected without loading the compiler.
 
 Use `npx overkill run --profile types --last-failed` to start a fresh run
-with the failed compiler variants selected from compact history.
+with the failed work for the current compiler version selected from compact history.

@@ -8,7 +8,7 @@ import {
 const cachePath = '/cache/project';
 const projectConfigPath = '/project/tsconfig.json';
 const inputs = { files: [], directories: [], probes: [], directoryEntries: [], stats: [], realPaths: [] };
-const compiler = { version: '7.1.0-beta', packageUrl: 'file:///compiler', files: [], resolutions: [] };
+const compiler = { version: '7.1.1-rc', packageUrl: 'file:///compiler', files: [], resolutions: [] };
 const project = { projectConfigPath, projectFingerprint: 'configuration', inputs, sources: [] };
 const entry: CompilerAnalysisEntry = {
     key: 'current',

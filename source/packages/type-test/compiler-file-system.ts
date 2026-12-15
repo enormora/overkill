@@ -13,7 +13,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { hash } from 'node:crypto';
 import { isUtf8 } from 'node:buffer';
-import type { FileSystemStat } from 'typescript-beta/fs';
+import type { FileSystemStat } from 'typescript-compiler/fs';
 
 function missing(error: unknown): boolean {
     const code: unknown = error instanceof Error ? Reflect.get(error, 'code') : null;

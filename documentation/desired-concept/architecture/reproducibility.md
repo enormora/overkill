@@ -42,7 +42,7 @@ A reproducible run captures, at minimum:
     hooks)
 - the Overkill engine and package versions
 - family identity and implementation version, validated settings, and preparation
-    facts; type tests include exact compiler variants, original source and
+    facts; type tests include the exact compiler identity, original source and
     configuration fingerprints, resolution inputs, and assertion ownership
 
 Together these form a `RunFacts` value preserved as part of the run record.

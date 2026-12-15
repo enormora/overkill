@@ -6,7 +6,7 @@ import {
     TokenFlags,
     SyntaxKind,
     NodeFlags
-} from 'typescript-beta/ast';
+} from 'typescript-compiler/ast';
 import type { TestPlan } from '../../engine/test-plan.ts';
 
 import { ownedCallback, callbackOrigin as origin } from '../../test-support/callback-source.ts';

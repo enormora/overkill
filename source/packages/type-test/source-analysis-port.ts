@@ -1,5 +1,5 @@
-import type { Symbol as compilerApiSymbol, Program, Checker } from 'typescript-beta/async';
-import type { Declaration, Node, ShorthandPropertyAssignment, SourceFile } from 'typescript-beta/ast';
+import type { Symbol as compilerApiSymbol, Program, Checker } from 'typescript-compiler/async';
+import type { Declaration, Node, ShorthandPropertyAssignment, SourceFile } from 'typescript-compiler/ast';
 import type { CompilerSyntax } from './installed-compiler.ts';
 
 export type SourceDeclaration = { readonly resolve: () => Promise<Declaration | undefined>; };

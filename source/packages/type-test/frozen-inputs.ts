@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { APIOptions } from 'typescript-beta/async';
+import type { APIOptions } from 'typescript-compiler/async';
 import { z } from 'zod/v4';
 import { snapshotAdapterInputs } from '../../config/adapter-facts.ts';
 import {

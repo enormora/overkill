@@ -1,5 +1,5 @@
-import type { Type, Symbol as CompilerSymbol } from 'typescript-beta/async';
-import type { Declaration } from 'typescript-beta/ast';
+import type { Type, Symbol as CompilerSymbol } from 'typescript-compiler/async';
+import type { Declaration } from 'typescript-compiler/ast';
 import type { CompilerSyntax } from './installed-compiler.ts';
 import { sourceDeclarations } from './source-analysis.ts';
 import { established, type RelationEvidence } from './relation-evidence.ts';

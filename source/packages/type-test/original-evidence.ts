@@ -1,5 +1,5 @@
-import type { Node, TypeNode } from 'typescript-beta/ast';
-import type { Type } from 'typescript-beta/async';
+import type { Node, TypeNode } from 'typescript-compiler/ast';
+import type { Type } from 'typescript-compiler/async';
 import type { CallDiagnostic } from './call-diagnostics.ts';
 import type { ActualOperand, CallProbe, KeyReference } from './native-reference.ts';
 import type { NativeSite } from './original-assertions.ts';
