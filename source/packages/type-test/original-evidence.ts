@@ -103,7 +103,7 @@ async function keyResult(
     if (actual.isErrorType() || await hasAuthoredRecoveryType(analysis, [ reference.actual.node, reference.key ])) {
         return { kind: 'inconclusive', reason: recoveryTypeReason };
     }
-    const problem = await invalidOperand(analysis, [ key, keys ]);
+    const problem = await invalidOperand(analysis, [ key, keys ], 'standard');
     return problem === null
         ? await keyMembership(analysis, reference.relation, key, keys)
         : { kind: 'inconclusive', reason: problem };

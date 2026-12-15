@@ -352,7 +352,7 @@ function relationDiagnostics(errors: readonly string[]): readonly string[] {
 export const testNode = suite('original-source relations', [
     test('implements the documented equality rules in the original project', async function (scope) {
         const { project, directory } = await originalProject(scope.cleanup, scope.signal);
-        const analysis = typeAnalysis(project);
+        const analysis = typeAnalysis(project, scope.signal);
         const types = await originalTypes(project, directory);
         scope.assert.deepEqual(await project.program.getSemanticDiagnostics(), []);
         await scope.assert(assertRelations, analysis, types);

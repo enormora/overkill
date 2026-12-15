@@ -10,7 +10,8 @@ export async function compareRelation(
     actual: Type,
     expected: Type
 ): Promise<RelationEvidence> {
-    const invalid = await invalidOperand(analysis, [ actual, expected ]);
+    const inspection = relation === 'equal' && actual.id === expected.id ? 'identity' : 'standard';
+    const invalid = await invalidOperand(analysis, [ actual, expected ], inspection);
     if (invalid !== null) {
         return { kind: 'inconclusive', reason: invalid };
     }

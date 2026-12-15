@@ -115,6 +115,7 @@ export function createSourceAnalysis<Symbol extends SourceSymbol>(input: SourceI
 }
 
 export type TypeAnalysis = {
+    readonly signal: AbortSignal;
     readonly program: Pick<Program, 'isSourceFileDefaultLibrary'>;
     readonly compiler: CompilerSyntax;
     readonly checker: {
