@@ -2,10 +2,13 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { workIdentityKey } from '../../../engine/identity.ts';
-import { inspectRun, type RunInspection, type RunInspectionQuery } from '../../../packages/run/run.entry-point.ts';
+import {
+    inspectRun,
+    type RunInspection,
+    type RunInspectionQuery
+} from '../../../packages/run/run.entry-point.ts';
 import {
     assertCliContinuation,
-    execute,
     inHistoryProject,
     markUnexpectedTestImport,
     snapshotRuntimeState
@@ -17,8 +20,14 @@ import {
     readRecordedRunId,
     writeFailingTest
 } from '../../../test-support/history-show-fixture.ts';
-import { executeOverkillCommand, type CommandOutput } from '../../../test-support/overkill-command-fixture.ts';
-import { integrationSdkCli as binary, integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
+import {
+    executeCheckoutOverkillBinary,
+    executeOverkillCommand,
+    type CommandOutput
+} from '../../../test-support/overkill-command-fixture.ts';
+import { assertRecordedMixedFailures } from '../support/mixed-failure-history.ts';
+
+const cliTimeoutMilliseconds = 60_000;
 
 const inspectionQuery: RunInspectionQuery = {
     work: [],
@@ -240,10 +249,12 @@ async function recordFailureThenReplaceSource(
     titles: readonly string[],
     comparison: 'complete' | 'partial'
 ): Promise<string> {
-    await writeFailingTest(cwd, titles, comparison, integrationSdkEntryPoint('test/test.entry-point'));
-    const run = await execute(process.execPath, [ binary, 'run', '--profile', 'unit', '--record', 'example.ts' ], {
-        cwd
-    });
+    await writeFailingTest(cwd, titles, comparison);
+    const run = await executeCheckoutOverkillBinary(
+        [ 'run', '--profile', 'unit', '--record', 'example.ts' ],
+        { cwd },
+        cliTimeoutMilliseconds
+    );
     assert.equal(run.code, 1);
     const runId = await readRecordedRunId(cwd);
     await markUnexpectedTestImport(cwd, 'example.ts');
@@ -278,66 +289,7 @@ async function assertMissingAttachment(
     assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
 }
 
-async function assertSelectedFailureOutput(
-    assert: TestScope['assert'],
-    cwd: string,
-    runId: string,
-    key: string
-): Promise<void> {
-    const projected = await executeOverkillCommand([
-        'history',
-        'show',
-        runId,
-        '--attempt',
-        '0',
-        '--failure',
-        key,
-        '--section',
-        'diagnostics'
-    ], { cwd });
-    assert.equal(projected.code, 0);
-    assert.includes(projected.stdout, key);
-    assert.false(projected.stdout.includes('occurrences=2'));
-}
-
 type InspectionTarget = { readonly runtimeStateDir: string; readonly runId: string; };
-type InspectionProject = InspectionTarget & { readonly cwd: string; };
-
-async function assertSelectedFailure(
-    assert: TestScope['assert'],
-    project: InspectionProject,
-    inspection: RunInspection
-): Promise<void> {
-    const { cwd, runtimeStateDir, runId } = project;
-    const outcomes = inspection.kind === 'detailed'
-        ? inspection.entries.filter(function select(entry) {
-            return entry.kind === 'failure';
-        })
-        : [];
-    assert.deepEqual(
-        outcomes.map(function readKind(entry) {
-            return entry.failureKind;
-        }),
-        [ 'assertion', 'assertion' ]
-    );
-    const selected = outcomes[0];
-    if (selected?.owner.kind !== 'work') {
-        throw new Error('Expected a selectable recorded work failure.');
-    }
-    const query: RunInspectionQuery = {
-        ...inspectionQuery,
-        work: [ selected.owner.work ],
-        attempts: [ 0 ],
-        failures: [ selected.key ],
-        sections: [ 'diagnostics', 'diffs' ]
-    };
-    const page = await inspectRun({ runtimeStateDir, runId, query });
-    assert.partialDeepEqual(page, {
-        entries: [ { kind: 'failure', key: selected.key }, { kind: 'diff', key: selected.key } ]
-    });
-    await assertSelectedFailureOutput(assert, cwd, runId, selected.key);
-}
-
 async function assertTypedContinuation(
     assert: TestScope['assert'],
     request: InspectionTarget,
@@ -369,6 +321,13 @@ async function assertCliBudget(assert: TestScope['assert'], cwd: string, maxByte
 }
 
 export const testNode = suite('history show', [
+    test(
+        'retains individual mixed failures and continues a selected diagnostic through the CLI',
+        async function (scope) {
+            await assertRecordedMixedFailures(scope.assert);
+            return scope.assert.collect();
+        }
+    ),
     test('show reports a real recorded failure without replaying it', async function (scope) {
         await inHistoryProject(async function showFailure(cwd) {
             const runId = await recordFailureThenReplaceSource(scope.assert, cwd, [ 'broken' ], 'partial');
@@ -377,10 +336,12 @@ export const testNode = suite('history show', [
             const before = await snapshotRuntimeState(runtimeStateDir);
             await assertRecordedFailure(scope.assert, runtimeStateDir, runId);
             const [ shown, caseHistory ] = await Promise.all([
-                execute(process.execPath, [ binary, 'history', 'show', runId ], { cwd }),
-                execute(process.execPath, [ binary, 'history', 'case', '--file', 'example.ts', '--title', 'broken' ], {
-                    cwd
-                })
+                executeCheckoutOverkillBinary([ 'history', 'show', runId ], { cwd }, cliTimeoutMilliseconds),
+                executeCheckoutOverkillBinary(
+                    [ 'history', 'case', '--file', 'example.ts', '--title', 'broken' ],
+                    { cwd },
+                    cliTimeoutMilliseconds
+                )
             ]);
             assertHistoricalFailureOutput(scope.assert, runId, shown, caseHistory);
             const entries = await readdir(cwd);
@@ -402,7 +363,14 @@ export const testNode = suite('history show', [
                 [ shown.code, shown.stdout.includes('occurrences=2 omitted-members=0') ],
                 [ 0, true ]
             );
-            await assertSelectedFailure(scope.assert, { cwd, runtimeStateDir, runId }, inspection);
+            const failures = (inspection.kind === 'detailed' ? inspection.entries : [])
+                .filter(function failure(entry) {
+                    return entry.kind === 'failure';
+                })
+                .map(function readKind(entry) {
+                    return entry.failureKind;
+                });
+            scope.assert.deepEqual(failures, [ 'assertion', 'assertion' ]);
             const entries = await readdir(cwd);
             scope.assert.false(entries.includes('test-imported'));
             scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);

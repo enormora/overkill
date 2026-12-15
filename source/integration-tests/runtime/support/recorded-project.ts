@@ -1,9 +1,22 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { TestScope } from '@overkill-dev/test';
 import { integrationSdkEntryPoint } from '../../../test-support/integration-sdk.ts';
+
+import { readFixtureJson } from '../../../test-support/read-fixture-json.ts';
+
+export async function readRecordedProjectRecords(directory: string): Promise<readonly unknown[]> {
+    const folder = join(directory, '.overkill', 'runs');
+    const entries = await readdir(folder);
+    const names = entries.filter(function recordFile(name) {
+        return name.endsWith('.json');
+    });
+    return await Promise.all(names.map(async function readRecord(name) {
+        return await readFixtureJson(join(folder, name));
+    }));
+}
 
 const engineUrl = integrationSdkEntryPoint('engine/engine.entry-point');
 const authoringUrl = integrationSdkEntryPoint('test/test.entry-point');

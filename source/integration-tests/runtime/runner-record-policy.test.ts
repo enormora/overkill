@@ -1,4 +1,4 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
     defineCompositeAssertion,
@@ -6,7 +6,7 @@ import {
     type CompositeAssertionReturn
 } from '@overkill-dev/test/assert';
 
-import { table, suite } from '@overkill-dev/test';
+import { table, suite, test } from '@overkill-dev/test';
 
 import { z } from 'zod';
 import { currentRunRecordVersion } from '../../run/run-record-format.ts';
@@ -15,18 +15,16 @@ import {
     executeCheckoutOverkillBinary,
     executeCheckoutOverkillCommand
 } from '../../test-support/overkill-command-fixture.ts';
-import { readFixtureJson } from '../../test-support/read-fixture-json.ts';
-import { createRecordedProject, type ExecutionMode, prepareRecordedOutcome } from './support/recorded-project.ts';
+import {
+    createRecordedProject,
+    type ExecutionMode,
+    prepareRecordedOutcome,
+    readRecordedProjectRecords
+} from './support/recorded-project.ts';
+import { readOrdinaryBriefRun } from './support/ordinary-brief-run.ts';
 
 async function readSingleRunRecords(directory: string): Promise<readonly SingleRunRecord[]> {
-    const folder = path.join(directory, '.overkill', 'runs');
-    const entries = await readdir(folder);
-    const names = entries.filter(function recordFile(name) {
-        return name.endsWith('.json');
-    });
-    return await Promise.all(names.map(async function readRecord(name) {
-        return await readFixtureJson(path.join(folder, name)) as SingleRunRecord;
-    }));
+    return await readRecordedProjectRecords(directory) as readonly SingleRunRecord[];
 }
 
 const assertCompletedRecord = defineCompositeAssertion({
@@ -71,17 +69,13 @@ async function executeRunCommand(
 const assertLastFailedRecords = defineCompositeAssertion({
     name: 'last failed records',
     async assert(check, directory: string) {
-        const folder = path.join(directory, '.overkill', 'runs');
-        const entries = await readdir(folder);
-        const names = entries.filter(function recordFile(name) {
-            return name.endsWith('.json');
+        const summary = z.object({ planned: z.number() });
+        const result = z.object({ planStatus: z.string(), summary });
+        const resultSchema = z.object({ result });
+        const retained = await readRecordedProjectRecords(directory);
+        const records = retained.map(function parseRecord(record) {
+            return resultSchema.parse(record);
         });
-        const records = await Promise.all(names.map(async function readRecord(name) {
-            const resultSchema = z.object({ planStatus: z.string(), summary: z.object({ planned: z.number() }) });
-            return z
-                .object({ result: resultSchema })
-                .parse(await readFixtureJson(path.join(folder, name)));
-        }));
         return check.group([
             check.equal(records.length, 3),
             check.equal(
@@ -278,6 +272,24 @@ const persistedLastFailedSelection = defineCompositeAssertion({
 export const testNode = suite(
     'run recording across execution boundaries',
     [
+        test('brief diagnostics keep ordinary microtest recording and telemetry compact', async function (scope) {
+            const { artifacts, files, inspection, output, precise, processUsage, runId } = await readOrdinaryBriefRun();
+            scope.assert.includes(output, 'occurrences=2');
+            scope.assert.includes(output, 'selected=6 completed=6 unfinished=0');
+            scope.assert.partialDeepEqual(inspection, { kind: 'compact', detailAvailability: 'not-recorded' });
+            scope.assert.deepEqual(files, [
+                'active-runs',
+                'history',
+                'history/index.json',
+                'runs',
+                `runs/${runId}.json`
+            ]);
+            scope.assert.deepEqual(
+                { artifacts, processUsage, precise },
+                { artifacts: [], processUsage: null, precise: null }
+            );
+            return scope.assert.collect();
+        }),
         table({
             title: 'records run outcomes and last-failed selections',
             cases: ([ 'in-process', 'supervised-process', 'worker-pool' ] as const).flatMap(

@@ -14,6 +14,8 @@ import {
     type RunOrchestrator
 } from '../../packages/run/run.entry-point.ts';
 
+import { observeRecordedPartialRun } from './support/partial-run-history.ts';
+
 const passing = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const wedged = 'source/integration-tests/runtime/fixtures/cancellation-cases.test.ts';
 
@@ -76,6 +78,23 @@ const assertReaped = defineCompositeAssertion({
     }
 });
 
+function cancelAtWedgedCase(controller: AbortController): DefinedReporter {
+    return defineReporter(function observeWedgedCase() {
+        return {
+            name: 'cancel-wedged-case',
+            kind: 'real-time',
+            sinks: [],
+            dispose: null,
+            onFinish: null,
+            onEvent(event) {
+                if (event.kind === 'test-start' && event.case.title === 'wedged case') {
+                    controller.abort();
+                }
+            }
+        };
+    });
+}
+
 export const testNode = suite('public supervised cancellation', [
     test('pre-aborted invocation starts no child and collects no tests', async function (scope) {
         const controller = new AbortController();
@@ -118,46 +137,21 @@ export const testNode = suite('public supervised cancellation', [
         scope.assert.equal(result.summary.passed, 0);
         return scope.assert.collect();
     }),
-    test('cancellation reaps a synchronous loop and preserves the earlier failure', async function (scope) {
+    test('preserves partial execution across live reporting and historical inspection', async function (scope) {
         const controller = new AbortController();
         const processIds: number[] = [];
-        const reporter = defineReporter(function observeWedgedCase() {
-            return {
-                name: 'cancel-wedged-case',
-                kind: 'real-time',
-                sinks: [],
-                dispose: null,
-                onFinish: null,
-                onEvent(event) {
-                    if (event.kind === 'test-start' && event.case.title === 'wedged case') {
-                        controller.abort();
-                    }
-                }
-            };
-        });
         const runner = observedRunner(function record(pid) {
             processIds.push(pid);
         });
-        const { result } = await runner.runWithReporterDelivery(
-            command(wedged, 'supervised-process', [ reporter ]),
-            { timing: null, signal: controller.signal }
-        );
+        const invocation = command(wedged, 'supervised-process', [ cancelAtWedgedCase(controller) ]);
+        const result = await observeRecordedPartialRun(scope.assert, runner, invocation, controller.signal);
         scope.assert(assertReaped, processIds);
         scope.assert.deepEqual(
-            {
-                status: result.status,
-                failures: result.summary.failed,
-                crashes: result.summary.crashed,
-                executed: result.perTest.map(function executedCase(testCase) {
-                    return testCase.id.title;
-                })
-            },
-            { status: 'failed', failures: 1, crashes: 1, executed: [ 'earlier failure', 'wedged case' ] }
+            result.perTest.map(function verdict(entry) {
+                return [ entry.id.title, entry.verdict ];
+            }),
+            [ [ 'earlier failure', 'fail' ], [ 'wedged case', 'crashed' ] ]
         );
-        scope.assert.true(result.runnerErrors.some(function cancellation(error) {
-            return error.subtype === 'crash' && error.attributedTo === null &&
-                error.message.includes('cancelled');
-        }));
         return scope.assert.collect();
     }),
     test(
