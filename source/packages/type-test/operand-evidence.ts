@@ -1,10 +1,9 @@
 import type { Signature, Type } from 'typescript-beta/async';
 import { sourceDeclarations } from './source-analysis.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
+import { inspectOperands, maximumOperandTypes, type OperandInspection } from './operand-inspection.ts';
 
-const maximumOperandTypes = 2048;
 const observedChildren = new WeakMap<TypeAnalysis, Map<number, Promise<readonly Type[]>>>();
-export const recoveryTypeReason = 'Recovery types cannot establish a type relation.';
 
 async function signatureTypes(checker: TypeAnalysis['checker'], signature: Signature): Promise<readonly Type[]> {
     const [ parameters, bindings, receiver, returns, predicate ] = await Promise.all([
@@ -142,39 +141,19 @@ async function inspectChildren(analysis: TypeAnalysis, type: Type): Promise<read
     return await inspected;
 }
 
-function operandProblem(type: Type, inspected: number): string | null {
-    if (type.isErrorType()) {
-        return recoveryTypeReason;
-    }
-    return inspected >= maximumOperandTypes
-        ? `Type relation operands exceed the supported inspection limit of ${maximumOperandTypes} types.`
-        : null;
-}
-
-export async function invalidOperand(analysis: TypeAnalysis, operands: readonly Type[]): Promise<string | null> {
-    const pending = Array.from(operands);
-    const seen = new Set<number>();
-    async function inspectOperand(type: Type): Promise<string | null> {
-        if (seen.has(type.id)) {
-            return null;
-        }
-        const problem = operandProblem(type, seen.size);
-        if (problem === null) {
-            seen.add(type.id);
-            const children = await inspectChildren(analysis, type);
-            for (const child of children) {
-                pending.push(child);
+export async function invalidOperand(
+    analysis: TypeAnalysis,
+    operands: readonly Type[],
+    inspection: OperandInspection
+): Promise<string | null> {
+    return await inspectOperands(
+        {
+            signal: analysis.signal,
+            async readChildren(operand) {
+                return await inspectChildren(analysis, operand);
             }
-        }
-        return problem;
-    }
-    let type = pending.pop();
-    while (type !== undefined) {
-        const problem = await inspectOperand(type);
-        if (problem !== null) {
-            return problem;
-        }
-        type = pending.pop();
-    }
-    return null;
+        },
+        operands,
+        inspection
+    );
 }

@@ -28,7 +28,7 @@ async function checkOriginalAssertions(
     signal: AbortSignal
 ): Promise<readonly SiteEvidence[]> {
     const checked: SiteEvidence[] = [];
-    const analysis = typeAnalysis(project);
+    const analysis = typeAnalysis(project, signal);
     const { sites } = assertionPlan;
     for (let start = 0; start < sites.length; start += assertionsPerBatch) {
         signal.throwIfAborted();

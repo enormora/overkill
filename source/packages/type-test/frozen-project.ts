@@ -151,8 +151,8 @@ export function originalProjectFacts(project: FrozenProject): unknown {
     return JSON.parse(configuration);
 }
 
-export function typeAnalysis(project: FrozenProject): TypeAnalysis {
-    return { program: project.program, compiler: project.compiler.syntax, checker: project.checker };
+export function typeAnalysis(project: FrozenProject, signal: AbortSignal): TypeAnalysis {
+    return { signal, program: project.program, compiler: project.compiler.syntax, checker: project.checker };
 }
 
 export async function disposeProject(project: FrozenProject): Promise<void> {

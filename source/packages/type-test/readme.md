@@ -151,8 +151,10 @@ Equality preserves literals, optional and readonly members, and nominal
 declaration identity. Tuple equality compares elements in order, including
 readonly, optional, and rest modifiers. Assignability follows the project's
 compiler options. Equality is inconclusive when recursive expansion exceeds 256
-comparison levels. Operand inspection is limited to 2,048 distinct compiler
-types. Negation preserves inconclusive outcomes.
+comparison levels. Equality allows up to 32,768 distinct compiler types for
+operand inspection when the compiler gives both operands the same identity.
+Other comparisons allow up to 2,048 types. Recovery types and exhausted limits
+produce inconclusive outcomes, including under negation.
 
 ### Check calls
 

@@ -1,6 +1,8 @@
 import type { Type, TypeParameter, Signature, Symbol as CompilerSymbol, IndexInfo } from 'typescript-beta/async';
 
 import { sameAliasArguments } from './alias-equality.ts';
+import { resolveForwardingAlias } from './forwarding-alias.ts';
+import { invalidOperand } from './operand-evidence.ts';
 import { sameNominalMember, sameNominalSymbols } from './nominal-evidence.ts';
 import { sourceDeclarations } from './source-analysis.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
@@ -439,19 +441,32 @@ async function objectStructure(context: Comparison, actual: Type, expected: Type
     ]);
 }
 
+async function compareObjectAliases(context: Comparison, actual: Type, expected: Type): Promise<boolean> {
+    async function compareArgument(left: Type, right: Type): Promise<RelationEvidence> {
+        return await context.compare(context, left, right);
+    }
+    if (await sameAliasArguments(context.analysis, actual, expected, compareArgument)) {
+        return true;
+    }
+    const [ left, right ] = await Promise.all([
+        resolveForwardingAlias(context.analysis, actual),
+        resolveForwardingAlias(context.analysis, expected)
+    ]);
+    if (left === actual && right === expected) {
+        return false;
+    }
+    const argumentsOfAlias = [ ...await left.getAliasTypeArguments(), ...await right.getAliasTypeArguments() ];
+    return await invalidOperand(context.analysis, argumentsOfAlias, 'standard') === null &&
+        await sameAliasArguments(context.analysis, left, right, compareArgument);
+}
+
 async function compareUnboundObjects(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence> {
     if (!await mutuallyAssignable(context, actual, expected)) {
         return established(false);
     }
-    const equivalent = await sameAliasArguments(
-        context.analysis,
-        actual,
-        expected,
-        async function compareArgument(left, right) {
-            return await context.compare(context, left, right);
-        }
-    );
-    return equivalent ? established(true) : await objectStructure(context, actual, expected);
+    return await compareObjectAliases(context, actual, expected)
+        ? established(true)
+        : await objectStructure(context, actual, expected);
 }
 
 async function structuredEvidence(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence> {

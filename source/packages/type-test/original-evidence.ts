@@ -5,7 +5,8 @@ import type { ActualOperand, CallProbe, KeyReference } from './native-reference.
 import type { NativeSite } from './original-assertions.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 import type { SiteEvidence } from './native-results.ts';
-import { invalidOperand, recoveryTypeReason } from './operand-evidence.ts';
+import { invalidOperand } from './operand-evidence.ts';
+import { recoveryTypeReason } from './operand-inspection.ts';
 import { compareRelation } from './type-relations.ts';
 
 async function hasAuthoredRecoveryType(
@@ -103,7 +104,7 @@ async function keyResult(
     if (actual.isErrorType() || await hasAuthoredRecoveryType(analysis, [ reference.actual.node, reference.key ])) {
         return { kind: 'inconclusive', reason: recoveryTypeReason };
     }
-    const problem = await invalidOperand(analysis, [ key, keys ]);
+    const problem = await invalidOperand(analysis, [ key, keys ], 'standard');
     return problem === null
         ? await keyMembership(analysis, reference.relation, key, keys)
         : { kind: 'inconclusive', reason: problem };
