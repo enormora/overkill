@@ -63,6 +63,7 @@ export type OperandFacts = {
 export type State = {
     readonly operands: OperandFacts | null;
     readonly trackAlternatives: boolean;
+    readonly trackOwnership: boolean;
     readonly bindings: BindingValues<Variable>;
     readonly expressions: BindingValues<Readonly<Tree.Node>>;
     readonly objects: ReadonlyMap<Allocation, BindingValues<string>>;
@@ -70,10 +71,11 @@ export type State = {
     readonly deleteObject: (allocation: Allocation) => void;
 };
 
-export function emptyState(trackAlternatives: boolean, operands: OperandFacts | null): State {
+export function emptyState(trackAlternatives: boolean, operands: OperandFacts | null, trackOwnership: boolean): State {
     const objects = new Map<Allocation, BindingValues<string>>();
     return {
         trackAlternatives,
+        trackOwnership,
         operands,
         bindings: bindingValues(new Map()),
         expressions: bindingValues(new Map()),
@@ -283,7 +285,7 @@ function joinOperands(left: OperandFacts | null, right: OperandFacts | null): Op
 
 export function joinStates(left: State, right: State): State {
     const { trackAlternatives } = left;
-    const result = emptyState(trackAlternatives, joinOperands(left.operands, right.operands));
+    const result = emptyState(trackAlternatives, joinOperands(left.operands, right.operands), left.trackOwnership);
     mergeAllocations(left, right, result);
     mergeValues(left.bindings, right.bindings, trackAlternatives).forEach(function (value, variable) {
         result.bindings.store(variable, value);
@@ -302,7 +304,7 @@ function copyOperandFacts(operands: OperandFacts | null): OperandFacts | null {
 }
 
 export function copyState(state: State): State {
-    const result = emptyState(state.trackAlternatives, copyOperandFacts(state.operands));
+    const result = emptyState(state.trackAlternatives, copyOperandFacts(state.operands), state.trackOwnership);
     for (const [ variable, value ] of state.bindings) {
         result.bindings.store(variable, value);
     }
@@ -375,7 +377,7 @@ export function propertyOf(state: State, value: Value | undefined, key: string |
     return match(value)
         .with({ kind: 'origin' }, function ({ origin }) {
             if (state.trackAlternatives && origin.path.length >= maximumAlternativePathLength) {
-                return undefined;
+                return state.trackOwnership ? originValue(origin.root, origin.path) : undefined;
             }
             return readOriginProperty(state, origin, key);
         })

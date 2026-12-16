@@ -342,7 +342,12 @@ function callResult(state: State, call: Tree.CallExpression): Value | undefined 
         : derived[0] ?? originValue({ kind: 'call', node: call }, []);
 }
 
-function expressionValue(state: State, variables: Variables, node: Tree.Node): Value | undefined {
+function expressionValue(
+    state: State,
+    variables: Variables,
+    node: Tree.Node,
+    trackOwnership: boolean
+): Value | undefined {
     return match(node)
         .with({ type: NodeType.Identifier }, function (matched) {
             const variable = variables.get(matched);
@@ -365,6 +370,9 @@ function expressionValue(state: State, variables: Variables, node: Tree.Node): V
         })
         .with({ type: NodeType.CallExpression }, function (matched) {
             return callResult(state, matched);
+        })
+        .with({ type: NodeType.NewExpression }, function (matched) {
+            return trackOwnership ? originValue({ kind: 'construction', node: matched }, []) : undefined;
         })
         .with({ type: NodeType.AssignmentExpression }, function (matched) {
             return assignedValue(state, matched);
@@ -426,7 +434,8 @@ export function bindIteration(
 function escapeArguments(
     state: State,
     node: Tree.CallExpression | Tree.NewExpression,
-    captured: ReadonlySet<Variable>
+    captured: ReadonlySet<Variable>,
+    preservesCaptures: boolean
 ): void {
     for (const argument of node.arguments) {
         forgetObject(
@@ -437,16 +446,24 @@ function escapeArguments(
     if (node.callee.type === NodeType.MemberExpression) {
         forgetObject(state, state.expressions.get(node.callee.object));
     }
-    forgetCapturedObjects(state, captured);
+    if (!preservesCaptures) {
+        forgetCapturedObjects(state, captured);
+    }
 }
+
+type CapturedBindings = {
+    readonly captured: ReadonlySet<Variable>;
+    readonly preservesCaptures: ((call: Tree.CallExpression) => boolean) | null;
+};
 
 export function transfer(
     state: State,
     variables: Variables,
-    captured: ReadonlySet<Variable>,
-    node: Tree.Node
+    node: Tree.Node,
+    captures: CapturedBindings
 ): void {
-    const value = expressionValue(state, variables, node);
+    const { captured, preservesCaptures } = captures;
+    const value = expressionValue(state, variables, node, state.trackOwnership);
     state.expressions.store(node, value);
     recordOperand(state, variables, node);
     const result = branchResult(node);
@@ -480,7 +497,12 @@ export function transfer(
             }
         })
         .with({ type: NodeType.CallExpression }, { type: NodeType.NewExpression }, function (matched) {
-            escapeArguments(state, matched, captured);
+            escapeArguments(
+                state,
+                matched,
+                captured,
+                matched.type === NodeType.CallExpression && preservesCaptures?.(matched) === true
+            );
         })
         .with({ type: NodeType.MemberExpression }, function (member) {
             if (state.operands?.identity.isRead(member) === false) {

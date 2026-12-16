@@ -6,11 +6,12 @@ export type FunctionNode = FunctionExpression | Readonly<Tree.FunctionDeclaratio
 
 type LocalFunction = { readonly kind: 'function'; readonly node: FunctionNode; };
 type CallResult = { readonly kind: 'call'; readonly node: Readonly<Tree.CallExpression>; };
+type Construction = { readonly kind: 'construction'; readonly node: Readonly<Tree.NewExpression>; };
 type ModuleImport = { readonly kind: 'import'; readonly source: string; };
 type CallbackParameter = { readonly kind: 'parameter'; readonly owner: FunctionNode; readonly index: number; };
 
 export type BindingOrigin = {
-    readonly root: CallbackParameter | CallResult | LocalFunction | ModuleImport;
+    readonly root: CallbackParameter | CallResult | Construction | LocalFunction | ModuleImport;
     readonly path: readonly string[];
     readonly builderOnly: boolean;
     readonly preboundOperands: boolean;
@@ -35,6 +36,9 @@ export function sameOrigin(left: BindingOrigin, right: BindingOrigin): boolean {
         })
         .with({ kind: 'call' }, function (matched) {
             return right.root.kind === 'call' && matched.node === right.root.node;
+        })
+        .with({ kind: 'construction' }, function (matched) {
+            return right.root.kind === 'construction' && matched.node === right.root.node;
         })
         .with({ kind: 'function' }, function (matched) {
             return right.root.kind === 'function' && matched.node === right.root.node;

@@ -224,7 +224,10 @@ function entries(node: Node | undefined): readonly Node[] {
 type AuthorOf = (call: Call) => Author | null;
 type RegisterBody = (node: Node | undefined, index: number, propertyCase: boolean) => void;
 
-function authorResolver(source: Readonly<TSESLint.SourceCode>, analysis: BindingAnalysis): AuthorOf {
+export function authorResolver(
+    source: Readonly<TSESLint.SourceCode>,
+    analysis: Pick<BindingAnalysis, 'originOf'>
+): AuthorOf {
     const fromSignature = typedAuthor(source);
 
     function memberOf(call: Call, origin: BindingOrigin, resolve: AuthorOf): Author | null {
