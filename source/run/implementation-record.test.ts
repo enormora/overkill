@@ -5,13 +5,26 @@ import { mergeRecordFixture } from '../test-support/merge-record-fixture.ts';
 import { workerReplayRecord } from '../test-support/replay-record-fixture.ts';
 import { implementationFingerprint } from '../implementation-fingerprint.ts';
 import { createCollectedPlan, fakeWorkerRuntime } from '../test-support/worker-pool-execution-state.ts';
+import { currentRunRecordVersion } from '../run-record-header.ts';
 import type { ReplayRunRecord } from './replay-record-types.ts';
 import { mergeCompatibilityConflicts } from './merge-results-compatibility.ts';
 import { replayRecordSchema } from './replay-record-schema.ts';
-import { currentRunRecordVersion } from './run-record-format.ts';
 
 function record(): ReplayRunRecord {
-    return workerReplayRecord(fakeWorkerRuntime(createCollectedPlan()), null);
+    return {
+        ...workerReplayRecord(fakeWorkerRuntime(createCollectedPlan()), null),
+        version: currentRunRecordVersion,
+        collectionDirectory: '.',
+        origin: {
+            project: '04d6916b-a755-4ab7-9b63-cc2728e82501',
+            checkout: '13b34f3e-0e91-4157-a290-b96909bd5d8a',
+            cwd: '/project',
+            projectRoot: '/project',
+            worktree: '/project',
+            branch: null,
+            revision: null
+        }
+    };
 }
 function implementationEvidence(): NonNullable<ReplayRunRecord['facts']['implementations']> {
     const identity = {
@@ -54,7 +67,7 @@ export const testNode = suite('recorded implementation provenance', [
     }),
     test('rejects superseded run-record versions', function (scope) {
         const current = record();
-        for (const version of [ 0, 3, 4, 5 ]) {
+        for (const version of [ 0, 4, 5 ]) {
             scope.assert.false(replayRecordSchema.safeParse({ ...current, version }).success);
         }
         return scope.assert.collect();

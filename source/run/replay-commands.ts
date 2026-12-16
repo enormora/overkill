@@ -54,9 +54,10 @@ async function deliverReplay(
     const { operations, selectedConfig } = replay;
     const loaded = selectedConfig ?? await loadConfig(context);
     const config = { ...loaded, reporters: loaded.reporters ?? [ await createDefaultDirectReporter() ] };
+    const cwd = context.configPath === null ? context.cwd : loaded.storageProjectRoot ?? context.cwd;
     const input = { debug: parsed.debug, cwd: context.cwd, config, signal: null };
     const delivery = kind === 'record'
-        ? await operations.replayWithReporterDelivery({ ...input, runId: target })
+        ? await operations.replayWithReporterDelivery({ ...input, cwd, runId: target })
         : await operations.replayWitnessWithReporterDelivery({ ...input, path: target, profile });
     return {
         exitCode: readExitCodeFromRunResult(delivery.result),

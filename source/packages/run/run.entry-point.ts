@@ -9,6 +9,8 @@ import type { InspectRunRequest, RunInspection } from '../../run/run-inspection-
 import { loadConfig } from './config.entry-point.ts';
 
 export { parseRunnerResult } from '../../run/runner-result.ts';
+export type { RunOrigin } from '../../run-record-header.ts';
+export type { RecordEvidenceLocation } from '../../run/record-evidence-location.ts';
 export type { RunRecordHeader } from '../../run-record-header.ts';
 export { createNodeFileStore, type FileStore } from '../../file-store.ts';
 

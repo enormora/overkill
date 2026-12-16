@@ -5,6 +5,7 @@ import type { FailureFollowUp } from '../engine/run-result.ts';
 import type { CompletionReceipt } from '../engine/completion-receipt.ts';
 import type { RunRecordArtifact, RunRecordTestFailure } from './run-record-outcomes.ts';
 import type { RunRecord, RunRecordResult } from './run-record-types.ts';
+import type { RecordEvidenceLocation } from './record-evidence-location.ts';
 import type { HistoryRecord } from './history-record.ts';
 import type { HistoryRunSummary } from './compact-history-schema.ts';
 
@@ -19,7 +20,11 @@ type ArtifactAvailability = MissingEvidence | 'available';
 export type RunInspectionArtifact = {
     readonly artifact: RunRecordArtifact;
     readonly availability: ArtifactAvailability;
-    readonly files: readonly { readonly path: string; readonly availability: ArtifactAvailability; }[];
+    readonly files: readonly {
+        readonly path: string;
+        readonly availability: ArtifactAvailability;
+        readonly location: RecordEvidenceLocation | null;
+    }[];
 };
 
 export type RecordedInspection = {
@@ -42,8 +47,13 @@ export type RunInspectionQuery = {
     readonly cursor: string | null;
 };
 
-export type InspectRunRequest = RunInspectionTarget | RunInspectionTarget & { readonly query: RunInspectionQuery; };
-export type HistoryInspectionQuery = {
+type RunInspectionNavigation = { readonly projectRoot: string; } | { readonly projectRoot?: never; };
+export type InspectRunRequest =
+    RunInspectionNavigation &
+    (
+        RunInspectionTarget | RunInspectionTarget & { readonly query: RunInspectionQuery; }
+    );
+export type HistoryInspectionQuery = RunInspectionNavigation & {
     readonly work: readonly string[];
     readonly attempts: readonly number[];
     readonly failures: readonly string[];

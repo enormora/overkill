@@ -1,6 +1,8 @@
+import path from 'node:path';
+import { currentRunRecordVersion, priorRunRecordVersion, type RunOrigin } from '../run-record-header.ts';
 import { runtimeStatePath } from '../config/types.ts';
+import { isPathInside } from './path-containment.ts';
 import { currentReplayWitness } from './replay-context.ts';
-import { currentRunRecordVersion } from './run-record-format.ts';
 import type { SingleRunRecord, RunRecordVersions } from './run-record-types.ts';
 import type { ResolvedRunInput } from './run-input-resolution.ts';
 import { runEngineFacts } from './run-support.ts';
@@ -8,6 +10,7 @@ import type { RunOrchestratorDependencies } from './run-orchestrator-dependencie
 
 export type RunRecordDependencies = {
     readonly history: ReturnType<RunOrchestratorDependencies['createHistoryStorage']>;
+    readonly origin: RunOrigin | null;
     readonly detail: 'compact' | 'detailed';
     readonly maintainHistory: () => Promise<readonly string[]>;
     readonly createId: () => string;
@@ -57,11 +60,19 @@ export function recordedReplayProfile(profile: ResolvedRunInput['profile']): unk
     );
 }
 
+function locateCollectionDirectory(origin: RunOrigin | null, root: string): string | null {
+    if (origin === null || !isPathInside(origin.projectRoot, root)) {
+        return null;
+    }
+    const relative = path.relative(origin.projectRoot, root).split(path.sep).join('/');
+    return relative === '' ? '.' : relative;
+}
+
 export function initialRecord(
     cwd: string,
     input: Pick<ResolvedRunInput, 'config' | 'engine' | 'profile' | 'projectRoot' | 'request'>,
     dependencies: RunRecordDependencies
-): SingleRunRecord & { readonly version: typeof currentRunRecordVersion; } {
+): SingleRunRecord {
     if (input.request.seed.value === null) {
         throw new Error('Run recording requires a resolved seed.');
     }
@@ -71,6 +82,8 @@ export function initialRecord(
 
     return {
         coverage: null,
+        collectionDirectory: locateCollectionDirectory(dependencies.origin, input.projectRoot),
+        origin: dependencies.origin === null ? null : { ...dependencies.origin, cwd: path.resolve(cwd) },
         cwd,
         engine: runEngineFacts(input.engine),
         environment: {
@@ -92,7 +105,7 @@ export function initialRecord(
         seed,
         startedAt: startedAt.toISOString(),
         status: 'started',
-        version: currentRunRecordVersion,
+        version: dependencies.origin === null ? priorRunRecordVersion : currentRunRecordVersion,
         replayPlan: null,
         replayWitness: currentReplayWitness(),
         replayProfile: recordedReplayProfile(input.profile),

@@ -56,7 +56,7 @@ export const testNode = suite('resource check records', [
     test('rejects superseded shard and history formats', function (scope) {
         const shard = mergeRecordFixture('shard', 1, 1);
         const history = completedHistoryRecord('history');
-        for (const version of [ 0, 3, 4, 5 ]) {
+        for (const version of [ 0, 4, 5 ]) {
             scope.assert.false(mergeRecordSchema.safeParse({ ...shard, version }).success);
             scope.assert.false(historyRecordSchema.safeParse({ ...history, version }).success);
         }

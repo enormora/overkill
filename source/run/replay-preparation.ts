@@ -1,14 +1,10 @@
-import { profileFamilyId } from '../config/types.ts';
+import { bindReplayEngine } from './replay-engine.ts';
+import { selectReplayProject } from './replay-project.ts';
+import { bindReplayProfile } from './replay-profile-binding.ts';
+import { rebaseCompilerReplayFacts } from './replay-compiler-facts.ts';
+import { rebaseReplayImplementations } from './replay-implementation-catalog.ts';
 import { propertyWitnessCommand } from './witness-replay-preparation.ts';
-import {
-    isRecordedFamilyProfile,
-    restoreFamilyReplayProfile,
-    validateReplayFamilyProfile
-} from './replay-family-profile.ts';
-import { invalidRequest } from './run-errors.ts';
-import { restoreReplayProfile } from './replay-profile.ts';
 import { readRecordedReplay } from './replay-record.ts';
-import { decodeReplayInput } from './replay-input.ts';
 import type { PreparedReplay, ReplayContext, ReplayRunCommand } from './replay-types.ts';
 import type { RunSelection, WorkId } from './run-types.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
@@ -37,25 +33,31 @@ export async function prepareRecordedReplay(
 ): Promise<PreparedReplay> {
     const config = await dependencies.resolveStoredConfig(input.cwd, input.config, 'read');
     const record = await readRecordedReplay({ ...input, config }, dependencies);
+    const cwd = await selectReplayProject({ ...input, config }, record, config.runtimeStateDir);
+    const engine = await bindReplayEngine(record, cwd);
     const profileName = record.request.profile;
-    const profile = isRecordedFamilyProfile(record.replayProfile)
-        ? await restoreFamilyReplayProfile(record.replayProfile, input.config.profiles[profileName])
-        : decodeReplayInput(record.replayProfile, function restore(value) {
-            return restoreReplayProfile(value, input.config.profiles[profileName]);
-        });
-    if (
-        profileFamilyId(profile) !== record.facts.execution.testFamily ||
-        profile.execution.processModel !== record.facts.execution.processModel
-    ) {
-        invalidRequest('Recorded profile and execution facts are inconsistent.');
-    }
-    validateReplayFamilyProfile(record, profile);
+    const profile = await bindReplayProfile(record, input.config.profiles[profileName], cwd);
+    const implementations = rebaseReplayImplementations(record.facts.implementations, cwd);
+    const family = rebaseCompilerReplayFacts(record, cwd);
     return {
-        replay: { kind: 'record', record },
+        replay: {
+            kind: 'record',
+            record: {
+                ...record,
+                facts: { ...record.facts, implementations, family },
+                replayPlan: {
+                    ...record.replayPlan,
+                    implementations,
+                    family: family === null || record.replayPlan.family === null
+                        ? record.replayPlan.family
+                        : { ...record.replayPlan.family, facts: family }
+                }
+            }
+        },
         command: {
             ...propertyWitnessCommand(record.replayWitness),
-            cwd: input.cwd,
-            engine: record.engine,
+            cwd,
+            engine,
             config: {
                 ...config,
                 loader: record.loader,

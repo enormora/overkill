@@ -9,7 +9,7 @@ import {
 import { table, suite, test } from '@overkill-dev/test';
 
 import { z } from 'zod';
-import { currentRunRecordVersion } from '../../run/run-record-format.ts';
+import { currentRunRecordVersion } from '../../run-record-header.ts';
 import { createHistory, normalizeConfig, type SingleRunRecord } from '../../packages/run/run.entry-point.ts';
 import {
     executeCheckoutOverkillBinary,
@@ -277,10 +277,16 @@ export const testNode = suite(
             scope.assert.includes(output, 'occurrences=2');
             scope.assert.includes(output, 'selected=6 completed=6 unfinished=0');
             scope.assert.partialDeepEqual(inspection, { kind: 'compact', detailAvailability: 'not-recorded' });
-            scope.assert.deepEqual(files, [
+            const retainedFiles = files.map(function describeCheckout(file) {
+                return file.replace(/^checkouts\/[a-f0-9]{64}$/u, 'checkouts/<checkout>');
+            });
+            scope.assert.deepEqual(retainedFiles, [
                 'active-runs',
+                'checkouts',
+                'checkouts/<checkout>',
                 'history',
                 'history/index.json',
+                'project-id',
                 'runs',
                 `runs/${runId}.json`
             ]);

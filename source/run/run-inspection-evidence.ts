@@ -97,7 +97,8 @@ function describeRunDiagnostics(
 }
 
 function describeRecordFacts(record: StoredRecord): readonly InspectionCandidate[] {
-    const facts = Object.entries(record.facts ?? {}).map(function projectFact([ name, value ]) {
+    const provenance = record.kind === 'single' && record.origin !== null ? [ record.origin ] : record.origins;
+    const facts = Object.entries({ origins: provenance, ...record.facts }).map(function projectFact([ name, value ]) {
         return describeEntry('facts', { kind: 'facts', name, value });
     });
     if (record.kind === 'merged' && Object.hasOwn(record, 'lineage')) {

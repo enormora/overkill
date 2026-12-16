@@ -40,10 +40,11 @@ const queryFields = {
 };
 const typedRequest = z.object({
     runtimeStateDir: z.string(),
+    projectRoot: z.string().optional(),
     runId: z.string(),
     query: z.object({ ...queryFields, work: z.array(workIdSchema) }).prefault(defaultQuery)
 });
-const cliQuery = z.object({ ...queryFields, work: z.array(z.string().min(1)) });
+const cliQuery = z.object({ ...queryFields, work: z.array(z.string().min(1)), projectRoot: z.string().optional() });
 
 function normalizeQuery(query: HistoryInspectionQuery): HistoryInspectionQuery {
     return {
@@ -171,8 +172,12 @@ export async function inspectRun(request: InspectRunRequest): Promise<RunInspect
     if (!result.success) {
         return rejectInspectionRequest('Invalid run inspection query.');
     }
-    const { runtimeStateDir, runId, query } = result.data;
-    const normalized = normalizeQuery({ ...query, work: query.work.map(workIdentityKey) });
+    const { runtimeStateDir, runId, query, projectRoot } = result.data;
+    const normalized = normalizeQuery({
+        ...query,
+        ...projectRoot === undefined ? {} : { projectRoot: path.resolve(projectRoot) },
+        work: query.work.map(workIdentityKey)
+    });
     const inspection = await inspectSnapshot(runtimeStateDir, runId, normalized, nodeInspection);
     return inspection.page;
 }
@@ -187,13 +192,28 @@ export async function readInspectionPage(
     if (!result.success) {
         return rejectInspectionRequest('Invalid history show selectors, sections, or limits.');
     }
-    return await inspectSnapshot(directory, runId, normalizeQuery(result.data), source);
+    const { projectRoot, ...query } = result.data;
+    return await inspectSnapshot(
+        directory,
+        runId,
+        normalizeQuery({
+            ...query,
+            ...projectRoot === undefined ? {} : { projectRoot: path.resolve(projectRoot) }
+        }),
+        source
+    );
 }
 
 export async function inspectHistoryPage(
     directory: string,
     runId: string,
-    input: unknown
+    input: unknown,
+    projectRoot: string | null = null
 ): Promise<RenderedInspection> {
-    return await readInspectionPage(directory, runId, input, nodeInspection);
+    const query = projectRoot === null ? input : {
+        ...defaultQuery,
+        ...typeof input === 'object' ? input : {},
+        projectRoot
+    };
+    return await readInspectionPage(directory, runId, query, nodeInspection);
 }

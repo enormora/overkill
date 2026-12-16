@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 import { createThrownErrorRecord } from '../assertion-protocol/thrown-error-record.ts';
 import { diffSchema } from '../engine/diff-schema.ts';
-import { currentRunRecordVersion, supportedRunRecordVersionSchema } from '../run/run-record-format.ts';
+import { currentRunRecordVersion, supportedRunRecordVersionSchema } from '../run-record-header.ts';
 import { compareDeepValues, compareStringEquality } from './comparison.ts';
 import { defaultSerializationBudget } from './serialized-value-shape.ts';
 import { serializeValue, serializeValueWithBudget } from './serialized-value.ts';
@@ -150,7 +150,7 @@ export const testNode = suite('Diagnostic safety', [
                 supportedRunRecordVersionSchema.parse(1),
                 supportedRunRecordVersionSchema.parse(currentRunRecordVersion)
             ],
-            [ 1, 2 ]
+            [ 1, 3 ]
         );
         return scope.assert.collect();
     }),

@@ -11,6 +11,7 @@ import type {
     SerializedValue,
     RunSelection,
     RunRecord,
+    RunOrigin,
     CompactRunRecord,
     CompactRunResult,
     SingleRunRecord,
@@ -42,7 +43,7 @@ type RunFactsKeys = readonly [
     'reproducibility'
 ];
 
-type SupportedRecordVersion = 1 | 2;
+type SupportedRecordVersion = 1 | 2 | 3;
 type VersionedFacts = CompactRunRecord['facts'] | MergedRunRecord['facts'] | RunFacts | null;
 
 export const testNode = types.table({
@@ -104,14 +105,16 @@ export const testNode = types.table({
                 types.equal<IsEqual<RunFacts['implementations'], ImplementationCatalog | null>, true>(),
                 types.equal<IsEqual<RunRecord['version'], SupportedRecordVersion>, true>(),
                 types.equal<IsEqual<RunRecord['facts'], VersionedFacts>, true>(),
-                types.equal<IsEqual<SingleRunRecord['facts'], RunFacts | null>, true>()
+                types.equal<IsEqual<SingleRunRecord['facts'], RunFacts | null>, true>(),
+                types.equal<IsEqual<SingleRunRecord['origin'], RunOrigin | null>, true>()
             ]
         },
         {
             title: 'preserves merged record contracts',
             assertions: [
                 types.equal<IsEqual<MergedRunRecord['version'], SupportedRecordVersion>, true>(),
-                types.equal<IsEqual<MergedRunRecord['facts']['family'], FamilyRunFacts | null>, true>()
+                types.equal<IsEqual<MergedRunRecord['facts']['family'], FamilyRunFacts | null>, true>(),
+                types.equal<IsEqual<MergedRunRecord['origins'], readonly RunOrigin[]>, true>()
             ]
         },
         {

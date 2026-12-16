@@ -843,6 +843,12 @@ The summary includes a whole-run completion receipt. Work and attempt filters
 do not change its counts. Typed callers get the same receipt on the
 `inspectRun` summary entry. Missing counts are `null` in the API and `?` on
 the CLI. A diagnostics-only query omits the receipt.
+Version 3 records show project and checkout provenance in the facts section.
+Retained files use store-relative references, so `history show <run-id>` works
+from a sibling checkout after the originating worktree is removed. External
+files are labeled non-portable. For typed inspection, pass the current
+`projectRoot` to enable follow-up guidance for that checkout.
+
 Repeat `--section facts|diagnostics|diffs|output|artifacts|summary` to choose
 sections. Copy work and failure keys from inspection into `--work` and
 `--failure`. Use `--attempt` with the recorded attempt index. A failure query

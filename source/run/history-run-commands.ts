@@ -3,10 +3,11 @@ import { inspectHistoryPage } from './run-inspection-query.ts';
 
 export async function showHistoryRun(
     directory: string,
-    request: HistoryShowRequest
+    request: HistoryShowRequest,
+    projectRoot: string
 ): Promise<CommandLineRunnerResult> {
     const query: unknown = Reflect.get(request, 'query');
-    const { page, lines } = await inspectHistoryPage(directory, request.runId, query);
+    const { page, lines } = await inspectHistoryPage(directory, request.runId, query, projectRoot);
     if (page.kind === 'unavailable') {
         return {
             exitCode: commandLineExitCodes.runnerError,

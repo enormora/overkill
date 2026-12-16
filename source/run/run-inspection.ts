@@ -34,7 +34,10 @@ async function resolveRecordedFollowUp(directory: string, runId: string): Promis
             return { artifact, ordinal };
         })
     );
-    return await inspectFailureFollowUp(record.failureFollowUp, result, artifacts, 'content');
+    return await inspectFailureFollowUp(record.failureFollowUp, result, artifacts, {
+        validation: 'content',
+        directory
+    });
 }
 
 async function readRecordedFollowUp(directory: string, runId: string): Promise<RetainedFollowUp> {

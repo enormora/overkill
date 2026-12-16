@@ -28,6 +28,7 @@ function parentRecord(fixture: AttachmentRunFixture): RunRecordSession {
         request: { ...resolved.request, record: true }
     }, {
         detail: 'detailed',
+        origin: null,
         async maintainHistory() {
             return [];
         },

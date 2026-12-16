@@ -1,7 +1,6 @@
-import { resolve } from 'node:path';
 import type { FileStore } from '../file-store.ts';
 import type { RunnerError } from '../engine/run-result.ts';
-import { runtimeStatePath } from '../config/types.ts';
+import { prepareMergedRecordContent } from './merged-record-content.ts';
 import { serializeRunDiagnostics } from './run-record-result.ts';
 import { runRecordPersistenceError } from './run-record-error.ts';
 import { historyRecordSchema } from './history-record.ts';
@@ -25,11 +24,11 @@ export async function openMergedRecordStorage(
     initial: MergedRunRecord,
     runtime: MergedRecordRuntime
 ): Promise<MergedRecordStorage> {
-    const directory = resolve(command.cwd, runtimeStatePath(command.config.runtimeStateDir));
-    const file = resolve(directory, 'runs', `${initial.id}.json`);
     const { files: store, history } = runtime;
+    const content = prepareMergedRecordContent(initial, command);
+    const { file, directory } = content;
     const release = await history.beginRun(initial.id);
-    let current = initial;
+    let current = content.record;
     function retainErrors(errors: readonly RunnerError[]): void {
         if (errors.length === 0) {
             return;
@@ -53,7 +52,7 @@ export async function openMergedRecordStorage(
         };
     }
     async function write(): Promise<void> {
-        await store.write(file, `${JSON.stringify(current)}\n`);
+        await store.write(file, content.serialize(current));
         await updateCompactHistory(history, historyRecordSchema.parse(current), {
             directory,
             policy: command.config.history,
@@ -69,7 +68,7 @@ export async function openMergedRecordStorage(
             const failure = runRecordPersistenceError(file, status === 'completed' ? 'complete' : 'checkpoint', error);
             retainErrors([ failure.runnerError() ]);
             try {
-                await store.write(file, `${JSON.stringify(current)}\n`);
+                await store.write(file, content.serialize(current));
             } catch {}
         }
     }

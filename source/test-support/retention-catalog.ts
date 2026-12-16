@@ -47,6 +47,7 @@ function catalogIndex(scenario: RetentionCatalogScenario): RecordCatalogInput['i
                 status: 'passed',
                 profile: 'unit',
                 testFamily: 'microtest',
+                origins: [],
                 replayable: true,
                 durationMicroseconds: 100
             } ]

@@ -3,8 +3,8 @@ import { z } from 'zod/v4';
 import { normalizedMicrotestProfileSchema } from '../config/normalized-microtest-schema.ts';
 import { familySettings, type DefinedFamilyProfile, type ProfileConfig } from '../config/types.ts';
 import { validateFamilyDefinition } from '../config/family-profile.ts';
-import type { DefinedTestFamily } from '../engine/test-family.ts';
 import { bindFrozenFamilyDefinition, resolveModuleFamily } from './family-resolution.ts';
+import { bindReplayModule, type ReplayModuleProject } from './replay-module.ts';
 import { recordedIntegrationExecutionSchema } from './replay-profile.ts';
 import type { ReplayRunRecord } from './replay-record-types.ts';
 import { familyValueSchema } from './family-transport-schema.ts';
@@ -32,7 +32,10 @@ export function isRecordedFamilyProfile(value: unknown): boolean {
 
 type RecordedFamilyProfile = Readonly<z.output<typeof recordedFamilyProfileSchema>>;
 
-function configuredReplayFamily(saved: RecordedFamilyProfile, current: ProfileConfig): DefinedTestFamily {
+function configuredReplayFamily(
+    saved: RecordedFamilyProfile,
+    current: ProfileConfig
+): DefinedFamilyProfile['testFamily'] {
     if (typeof current.testFamily === 'string') {
         throw new TypeError('Recorded family configuration changed; collect a new run.');
     }
@@ -42,21 +45,24 @@ function configuredReplayFamily(saved: RecordedFamilyProfile, current: ProfileCo
     return current.testFamily;
 }
 
-async function resolveRecordedFamily(
+async function resolveReplayFamily(
     saved: RecordedFamilyProfile,
-    current: ProfileConfig | undefined
-): Promise<DefinedTestFamily> {
+    current: ProfileConfig | undefined,
+    project: ReplayModuleProject | null
+): Promise<DefinedFamilyProfile['testFamily']> {
     if (current !== undefined) {
         return configuredReplayFamily(saved, current);
     }
-    if (saved.family.module === null) {
+    const { module } = saved.family;
+    if (module === null || project === null) {
         throw new TypeError('Recorded family requires an explicit compatible configuration.');
     }
+    const moduleUrl = await bindReplayModule(module.moduleUrl, project);
     return await resolveModuleFamily(
-        { kind: 'module', module: saved.family.module },
+        { kind: 'module', module: { ...module, moduleUrl } },
         {
-            async importModule(moduleUrl) {
-                const namespace: unknown = await import(moduleUrl);
+            async importModule(specifier) {
+                const namespace: unknown = await import(specifier);
                 return namespace;
             }
         }
@@ -65,10 +71,11 @@ async function resolveRecordedFamily(
 
 export async function restoreFamilyReplayProfile(
     value: unknown,
-    current: ProfileConfig | undefined
+    current: ProfileConfig | undefined,
+    project: ReplayModuleProject | null
 ): Promise<DefinedFamilyProfile> {
     const saved = recordedFamilyProfileSchema.parse(value);
-    const family = await resolveRecordedFamily(saved, current);
+    const family = await resolveReplayFamily(saved, current, project);
     const policy = recordedFamilyPolicySchema.parse(saved.policy);
     const binding = bindFrozenFamilyDefinition(
         { ...saved.family, settings: policy.settings },
@@ -88,7 +95,7 @@ export async function restoreFamilyReplayProfile(
 
 function validateReplayFamilyIdentity(
     saved: ReplayRunRecord['facts']['family'],
-    testFamily: DefinedTestFamily,
+    testFamily: DefinedFamilyProfile['testFamily'],
     settings: DefinedFamilyProfile['settings']
 ): void {
     if (

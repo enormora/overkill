@@ -1,4 +1,4 @@
-import { mkdtempDisposable, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtempDisposable, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -38,7 +38,8 @@ async function prepare(directory: string): Promise<MergeResultsCommand> {
 const assertDiscovery = defineCompositeAssertion({
     name: 'discovery',
     async assert(check, command: MergeResultsCommand, merged: MergedRunRecord) {
-        await writeFile(join(command.cwd, 'merged.json'), JSON.stringify(merged));
+        const directory = resolve(command.cwd, runtimeStatePath(command.config.runtimeStateDir));
+        await copyFile(join(directory, 'runs', `${merged.id}.json`), join(command.cwd, 'merged.json'));
         const repeated = await mergeResults(command);
         const initialChecks = check.group([
             check.equal(repeated.result.status, 'passed'),

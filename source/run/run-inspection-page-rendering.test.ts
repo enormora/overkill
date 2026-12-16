@@ -65,7 +65,7 @@ const cases: readonly { readonly entry: RunInspectionEntry; readonly snippet: st
                 sequence: 0
             },
             availability: 'unavailable',
-            files: [ { path: 'report.txt', availability: 'unavailable' } ],
+            files: [ { path: 'report.txt', availability: 'unavailable', location: null } ],
             omission: 'byte-limit'
         },
         snippet: 'report.txt (unavailable)'

@@ -1,7 +1,7 @@
+import type { RunOrigin, RunRecordVersion } from '../run-record-header.ts';
 import type { FamilyRunFacts } from '../engine/family-run.ts';
 import type { WitnessFile } from '../engine/witness-file.ts';
 import type { LoaderConfig } from '../config/types.ts';
-import type { currentRunRecordVersion } from './run-record-format.ts';
 import type { PlacementTrace } from './placement-trace.ts';
 import type { RunRecordRequest, RunRecordResult } from './run-record-types.ts';
 import type { CollectedRunPlan, RunFacts, WorkId, RunEngineFacts, RunHostProcessFacts } from './run-types.ts';
@@ -31,8 +31,11 @@ type RecordedReplayResult = Pick<RunRecordResult, 'planStatus' | 'resourceChecks
     readonly perTest: readonly { readonly workId: WorkId; }[];
 };
 export type ReplayRunRecord = {
-    readonly version: typeof currentRunRecordVersion | 1;
+    readonly version: RunRecordVersion;
     readonly kind: 'single';
+    readonly origin: RunOrigin | null;
+    readonly collectionDirectory: string | null;
+    readonly historicalProjectRoot: string | null;
     readonly detail: 'detailed';
     readonly id: string;
     readonly seed: string;
@@ -47,5 +50,9 @@ export type ReplayRunRecord = {
     readonly facts: ReplayPlanningFacts;
     readonly placementTrace: PlacementTrace | null;
     readonly result: RecordedReplayResult | null;
-    readonly versions: { readonly node: string; readonly packages: Readonly<Record<string, string>>; };
+    readonly versions: {
+        readonly engine: string | null;
+        readonly node: string;
+        readonly packages: Readonly<Record<string, string>>;
+    };
 };

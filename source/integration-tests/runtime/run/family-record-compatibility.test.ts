@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { suite, test } from '@overkill-dev/test';
 
 import { isDefinedFamilyProfile, type DefinedFamilyProfile } from '../../../config/types.ts';
@@ -29,7 +30,8 @@ function familyProfile(definition: TestFamily<null>): DefinedFamilyProfile {
 export const testNode = suite('family module restoration integration', [
     test('restores a named family module when no current configuration supplies it', async function (scope) {
         const saved = recordedReplayProfile(familyProfile(family));
-        const restored = await restoreFamilyReplayProfile(saved, undefined);
+        const current = fileURLToPath(new URL('../fixtures', import.meta.url));
+        const restored = await restoreFamilyReplayProfile(saved, undefined, { original: null, current });
         scope.assert.equal(restored.testFamily, family);
         scope.assert.equal(restored.settings, null);
         return scope.assert.collect();

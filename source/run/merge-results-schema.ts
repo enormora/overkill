@@ -1,28 +1,13 @@
 import { z } from 'zod/v4';
+import { runOriginSchema, supportedRunRecordVersionSchema } from '../run-record-header.ts';
 import { workIdSchema, runtimeIdSchema } from '../engine/identity-schema.ts';
 import { loaderSchema } from '../config/schema.ts';
+import { decodeRecordEvidence } from './record-evidence-wire.ts';
+import { recordedRunResultSchema } from './recorded-run-result-schema.ts';
 import { failureFollowUpSchema } from './failure-follow-up-schema.ts';
-import {
-    supportedRunRecordVersionSchema,
-    validateImplementationRecord
-} from './run-record-format.ts';
+import { validateImplementationRecord } from './run-record-format.ts';
 import { runSelectionSchema } from './run-selection-schema.ts';
 import { mergeFactsSchema, recordedEnvironmentSchema } from './merge-facts-schema.ts';
-import { runResultSchema } from './run-result-schema.ts';
-import { parseSerializedRunDiagnostics } from './run-record-result.ts';
-import type { RunRecordResult } from './run-record-types.ts';
-
-const recordedRunResultSchema = runResultSchema.transform(function recorded(result): RunRecordResult {
-    return {
-        ...result,
-        ...parseSerializedRunDiagnostics({
-            resourceChecks: result.resourceChecks,
-            artifacts: result.artifacts,
-            perTest: result.perTest,
-            runnerErrors: result.runnerErrors
-        })
-    };
-});
 
 const adaptersSchema = z.array(z.object({ name: z.string(), version: z.string() }));
 const runtimeSchema = z
@@ -41,6 +26,8 @@ const versionsSchema = z.object({
 const mergeRecordData = z.object({
     version: supportedRunRecordVersionSchema,
     kind: z.literal('single'),
+    origin: runOriginSchema.nullable().default(null),
+    origins: z.array(runOriginSchema).default([]),
     detail: z.literal('detailed'),
     status: z.literal('completed'),
     id: z.string().min(1),
@@ -52,7 +39,9 @@ const mergeRecordData = z.object({
     failureFollowUp: failureFollowUpSchema,
     result: recordedRunResultSchema
 });
-export const mergeRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(mergeRecordData);
+export const mergeRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(
+    z.preprocess(decodeRecordEvidence, mergeRecordData)
+);
 export type MergeRecord = Readonly<z.output<typeof mergeRecordSchema>>;
 
 const artifactSourcesSchema = z.array(z.object({
@@ -63,7 +52,7 @@ const artifactSourcesSchema = z.array(z.object({
 const lineageSchema = z
     .tuple([ z.object({ id: z.string().min(1), path: z.string() }) ]);
 const lineage2Schema = z.object({ id: z.string().min(1), path: z.string() });
-const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, versions: true }).extend({
+const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, versions: true, origin: true }).extend({
     version: supportedRunRecordVersionSchema,
     kind: z.literal('merged'),
     artifactSources: artifactSourcesSchema.optional(),
@@ -75,7 +64,9 @@ const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, ver
     versions: mergeRecordData.shape.versions.omit({ node: true })
 });
 
-export const mergedRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(mergedRecordData);
+export const mergedRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(
+    z.preprocess(decodeRecordEvidence, mergedRecordData)
+);
 
 const requestSchema = z
     .object({
@@ -118,7 +109,7 @@ const inspectedMergedRecord = mergedRecordData
     });
 
 export const detailedInspectionRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(
-    z.union([ inspectedSingleRecord, inspectedMergedRecord ])
+    z.preprocess(decodeRecordEvidence, z.union([ inspectedSingleRecord, inspectedMergedRecord ]))
 );
 
 export const inspectionRecordHeader = z.object({

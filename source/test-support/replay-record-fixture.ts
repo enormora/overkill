@@ -1,4 +1,3 @@
-import { currentRunRecordVersion } from '../run/run-record-format.ts';
 import { recordedReplayProfile } from '../run/run-record-input.ts';
 import type { ReplayRunRecord } from '../run/replay-record-types.ts';
 import { workerPoolExecutionFacts, type WorkerPoolRunRuntime } from '../run/worker-pool-runtime.ts';
@@ -15,7 +14,10 @@ export function workerReplayRecord(
         return entry.workId;
     });
     return {
-        version: currentRunRecordVersion,
+        version: 2,
+        origin: null,
+        collectionDirectory: null,
+        historicalProjectRoot: null,
         kind: 'single',
         detail: 'detailed',
         id: 'retained-worker-run',
@@ -39,7 +41,7 @@ export function workerReplayRecord(
         },
         placementTrace,
         result: null,
-        versions: { node: process.versions.node, packages: {} }
+        versions: { engine: null, node: process.versions.node, packages: {} }
     };
 }
 

@@ -60,6 +60,26 @@ const access = {
 
 export const testNode = suite('retained inspection artifact availability', [
     table({
+        title: 'binds portable locations to the store independently of recorded origin',
+        cases: [
+            { path: 'allowed.txt', expected: 'available', kind: 'store-relative' },
+            { path: 'outside-link', expected: 'unavailable', kind: 'store-relative' },
+            { path: '/project/.overkill/allowed.txt', expected: 'unavailable', kind: 'external' }
+        ] as const,
+        async test(scope) {
+            const { path, expected, kind } = scope.parameters;
+            const artifacts = await inspectStoredArtifacts({
+                directory,
+                record: { ...retainedRecord('/removed-worktree'), version: 3 },
+                artifacts: [ { artifact: attach(path), ordinal: 0 } ]
+            }, access);
+            scope.assert.partialDeepEqual(artifacts, [ {
+                files: [ { path, availability: expected, location: { kind, path } } ]
+            } ]);
+            return scope.assert.collect();
+        }
+    }),
+    table({
         title: 'inspects only file references inside the canonical store',
         cases: [
             { projectRoot: '/project', path: '.overkill/allowed.txt', expected: 'available' },
@@ -78,7 +98,7 @@ export const testNode = suite('retained inspection artifact availability', [
             }, access);
             scope.assert.partialDeepEqual(artifacts, [ {
                 availability: expected,
-                files: [ { path, availability: expected } ]
+                files: [ { path, availability: expected, location: null } ]
             } ]);
             return scope.assert.collect();
         }

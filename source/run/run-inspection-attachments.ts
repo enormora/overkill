@@ -3,7 +3,8 @@ import { type FailureFollowUp, profileArtifactStorageLimitReason } from '../engi
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import { decodeBenchmarkProfileReport } from './benchmark-profile-report.ts';
 import { inspectFailureFollowUp } from './retained-failure-follow-up.ts';
-import { inspectRunArtifacts, listArtifactTargets } from './run-inspection-artifacts.ts';
+import { describeEvidenceLocation, listArtifactTargets } from './inspection-artifact-targets.ts';
+import { inspectRunArtifacts } from './run-inspection-artifacts.ts';
 import {
     assignWorkOwner,
     describeEntry,
@@ -63,7 +64,11 @@ function describeArtifactReference(
         availability: 'not-recorded' as const,
         omission: describeArtifactOmission(artifact.payload),
         files: listArtifactTargets(artifact).map(function describeTarget(target) {
-            return { path: target.path, availability: 'unavailable' as const };
+            return {
+                path: target.path,
+                location: describeEvidenceLocation(target.path, context.record.version),
+                availability: 'unavailable' as const
+            };
         })
     };
     return {
@@ -151,16 +156,31 @@ async function findWitnessReferences(
     ]);
 }
 
-function describeFollowUp(context: ArtifactContext, followUp: FailureFollowUp): InspectionCandidate {
+function hasCurrentFollowUpRoot(followUp: FailureFollowUp, root: string | null): boolean {
+    const { action } = followUp;
+    return action.kind === 'unavailable' || root !== null && root === action.cwd;
+}
+
+function describeFollowUp(
+    context: ArtifactContext,
+    followUp: FailureFollowUp,
+    root: string | null
+): InspectionCandidate {
     return {
         ...describeEntry('artifacts', { kind: 'follow-up', value: followUp }),
         async resolve() {
+            if (!hasCurrentFollowUpRoot(followUp, root)) {
+                return {
+                    kind: 'follow-up',
+                    value: { ...followUp, action: { kind: 'unavailable', reason: 'missing-context', scope: null } }
+                };
+            }
             const references = await findWitnessReferences(context, followUp);
             const [ value ] = await inspectFailureFollowUp(
                 [ followUp ],
                 { perTest: context.record.result?.perTest ?? [] },
                 references,
-                'metadata'
+                { validation: 'metadata', directory: context.directory }
             );
             return {
                 kind: 'follow-up',
@@ -189,7 +209,9 @@ export function selectAttachments(
     }
     const followUp = context.record.failureFollowUp.flatMap(function projectFollowUp(entry) {
         const owner = assignWorkOwner(entry.workId, entry.attempt.index);
-        return selectArtifact(owner, query, failures) ? [ describeFollowUp(context, entry) ] : [];
+        return selectArtifact(owner, query, failures)
+            ? [ describeFollowUp(context, entry, query.projectRoot ?? null) ]
+            : [];
     });
     return [ ...artifacts, ...followUp ];
 }

@@ -67,21 +67,21 @@ export const testNode = suite('family recording policy', [
         const current = normalizeConfig({ profiles: { custom: { testFamily: 'microtest' } } }).profiles.custom;
         scope.require.defined(current);
         await scope.assert.rejects(async function restoreChangedKind() {
-            await restoreFamilyReplayProfile(recordedReplayProfile(familyProfile(family)), current);
+            await restoreFamilyReplayProfile(recordedReplayProfile(familyProfile(family)), current, null);
         }, { message: 'Recorded family configuration changed; collect a new run.' });
         return scope.assert.collect();
     }),
     test('rejects changed configured settings before backend loading', async function (scope) {
         const profile = familyProfile(family);
         await scope.assert.rejects(async function restoreChangedSettings() {
-            await restoreFamilyReplayProfile(recordedReplayProfile(profile), { ...profile, settings: 'changed' });
+            await restoreFamilyReplayProfile(recordedReplayProfile(profile), { ...profile, settings: 'changed' }, null);
         }, { message: 'Recorded family configuration settings changed; collect a new run.' });
         return scope.assert.collect();
     }),
     test('serializes a family profile without executable definitions', async function (scope) {
         const profile = familyProfile(family);
         const serialized = JSON.stringify(recordedReplayProfile(profile));
-        const restored = await restoreFamilyReplayProfile(JSON.parse(serialized), profile);
+        const restored = await restoreFamilyReplayProfile(JSON.parse(serialized), profile, null);
         scope.assert.equal(restored.testFamily, family);
         scope.assert.equal(restored.settings, null);
         scope.assert.equal(serialized.includes('parseSettings'), false);
@@ -94,7 +94,7 @@ export const testNode = suite('family recording policy', [
             const local = defineTestFamily({ ...family, module: null });
             const saved = recordedReplayProfile(familyProfile(local));
             await scope.assert.rejects(async function restoreLocalOnlyFamily() {
-                await restoreFamilyReplayProfile(saved, undefined);
+                await restoreFamilyReplayProfile(saved, undefined, null);
             }, { message: 'Recorded family requires an explicit compatible configuration.' });
             return scope.assert.collect();
         }
@@ -109,7 +109,7 @@ export const testNode = suite('family recording policy', [
             }
         });
         await scope.assert.rejects(async function restoreChangedFamily() {
-            await restoreFamilyReplayProfile(recordedReplayProfile(profile), { ...profile, testFamily: changed });
+            await restoreFamilyReplayProfile(recordedReplayProfile(profile), { ...profile, testFamily: changed }, null);
         }, { message: 'Frozen family identity or implementation version changed; collect a new run.' });
         return scope.assert.collect();
     }),

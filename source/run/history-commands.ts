@@ -9,7 +9,7 @@ import {
 import { createHistory } from './history.ts';
 import type { History } from './history-types.ts';
 import { confirmHistoryClear } from './history-confirmation.ts';
-import { resolveStoredConfig } from './project-store.ts';
+import { resolveStoreProjectRoot, resolveStoredConfig } from './project-store.ts';
 
 type MaintenanceVerb = Exclude<keyof HistoryCommands, 'case' | 'compare' | 'show'>;
 
@@ -25,7 +25,7 @@ const operations: Readonly<Record<MaintenanceVerb, HistoryOperation>> = {
         return {
             fallbackDiagnostics: [],
             stdoutLines: [
-                'ID\tSTARTED\tPROFILE\tFAMILY\tSTATUS\tDURATION (us)\tREPLAY',
+                'ID\tSTARTED\tPROFILE\tFAMILY\tSTATUS\tDURATION (us)\tREPLAY\tCHECKOUT',
                 ...summaries.map(function summaryLine(value) {
                     return [
                         value.id,
@@ -34,7 +34,13 @@ const operations: Readonly<Record<MaintenanceVerb, HistoryOperation>> = {
                         value.testFamily,
                         value.status,
                         value.durationMicroseconds ?? '',
-                        value.replay
+                        value.replay,
+                        value
+                            .origins
+                            .map(function identifyCheckout(origin) {
+                                return origin.checkout;
+                            })
+                            .join(',')
                     ]
                         .join('\t');
                 })
@@ -91,15 +97,15 @@ export type HistoryCommandRuntime = {
     readonly create: typeof createHistory;
     readonly confirm: typeof confirmHistoryClear;
 };
-async function resolveHistoryDirectory(
+async function resolveHistoryProject(
     loadConfig: ConfigLoader,
     request: ConfigLoadRequest,
     runtime: HistoryCommandRuntime
-): Promise<string> {
+): Promise<{ readonly directory: string; readonly projectRoot: string; }> {
     const loaded = await loadConfig(request);
     const projectRoot = await runtime.canonical(request.cwd);
     const config = await resolveStoredConfig(projectRoot, loaded, 'read');
-    return config.runtimeStateDir;
+    return { directory: config.runtimeStateDir, projectRoot: await resolveStoreProjectRoot(projectRoot, config) };
 }
 
 export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: HistoryCommandRuntime): HistoryCommands {
@@ -119,7 +125,7 @@ export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: Histo
         clear: command('clear'),
         async case(request) {
             try {
-                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { directory } = await resolveHistoryProject(loadConfig, request, runtime);
                 const { showHistoryCases } = await import('./history-case-command.ts');
                 return await showHistoryCases(directory, request);
             } catch (error: unknown) {
@@ -128,7 +134,7 @@ export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: Histo
         },
         async compare(request) {
             try {
-                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { directory } = await resolveHistoryProject(loadConfig, request, runtime);
                 const { compareHistoryRuns } = await import('./history-compare-command.ts');
                 return await compareHistoryRuns(directory, request);
             } catch (error: unknown) {
@@ -137,9 +143,9 @@ export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: Histo
         },
         async show(request) {
             try {
-                const directory = await resolveHistoryDirectory(loadConfig, request, runtime);
+                const { directory, projectRoot } = await resolveHistoryProject(loadConfig, request, runtime);
                 const { showHistoryRun } = await import('./history-run-commands.ts');
-                return await showHistoryRun(directory, request);
+                return await showHistoryRun(directory, request, projectRoot);
             } catch (error: unknown) {
                 return createCommandLineErrorResultFromUnknown(error);
             }

@@ -35,6 +35,7 @@ export function historyRunStatus(record: HistoryRecord): HistoryRunSummary['stat
 export function historyRunSummary(record: HistoryRecord, testFamily: string): HistoryRunSummary {
     return {
         id: record.id,
+        origins: record.origin === null ? record.origins : [ record.origin ],
         startedAt: record.startedAt,
         profile: record.request.profile,
         testFamily,

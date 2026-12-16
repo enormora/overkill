@@ -301,10 +301,10 @@ Coverage replay and garbage collection use the replay and run-record
 retention workflows. Coverage runs persist the paths and raw data those
 workflows require.
 
-The path used for a run is recorded in the run record alongside the
-V8 output. `overkill replay` reads from that recorded path, not the
-current `coverage.outputDir`. A configuration change does not invalidate
-older records.
+Historical inspection uses retained coverage references in the run record. Default
+coverage references are relative to the project store. Explicit output outside the
+store is external evidence. Replay collects fresh coverage for the new run using
+the selected checkout.
 
 ## Reporter Interaction
 

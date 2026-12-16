@@ -1,5 +1,6 @@
 import type { ReadonlyDeep } from 'type-fest';
 import { z } from 'zod';
+import { runOriginSchema } from '../run-record-header.ts';
 import { caseIdSchema as caseId } from '../engine/identity-schema.ts';
 import { caseHistoryStatusSchema, durationHistoryStateSchema } from './duration-history-storage.ts';
 
@@ -13,6 +14,7 @@ const summary = z.strictObject({
     testFamily: z.string(),
     status: z.enum([ 'interrupted', 'runner-error', 'failed', 'inconclusive', 'passed' ]),
     durationMicroseconds: z.number().nonnegative().nullable(),
+    origins: z.array(runOriginSchema).default([]),
     replayable: z.boolean()
 });
 const receipt = z.strictObject({
