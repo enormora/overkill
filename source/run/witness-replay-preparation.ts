@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { parseWitnessFile, type WitnessFile, type PropertyWitnessFile } from '../engine/witness-file.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { requestedDebug } from './run-debug.ts';
 import type { ReplayWitnessCommand } from './witness-replay-request.ts';
 import { verifyWitnessSource } from './replay-files.ts';
@@ -17,7 +18,7 @@ export function propertyWitnessCommand(witness: WitnessFile | null): WitnessComm
     return witness?.kind === 'property' ? { propertyReplay: witness } : {};
 }
 function witnessSourceRun(input: ReplayWitnessInput): string | null {
-    const runs = path.resolve(input.cwd, input.config.runtimeStateDir, 'runs');
+    const runs = path.resolve(input.cwd, runtimeStatePath(input.config.runtimeStateDir), 'runs');
     const relative = path.relative(runs, path.resolve(input.cwd, input.path));
     const [ id, ...parts ] = relative.split(path.sep);
     return id !== undefined && /^[A-Za-z0-9_-]+$/u.test(id) && parts.length > 0 ? id : null;

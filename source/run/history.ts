@@ -16,6 +16,7 @@ import type {
     HistoryClearResult,
     History
 } from './history-types.ts';
+import { resolveStoredConfig } from './project-store.ts';
 
 function currentTimestamp(): string {
     const now = new Date();
@@ -96,7 +97,7 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
     };
 }
 
-export function createHistory(options: HistoryOptions): History {
+function createLocalHistory(options: HistoryOptions): History {
     return openHistory(createHistoryAccess(options, createNodeHistoryStorage), {
         now: currentTimestamp,
         async list(store, directory) {
@@ -109,4 +110,30 @@ export function createHistory(options: HistoryOptions): History {
             await rm(target, { recursive: true, force: true });
         }
     });
+}
+
+export function createHistory(options: HistoryOptions): History {
+    async function open(mode: 'read' | 'write'): Promise<History> {
+        const config = await resolveStoredConfig(options.projectRoot, options.config, mode);
+        return createLocalHistory({ ...options, config });
+    }
+    return {
+        async list() {
+            const history = await open('read');
+            return await history.list();
+        },
+        async compact() {
+            const history = await open('write');
+            return await history.compact();
+        },
+        async clear(request) {
+            z.literal(true).parse(request.confirmed);
+            const history = await open('write');
+            return await history.clear(request);
+        },
+        async prune(request) {
+            const history = await open(request.dryRun ? 'read' : 'write');
+            return await history.prune(request);
+        }
+    };
 }

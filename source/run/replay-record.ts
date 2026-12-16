@@ -73,8 +73,10 @@ function validateRecordedTrace(record: ReplayRunRecord): void {
     }
     compileReplayTrace(plan, record);
 }
+type StoredReplayCommand = ReplayRunCommand & { readonly config: { readonly runtimeStateDir: string; }; };
+
 export async function readRecordedReplay(
-    input: ReplayRunCommand,
+    input: StoredReplayCommand,
     dependencies: RunOrchestratorDependencies
 ): Promise<ReplayRunRecord> {
     if (!/^[A-Za-z0-9_-]+$/u.test(input.runId)) {

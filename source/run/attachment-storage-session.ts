@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { AttachmentLimits } from '../engine/runtime-attachment.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { createAttachmentStore, type AttachmentStore } from './attachment-store.ts';
 import { createAttachmentServer, type AttachmentServer } from './attachment-server.ts';
 import type { AttachmentRecord } from './attachment-record.ts';
@@ -18,7 +19,7 @@ export function createRunAttachmentStore(
     return createAttachmentStore({
         witnessDirectory: path.resolve(
             resolved.facts.environment.projectRoot,
-            resolved.config.runtimeStateDir,
+            runtimeStatePath(resolved.config.runtimeStateDir),
             'witnesses',
             record.session.id
         ),
@@ -26,7 +27,7 @@ export function createRunAttachmentStore(
         checkpoint: record.checkpoint,
         directory: path.resolve(
             resolved.facts.environment.projectRoot,
-            resolved.config.runtimeStateDir,
+            runtimeStatePath(resolved.config.runtimeStateDir),
             'runs',
             record.session.id,
             'artifacts'

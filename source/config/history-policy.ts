@@ -28,3 +28,10 @@ export type HistoryPolicy = z.output<typeof historyPolicySchema>;
 export const defaultHistoryPolicy = historyPolicySchema.parse({});
 
 export type ProjectHistoryPolicy = z.input<typeof historyPolicySchema>;
+
+export const runtimeStateDirectorySchema = z.union([
+    z.string().min(1),
+    z.strictObject({ directory: z.string().min(1), projectNamespace: z.string().min(1) }).readonly()
+]);
+
+export type RuntimeStateDirectory = z.output<typeof runtimeStateDirectorySchema> | null;

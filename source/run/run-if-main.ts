@@ -81,7 +81,10 @@ async function directRunConfig(context: DirectRunContext): Promise<NormalizedCon
             [context.name]: { ...context.profile, reporters }
         },
         reporters,
-        runtimeStateDir: context.config.runtimeStateDir
+        runtimeStateDir: context.config.runtimeStateDir,
+        ...context.config.storageProjectRoot === undefined
+            ? {}
+            : { storageProjectRoot: context.config.storageProjectRoot }
     };
 }
 

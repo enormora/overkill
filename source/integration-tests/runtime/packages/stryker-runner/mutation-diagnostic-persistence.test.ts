@@ -127,7 +127,7 @@ export const testNode = suite('mutation diagnostic persistence', [
     }),
     test('write failures preserve earlier confirmed case diagnostics', async function (scope) {
         const fixture = await createMutationDiagnosticFixture(scope.cleanup, 'failures');
-        await writeFile(fixture.context.directory, 'blocked');
+        await writeFile(path.join(fixture.directory, 'mutation'), 'blocked');
         const lifecycle = await createMutationDiagnosticFailure(scope.cleanup, false);
         await scope.assert.rejects(async function persistAfterKill() {
             await withMutationDiagnosticPersistence(
@@ -155,7 +155,7 @@ export const testNode = suite('mutation diagnostic persistence', [
             const result = scope.parameters;
 
             const fixture = await createMutationDiagnosticFixture(scope.cleanup, 'failures');
-            await writeFile(fixture.context.directory, 'blocked');
+            await writeFile(path.join(fixture.directory, 'mutation'), 'blocked');
             await scope.assert.rejects(async function failedDelivery() {
                 await withMutationDiagnosticPersistence(
                     fixture.context,
@@ -200,12 +200,9 @@ export const testNode = suite('mutation diagnostic persistence', [
                 }
             );
             await rm(path.join(fixture.directory, 'transcript.bin'));
-            const invocations = await readdir(path.join(fixture.context.directory, fixture.context.campaign));
-            const directory = path.join(
-                fixture.context.directory,
-                fixture.context.campaign,
-                invocations[0] ?? 'missing'
-            );
+            const campaignDirectory = path.join(fixture.directory, 'mutation', fixture.context.campaign);
+            const invocations = await readdir(campaignDirectory);
+            const directory = path.join(campaignDirectory, invocations[0] ?? 'missing');
             scope.assert.equal(await readFile(path.join(directory, 'files', '0.bin'), 'utf8'), 'recorded transcript');
             scope.assert.includes(await readFile(path.join(directory, 'diagnostics.json'), 'utf8'), 'files/0.bin');
             return scope.assert.collect();

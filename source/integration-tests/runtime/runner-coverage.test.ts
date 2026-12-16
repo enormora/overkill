@@ -9,7 +9,11 @@ import {
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { generateCoverageReports } from '../../run/coverage-reporting.ts';
-import { isolatedRunStateDirectory, defaultMicrotestProfile } from '../../test-support/run-command-factory.ts';
+import {
+    configuredStateDirectory,
+    isolatedRunStateDirectory,
+    defaultMicrotestProfile
+} from '../../test-support/run-command-factory.ts';
 import {
     orchestrator,
     normalizeConfig,
@@ -329,10 +333,10 @@ export const testNode = suite('Runner coverage', [
         const resolved = await orchestrator.resolve(command);
         scope.assert.deepEqual<unknown, unknown>(resolved.facts.coveragePolicy, defaultCoveragePolicy);
         await scope.assert.rejects(async function readResolveState() {
-            await stat(path.join(config.runtimeStateDir, 'runs'));
+            await stat(path.join(configuredStateDirectory(config), 'runs'));
         }, { code: 'ENOENT' });
         const result = await coverageSubject.run({ ...command, request: { ...command.request, coverage: false } });
-        await scope.assert(assertCompactOutcomeWithoutCoverage, config.runtimeStateDir, result);
+        await scope.assert(assertCompactOutcomeWithoutCoverage, configuredStateDirectory(config), result);
 
         return scope.assert.collect();
     }),
@@ -429,7 +433,7 @@ export const testNode = suite('Runner coverage', [
         const coverageArtifacts = result.artifacts.filter(function isCoverageArtifact(artifact) {
             return artifact.payload.kind === 'coverage';
         });
-        const rawDirectory = await latestCrashRawDirectory(config.runtimeStateDir);
+        const rawDirectory = await latestCrashRawDirectory(configuredStateDirectory(config));
         await scope.assert(assertCompletedCrashRecord, rawDirectory);
 
         scope.assert.equal(result.status, 'failed');

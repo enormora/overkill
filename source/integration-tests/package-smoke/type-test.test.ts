@@ -107,7 +107,7 @@ await runIfMain(import.meta,testNode);`
         `import {defineConfig} from '@overkill-dev/run/config';
 import {family} from '@overkill-dev/type-test';
 import {fileURLToPath} from 'node:url';
-export const config=defineConfig({profiles:{types:{testFamily:family,
+export const config=defineConfig({runtimeStateDir:'.overkill',profiles:{types:{testFamily:family,
     execution:{processModel:'${processModel}',scheduling:'serial',maxConcurrency:1},
     files:{include:['runner.mts']},settings:{
     projectConfigPath:fileURLToPath(new URL('./tsconfig.json',import.meta.url))}}}});`

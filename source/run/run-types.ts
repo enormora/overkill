@@ -176,6 +176,7 @@ export type DebugRequestInput<Request extends { readonly debug: RunDebugRequest;
 type OrdinaryRunCommand<Request> = {
     readonly config: NormalizedConfig;
     readonly cwd: string;
+    readonly storageProjectRoot?: string | undefined;
     readonly engine: RunEngineSelection;
     readonly request: Request;
 };
@@ -498,7 +499,8 @@ export type FrozenMicrotestPolicy = {
     readonly profile: Except<MicrotestProfileConfig, 'baselines' | 'reporters'>;
     readonly request: Except<RunRequest, 'seed'>;
     readonly engine: Exclude<RunEngineSelection, { readonly kind: 'instance'; }>;
-    readonly runtimeStateDir: string;
+    readonly runtimeStateDir: NormalizedConfig['runtimeStateDir'];
+    readonly storageProjectRoot?: string | undefined;
 };
 
 export type FreezePolicyInput = {

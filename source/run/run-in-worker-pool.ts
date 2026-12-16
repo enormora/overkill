@@ -1,3 +1,4 @@
+import { runtimeStatePath } from '../config/types.ts';
 import {
     collectBenchmarkProfilesForRun,
     finalizeRunEvidence,
@@ -93,7 +94,7 @@ async function readWorkerPoolDurationHistory(
     return await readRunDurationHistory(
         dependencies.runtimeStateStore,
         input.projectRoot,
-        input.config.runtimeStateDir
+        runtimeStatePath(input.config.runtimeStateDir)
     );
 }
 

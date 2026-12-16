@@ -18,7 +18,7 @@ import {
 } from '../../packages/engine/engine.entry-point.ts';
 
 import type { RunExecutionFacts, BenchmarkExecution, RunCommand } from '../../packages/run/run.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import { configuredStateDirectory, defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
 import {
     benchmarkFixtureRunner,
@@ -159,9 +159,10 @@ const assertBenchmarkList = defineCompositeAssertion({
     name: 'benchmark list',
     async assert(check, command: RunCommand, observer: BenchmarkObserver) {
         const listed = await benchmarkFixtureRunner.bench.list(command, { timing: null });
+        const stateDirectory = configuredStateDirectory(command.config);
         return check.group([
             listedBenchmarkFactsChecks(check.annotated('listed benchmark facts'), listed.facts),
-            check.deepEqual(await readdir(command.config.runtimeStateDir), []),
+            check.deepEqual(await readdir(stateDirectory), []),
             check.deepEqual(observer.events.slice(), []),
             check.equal(observer.creations(), 0),
             workerPlacementChecks(check.annotated('worker placement'), listed.facts.execution)

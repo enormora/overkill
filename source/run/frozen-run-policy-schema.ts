@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { historyPolicySchema, defaultHistoryPolicy } from '../config/history-policy.ts';
+import { runtimeStateDirectorySchema, historyPolicySchema, defaultHistoryPolicy } from '../config/history-policy.ts';
 import { loaderSchema } from '../config/schema.ts';
 import {
     normalizedMicrotestProfileSchema,
@@ -63,5 +63,6 @@ export const frozenMicrotestPolicySchema = z.strictObject({
     request: requestSchema,
     engine: portableRunEngineSchema,
     history: historyPolicySchema.default(defaultHistoryPolicy),
-    runtimeStateDir: z.string().min(1)
+    runtimeStateDir: runtimeStateDirectorySchema.nullable(),
+    storageProjectRoot: z.string().optional()
 });

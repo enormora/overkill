@@ -74,7 +74,9 @@ export async function createMutationDiagnosticFixture(
     cleanup(budget.dispose);
     const context: MutationDiagnosticContext = {
         mode,
-        directory: path.join(directory, 'mutation'),
+        async resolveDirectory() {
+            return path.join(directory, 'mutation');
+        },
         root: '/project',
         campaign: 'campaign',
         seed: '42',
@@ -85,7 +87,7 @@ export async function createMutationDiagnosticFixture(
 }
 
 export async function readMutationDiagnosticDocuments(context: MutationDiagnosticContext): Promise<readonly string[]> {
-    const directory = path.join(context.directory, context.campaign);
+    const directory = path.join(await context.resolveDirectory(), context.campaign);
     const invocations = await readdir(directory);
     return await Promise.all(invocations.map(async function readInvocation(invocation) {
         return await readFile(path.join(directory, invocation, 'diagnostics.json'), 'utf8');

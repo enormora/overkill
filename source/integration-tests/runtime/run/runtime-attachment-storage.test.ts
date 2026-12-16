@@ -8,6 +8,7 @@ import { createAttachmentRecord } from '../../../run/attachment-record.ts';
 import { createAttachmentStorageSession } from '../../../run/attachment-storage-session.ts';
 import { createAttachmentRunCoordinator } from '../../../run/attachment-coordinator.ts';
 import { createAttachmentStore, type AttachmentStore } from '../../../run/attachment-store.ts';
+import { runtimeStatePath } from '../../../config/types.ts';
 
 type EvidencePreparation = {
     readonly capture: 'attempt' | 'lifetime';
@@ -60,9 +61,9 @@ async function preparedEvidenceStore(cleanup: TestScope['cleanup']): Promise<{
         throw new Error('Expected fixture work.');
     }
     const store = createAttachmentStore({
-        witnessDirectory: `${resolved.config.runtimeStateDir}/witnesses`,
+        witnessDirectory: `${runtimeStatePath(resolved.config.runtimeStateDir)}/witnesses`,
         projectRoot: resolved.cwd,
-        directory: resolved.config.runtimeStateDir,
+        directory: runtimeStatePath(resolved.config.runtimeStateDir),
         limits: defaultAttachmentLimits,
         work: [ work ],
         captureTime() {
@@ -195,7 +196,7 @@ export const testNode = suite('Runtime attachment storage', [
         async test(scope) {
             const { kind, message } = scope.parameters;
             const { resolved } = await attachmentRunFixture(scope.cleanup);
-            const directory = resolved.config.runtimeStateDir;
+            const directory = runtimeStatePath(resolved.config.runtimeStateDir);
             const store = createAttachmentStore({
                 witnessDirectory: `${directory}/witnesses`,
                 projectRoot: resolved.cwd,

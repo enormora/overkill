@@ -266,7 +266,7 @@ function normalizeConfigForOrigin(parsedConfig: ParsedProjectConfig, configPath:
         outputRenderer: parsedConfig.outputRenderer ?? defaultOutputRenderer,
         profiles: normalizeConfiguredProfiles(parsedConfig.profiles, configPath),
         reporters: parsedConfig.reporters ?? null,
-        runtimeStateDir: parsedConfig.runtimeStateDir ?? '.overkill'
+        runtimeStateDir: parsedConfig.runtimeStateDir ?? null
     };
 }
 

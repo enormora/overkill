@@ -8,7 +8,7 @@ import {
 import { attachmentLimitsSchema, failureArtifactPolicySchema } from './evidence-policy.ts';
 import { reporterSchema, outputRendererSchema } from './reporting-schema.ts';
 import { propertyCorpusPolicySchema } from './property-corpus.ts';
-import { historyPolicySchema } from './history-policy.ts';
+import { historyPolicySchema, runtimeStateDirectorySchema } from './history-policy.ts';
 import { benchmarkHostPolicySchema } from './benchmark-host.ts';
 import { performanceBaselinePolicySchema, ordinaryBaselinePolicySchema } from './baseline-policy.ts';
 import {
@@ -396,7 +396,7 @@ export const projectConfigSchema = z
         outputRenderer: z.optional(outputRendererSchema),
         profiles: z.optional(profilesSchema),
         reporters: z.optional(z.tuple([ reporterSchema ]).rest(reporterSchema).readonly()),
-        runtimeStateDir: z.optional(z.string().min(1))
+        runtimeStateDir: runtimeStateDirectorySchema.optional()
     })
     .readonly();
 

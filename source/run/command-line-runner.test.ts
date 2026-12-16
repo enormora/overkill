@@ -20,6 +20,7 @@ import {
     ReporterSinkConflictError,
     type Engine as OverkillEngine
 } from '../packages/engine/engine.entry-point.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { snapshotRunCommand } from './frozen-run-command.ts';
 
 import {
@@ -73,7 +74,7 @@ function defaultLoadedConfig(reporters: LoadedConfig['reporters']): LoadedConfig
         outputRenderer: config.outputRenderer,
         profiles: config.profiles,
         reporters,
-        runtimeStateDir: config.runtimeStateDir
+        runtimeStateDir: runtimeStatePath(config.runtimeStateDir)
     };
 }
 
@@ -135,7 +136,7 @@ async function resolveRunCommand(
             environment: {
                 node: { arch: 'x64', platform: 'linux', version: '26.1.1' },
                 projectRoot: command.cwd,
-                runtimeStateDir: command.config.runtimeStateDir
+                runtimeStateDir: runtimeStatePath(command.config.runtimeStateDir)
             },
             execution: testRunExecutionFacts(command, profile),
             loader: command.config.loader,

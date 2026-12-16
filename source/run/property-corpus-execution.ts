@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { PropertyWitnessFile } from '../engine/witness-file.ts';
 import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../engine/property-corpus.ts';
 import { runStatusFromSummary, type RunResult, type PerTestResult } from '../engine/run-result.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import type { CorpusDiagnostic } from './property-corpus-cache.ts';
 import { hasPropertyReplay } from './run-selection.ts';
 import { currentReplayWitness } from './replay-context.ts';
@@ -61,7 +62,7 @@ export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): P
         }
         return await runtime.read(
             run.facts.environment.projectRoot,
-            path.resolve(run.facts.environment.projectRoot, run.config.runtimeStateDir),
+            path.resolve(run.facts.environment.projectRoot, runtimeStatePath(run.config.runtimeStateDir)),
             run.request.profile,
             profile.corpus
         );
@@ -73,7 +74,7 @@ export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): P
             return result;
         }
         const diagnostics = await runtime.save(
-            path.resolve(run.facts.environment.projectRoot, run.config.runtimeStateDir),
+            path.resolve(run.facts.environment.projectRoot, runtimeStatePath(run.config.runtimeStateDir)),
             run.request.profile,
             profile.corpus,
             confirmedWitnesses(result)

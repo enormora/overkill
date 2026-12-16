@@ -9,6 +9,7 @@ import { compactHistorySchema } from '../run/compact-history-schema.ts';
 import { mergeRecordSchema, mergedRecordSchema, type MergeRecord } from '../run/merge-results-schema.ts';
 import { recordedRunResult } from '../run/run-record-result.ts';
 import type { MergeResultsCommand, MergedRunRecord } from '../packages/run/run.entry-point.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import { facts } from './run-record-session-fixture.ts';
 import { runResultFactory } from './run-result-factory.ts';
 
@@ -89,7 +90,7 @@ export const retainedMergedRecord = defineCompositeAssertion({
     name: 'retained',
     async assert(check, command: MergeResultsCommand, merged: MergedRunRecord) {
         const fileContents = await readFile(
-            resolve(command.cwd, command.config.runtimeStateDir, 'runs', `${merged.id}.json`),
+            resolve(command.cwd, runtimeStatePath(command.config.runtimeStateDir), 'runs', `${merged.id}.json`),
             'utf8'
         );
         const retained = mergedRecordSchema.parse(JSON.parse(
@@ -101,7 +102,7 @@ export const retainedMergedRecord = defineCompositeAssertion({
             check.equal(retained.status, 'completed')
         ]);
         const fileContents2 = await readFile(
-            resolve(command.cwd, command.config.runtimeStateDir, 'history', 'index.json'),
+            resolve(command.cwd, runtimeStatePath(command.config.runtimeStateDir), 'history', 'index.json'),
             'utf8'
         );
         const history = compactHistorySchema.parse(JSON.parse(

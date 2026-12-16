@@ -86,7 +86,13 @@ export const testNode = suite('Runner profile and execution policy configuration
         scope.assert(
             types.equal<
                 keyof NormalizedConfig,
-                'history' | 'loader' | 'outputRenderer' | 'profiles' | 'reporters' | 'runtimeStateDir'
+                'history' |
+                'loader' |
+                'outputRenderer' |
+                'profiles' |
+                'reporters' |
+                'runtimeStateDir' |
+                'storageProjectRoot'
             >()
         );
         scope.assert(types.equal<IsEqual<NormalizedConfig['outputRenderer'], DefinedOutputRenderer>, true>());

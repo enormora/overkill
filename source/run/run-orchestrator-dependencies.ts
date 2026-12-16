@@ -2,7 +2,8 @@ import type { HostProcess } from '../config/types.ts';
 import type {
     HistoryMaintenance,
     HistoryStorageFactory,
-    RuntimeStateStore
+    RuntimeStateStore,
+    ResolveStoredConfig
 } from './history-storage-types.ts';
 import type { RunHostObservations, ProcessUsageTrackerOptions } from './run-host-observations.ts';
 import type {
@@ -96,6 +97,7 @@ export function createHostRunnerErrors(): HostRunnerErrors {
 }
 
 export type RunOrchestratorDependencies = RunHostObservations & {
+    readonly resolveStoredConfig: ResolveStoredConfig;
     readonly createHistoryStorage: HistoryStorageFactory;
     readonly maintainHistory: HistoryMaintenance;
     readonly createSeed: () => bigint;

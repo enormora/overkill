@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { createRunRecordDependencies } from './run-record-input.ts';
+import { runtimeStatePath } from '../config/types.ts';
+import { createRunRecordDependencies } from './run-record-dependencies.ts';
 import { resolveCoveragePaths } from './coverage-paths.ts';
 import type { CoverageSessionRequest } from './coverage-collection.ts';
 import { microtestCoveragePolicy } from './run-coverage.ts';
@@ -30,7 +31,7 @@ export async function createCoverageRunRecord(
         coverage,
         projectRoot: input.projectRoot,
         runId: record.id,
-        runtimeStateDir: input.config.runtimeStateDir
+        runtimeStateDir: runtimeStatePath(input.config.runtimeStateDir)
     });
 
     return {

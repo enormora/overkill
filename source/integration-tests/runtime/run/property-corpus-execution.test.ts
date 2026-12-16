@@ -13,7 +13,7 @@ import {
 } from '../../../packages/engine/engine.entry-point.ts';
 import { normalizeConfig, orchestrator, type RunCommand } from '../../../packages/run/run.entry-point.ts';
 import { writeCorpusIndex } from '../../../test-support/corpus-index.ts';
-import { defaultRunRequest } from '../../../test-support/run-command-factory.ts';
+import { configuredStateDirectory, defaultRunRequest } from '../../../test-support/run-command-factory.ts';
 
 async function corpusCommand(
     cleanup: TestScope['cleanup'],
@@ -56,7 +56,7 @@ async function saveCorpusWitness(command: RunCommand, first: CorpusRunResult): P
     if (witness === null || witness === undefined) {
         throw new Error('Expected a confirmed witness.', { cause: first.runnerErrors });
     }
-    const file = path.join(command.config.runtimeStateDir, 'replay.witness.json');
+    const file = path.join(configuredStateDirectory(command.config), 'replay.witness.json');
     await writeFile(file, JSON.stringify(witness));
     return file;
 }
@@ -182,7 +182,7 @@ const assertLocalCompatibility = defineCompositeAssertion({
     async assert(check, input: IncompatibleCorpus) {
         const { command, incompatible } = input;
         const cache = path.join(
-            command.config.runtimeStateDir,
+            configuredStateDirectory(command.config),
             'corpus',
             createHash('sha256').update('laws').digest('hex')
         );
@@ -265,7 +265,7 @@ export const testNode = suite(
         }),
         test('retains confirmed failures when local persistence fails', async function (scope) {
             const command = await corpusCommand(scope.cleanup, 'in-process');
-            const blocked = path.join(command.config.runtimeStateDir, 'corpus');
+            const blocked = path.join(configuredStateDirectory(command.config), 'corpus');
             const result = await orchestrator.run({
                 ...command,
                 config: { ...command.config, reporters: [ blockCorpusAfterCase(blocked) ] }

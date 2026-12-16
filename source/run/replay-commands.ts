@@ -1,4 +1,4 @@
-import type { ConfigLoader } from '../config/config-loader.ts';
+import type { ConfigLoader, LoadedConfig } from '../config/config-loader.ts';
 import { parseReplayDebugArguments } from './replay-debug-arguments.ts';
 import { createReplayOperations } from './replay-operations.ts';
 import type { ReplayOperations } from './replay-types.ts';
@@ -14,10 +14,17 @@ import { RunResolutionError } from './run-errors.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 
 export type ReplayCommands = {
-    readonly replayRun: CommandLineCommand;
+    readonly replayRun: (
+        context: CommandLineCommandContext,
+        config?: LoadedConfig | null
+    ) => ReturnType<CommandLineCommand>;
     readonly replayWitness: CommandLineCommand;
 };
 type ReplayDelivery = Pick<ReplayOperations, 'replayWithReporterDelivery' | 'replayWitnessWithReporterDelivery'>;
+type ConfiguredReplayDelivery = {
+    readonly operations: ReplayDelivery;
+    readonly selectedConfig: LoadedConfig | null;
+};
 
 type ReplayKind = 'record' | 'witness';
 type ReplayOperands = { readonly target: string; readonly profile: string; };
@@ -40,11 +47,12 @@ async function deliverReplay(
     context: CommandLineCommandContext,
     kind: ReplayKind,
     loadConfig: ConfigLoader,
-    operations: ReplayDelivery
+    replay: ConfiguredReplayDelivery
 ): ReturnType<CommandLineCommand> {
     const parsed = parseReplayDebugArguments(context.arguments);
     const { target, profile } = operands({ ...context, arguments: parsed.operands }, kind);
-    const loaded = await loadConfig(context);
+    const { operations, selectedConfig } = replay;
+    const loaded = selectedConfig ?? await loadConfig(context);
     const config = { ...loaded, reporters: loaded.reporters ?? [ await createDefaultDirectReporter() ] };
     const input = { debug: parsed.debug, cwd: context.cwd, config, signal: null };
     const delivery = kind === 'record'
@@ -61,19 +69,23 @@ async function deliverReplay(
     };
 }
 export function createReplayCommands(loadConfig: ConfigLoader, operations: ReplayDelivery): ReplayCommands {
-    async function execute(context: CommandLineCommandContext, kind: ReplayKind): ReturnType<CommandLineCommand> {
+    async function execute(
+        context: CommandLineCommandContext,
+        kind: ReplayKind,
+        selectedConfig: LoadedConfig | null
+    ): ReturnType<CommandLineCommand> {
         try {
-            return await deliverReplay(context, kind, loadConfig, operations);
+            return await deliverReplay(context, kind, loadConfig, { operations, selectedConfig });
         } catch (error: unknown) {
             return createCommandLineErrorResultFromUnknown(error);
         }
     }
     return {
-        async replayRun(context) {
-            return await execute(context, 'record');
+        async replayRun(context, selectedConfig = null) {
+            return await execute(context, 'record', selectedConfig);
         },
         async replayWitness(context) {
-            return await execute(context, 'witness');
+            return await execute(context, 'witness', null);
         }
     };
 }

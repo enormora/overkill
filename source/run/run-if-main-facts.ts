@@ -1,5 +1,5 @@
 import { implementationPlan } from '../engine/body-reference-plan.ts';
-import { profileFamilyId, type NormalizedConfig } from '../config/types.ts';
+import { runtimeStatePath, profileFamilyId, type NormalizedConfig } from '../config/types.ts';
 import type { LoadedConfig } from '../config/config-loader.ts';
 import type { DefinedReporter, RunResult, TestPlan } from '../packages/engine/engine.entry-point.ts';
 import { profileFamilyFacts } from './family-run-facts.ts';
@@ -65,7 +65,8 @@ export function runConfig(
         outputRenderer: loadedConfig.outputRenderer,
         profiles: loadedConfig.profiles,
         reporters,
-        runtimeStateDir: loadedConfig.runtimeStateDir
+        runtimeStateDir: loadedConfig.runtimeStateDir,
+        ...loadedConfig.storageProjectRoot === undefined ? {} : { storageProjectRoot: loadedConfig.storageProjectRoot }
     };
 }
 
@@ -101,7 +102,7 @@ export function directRunFacts(input: DirectRunFactsInput): RunFacts {
                 version: process.versions.node
             },
             projectRoot: input.projectRoot,
-            runtimeStateDir: input.config.runtimeStateDir
+            runtimeStateDir: runtimeStatePath(input.config.runtimeStateDir)
         },
         execution: {
             benchmarkGarbageCollection: null,
