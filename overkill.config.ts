@@ -54,18 +54,14 @@ const types: ProjectFamilyProfileConfig<typeof typeTestFamily> = {
     }
 };
 
-const performanceProfile = {
-    testFamily: 'benchmark',
-    execution: { processModel: 'worker-pool', scheduling: 'serial', maxWorkers: 1 },
-    timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 540_000, hardMilliseconds: 600_000 },
-    runRecords: { persist: 'always' }
-} as const;
-
 const runtimeConfig = defineConfig({
     runtimeStateDir: 'target/overkill',
     profiles: {
         performance: {
-            ...performanceProfile,
+            testFamily: 'benchmark',
+            execution: { processModel: 'worker-pool', scheduling: 'serial', maxWorkers: 1 },
+            timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 540_000, hardMilliseconds: 600_000 },
+            runRecords: { persist: 'always' },
             files: {
                 include: [
                     'source/benchmarks/performance.bench.test.ts',
@@ -77,10 +73,6 @@ const runtimeConfig = defineConfig({
                 ]
             },
             reporters: [ createBriefReporter() ]
-        },
-        'performance-compiler-profile': {
-            ...performanceProfile,
-            files: { include: [ 'source/benchmarks/compiler-profile.bench.test.ts' ] }
         },
         microtests: {
             testFamily: 'microtest',

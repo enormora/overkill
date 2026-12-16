@@ -31,18 +31,12 @@ export function recursiveTypeAssertionCount(multiple: boolean): number {
     return multiple ? suite.length : 1;
 }
 
-export function recursiveTypeFixture(multiple: boolean, tstyche: boolean): string {
+export function recursiveTypeFixture(multiple: boolean): string {
     const assertions = (multiple ? suite : [ find ]).map(function assertion({ expression, relation, expected }) {
-        if (tstyche) {
-            const matcher = relation === 'equal' ? 'toBe' : 'toBeAssignableTo';
-            return `expect(${expression}).type.${matcher}<${expected}>();`;
-        }
         return `scope.assert(types.of(${expression}).${relation}<${expected}>());`;
     });
     const check = `${body}\n${assertions.join('\n')}\n`;
-    return tstyche
-        ? `import { expect } from 'tstyche';\n${declarations}\n${check}`
-        : `import { test } from '@overkill-dev/test';
+    return `import { test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 ${declarations}
 export const testNode = test("case 0", scope => {

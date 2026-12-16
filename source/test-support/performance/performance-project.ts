@@ -1,13 +1,11 @@
 import { execFile, type ExecFileOptions } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { defineResource, type ResourceDefinition } from '@overkill-dev/test/resources';
-import { z } from 'zod/v4';
-import { writeConsumer, writeConsumerTemplate, writeStartupConsumer } from '../../benchmarks/consumer-fixture.ts';
+import { writeConsumer, writeStartupConsumer } from '../../benchmarks/consumer-fixture.ts';
 import type { PerformanceCase } from '../../benchmarks/performance-cases.ts';
-import { createNodeFileStore } from '../../file-store.ts';
 
 type ExecFileCallback = (error: Error | null) => void;
 
@@ -28,22 +26,6 @@ export const performanceEnvironment = {
     LANG: 'C',
     TZ: 'UTC'
 };
-
-const profileSchemas = {
-    cpu: z.object({ nodes: z.array(z.unknown()).min(1) }),
-    heap: z.object({ head: z.object({}) })
-};
-const artifactFiles = createNodeFileStore();
-
-export async function retainCompilerProfile(
-    source: string,
-    workloadName: string,
-    kind: keyof typeof profileSchemas
-): Promise<void> {
-    const profile = await readFile(source, 'utf8');
-    profileSchemas[kind].parse(JSON.parse(profile));
-    await artifactFiles.write(join(projectRoot, `${workloadName}.${kind}profile`), profile);
-}
 
 export async function removePerformanceDirectory(directory: string): Promise<void> {
     await rm(directory, { recursive: true, force: true });
@@ -97,7 +79,7 @@ type PerformanceProject = ResourceDefinition<
     WorkloadShape
 >;
 
-export function definePerformanceProject(cases: readonly PerformanceCase[], paired: boolean): PerformanceProject {
+export function definePerformanceProject(cases: readonly PerformanceCase[]): PerformanceProject {
     return defineResource({
         name: 'performanceProject',
         scope: 'per-case',
@@ -126,10 +108,7 @@ export function definePerformanceProject(cases: readonly PerformanceCase[], pair
             }
             const workloadCase = { ...spec, ...parameters };
             const directory = await preparePerformanceDirectory(async function writeProject(path) {
-                await writeConsumer(path, workloadCase, paired);
-                if (paired) {
-                    await writeConsumerTemplate(path, 'paired-type-commands.mjs');
-                }
+                await writeConsumer(path, workloadCase);
                 if (spec.workload === 'straggler') {
                     await executeFile(process.execPath, [ join(path, 'consumer-driver.mjs') ], {
                         cwd: path,

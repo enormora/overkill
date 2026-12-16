@@ -11,7 +11,6 @@ const configFiles = [
     String.raw`^dependency-cruiser\.config\.js$`,
     String.raw`^eslint\.config\.js$`,
     String.raw`^overkill\.config\.ts$`,
-    String.raw`^source/test-support/performance/overkill-performance\.config\.ts$`,
     String.raw`^packtory\.config\.js$`
 ];
 

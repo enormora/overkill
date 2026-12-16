@@ -33,7 +33,7 @@ function sourceImportsFrom(directory: string, content: string): string {
     );
 }
 
-export async function writeConsumerTemplate(directory: string, filename: string): Promise<void> {
+async function writeConsumerTemplate(directory: string, filename: string): Promise<void> {
     const content = await readFile(new URL(`${filename}.txt`, import.meta.url), 'utf8');
     await writeFile(join(directory, filename), sourceImportsFrom(directory, content));
 }
@@ -224,7 +224,7 @@ async function writeCompilerProject(directory: string, files: readonly string[])
 
 export function consumerCaseFiles(spec: PerformanceCase): ReadonlyMap<string, string> {
     if (spec.workload.startsWith('recursive-find')) {
-        return new Map([ [ 'find.mts', recursiveTypeFixture(spec.workload === 'recursive-find-suite', false) ] ]);
+        return new Map([ [ 'find.mts', recursiveTypeFixture(spec.workload === 'recursive-find-suite') ] ]);
     }
     const extension = spec.family === 'type-test' ? 'mts' : 'mjs';
     const files = Array.from({ length: spec.files }, function caseFile(_value, index) {
@@ -278,34 +278,9 @@ async function writeConsumerDefinition(
     );
 }
 
-async function writeTstycheFixture(directory: string, multiple: boolean): Promise<void> {
-    await writeFile(join(directory, 'find.tstyche.mts'), recursiveTypeFixture(multiple, true));
-    await writeFile(
-        join(directory, 'tsconfig.tstyche.json'),
-        JSON.stringify({
-            extends: './tsconfig.json',
-            files: [ 'find.tstyche.mts' ]
-        })
-    );
-    await writeFile(join(directory, 'tstyche.json'), JSON.stringify({ testFileMatch: [ 'find.tstyche.mts' ] }));
-}
-
-async function writeTypeFixtures(
-    directory: string,
-    spec: PerformanceCase,
-    files: readonly string[],
-    paired: boolean
-): Promise<void> {
-    await writeCompilerProject(directory, files);
-    if (paired) {
-        await writeTstycheFixture(directory, spec.workload === 'recursive-find-suite');
-    }
-}
-
 export async function writeConsumer(
     directory: string,
-    spec: PerformanceCase,
-    paired: boolean
+    spec: PerformanceCase
 ): Promise<void> {
     await mkdir(directory, { recursive: true });
     const fixtures = consumerCaseFiles(spec);
@@ -316,7 +291,7 @@ export async function writeConsumer(
     }
     await writeConsumerDefinition(directory, spec, files);
     if (spec.family === 'type-test') {
-        await writeTypeFixtures(directory, spec, files, paired);
+        await writeCompilerProject(directory, files);
     }
 }
 

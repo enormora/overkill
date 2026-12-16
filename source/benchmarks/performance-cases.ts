@@ -248,5 +248,3 @@ export const performanceCases: readonly PerformanceCase[] = [
         hosted: false
     })
 ];
-
-export const startupCases = [ 'root-import', 'microtest-cli-startup' ] as const;

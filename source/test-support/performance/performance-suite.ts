@@ -19,7 +19,7 @@ import {
 import type { TestCase } from '@overkill-dev/test';
 import { withResource } from '@overkill-dev/test/resources';
 import { performanceCases, type PerformanceCase } from '../../benchmarks/performance-cases.ts';
-import { readReference, referenceSampleCount } from '../../benchmarks/performance-evidence.ts';
+import { readReference } from '../../benchmarks/performance-evidence.ts';
 import {
     checkoutCli,
     checkoutTestModule,
@@ -40,9 +40,7 @@ const reference = JSON.parse(await readFile(referenceUrl, 'utf8')) as unknown;
 const baseline = readReference(reference);
 const commandMeasurement = processMeasurement({ instrumentation: 'off' });
 const cpuTimingRule = { calibration: cpuCalibration(), scaling: 'proportional' } as const;
-type BenchmarkMode = 'compare' | 'reference' | 'tstyche';
 const median = { kind: 'quantile', probability: 0.5 } as const;
-const observedMaximum = { kind: 'observed-maximum' } as const;
 const sampling = {
     ...defaultSamplingPolicy,
     minimumSamples: 20,
@@ -57,22 +55,13 @@ const options: BenchmarkOptions = {
     lifecycle: { warmupSamples: 1, cooldown: { mode: 'off' }, garbageCollection: 'off' }
 };
 
-function benchmarkOptions(mode: BenchmarkMode): BenchmarkOptions {
-    return mode === 'reference'
-        ? {
-            ...options,
-            sampling: { ...sampling, minimumSamples: referenceSampleCount, maximumSamples: referenceSampleCount }
-        }
-        : options;
-}
-
-function budgets(id: string, metrics: readonly string[], mode: BenchmarkMode): Readonly<Record<string, MetricBudget>> {
+function budgets(id: string, metrics: readonly string[]): Readonly<Record<string, MetricBudget>> {
     return Object.fromEntries(metrics.map(function (metric) {
-        const maximum = mode === 'compare' ? baseline[id]?.[metric] : Number.MAX_SAFE_INTEGER;
+        const maximum = baseline[id]?.[metric];
         if (maximum === undefined) {
             throw new Error(`Missing reference threshold for ${id}/${metric}`);
         }
-        return [ metric, { maximum, statistic: mode === 'compare' ? median : observedMaximum } ];
+        return [ metric, { maximum, statistic: median } ];
     }));
 }
 
@@ -96,15 +85,14 @@ function calibrateTimings<const Strategy extends ModuleMeasurementStrategy | Pro
 
 function measureWorkloads(
     cases: readonly PerformanceCase[],
-    measurement: ScenarioMeasurement,
-    mode: BenchmarkMode
+    measurement: ScenarioMeasurement
 ): TestCase {
     const { strategy, metrics, diagnosticMetrics, measureCase } = measurement;
     const first = cases[0];
     if (first === undefined) {
         throw new Error('Expected a performance workload.');
     }
-    const project = definePerformanceProject(cases, mode === 'tstyche');
+    const project = definePerformanceProject(cases);
     const measure = withResource<typeof project, ProcessContext, Promise<BenchmarkMetrics>>(
         project,
         async function measureProject(context) {
@@ -125,26 +113,26 @@ function measureWorkloads(
         measure,
         diagnosticMetrics,
         budgets: Object.fromEntries(cases.map(function (spec) {
-            return [ spec.shape, budgets(spec.id, metrics, mode) ];
+            return [ spec.shape, budgets(spec.id, metrics) ];
         }))
-    }, benchmarkOptions(mode));
+    }, options);
 }
 
-function executionCase(cases: readonly PerformanceCase[], mode: BenchmarkMode): TestCase {
+function executionCase(cases: readonly PerformanceCase[]): TestCase {
     const scenario = cases[0]?.workload;
     if (scenario === undefined) {
         throw new Error('Expected a performance case.');
     }
     if (scenario.startsWith('recursive-find')) {
-        return measureWorkloads(cases, recursiveTypeMeasurement(mode === 'tstyche'), mode);
+        return measureWorkloads(cases, recursiveTypeMeasurement);
     }
     if (scenario.endsWith('-pty')) {
-        return measureWorkloads(cases, terminalMeasurement, mode);
+        return measureWorkloads(cases, terminalMeasurement);
     }
-    return measureWorkloads(cases, executionMeasurement(scenario), mode);
+    return measureWorkloads(cases, executionMeasurement(scenario));
 }
 
-function startupNodes(mode: BenchmarkMode): readonly TestCase[] {
+function startupNodes(): readonly TestCase[] {
     return [
         benchmark('root-import', {
             kind: 'startup',
@@ -166,8 +154,8 @@ function startupNodes(mode: BenchmarkMode): readonly TestCase[] {
                 };
             },
             diagnosticMetrics: [ 'processStartupMilliseconds' ],
-            budgets: { 'root-import': budgets('root-import', [ 'durationMicroseconds' ], mode) }
-        }, benchmarkOptions(mode)),
+            budgets: { 'root-import': budgets('root-import', [ 'durationMicroseconds' ]) }
+        }, options),
         benchmark('microtest-cli-startup', {
             kind: 'startup',
             workloads: [ workload('microtest-cli-startup', { cases: 1 }) ],
@@ -207,22 +195,19 @@ function startupNodes(mode: BenchmarkMode): readonly TestCase[] {
                 }
             ),
             diagnosticMetrics: [ 'firstOutputMilliseconds' ],
-            budgets: { 'microtest-cli-startup': budgets('microtest-cli-startup', [ 'durationMicroseconds' ], mode) }
-        }, benchmarkOptions(mode))
+            budgets: { 'microtest-cli-startup': budgets('microtest-cli-startup', [ 'durationMicroseconds' ]) }
+        }, options)
     ];
 }
 
-export function createPerformanceSuite(mode: BenchmarkMode): ReturnType<typeof suite> {
-    const cases = performanceCases.filter(function (spec) {
-        return mode !== 'tstyche' || spec.workload.startsWith('recursive-find');
-    });
-    const scenarios = Map.groupBy(cases, function (spec) {
+export function createPerformanceSuite(): ReturnType<typeof suite> {
+    const scenarios = Map.groupBy(performanceCases, function (spec) {
         return JSON.stringify([ spec.family, spec.route, spec.scenario ]);
     });
     return suite('Overkill performance', [
-        ...mode === 'tstyche' ? [] : startupNodes(mode),
+        ...startupNodes(),
         ...Array.from(scenarios.values(), function (group) {
-            return executionCase(group, mode);
+            return executionCase(group);
         })
     ]);
 }

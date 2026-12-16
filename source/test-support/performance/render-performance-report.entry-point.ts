@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { parseRunResult } from '@overkill-dev/run';
 import { createBenchmarkHtmlReporter } from '@overkill-dev/test/reporters';
 import { z } from 'zod/v4';
 import { createReportingContext } from '../../engine/reporting-context.ts';
+import { parseRunResult } from '../../run/run-result-schema.ts';
 
 const argumentOffset = 2;
 const argumentsSchema = z.tuple([ z.string().min(1), z.string().min(1) ]);

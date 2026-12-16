@@ -90,24 +90,9 @@ in the HTML report. The checkpoints track terminal output, before any emulator
 paints it.
 
 Regression limits live in `source/benchmarks/baselines/shared.json`. Use the
-reference's Node version to collect comparable measurements. Run the reference
-profile to write a candidate to `target/performance/reference.json`:
-
-```sh
-npx --no-install overkill bench run --config source/test-support/performance/overkill-performance.config.ts \
-  --profile performance-reference --seed 42 --order lexical
-```
-
-Review the candidate and confirm it with the regular profile before updating the
-limits.
-Timing thresholds use Overkill's CPU reference workload units. Memory
-thresholds use bytes.
-
-For paired compiler runs, link the TSTyche package at
-`target/performance/tstyche-package` and select `--profile performance-tstyche` with
-the same config. Use `--cpu-profile` and `--heap-profile` to capture profiles of
-eligible workloads. Use `--profile performance-compiler-profile` for CPU and
-heap profiles from the supervised TypeScript compiler child.
+reference's Node version and review the saved run measurements when updating
+the limits. Timing thresholds use Overkill's CPU reference workload units.
+Memory thresholds use bytes.
 
 Execution matrix measurements include CPU from reaped descendants and report the
 largest single-process peak RSS in bytes. A dedicated workload samples the
