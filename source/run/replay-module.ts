@@ -16,8 +16,9 @@ export async function bindReplayModule(url: string, project: ReplayModuleProject
     if (!isStoreRelativePath(relative)) {
         return invalidRequest('Recorded implementation module is outside the selected project.');
     }
-    const module = await realpath(path.resolve(project.current, relative));
-    return isPathInside(project.current, module)
+    const root = await realpath(project.current);
+    const module = await realpath(path.resolve(root, relative));
+    return isPathInside(root, module)
         ? pathToFileURL(module).href
         : invalidRequest('Recorded implementation module is outside the selected project.');
 }

@@ -27,7 +27,7 @@ export async function selectReplayProject(
     directory: string
 ): Promise<string> {
     if (record.origin === null) {
-        return await realpath(input.cwd);
+        return path.resolve(input.cwd);
     }
     if (await readStoredProjectId(directory) !== record.origin.project) {
         invalidRequest('Recorded run belongs to a different project store.');
