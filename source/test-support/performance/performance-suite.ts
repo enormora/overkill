@@ -206,8 +206,6 @@ export function createPerformanceSuite(): ReturnType<typeof suite> {
     });
     return suite('Overkill performance', [
         ...startupNodes(),
-        ...Array.from(scenarios.values(), function (group) {
-            return executionCase(group);
-        })
+        ...Array.from(scenarios.values(), executionCase)
     ]);
 }
