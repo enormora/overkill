@@ -77,9 +77,9 @@ coverage modes, checks fresh-state cleanup and reused-state caching, and
 verifies mutation phase measurements. Package smoke loads the packed adapter
 to run one mutant.
 
-The `performance` benchmark profile runs Stryker startup, campaign, and
-execution-session workloads against the checkout's TypeScript sources. Run it
-with `overkill bench run --profile performance --seed 42 --order lexical`.
+The `performance` profile collects `source/benchmarks/**/*.bench.test.ts`
+against the checkout's TypeScript sources. Run it with `npx just benchmark`,
+the same recipe CI uses.
 Workload parameters describe the payload and preparation runs outside sampling.
 The native run record retains measurements and budget verdicts. Render HTML
 from that record after the run.

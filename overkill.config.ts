@@ -62,16 +62,7 @@ const runtimeConfig = defineConfig({
             execution: { processModel: 'worker-pool', scheduling: 'serial', maxWorkers: 1 },
             timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 540_000, hardMilliseconds: 600_000 },
             runRecords: { persist: 'always' },
-            files: {
-                include: [
-                    'source/benchmarks/performance.bench.test.ts',
-                    'source/integration-tests/runtime/fixtures/runner-planning.bench.test.ts',
-                    'source/integration-tests/runtime/fixtures/runner-coverage-reporting.bench.test.ts',
-                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-cost.bench.test.ts',
-                    'source/integration-tests/runtime/fixtures/mutation-evidence/mutation-startup.bench.test.ts',
-                    'source/integration-tests/lint/published-author-names.bench.test.ts'
-                ]
-            },
+            files: { include: [ 'source/benchmarks/**/*.bench.test.ts' ] },
             reporters: [ createBriefReporter() ]
         },
         microtests: {
@@ -83,7 +74,7 @@ const runtimeConfig = defineConfig({
                 exclude: [
                     'source/integration-tests/**',
                     'source/property-tests/**',
-                    'source/benchmarks/*.bench.test.ts'
+                    'source/benchmarks/**/*.bench.test.ts'
                 ]
             },
             coverage: {

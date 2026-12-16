@@ -41,7 +41,6 @@ export default [
     {
         ignores: [
             'source/integration-tests/runtime/fixtures/**/*.test.ts',
-            '!source/integration-tests/runtime/fixtures/mutation-evidence/mutation-cost.bench.test.ts',
             'target/**/*'
         ]
     },

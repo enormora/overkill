@@ -6,8 +6,8 @@ import {
     wallClockMeasurement,
     workload
 } from '@overkill-dev/test/bench';
-import { eslintTypeScriptParser as parser } from '../../test-support/eslint-typescript-parser.ts';
-import { publishedAuthorNames } from '../../eslint-plugin/published-author-names.ts';
+import { eslintTypeScriptParser as parser } from '../test-support/eslint-typescript-parser.ts';
+import { publishedAuthorNames } from '../eslint-plugin/published-author-names.ts';
 
 const ruleName = 'overkill/published-author-names';
 const cases = Array

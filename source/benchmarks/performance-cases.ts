@@ -248,3 +248,13 @@ export const performanceCases: readonly PerformanceCase[] = [
         hosted: false
     })
 ];
+
+export function groupPerformanceScenarios(route: Route): readonly (readonly PerformanceCase[])[] {
+    const cases = performanceCases.filter(function usesRoute(spec) {
+        return spec.route === route;
+    });
+    const scenarios = Map.groupBy(cases, function scenarioIdentity(spec) {
+        return JSON.stringify([ spec.family, spec.scenario ]);
+    });
+    return Array.from(scenarios.values());
+}
