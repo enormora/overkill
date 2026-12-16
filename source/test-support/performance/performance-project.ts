@@ -27,11 +27,11 @@ export const performanceEnvironment = {
     TZ: 'UTC'
 };
 
-export async function removePerformanceDirectory(directory: string): Promise<void> {
+async function removePerformanceDirectory(directory: string): Promise<void> {
     await rm(directory, { recursive: true, force: true });
 }
 
-export async function preparePerformanceDirectory(prepare: (directory: string) => Promise<void>): Promise<string> {
+async function preparePerformanceDirectory(prepare: (directory: string) => Promise<void>): Promise<string> {
     await mkdir(projectRoot, { recursive: true });
     const directory = await mkdtemp(join(projectRoot, 'project-'));
     try {
