@@ -5,10 +5,10 @@ type Node = Readonly<Tree.Node>;
 
 const constantGlobals: ReadonlySet<string> = new Set([ 'undefined', 'NaN', 'Infinity' ]);
 
-function findConstantInitializer(
+export function findConstantInitializer(
     variable: TSESLint.Scope.Variable,
     identifier: Readonly<Tree.Identifier>
-): Node | null {
+): Readonly<Tree.Expression> | null {
     const [ definition ] = variable.defs;
     if (definition?.type !== TSESLint.Scope.DefinitionType.Variable) {
         return null;

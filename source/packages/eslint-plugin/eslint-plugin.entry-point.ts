@@ -3,6 +3,7 @@ import { noConstantActualAssert } from '../../eslint-plugin/no-constant-actual-a
 import { noSingleUseTrivialAssertion } from '../../eslint-plugin/no-single-use-trivial-assertion.ts';
 import { noSelfComparison } from '../../eslint-plugin/no-self-comparison.ts';
 import { noScopeEscape } from '../../eslint-plugin/no-scope-escape.ts';
+import { preferSemanticAssertions } from '../../eslint-plugin/prefer-semantic-assertions.ts';
 
 export const overkillPlugin: {
     readonly meta: NonNullable<ESLint.Plugin['meta']>;
@@ -11,6 +12,7 @@ export const overkillPlugin: {
         readonly 'no-self-comparison': typeof noSelfComparison;
         readonly 'no-scope-escape': typeof noScopeEscape;
         readonly 'no-single-use-trivial-assertion': typeof noSingleUseTrivialAssertion;
+        readonly 'prefer-semantic-assertions': typeof preferSemanticAssertions;
     };
 } = {
     meta: { name: '@overkill-dev/eslint-plugin' },
@@ -18,6 +20,7 @@ export const overkillPlugin: {
         'no-constant-actual-assert': noConstantActualAssert,
         'no-self-comparison': noSelfComparison,
         'no-scope-escape': noScopeEscape,
-        'no-single-use-trivial-assertion': noSingleUseTrivialAssertion
+        'no-single-use-trivial-assertion': noSingleUseTrivialAssertion,
+        'prefer-semantic-assertions': preferSemanticAssertions
     }
 };
