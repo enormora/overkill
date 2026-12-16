@@ -21,8 +21,7 @@
         "dependency-cruiser.config.js",
         "packtory.config.js",
         "overkill.config.ts",
-        "source/integration-tests/package-smoke/support/pack-packages.ts",
-        "source/benchmarks/run-performance.entry-point.ts"
+        "source/integration-tests/package-smoke/support/pack-packages.ts"
     ],
     "project": [
         "source/**/*.ts!",

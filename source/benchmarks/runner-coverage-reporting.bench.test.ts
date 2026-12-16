@@ -7,27 +7,30 @@ import {
     rawMeasurement,
     threadCpuCollector,
     workload
-} from '../../../packages/bench/bench.entry-point.ts';
-import { prepareCoverageSources } from '../../../run/coverage-source-selection.ts';
-import { coverageSourceMap, memoryCoverageAccess } from '../../../test-support/coverage-source-memory.ts';
+} from '@overkill-dev/test/bench';
+import { prepareCoverageSources, type CoverageSourceAccess } from '../run/coverage-source-selection.ts';
+import { coverageSourceMap, memoryCoverageAccess } from '../test-support/coverage-source-memory.ts';
 
 const scriptCount = 256;
 const declarationsPerScript = 32;
 const sampleCount = 8;
+const coverageMeasurement = rawMeasurement(asyncMeasurementStrategy([ threadCpuCollector() ]));
 const projectRoot = join(process.cwd(), 'target/coverage-benchmark-project');
 const subject = join(projectRoot, 'source/subject.ts');
 const original = join(projectRoot, 'source/original.ts');
 const generated = pathToFileURL(join(projectRoot, 'generated/container.js')).href;
 const subjectCode = 'export const value: number = 42;';
-const excludedCode = Array.from({ length: declarationsPerScript }, function declaration(_, index) {
-    return `export const member${index}: number = ${index};`;
-}).join('\n');
-const excluded = Array.from({ length: scriptCount }, function script(_, index) {
+const excludedCode = Array
+    .from({ length: declarationsPerScript }, function declaration(_declaration, index) {
+        return `export const member${index}: number = ${index};`;
+    })
+    .join('\n');
+const excluded = Array.from({ length: scriptCount }, function script(_script, index) {
     return join(projectRoot, 'unrelated', `script-${index}.ts`);
 });
 const files = Object.fromEntries([
     ...excluded.map(function excludedScript(file) {
-        return [ file, excludedCode ];
+        return [ file, excludedCode ] as const;
     }),
     [ subject, subjectCode ],
     [ original, subjectCode ],
@@ -35,7 +38,7 @@ const files = Object.fromEntries([
 ]);
 const subjectEntry = { url: pathToFileURL(subject).href };
 const generatedEntry = { url: generated };
-const batches = [ {
+const coverageBatch = {
     entries: [
         ...excluded.map(function scriptEntry(file) {
             return { url: pathToFileURL(file).href };
@@ -44,27 +47,40 @@ const batches = [ {
         generatedEntry
     ],
     sourceMaps: { [generated]: { data: coverageSourceMap([ '../source/original.ts' ], [ subjectCode ]) } }
-} ];
+};
+
+type CoverageSources = Awaited<ReturnType<typeof prepareCoverageSources>>;
+
+async function resolveSources(access: CoverageSourceAccess): Promise<CoverageSources> {
+    return await prepareCoverageSources({
+        projectRoot,
+        rawDataDirectory: join(projectRoot, 'raw'),
+        sourceScope: { mode: 'all', include: [ 'source/*.ts' ], exclude: [], excludedFiles: new Set() }
+    }, access);
+}
+
+function verifySources(sources: CoverageSources): void {
+    const { all, entryIncluded, sourceIncluded } = sources;
+    const included = coverageBatch.entries.filter(entryIncluded);
+    if (all === null || included.length !== 2 || ![ subjectEntry, generatedEntry ].every(entryIncluded)) {
+        throw new Error('Expected only the selected source and generated entry.');
+    }
+    if (!sourceIncluded(subject) || !sourceIncluded(original)) {
+        throw new Error('Expected the selected source and its mapped original.');
+    }
+}
 
 export const testNode = benchmark('resolves coverage sources for a scoped report', {
     kind: 'runtime',
     workloads: [ workload('scoped sources', { irrelevantScripts: scriptCount }) ],
-    measurement: rawMeasurement(asyncMeasurementStrategy([ threadCpuCollector() ])),
+    measurement: coverageMeasurement,
     async measure({ sample }) {
-        const access = memoryCoverageAccess(files, batches);
-        const measured = await sample.measure(async function resolveSources() {
-            return await prepareCoverageSources({
-                projectRoot,
-                rawDataDirectory: join(projectRoot, 'raw'),
-                sourceScope: { mode: 'all', include: [ 'source/*.ts' ], exclude: [], excludedFiles: new Set() }
-            }, access);
-        });
-        const { all, entryIncluded, sourceIncluded } = measured.value;
-        const included = batches[0]?.entries.filter(entryIncluded);
+        const access = memoryCoverageAccess(files, [ coverageBatch ]);
+        const measured = await sample.measure(resolveSources.bind(null, access));
+        verifySources(measured.value);
         const cpu = measured.metrics.threadCpuTotalMicroseconds;
-        if (all === null || included?.length !== 2 || !entryIncluded(subjectEntry) || !entryIncluded(generatedEntry) ||
-            !sourceIncluded(subject) || !sourceIncluded(original) || cpu === undefined) {
-            throw new Error('Expected only the selected source and the mapped original.');
+        if (cpu === undefined) {
+            throw new Error('Expected a thread CPU reading.');
         }
         return { cpu };
     },

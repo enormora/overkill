@@ -1,6 +1,7 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig, type ProjectFamilyProfileConfig } from '@overkill-dev/test/config';
 import { family as typeTestFamily } from '@overkill-dev/type-test';
+import { createBriefReporter } from '@overkill-dev/test/reporters';
 
 const concurrency = availableParallelism();
 const integrationPolicy = {
@@ -56,13 +57,25 @@ const types: ProjectFamilyProfileConfig<typeof typeTestFamily> = {
 const runtimeConfig = defineConfig({
     runtimeStateDir: 'target/overkill',
     profiles: {
+        performance: {
+            testFamily: 'benchmark',
+            execution: { processModel: 'worker-pool', scheduling: 'serial', maxWorkers: 1 },
+            timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 540_000, hardMilliseconds: 600_000 },
+            runRecords: { persist: 'always' },
+            files: { include: [ 'source/benchmarks/**/*.bench.test.ts' ] },
+            reporters: [ createBriefReporter() ]
+        },
         microtests: {
             testFamily: 'microtest',
             execution: { processModel: 'supervised-process', scheduling: 'concurrent', maxConcurrency: concurrency },
             timeouts: { ...integrationPolicy.timeouts, collectionMilliseconds: 120_000 },
             files: {
                 include: [ 'source/**/*.test.ts' ],
-                exclude: [ 'source/integration-tests/**', 'source/property-tests/**' ]
+                exclude: [
+                    'source/integration-tests/**',
+                    'source/property-tests/**',
+                    'source/benchmarks/**/*.bench.test.ts'
+                ]
             },
             coverage: {
                 sources: {

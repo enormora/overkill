@@ -101,23 +101,37 @@ static pid_t wait_for_command(pid_t child, int *status, struct rusage *usage, in
     }
 }
 
+static bool write_usage(const char *path, const struct rusage *usage, int64_t sampled_peak) {
+    FILE *evidence = fopen(path, "wx");
+    if (evidence == NULL) {
+        return false;
+    }
+    int64_t peak_bytes = usage->ru_maxrss;
+#ifdef __linux__
+    peak_bytes *= 1024;
+#endif
+    int written = fprintf(evidence, "{\"userMicroseconds\":%" PRId64
+        ",\"systemMicroseconds\":%" PRId64 ",\"peakResidentBytes\":%" PRId64
+        ",\"sampledResidentBytes\":%" PRId64 "}\n",
+        microseconds(usage->ru_utime), microseconds(usage->ru_stime), peak_bytes, sampled_peak);
+    int closed = fclose(evidence);
+    return written >= 0 && closed == 0;
+}
+
 int main(int argc, char **argv) {
-    if (argc < 2) {
+    if (argc < 3) {
         return 2;
     }
 
-    bool sample_resident = strcmp(argv[1], "--sample-resident") == 0;
-    int command = sample_resident ? 2 : 1;
+    const char *evidence_path = argv[1];
+    bool sample_resident = strcmp(argv[2], "--sample-resident") == 0;
+    int command = sample_resident ? 3 : 2;
     if (argc <= command) {
         return 2;
     }
-    struct timespec start, end;
     pid_t child;
     int status;
     struct rusage usage;
-    if (clock_gettime(CLOCK_MONOTONIC, &start) != 0) {
-        return 2;
-    }
     int error = posix_spawn(&child, argv[command], NULL, NULL, &argv[command], environ);
     if (error != 0) {
         fprintf(stderr, "Cannot launch benchmark command: %s\n", strerror(error));
@@ -125,7 +139,7 @@ int main(int argc, char **argv) {
     }
     int64_t sampled_peak = 0;
     pid_t waited = wait_for_command(child, &status, &usage, sample_resident ? &sampled_peak : NULL);
-    if (waited != child || clock_gettime(CLOCK_MONOTONIC, &end) != 0) {
+    if (waited != child) {
         return 2;
     }
     if (!WIFEXITED(status)) {
@@ -136,15 +150,9 @@ int main(int argc, char **argv) {
         fprintf(stderr, "No process-tree resident set observations\n");
         return 2;
     }
-    int64_t peak_bytes = usage.ru_maxrss;
-#ifdef __linux__
-    peak_bytes *= 1024;
-#endif
-    int64_t elapsed = ((int64_t)end.tv_sec - start.tv_sec) * 1000000 +
-        (end.tv_nsec - start.tv_nsec) / 1000;
-    fprintf(stderr, "overkill-command-usage {\"wallMicroseconds\":%" PRId64
-        ",\"userMicroseconds\":%" PRId64 ",\"systemMicroseconds\":%" PRId64
-        ",\"peakResidentBytes\":%" PRId64 ",\"sampledResidentBytes\":%" PRId64 "}\n",
-        elapsed, microseconds(usage.ru_utime), microseconds(usage.ru_stime), peak_bytes, sampled_peak);
+    if (!write_usage(evidence_path, &usage, sampled_peak)) {
+        fprintf(stderr, "Cannot write command usage evidence\n");
+        return 2;
+    }
     return WEXITSTATUS(status);
 }

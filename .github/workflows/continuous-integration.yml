@@ -225,13 +225,19 @@ jobs:
             - name: Install dependencies
               run: npm ci
             - name: Benchmark the checkout
+              id: benchmark
               run: npx just benchmark
+            - name: Render performance report
+              if: ${{ !cancelled() && (steps.benchmark.outcome == 'success' || steps.benchmark.outcome == 'failure') }}
+              run: |
+                  node build-benchmark-html.js
+                  node source/test-support/performance/render-performance-report.entry-point.ts \
+                      target/performance/report.html target/overkill/runs/*.json
             - name: Retain performance evidence
               if: ${{ !cancelled() }}
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: performance
                   path: |
-                      target/performance/full/report.html
-                      target/performance/full/measurements.json
-                      target/performance/full/state
+                      target/performance/report.html
+                      target/overkill

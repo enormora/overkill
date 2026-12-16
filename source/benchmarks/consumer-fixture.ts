@@ -5,12 +5,19 @@ import { match } from 'ts-pattern';
 import { recursiveTypeAssertionCount, recursiveTypeFixture } from './recursive-type-fixture.ts';
 import type { PerformanceCase } from './performance-cases.ts';
 
+const warmBatchModule = new URL('../test-support/performance/performance-warm-batch.ts', import.meta.url);
 const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
 const sourceImports = new Map([
     [ '@overkill-dev/engine', 'engine/engine.entry-point.ts' ],
     [ '@overkill-dev/test/bench', 'test/bench.entry-point.ts' ],
     [ '@overkill-dev/test/config', 'test/config.entry-point.ts' ],
-    [ '@overkill-dev/test/reporters', 'test/reporters.entry-point.ts' ]
+    [ '@overkill-dev/test/reporters', 'test/reporters.entry-point.ts' ],
+    [ '@overkill-dev/test', 'test/test.entry-point.ts' ],
+    [ '@overkill-dev/test/property', 'test/property.entry-point.ts' ],
+    [ '@overkill-dev/test/resources', 'test/resources.entry-point.ts' ],
+    [ '@overkill-dev/run', 'run/run.entry-point.ts' ],
+    [ '@overkill-dev/run/config', 'run/config.entry-point.ts' ],
+    [ '@overkill-dev/type-test', 'type-test/type-test.entry-point.ts' ]
 ]);
 
 function sourceImportsFrom(directory: string, content: string): string {
@@ -26,14 +33,9 @@ function sourceImportsFrom(directory: string, content: string): string {
     );
 }
 
-export async function writeBenchmarkTemplate(directory: string, filename: string): Promise<void> {
+async function writeConsumerTemplate(directory: string, filename: string): Promise<void> {
     const content = await readFile(new URL(`${filename}.txt`, import.meta.url), 'utf8');
     await writeFile(join(directory, filename), sourceImportsFrom(directory, content));
-}
-
-async function writeConsumerTemplate(directory: string, filename: string): Promise<void> {
-    const content = await readFile(new URL(`${filename}.txt`, import.meta.url));
-    await writeFile(join(directory, filename), content);
 }
 
 const innerSamples = 2;
@@ -222,7 +224,7 @@ async function writeCompilerProject(directory: string, files: readonly string[])
 
 export function consumerCaseFiles(spec: PerformanceCase): ReadonlyMap<string, string> {
     if (spec.workload.startsWith('recursive-find')) {
-        return new Map([ [ 'find.mts', recursiveTypeFixture(spec.workload === 'recursive-find-suite', false) ] ]);
+        return new Map([ [ 'find.mts', recursiveTypeFixture(spec.workload === 'recursive-find-suite') ] ]);
     }
     const extension = spec.family === 'type-test' ? 'mts' : 'mjs';
     const files = Array.from({ length: spec.files }, function caseFile(_value, index) {
@@ -237,7 +239,7 @@ async function writeFixtureFiles(
     files: ReadonlyMap<string, string>
 ): Promise<void> {
     await Promise.all(Array.from(files, async function writeFixture([ name, source ]) {
-        return writeFile(join(directory, name), source);
+        return writeFile(join(directory, name), sourceImportsFrom(directory, source));
     }));
     if (spec.workload.startsWith('run-')) {
         await writeFile(
@@ -260,6 +262,7 @@ async function writeConsumerDefinition(
             ...spec,
             files,
             settings,
+            warmBatchModule: warmBatchModule.href,
             expected: {
                 cases: spec.files * spec.suitesPerFile * spec.casesPerSuite,
                 failed,
@@ -275,34 +278,9 @@ async function writeConsumerDefinition(
     );
 }
 
-async function writeTstycheFixture(directory: string, multiple: boolean): Promise<void> {
-    await writeFile(join(directory, 'find.tstyche.mts'), recursiveTypeFixture(multiple, true));
-    await writeFile(
-        join(directory, 'tsconfig.tstyche.json'),
-        JSON.stringify({
-            extends: './tsconfig.json',
-            files: [ 'find.tstyche.mts' ]
-        })
-    );
-    await writeFile(join(directory, 'tstyche.json'), JSON.stringify({ testFileMatch: [ 'find.tstyche.mts' ] }));
-}
-
-async function writeTypeFixtures(
-    directory: string,
-    spec: PerformanceCase,
-    files: readonly string[],
-    paired: boolean
-): Promise<void> {
-    await writeCompilerProject(directory, files);
-    if (paired) {
-        await writeTstycheFixture(directory, spec.workload === 'recursive-find-suite');
-    }
-}
-
 export async function writeConsumer(
     directory: string,
-    spec: PerformanceCase,
-    paired: boolean
+    spec: PerformanceCase
 ): Promise<void> {
     await mkdir(directory, { recursive: true });
     const fixtures = consumerCaseFiles(spec);
@@ -313,7 +291,7 @@ export async function writeConsumer(
     }
     await writeConsumerDefinition(directory, spec, files);
     if (spec.family === 'type-test') {
-        await writeTypeFixtures(directory, spec, files, paired);
+        await writeCompilerProject(directory, files);
     }
 }
 
@@ -324,11 +302,11 @@ export async function writeStartupConsumer(directory: string): Promise<void> {
         `export const testNode = test('one passing case', scope => { ${passingBody} });`
     ]
         .join('\n');
-    await writeFile(join(directory, 'one.mjs'), fixture);
+    await writeFile(join(directory, 'one.mjs'), sourceImportsFrom(directory, fixture));
     const config = `import { defineConfig } from '@overkill-dev/test/config';
         export const config = defineConfig({ runtimeStateDir: './state', profiles: { microtest: {
             testFamily: 'microtest', files: { include: [ 'one.mjs' ] },
             execution: { processModel: 'in-process', scheduling: 'serial' }
         } } });`;
-    await writeFile(join(directory, 'overkill.config.mjs'), config);
+    await writeFile(join(directory, 'overkill.config.mjs'), sourceImportsFrom(directory, config));
 }

@@ -41,6 +41,8 @@ type Scenario = {
 
 export type PerformanceCase = {
     readonly id: string;
+    readonly shape: string;
+    readonly scenario: string;
     readonly family: Family;
     readonly route: Route;
     readonly files: number;
@@ -76,6 +78,8 @@ function serialProcess(processModel: MicrotestProcessModel): MicrotestExecution 
 function matrixCase(family: Family, route: Route, shape: typeof shapes[number], scenario: Scenario): PerformanceCase {
     return {
         id: [ family, route, shape.name, scenario.id ].join('-'),
+        shape: shape.name,
+        scenario: scenario.id,
         family,
         route,
         files: shape.files,
@@ -245,4 +249,12 @@ export const performanceCases: readonly PerformanceCase[] = [
     })
 ];
 
-export const startupCases = [ 'root-import', 'microtest-cli-startup' ] as const;
+export function groupPerformanceScenarios(route: Route): readonly (readonly PerformanceCase[])[] {
+    const cases = performanceCases.filter(function usesRoute(spec) {
+        return spec.route === route;
+    });
+    const scenarios = Map.groupBy(cases, function scenarioIdentity(spec) {
+        return JSON.stringify([ spec.family, spec.scenario ]);
+    });
+    return Array.from(scenarios.values());
+}

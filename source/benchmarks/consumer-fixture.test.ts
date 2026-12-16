@@ -1,7 +1,6 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { consumerCaseFiles } from './consumer-fixture.ts';
 import { performanceCases, type PerformanceCase } from './performance-cases.ts';
-import { recursiveTypeAssertionCount, recursiveTypeFixture } from './recursive-type-fixture.ts';
 
 function filesFor(workload: PerformanceCase['workload']): ReadonlyMap<string, string> {
     const spec = performanceCases.find(function usesWorkload(candidate) {
@@ -47,18 +46,16 @@ export const testNode = suite('performance consumer fixtures', [
         ]);
         return scope.assert.collect();
     }),
-    test('generates the same recursive assertion inventory for both tools', function (scope) {
-        const overkill = recursiveTypeFixture(true, false);
-        const tstyche = recursiveTypeFixture(true, true);
-        scope.assert.equal(
-            Array.from(overkill.matchAll(/scope\.assert\(/gu)).length,
-            recursiveTypeAssertionCount(true)
-        );
-        scope.assert.equal(Array.from(tstyche.matchAll(/expect\(/gu)).length, recursiveTypeAssertionCount(true));
-        scope.assert.includes(overkill, "types.of(root.find({ value: { name: 'leaf' } })).equal<");
-        scope.assert.includes(tstyche, "expect(root.find({ value: { name: 'leaf' } })).type.toBe<");
-        scope.assert.includes(overkill, 'types.of(root.children).assignableTo<');
-        scope.assert.includes(tstyche, 'expect(root.children).type.toBeAssignableTo<');
+    test('generates both recursive assertions for the suite workload', function (scope: TestScope) {
+        const source = filesFor('recursive-find-suite').get('find.mts');
+        scope.require.defined(source);
+        const assertions = source.split('\n').filter(function isTypeAssertion(line) {
+            return line.startsWith('scope.assert(');
+        });
+        scope.assert.deepEqual(assertions, [
+            "scope.assert(types.of(root.find({ value: { name: 'leaf' } })).equal<Tree<ExpectedValue, null> | undefined>());",
+            'scope.assert(types.of(root.children).assignableTo<readonly Tree<ExpectedValue>[]>());'
+        ]);
         return scope.assert.collect();
     }),
     test('put one failed assertion in the first reporter fixture file', function (scope) {
