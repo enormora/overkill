@@ -1,11 +1,4 @@
-import {
-    availableMetric,
-    type MeasuredProcess,
-    type MetricReading,
-    type ProcessMarker,
-    type ProcessSample
-} from '@overkill-dev/test/bench';
-import { z } from 'zod/v4';
+import type { MeasuredProcess, ProcessMarker, ProcessSample } from '@overkill-dev/test/bench';
 import type { PerformanceCase } from '../../benchmarks/performance-cases.ts';
 import { checkoutCli } from './performance-project.ts';
 
@@ -44,28 +37,6 @@ export function commandOutput(
         );
     }
     return output;
-}
-
-const usageSchema = z.object({
-    userMicroseconds: z.number().int().nonnegative(),
-    systemMicroseconds: z.number().int().nonnegative(),
-    peakResidentBytes: z.number().int().nonnegative(),
-    sampledResidentBytes: z.number().int().nonnegative()
-});
-
-export function readUsage(stderr: string): z.output<typeof usageSchema> {
-    const marker = 'overkill-command-usage ';
-    const lines = stderr.split('\n').filter(function (line) {
-        return line.startsWith(marker);
-    });
-    if (lines.length !== 1) {
-        throw new Error(`Expected one command usage record. Received ${stderr}`);
-    }
-    return usageSchema.parse(JSON.parse(lines[0]?.slice(marker.length) ?? ''));
-}
-
-export function reading(value: number, unit: 'bytes' | 'microseconds', collector: string): MetricReading {
-    return availableMetric(value, { collector, scope: 'custom', unit });
 }
 
 const cliCommands: Readonly<Record<string, readonly string[]>> = {

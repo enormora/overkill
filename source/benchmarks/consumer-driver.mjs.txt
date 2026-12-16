@@ -51,7 +51,8 @@ async function executeDirect() {
     }
     verifyWork(await execute(plan), expected, null);
     const { measureWarmBatch } = await import(definition.warmBatchModule);
-    return await measureWarmBatch(() => execute(plan), result => verifyWork(result, expected, null), signal);
+    const [ , , evidencePath ] = process.argv;
+    return await measureWarmBatch(() => execute(plan), result => verifyWork(result, expected, null), signal, evidencePath);
 }
 
 async function executeThroughRunner() {

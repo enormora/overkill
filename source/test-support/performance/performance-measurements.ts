@@ -13,11 +13,10 @@ import {
     cliArguments,
     command,
     commandOutput,
-    reading,
-    readUsage,
     terminalMarker,
     verifyCommandOutput
 } from './performance-commands.ts';
+import { reading, readCommandUsage, readWarmBatch } from './performance-process-evidence.ts';
 import { performanceEnvironment as environment, type PreparedProject } from './performance-project.ts';
 
 type MeasurementContext = { readonly sample: ProcessSample; };
@@ -33,8 +32,6 @@ export type ScenarioMeasurement = {
 const commandMeasurement = processMeasurement({ instrumentation: 'off' });
 const usageCollector = 'reaped-command-usage-v1';
 const treeCollector = 'sampled-process-tree-rss-v1';
-const warmCollector = 'warm-engine-batch-v1';
-const warmBatchFieldCount = 4;
 const terminalMetrics = [
     'startupMilliseconds',
     'durationMicroseconds',
@@ -92,7 +89,7 @@ export const terminalMeasurement: ScenarioMeasurement = {
     measureCase: measureTerminal
 };
 
-type Usage = ReturnType<typeof readUsage>;
+type Usage = Awaited<ReturnType<typeof readCommandUsage>>;
 
 function processTreeMemory(usage: Usage): BenchmarkMetrics {
     if (usage.sampledResidentBytes <= 0) {
@@ -110,18 +107,19 @@ function combinedCpu(usage: Usage): BenchmarkMetrics {
 async function measureRecursiveTypes(
     context: MeasurementContext,
     spec: PreparedProject,
-    env: Readonly<Record<string, string>>
+    directory: string
 ): Promise<BenchmarkMetrics> {
     const { sample } = context;
+    const usagePath = join(directory, 'usage.json');
     const result = await command(
         sample,
-        [ spec.launcher, '--sample-resident', process.execPath, ...cliArguments(spec) ],
+        [ spec.launcher, usagePath, '--sample-resident', process.execPath, ...cliArguments(spec) ],
         spec.directory,
-        env
+        { ...environment, TMPDIR: directory, NO_COLOR: '1' }
     );
     const output = commandOutput(result, 0);
     verifyCommandOutput(spec, output);
-    const usage = readUsage(output.stderr.text);
+    const usage = await readCommandUsage(usagePath);
     return {
         wallMicroseconds: result.metrics.durationMicroseconds,
         ...combinedCpu(usage),
@@ -135,58 +133,46 @@ export const recursiveTypeMeasurement: ScenarioMeasurement = {
     diagnosticMetrics: [],
     async measureCase(context, spec) {
         const temp = await mkdtemp(join(spec.directory, 'cold-'));
-        const env = { ...environment, TMPDIR: temp, NO_COLOR: '1' };
         try {
-            return await measureRecursiveTypes(context, spec, env);
+            return await measureRecursiveTypes(context, spec, temp);
         } finally {
             await rm(temp, { recursive: true, force: true });
         }
     }
 };
 
-function readWarmBatch(stdout: string): BenchmarkMetrics {
-    const line = stdout.split('\n').find(function isWarmObservation(value) {
-        return /^overkill-warm-batch \d+ \d+ \d+$/u.test(value);
-    });
-    if (line === undefined) {
-        throw new Error('Missing warm execution observation.');
-    }
-    const [ , duration, cpu, retained ] = line.split(' ', warmBatchFieldCount);
-    return {
-        warmWallMicroseconds: reading(Number(duration), 'microseconds', warmCollector),
-        warmCpuMicroseconds: reading(Number(cpu), 'microseconds', warmCollector),
-        retainedHeapBytes: reading(Number(retained), 'bytes', 'post-gc-heap-growth-v1')
-    };
-}
-
-function executionCommand(spec: PreparedProject, repeated: boolean): readonly string[] {
+function executionCommand(spec: PreparedProject, warmPath: string): readonly string[] {
+    const driver = join(spec.directory, 'consumer-driver.mjs');
+    const args = spec.workload === 'repeated' ? [ '--expose-gc', driver, warmPath ] : [ driver ];
     return spec.route === 'cli'
         ? cliArguments(spec)
-        : [
-            '--disable-warning=PERM0004',
-            ...repeated ? [ '--expose-gc' ] : [],
-            join(spec.directory, 'consumer-driver.mjs')
-        ];
+        : [ '--disable-warning=PERM0004', ...args ];
 }
 
-async function measureExecution(context: MeasurementContext, spec: PreparedProject): Promise<BenchmarkMetrics> {
+async function observeExecution(
+    context: MeasurementContext,
+    spec: PreparedProject,
+    directory: string
+): Promise<BenchmarkMetrics> {
     const { sample } = context;
-    const repeated = spec.workload === 'repeated';
     const resident = spec.workload === 'resident';
+    const usagePath = join(directory, 'usage.json');
+    const warmPath = join(directory, 'warm-batch.json');
     const result = await command(
         sample,
         [
             spec.launcher,
+            usagePath,
             ...resident ? [ '--sample-resident' ] : [],
             process.execPath,
-            ...executionCommand(spec, repeated)
+            ...executionCommand(spec, warmPath)
         ],
         spec.directory,
         environment
     );
     const output = commandOutput(result, spec.workload.endsWith('-failure') ? 1 : 0);
     verifyCommandOutput(spec, output);
-    const usage = readUsage(output.stderr.text);
+    const usage = await readCommandUsage(usagePath);
     return resident ? processTreeMemory(usage) : {
         wallMicroseconds: result.metrics.durationMicroseconds,
         ...combinedCpu(usage),
@@ -194,8 +180,17 @@ async function measureExecution(context: MeasurementContext, spec: PreparedProje
         userMicroseconds: reading(usage.userMicroseconds, 'microseconds', usageCollector),
         systemMicroseconds: reading(usage.systemMicroseconds, 'microseconds', usageCollector),
         stdoutBytes: reading(output.stdout.bytes, 'bytes', 'process-output-v1'),
-        ...repeated ? readWarmBatch(output.stdout.text) : {}
+        ...spec.workload === 'repeated' ? await readWarmBatch(warmPath) : {}
     };
+}
+
+async function measureExecution(context: MeasurementContext, spec: PreparedProject): Promise<BenchmarkMetrics> {
+    const directory = await mkdtemp(join(spec.directory, 'sample-'));
+    try {
+        return await observeExecution(context, spec, directory);
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
 }
 
 export function executionMeasurement(workload: PerformanceCase['workload']): ScenarioMeasurement {

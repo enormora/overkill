@@ -100,4 +100,7 @@ largest single-process peak RSS in bytes. A dedicated workload samples the
 sum of live-process RSS. That sum can count shared pages more than once and
 miss short-lived peaks. The warm engine batch also measures
 CPU and elapsed time after initial execution and heap growth after explicit
-GC. Build and fixture preparation happen outside the measurement windows.
+GC. Overkill measures command elapsed time. The launcher and warm fixture
+write supplemental metrics to per-sample evidence files. Captured command
+output verifies workload behavior and provides reporter evidence. Fixture
+preparation happens outside the measurement windows.

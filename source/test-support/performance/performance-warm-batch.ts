@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { processCpuCollector, measurementStrategy, type Measured } from '../../packages/test/bench.entry-point.ts';
 import { createMeasurementSample } from '../../bench/measurement-region.ts';
 
@@ -31,19 +32,29 @@ async function measureBatch<Result>(
     }
 }
 
-function writeWarmReadings(metrics: Measured<unknown>['metrics'], retainedHeapBytes: number): void {
+async function writeWarmReadings(
+    path: string,
+    metrics: Measured<unknown>['metrics'],
+    retainedHeapBytes: number
+): Promise<void> {
     const wall = metrics.durationMicroseconds;
     const cpu = metrics.processCpuTotalMicroseconds;
     if (wall.availability !== 'available' || cpu?.availability !== 'available') {
         throw new Error('Expected elapsed and CPU readings for the warm batch.');
     }
-    process.stdout.write(`overkill-warm-batch ${Math.floor(wall.value)} ${cpu.value} ${retainedHeapBytes}\n`);
+    const readings = {
+        wallMicroseconds: Math.floor(wall.value),
+        cpuMicroseconds: cpu.value,
+        retainedHeapBytes
+    };
+    await writeFile(path, JSON.stringify(readings), { flag: 'wx' });
 }
 
 export async function measureWarmBatch<Result>(
     run: () => Promise<Result>,
     verify: (result: Result) => void,
-    signal: AbortSignal
+    signal: AbortSignal,
+    evidencePath: string
 ): Promise<Result> {
     if (globalThis.gc === undefined) {
         throw new Error('Warm batch measurement requires exposed garbage collection.');
@@ -52,6 +63,6 @@ export async function measureWarmBatch<Result>(
     const initialHeap = process.memoryUsage().heapUsed;
     const measured = await measureBatch(run, verify, signal);
     globalThis.gc();
-    writeWarmReadings(measured.metrics, Math.max(0, process.memoryUsage().heapUsed - initialHeap));
+    await writeWarmReadings(evidencePath, measured.metrics, Math.max(0, process.memoryUsage().heapUsed - initialHeap));
     return measured.value;
 }
