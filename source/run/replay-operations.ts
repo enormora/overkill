@@ -53,9 +53,10 @@ export function createReplayOperations(dependencies: RunOrchestratorDependencies
     ): ReturnType<ReplayOperations['replayWitnessWithReporterDelivery']> {
         const { prepareWitnessReplay, preparePropertyReplay } = await import('./witness-replay-preparation.ts');
         const invocation = options[0] ?? { signal: null, timing: null };
+        const config = await dependencies.resolveStoredConfig(command.cwd, command.config, 'read');
         const prepared = isWitnessReplayCommand(command)
-            ? await preparePropertyReplay(command)
-            : await prepareWitnessReplay({ ...command, debug: requestedDebug(command) });
+            ? await preparePropertyReplay({ ...command, config })
+            : await prepareWitnessReplay({ ...command, config, debug: requestedDebug(command) });
         const { signal } = isWitnessReplayCommand(command) ? invocation : command;
         return await execute({ signal }, prepared, invocation.timing);
     };

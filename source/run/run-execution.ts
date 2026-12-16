@@ -30,7 +30,12 @@ async function executeCommand(
             'profile.resolve',
             emptyTimingSpanMetadata(),
             async function readTimedRunInput() {
-                return await readObservedRunInput(invocation, dependencies, source, observePolicy);
+                return await readObservedRunInput(invocation, dependencies, source, {
+                    observePolicy,
+                    shouldPersist(request, profile) {
+                        return resolveRunRecordPersistence(request, profile).persist;
+                    }
+                });
             }
         );
         const resolvedCommand = {

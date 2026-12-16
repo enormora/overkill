@@ -1,4 +1,5 @@
 import {
+    runtimeStatePath,
     profileFamilyId,
     type NormalizedConfig,
     type ProfileConfig,
@@ -152,7 +153,7 @@ export function createRunFacts(input: RunFactsInput): RunFacts {
                 version: input.dependencies.node.version
             },
             projectRoot: input.projectRoot,
-            runtimeStateDir: input.config.runtimeStateDir
+            runtimeStateDir: runtimeStatePath(input.config.runtimeStateDir)
         },
         execution: createRunExecutionFacts(input, profile),
         loader: input.config.loader,

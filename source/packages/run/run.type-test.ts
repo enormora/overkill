@@ -266,7 +266,9 @@ const workUnitPlanningCases = types.table({
 export const testNode = suite('Run requests, execution facts, and worker placement', [
     suite('Run invocation and execution facts', [
         test('exposes the typed run command surface', function (scope) {
-            scope.assert(types.equal<keyof RunCommand, 'config' | 'cwd' | 'engine' | 'request'>());
+            scope.assert(
+                types.equal<keyof RunCommand, 'config' | 'cwd' | 'engine' | 'request' | 'storageProjectRoot'>()
+            );
             scope.assert(types.equal<IsEqual<RunCommand['config'], NormalizedConfig>, true>());
             scope.assert(types.equal<RunCommand['cwd'], string>());
             scope.assert(types.equal<IsEqual<RunCommand['engine'], RunEngineSelection>, true>());

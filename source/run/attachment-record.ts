@@ -4,7 +4,7 @@ import {
     collectedRunPlanFromTestPlan,
     createRunResultFromCollectedPlan
 } from './collected-run-plan.ts';
-import { createRunRecordDependencies } from './run-record-input.ts';
+import { createRunRecordDependencies } from './run-record-dependencies.ts';
 import { createStoredRunValue } from './supervised-run-state.ts';
 import { createRunRecordSession, type RunRecordSession } from './run-record.ts';
 import { selectProfile } from './test-profile.ts';

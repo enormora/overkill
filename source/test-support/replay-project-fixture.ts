@@ -25,7 +25,7 @@ export async function createReplayProject(
     cleanup(async function removeProject() {
         await rm(cwd, { recursive: true, force: true });
     });
-    const source = { profiles: { cases: profile } };
+    const source = { profiles: { cases: profile }, runtimeStateDir: '.overkill' };
     await writeFile(path.join(cwd, 'overkill.config.ts'), renderConfig(JSON.stringify(source)));
     return {
         cwd,

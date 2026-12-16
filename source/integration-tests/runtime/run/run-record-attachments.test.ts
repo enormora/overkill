@@ -31,7 +31,7 @@ function parentRecord(fixture: AttachmentRunFixture): RunRecordSession {
         async maintainHistory() {
             return [];
         },
-        history: dependencies.createHistoryStorage(resolved.config.runtimeStateDir, resolved.config.history),
+        history: dependencies.createHistoryStorage(resolved.facts.environment.runtimeStateDir, resolved.config.history),
         createId() {
             return '01K00000000000000000000000';
         },

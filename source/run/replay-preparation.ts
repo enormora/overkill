@@ -35,7 +35,8 @@ export async function prepareRecordedReplay(
     input: ReplayContext & ReplayRunCommand,
     dependencies: RunOrchestratorDependencies
 ): Promise<PreparedReplay> {
-    const record = await readRecordedReplay(input, dependencies);
+    const config = await dependencies.resolveStoredConfig(input.cwd, input.config, 'read');
+    const record = await readRecordedReplay({ ...input, config }, dependencies);
     const profileName = record.request.profile;
     const profile = isRecordedFamilyProfile(record.replayProfile)
         ? await restoreFamilyReplayProfile(record.replayProfile, input.config.profiles[profileName])
@@ -56,7 +57,7 @@ export async function prepareRecordedReplay(
             cwd: input.cwd,
             engine: record.engine,
             config: {
-                ...input.config,
+                ...config,
                 loader: record.loader,
                 profiles: { ...input.config.profiles, [profileName]: profile }
             },

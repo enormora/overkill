@@ -33,6 +33,9 @@ export function lastFailedRunFixture(lastFailed: boolean): LastFailedRunFixture 
         },
         dependencies: {
             wallClock,
+            async resolveStoredConfig(_cwd, policy) {
+                return { ...policy, runtimeStateDir: directory };
+            },
             createHistoryStorage() {
                 return store;
             },

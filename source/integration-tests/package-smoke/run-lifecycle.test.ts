@@ -28,8 +28,11 @@ assert.equal(loaded.some(url => url.endsWith('/case-history-inspection.js')), fa
 assert.equal(loaded.some(url => url.endsWith('/run-comparison.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), false);
 const cwd = await realpath(await mkdtemp(join(process.cwd(), 'collected-smoke-')));
+const runtimeStateDir = '.overkill';
 try {
     const engine = import.meta.resolve('@overkill-dev/engine');
+    const configSource = 'export const config = ' + JSON.stringify({runtimeStateDir}) + ';';
+    await writeFile(join(cwd, 'overkill.config.js'), configSource);
     await writeFile(join(cwd, 'test.mjs'), \`
         import { createTestCase } from \${JSON.stringify(engine)};
         if (!globalThis.bootstrapReady) throw new Error('import before bootstrap');
@@ -46,7 +49,7 @@ try {
     \`);
     const command = {
         cwd, engine: {kind: 'default'},
-        config: normalizeConfig({history: {
+        config: normalizeConfig({runtimeStateDir, history: {
             detailedRunLimit: 2, automaticMaintenanceBudgetMilliseconds: 5000
         }, profiles: {microtest: {
             testFamily: 'microtest',
@@ -132,7 +135,7 @@ try {
     controller.abort();
     const cancelled = await orchestrator.run({
         ...command,
-        config: normalizeConfig({profiles: {microtest: {
+        config: normalizeConfig({runtimeStateDir, profiles: {microtest: {
             testFamily: 'microtest',
             timeouts: {collectionMilliseconds: 30000},
             files: {include: ['test.mjs']},
@@ -161,7 +164,7 @@ try {
     for (const processModel of ['in-process','supervised-process']) {
         const nested = await orchestrator.run({
             ...command,
-            config: normalizeConfig({profiles: {microtest: {
+            config: normalizeConfig({runtimeStateDir, profiles: {microtest: {
                 testFamily: 'microtest',
                 timeouts: {collectionMilliseconds: 30000},
                 files: {include: ['nested.test.mjs']},

@@ -904,7 +904,8 @@ type NormalizedConfig = {
     readonly loader: { readonly stripMode: 'strip-only'; readonly sourceMaps: boolean; };
     readonly profiles: Readonly<Record<ProfileName, ProfileConfig>>;
     readonly history: HistoryConfig;
-    readonly runtimeStateDir: string;
+    readonly runtimeStateDir: string | { readonly directory: string; readonly projectNamespace: string; } | null;
+    readonly storageProjectRoot?: string | undefined;
 };
 
 type HistoryConfig = {
@@ -1284,7 +1285,8 @@ type FrozenMicrotestPolicy = {
     readonly profile: Omit<MicrotestProfileConfig, 'reporters'>;
     readonly request: Omit<RunRequest, 'seed'>;
     readonly engine: Exclude<RunEngineSelection, { readonly kind: 'instance'; }>;
-    readonly runtimeStateDir: string;
+    readonly runtimeStateDir: NormalizedConfig['runtimeStateDir'];
+    readonly storageProjectRoot?: string | undefined;
 };
 
 type FreezePolicyInput = {

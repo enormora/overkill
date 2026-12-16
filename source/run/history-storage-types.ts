@@ -1,3 +1,5 @@
+import type { Except } from 'type-fest';
+import type { NormalizedConfig } from '../config/types.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import type { HistoryOptions } from './history-types.ts';
 
@@ -13,3 +15,11 @@ export type HistoryStorage = {
 
 export type RuntimeStateStore = Pick<HistoryStorage, 'read' | 'write'>;
 export type HistoryStorageFactory = (directory: string, policy: HistoryPolicy) => HistoryStorage;
+
+type StoreConfig = Pick<NormalizedConfig, 'runtimeStateDir' | 'storageProjectRoot'>;
+
+export type ResolveStoredConfig = <Config extends StoreConfig>(
+    cwd: string,
+    config: Config,
+    mode: 'read' | 'write'
+) => Promise<Except<Config, 'runtimeStateDir'> & { readonly runtimeStateDir: string; }>;

@@ -29,7 +29,9 @@ export function memoryMutationDiagnostics(
     const documents: MutationDiagnosticDocument[] = [];
     const context: MutationDiagnosticContext = {
         mode,
-        directory: '/project/diagnostics',
+        async resolveDirectory() {
+            return '/project/diagnostics';
+        },
         root: '/project',
         campaign: 'campaign',
         seed: '42',

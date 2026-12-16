@@ -6,6 +6,7 @@ import { isPathInside } from './path-containment.ts';
 export type CoveragePaths = {
     readonly coverageDirectory: string;
     readonly projectRoot: string;
+    readonly externalStoreRoot?: string | undefined;
     readonly rawDataDirectory: string;
 };
 
@@ -25,7 +26,15 @@ export function resolveCoveragePaths(request: CoveragePathRequest): CoveragePath
         ? path.join(coverageDirectory, 'raw')
         : path.join(coverageDirectory, 'raw', request.runId);
 
-    return { coverageDirectory, projectRoot, rawDataDirectory };
+    const externalStoreRoot = request.coverage.outputDirectory === null && !isPathInside(projectRoot, runtimeStateRoot)
+        ? runtimeStateRoot
+        : undefined;
+    return {
+        coverageDirectory,
+        projectRoot,
+        rawDataDirectory,
+        ...externalStoreRoot === undefined ? {} : { externalStoreRoot }
+    };
 }
 
 type CoverageDirectoryOptions = { readonly recursive: true; };
@@ -71,9 +80,20 @@ export function createCoveragePathStorage(
     return async function createCoveragePaths(paths: CoveragePaths): Promise<CoveragePaths> {
         const projectRoot = await runtime.canonical(paths.projectRoot);
 
-        await assertCoveragePathInsideProject(projectRoot, paths.coverageDirectory);
+        const allowedRoot = paths.externalStoreRoot ?? projectRoot;
+        const canonicalRoot = paths.externalStoreRoot === undefined
+            ? projectRoot
+            : await nearestExistingPath(allowedRoot);
+        if (!isPathInside(canonicalRoot, allowedRoot)) {
+            throw new Error('Coverage store resolves outside its configured directory.');
+        }
+        await assertCoveragePathInsideProject(canonicalRoot, paths.coverageDirectory);
         await runtime.createDirectory(paths.rawDataDirectory, { recursive: true });
-        await validateCreatedCoverageDirectory(projectRoot, paths.coverageDirectory);
+        await validateCreatedCoverageDirectory(await runtime.canonical(allowedRoot), paths.coverageDirectory);
+        await validateCreatedCoverageDirectory(
+            await runtime.canonical(paths.coverageDirectory),
+            paths.rawDataDirectory
+        );
 
         return { ...paths, projectRoot };
     };

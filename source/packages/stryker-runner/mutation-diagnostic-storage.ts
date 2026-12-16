@@ -1,5 +1,6 @@
 import { copyFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { createProjectStoreAccess } from '../run/project-store.entry-point.ts';
 import type { SerializedValue } from '../engine/engine.entry-point.ts';
 import { createNodeFileStore } from '../../file-store.ts';
 import type { FrozenMicrotestPolicy } from '../../run/run-types.ts';
@@ -9,7 +10,7 @@ import type { OverkillRunnerOptions } from './runner-settings-schema.ts';
 
 export type MutationDiagnosticContext = {
     readonly mode: OverkillRunnerOptions['artifactPersistence'];
-    readonly directory: string;
+    readonly resolveDirectory: () => Promise<string>;
     readonly root: string;
     readonly campaign: string;
     readonly seed: string;
@@ -39,9 +40,12 @@ type DiagnosticArtifact = SerializedRunDiagnostics['artifacts'][number];
 const jsonIndentation = 2;
 
 export function createMutationDiagnosticContext(input: DiagnosticInitialization): MutationDiagnosticContext {
+    const store = createProjectStoreAccess(input.originalRoot, { runtimeStateDir: input.policy.runtimeStateDir });
     return {
         mode: input.settings.artifactPersistence,
-        directory: path.resolve(input.originalRoot, input.policy.runtimeStateDir, 'mutation'),
+        async resolveDirectory() {
+            return path.join(await store.writeDirectory(), 'mutation');
+        },
         root: input.root,
         campaign: input.campaign,
         seed: input.settings.seed,
@@ -93,7 +97,8 @@ export function createMutationDiagnosticStorage(
         context: MutationDiagnosticContext,
         document: MutationDiagnosticDocument
     ): Promise<void> {
-        const directory = path.join(context.directory, context.campaign, document.id);
+        const root = await context.resolveDirectory();
+        const directory = path.join(root, context.campaign, document.id);
         const artifacts: DiagnosticArtifact[] = [];
         for (const [ index, artifact ] of document.diagnostics.artifacts.entries()) {
             artifacts.push(await retainArtifactFile(context.root, directory, artifact, index));

@@ -89,7 +89,7 @@ export const testNode = suite('Configuration loading', [
             microtest: defaultMicrotestProfile()
         });
         scope.assert.equal(config.reporters, null);
-        scope.assert.equal(config.runtimeStateDir, '.overkill');
+        scope.assert.null(config.runtimeStateDir);
 
         return scope.assert.collect();
     }),

@@ -239,6 +239,7 @@ export const configuration = {
                 main: moduleRoot('packages/run/run.entry-point'),
                 nodeCommandLineRunner: moduleRoot('run/node-command-line-runner.entry-point'),
                 nodeFamilyResolution: moduleRoot('run/node-family-resolution'),
+                projectStore: moduleRoot('packages/run/project-store.entry-point'),
                 recordedCoverage: { javaScript: 'run/recorded-coverage-run.js' },
                 recordedRun: { javaScript: 'run/recorded-run.js' },
                 resourceLifecycle: moduleRoot('packages/run/resource-lifecycle.entry-point'),
@@ -255,6 +256,7 @@ export const configuration = {
                     './config': 'config',
                     './filters': 'filters',
                     './frozen-policy': 'frozenPolicy',
+                    './project-store': 'projectStore',
                     './property-codec': 'propertyCodec',
                     './resource-lifecycle': 'resourceLifecycle',
                     './transcript-store': 'transcriptStore'

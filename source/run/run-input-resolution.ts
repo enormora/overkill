@@ -10,7 +10,7 @@ import { assertProfileRequestSupported, assertSupportedProcessEngine, validateRu
 
 export type RunInputResolutionDependencies = Pick<
     RunOrchestratorDependencies,
-    'createHistoryStorage' | 'discoverRunFilesWithProjectRoot' | 'wallClock'
+    'createHistoryStorage' | 'discoverRunFilesWithProjectRoot' | 'resolveStoredConfig' | 'wallClock'
 >;
 
 export type RunInvocation = {
@@ -37,13 +37,24 @@ export type ResolvedRunInput = {
 
 export type RunPolicyObserver = (profile: ResolvedRunInput['profile'], request: RunRequest) => void;
 
+type CheckRunPersistence = (request: RunRequest, profile: ResolvedRunInput['profile']) => boolean;
+
+type ObserveRunPolicy = {
+    readonly observePolicy: RunPolicyObserver | null;
+    readonly shouldPersist: CheckRunPersistence | null;
+};
+
 function snapshotRunPolicy(
     invocation: RunInvocation
 ): Pick<ResolvedRunInput, 'config' | 'engine' | 'profile' | 'request'> {
     const { command, namespace } = invocation;
     validateRunInput(command);
     const request = freezeValue(copyRunRequest(command.request));
-    const config = freezeValue(copyConfig(command.config));
+    const config = freezeValue(copyConfig(
+        command.storageProjectRoot === undefined
+            ? command.config
+            : { ...command.config, storageProjectRoot: command.storageProjectRoot }
+    ));
     const profile = namespace === 'test' || namespace === 'baseline'
         ? selectTestProfile(request.profile, config)
         : selectBenchmarkProfile(request.profile, config);
@@ -81,14 +92,34 @@ export async function readRunPolicyInput(
     return await readObservedRunPolicyInput(invocation, dependencies, source, null);
 }
 
+async function readRunStorage(
+    input: ResolvedRunInput,
+    lastFailed: boolean,
+    shouldPersist: CheckRunPersistence | null,
+    dependencies: RunInputResolutionDependencies
+): Promise<ResolvedRunInput['config']> {
+    if (shouldPersist?.(input.request, input.profile) === true) {
+        return await dependencies.resolveStoredConfig(input.projectRoot, input.config, 'write');
+    }
+    const { execution } = input.profile;
+    const needsDuration = execution.processModel === 'worker-pool' &&
+        execution.assignmentPolicy === 'duration-history-balanced';
+    return lastFailed || needsDuration
+        ? await dependencies.resolveStoredConfig(input.projectRoot, input.config, 'read')
+        : input.config;
+}
+
 export async function readObservedRunInput(
     invocation: RunInvocation,
     dependencies: RunInputResolutionDependencies,
     source: RunCollectionSource,
-    observePolicy: RunPolicyObserver | null
+    observation: ObserveRunPolicy
 ): Promise<ResolvedRunInput> {
-    const input = await readObservedRunPolicyInput(invocation, dependencies, source, observePolicy);
-    if (!input.request.lastFailed || source.kind === 'frozen-policy') {
+    const policy = await readObservedRunPolicyInput(invocation, dependencies, source, observation.observePolicy);
+    const needsLastFailed = policy.request.lastFailed && source.kind !== 'frozen-policy';
+    const config = await readRunStorage(policy, needsLastFailed, observation.shouldPersist, dependencies);
+    const input = { ...policy, config };
+    if (!needsLastFailed) {
         return input;
     }
     const { readLastFailedSelection } = await import('./last-failed-selection.ts');
@@ -101,7 +132,7 @@ export async function readResolvedRunInput(
     dependencies: RunInputResolutionDependencies,
     source: RunCollectionSource
 ): Promise<ResolvedRunInput> {
-    return await readObservedRunInput(invocation, dependencies, source, null);
+    return await readObservedRunInput(invocation, dependencies, source, { observePolicy: null, shouldPersist: null });
 }
 
 export function resolveRunRequestSeed(request: RunRequest, createSeed: () => bigint): RunRequest {

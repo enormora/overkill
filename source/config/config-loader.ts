@@ -14,7 +14,7 @@ export type ConfigLoaderDependencies = {
 
 export type ConfigLoader = (request: ConfigLoadRequest) => Promise<LoadedConfig>;
 
-async function discoverConfigPath(
+async function discoverConfigInDirectory(
     cwd: string,
     dependencies: ConfigLoaderDependencies
 ): Promise<string | null> {
@@ -29,15 +29,22 @@ async function discoverConfigPath(
     return null;
 }
 
-async function resolveConfigPath(
-    request: ConfigLoadRequest,
+async function discoverConfigPath(
+    cwd: string,
     dependencies: ConfigLoaderDependencies
 ): Promise<string | null> {
-    if (request.configPath !== null) {
-        return path.resolve(request.cwd, request.configPath);
+    let directory = path.resolve(cwd);
+    for (;;) {
+        const configPath = await discoverConfigInDirectory(directory, dependencies);
+        if (configPath !== null) {
+            return configPath;
+        }
+        const parent = path.dirname(directory);
+        if (parent === directory || await dependencies.fileExists(path.join(directory, '.git'))) {
+            return null;
+        }
+        directory = parent;
     }
-
-    return await discoverConfigPath(request.cwd, dependencies);
 }
 
 async function importConfigModule(
@@ -93,7 +100,9 @@ function readNamedConfigExport(configModule: unknown, configPath: string): unkno
 
 export function createConfigLoader(dependencies: ConfigLoaderDependencies): ConfigLoader {
     return async function loadConfig(request) {
-        const configPath = await resolveConfigPath(request, dependencies);
+        const configPath = request.configPath === null
+            ? await discoverConfigPath(request.cwd, dependencies)
+            : path.resolve(request.cwd, request.configPath);
 
         if (configPath === null) {
             return { ...normalizeConfigFromOrigin({}, null), configPath: null };
@@ -102,6 +111,10 @@ export function createConfigLoader(dependencies: ConfigLoaderDependencies): Conf
         const configModule = await importConfigModule(configPath, dependencies);
         const configValue = readNamedConfigExport(configModule, configPath);
 
-        return { ...normalizeConfigFromOrigin(configValue, configPath), configPath };
+        return {
+            ...normalizeConfigFromOrigin(configValue, configPath),
+            configPath,
+            storageProjectRoot: path.dirname(configPath)
+        };
     };
 }

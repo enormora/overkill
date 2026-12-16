@@ -4,7 +4,7 @@ import type { HistoryRunSummary as StoredSummary } from './compact-history-schem
 
 export type HistoryOptions = {
     readonly projectRoot: string;
-    readonly config: Pick<NormalizedConfig, 'history' | 'runtimeStateDir'>;
+    readonly config: Pick<NormalizedConfig, 'history' | 'runtimeStateDir' | 'storageProjectRoot'>;
 };
 export type HistoryRepairResult = {
     readonly rebuiltRunCount: number;

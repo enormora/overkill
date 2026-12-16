@@ -14,6 +14,7 @@ import {
     type SinkDeclaration,
     type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
+import { runtimeStatePath } from '../config/types.ts';
 import {
     unexpectedBenchmarkOrchestrator,
     defaultMicrotestProfile,
@@ -142,7 +143,7 @@ export function createResolvedRun(
             environment: {
                 node: { arch: 'x64', platform: 'linux', version: '26.1.1' },
                 projectRoot: command.cwd,
-                runtimeStateDir: command.config.runtimeStateDir
+                runtimeStateDir: runtimeStatePath(command.config.runtimeStateDir)
             },
             execution: testRunExecutionFacts(command, profile),
             loader: command.config.loader,

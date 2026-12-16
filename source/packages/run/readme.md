@@ -48,6 +48,26 @@ command-independent `NormalizedConfig` without reading files; `loadConfig`
 returns that policy plus `configPath` as `LoadedConfig`. Programmatic commands
 accept normalized policy. The old run-prefixed config names are removed.
 
+Config discovery walks up from the invocation directory to the nearest
+config, bounded by the current Git worktree. The config directory anchors
+storage. Without a config, default storage uses the Git worktree root or the
+invocation directory outside Git. Programmatic run commands can supply
+`storageProjectRoot` explicitly.
+
+Git projects default to `<git-common-dir>/overkill/<project-key>`. Linked
+worktrees share evidence for the same repository-relative project. Outside Git,
+the default is `<project-root>/.overkill`. Set `runtimeStateDir: '.overkill'`
+to keep using existing project-local evidence in a Git checkout. Overkill leaves
+that evidence in place when the default changes.
+
+Relative overrides resolve from the project root. For a shared custom store,
+use `runtimeStateDir: { directory: '/path/to/store', projectNamespace: 'project' }`.
+Start with a fresh directory. The store verifies that its recorded namespace
+matches the configured name.
+
+Runner integrations can use `@overkill-dev/run/project-store` to resolve the
+same store without starting a run.
+
 Configuration loading and authoring are also exposed through
 `@overkill-dev/run/config` for packages that need the config-owned surface
 without importing orchestration.

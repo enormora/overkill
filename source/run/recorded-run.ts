@@ -1,7 +1,7 @@
 import { withRunIdentity } from '../execution-ownership.ts';
 import { recordUndeliveredRunnerError } from '../engine/reporter-error-delivery-tracking.ts';
 import type { RunResult } from '../engine/run-result.ts';
-import { createRunRecordDependencies, type RunRecordExecutionDependencies } from './run-record-input.ts';
+import { createRunRecordDependencies, type RunRecordExecutionDependencies } from './run-record-dependencies.ts';
 import { resolveRunRecordPersistence } from './run-profile-facts.ts';
 import { createResultFromResolutionError } from './run-collection-error-result.ts';
 import type { ResolvedRunInput } from './run-input-resolution.ts';
