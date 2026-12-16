@@ -1,8 +1,8 @@
-import { supportedRunRecordVersionSchema } from '../run-record-header.ts';
 import { createHash } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { createNodeFileStore, type FileStore } from '../file-store.ts';
+import { supportedRunRecordVersionSchema } from '../run-record-header.ts';
 import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 import {
     detailedInspectionRecordSchema,
