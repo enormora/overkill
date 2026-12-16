@@ -226,7 +226,7 @@ jobs:
               run: npm ci
             - name: Benchmark the checkout
               id: benchmark
-              run: npx --no-install overkill bench run --profile performance --seed 42 --order lexical
+              run: npx just benchmark
             - name: Render performance report
               if: ${{ !cancelled() && (steps.benchmark.outcome == 'success' || steps.benchmark.outcome == 'failure') }}
               run: |

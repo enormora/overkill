@@ -59,7 +59,7 @@ Use the npm-installed Overkill packages to author and run this repository’s te
 Run the same command locally and in CI after `npm ci`:
 
 ```sh
-npx --no-install overkill bench run --profile performance --seed 42 --order lexical
+npx just benchmark
 ```
 
 The measured CLI, engine, and Stryker workloads use the checkout's TypeScript
