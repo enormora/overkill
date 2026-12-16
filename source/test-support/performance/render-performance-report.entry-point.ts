@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { createBenchmarkHtmlReporter } from '@overkill-dev/test/reporters';
 import { z } from 'zod/v4';
 import { createReportingContext } from '../../engine/reporting-context.ts';
+import { createBenchmarkHtmlReporter } from '../../reporters/benchmark-html-reporter.ts';
 import { parseRunResult } from '../../run/run-result-schema.ts';
 
 const argumentOffset = 2;

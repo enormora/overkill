@@ -66,10 +66,11 @@ The measured CLI, engine, and Stryker workloads use the checkout's TypeScript
 sources. Type-test workloads still measure the compiler. Each reference workload
 takes 20 samples. The full matrix needs a C compiler for descendant CPU and
 memory readings. Run records and attachments are under `target/overkill`. CI
-renders the HTML report after measurement. To render a local record, replace
-`<run-id>` with the ID from `overkill history list`:
+builds the report's chart assets and renders the HTML after measurement. To render
+a local record, replace `<run-id>` with the ID from `overkill history list`:
 
 ```sh
+node build-benchmark-html.js
 node source/test-support/performance/render-performance-report.entry-point.ts \
   target/performance/report.html "target/overkill/runs/<run-id>.json"
 ```
