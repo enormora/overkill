@@ -5,7 +5,7 @@ import type { BindingOrigin, FunctionNode } from './binding-origin.ts';
 
 type Call = Readonly<Tree.CallExpression>;
 type SourceCode = Readonly<TSESLint.SourceCode>;
-type AssertionMethod = { readonly surface: 'assert' | 'builder' | 'require'; readonly name: string; };
+export type AssertionMethod = { readonly surface: 'assert' | 'builder' | 'require'; readonly name: string; };
 
 function readPropertyName(property: Readonly<Tree.Property>): string | null {
     const { key } = property;

@@ -43,3 +43,15 @@ actual operand when it cannot establish a fixed expected operand. Fixed inputs
 include literals, fresh literal data, and locally resolvable scalar constants.
 Imported values and named objects are uncertain. The diagnostic asks you to
 check operand order and offers no automatic rewrite.
+
+Enable `overkill/prefer-semantic-assertions` to find boolean assertions with a
+more informative built-in. For example, `assert.true(typeof status === 'string')`
+can use `assert.string(status)`, and `assert.true(statusCode === 200)` can use
+`assert.equal(statusCode, 200)`. The rule also recognizes proven aliases and
+composite check builders.
+
+A diagnostic requires equivalent comparison semantics and operand evaluation
+within one assertion. The rule uses local source evidence for operand values,
+including immutable initializers, and assumes standard JavaScript built-ins.
+Checks that depend on coercion, short-circuiting, or shared regex state stay as
+written. Diagnostics name the built-in and leave edits to the author.
