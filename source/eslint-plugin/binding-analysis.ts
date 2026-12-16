@@ -1,13 +1,11 @@
-import { AST_NODE_TYPES as NodeType, TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
-import { match } from 'ts-pattern';
+import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import { type BindingOrigin, isFunction, sameOrigin } from './binding-origin.ts';
 import {
     type Allocation,
     allocationsOf,
     alternatives,
-    emptyState,
-    originValue,
-    type OperandFacts,
+    bindingValues,
+    joinStates,
     operandFacts,
     type OperandSlots,
     operandSlots,
@@ -16,12 +14,20 @@ import {
     type Value,
     type Variable
 } from './binding-state.ts';
-import { bindIteration, bindPattern, transfer } from './binding-transfer.ts';
-import { type BindingEvent, createFrame, type Frame, reachingBindings } from './reaching-bindings.ts';
+import { lexicalBindings, type LexicalBindings } from './lexical-bindings.ts';
+import { createFrame, type Frame, reachingBindings } from './reaching-bindings.ts';
 import { createOperandIdentity, type OperandIdentity } from './operand-identity.ts';
 
 type Node = Readonly<Tree.Node>;
 type Query = (site: Node) => readonly Node[];
+type PreservesCaptures = (call: Tree.CallExpression) => boolean;
+type Ownership = (analysis: Pick<BindingAnalysis, 'originOf'>) => PreservesCaptures;
+
+export type Receiver = Allocation | BindingOrigin;
+
+export function isAllocationReceiver(receiver: Receiver): receiver is Allocation {
+    return Object.hasOwn(receiver, 'type');
+}
 
 type OriginObservations = {
     readonly get: (node: Node) => BindingOrigin | null | undefined;
@@ -31,174 +37,16 @@ type OriginObservations = {
 export type BindingAnalysis = {
     readonly originsWithin: (value: Node, at: Node) => readonly BindingOrigin[];
     readonly allocationsAt: (value: Node, at: Node) => readonly Allocation[];
+    readonly receiversAt: (value: Node, at: Node) => readonly Receiver[];
     readonly observed: (use: Node) => boolean;
     readonly sameStableOperands: (call: Readonly<Tree.CallExpression>) => boolean;
     readonly originOf: (use: Readonly<Tree.Node>) => BindingOrigin | null;
 };
 
-function namedExport(node: Readonly<Tree.ImportSpecifier>): string {
-    return node.imported.type === NodeType.Identifier ? node.imported.name : node.imported.value;
-}
-
-function importValue(definition: Readonly<TSESLint.Scope.Definition>): Value | undefined {
-    if (
-        definition.type !== TSESLint.Scope.DefinitionType.ImportBinding ||
-        definition.parent.type !== NodeType.ImportDeclaration ||
-        definition.parent.importKind === 'type'
-    ) {
-        return undefined;
-    }
-    const root = { kind: 'import' as const, source: definition.parent.source.value };
-    return match(definition.node)
-        .with({ type: NodeType.ImportSpecifier }, function (node) {
-            return node.importKind === 'type' ? undefined : originValue(root, [ namedExport(node) ]);
-        })
-        .with({ type: NodeType.ImportDefaultSpecifier }, function () {
-            return originValue(root, [ 'default' ]);
-        })
-        .with({ type: NodeType.ImportNamespaceSpecifier }, function () {
-            return originValue(root, []);
-        })
-        .otherwise(function () {
-            return undefined;
-        });
-}
-
 function readsOnly(variable: Readonly<Variable>): boolean {
     return variable.references.every(function (reference) {
         return !reference.isWrite();
     });
-}
-
-type LexicalBindings = {
-    readonly entry: (
-        frame: Frame,
-        captures: ReadonlyMap<Variable, Value>,
-        trackAlternatives: boolean,
-        operands: OperandFacts | null
-    ) => State;
-    readonly liveImports: ReadonlySet<Variable>;
-    readonly immutableCaptures: ReadonlySet<Variable>;
-    readonly apply: (state: State, event: Readonly<BindingEvent>) => void;
-    readonly constants: ReadonlyMap<Readonly<Tree.VariableDeclarator>, readonly Variable[]>;
-};
-
-function canIndex(variable: Readonly<Variable>): boolean {
-    return variable.references.every(function (reference) {
-        return reference.from.variableScope === variable.scope.variableScope || !reference.isWrite();
-    });
-}
-
-function isCaptured(variable: Readonly<Variable>): boolean {
-    return variable.references.some(function (reference) {
-        return reference.from.variableScope !== variable.scope.variableScope;
-    });
-}
-
-function initializeParameters(
-    state: State,
-    references: ReadonlyMap<Readonly<Tree.Node>, Variable>,
-    node: Readonly<Tree.Node>
-): void {
-    if (isFunction(node)) {
-        for (const [ index, parameter ] of node.params.entries()) {
-            const value = originValue({ kind: 'parameter', owner: node, index }, []);
-            bindPattern(state, references, parameter, { value, source: null });
-        }
-    }
-}
-
-function lexicalBindings(sourceCode: Readonly<TSESLint.SourceCode>): LexicalBindings {
-    const index = {
-        references: new Map<Readonly<Tree.Node>, Variable>(),
-        imports: new Map<Variable, Value>(),
-        liveImports: new Set<Variable>(),
-        captured: new Set<Variable>(),
-        immutableCaptures: new Set<Variable>(),
-        constants: new Map<Readonly<Tree.VariableDeclarator>, readonly Variable[]>(),
-        declarations: new Map<Readonly<Tree.Node>, ReadonlyMap<Variable, Value>>()
-    };
-    const scopes = sourceCode.scopeManager?.scopes ?? [];
-
-    function indexDefinition(variable: Variable, definition: Readonly<TSESLint.Scope.Definition>): void {
-        const imported = importValue(definition);
-        if (imported !== undefined) {
-            index.imports.set(variable, imported);
-            index.liveImports.add(variable);
-        }
-        if (
-            definition.type === TSESLint.Scope.DefinitionType.Variable &&
-            definition.parent.kind === 'const' &&
-            index.captured.has(variable)
-        ) {
-            const declared = index.constants.get(definition.node) ?? [];
-            index.constants.set(definition.node, declared.concat(variable));
-        }
-    }
-
-    function indexFunction(variable: Variable, definition: Readonly<TSESLint.Scope.Definition>): void {
-        if (definition.type === TSESLint.Scope.DefinitionType.FunctionName && isFunction(definition.node)) {
-            const frame = variable.scope.variableScope.block;
-            const declared = new Map(index.declarations.get(frame));
-            declared.set(variable, originValue({ kind: 'function', node: definition.node }, []));
-            index.declarations.set(frame, declared);
-        }
-    }
-
-    function indexCapture(variable: Variable): void {
-        if (!isCaptured(variable)) {
-            return;
-        }
-        index.captured.add(variable);
-        if (
-            variable.defs.some(function (definition) {
-                return definition.type === TSESLint.Scope.DefinitionType.Variable && definition.parent.kind === 'const';
-            })
-        ) {
-            index.immutableCaptures.add(variable);
-        }
-    }
-
-    function indexVariable(variable: Variable): void {
-        indexCapture(variable);
-        for (const identifier of variable.identifiers) {
-            index.references.set(identifier, variable);
-        }
-        for (const reference of variable.references) {
-            index.references.set(reference.identifier, variable);
-        }
-        for (const definition of variable.defs) {
-            indexDefinition(variable, definition);
-            indexFunction(variable, definition);
-        }
-    }
-
-    for (const scope of scopes) {
-        scope.variables.filter(canIndex).forEach(indexVariable);
-    }
-
-    return {
-        constants: index.constants,
-        immutableCaptures: index.immutableCaptures,
-        liveImports: index.liveImports,
-        entry(frame, inherited, trackAlternatives, operands) {
-            const state = emptyState(trackAlternatives, operands);
-            const declared = index.declarations.get(frame.node) ?? [];
-            const entries = Array.from(index.imports).concat(Array.from(inherited), Array.from(declared));
-            for (const [ variable, value ] of entries) {
-                state.bindings.store(variable, value);
-            }
-            initializeParameters(state, index.references, frame.node);
-            return state;
-        },
-        apply(state, event) {
-            if (event.kind === 'iteration') {
-                bindIteration(state, index.references, event.node);
-            } else {
-                transfer(state, index.references, index.captured, event.node);
-            }
-        }
-    };
 }
 
 function scalarCapture(value: Value | undefined): Value | null {
@@ -262,6 +110,8 @@ function agreeingOrigin(
 
 type ValueFacts = {
     readonly origins: readonly BindingOrigin[];
+    readonly receivers: ReadonlySet<Receiver>;
+    readonly addReceiver: (receiver: Receiver) => void;
     readonly allocations: ReadonlySet<Allocation>;
     readonly addOrigin: (origin: BindingOrigin) => void;
     readonly addAllocation: (allocation: Allocation) => void;
@@ -270,9 +120,14 @@ type ValueFacts = {
 function createValueFacts(): ValueFacts {
     const origins: BindingOrigin[] = [];
     const allocations = new Set<Allocation>();
+    const receivers = new Set<Receiver>();
     return {
         origins,
         allocations,
+        receivers,
+        addReceiver(receiver) {
+            receivers.add(receiver);
+        },
         addOrigin(origin) {
             if (
                 origins.every(function (other) {
@@ -318,6 +173,12 @@ function addReachableOrigins(state: State, value: Value | undefined, facts: Valu
 function valueFacts(state: State, value: Value | undefined, facts: ValueFacts): void {
     for (const allocation of allocationsOf(value)) {
         facts.addAllocation(allocation);
+        facts.addReceiver(allocation);
+    }
+    for (const candidate of alternatives(value)) {
+        if (candidate.kind === 'origin') {
+            facts.addReceiver(candidate.origin);
+        }
     }
     addReachableOrigins(state, value, facts);
 }
@@ -386,88 +247,194 @@ function captureOperandIdentity(
     };
 }
 
-function analyzeBindings(
-    bindings: LexicalBindings,
-    root: Frame,
-    query: Query | null,
-    stableOperands: boolean
-): BindingAnalysis {
-    const observations = {
-        origins: new Map<Node, BindingOrigin | null>(),
-        facts: new Map<Node, Map<Node, ValueFacts>>()
+type FrameCaptures = {
+    readonly inherited: ReadonlyMap<Variable, Value>;
+    readonly identity: OperandIdentity | null;
+    readonly state: State | null;
+};
+
+type AnalysisPass = {
+    readonly trackAlternatives: boolean;
+    readonly preservesCaptures: PreservesCaptures | null;
+};
+
+type ExitObservations = { readonly observe: (state: State) => void; readonly join: () => State | null; };
+
+function observeExits(): ExitObservations {
+    const exits: State[] = [];
+    return {
+        observe(state: State) {
+            if (state.trackOwnership) {
+                exits.push(state);
+            }
+        },
+        join() {
+            return exits.reduce<State | null>(function mergeExits(left, right) {
+                return left === null ? right : joinStates(left, right);
+            }, null);
+        }
     };
-    const { fields, observe: observeOperands, sameStableOperands } = operandObservations(stableOperands);
+}
+
+type ValueObservations = {
+    readonly get: (site: Node, expression: Node) => ValueFacts | undefined;
+    readonly observe: (state: State, site: Node, stage: 'after' | 'before') => void;
+};
+
+function observeBindingValues(query: Query | null): ValueObservations {
+    const facts = new Map<Node, Map<Node, ValueFacts>>();
 
     function observeValue(state: State, site: Node, expression: Node): void {
-        const values = observations.facts.get(site) ?? new Map<Node, ValueFacts>();
+        const values = facts.get(site) ?? new Map<Node, ValueFacts>();
         const result = values.get(expression) ?? createValueFacts();
         valueFacts(state, state.expressions.get(expression), result);
         values.set(expression, result);
-        observations.facts.set(site, values);
+        facts.set(site, values);
     }
 
-    function observeValues(state: State, site: Node, stage: 'after' | 'before'): void {
-        const expressions = query?.(site) ?? [];
-        for (const expression of expressions) {
-            const afterExpression = expression === site;
-            if (afterExpression === (stage === 'after')) {
-                observeValue(state, site, expression);
+    return {
+        get(site, expression) {
+            return facts.get(site)?.get(expression);
+        },
+        observe(state, site, stage) {
+            const expressions = query?.(site);
+            if (expressions === undefined) {
+                return;
+            }
+            for (const expression of expressions) {
+                const readsSite = expression === site;
+                if (readsSite === (stage === 'after')) {
+                    observeValue(state, site, expression);
+                }
             }
         }
-    }
+    };
+}
 
-    function analyze(
-        frame: Frame,
-        inherited: ReadonlyMap<Variable, Value>,
-        trackAlternatives: boolean,
-        identity: OperandIdentity | null
-    ): void {
-        const operands = fields === null || identity === null ? null : operandFacts(
+function analyzeFrames(
+    bindings: LexicalBindings,
+    operands: OperandObservations,
+    origins: OriginObservations,
+    values: ValueObservations
+): (frame: Frame, parent: FrameCaptures, pass: AnalysisPass) => void {
+    const { fields, observe: observeOperands } = operands;
+
+    function frameEntry(frame: Frame, parent: FrameCaptures, pass: AnalysisPass): State {
+        const { identity } = parent;
+        const operandState = fields === null || identity === null ? null : operandFacts(
             fields,
             identity.copy(),
             bindings.liveImports,
             { keys: new Map(), writes: [] }
         );
-        const entry = bindings.entry(frame, inherited, trackAlternatives, operands);
-        const capturedOperands = captureOperandIdentity(bindings.immutableCaptures, identity);
-        const captures = observeCaptures(bindings, entry, inherited);
-        reachingBindings(frame, entry, bindings.apply, {
+        const entry = bindings.entry(frame, parent.inherited, {
+            trackAlternatives: pass.trackAlternatives,
+            operands: operandState,
+            trackOwnership: pass.preservesCaptures !== null
+        });
+        parent.state?.objects.forEach(function inheritFields(properties, allocation) {
+            entry.setObject(allocation, bindingValues(properties));
+        });
+        return entry;
+    }
+
+    function analyze(frame: Frame, parent: FrameCaptures, pass: AnalysisPass): void {
+        const entry = frameEntry(frame, parent, pass);
+        const exits = observeExits();
+        const capturedOperands = captureOperandIdentity(bindings.immutableCaptures, parent.identity);
+        const captures = observeCaptures(bindings, entry, parent.inherited);
+        reachingBindings(frame, entry, function apply(state, event) {
+            bindings.apply(state, event, pass.preservesCaptures);
+        }, {
             expression(state, node, stage) {
-                if (trackAlternatives) {
-                    observeValues(state, node, stage);
+                if (pass.trackAlternatives) {
+                    values.observe(state, node, stage);
                 }
                 if (stage === 'before' && node.type === NodeType.CallExpression) {
                     observeOperands(state, node);
                 }
                 if (stage === 'after') {
-                    observeOrigin(state, node, captures, observations.origins);
+                    observeOrigin(state, node, captures, origins);
                 }
             },
-            finish: capturedOperands.observe
+            finish(state) {
+                capturedOperands.observe(state);
+                exits.observe(state);
+            }
         });
-        const captured = captures.proven();
+        const settled = exits.join();
+        const inherited = {
+            inherited: settled?.bindings ?? captures.proven(),
+            identity: capturedOperands.proven(),
+            state: settled
+        };
         for (const child of frame.children) {
-            analyze(child, captured, trackAlternatives, capturedOperands.proven());
+            analyze(child, inherited, pass);
         }
     }
 
-    analyze(root, new Map(), false, stableOperands ? createOperandIdentity() : null);
-    if (query !== null) {
-        analyze(root, new Map(), true, null);
+    return analyze;
+}
+
+type AnalyzeFrame = ReturnType<typeof analyzeFrames>;
+type BindingPasses = {
+    readonly operandIdentity: OperandIdentity | null;
+    readonly query: Query | null;
+    readonly ownership: Ownership | null;
+    readonly originOf: BindingAnalysis['originOf'];
+};
+
+function runBindingPasses(analyze: AnalyzeFrame, root: Frame, passes: BindingPasses): void {
+    const start = { inherited: new Map<Variable, Value>(), state: null };
+    analyze(
+        root,
+        { ...start, identity: passes.operandIdentity },
+        { trackAlternatives: false, preservesCaptures: null }
+    );
+    if (passes.query !== null) {
+        analyze(
+            root,
+            { ...start, identity: null },
+            { trackAlternatives: true, preservesCaptures: passes.ownership?.({ originOf: passes.originOf }) ?? null }
+        );
     }
+}
+
+function analyzeBindings(
+    bindings: LexicalBindings,
+    root: Frame,
+    observation: Observation | null,
+    ownership: Ownership | null
+): BindingAnalysis {
+    const origins = new Map<Node, BindingOrigin | null>();
+    const query = observation?.query ?? null;
+    const values = observeBindingValues(query);
+    const operands = operandObservations(observation?.stableOperands === true);
+    const analyze = analyzeFrames(bindings, operands, origins, values);
+    function originOf(use: Node): BindingOrigin | null {
+        return origins.get(use) ?? null;
+    }
+
+    runBindingPasses(analyze, root, {
+        operandIdentity: operands.fields === null ? null : createOperandIdentity(),
+        query,
+        ownership,
+        originOf
+    });
     return {
-        sameStableOperands,
+        sameStableOperands: operands.sameStableOperands,
         observed(use) {
-            return observations.origins.has(use);
+            return origins.has(use);
         },
-        originOf(use) {
-            return observations.origins.get(use) ?? null;
+        originOf,
+        receiversAt(value, at) {
+            return Array.from(values.get(at, value)?.receivers ?? []);
         },
         originsWithin(value, at) {
-            return observations.facts.get(at)?.get(value)?.origins ?? [];
+            return values.get(at, value)?.origins ?? [];
         },
         allocationsAt(value, at) {
-            return Array.from(observations.facts.get(at)?.get(value)?.allocations ?? []);
+            return Array.from(values.get(at, value)?.allocations ?? []);
         }
     };
 }
@@ -486,18 +453,13 @@ function iterationBody(node: Readonly<Tree.Node>): Readonly<Tree.ForInStatement 
     return isIteration(parent) && parent.body === node ? parent : undefined;
 }
 
-export function bindingAnalysis(
+function collectBindingAnalysis(
     sourceCode: Readonly<TSESLint.SourceCode>,
     complete: (analysis: BindingAnalysis) => void,
-    observation: {
-        readonly query: Query | null;
-        readonly visit: (node: Node) => void;
-        readonly stableOperands: boolean;
-    } | null
+    observation: Observation | null,
+    ownership: Ownership | null
 ): TSESLint.RuleListener {
     const frames: Frame[] = [];
-    const query = observation?.query ?? null;
-    const stableOperands = observation?.stableOperands === true;
     return {
         onCodePathStart(...[ path, node ]: readonly [never] | readonly [TSESLint.CodePath, Tree.Node]) {
             if (node !== undefined) {
@@ -530,8 +492,35 @@ export function bindingAnalysis(
                 frames.at(-1)?.record({ kind: 'expression', node: frame.node });
             }
             if (frame?.node.type === NodeType.Program) {
-                complete(analyzeBindings(lexicalBindings(sourceCode), frame, query, stableOperands));
+                const bindings = lexicalBindings(sourceCode, ownership !== null);
+                complete(analyzeBindings(bindings, frame, observation, ownership));
             }
         }
     };
+}
+
+type OwnershipObservation = {
+    readonly query: Query | null;
+    readonly visit: (node: Node) => void;
+};
+
+type Observation = OwnershipObservation & {
+    readonly stableOperands: boolean;
+};
+
+export function bindingAnalysis(
+    sourceCode: Readonly<TSESLint.SourceCode>,
+    complete: (analysis: BindingAnalysis) => void,
+    observation: Observation | null
+): TSESLint.RuleListener {
+    return collectBindingAnalysis(sourceCode, complete, observation, null);
+}
+
+export function observeBindingOwnership(
+    sourceCode: Readonly<TSESLint.SourceCode>,
+    complete: (analysis: BindingAnalysis) => void,
+    observation: OwnershipObservation,
+    ownership: Ownership
+): TSESLint.RuleListener {
+    return collectBindingAnalysis(sourceCode, complete, { ...observation, stableOperands: false }, ownership);
 }

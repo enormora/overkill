@@ -55,3 +55,13 @@ within one assertion. The rule uses local source evidence for operand values,
 including immutable initializers, and assumes standard JavaScript built-ins.
 Checks that depend on coercion, short-circuiting, or shared regex state stay as
 written. Diagnostics name the built-in and leave edits to the author.
+
+Enable `overkill/no-shared-mutable-test-state` to catch writes to shared state
+from test bodies. For example, `const alias = shared; alias.count++` reports a
+write to an object declared outside the case. The rule follows local aliases
+and reports a write if a reaching branch supplies shared state. It recognizes
+direct writes and standard mutators when their target can be resolved.
+
+Create mutable state inside the case, or use a declared resource when the
+state needs an explicit lifetime. For example, a case can update
+`scope.resources.cache.count` when `cache` is an injected resource handle.

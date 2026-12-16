@@ -74,9 +74,7 @@ function replay(
 ): State {
     const state = copyState(input);
     for (const event of events) {
-        if (event.kind === 'expression') {
-            observe(state, event.node, 'before');
-        }
+        observe(state, event.node, 'before');
         apply(state, event);
         if (event.kind === 'expression') {
             observe(state, event.node, 'after');
