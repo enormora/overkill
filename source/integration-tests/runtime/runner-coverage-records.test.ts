@@ -8,15 +8,20 @@ import {
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
 import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
-import type { SingleRunRecord, RunRequest, MicrotestExecution } from '../../packages/run/run.entry-point.ts';
+import type { RunRequest, MicrotestExecution } from '../../packages/run/run.entry-point.ts';
 import { coverageSubject } from './support/coverage-subject.ts';
+import { expectRetainedArtifacts, type PortableCoverageRecord } from './support/retained-evidence.ts';
 
 const coverageFile = 'source/integration-tests/runtime/fixtures/coverage.test.ts';
 type MicrotestProcessModel = MicrotestExecution['processModel'];
 const processModels: readonly MicrotestProcessModel[] = [ 'in-process', 'supervised-process' ];
-type RecordedResult = { readonly directory: string; readonly record: SingleRunRecord; readonly result: RunResult; };
+type RecordedResult = {
+    readonly directory: string;
+    readonly record: PortableCoverageRecord;
+    readonly result: RunResult;
+};
 
-async function singleRunRecord(directory: string): Promise<SingleRunRecord> {
+async function singleRunRecord(directory: string): Promise<PortableCoverageRecord> {
     const files = await readdir(path.join(directory, 'runs'));
     const records = files.filter(function isRecord(file) {
         return file.endsWith('.json');
@@ -25,7 +30,7 @@ async function singleRunRecord(directory: string): Promise<SingleRunRecord> {
     if (file === undefined || records.length !== 1) {
         throw new Error('Expected exactly one run record.');
     }
-    return JSON.parse(await readFile(path.join(directory, 'runs', file), 'utf8')) as SingleRunRecord;
+    return JSON.parse(await readFile(path.join(directory, 'runs', file), 'utf8')) as PortableCoverageRecord;
 }
 
 async function withRecordedResult<Value>(
@@ -77,18 +82,24 @@ export const testNode = suite(
                 return await withRecordedResult(
                     processModel,
                     {},
-                    async function assertCustomRecord({ record, result }) {
+                    async function assertCustomRecord({ directory, record, result }) {
                         require.defined(record.coverage);
                         require.defined(record.facts);
                         scope.assert.equal(result.status, 'passed');
                         scope.assert.equal(record.status, 'completed');
-                        scope.assert.equal(record.coverage.policy.outputDirectory, record.coverage.directory);
-                        scope.assert.equal(
-                            record.coverage.rawDataDirectory,
-                            `${record.coverage.directory}/raw/${record.id}`
-                        );
-                        scope.assert.deepEqual(record.coverage.policy.outputs, []);
-                        scope.assert.deepEqual<unknown, unknown>(record.result?.artifacts, result.artifacts);
+                        scope.assert.deepEqual<unknown, unknown>({
+                            directory: record.coverage.directory,
+                            raw: record.coverage.rawDataDirectory,
+                            output: record.coverage.policy.outputDirectory,
+                            formats: record.coverage.policy.outputs
+                        }, {
+                            directory: { kind: 'store-relative', path: 'reports' },
+                            raw: { kind: 'store-relative', path: `reports/raw/${record.id}` },
+                            output: path.join(directory, 'reports'),
+                            formats: []
+                        });
+                        const artifacts = expectRetainedArtifacts(directory, process.cwd(), result.artifacts);
+                        scope.assert.deepEqual<unknown, unknown>(record.result?.artifacts, artifacts);
                         scope.assert.equal(record.facts.cases.length, 1);
                         return scope.assert.collect();
                     }

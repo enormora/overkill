@@ -18,6 +18,7 @@ import {
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
 import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
+import { expectRetainedArtifacts } from './support/retained-evidence.ts';
 
 const resultSchema = z.object({ artifacts: z.array(z.unknown()) });
 const recordSchema = z.object({
@@ -91,7 +92,8 @@ const completedRecordChecks = async function (
     }
     const record: unknown = JSON.parse(await readFile(path.join(stateDirectory, 'runs', current), 'utf8'));
     const completed = recordSchema.parse(record);
-    return check.group([ check.equal(JSON.stringify(completed.result.artifacts), JSON.stringify(artifacts)) ]);
+    const expected = expectRetainedArtifacts(stateDirectory, process.cwd(), artifacts);
+    return check.equal(JSON.stringify(completed.result.artifacts), JSON.stringify(expected));
 };
 
 const assertRetryFiles = defineCompositeAssertion({

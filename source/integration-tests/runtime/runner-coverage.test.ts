@@ -8,7 +8,6 @@ import {
 
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
-import { generateCoverageReports } from '../../run/coverage-reporting.ts';
 import {
     configuredStateDirectory,
     isolatedRunStateDirectory,
@@ -17,7 +16,6 @@ import {
 import {
     orchestrator,
     normalizeConfig,
-    type SingleRunRecord,
     type CompactRunRecord,
     type RunRequest,
     type CoveragePolicy,
@@ -32,7 +30,12 @@ import {
     type RunResult
 } from '../../packages/engine/engine.entry-point.ts';
 import { coverageSubject } from './support/coverage-subject.ts';
-import { loadCoverageFixtures } from './fixtures/coverage-files.ts';
+import {
+    expectRetainedArtifacts,
+    expectStoreRelativeLocation,
+    type PortableCoverageRecord
+} from './support/retained-evidence.ts';
+import { loadCoverageFixtures, reportAllCoverageSources } from './fixtures/coverage-files.ts';
 
 const defaultCoveragePolicy = defaultMicrotestProfile().coverage;
 
@@ -151,13 +154,15 @@ const coverageRecordChecks = async function (
     execution: CoverageExecution
 ): Promise<CompositeAssertionReturn<'assert'>> {
     const recordPath = `${path.dirname(path.resolve(artifact.payload.directory))}.json`;
-    const record = JSON.parse(await readFile(recordPath, 'utf8')) as SingleRunRecord;
+    const directory = path.resolve(path.dirname(recordPath), '..');
+    const record = JSON.parse(await readFile(recordPath, 'utf8')) as PortableCoverageRecord;
     if (record.facts === null) {
         return check.notNull(record.facts);
     }
     if (record.coverage === null) {
         return check.notNull(record.coverage);
     }
+    const artifacts = expectRetainedArtifacts(directory, process.cwd(), result.artifacts);
     return check.group([
         check.deepEqual({
             coverage: record.request.coverage,
@@ -180,15 +185,18 @@ const coverageRecordChecks = async function (
             status: 'completed'
         }),
         check.deepEqual<unknown, unknown>(record.coverage.policy, defaultCoveragePolicy),
-        check.equal(record.coverage.directory, artifact.payload.directory),
-        check.equal(record.coverage.rawDataDirectory, artifact.payload.rawDataDirectory),
+        check.deepEqual(record.coverage.directory, expectStoreRelativeLocation(directory, artifact.payload.directory)),
+        check.deepEqual(
+            record.coverage.rawDataDirectory,
+            expectStoreRelativeLocation(directory, artifact.payload.rawDataDirectory)
+        ),
         check.deepEqual(
             record.identities,
             result.perTest.map(function workIdentity(testResult) {
                 return testResult.workId;
             })
         ),
-        check.deepEqual<unknown, unknown>(record.result?.artifacts, result.artifacts),
+        check.deepEqual<unknown, unknown>(record.result?.artifacts, artifacts),
         check.equal(record.result?.status, result.status)
     ]);
 };
@@ -282,7 +290,8 @@ const assertCompletedCrashRecord = defineCompositeAssertion({
     name: 'completed crash record',
     async assert(check, rawDirectory: string) {
         const recordPath = `${path.resolve(rawDirectory, '../..')}.json`;
-        const record = JSON.parse(await readFile(recordPath, 'utf8')) as SingleRunRecord;
+        const directory = path.resolve(path.dirname(recordPath), '..');
+        const record = JSON.parse(await readFile(recordPath, 'utf8')) as PortableCoverageRecord;
         const rawDirectoryStat = await stat(rawDirectory);
         const initialChecksBeforeNextAction = check.group([
             check.equal(record.status, 'completed'),
@@ -313,7 +322,10 @@ const assertCompletedCrashRecord = defineCompositeAssertion({
                 } ]
             }),
             check.equal(record.result.artifacts.length, 1),
-            check.equal(path.resolve(record.coverage?.rawDataDirectory ?? 'missing'), path.resolve(rawDirectory))
+            check.deepEqual<unknown, unknown>(
+                record.coverage?.rawDataDirectory,
+                expectStoreRelativeLocation(directory, rawDirectory)
+            )
         ]);
     }
 });
@@ -396,22 +408,7 @@ export const testNode = suite('Runner coverage', [
         const coveredRun = await runCoverage(scope.cleanup, 'in-process', 'concurrent');
         await scope.assert(successfulCoverageRun, coveredRun);
         const { artifact } = coveredRun;
-        const coverageDirectory = path.join(path.resolve(artifact.payload.directory), 'all-files');
-
-        await generateCoverageReports({
-            coverageDirectory,
-            outputs: [ 'lcov' ],
-            projectRoot: process.cwd(),
-            rawDataDirectory: path.resolve(artifact.payload.rawDataDirectory),
-            sourceScope: {
-                exclude: [ '**/*.test.ts' ],
-                excludedFiles: new Set([ path.resolve(coverageFixturePath) ]),
-                include: [ 'source/integration-tests/runtime/fixtures/coverage-*.ts' ],
-                mode: 'all'
-            }
-        });
-
-        const lcov = await readFile(path.join(coverageDirectory, 'lcov.info'), 'utf8');
+        const lcov = await reportAllCoverageSources(artifact.payload, coverageFixturePath);
 
         scope.assert.true(lcov.includes('coverage-unloaded.ts'));
         scope.assert.false(lcov.includes('coverage-types.ts'));
