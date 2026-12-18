@@ -55,6 +55,10 @@ current concept.
 | `overkill merge-results <paths...>` | Merge completed shard run records into one aggregate result. | [Runtime Behavior § Sharding](../architecture/runtime-behavior.md#sharding)                                            |
 | `overkill replay-witness <path>`    | Replay a single property/simulation failure from a witness.  | [Failure Artifacts § Witnesses And Replay Artifacts](../authoring/failure-artifacts.md#witnesses-and-replay-artifacts) |
 
+Run replay from the intended current checkout or use `--config` to select its
+project. The recorded checkout can be removed while store-owned evidence remains
+available to `history show`.
+
 `overkill replay` without a run id is interactive only. In a TTY it opens a
 picker over replayable retained records, including interrupted records whose
 `RunFacts` are complete. Outside a TTY it is an argument error and points the

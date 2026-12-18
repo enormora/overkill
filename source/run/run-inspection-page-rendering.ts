@@ -109,7 +109,8 @@ function renderArtifact(entry: Entry<'artifact'>): readonly string[] {
     return [
         `artifact ${entry.id.subtype} [${formatOwner(entry.owner)}] ${entry.availability}${omission}`,
         ...entry.files.map(function renderFile(file) {
-            return `  ${file.path} (${file.availability})`;
+            const status = file.location?.kind === 'external' ? 'non-portable' : file.availability;
+            return `  ${file.path} (${status})`;
         })
     ];
 }

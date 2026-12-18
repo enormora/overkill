@@ -1,5 +1,5 @@
 import type { Except } from 'type-fest';
-import type { RunRecordHeader } from '../run-record-header.ts';
+import type { RunOrigin, RunRecordHeader } from '../run-record-header.ts';
 import type { WitnessFile } from '../engine/witness-file.ts';
 import type { RuntimeId, WorkId } from '../engine/identity.ts';
 import type { RunnerError, RunResult, FailureFollowUp, BaselineReportSummary } from '../engine/run-result.ts';
@@ -56,6 +56,8 @@ type RecordedFailureFollowUp = readonly FailureFollowUp[];
 
 type RunRecordInputs = Except<RunRecordHeader<'single'>, 'detail' | 'status'> & {
     readonly coverage: RunRecordCoverage | null;
+    readonly collectionDirectory: string | null;
+    readonly origin: RunOrigin | null;
     readonly failureFollowUp?: RecordedFailureFollowUp;
     readonly cwd: string;
     readonly engine: RunEngineFacts;
@@ -92,6 +94,7 @@ export type MergeRunFacts = Except<RunFacts, 'family'> & { readonly family: RunF
 type MergedRecordLineage = { readonly id: string; readonly path: string; };
 type MergedRunFields = Except<RunRecordHeader<'merged'>, 'detail' | 'status'> & {
     readonly detail: 'detailed';
+    readonly origins: readonly RunOrigin[];
     readonly facts: MergeRunFacts;
     readonly failureFollowUp?: RecordedFailureFollowUp;
     readonly identities: readonly WorkId[];
@@ -131,6 +134,7 @@ type CompactRunFacts = {
 };
 type CompactRunFields = Except<RunRecordHeader<'merged' | 'single'>, 'detail' | 'status'> & {
     readonly detail: 'compact';
+    readonly origins: readonly RunOrigin[];
     readonly evidence: 'summaries';
     readonly replayPlan: null;
     readonly replayProfile: null;

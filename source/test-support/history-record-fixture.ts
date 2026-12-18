@@ -1,4 +1,3 @@
-import { currentRunRecordVersion } from '../run/run-record-format.ts';
 import { recordedReplayProfile } from '../run/run-record-input.ts';
 import type { HistoryRecord } from '../run/history-record.ts';
 import { deterministicCollectedRunPlan } from './deterministic-run-fixtures.ts';
@@ -36,7 +35,10 @@ export function completedHistoryRecord(id: string): CompletedHistoryFixture {
     return {
         id,
         kind: 'single',
-        version: currentRunRecordVersion,
+        origin: null,
+        collectionDirectory: null,
+        origins: [],
+        version: 2,
         detail: 'detailed',
         identities: null,
         versions: null,

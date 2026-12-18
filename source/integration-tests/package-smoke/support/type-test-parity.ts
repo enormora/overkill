@@ -150,7 +150,11 @@ assert.ok(preparation.compilers[0].projectFingerprint);
 assert.deepEqual(collection.compilers[0].assertions.map(site=>site.owners),workIds.slice(0,2).map(id=>[id]));
 assert.deepEqual(record.result.perTest.map(item=>[item.workId,item.verdict]),
     direct.perTest.map(item=>[item.workId,item.verdict]));
-const recordedCheck={...failure,error:{...failure.error,thrown:engine.serializeValue(failure.error.thrown)}};
+const recordedCheck={
+    ...failure,
+    error:{...failure.error,thrown:engine.serializeValue(failure.error.thrown)},
+    sourceLocations:[{kind:'known',file:'runner.mts',line:12,column:9}]
+};
 assert.deepEqual(record.result.perTest[1].outcome,{
     kind:'fail',failures:[{kind:'assertion',checks:[recordedCheck]}]
 });

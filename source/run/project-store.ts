@@ -11,9 +11,11 @@ import {
     resolveProjectStoreLocation,
     type ProjectStoreLocation
 } from './project-store-location.ts';
+import { recordRunOrigin } from './run-origin.ts';
 import { RunCollectionError } from './run-errors.ts';
 
 type ProjectStoreAccess = {
+    readonly projectRoot: () => Promise<string>;
     readonly readDirectory: () => Promise<string>;
     readonly writeDirectory: () => Promise<string>;
 };
@@ -131,17 +133,16 @@ type StorePolicy = Pick<NormalizedConfig, 'runtimeStateDir' | 'storageProjectRoo
 
 export function createProjectStoreAccess(cwd: string, config: StorePolicy): ProjectStoreAccess {
     let location: Promise<ProjectStoreLocation> | null = null;
-    async function openLocation(writing: boolean): Promise<string> {
+    async function selectLocation(): Promise<ProjectStoreLocation> {
         if (location === null) {
             location = resolveProjectStoreLocation(cwd, config.storageProjectRoot ?? null, config.runtimeStateDir);
         }
-        const selected = await location;
-        return await validateLocation(selected, writing);
+        return await location;
     }
     async function open(writing: boolean): Promise<string> {
         return await withRunnerInfrastructure(async function openProjectStore() {
             try {
-                return await openLocation(writing);
+                return await validateLocation(await selectLocation(), writing);
             } catch (error: unknown) {
                 const message = error instanceof Error ? error.message : String(error);
                 throw new RunCollectionError(
@@ -153,6 +154,10 @@ export function createProjectStoreAccess(cwd: string, config: StorePolicy): Proj
         });
     }
     return {
+        async projectRoot() {
+            const selected = await selectLocation();
+            return selected.projectRoot;
+        },
         async readDirectory() {
             return await open(false);
         },
@@ -170,4 +175,17 @@ export async function resolveStoredConfig<Config extends StorePolicy>(
     const store = config[boundStore] ?? createProjectStoreAccess(cwd, config);
     const runtimeStateDir = mode === 'read' ? await store.readDirectory() : await store.writeDirectory();
     return { ...config, runtimeStateDir, [boundStore]: store };
+}
+
+export async function resolveStoreProjectRoot(cwd: string, config: StorePolicy): Promise<string> {
+    return await (config[boundStore] ?? createProjectStoreAccess(cwd, config)).projectRoot();
+}
+
+export async function captureStoredRunOrigin(
+    directory: string,
+    cwd: string,
+    config: StorePolicy
+): Promise<Awaited<ReturnType<typeof recordRunOrigin>> | null> {
+    const store = config[boundStore];
+    return store === undefined ? null : await recordRunOrigin(directory, await store.projectRoot(), cwd);
 }

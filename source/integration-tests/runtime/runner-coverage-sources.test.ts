@@ -10,13 +10,18 @@ import {
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
 import type { RunResult, CoverageRunnerError } from '../../packages/engine/engine.entry-point.ts';
-import type { CoveragePolicy, SingleRunRecord } from '../../packages/run/run.entry-point.ts';
+import type { CoveragePolicy } from '../../packages/run/run.entry-point.ts';
 import { coverageSubject } from './support/coverage-subject.ts';
+import { expectRetainedArtifacts, type PortableCoverageRecord } from './support/retained-evidence.ts';
 
 const fixtureRoot = 'source/integration-tests/runtime/fixtures/';
 const scenarios = [ 'unloaded', 'threshold', 'types-only', 'missing-sources', 'broken-map' ] as const;
 type CoverageScenario = typeof scenarios[number];
-type RecordedCoverageResult = { readonly record: SingleRunRecord; readonly result: RunResult; };
+type RecordedCoverageResult = {
+    readonly directory: string;
+    readonly record: PortableCoverageRecord;
+    readonly result: RunResult;
+};
 
 function scenarioCoverage(scenario: CoverageScenario, directory: string): Partial<CoveragePolicy> {
     if (scenario === 'broken-map') {
@@ -35,7 +40,7 @@ function scenarioCoverage(scenario: CoverageScenario, directory: string): Partia
     };
 }
 
-async function readCompletedRecord(directory: string): Promise<SingleRunRecord> {
+async function readCompletedRecord(directory: string): Promise<PortableCoverageRecord> {
     const files = await readdir(path.join(directory, 'runs'));
     const file = files.find(function isRecord(candidate) {
         return candidate.endsWith('.json');
@@ -44,7 +49,7 @@ async function readCompletedRecord(directory: string): Promise<SingleRunRecord> 
     if (file === undefined) {
         throw new Error('Coverage run did not persist a record.');
     }
-    return JSON.parse(await readFile(path.join(directory, 'runs', file), 'utf8')) as SingleRunRecord;
+    return JSON.parse(await readFile(path.join(directory, 'runs', file), 'utf8')) as PortableCoverageRecord;
 }
 
 async function brokenMapFixture(directory: string): Promise<string> {
@@ -102,22 +107,24 @@ async function executeCoverageScenario(
         })
     });
 
-    return { record: await readCompletedRecord(directory), result };
+    return { directory, record: await readCompletedRecord(directory), result };
 }
 
 const assertCoverageRecord = defineCompositeAssertion({
     name: 'coverage record',
     async assert(check, scenario: CoverageScenario, recorded: RecordedCoverageResult) {
-        const { record, result } = recorded;
+        const { directory, record, result } = recorded;
         if (record.coverage === null) {
             return check.defined(record.coverage);
         }
-        const rawFiles = await readdir(path.resolve(record.coverage.rawDataDirectory));
+        const rawFiles = await readdir(path.resolve(directory, record.coverage.rawDataDirectory.path));
+        const artifacts = expectRetainedArtifacts(directory, process.cwd(), result.artifacts);
         return check.group([
             check.equal(record.status, 'completed'),
             check.equal(result.status, scenario === 'unloaded' ? 'passed' : 'failed'),
             check.equal(record.result?.status, result.status),
-            check.deepEqual<unknown, unknown>(record.result?.artifacts, result.artifacts),
+            check.deepEqual<unknown, unknown>(record.result?.artifacts, artifacts),
+            check.equal(record.coverage.rawDataDirectory.kind, 'store-relative'),
             check.true(rawFiles.length > 0)
         ]);
     }

@@ -1813,6 +1813,7 @@ type RunOrigin = {
     readonly project: string;
     readonly checkout: string;
     readonly cwd: string;
+    readonly projectRoot: string;
     readonly worktree: string;
     readonly branch: string | null;
     readonly revision: string | null;
@@ -1865,12 +1866,12 @@ declare function parseSerializedRunDiagnostics(value: unknown): SerializedRunDia
 type FileStore = import('@overkill-dev/run').FileStore;
 declare function createNodeFileStore(): FileStore;
 
-// The following envelopes describe the planned shared store. Inspection reads the current v1 format.
+// Current run envelopes use version 3. Historical inspection also supports versions 1 and 2.
 type SingleRunRecord = {
     readonly origin: RunOrigin;
     readonly id: string; // ULID
     readonly kind: 'single';
-    readonly version: 2;
+    readonly version: 3;
     readonly replayPlan: CollectedRunPlan | null;
     readonly replayProfile: unknown;
     readonly replayWitness: WitnessFile | null;
@@ -1896,7 +1897,7 @@ type MergedRunRecord = {
     readonly origins: NonEmptyReadonlyArray<RunOrigin>;
     readonly id: string; // ULID
     readonly kind: 'merged';
-    readonly version: 2;
+    readonly version: 3;
     readonly status: 'started' | 'completed' | 'interrupted';
     readonly facts: RunFacts;
     readonly identities: ReadonlyArray<WorkId>;

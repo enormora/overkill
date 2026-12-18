@@ -8,9 +8,12 @@ export const testNode = suite('history command routing and confirmation', [
         const fixture = await historyCommandRouting(false, 'none');
         const result = await fixture.commands.list(fixture.request);
         scope.assert.equal(result.exitCode, commandLineExitCodes.pass);
-        scope.assert.equal(result.stdoutLines[0], 'ID\tSTARTED\tPROFILE\tFAMILY\tSTATUS\tDURATION (us)\tREPLAY');
+        scope.assert.equal(
+            result.stdoutLines[0],
+            'ID\tSTARTED\tPROFILE\tFAMILY\tSTATUS\tDURATION (us)\tREPLAY\tCHECKOUT'
+        );
         scope.assert.true(result.stdoutLines.some(function (line) {
-            return line.startsWith('interrupted\t') && line.endsWith('\t\tavailable-interrupted');
+            return line.startsWith('interrupted\t') && line.endsWith('\t\tavailable-interrupted\t');
         }));
         scope.assert.deepEqual(fixture.events, [ 'load', 'canonical', 'create:/project' ]);
         return scope.assert.collect();

@@ -60,7 +60,7 @@ async function recordedRequest(project: ReplayProject): Promise<InspectRunReques
     if (record === undefined) {
         throw new Error('Expected a run record.');
     }
-    return { runId: record.id, runtimeStateDir: path.join(project.cwd, '.overkill') };
+    return { runId: record.id, runtimeStateDir: path.join(project.cwd, '.overkill'), projectRoot: project.cwd };
 }
 
 type DetailedInspection = {

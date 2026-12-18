@@ -1,12 +1,14 @@
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { currentRunRecordVersion, type RunRecordVersion } from '../run-record-header.ts';
+import { describeEvidenceLocation, listArtifactTargets, type ArtifactTarget } from './inspection-artifact-targets.ts';
 import { isPathInside } from './path-containment.ts';
+import { isStoreRelativePath } from './record-evidence-location.ts';
 import { HistoryReadError } from './history-state-error.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
 import type { RunInspectionArtifact } from './run-inspection-types.ts';
 
-type ArtifactTarget = { readonly path: string; readonly kind: 'directory' | 'file'; };
 type ArtifactFileAccess = {
     readonly realpath: (file: string) => Promise<string>;
     readonly stat: (file: string) => Promise<{ readonly isDirectory: () => boolean; readonly isFile: () => boolean; }>;
@@ -21,34 +23,6 @@ type ArtifactInspection = {
     readonly record: DetailedInspectionRecord;
     readonly artifacts: readonly { readonly artifact: RunRecordArtifact; readonly ordinal: number; }[];
 };
-
-function referenceExternalFile(file: string | null): readonly ArtifactTarget[] {
-    return file === null ? [] : [ { path: file, kind: 'file' } ];
-}
-
-export function listArtifactTargets(artifact: RunRecordArtifact): readonly ArtifactTarget[] {
-    const { payload } = artifact;
-    if (payload.kind === 'runtime-attachment') {
-        return referenceExternalFile(payload.content.kind === 'file' ? payload.content.path : null);
-    }
-    if (payload.kind === 'coverage') {
-        return [
-            { path: payload.directory, kind: 'directory' },
-            { path: payload.rawDataDirectory, kind: 'directory' },
-            ...payload.reports.map(function reportFile(report): ArtifactTarget {
-                return { path: report.path, kind: 'file' };
-            })
-        ];
-    }
-    if (payload.kind === 'worker-crash') {
-        return referenceExternalFile(payload.coreDumpPath);
-    }
-    if (payload.kind === 'hedged-conflict') {
-        return [ ...payload.authoritative.attachments, ...payload.conflicting.attachments ]
-            .flatMap(listArtifactTargets);
-    }
-    return [];
-}
 
 async function matchesArtifactKind(
     files: ArtifactFileAccess,
@@ -80,20 +54,32 @@ async function canInspectTarget(
     }
 }
 
-async function classifyFileAvailability(
+function candidateEvidencePath(
     store: StoreLocation,
     projectRoot: string | null,
     target: ArtifactTarget
-): Promise<'available' | 'unavailable'> {
+): string | null {
     if (projectRoot === null || !path.isAbsolute(projectRoot)) {
-        return 'unavailable';
+        return null;
     }
     const candidate = path.resolve(projectRoot, target.path);
-    if (!isPathInside(store.directory, candidate) && !isPathInside(store.canonical, candidate)) {
-        return 'unavailable';
-    }
-    const exists = await canInspectTarget(store, candidate, target.kind);
-    return exists ? 'available' : 'unavailable';
+    return isPathInside(store.directory, candidate) || isPathInside(store.canonical, candidate) ? candidate : null;
+}
+
+function resolvePortableTarget(directory: string, file: string): string | null {
+    return isStoreRelativePath(file) ? path.resolve(directory, file) : null;
+}
+
+async function classifyFileAvailability(
+    store: StoreLocation,
+    projectRoot: string | null,
+    target: ArtifactTarget,
+    portable: boolean
+): Promise<'available' | 'unavailable'> {
+    const candidate = portable
+        ? resolvePortableTarget(store.canonical, target.path)
+        : candidateEvidencePath(store, projectRoot, target);
+    return candidate !== null && await canInspectTarget(store, candidate, target.kind) ? 'available' : 'unavailable';
 }
 
 function classifyArtifactAvailability(
@@ -113,11 +99,21 @@ function classifyArtifactAvailability(
 async function inspectArtifact(
     store: StoreLocation,
     projectRoot: string | null,
-    artifact: RunRecordArtifact
+    artifact: RunRecordArtifact,
+    version: RunRecordVersion
 ): Promise<RunInspectionArtifact> {
     const files: RunInspectionArtifact['files'][number][] = [];
     for (const target of listArtifactTargets(artifact)) {
-        files.push({ path: target.path, availability: await classifyFileAvailability(store, projectRoot, target) });
+        files.push({
+            path: target.path,
+            location: describeEvidenceLocation(target.path, version),
+            availability: await classifyFileAvailability(
+                store,
+                projectRoot,
+                target,
+                version === currentRunRecordVersion
+            )
+        });
     }
     return { artifact, availability: classifyArtifactAvailability(artifact, files), files };
 }
@@ -161,7 +157,14 @@ export async function inspectStoredArtifacts(
     const fallback = readRecordedProjectRoot(record);
     const inspected: RunInspectionArtifact[] = [];
     for (const { artifact, ordinal } of artifacts) {
-        inspected.push(await inspectArtifact({ directory, canonical, files }, roots.at(ordinal) ?? fallback, artifact));
+        inspected.push(
+            await inspectArtifact(
+                { directory, canonical, files },
+                roots.at(ordinal) ?? fallback,
+                artifact,
+                record.version
+            )
+        );
     }
     return inspected;
 }

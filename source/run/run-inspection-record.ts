@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { createNodeFileStore, type FileStore } from '../file-store.ts';
+import { supportedRunRecordVersionSchema } from '../run-record-header.ts';
 import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 import {
     detailedInspectionRecordSchema,
@@ -10,7 +11,6 @@ import {
 } from './merge-results-schema.ts';
 import type { MissingEvidence } from './run-inspection-types.ts';
 import { HistoryReadError, parseHistoryJson, parsedSchemaVersion } from './history-state-error.ts';
-import { supportedRunRecordVersionSchema } from './run-record-format.ts';
 
 type CompactEvidence = {
     readonly kind: 'compact';

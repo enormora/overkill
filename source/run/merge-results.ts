@@ -1,17 +1,17 @@
 import { ulid } from 'ulid';
 import { createClock } from '@enormora/clock';
 import { mergeImplementationCatalogs } from '../implementation-catalog.ts';
+import { currentRunRecordVersion } from '../run-record-header.ts';
 import type { MergedRecordOutcome } from './merged-record-session.ts';
 import { assessMergeSources } from './merge-results-assessment.ts';
 import { serializeRunDiagnostics } from './run-record-result.ts';
 import { mergedRunResult } from './merged-run-result.ts';
-import type { MergeResultsCommand, MergedRunRecord } from './merge-results-types.ts';
-import { currentRunRecordVersion } from './run-record-format.ts';
+import type { MergeResultsCommand, MergedRecordDraft, MergedRunRecord } from './merge-results-types.ts';
 
 async function aggregateMergeResults(command: MergeResultsCommand): Promise<MergedRunRecord> {
     const started = new Date(createClock().currentUnixEpochMilliseconds);
     const startedAt = started.toISOString();
-    const { readMergeSources } = await import('./merge-results-input.ts');
+    const { describeMergeArtifactSource, readMergeSources } = await import('./merge-results-input.ts');
     const { sources, errors } = assessMergeSources(await readMergeSources(command));
     const result = mergedRunResult(sources);
     const diagnostics = serializeRunDiagnostics({
@@ -22,20 +22,16 @@ async function aggregateMergeResults(command: MergeResultsCommand): Promise<Merg
     });
     const [ first, ...remaining ] = sources;
     const { record } = first;
-    const merged: MergedRunRecord & {
-        readonly artifactSources: readonly { readonly projectRoot: string; readonly count: number; }[];
-    } = {
-        artifactSources: sources.map(function artifactSource(source) {
-            return {
-                projectRoot: source.record.facts.environment.projectRoot,
-                count: source.record.result.artifacts.length
-            };
-        }),
+    const merged: MergedRecordDraft = {
+        artifactSources: sources.map(describeMergeArtifactSource),
         failureFollowUp: sources.flatMap(function followUp(source) {
             return source.record.failureFollowUp;
         }),
         id: ulid(),
         kind: 'merged',
+        origins: sources.flatMap(function origin(source) {
+            return source.record.origin === null ? [] : [ source.record.origin ];
+        }),
         detail: 'detailed',
         version: currentRunRecordVersion,
         status: 'started',

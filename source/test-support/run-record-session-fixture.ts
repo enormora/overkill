@@ -82,6 +82,7 @@ export function recordFixtureWithPersistenceProbes(
     const history = createMemoryHistoryStorage();
     const session = createRunRecordSession('/project/subdirectory', input, {
         detail: 'detailed',
+        origin: null,
         history: {
             ...history,
             async beginRun(id) {
@@ -136,6 +137,7 @@ export function recordUnresolvedSeed(): void {
         { ...input, request: { ...input.request, seed: { value: null } } },
         {
             detail: 'detailed',
+            origin: null,
             history: createMemoryHistoryStorage(),
             async maintainHistory() {
                 return [];

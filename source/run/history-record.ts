@@ -1,15 +1,13 @@
 import type { ReadonlyDeep } from 'type-fest';
 import { z } from 'zod';
+import { runOriginSchema, supportedRunRecordVersionSchema } from '../run-record-header.ts';
 import { benchmarkRunFactsSchema } from '../bench/benchmark-run-report.ts';
 import { workIdSchema } from '../engine/identity-schema.ts';
 import { familyRunFactsSchema, retainDecodedFamilyValue } from './family-transport-schema.ts';
 import { runObservationFields, runOutcomeObservationSchema } from './run-result-schema.ts';
 import { baselineReportSummariesSchema } from './baseline-report-schema.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
-import {
-    supportedRunRecordVersionSchema,
-    validateImplementationRecord
-} from './run-record-format.ts';
+import { validateImplementationRecord } from './run-record-format.ts';
 
 const family = z.string();
 const contextFields = benchmarkRunFactsSchema.omit({ execution: true }).extend({
@@ -45,6 +43,9 @@ const result = z.object({
 });
 const fields = {
     version: supportedRunRecordVersionSchema,
+    collectionDirectory: z.string().nullable().default(null),
+    origin: runOriginSchema.nullable().default(null),
+    origins: z.array(runOriginSchema).default([]),
     detail: z.enum([ 'compact', 'detailed' ]).default('detailed'),
     identities: z.array(workIdSchema).nullable().default(null),
     versions: z
@@ -80,6 +81,9 @@ const mergedHistoryRecordSchema = z
         version: supportedRunRecordVersionSchema,
         kind: z.literal('merged'),
         detail: fields.detail,
+        origin: fields.origin,
+        collectionDirectory: fields.collectionDirectory,
+        origins: fields.origins,
         identities: fields.identities,
         versions: fields.versions,
         id: z.string().min(1),

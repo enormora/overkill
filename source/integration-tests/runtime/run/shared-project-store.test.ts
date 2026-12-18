@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 import { inHistoryProject } from '../../../test-support/history-cli-fixture.ts';
@@ -47,8 +47,12 @@ function recordedId(stdout: string): string {
     return id;
 }
 
-async function recordRun(cwd: string): Promise<string> {
+async function recordRun(cwd: string, coverage: boolean): Promise<string> {
     const testFile = await writeFailingTest(cwd, [ 'shared evidence' ], 'complete');
+    await appendFile(
+        join(cwd, 'overkill.config.js'),
+        '\nconfig.profiles.unit.timeouts = { collectionMilliseconds: 10000 };\n'
+    );
     await writeFile(join(cwd, 'covered.ts'), 'export const covered = 42;');
     await appendFile(testFile, "\nimport './covered.ts';\n");
     const run = await executeOverkillCommand([
@@ -56,7 +60,7 @@ async function recordRun(cwd: string): Promise<string> {
         '--profile',
         'unit',
         '--record',
-        '--coverage',
+        ...coverage ? [ '--coverage' ] : [],
         'example.ts'
     ], { cwd });
     if (run.code !== 1) {
@@ -66,19 +70,97 @@ async function recordRun(cwd: string): Promise<string> {
     return recordedId(list.stdout);
 }
 
+async function readRecordedCheckout(cwd: string, id: string): Promise<string> {
+    const history = await executeOverkillCommand([ 'history', 'list' ], { cwd });
+    const checkout = history
+        .stdout
+        .split('\n')
+        .find(function matchesRun(line) {
+            return line.startsWith(`${id}\t`);
+        })
+        ?.split('\t')
+        .at(-1);
+    if (checkout === undefined || checkout === '') {
+        throw new Error('Expected a recorded checkout.');
+    }
+    return checkout;
+}
+
 export const testNode = suite('shared project store', [
     test('opens a recorded run from a nested directory in a linked worktree', async function (scope) {
         const output = await inHistoryProject(async function (workspace) {
             const repository = join(workspace, 'repository');
             const linked = join(workspace, 'linked');
             await createLinkedWorktree(repository, linked);
-            const id = await recordRun(linked);
+            const id = await recordRun(linked, true);
             const nested = join(repository, 'nested');
             await mkdir(nested);
             const inspection = await executeOverkillCommand([ 'history', 'show', id ], { cwd: nested });
             return inspection.stdout;
         });
         scope.assert.includes(output, 'shared evidence');
+        return scope.assert.collect();
+    }),
+    test('retains coverage references in the store after removing the originating worktree', async function (scope) {
+        const references = await inHistoryProject(async function (workspace) {
+            const repository = join(workspace, 'repository');
+            const linked = join(workspace, 'linked');
+            await createLinkedWorktree(repository, linked);
+            const id = await recordRun(linked, true);
+            await executeGit([ 'worktree', 'remove', '--force', linked ], repository);
+            const inspection = await executeOverkillCommand([ 'history', 'show', id, '--section', 'artifacts' ], {
+                cwd: repository
+            });
+            return inspection.stdout;
+        });
+        scope.assert.match(references, /^ {2}runs\/[0-9A-Z]{26}\/coverage \(available\)$/mu);
+        return scope.assert.collect();
+    }),
+    test('replays current code after removing the originating worktree', async function (scope) {
+        const code = await inHistoryProject(async function (workspace) {
+            const repository = join(workspace, 'repository');
+            const linked = join(workspace, 'linked');
+            await createLinkedWorktree(repository, linked);
+            const id = await recordRun(linked, false);
+            await executeGit([ 'worktree', 'remove', '--force', linked ], repository);
+            const testFile = await writeFailingTest(repository, [ 'shared evidence' ], 'complete');
+            const current = await readFile(testFile, 'utf8');
+            await writeFile(testFile, current.replace('"actual"', '"expected"'));
+            const replay = await executeOverkillCommand(
+                [ 'replay', id, '--config', join(repository, 'overkill.config.js') ],
+                { cwd: workspace }
+            );
+            return replay.code;
+        });
+        scope.assert.equal(code, 0);
+        return scope.assert.collect();
+    }),
+    test('keeps a checkout identity when Git moves its worktree', async function (scope) {
+        const ids = await inHistoryProject(async function (workspace) {
+            const repository = join(workspace, 'repository');
+            const linked = join(workspace, 'linked');
+            const moved = join(workspace, 'moved');
+            await createLinkedWorktree(repository, linked);
+            const first = await readRecordedCheckout(linked, await recordRun(linked, false));
+            await executeGit([ 'worktree', 'move', linked, moved ], repository);
+            const second = await readRecordedCheckout(moved, await recordRun(moved, false));
+            return [ first, second ] as const;
+        });
+        scope.assert.equal(ids[0], ids[1]);
+        return scope.assert.collect();
+    }),
+    test('issues a fresh checkout identity when a worktree path is reused', async function (scope) {
+        const ids = await inHistoryProject(async function (workspace) {
+            const repository = join(workspace, 'repository');
+            const linked = join(workspace, 'linked');
+            await createLinkedWorktree(repository, linked);
+            const first = await readRecordedCheckout(linked, await recordRun(linked, false));
+            await executeGit([ 'worktree', 'remove', '--force', linked ], repository);
+            await executeGit([ 'worktree', 'add', '--detach', linked ], repository);
+            const second = await readRecordedCheckout(linked, await recordRun(linked, false));
+            return [ first, second ] as const;
+        });
+        scope.assert.notEqual(ids[0], ids[1]);
         return scope.assert.collect();
     }),
     test('anchors an explicit local override at the nearest config', async function (scope) {

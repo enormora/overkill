@@ -1,6 +1,8 @@
 import { readFile, readdir, realpath, stat } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { currentRunRecordVersion } from '../run-record-header.ts';
 import type { RunnerError } from '../engine/run-result.ts';
+import type { ArtifactSource } from './record-evidence-wire.ts';
 import { RunCollectionError, RunResolutionError, invalidRequest } from './run-errors.ts';
 import { mergeRecordSchema, mergedRecordSchema, type MergeRecord } from './merge-results-schema.ts';
 import type { MergeResultsCommand, MergeResultsInput } from './merge-results-types.ts';
@@ -14,6 +16,15 @@ export type MergeInputAccess = {
 };
 export type MergeInputRead = { readonly sources: readonly MergeSource[]; readonly errors: readonly RunnerError[]; };
 export type MergeSource = { readonly path: string; readonly record: MergeRecord; };
+
+export function describeMergeArtifactSource(source: MergeSource): ArtifactSource {
+    const { record } = source;
+    return {
+        projectRoot: record.facts.environment.projectRoot,
+        storeDirectory: record.version === currentRunRecordVersion ? dirname(dirname(source.path)) : null,
+        count: record.result.artifacts.length
+    };
+}
 
 async function mergeInputOperation<Value>(path: string, operation: () => Promise<Value>): Promise<Value> {
     try {

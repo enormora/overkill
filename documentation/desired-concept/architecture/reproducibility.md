@@ -102,8 +102,8 @@ run history store.
 Records carry a store-issued originating-checkout identity and project identity.
 The originating cwd and worktree location are provenance, not lookup roots.
 Branch/revision metadata, when available, is descriptive; it does not establish
-source freshness, clean inputs, or equivalent execution. Runs from different
-checkouts remain separate observations even when their work identities match.
+source freshness, clean inputs, or equivalent execution. A Git worktree keeps its checkout identity when moved. Recreating it at the same
+path issues a fresh identity. Runs from different checkouts remain separate observations even when their work identities match.
 Retain origin in summaries and inspection output without changing `CaseId` or
 `WorkId`.
 
@@ -116,7 +116,9 @@ read any run in the project namespace without loading its test code or requiring
 that checkout. Source navigation resolves against the caller's explicit current
 project root and does not claim that current source matches historical source.
 
-Replay uses the explicitly selected current checkout and compatible resources.
+Replay uses the checkout selected by the invocation or an explicit configuration
+path. Programmatic replay uses the supplied working directory and configuration.
+Replay binds saved work to current code and compatible resources.
 It never checks out a historical revision, re-creates a deleted worktree, or
 claims that stored evidence preserves the old application. Store portability
 does not imply deterministic replay or automatic cross-machine execution.
@@ -148,14 +150,17 @@ as a migration step. Inspecting records does not load
 family modules. Fields with safe defaults do not require a version bump. Increase
 the envelope version only for incompatible meaning or representation. Version 2
 adds partial diagnostic diffs. Readers still accept version 1 records without
-rewriting them.
+rewriting them. Version 3 adds origin and typed file locations. File locations
+are either store-relative or explicitly external. Readers accept versions 1 and 2
+with unknown origin where provenance was absent. Merges retain same-store file
+locations and mark cross-store references external.
 
 ```ts
 type SingleRunRecord = {
     readonly origin: RunOrigin;
     readonly id: string; // ULID
     readonly kind: 'single';
-    readonly version: 1;
+    readonly version: 3;
     readonly replayPlan: CollectedRunPlan | null;
     readonly replayProfile: unknown;
     readonly replayWitness: WitnessFile | null;
@@ -181,7 +186,7 @@ type MergedRunRecord = {
     readonly origins: NonEmptyReadonlyArray<RunOrigin>;
     readonly id: string; // ULID
     readonly kind: 'merged';
-    readonly version: 1;
+    readonly version: 3;
     readonly status: 'started' | 'completed' | 'interrupted';
     readonly facts: RunFacts;
     readonly identities: ReadonlyArray<WorkId>;

@@ -13,6 +13,7 @@ export const testNode = suite('compact history retention', [
             testFamily: 'microtest',
             status: 'passed' as const,
             durationMicroseconds: 10,
+            origins: [],
             replayable: false
         };
         const index = {

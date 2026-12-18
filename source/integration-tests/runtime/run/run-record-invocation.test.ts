@@ -16,6 +16,7 @@ import {
     defaultRunConfig
 } from '../../../test-support/run-command-factory.ts';
 import { createRunCoordinator, type RunCoordinator } from '../../../run/run-coordinator.entry-point.ts';
+import { priorRunRecordVersion } from '../../../run-record-header.ts';
 
 const passingFile = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const importFailure = 'source/integration-tests/runtime/fixtures/throws-on-import.test.ts';
@@ -147,7 +148,7 @@ const assertReplayPlanSnapshot = defineCompositeAssertion({
             check.equal(started.replayPlan, null),
             check.deepEqual(
                 { version: frozen.version, status: frozen.status, result: frozen.result },
-                { version: 2, status: 'started', result: null }
+                { version: priorRunRecordVersion, status: 'started', result: null }
             )
         ]);
         if (frozen.replayPlan === null) {

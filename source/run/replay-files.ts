@@ -1,6 +1,7 @@
-import { realpath } from 'node:fs/promises';
+import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isStoreRelativePath } from './record-evidence-location.ts';
 import { currentReplay } from './replay-context.ts';
 import type { ReplayRunRecord } from './replay-record-types.ts';
 import type { DiscoveredRunFile } from './run-types.ts';
@@ -18,10 +19,17 @@ async function retainedSourcePath(file: string): Promise<string> {
     }
 }
 async function bindSource(projectRoot: string, file: string, fileSet: string | null): Promise<DiscoveredRunFile> {
+    if (!isStoreRelativePath(file)) {
+        invalidRequest(`Recorded source is not project-relative: ${file}`);
+    }
     const filePath = await retainedSourcePath(path.resolve(projectRoot, file));
     const origin = path.relative(projectRoot, filePath);
     if (origin === '..' || path.isAbsolute(origin) || origin.startsWith(`..${path.sep}`)) {
         invalidRequest(`Recorded source escapes the replay project: ${file}`);
+    }
+    const info = await stat(filePath);
+    if (!info.isFile()) {
+        invalidRequest(`Recorded source is not a regular file: ${file}`);
     }
     return { file, fileSet, href: pathToFileURL(filePath).href, path: filePath };
 }

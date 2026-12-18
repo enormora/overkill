@@ -4,7 +4,7 @@ import { recordUndeliveredRunnerError } from '../engine/reporter-error-delivery-
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { createDebugArtifactStore, persistDebugResult } from './debug-artifact-storage.ts';
-import { compactRunRecord } from './compact-run-record.ts';
+import { describeRunRecordContent } from './run-record-content.ts';
 import {
     interruptedRunResult,
     runRecordPersistenceError,
@@ -100,11 +100,10 @@ export function createRunRecordStorage(
             current = value;
             try {
                 await withRunnerInfrastructure(async function writeRunRecord() {
-                    const stored = detail === 'compact'
-                        ? { ...compactRunRecord(value), detailAvailability: 'not-recorded' }
-                        : value;
-                    await store.write(filePath, `${JSON.stringify(stored)}\n`);
-                    await store.committed(stored);
+                    const directory = dirname(dirname(filePath));
+                    const content = describeRunRecordContent(value, detail, directory);
+                    await store.write(filePath, content.serialized);
+                    await store.committed(content.record);
                 });
             } catch (error: unknown) {
                 throw runRecordPersistenceError(filePath, phase, error);

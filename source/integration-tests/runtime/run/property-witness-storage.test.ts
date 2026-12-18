@@ -2,6 +2,7 @@ import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
+import { expectRetainedDiagnosticArtifacts, readPersistedArtifacts } from '../support/retained-evidence.ts';
 import { retainedWitnessFile, retainedWitnessEvidence } from '../../../test-support/property-witness-fixture.ts';
 
 import { packageVersion } from '../../../package-version.ts';
@@ -13,11 +14,6 @@ import {
     type ReplayProject
 } from '../../../test-support/replay-project-fixture.ts';
 
-import {
-    parseSerializedRunDiagnostics,
-    serializeRunDiagnostics,
-    type SerializedRunDiagnostics
-} from '../../../run/run-record-result.ts';
 import { type RunReporterDeliveryResult, orchestrator } from '../../../packages/run/run.entry-point.ts';
 import {
     defineReporter,
@@ -80,17 +76,6 @@ const assertWitnessInput = defineCompositeAssertion({
     }
 });
 
-async function readPersistedArtifacts(
-    cwd: string,
-    id: string
-): Promise<SerializedRunDiagnostics['artifacts']> {
-    const saved = await readFixtureJson(path.join(cwd, '.overkill', 'runs', `${id}.json`));
-    if (typeof saved !== 'object' || saved === null) {
-        throw new Error('Expected a persisted run record.');
-    }
-    return parseSerializedRunDiagnostics(Reflect.get(saved, 'result')).artifacts;
-}
-
 const assertWitnessRecord = defineCompositeAssertion({
     name: 'witness record',
     async assert(check, project: ReplayProject, result: RunResult) {
@@ -101,16 +86,10 @@ const assertWitnessRecord = defineCompositeAssertion({
             return check.group([ initialChecks, check.defined(record) ]);
         }
         const intermediateChecks = check.group([ check.defined(record), check.equal(record.status, 'completed') ]);
-        const persistedArtifacts = await readPersistedArtifacts(project.cwd, record.id);
-        const checks = [
-            initialChecks,
-            intermediateChecks,
-            check.deepEqual(
-                persistedArtifacts,
-                serializeRunDiagnostics(result).artifacts
-            )
-        ] as const;
-        return check.group(checks);
+        const directory = path.join(project.cwd, '.overkill');
+        const persistedArtifacts = await readPersistedArtifacts(directory, record.id);
+        const expected = expectRetainedDiagnosticArtifacts(directory, project.cwd, result);
+        return check.group([ initialChecks, intermediateChecks, check.deepEqual(persistedArtifacts, expected) ]);
     }
 });
 

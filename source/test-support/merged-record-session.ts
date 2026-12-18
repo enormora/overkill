@@ -1,7 +1,7 @@
 import { openMergedRecordStorage, type MergedRecordStorage } from '../run/merged-record-storage.ts';
 import type { MergedSessionRuntime } from '../run/merged-record-session.ts';
 import type { MergedRunRecord, MergeResultsCommand } from '../run/merge-results-types.ts';
-import { currentRunRecordVersion } from '../run/run-record-format.ts';
+import { currentRunRecordVersion } from '../run-record-header.ts';
 import { createMemoryHistoryStorage } from './memory-history-storage.ts';
 import { mergeRecordFixture } from './merge-record-fixture.ts';
 import { facts } from './run-record-session-fixture.ts';
@@ -23,6 +23,7 @@ export async function mergedRecordSession(scenario: MergedSessionScenario): Prom
         facts,
         version: currentRunRecordVersion,
         kind: 'merged',
+        origins: [],
         startedAt: '2026-10-30T00:00:00.000Z',
         lineage: [ { id: 'first', path: 'first.json' } ],
         runtime: [ null ],

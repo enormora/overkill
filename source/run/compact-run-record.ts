@@ -40,6 +40,7 @@ export function compactRunRecord(input: unknown): CompactRunRecord {
     const record = historyRecordSchema.parse(input);
     const value = {
         version: record.version,
+        origins: record.origin === null ? record.origins : [ record.origin ],
         detail: 'compact' as const,
         kind: record.kind,
         id: record.id,

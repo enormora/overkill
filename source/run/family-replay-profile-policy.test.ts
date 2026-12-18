@@ -8,7 +8,7 @@ import { isRecordedFamilyProfile, restoreFamilyReplayProfile } from './replay-fa
 export const testNode = suite('recorded family profile restoration', [
     test('restores frozen settings while retaining the configured family', async function (scope) {
         const fixture = familyReplayProfile();
-        const restored = await restoreFamilyReplayProfile(fixture.saved, fixture.current);
+        const restored = await restoreFamilyReplayProfile(fixture.saved, fixture.current, null);
         scope.assert.equal(restored.testFamily, fixture.current.testFamily);
         scope.assert.equal(restored.settings, null);
         scope.assert.deepEqual(restored.execution, fixture.current.execution);
@@ -18,21 +18,21 @@ export const testNode = suite('recorded family profile restoration', [
     test('requires compatible configuration for a family without a module', async function (scope) {
         const fixture = familyReplayProfile();
         await scope.assert.rejects(async function () {
-            await restoreFamilyReplayProfile(fixture.saved, undefined);
+            await restoreFamilyReplayProfile(fixture.saved, undefined, null);
         }, { message: 'Recorded family requires an explicit compatible configuration.' });
         return scope.assert.collect();
     }),
     test('rejects a built-in profile replacing the recorded family', async function (scope) {
         const fixture = familyReplayProfile();
         await scope.assert.rejects(async function () {
-            await restoreFamilyReplayProfile(fixture.saved, defaultMicrotestProfile());
+            await restoreFamilyReplayProfile(fixture.saved, defaultMicrotestProfile(), null);
         }, { message: 'Recorded family configuration changed; collect a new run.' });
         return scope.assert.collect();
     }),
     test('rejects configured settings that differ from the recording', async function (scope) {
         const fixture = familyReplayProfile();
         await scope.assert.rejects(async function () {
-            await restoreFamilyReplayProfile(fixture.saved, { ...fixture.current, settings: { changed: true } });
+            await restoreFamilyReplayProfile(fixture.saved, { ...fixture.current, settings: { changed: true } }, null);
         }, { message: 'Recorded family configuration settings changed; collect a new run.' });
         return scope.assert.collect();
     }),
@@ -55,7 +55,7 @@ export const testNode = suite('recorded family profile restoration', [
                             .testFamily,
                         ...identity
                     }
-                });
+                }, null);
             }, { message: 'Frozen family identity or implementation version changed; collect a new run.' });
             return scope.assert.collect();
         }
