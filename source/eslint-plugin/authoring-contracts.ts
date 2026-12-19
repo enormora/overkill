@@ -10,7 +10,7 @@ type ScopeParameter = { readonly body: FunctionNode; readonly index: number; rea
 const testPackage = '@overkill-dev/test';
 const enginePackage = '@overkill-dev/engine';
 const propertyPackage = '@overkill-dev/property';
-const testAuthors = [ 'test', 'table', 'defineParameterizedTestBody' ] as const;
+const testAuthors = [ 'test', 'table', 'defineParameterizedTestBody', 'runIfMain' ] as const;
 const wrappers = [ 'withRuntime', 'withResource', 'withResources' ] as const;
 const engineAuthors = [
     'createTestCase',
@@ -26,6 +26,7 @@ const authoringExports = [
     [ '@overkill-dev/assert', [ compositeFactory ] ],
     [ '@overkill-dev/test/assert', [ compositeFactory ] ],
     [ testPackage, [ ...testAuthors, 'createTestFacade' ] ],
+    [ '@overkill-dev/run', [ 'runIfMain' ] ],
     [ `${testPackage}/compatibility`, [ 'throwingTest' ] ],
     [ `${testPackage}/resources`, wrappers ],
     [ `${testPackage}/property`, [ 'property', 'withProperties' ] ],

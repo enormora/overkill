@@ -1,4 +1,5 @@
 import type { ESLint } from 'eslint';
+import { consistentRunIfMain } from '../../eslint-plugin/consistent-run-if-main.ts';
 import { noConstantActualAssert } from '../../eslint-plugin/no-constant-actual-assert.ts';
 import { noReexportedTestNode } from '../../eslint-plugin/no-reexported-test-node.ts';
 import { noSingleUseTrivialAssertion } from '../../eslint-plugin/no-single-use-trivial-assertion.ts';
@@ -10,6 +11,7 @@ import { preferSemanticAssertions } from '../../eslint-plugin/prefer-semantic-as
 export const overkillPlugin: {
     readonly meta: NonNullable<ESLint.Plugin['meta']>;
     readonly rules: {
+        readonly 'consistent-run-if-main': typeof consistentRunIfMain;
         readonly 'no-constant-actual-assert': typeof noConstantActualAssert;
         readonly 'no-reexported-test-node': typeof noReexportedTestNode;
         readonly 'no-self-comparison': typeof noSelfComparison;
@@ -21,6 +23,7 @@ export const overkillPlugin: {
 } = {
     meta: { name: '@overkill-dev/eslint-plugin' },
     rules: {
+        'consistent-run-if-main': consistentRunIfMain,
         'no-constant-actual-assert': noConstantActualAssert,
         'no-reexported-test-node': noReexportedTestNode,
         'no-self-comparison': noSelfComparison,

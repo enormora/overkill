@@ -84,3 +84,25 @@ The rule reports entries that forward another module's `testNode` unchanged,
 including through local aliases. Compose a local suite with the imported node
 as a child to reuse it. TypeScript parser services also resolve renamed
 exports through barrels and star exports.
+
+Enable `overkill/consistent-run-if-main` in flat-config blocks matching the
+runner's test entries. Choose `always` for files that should run with
+`node file.ts` and `never` for files that should omit the helper.
+
+```js
+import { overkillPlugin } from '@overkill-dev/eslint-plugin';
+
+export default [ {
+    files: [ 'tests/**/*.test.ts' ],
+    ignores: [ 'tests/support/**' ],
+    plugins: { overkill: overkillPlugin },
+    rules: { 'overkill/consistent-run-if-main': [ 'error', 'always' ] }
+} ];
+```
+
+With `always`, use a module-level call such as
+`await runIfMain(import.meta, testNode)`, optionally inside a module-level
+`if (import.meta.main)`. With `never`, each proven invocation is reported.
+Canonical imports from `@overkill-dev/run` and `@overkill-dev/test` work
+without type information. Configure TypeScript parser services to recognize
+calls through re-exports and custom facades.
