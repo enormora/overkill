@@ -65,3 +65,22 @@ direct writes and standard mutators when their target can be resolved.
 Create mutable state inside the case, or use a declared resource when the
 state needs an explicit lifetime. For example, a case can update
 `scope.resources.cache.count` when `cache` is an injected resource handle.
+
+Enable `overkill/no-reexported-test-node` in a flat-config block that matches
+the runner's test entries and excludes support files.
+
+```js
+import { overkillPlugin } from '@overkill-dev/eslint-plugin';
+
+export default [ {
+    files: [ 'tests/**/*.test.js' ],
+    ignores: [ 'tests/support/**' ],
+    plugins: { overkill: overkillPlugin },
+    rules: { 'overkill/no-reexported-test-node': 'error' }
+} ];
+```
+
+The rule reports entries that forward another module's `testNode` unchanged,
+including through local aliases. Compose a local suite with the imported node
+as a child to reuse it. TypeScript parser services also resolve renamed
+exports through barrels and star exports.

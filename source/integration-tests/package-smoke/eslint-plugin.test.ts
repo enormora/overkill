@@ -49,7 +49,8 @@ writeFileSync('config.ts', [
     "export const selfComparisonRule = overkillPlugin.rules['no-self-comparison'];",
     "export const constantActualRule = overkillPlugin.rules['no-constant-actual-assert'];",
     "export const semanticRule = overkillPlugin.rules['prefer-semantic-assertions'];",
-    "export const sharedStateRule = overkillPlugin.rules['no-shared-mutable-test-state'];"
+    "export const sharedStateRule = overkillPlugin.rules['no-shared-mutable-test-state'];",
+    "export const reexportRule = overkillPlugin.rules['no-reexported-test-node'];"
 ].join('\n'));
 const compiler = {
     module: ts.ModuleKind.NodeNext,
@@ -111,6 +112,19 @@ if (diagnostics.length !== 6 || diagnostics[0].ruleId !== rule || diagnostics[0]
     diagnostics[5].ruleId !== sharedStateRule || diagnostics[5].messageId !== 'sharedMutation' ||
     diagnostics[5].line !== 16) {
     throw new Error(JSON.stringify(diagnostics));
+}
+const reexportRule = 'overkill/no-reexported-test-node';
+const entrySettings = [{
+    files: ['entries/**/*.test.js'],
+    plugins: { overkill: plugin },
+    rules: { [reexportRule]: 'error' }
+}];
+const forwarding = "export { testNode } from './catalog.js';";
+const entryDiagnostics = linter.verify(forwarding, entrySettings, { filename: 'entries/accounts.test.js' });
+const supportDiagnostics = linter.verify(forwarding, entrySettings, { filename: 'support/catalog.js' });
+if (entryDiagnostics.length !== 1 || entryDiagnostics[0].ruleId !== reexportRule ||
+    entryDiagnostics[0].messageId !== 'forwardedRoot' || supportDiagnostics.length !== 0) {
+    throw new Error(JSON.stringify({ entryDiagnostics, supportDiagnostics }));
 }
 console.log('Packed ESLint plugin passed');
 `;

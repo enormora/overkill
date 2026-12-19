@@ -49,16 +49,18 @@ export function createFrame(path: Readonly<TSESLint.CodePath>, node: Readonly<Tr
 }
 
 type ApplyEvent = (state: State, event: Readonly<BindingEvent>) => void;
+type SegmentTransition = (previous: Segment, next: Segment) => boolean;
 type ObserveExpression = (state: State, node: Readonly<Tree.Node>, stage: 'after' | 'before') => void;
 
 function segmentInput(
     segment: Readonly<Segment>,
     outputs: ReadonlyMap<Segment, State>,
-    entry: State | undefined
+    entry: State | undefined,
+    canReach: SegmentTransition
 ): State | undefined {
     let input = entry;
     for (const predecessor of segment.prevSegments) {
-        const output = outputs.get(predecessor);
+        const output = canReach(predecessor, segment) ? outputs.get(predecessor) : undefined;
         if (output !== undefined) {
             input = input === undefined ? output : joinStates(input, output);
         }
@@ -91,14 +93,19 @@ function widenOutput(previous: State | undefined, candidate: State): State {
     return previous === undefined ? candidate : joinStates(previous, candidate);
 }
 
-function reachingInputs(frame: Frame, entry: State, apply: ApplyEvent): ReadonlyMap<Segment, State> {
+function reachingInputs(
+    frame: Frame,
+    entry: State,
+    apply: ApplyEvent,
+    canReach: SegmentTransition
+): ReadonlyMap<Segment, State> {
     const inputs = new Map<Segment, State>();
     const outputs = new Map<Segment, State>();
     const pending = new Set([ frame.path.initialSegment ]);
 
     function propagate(segment: Segment): void {
         const initial = segment === frame.path.initialSegment ? entry : undefined;
-        const input = segmentInput(segment, outputs, initial);
+        const input = segmentInput(segment, outputs, initial, canReach);
         if (input !== undefined) {
             inputs.set(segment, input);
             const candidate = replay(input, frame.events.get(segment) ?? [], apply, ignoreExpression);
@@ -129,7 +136,8 @@ function reachingInputs(frame: Frame, entry: State, apply: ApplyEvent): Readonly
 
 type ReachingObservations = {
     readonly expression: ObserveExpression;
-    readonly finish: (state: State) => void;
+    readonly canReach: SegmentTransition;
+    readonly finish: (state: State, segment: Segment) => void;
 };
 
 export function reachingBindings(
@@ -138,11 +146,11 @@ export function reachingBindings(
     apply: ApplyEvent,
     observations: ReachingObservations
 ): void {
-    const inputs = reachingInputs(frame, entry, apply);
+    const inputs = reachingInputs(frame, entry, apply, observations.canReach);
     for (const [ segment, input ] of inputs) {
         const output = replay(input, frame.events.get(segment) ?? [], apply, observations.expression);
         if (frame.path.finalSegments.includes(segment)) {
-            observations.finish(output);
+            observations.finish(output, segment);
         }
     }
 }
