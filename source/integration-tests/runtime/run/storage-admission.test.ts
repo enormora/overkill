@@ -129,6 +129,18 @@ export const testNode = suite('storage admission', [
         scope.assert.equal(await store.read(record), 'abcdefgh');
         return scope.assert.collect();
     }),
+    test('an inline capture holds shared bytes until discarded', async function (scope) {
+        await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
+        const capture = createNodeStorageAdmission(workspace.path, sharedPolicy, 'capturing');
+        const competing = createNodeStorageAdmission(workspace.path, sharedPolicy, 'competing');
+        const record = path.join(workspace.path, 'competing.json');
+        await capture.adjustCaptureSpace(6);
+        const beforeDiscard = await writeFromProcess(workspace.path, 'competing');
+        await capture.adjustCaptureSpace(-6);
+        await competing.write(record, 'abcdefgh');
+        scope.assert.deepEqual([ beforeDiscard, await competing.read(record) ], [ 'store', 'abcdefgh' ]);
+        return scope.assert.collect();
+    }),
     test('optional writes leave reserved completion space available to the record', async function (scope) {
         await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
         const store = createNodeStorageAdmission(workspace.path, sharedPolicy, 'run');

@@ -79,6 +79,7 @@ export function coverageCollectionFixture(
         writes,
         environment,
         runtime: {
+            nativeCapture: null,
             environment,
             createProfiler() {
                 return fixtureProfiler(command);

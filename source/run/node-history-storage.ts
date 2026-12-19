@@ -173,7 +173,7 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
             }
             return async function releaseRunStorage() {
                 try {
-                    await files.completionSpace(id, 0);
+                    await files.releaseRunSpace(id);
                 } finally {
                     await release();
                 }

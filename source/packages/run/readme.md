@@ -389,6 +389,10 @@ microtest failures do not create separate artifact files.
 Coverage runs persist a `RunRecord` at `<runtimeStateDir>/runs/<id>.json`.
 The same ULID names the default `<runtimeStateDir>/runs/<id>/coverage`
 directory. Configured output directories keep raw data under `raw/<id>`.
+For coverage stored in the project store, native child capture and report
+generation use a private temporary workspace. The runner admits raw data and
+rendered report files before publishing them into the store. Coverage output
+configured outside the project store is external output.
 Records preserve the request, decimal seed, resolved facts, execution policy,
 project-relative coverage paths, and result artifacts. The started record
 precedes coverage setup and imports; early failures may have `facts: null`.

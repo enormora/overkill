@@ -7,12 +7,14 @@ import { createNodeFileStore, type FileStore } from '../file-store.ts';
 import { inspectStorePath } from './project-store-location.ts';
 import {
     admissionDirectory,
+    adjustCaptureSpace,
     assignCompletionSpace,
     claimStorageWrite,
     settleStorageWrite,
     finishStorageLedger,
     inspectFileBytes,
     observePublication,
+    releaseRunSpace,
     withStorageLedger,
     type StorageMutation,
     type WriteClaim
@@ -177,8 +179,12 @@ async function executeStorageWrite(
     }
 }
 
-export type StorageAdmission = FileStore & {
+export type StorageAdmission = Pick<FileStore, 'create' | 'read'> & {
+    readonly directory: string;
+    readonly write: (target: string, content: Uint8Array | string) => Promise<void>;
     readonly completionSpace: (run: string, bytes: number) => Promise<void>;
+    readonly adjustCaptureSpace: (delta: number) => Promise<void>;
+    readonly releaseRunSpace: (run: string) => Promise<void>;
     readonly writeRequired: FileStore['write'];
     readonly writeShared: FileStore['write'];
     readonly append: (target: string, chunk: Uint8Array) => Promise<void>;
@@ -194,9 +200,12 @@ export function createStorageAdmission(
     const { read } = runtime;
     const lockPolicy = { ...defaultHistoryPolicy, ...policy };
     let prepared: Promise<string> | null = null;
-    async function mutate(write: StorageWrite): Promise<void> {
+    async function prepareStore(): Promise<string> {
         prepared = prepared ?? prepareAdmission(root, runtime);
-        const canonical = await prepared;
+        return await prepared;
+    }
+    async function mutate(write: StorageWrite): Promise<void> {
+        const canonical = await prepareStore();
         const file = evidencePath(canonical, path.resolve(canonical, path.relative(root, write.target)));
         await verifyEvidenceParents(canonical, file, runtime);
         const claim = prepareWriteClaim(file, run, write);
@@ -209,12 +218,25 @@ export function createStorageAdmission(
         await executeStorageWrite({ root: canonical, policy: lockPolicy, runtime }, claim, write);
     }
     return {
+        directory: root,
         read,
         async completionSpace(owner, bytes) {
-            prepared = prepared ?? prepareAdmission(root, runtime);
-            const canonical = await prepared;
+            const canonical = await prepareStore();
             await runtime.withLedger(canonical, lockPolicy, function holdCompletionBytes(ledger) {
                 return assignCompletionSpace(ledger, owner, bytes);
+            });
+        },
+        async adjustCaptureSpace(delta) {
+            if (run === null) {
+                throw new Error('Provisional capture requires a run owner.');
+            }
+            await runtime.withLedger(await prepareStore(), lockPolicy, function reserveCapture(ledger) {
+                return adjustCaptureSpace(ledger, run, delta);
+            });
+        },
+        async releaseRunSpace(owner) {
+            await runtime.finishLedger(await prepareStore(), lockPolicy, function releaseReservations(ledger) {
+                return releaseRunSpace(ledger, owner);
             });
         },
         async writeRequired(target, content) {

@@ -7,6 +7,7 @@ import { createStoredRunValue, type StoredRunValue } from './supervised-run-stat
 
 export type AttachmentRetention = {
     readonly content: () => AttachmentContent;
+    readonly discard: () => Promise<void>;
     readonly retain: (chunk: Uint8Array, availableBytes: number) => Promise<number>;
     readonly omit: () => void;
     readonly finish: (completion: AttachmentCompletion) => Promise<void>;
@@ -31,12 +32,6 @@ function createAttachmentByteBudget(limit: number): AttachmentByteBudget {
 
     return { bytes, exceeded, reserve, retained };
 }
-type InlineAttachmentRetention = {
-    readonly omit: () => void;
-    readonly content: () => AttachmentContent;
-    readonly finish: (completion: AttachmentCompletion) => Promise<void>;
-    readonly retain: (chunk: Uint8Array, availableBytes: number) => Promise<number>;
-};
 type InlineAttachmentRetentionState = {
     readonly kind: 'json' | 'text';
     readonly limit: number;
@@ -45,6 +40,7 @@ type InlineAttachmentRetentionState = {
     readonly budget: AttachmentByteBudget;
     readonly completion: StoredRunValue<AttachmentCompletion>;
     readonly ended: StoredRunValue<boolean>;
+    readonly storage: AttachmentStorage | null;
 };
 function inlineAttachmentRetentionOmit(state: InlineAttachmentRetentionState): void {
     const { budget } = state;
@@ -95,46 +91,57 @@ async function inlineAttachmentRetentionFinish(
         }
     }
 }
+async function retainInlineChunk(state: InlineAttachmentRetentionState, chunk: Uint8Array): Promise<void> {
+    const { chunks, decoder, storage } = state;
+    await storage?.adjustCaptureSpace(chunk.byteLength);
+    try {
+        chunks.push(decoder.decode(chunk, { stream: true }));
+    } catch (error: unknown) {
+        state.completion.write({ kind: 'incomplete', reason: 'write-error' });
+        state.ended.write(true);
+        await storage?.adjustCaptureSpace(-chunk.byteLength);
+        throw error;
+    }
+}
+
 async function inlineAttachmentRetentionRetain(
     state: InlineAttachmentRetentionState,
     chunk: Uint8Array,
     availableBytes: number
 ): Promise<number> {
-    const { budget, chunks, decoder } = state;
+    const { budget } = state;
 
     const length = budget.reserve(chunk.byteLength, availableBytes);
     if (length > 0) {
-        try {
-            chunks.push(decoder.decode(chunk.subarray(0, length), { stream: true }));
-        } catch (error: unknown) {
-            state.completion.write({ kind: 'incomplete', reason: 'write-error' });
-            state.ended.write(true);
-            throw error;
-        }
+        await retainInlineChunk(state, chunk.subarray(0, length));
     }
     budget.retained(length);
     return length;
 }
-function createInlineAttachmentRetention(kind: 'json' | 'text', limit: number): InlineAttachmentRetention {
+function createInlineAttachmentRetention(
+    kind: 'json' | 'text',
+    limit: number,
+    storage: AttachmentStorage | null
+): AttachmentRetention {
     const chunks: string[] = [];
     const decoder = new TextDecoder('utf-8', { fatal: true });
     const budget: AttachmentByteBudget = createAttachmentByteBudget(limit);
     const completion = createStoredRunValue<AttachmentCompletion>({ kind: 'incomplete', reason: 'unclosed' });
     const ended = createStoredRunValue<boolean>(false);
-    const state: InlineAttachmentRetentionState = { kind, limit, chunks, decoder, budget, completion, ended };
+    const state: InlineAttachmentRetentionState = { kind, limit, chunks, decoder, budget, completion, ended, storage };
     return {
         omit: inlineAttachmentRetentionOmit.bind(null, state),
         content: inlineAttachmentRetentionContent.bind(null, state),
         finish: inlineAttachmentRetentionFinish.bind(null, state),
-        retain: inlineAttachmentRetentionRetain.bind(null, state)
+        retain: inlineAttachmentRetentionRetain.bind(null, state),
+        async discard() {
+            const retained = budget.bytes.read();
+            if (retained > 0) {
+                await storage?.adjustCaptureSpace(-retained);
+            }
+        }
     };
 }
-type FileAttachmentRetention = {
-    readonly omit: () => void;
-    readonly content: () => AttachmentContent;
-    readonly finish: (completion: AttachmentCompletion) => Promise<void>;
-    readonly retain: (chunk: Uint8Array, availableBytes: number) => Promise<number>;
-};
 type AttachmentFileWrite = { readonly bytesWritten: number; };
 export type AttachmentFile = {
     readonly write: (chunk: Uint8Array) => Promise<AttachmentFileWrite>;
@@ -211,7 +218,7 @@ export function createFileAttachmentRetention(
     file: AttachmentFile,
     filePath: string,
     limit: number
-): FileAttachmentRetention {
+): AttachmentRetention {
     const budget: AttachmentByteBudget = createAttachmentByteBudget(limit);
     const completion = createStoredRunValue<Exclude<AttachmentCompletion, { readonly kind: 'truncated'; }>>({
         kind: 'incomplete',
@@ -223,10 +230,13 @@ export function createFileAttachmentRetention(
         omit: fileAttachmentRetentionOmit,
         content: fileAttachmentRetentionContent.bind(null, state),
         finish: fileAttachmentRetentionFinish.bind(null, state),
-        retain: fileAttachmentRetentionRetain.bind(null, state)
+        retain: fileAttachmentRetentionRetain.bind(null, state),
+        async discard() {
+            return undefined;
+        }
     };
 }
-export type AttachmentStorage = Pick<StorageAdmission, 'append' | 'create' | 'remove'>;
+export type AttachmentStorage = Pick<StorageAdmission, 'adjustCaptureSpace' | 'append' | 'create' | 'remove'>;
 type AttachmentDestination = {
     readonly filePath: string;
     readonly projectRoot: string;
@@ -239,7 +249,7 @@ export async function createAttachmentRetention(
     limit: number
 ): Promise<AttachmentRetention> {
     if (kind !== 'binary') {
-        return createInlineAttachmentRetention(kind, limit);
+        return createInlineAttachmentRetention(kind, limit, destination.storage);
     }
     const { filePath, projectRoot, storage } = destination;
     const relative = path.relative(projectRoot, filePath).split(path.sep).join('/');

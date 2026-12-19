@@ -387,7 +387,6 @@ async function runAttachmentStorePrune(
     retainedArtifacts: readonly RuntimeAttachmentArtifact[]
 ): Promise<void> {
     const { options, writers } = state;
-
     const retained = new Set(retainedArtifacts.map(function artifactSequence(artifact) {
         return artifact.id.sequence;
     }));
@@ -398,7 +397,7 @@ async function runAttachmentStorePrune(
         if (artifact.payload.content.kind === 'file') {
             await discardAttachment(options.storage, path.resolve(options.projectRoot, artifact.payload.content.path));
         }
-        writers.get(artifact.id.sequence)?.release();
+        await writers.get(artifact.id.sequence)?.release();
         writers.delete(artifact.id.sequence);
     }
 }
@@ -443,8 +442,8 @@ async function saveProfileAttachment(
             state.writers.set(creation.writer, retained);
         } else {
             await retained.close('write-error');
-            retained.release();
-            await rm(creation.filePath, { force: true });
+            await retained.release();
+            await discardAttachment(state.options.storage, creation.filePath);
         }
     }
 }

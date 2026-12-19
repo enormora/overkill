@@ -94,6 +94,23 @@ function admissionFixture(outcome: PublicationOutcome): AdmissionFixture {
 }
 
 export const testNode = suite('storage admission writes', [
+    test('releases remaining inline captures and completion bytes when the run ends', async function (scope) {
+        const { storage } = admissionFixture('succeeds');
+        await storage.adjustCaptureSpace(5);
+        await storage.completionSpace('run', 3);
+        await storage.releaseRunSpace('run');
+        await storage.write(file, '12345678');
+        scope.assert.equal(await storage.read(file), '12345678');
+        return scope.assert.collect();
+    }),
+    test('inline capture competes with stored data for the per-run limit', async function (scope) {
+        const { storage } = admissionFixture('succeeds');
+        await storage.adjustCaptureSpace(6);
+        await scope.assert.rejects(async function writeOverBudget() {
+            await storage.write(file, content);
+        }, { message: 'Storage budget exceeded for run: cannot reserve 3 bytes.' });
+        return scope.assert.collect();
+    }),
     table({
         title: 'rejects paths outside managed evidence',
         cases: [

@@ -28,7 +28,8 @@ const ledgerSchema = z.strictObject({
     runs: z.record(z.string(), bytesSchema),
     files: z.record(z.string(), ownershipSchema),
     claims: z.record(z.string(), claimSchema),
-    completion: z.record(z.string(), bytesSchema)
+    completion: z.record(z.string(), bytesSchema),
+    captures: z.record(z.string(), bytesSchema)
 });
 type StorageLedger = Readonly<z.output<typeof ledgerSchema>>;
 type Ownership = Readonly<z.output<typeof ownershipSchema>>;
@@ -61,7 +62,8 @@ export function createStorageLedger(policy: Pick<HistoryPolicy, 'maxRunBytes' | 
         runs: {},
         files: {},
         claims: {},
-        completion: {}
+        completion: {},
+        captures: {}
     };
 }
 
@@ -199,6 +201,17 @@ export function assignCompletionSpace(ledger: StorageLedger, run: string, bytes:
     const delta = bytes - (ledger.completion[key] ?? 0);
     const reserved = reserveBytes(ledger, { run, bytes: delta, credit: 0 });
     return { ledger: { ...reserved, completion: adjustAccount(ledger.completion, run, delta) }, value: undefined };
+}
+
+export function adjustCaptureSpace(ledger: StorageLedger, run: string, delta: number): LedgerChange<void> {
+    const captures = adjustAccount(ledger.captures, run, delta);
+    const reserved = reserveBytes(ledger, { run, bytes: delta, credit: 0 });
+    return { ledger: { ...reserved, captures }, value: undefined };
+}
+
+export function releaseRunSpace(ledger: StorageLedger, run: string): LedgerChange<void> {
+    const completion = assignCompletionSpace(ledger, run, 0).ledger;
+    return adjustCaptureSpace(completion, run, -(completion.captures[`run:${run}`] ?? 0));
 }
 
 function assertWriterCanUsePath(claim: WriteClaim, previous: Ownership | undefined): void {
