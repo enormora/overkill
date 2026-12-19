@@ -82,11 +82,12 @@ async function executeCoverageScenario(
     processModel: 'in-process' | 'supervised-process',
     scenario: CoverageScenario
 ): Promise<RecordedCoverageResult> {
+    const state = path.resolve(directory, 'state');
     const file = scenario === 'broken-map' ? await brokenMapFixture(directory) : `${fixtureRoot}coverage.test.ts`;
     const defaultMicrotestProfile2 = defaultMicrotestProfile({
         coverage: {
             ...scenarioCoverage(scenario, directory),
-            outputDirectory: path.resolve(directory, 'report'),
+            outputDirectory: path.resolve(state, 'report'),
             outputs: [ 'lcov' ]
         },
         execution: { processModel, scheduling: 'serial' },
@@ -97,7 +98,7 @@ async function executeCoverageScenario(
             profiles: {
                 microtest: defaultMicrotestProfile2
             },
-            runtimeStateDir: directory
+            runtimeStateDir: state
         }),
         cwd: process.cwd(),
         engine: { kind: 'default' },
@@ -107,7 +108,7 @@ async function executeCoverageScenario(
         })
     });
 
-    return { directory, record: await readCompletedRecord(directory), result };
+    return { directory: state, record: await readCompletedRecord(state), result };
 }
 
 const assertCoverageRecord = defineCompositeAssertion({

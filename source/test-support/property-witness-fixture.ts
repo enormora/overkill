@@ -2,6 +2,13 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import type { RunArtifact, RunResult } from '../packages/engine/engine.entry-point.ts';
 
+import { historyEvidence } from './accounted-history-fixture.ts';
+
+export async function makeWitnessDestinationUnavailable(cwd: string): Promise<void> {
+    const directory = path.join(cwd, '.overkill');
+    await historyEvidence(directory).write(path.join(directory, 'witnesses'), 'blocked');
+}
+
 function witnessArtifacts(result: RunResult): readonly RunArtifact[] {
     return result.artifacts.filter(function retainedWitness(artifact) {
         return artifact.id.subtype === 'witness';
