@@ -47,6 +47,7 @@ export const testNode = suite('duration history retention', [
             ...emptyDurationState(historyTimestamp),
             entries: [ {
                 work: historyWork,
+                lastObservedAt: null,
                 count: 3,
                 familyVerdicts: [],
                 totalDurationMicroseconds: 30,

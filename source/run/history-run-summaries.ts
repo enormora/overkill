@@ -2,11 +2,10 @@ import path from 'node:path';
 import type { FileStore } from '../file-store.ts';
 import { runtimeStatePath } from '../config/types.ts';
 import type { HistoryRunSummary as StoredSummary } from './compact-history-schema.ts';
-import type { HistoryRecord } from './history-record.ts';
 import { compareHistoryRuns } from './history-state-access.ts';
 import { HistoryReadError } from './history-state-error.ts';
 import { readRequiredHistoryIndex } from './history-storage.ts';
-import type { HistoryOptions, HistoryRunSummary } from './history-types.ts';
+import type { HistoryOptions, HistoryRunSummary, ResolvedHistoryScope } from './history-types.ts';
 import {
     createNodeRetainedRecordStore,
     readHistoryRecord,
@@ -15,7 +14,7 @@ import {
 
 type ReadHistoryRecord = (directory: string, runId: string) => Promise<HistoryRecordEvidence | null>;
 
-function hasReplayEvidence(summary: StoredSummary, record: HistoryRecord): boolean {
+function hasReplayEvidence(summary: StoredSummary, record: HistoryRecordEvidence['record']): boolean {
     return summary.replayable && record.kind === 'single' && record.facts !== null &&
         record.replayPlan !== null && record.replayProfile !== null;
 }
@@ -46,17 +45,29 @@ async function summarizeRun(
     return { ...fields, replay: replayAvailability(evidence, summary) };
 }
 
-async function readSummaries(store: Pick<FileStore, 'read'>, directory: string): Promise<readonly StoredSummary[]> {
+async function readSummaries(
+    store: Pick<FileStore, 'read'>,
+    directory: string,
+    scope: ResolvedHistoryScope
+): Promise<readonly StoredSummary[]> {
     const index = await readRequiredHistoryIndex(store, directory);
-    return index.summaries.toSorted(compareHistoryRuns);
+    return index
+        .summaries
+        .filter(function (summary) {
+            return scope.kind === 'project' || scope.checkout !== null && summary.origins.some(function (origin) {
+                return origin.checkout === scope.checkout;
+            });
+        })
+        .toSorted(compareHistoryRuns);
 }
 
 export async function readHistorySummaries(
     store: Pick<FileStore, 'read'>,
     directory: string,
-    readRecord: ReadHistoryRecord
+    readRecord: ReadHistoryRecord,
+    scope: ResolvedHistoryScope
 ): Promise<readonly HistoryRunSummary[]> {
-    const summaries = await readSummaries(store, directory);
+    const summaries = await readSummaries(store, directory, scope);
     return await Promise.all(summaries.map(async function (summary) {
         return await summarizeRun(summary, directory, readRecord);
     }));
@@ -68,9 +79,10 @@ async function readNodeHistoryRecord(directory: string, runId: string): Promise<
 
 export async function readNodeHistorySummaries(
     store: Pick<FileStore, 'read'>,
-    directory: string
+    directory: string,
+    scope: ResolvedHistoryScope
 ): Promise<readonly HistoryRunSummary[]> {
-    return await readHistorySummaries(store, directory, readNodeHistoryRecord);
+    return await readHistorySummaries(store, directory, readNodeHistoryRecord, scope);
 }
 
 async function readReplayCandidate(summary: StoredSummary, directory: string): Promise<HistoryRunSummary | null> {
@@ -86,7 +98,7 @@ async function readReplayCandidate(summary: StoredSummary, directory: string): P
 
 export async function listReplayCandidates(options: HistoryOptions): Promise<readonly HistoryRunSummary[]> {
     const directory = path.resolve(options.projectRoot, runtimeStatePath(options.config.runtimeStateDir));
-    const summaries = await readSummaries(createNodeRetainedRecordStore(), directory);
+    const summaries = await readSummaries(createNodeRetainedRecordStore(), directory, { kind: 'project' });
     const candidates = await Promise.all(
         summaries
             .filter(function (summary) {

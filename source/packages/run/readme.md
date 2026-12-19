@@ -835,7 +835,12 @@ quietly defer maintenance. Use `parseRunnerResult` for the extended result;
 ### History
 
 `overkill history list` displays persisted run summaries, including summaries
-whose detailed records have been pruned. `overkill history compact` rebuilds
+whose detailed records have been pruned. Both `history list` and `history case`
+default to the current checkout. Pass `--scope project` to see shared evidence
+with each observation's checkout, when known. `--last-failed` and duration
+scheduling use the current checkout’s observations.
+
+`overkill history compact` rebuilds
 history from retained records and reports potential recovery losses.
 
 Use `overkill history show <run-id>` for a summary and diagnostic preview.
@@ -877,7 +882,11 @@ matching uses a substring. Both ignore case. The command can inspect cases whose
 source files have been removed.
 
 From code, call `await inspectCaseHistory({ runtimeStateDir, caseId })` with an
-exact `CaseId`. A recorded result includes counters and retained observations
+exact `CaseId`. Checkout scope uses the working directory by default. Pass
+`projectRoot` to select the checkout explicitly, or `scope: 'project'` to inspect
+the entire store, including legacy observations with an unknown checkout.
+`createHistory(options).list('project')` lists all shared run summaries.
+A recorded result includes counters and retained observations
 newest first. Counters can include runs outside the retained observation window.
 Each observation reports detailed-record availability as `available`,
 `not-recorded`, `pruned`, or `unavailable`. An unknown case in a readable index

@@ -2,7 +2,8 @@ import path from 'node:path';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 import { emptyCompactHistory, ingestCompactRecord } from './compact-history.ts';
-import { compactHistorySchema, type CompactHistory } from './compact-history-schema.ts';
+import { compactHistorySchema, legacyCompactHistorySchema, type CompactHistory } from './compact-history-schema.ts';
+import { upgradeCompactHistory } from './legacy-compact-history.ts';
 import { historyRecordSchema } from './history-record.ts';
 import { historyStateError, HistoryReadError, parseHistoryJson, parsedSchemaVersion } from './history-state-error.ts';
 
@@ -11,7 +12,7 @@ const corruptIndex = 'Compact history index is corrupt. Run overkill history com
 function assertReadableIndexVersion(value: unknown): void {
     const version = parsedSchemaVersion(value);
     const supported = compactHistorySchema.shape.version.value;
-    if (version !== null && version !== supported) {
+    if (version !== null && version !== supported && version !== legacyCompactHistorySchema.shape.version.value) {
         const action = version < supported
             ? 'Run overkill history compact to rebuild it.'
             : 'Use a compatible Overkill version.';
@@ -19,9 +20,16 @@ function assertReadableIndexVersion(value: unknown): void {
     }
 }
 
-function decodeHistoryIndex(content: string): CompactHistory {
+export function decodeHistoryIndex(content: string): CompactHistory {
     const value = parseHistoryJson(content, corruptIndex);
     assertReadableIndexVersion(value);
+    if (parsedSchemaVersion(value) === legacyCompactHistorySchema.shape.version.value) {
+        try {
+            return upgradeCompactHistory(legacyCompactHistorySchema.parse(value));
+        } catch (error: unknown) {
+            throw new HistoryReadError(corruptIndex, { cause: error }, 'corrupt');
+        }
+    }
     const decoded = compactHistorySchema.safeParse(value);
     if (!decoded.success) {
         throw new HistoryReadError(corruptIndex, { cause: decoded.error }, 'corrupt');

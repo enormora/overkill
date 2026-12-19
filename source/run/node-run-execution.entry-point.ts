@@ -6,7 +6,7 @@ import { createWorkerPoolWithHostProcess } from './node-worker-pool-factory.ts';
 import { createNodeProcessUsageTracker } from './process-usage.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import { runRecordVersions } from './run-record-versions.ts';
-import { resolveStoredConfig } from './project-store.ts';
+import { resolveStoredCheckout, resolveStoredConfig } from './project-store.ts';
 
 type NodeExecutionCallbacks = Pick<
     RunOrchestratorDependencies,
@@ -17,7 +17,12 @@ type NodeExecutionInput = NodeExecutionCallbacks & {
 };
 type RuntimeStateDependencies = Pick<
     RunOrchestratorDependencies,
-    'createHistoryStorage' | 'maintainHistory' | 'readRunVersions' | 'resolveStoredConfig' | 'runtimeStateStore'
+    'createHistoryStorage' |
+    'maintainHistory' |
+    'readRunVersions' |
+    'resolveStoredCheckout' |
+    'resolveStoredConfig' |
+    'runtimeStateStore'
 >;
 type ExecutionDependencies = Pick<
     RunOrchestratorDependencies,
@@ -43,6 +48,7 @@ export function createNodeExecutionDependencies(input: NodeExecutionInput): Node
     }
     return {
         createExecution,
+        resolveStoredCheckout,
         resolveStoredConfig,
         createHistoryStorage: createNodeHistoryStorage,
         readRunVersions: runRecordVersions,

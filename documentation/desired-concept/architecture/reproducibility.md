@@ -261,7 +261,10 @@ individual inputs. Detailed records remain subject to project retention.
 The merge command validates that the records describe the same planned run,
 combines their results, and writes a `kind: 'merged'` record under the same
 runtime-state directory. The shard records remain the primary execution facts.
-The merged record preserves their ids and input paths as lineage.
+The merged record preserves their ids and input paths as lineage. It also
+retains each shard’s checkout, outcome count in lineage order, and duration
+metadata. Compact copies preserve that attribution so repair can recover each
+checkout’s observations from the merged record.
 
 Merge validation is strict about the run semantics: selected profile, seed,
 shard total, selected identities, loader configuration, and Overkill package
@@ -345,7 +348,12 @@ Run/case history and duration observations live in one versioned document at
 `history/index.json`, guarded by one project history lock. Completion atomically
 publishes observations and ingestion receipts. Repeated completion or repair
 does not increase counters twice. Scheduling reads observations and receipts
-from the same snapshot. The old separate duration document is no longer read.
+from the same snapshot. The old separate duration document is no longer read. Version 2 partitions
+observations and counters by checkout. Version 1 entries are read without a
+write and upgraded on the next locked write. Recorded provenance can recover
+checkout attribution for individual observations. Project inspection retains
+the remaining evidence with an unknown checkout, outside automatic selection
+and scheduling.
 
 ## Retained Evidence Inspection
 
@@ -367,6 +375,8 @@ but cannot supply the pruned diagnostics.
 observations newest first, aggregate counters, and detailed-record availability
 on each observation.
 Its explicit scope selects the current checkout or all checkouts in the project.
+Typed checkout requests use the working directory unless given a project root.
+Typed project requests need only the store path and case identity.
 History list and case inspection default to the current checkout; project-scoped
 inspection includes origin for every observation. Explicit run-id inspection and
 comparison can address any run in the project namespace.

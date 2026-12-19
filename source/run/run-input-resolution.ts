@@ -10,7 +10,11 @@ import { assertProfileRequestSupported, assertSupportedProcessEngine, validateRu
 
 export type RunInputResolutionDependencies = Pick<
     RunOrchestratorDependencies,
-    'createHistoryStorage' | 'discoverRunFilesWithProjectRoot' | 'resolveStoredConfig' | 'wallClock'
+    'createHistoryStorage' |
+    'discoverRunFilesWithProjectRoot' |
+    'resolveStoredCheckout' |
+    'resolveStoredConfig' |
+    'wallClock'
 >;
 
 export type RunInvocation = {

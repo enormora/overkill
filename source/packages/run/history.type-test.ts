@@ -7,6 +7,7 @@ import type {
     RunComparison,
     History,
     HistoryOptions,
+    HistoryScope,
     HistoryClearRequest
 } from './run.entry-point.ts';
 import type { Config } from './config.entry-point.ts';
@@ -22,6 +23,10 @@ export const testNode = types.table({
                     true
                 >()
             ]
+        },
+        {
+            title: 'lists checkout or project history through the typed service',
+            assertions: [ types.equal<IsEqual<Parameters<History['list']>[0], HistoryScope | undefined>, true>() ]
         },
         {
             title: 'accepts project history retention settings',

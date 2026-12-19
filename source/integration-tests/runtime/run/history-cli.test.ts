@@ -16,8 +16,17 @@ import { completedHistoryRecord, historyWork } from '../../../test-support/histo
 import { executeOverkillCommand } from '../../../test-support/overkill-command-fixture.ts';
 import { integrationSdkCli as binary } from '../../../test-support/integration-sdk.ts';
 
-const prunedCaseArgs = [ 'history', 'case', '--file', 'test.ts', '--title', 'example' ] as const;
-const caseHistoryArgs = [ 'history', 'case', '--file', 'EXAMPLE.TS', '--title', 'BROKEN' ] as const;
+const prunedCaseArgs = [ 'history', 'case', '--scope', 'project', '--file', 'test.ts', '--title', 'example' ] as const;
+const caseHistoryArgs = [
+    'history',
+    'case',
+    '--scope',
+    'project',
+    '--file',
+    'EXAMPLE.TS',
+    '--title',
+    'BROKEN'
+] as const;
 async function prepareRuns(cwd: string): Promise<string> {
     const now = new Date();
     const record = { ...completedHistoryRecord('completed'), startedAt: now.toISOString() };
@@ -51,7 +60,7 @@ async function assertMatchingCases(
 ): Promise<void> {
     const cases = stdout.trimEnd().split(/^Case /mu).slice(1);
     const expected = await Promise.all(matchingCaseIds.map(async function readExactCase(caseId) {
-        const history = await inspectCaseHistory({ runtimeStateDir, caseId });
+        const history = await inspectCaseHistory({ runtimeStateDir, scope: 'project', caseId });
         if (history.kind !== 'recorded') {
             throw new Error('Expected an exact match for each stored identity.');
         }
@@ -59,10 +68,10 @@ async function assertMatchingCases(
         return [
             `Passed ${counters.passed}, failed ${counters.failed}, skipped ${counters.skipped}, ` +
             `inconclusive ${counters.inconclusive}`,
-            'RUN ID\tOBSERVED\tSTATUS\tDETAIL',
+            'RUN ID\tOBSERVED\tSTATUS\tDETAIL\tCHECKOUT',
             ...history.observations.map(function observationLine(observation) {
-                const { runId, observedAt, status, detailAvailability } = observation;
-                return [ runId, observedAt, status, detailAvailability ].join('\t');
+                const { runId, observedAt, status, detailAvailability, checkout } = observation;
+                return [ runId, observedAt, status, detailAvailability, checkout ?? 'unknown' ].join('\t');
             })
         ]
             .join('\n');
@@ -113,7 +122,7 @@ async function assertPrunedDetails(
         kind: 'compact',
         detailAvailability: 'pruned'
     });
-    const history = await inspectCaseHistory({ runtimeStateDir, caseId: historyWork.case });
+    const history = await inspectCaseHistory({ runtimeStateDir, scope: 'project', caseId: historyWork.case });
     assert.partialDeepEqual(history, {
         kind: 'recorded',
         observations: [ { runId: 'completed', status: 'passed', detailAvailability: 'pruned' } ]
@@ -201,19 +210,19 @@ export const testNode = suite('history CLI', [
             const { runtimeStateDir } = await prepareCaseHistory(cwd);
             const { identity, counters, observations } = recordedCase;
             const [ legacy, merged, ordinary ] = observations;
-            const typed = await inspectCaseHistory({ runtimeStateDir, caseId: identity });
+            const typed = await inspectCaseHistory({ runtimeStateDir, scope: 'project', caseId: identity });
             scope.assert.deepEqual(typed, {
                 kind: 'recorded',
                 caseId: identity,
                 counters,
                 observations: [
-                    { ...merged, detailAvailability: 'available' },
-                    { ...ordinary, detailAvailability: 'not-recorded' },
-                    { ...legacy, detailAvailability: 'unavailable' }
+                    { ...merged, checkout: null, detailAvailability: 'available' },
+                    { ...ordinary, checkout: null, detailAvailability: 'not-recorded' },
+                    { ...legacy, checkout: null, detailAvailability: 'unavailable' }
                 ]
             });
             const unknown = { ...identity, suite: [ 'missing' ] };
-            scope.assert.deepEqual(await inspectCaseHistory({ runtimeStateDir, caseId: unknown }), {
+            scope.assert.deepEqual(await inspectCaseHistory({ runtimeStateDir, scope: 'project', caseId: unknown }), {
                 kind: 'unavailable',
                 caseId: unknown
             });
@@ -266,7 +275,11 @@ export const testNode = suite('history CLI', [
                 await writeFile(file, content);
                 const before = await snapshotRuntimeState(runtimeStateDir);
                 await scope.assert.rejects(async function inspectUnreadableCase() {
-                    return await inspectCaseHistory({ runtimeStateDir, caseId: recordedCase.identity });
+                    return await inspectCaseHistory({
+                        runtimeStateDir,
+                        scope: 'project',
+                        caseId: recordedCase.identity
+                    });
                 }, { message: new RegExp(message, 'u') });
                 const result = await executeOverkillCommand(caseHistoryArgs, { cwd });
                 scope.assert.deepEqual([ result.code, result.stdout ], [ 2, '' ]);
@@ -299,7 +312,7 @@ export const testNode = suite('history CLI', [
             await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             const lock = path.join(cwd, '.overkill', 'history.lock');
             await mkdir(lock);
-            const listed = await executeOverkillCommand([ 'history', 'list' ], { cwd });
+            const listed = await executeOverkillCommand([ 'history', 'list', '--scope', 'project' ], { cwd });
             scope.assert.equal(listed.code, 0);
             scope.assert.includes(listed.stdout, 'completed');
             scope.assert.deepEqual(await readdir(lock), []);
@@ -324,7 +337,7 @@ export const testNode = suite('history CLI', [
                 const index = path.join(cwd, '.overkill', 'history', 'index.json');
                 const before = await readFile(index, 'utf8');
                 await writeFile(record, source);
-                const failed = await executeOverkillCommand([ 'history', 'list' ], { cwd });
+                const failed = await executeOverkillCommand([ 'history', 'list', '--scope', 'project' ], { cwd });
                 scope.assert.deepEqual(
                     [ failed.code, failed.stdout, failed.stderr.includes(message) ],
                     [ 2, '', true ]
@@ -342,7 +355,7 @@ export const testNode = suite('history CLI', [
             await prepareRuns(cwd);
             await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             await rm(path.join(cwd, '.overkill', 'runs', 'completed.json'));
-            const list = await executeOverkillCommand([ 'history', 'list' ], { cwd });
+            const list = await executeOverkillCommand([ 'history', 'list', '--scope', 'project' ], { cwd });
             scope.assert.equal(list.code, 0);
             scope.assert.includes(list.stdout, '\tpassed\t100\tunavailable');
         });
@@ -371,7 +384,7 @@ export const testNode = suite('history CLI', [
             const startedAt = await prepareRuns(cwd);
             const compact = await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             scope.assert.equal(compact.code, 0);
-            const list = await executeOverkillCommand([ 'history', 'list' ], { cwd });
+            const list = await executeOverkillCommand([ 'history', 'list', '--scope', 'project' ], { cwd });
             scope.assert.includes(list.stdout, `completed\t${startedAt}\tunit\tmicrotest\tpassed\t100\tavailable`);
             scope.assert.includes(
                 list.stdout,

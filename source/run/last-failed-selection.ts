@@ -6,18 +6,35 @@ import type { RunOrchestratorDependencies } from './run-orchestrator-dependencie
 import type { RunSelection } from './run-types.ts';
 import { resolveLastFailedSelection } from './run-selection.ts';
 
+type CheckoutHistoryAccess = { readonly policy: HistoryOptions['config']['history']; readonly timestamp: string; };
+
+async function readCheckoutHistory(
+    store: Parameters<typeof readRequiredCompactHistory>[0],
+    directory: string,
+    checkout: string | null,
+    access: CheckoutHistoryAccess
+): ReturnType<typeof readRequiredCompactHistory> {
+    const index = await readRequiredCompactHistory(store, directory);
+    const checkouts = checkout === null ? [] : index.checkouts.filter(function (entry) {
+        return entry.checkout === checkout;
+    });
+    return retainCompactHistory({ ...index, checkouts }, access.policy, access.timestamp);
+}
+
 export async function readLastFailedSelection(
     selection: RunSelection,
     options: HistoryOptions,
-    dependencies: Pick<RunOrchestratorDependencies, 'createHistoryStorage' | 'wallClock'>
+    dependencies: Pick<RunOrchestratorDependencies, 'createHistoryStorage' | 'resolveStoredCheckout' | 'wallClock'>
 ): Promise<RunSelection> {
     const { directory, store } = createHistoryAccess(options, dependencies.createHistoryStorage);
-    const timestamp = new Date(dependencies.wallClock.currentUnixEpochMilliseconds);
-    const now = timestamp.toISOString();
-    const index = await readRequiredCompactHistory(store, directory);
-    const retained = retainCompactHistory(index, options.config.history, now);
-    const failedCases = retained
-        .cases
+    const checkout = await dependencies.resolveStoredCheckout(directory, options.projectRoot, options.config);
+    const now = new Date(dependencies.wallClock.currentUnixEpochMilliseconds);
+    const retained = await readCheckoutHistory(store, directory, checkout, {
+        policy: options.config.history,
+        timestamp: now.toISOString()
+    });
+    const [ history ] = retained.checkouts;
+    const failedCases = (history?.cases ?? [])
         .filter(function lastOutcomeFailed(entry) {
             return entry.observations[0]?.status === 'failed';
         })
@@ -34,9 +51,7 @@ export async function readLastFailedSelection(
                 return receipt.id;
             })
     );
-    const failedWork = retained
-        .durations
-        .entries
+    const failedWork = (history?.durations.entries ?? [])
         .filter(function lastOutcomeFailed(entry) {
             return entry
                 .familyVerdicts

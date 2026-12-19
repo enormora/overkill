@@ -3,7 +3,8 @@ import type {
     HistoryMaintenance,
     HistoryStorageFactory,
     RuntimeStateStore,
-    ResolveStoredConfig
+    ResolveStoredConfig,
+    ResolveStoredCheckout
 } from './history-storage-types.ts';
 import type { RunHostObservations, ProcessUsageTrackerOptions } from './run-host-observations.ts';
 import type {
@@ -97,6 +98,7 @@ export function createHostRunnerErrors(): HostRunnerErrors {
 }
 
 export type RunOrchestratorDependencies = RunHostObservations & {
+    readonly resolveStoredCheckout: ResolveStoredCheckout;
     readonly resolveStoredConfig: ResolveStoredConfig;
     readonly createHistoryStorage: HistoryStorageFactory;
     readonly maintainHistory: HistoryMaintenance;

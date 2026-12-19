@@ -4,8 +4,7 @@ import { completedHistoryRecord, historyTimestamp, historyWork } from '../test-s
 import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
 import { mergeRecordFixture } from '../test-support/merge-record-fixture.ts';
 import { readCaseHistory, readCasesByFileAndTitle } from './case-history-inspection.ts';
-import { emptyCompactHistory } from './compact-history.ts';
-import type { CompactHistory } from './compact-history-schema.ts';
+import type { LegacyCompactHistory } from './compact-history-schema.ts';
 import { readRetainedRunRecord, type RetainedRecordStore } from './run-inspection-record.ts';
 
 const directory = '/project/state';
@@ -16,15 +15,20 @@ const counters = { passed: 6, failed: 1, skipped: 0, inconclusive: 0 };
 const detailed = { runId: 'detailed', observedAt: historyTimestamp, status: 'failed' } as const;
 const pruned = { runId: 'pruned', observedAt: historyTimestamp, status: 'passed' } as const;
 const missing = { runId: 'missing', observedAt: '2026-10-28T00:00:00.000Z', status: 'passed' } as const;
+const project = { kind: 'project' } as const;
 const request = { runtimeStateDir: directory, caseId: identity };
 
 function runPath(runId: string): string {
     return path.join(directory, 'runs', `${runId}.json`);
 }
 
-function retainedCaseIndex(): CompactHistory {
+function retainedCaseIndex(): LegacyCompactHistory {
     return {
-        ...emptyCompactHistory(historyTimestamp),
+        version: 1,
+        updatedAt: historyTimestamp,
+        durations: { updatedAt: historyTimestamp, entries: [] },
+        receipts: [],
+        summaries: [],
         cases: [
             { identity, observations: [ missing, pruned, detailed ], counters },
             { identity: { ...identity, file: null }, observations: [ missing ], counters },
@@ -63,19 +67,19 @@ async function retainedCaseStore(): Promise<RetainedRecordStore> {
 const cases2 = [
     test('preserves counters and orders exact case observations by time and run ID', async function (scope) {
         const store = await retainedCaseStore();
-        const inspected = await readCaseHistory(store, request);
+        const inspected = await readCaseHistory(store, request, project);
         scope.assert.deepEqual(inspected, {
             kind: 'recorded',
             caseId: identity,
             counters,
             observations: [
-                { ...detailed, detailAvailability: 'available' },
-                { ...pruned, detailAvailability: 'pruned' },
-                { ...missing, detailAvailability: 'unavailable' }
+                { ...detailed, checkout: null, detailAvailability: 'available' },
+                { ...pruned, checkout: null, detailAvailability: 'pruned' },
+                { ...missing, checkout: null, detailAvailability: 'unavailable' }
             ]
         });
         const unknown = { ...identity, suite: [ 'unknown' ] };
-        scope.assert.deepEqual(await readCaseHistory(store, { ...request, caseId: unknown }), {
+        scope.assert.deepEqual(await readCaseHistory(store, { ...request, caseId: unknown }, project), {
             kind: 'unavailable',
             caseId: unknown
         });
@@ -83,7 +87,7 @@ const cases2 = [
     }),
     test('projects every stored case selected by file and title', async function (scope) {
         const store = await retainedCaseStore();
-        const results = await readCasesByFileAndTitle(store, directory, { file: 'TEST.TS', title: 'EXAMPLE' });
+        const results = await readCasesByFileAndTitle(store, directory, { file: 'TEST.TS', title: 'EXAMPLE' }, project);
         scope.assert.deepEqual(
             results.map(function caseParameters(history) {
                 return history.caseId.params;
@@ -114,7 +118,7 @@ const cases2 = [
             await readRetainedRunRecord(store, directory, '../pruned');
         }, { message: 'Invalid history run identity.' });
         await scope.assert.rejects(async function inspectNonFile() {
-            await readCaseHistory(nonFile, request);
+            await readCaseHistory(nonFile, request, project);
         }, { message: 'Cannot read run detailed: Expected a regular run record file.' });
         return scope.assert.collect();
     }),
@@ -146,7 +150,7 @@ const cases2 = [
                 }
             };
             await scope.assert.rejects(async function inspectCorruptHistory() {
-                await readCaseHistory(corrupted, request);
+                await readCaseHistory(corrupted, request, project);
             }, { message });
             return scope.assert.collect();
         }

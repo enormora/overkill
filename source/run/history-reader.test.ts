@@ -2,7 +2,7 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
-import { completedHistoryRecord, historyTimestamp } from '../test-support/history-record-fixture.ts';
+import { completedHistoryRecord, historyOrigin, historyTimestamp } from '../test-support/history-record-fixture.ts';
 import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 import { readRequiredCompactHistory, updateCompactHistory } from './history-storage.ts';
@@ -13,14 +13,14 @@ const context = { directory, policy: defaultHistoryPolicy, now: historyTimestamp
 
 async function committedStore(): Promise<HistoryStorage> {
     const store = createMemoryHistoryStorage();
-    await updateCompactHistory(store, completedHistoryRecord('completed'), context);
+    await updateCompactHistory(store, { ...completedHistoryRecord('completed'), origin: historyOrigin }, context);
     return store;
 }
 
 const leavePendingCompletion = defineCompositeAssertion({
     name: 'leave pending completion',
     async assert(check, store: HistoryStorage) {
-        const record = completedHistoryRecord('pending');
+        const record = { ...completedHistoryRecord('pending'), origin: historyOrigin };
         await updateCompactHistory(store, { ...record, status: 'started' }, context);
         const failing = {
             ...store,
@@ -43,11 +43,11 @@ export const testNode = suite('history reader', [
         const indexPath = `${directory}/history/index.json`;
         const current = await store.read(indexPath);
         scope.require.defined(current);
-        await store.write(indexPath, current.replace('"version":1', '"version":0'));
+        await store.write(indexPath, current.replace('"version":2', '"version":0'));
         await scope.assert.rejects(async function unsupportedHistory() {
             await readRequiredCompactHistory(store, directory);
         }, { message: /overkill history compact/u });
-        scope.assert.equal(await store.read(indexPath), current.replace('"version":1', '"version":0'));
+        scope.assert.equal(await store.read(indexPath), current.replace('"version":2', '"version":0'));
         return scope.assert.collect();
     }),
     test(
@@ -69,13 +69,30 @@ export const testNode = suite('history reader', [
         async function (scope: TestScope) {
             const store = await committedStore();
             await scope.assert(leavePendingCompletion, store);
-            const projection = await readDurationProjection(store, directory);
+            const projection = await readDurationProjection(store, directory, historyOrigin.checkout);
             scope.require.defined(projection);
             scope.assert.equal(projection.entries[0]?.observations.length, 1);
             scope.assert.equal(projection.entries[0]?.observations[0]?.durationMicroseconds, 10);
             return scope.assert.collect();
         }
     ),
+    test('duration projection excludes another checkout’s samples for the same work', async function (scope) {
+        const store = await committedStore();
+        const record = completedHistoryRecord('other-checkout');
+        const origin = { ...historyOrigin, checkout: '48106317-5224-4f4d-8d76-3df325905c10' };
+        const perTest = record.result.perTest.map(function (outcome) {
+            return { ...outcome, durationMicroseconds: 500 };
+        });
+        await updateCompactHistory(store, { ...record, origin, result: { ...record.result, perTest } }, context);
+        const projection = await readDurationProjection(store, directory, historyOrigin.checkout);
+        const samples = projection?.entries.flatMap(function (entry) {
+            return entry.observations.map(function (sample) {
+                return sample.durationMicroseconds;
+            });
+        });
+        scope.assert.deepEqual(samples ?? [], [ 10 ]);
+        return scope.assert.collect();
+    }),
     test('missing aggregate history is cold and corrupt history requires repair', async function (scope) {
         const store = await committedStore();
         const missing = {
@@ -84,10 +101,10 @@ export const testNode = suite('history reader', [
                 return filePath.endsWith('/history/index.json') ? null : await store.read(filePath);
             }
         };
-        scope.assert.equal(await readDurationProjection(missing, directory), null);
+        scope.assert.equal(await readDurationProjection(missing, directory, historyOrigin.checkout), null);
         await store.write(`${directory}/history/index.json`, '{');
         await scope.assert.rejects(async function corruptLedger() {
-            await readDurationProjection(store, directory);
+            await readDurationProjection(store, directory, historyOrigin.checkout);
         }, { message: /overkill history compact/u });
         return scope.assert.collect();
     }),
@@ -99,7 +116,7 @@ export const testNode = suite('history reader', [
             }
         };
         await scope.assert.rejects(async function unreadableState() {
-            await readDurationProjection(store, directory);
+            await readDurationProjection(store, directory, historyOrigin.checkout);
         }, { message: /overkill history compact/u });
         return scope.assert.collect();
     })

@@ -1,4 +1,5 @@
-import { commandLineExitCodes, type CommandLineRunnerResult, type HistoryShowRequest } from './command-line-command.ts';
+import type { HistoryShowRequest } from './history-types.ts';
+import { commandLineExitCodes, type CommandLineRunnerResult } from './command-line-command.ts';
 import { inspectHistoryPage } from './run-inspection-query.ts';
 
 export async function showHistoryRun(

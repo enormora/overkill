@@ -84,7 +84,8 @@ async function invalidJsonHistoryRejected(): Promise<boolean> {
                 }
             },
             '/project',
-            '.overkill'
+            '.overkill',
+            null
         );
 
         return false;
@@ -139,7 +140,7 @@ async function readHistoryFailure(
     runtimeStateDir: string
 ): Promise<string> {
     try {
-        await readDurationHistoryIndex(store, '/project', runtimeStateDir);
+        await readDurationHistoryIndex(store, '/project', runtimeStateDir, null);
 
         return 'not rejected';
     } catch (error: unknown) {
@@ -205,7 +206,8 @@ export const testNode = suite('Duration history', [
                     }
                 },
                 '/project',
-                '.overkill'
+                '.overkill',
+                null
             );
 
             scope.assert.equal(

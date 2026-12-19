@@ -5,7 +5,12 @@ import { ReporterSinkConflictError } from '../engine/reporter.ts';
 import { ConfigError } from '../config/config-error.ts';
 import type { ConfigLoadRequest } from '../config/config-loader.ts';
 import { formatErrorDiagnostics, formatRunnerError, primaryError } from './command-line-error-evidence.ts';
-import type { HistoryInspectionQuery } from './run-inspection-types.ts';
+import type {
+    HistoryCaseRequest,
+    HistoryCommandRequest,
+    HistoryListRequest,
+    HistoryShowRequest
+} from './history-types.ts';
 import type { ProfileRunRequest, RunRequest } from './run-types.ts';
 import { RunCollectionError, RunResolutionError } from './run-errors.ts';
 
@@ -218,19 +223,14 @@ export function createCommandLineErrorResultFromUnknown(error: unknown): Command
     return createCommandLineErrorResult(commandLineExitCodes.internalCrash, 'internal error', error);
 }
 
-export type HistoryCommandRequest = ConfigLoadRequest & { readonly dryRun: boolean; readonly yes: boolean; };
 export type HistoryCompareRequest = ConfigLoadRequest & { readonly beforeId: string; readonly afterId: string; };
-type HistoryShowTarget = ConfigLoadRequest & { readonly runId: string; };
-type HistoryShowQuery = HistoryShowTarget & { readonly query: HistoryInspectionQuery; };
-export type HistoryShowRequest = HistoryShowQuery | HistoryShowTarget;
-export type HistoryCaseRequest = ConfigLoadRequest & { readonly file: string; readonly title: string; };
 type HistoryManagementCommand = (request: HistoryCommandRequest) => Promise<CommandLineRunnerResult>;
 
 export type HistoryCommands = {
     readonly case: (request: HistoryCaseRequest) => Promise<CommandLineRunnerResult>;
     readonly compare: (request: HistoryCompareRequest) => Promise<CommandLineRunnerResult>;
     readonly show: (request: HistoryShowRequest) => Promise<CommandLineRunnerResult>;
-    readonly list: HistoryManagementCommand;
+    readonly list: (request: HistoryListRequest) => Promise<CommandLineRunnerResult>;
     readonly prune: HistoryManagementCommand;
     readonly compact: HistoryManagementCommand;
     readonly clear: HistoryManagementCommand;

@@ -2,6 +2,9 @@ import path from 'node:path';
 import type { HistoryOptions, HistoryRepairResult } from './history-types.ts';
 import { emptyCompactHistory, ingestCompactRecord, retainCompactHistory } from './compact-history.ts';
 import { compactHistorySchema, type CompactHistory } from './compact-history-schema.ts';
+import { decodeHistoryIndex } from './history-storage.ts';
+import { attributeUnknownHistory } from './legacy-compact-history.ts';
+import { recordedCheckout } from './history-outcome-sources.ts';
 import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 import {
     historyStateError,
@@ -19,6 +22,8 @@ type RepairPart<T> = { readonly value: T; readonly dataLoss: boolean; readonly d
 type RepairState = {
     readonly index: CompactHistory;
     readonly rebuiltRunCount: number;
+    readonly checkoutEvidence: ReadonlyMap<string, string>;
+    readonly rememberCheckout: (id: string, checkout: string) => void;
     readonly dataLoss: boolean;
     readonly diagnostics: readonly string[];
 };
@@ -36,9 +41,9 @@ async function recoverIndex(store: HistoryStorage, context: RepairContext): Prom
     if (source === null) {
         return { value: emptyCompactHistory(context.now), dataLoss: false, diagnostics: [] };
     }
-    assertSupportedHistoryVersion(source, 1);
+    assertSupportedHistoryVersion(source, compactHistorySchema.shape.version.value);
     try {
-        return { value: compactHistorySchema.parse(JSON.parse(source)), dataLoss: false, diagnostics: [] };
+        return { value: decodeHistoryIndex(source), dataLoss: false, diagnostics: [] };
     } catch (error: unknown) {
         if (context.mode === 'automatic') {
             throw historyStateError(error);
@@ -55,9 +60,14 @@ async function recoverIndex(store: HistoryStorage, context: RepairContext): Prom
 
 async function repairState(store: HistoryStorage, context: RepairContext): Promise<RepairState> {
     const index = await recoverIndex(store, context);
+    const checkoutEvidence = new Map<string, string>();
     return {
         index: index.value,
         rebuiltRunCount: 0,
+        checkoutEvidence,
+        rememberCheckout(id, checkout) {
+            checkoutEvidence.set(id, checkout);
+        },
         dataLoss: index.dataLoss,
         diagnostics: index.diagnostics
     };
@@ -100,6 +110,10 @@ async function rebuildRecord(
         throw historyStateError(`Record disappeared during repair: ${recordPath}`);
     }
     const record = historyRecordSchema.parse(JSON.parse(source));
+    const checkout = recordedCheckout(record);
+    if (checkout !== null && record.status === 'completed' && !record.request.recordForMerge) {
+        state.rememberCheckout(record.id, checkout);
+    }
     return record.request.recordForMerge
         ? state
         : recoverRecord({ ...state, rebuiltRunCount: state.rebuiltRunCount + 1 }, record, context);
@@ -122,16 +136,19 @@ async function rebuildRecords(
     return state;
 }
 
+type RepairPublication = { readonly paths: readonly string[]; readonly deadline: RepairDeadline; };
+
 async function publishRepair(
     store: HistoryStorage,
     context: RepairContext,
     state: RepairState,
-    paths: readonly string[]
+    publication: RepairPublication
 ): Promise<void> {
+    const { paths, deadline } = publication;
     const available = new Set(paths);
     const index = retainCompactHistory(
         {
-            ...state.index,
+            ...attributeUnknownHistory(state.index, state.checkoutEvidence),
             summaries: state
                 .index
                 .summaries
@@ -147,6 +164,7 @@ async function publishRepair(
         context.now
     );
     const validIndex = compactHistorySchema.parse(index);
+    assertBudget(deadline);
     await store.write(path.join(context.directory, 'history', 'index.json'), JSON.stringify(validIndex));
 }
 
@@ -167,7 +185,7 @@ export function createHistoryRepair(now: () => number): HistoryRepair {
                 });
                 const state = await rebuildRecords(store, context, paths, deadline);
                 assertBudget(deadline);
-                await publishRepair(store, context, state, paths);
+                await publishRepair(store, context, state, { paths, deadline });
                 return {
                     rebuiltRunCount: state.rebuiltRunCount,
                     diagnostics: state.diagnostics,

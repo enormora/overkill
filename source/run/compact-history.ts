@@ -1,19 +1,19 @@
 import { caseIdentityKey } from '../engine/identity.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
-import { emptyDurationState, ingestDurationState } from './duration-history-storage.ts';
-import type { CompactHistory } from './compact-history-schema.ts';
+import { emptyDurationState, ingestDurationState, type DurationContribution } from './duration-history-storage.ts';
+import type { CheckoutHistory, CompactHistory } from './compact-history-schema.ts';
 import {
     historyRunSummary,
     caseOutcomes,
-    recordDurationContributions,
     recordFamilyVerdicts
 } from './history-outcomes.ts';
+import { partitionRecordOutcomes } from './history-outcome-sources.ts';
 import type { HistoryRecord } from './history-record.ts';
 
 const millisecondsPerDay = 86_400_000;
 
 export function emptyCompactHistory(now: string): CompactHistory {
-    return { version: 1, updatedAt: now, durations: emptyDurationState(now), summaries: [], receipts: [], cases: [] };
+    return { version: 2, updatedAt: now, summaries: [], receipts: [], checkouts: [] };
 }
 
 function recent(timestampValue: string, now: string, days: number): boolean {
@@ -23,6 +23,28 @@ function recent(timestampValue: string, now: string, days: number): boolean {
 function newest<T extends { readonly startedAt: string; readonly id: string; }>(left: T, right: T): number {
     const timeOrder = Date.parse(right.startedAt) - Date.parse(left.startedAt);
     return timeOrder === 0 ? left.id.localeCompare(right.id) : timeOrder;
+}
+
+function retainCheckoutHistory(checkout: CheckoutHistory, policy: HistoryPolicy, now: string): CheckoutHistory {
+    return {
+        ...checkout,
+        cases: checkout
+            .cases
+            .filter(function recentCase(entry) {
+                return recent(entry.lastObservedAt, now, policy.staleIdentityRetentionDays);
+            })
+            .map(function retainObservations(entry) {
+                const observations = entry
+                    .observations
+                    .toSorted(function latest(left, right) {
+                        const timeOrder = Date.parse(right.observedAt) - Date.parse(left.observedAt);
+                        return timeOrder === 0 ? left.runId.localeCompare(right.runId) : timeOrder;
+                    })
+                    .slice(0, policy.observationsPerIdentity);
+                return { ...entry, observations };
+            }),
+        durations: ingestDurationState(checkout.durations, [], { familyVerdicts: [], run: null, policy, now })
+    };
 }
 
 export function retainCompactHistory(index: CompactHistory, policy: HistoryPolicy, now: string): CompactHistory {
@@ -39,18 +61,9 @@ export function retainCompactHistory(index: CompactHistory, policy: HistoryPolic
         receipts: index.receipts.filter(function withinIdentityWindow(value) {
             return recent(value.startedAt, now, policy.staleIdentityRetentionDays);
         }),
-        cases: index.cases.flatMap(function retainIdentity(entry) {
-            const observations = entry
-                .observations
-                .toSorted(function latest(left, right) {
-                    const timeOrder = Date.parse(right.observedAt) - Date.parse(left.observedAt);
-                    return timeOrder === 0 ? left.runId.localeCompare(right.runId) : timeOrder;
-                })
-                .slice(0, policy.observationsPerIdentity);
-            const latest = observations[0];
-            return latest === undefined || !recent(latest.observedAt, now, policy.staleIdentityRetentionDays)
-                ? []
-                : { ...entry, observations };
+        checkouts: index.checkouts.flatMap(function (checkout) {
+            const retained = retainCheckoutHistory(checkout, policy, now);
+            return retained.cases.length === 0 && retained.durations.entries.length === 0 ? [] : [ retained ];
         })
     };
 }
@@ -80,47 +93,87 @@ function summariesWithRecord(
         historyRunSummary(record, testFamily)
     ];
 }
+type CaseEntry = CheckoutHistory['cases'][number];
+type CaseVerdict = CaseEntry['observations'][number]['status'];
+type ObservedCase = Pick<CaseEntry, 'identity'> & { readonly status: CaseVerdict; };
+
+function latestCaseObservation(previous: string, current: string): string {
+    return Date.parse(previous) > Date.parse(current) ? previous : current;
+}
+
+function observeCase(
+    previous: CaseEntry | undefined,
+    value: ObservedCase,
+    record: Pick<HistoryRecord, 'id' | 'startedAt'>
+): CaseEntry {
+    const current = previous ?? {
+        lastObservedAt: record.startedAt,
+        observations: [],
+        counters: { failed: 0, inconclusive: 0, passed: 0, skipped: 0 }
+    };
+    const { counters } = current;
+    const lastObservedAt = latestCaseObservation(current.lastObservedAt, record.startedAt);
+    return {
+        identity: value.identity,
+        lastObservedAt,
+        observations: [ ...current.observations, {
+            runId: record.id,
+            observedAt: record.startedAt,
+            status: value.status
+        } ],
+        counters: { ...counters, [value.status]: counters[value.status] + 1 }
+    };
+}
+
+function ingestCheckout(
+    history: CheckoutHistory,
+    record: HistoryRecord,
+    samples: readonly DurationContribution[],
+    context: IngestionContext
+): CheckoutHistory {
+    const cases = new Map(history.cases.map(function caseEntry(value) {
+        return [ caseIdentityKey(value.identity), value ];
+    }));
+    for (const [ key, value ] of caseOutcomes(record)) {
+        cases.set(key, observeCase(cases.get(key), value, record));
+    }
+    const durations = ingestDurationState(history.durations, samples, {
+        familyVerdicts: recordFamilyVerdicts(record),
+        run: { id: record.id, startedAt: record.startedAt },
+        policy: context.policy,
+        now: context.now
+    });
+    return { ...history, cases: Array.from(cases.values()), durations };
+}
+
+function ingestCheckouts(
+    index: CompactHistory,
+    record: HistoryRecord,
+    context: IngestionContext
+): readonly CheckoutHistory[] {
+    const checkouts = new Map(index.checkouts.map(function (history) {
+        return [ history.checkout, history ];
+    }));
+    for (const [ checkout, outcomes ] of partitionRecordOutcomes(record)) {
+        const history = checkouts.get(checkout) ?? { checkout, durations: emptyDurationState(context.now), cases: [] };
+        checkouts.set(checkout, ingestCheckout(history, outcomes.record, outcomes.durations, context));
+    }
+    return Array.from(checkouts.values());
+}
+
 export function ingestCompactRecord(
     index: CompactHistory,
     record: HistoryRecord,
     context: IngestionContext
 ): CompactHistory {
-    const { policy, now, testFamily } = context;
-    const cases = new Map(index.cases.map(function caseEntry(value) {
-        return [ caseIdentityKey(value.identity), value ];
-    }));
-    const contributes = shouldIngestRun(index, record, context);
-    if (contributes) {
-        for (const [ key, value ] of caseOutcomes(record)) {
-            const previous = cases.get(key) ?? {
-                identity: value.identity,
-                observations: [],
-                counters: { failed: 0, inconclusive: 0, passed: 0, skipped: 0 }
-            };
-            cases.set(key, {
-                identity: value.identity,
-                observations: [ ...previous.observations, {
-                    runId: record.id,
-                    observedAt: record.startedAt,
-                    status: value.status
-                } ],
-                counters: { ...previous.counters, [value.status]: previous.counters[value.status] + 1 }
-            });
-        }
-    }
+    const checkouts = shouldIngestRun(index, record, context)
+        ? ingestCheckouts(index, record, context)
+        : index.checkouts;
     return retainCompactHistory(
         {
             ...index,
-            durations: contributes
-                ? ingestDurationState(index.durations, recordDurationContributions(record), {
-                    familyVerdicts: recordFamilyVerdicts(record),
-                    run: { id: record.id, startedAt: record.startedAt },
-                    policy,
-                    now
-                })
-                : index.durations,
-            cases: Array.from(cases.values()),
-            summaries: summariesWithRecord(index, record, testFamily),
+            checkouts,
+            summaries: summariesWithRecord(index, record, context.testFamily),
             receipts: [
                 ...index.receipts.filter(function otherRun(value) {
                     return value.id !== record.id;
@@ -132,7 +185,7 @@ export function ingestCompactRecord(
                 }
             ]
         },
-        policy,
-        now
+        context.policy,
+        context.now
     );
 }

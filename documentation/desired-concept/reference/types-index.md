@@ -1843,6 +1843,7 @@ type RunInspectionArtifact = import('@overkill-dev/run').RunInspectionArtifact;
 
 declare function inspectRun(request: InspectRunRequest): Promise<RunInspection>;
 
+type HistoryScope = import('@overkill-dev/run').HistoryScope;
 type InspectCaseHistoryRequest = import('@overkill-dev/run').InspectCaseHistoryRequest;
 type CaseHistoryInspection = import('@overkill-dev/run').CaseHistoryInspection;
 type CaseHistoryObservation = import('@overkill-dev/run').CaseHistoryObservation;
@@ -1935,7 +1936,7 @@ type HistoryRunSummary = {
 };
 
 type CompactCaseHistory = {
-    readonly checkout: string;
+    readonly checkout: string | null;
     readonly id: CaseId;
     readonly lastRunId: string;
     readonly lastOutcome: TestVerdict;
@@ -1945,7 +1946,7 @@ type CompactCaseHistory = {
 };
 
 type CompactWorkHistory = {
-    readonly checkout: string;
+    readonly checkout: string | null;
     readonly id: WorkId;
     readonly lastRunId: string;
     readonly durationMicroseconds: ReadonlyArray<number>;

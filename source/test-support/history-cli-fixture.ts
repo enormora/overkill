@@ -3,8 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node
 import os from 'node:os';
 import path from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
-import { emptyCompactHistory } from '../run/compact-history.ts';
-import type { CompactHistory } from '../run/compact-history-schema.ts';
+import type { LegacyCompactHistory } from '../run/compact-history-schema.ts';
 import { completedHistoryRecord } from './history-record-fixture.ts';
 import { mergeRecordFixture } from './merge-record-fixture.ts';
 import { executeOverkillCommand, type CommandOptions, type CommandOutput } from './overkill-command-fixture.ts';
@@ -64,10 +63,14 @@ export const recordedCase = {
     ]
 } as const;
 
-function caseHistoryIndex(): CompactHistory {
+function caseHistoryIndex(): LegacyCompactHistory {
     const { counters } = recordedCase;
     return {
-        ...emptyCompactHistory(startedAt),
+        version: 1,
+        updatedAt: startedAt,
+        durations: { updatedAt: startedAt, entries: [] },
+        receipts: [],
+        summaries: [],
         cases: [
             { identity: third, observations: [ failure ], counters },
             recordedCase,

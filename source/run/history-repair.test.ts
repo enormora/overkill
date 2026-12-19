@@ -2,7 +2,12 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
-import { completedHistoryRecord, historyTimestamp } from '../test-support/history-record-fixture.ts';
+import {
+    completedHistoryRecord,
+    historyOrigin,
+    historyTimestamp,
+    historyWork
+} from '../test-support/history-record-fixture.ts';
 import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
 
 import type { HistoryStorage } from './history-storage-types.ts';
@@ -27,7 +32,7 @@ const assertPrunedHistory = defineCompositeAssertion({
         return check.group([
             check.equal(summary.id, 'pruned'),
             check.equal(summary.replayable, false),
-            check.equal(index.cases[0]?.counters.passed, 1)
+            check.equal(index.checkouts[0]?.cases[0]?.counters.passed, 1)
         ]);
     }
 });
@@ -57,7 +62,43 @@ async function writeMergeHistoryRecords(store: HistoryStorage): Promise<void> {
     );
 }
 
+async function legacyHistoryStore(): Promise<HistoryStorage> {
+    const store = createMemoryHistoryStorage();
+    const record = { ...completedHistoryRecord('known'), origin: historyOrigin };
+    await store.write(`${directory}/runs/known.json`, JSON.stringify(record));
+    await store.write(
+        `${directory}/history/index.json`,
+        JSON.stringify({
+            version: 1,
+            updatedAt: historyTimestamp,
+            summaries: [],
+            receipts: [ { id: record.id, startedAt: historyTimestamp, state: 'completed' } ],
+            durations: { updatedAt: historyTimestamp, entries: [] },
+            cases: [ {
+                identity: historyWork.case,
+                observations: [ { runId: record.id, observedAt: historyTimestamp, status: 'passed' } ],
+                counters: { passed: 3, failed: 1, skipped: 0, inconclusive: 0 }
+            } ]
+        })
+    );
+    return store;
+}
+
 export const testNode = suite('history schema compatibility', [
+    test('repair attributes legacy observations once and preserves unattributed counters', async function (scope) {
+        const store = await legacyHistoryStore();
+        await repairHistory(store, repair);
+        await repairHistory(store, repair);
+        const index = await readCompactHistory(store, directory);
+        const counters = Object.fromEntries((index?.checkouts ?? []).map(function (history) {
+            return [ history.checkout ?? 'unknown', history.cases[0]?.counters ];
+        }));
+        scope.assert.deepEqual(counters, {
+            [historyOrigin.checkout]: { passed: 1, failed: 0, skipped: 0, inconclusive: 0 },
+            unknown: { passed: 2, failed: 1, skipped: 0, inconclusive: 0 }
+        });
+        return scope.assert.collect();
+    }),
     test(
         'repair preserves summaries and counters after detailed records are pruned',
         async function (scope) {
@@ -83,18 +124,18 @@ export const testNode = suite('history schema compatibility', [
         await writeMergeHistoryRecords(store);
         const repaired = await repairHistory(store, repair);
         const index = await readCompactHistory(store, directory);
-        const durations = index?.durations;
         scope.require.defined(index);
-        scope.require.defined(durations);
+        const [ partition ] = index.checkouts;
+        scope.require.defined(partition);
         scope.assert.deepEqual(
             {
                 rebuilt: repaired.rebuiltRunCount,
                 dataLoss: repaired.dataLoss,
                 summaries: index.summaries.length,
                 runId: index.summaries[0]?.id,
-                passes: index.cases[0]?.counters.passed,
+                passes: partition.cases[0]?.counters.passed,
                 receipts: index.receipts.length,
-                durations: durations.entries[0]?.count
+                durations: partition.durations.entries[0]?.count
             },
             { rebuilt: 1, dataLoss: false, summaries: 1, runId: 'legacy', passes: 1, receipts: 1, durations: 1 }
         );
@@ -126,9 +167,9 @@ export const testNode = suite('history schema compatibility', [
             await repairHistory(store, repair);
             await repairHistory(store, repair);
             const index = await readCompactHistory(store, directory);
-            const durations = index?.durations;
-            scope.assert.equal(durations?.entries[0]?.count, 1);
-            scope.assert.equal(durations?.entries[0]?.observations.length, 1);
+            const entry = index?.checkouts[0]?.durations.entries[0];
+            const retained = entry === undefined ? [] : [ entry.count, entry.observations.length ];
+            scope.assert.deepEqual(retained, [ 1, 1 ]);
             return scope.assert.collect();
         }
     )

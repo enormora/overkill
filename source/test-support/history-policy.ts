@@ -26,7 +26,7 @@ export async function historyPolicy(
             '/project/.overkill/history/index.json',
             JSON.stringify({
                 ...emptyCompactHistory(now),
-                version: indexState === 'legacy' ? 0 : 1,
+                version: indexState === 'legacy' ? 0 : 2,
                 summaries: [ {
                     id: 'passed',
                     startedAt: now,
@@ -59,7 +59,10 @@ export async function historyPolicy(
         now() {
             return now;
         },
-        async list(store, directory) {
+        async checkout() {
+            return null;
+        },
+        async list(store, directory, scope) {
             return await readHistorySummaries(store, directory, async function readRecord(_directory, runId) {
                 if (availability === 'unavailable') {
                     return null;
@@ -71,7 +74,7 @@ export async function historyPolicy(
                     },
                     detailAvailability: availability === 'pruned' ? 'pruned' : 'unavailable'
                 };
-            });
+            }, scope);
         },
         repair: repairHistory,
         async remove(path) {

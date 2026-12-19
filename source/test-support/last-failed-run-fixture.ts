@@ -1,7 +1,7 @@
 import { createDeterministicClock } from '@enormora/clock';
 import type { RunInputResolutionDependencies, RunInvocation } from '../run/run-input-resolution.ts';
 import { updateCompactHistory } from '../run/history-storage.ts';
-import { completedHistoryRecord, historyTimestamp, historyWork } from './history-record-fixture.ts';
+import { completedHistoryRecord, historyOrigin, historyTimestamp, historyWork } from './history-record-fixture.ts';
 import { createMemoryHistoryStorage } from './memory-history-storage.ts';
 import { defaultRunConfig, defaultRunRequest } from './run-command-factory.ts';
 
@@ -33,6 +33,9 @@ export function lastFailedRunFixture(lastFailed: boolean): LastFailedRunFixture 
         },
         dependencies: {
             wallClock,
+            async resolveStoredCheckout() {
+                return historyOrigin.checkout;
+            },
             async resolveStoredConfig(_cwd, policy) {
                 return { ...policy, runtimeStateDir: directory };
             },
@@ -57,6 +60,7 @@ export function lastFailedRunFixture(lastFailed: boolean): LastFailedRunFixture 
                 store,
                 {
                     ...record,
+                    origin: historyOrigin,
                     result: {
                         ...record.result,
                         summary: { ...record.result.summary, failed: verdict === 'fail' ? 1 : 0 },

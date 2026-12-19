@@ -19,10 +19,14 @@ const assertOneCommittedSample = defineCompositeAssertion({
         if (index === null) {
             return check.defined(index);
         }
+        const [ partition ] = index.checkouts;
+        if (partition === undefined) {
+            return check.defined(partition);
+        }
         return check.group([
-            check.equal(index.cases[0]?.counters.passed, 1),
-            check.equal(index.cases[0]?.observations.length, 1),
-            check.equal(index.durations.entries[0]?.count, 1)
+            check.equal(partition.cases[0]?.counters.passed, 1),
+            check.equal(partition.cases[0]?.observations.length, 1),
+            check.equal(partition.durations.entries[0]?.count, 1)
         ]);
     }
 });
@@ -48,7 +52,7 @@ export const testNode = suite('history persistence', [
         const record = completedHistoryRecord('run');
         await updateCompactHistory(store, { ...record, status: 'started' }, context);
         const provisional = await readCompactHistory(store, directory);
-        scope.assert.equal(provisional?.cases.length, 0);
+        scope.assert.equal(provisional?.checkouts.length, 0);
         await updateCompactHistory(store, record, context);
         await updateCompactHistory(store, record, context);
         await scope.assert(assertOneCommittedSample, store);
@@ -61,9 +65,9 @@ export const testNode = suite('history persistence', [
         await updateCompactHistory(store, { ...record, status: 'interrupted' }, context);
         const state = await readCompactHistory(store, directory);
         scope.assert.equal(state?.summaries[0]?.status, 'interrupted');
-        scope.assert.equal(state?.cases.length, 0);
+        scope.assert.equal(state?.checkouts.length, 0);
         scope.require.defined(state);
-        scope.assert.equal(state.durations.entries.length, 0);
+        scope.assert.equal(state.checkouts.length, 0);
         return scope.assert.collect();
     }),
     test('failed aggregate publication leaves no partial durations or receipt', async function (scope) {

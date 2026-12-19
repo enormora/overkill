@@ -1,4 +1,4 @@
-import { mkdtemp, rm, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
@@ -22,7 +22,8 @@ type Project = {
     readonly store: HistoryStorage;
 };
 async function withProject(operation: (project: Project) => Promise<void>): Promise<void> {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'overkill-history-boundaries-'));
+    const temporaryDirectory = await realpath(os.tmpdir());
+    const root = await mkdtemp(path.join(temporaryDirectory, 'overkill-history-boundaries-'));
     const directory = path.join(root, 'state');
     const config = normalizeConfig({ runtimeStateDir: 'state' });
     const history = createHistory({ projectRoot: root, config });
@@ -48,7 +49,7 @@ function freshRecord(id: string): CompletedHistoryFixture {
 const assertUnavailable = defineCompositeAssertion({
     name: 'unavailable',
     async assert(check, history: History) {
-        const listed = await history.list();
+        const listed = await history.list('project');
         return check.group([ check.equal(listed[0]?.replay, 'unavailable') ]);
     }
 });
@@ -126,7 +127,7 @@ export const testNode = suite('history maintenance boundaries', [
             await store.write(path.join(directory, 'runs/zeta.json'), JSON.stringify(record));
             await store.write(path.join(directory, 'runs/alpha.json'), JSON.stringify({ ...record, id: 'alpha' }));
             await history.compact();
-            const listed = await history.list();
+            const listed = await history.list('project');
             scope.assert.deepEqual(
                 listed.map(function (value) {
                     return value.id;
@@ -149,10 +150,10 @@ export const testNode = suite('history maintenance boundaries', [
         await withProject(async function olderIndex(project) {
             await storeOlderIndex(project);
             await project.history.compact();
-            const listed = await project.history.list();
+            const listed = await project.history.list('project');
             scope.assert.equal(listed[0]?.replay, 'available-interrupted');
             const repaired = await requiredIndex(project);
-            scope.assert.equal(repaired.version, 1);
+            scope.assert.equal(repaired.version, 2);
         });
         return scope.assert.collect();
     }),
@@ -175,7 +176,9 @@ export const testNode = suite('history maintenance boundaries', [
             await scope.assert(assertUnavailable, history);
             await rm(recordPath);
             await mkdir(recordPath);
-            await scope.assert.rejects(history.list, {
+            await scope.assert.rejects(async function () {
+                await history.list('project');
+            }, {
                 type: HistoryReadError,
                 message: 'Cannot read run example: Expected a regular run record file.'
             });
@@ -185,7 +188,9 @@ export const testNode = suite('history maintenance boundaries', [
     test('missing compact history requires repair before listing or pruning', async function (scope) {
         await withProject(async function missingIndex({ directory, history }) {
             await rm(path.join(directory, 'history/index.json'));
-            await scope.assert.rejects(history.list, { message: /history compact/u });
+            await scope.assert.rejects(async function () {
+                await history.list('project');
+            }, { message: /history compact/u });
             await scope.assert.rejects(async function () {
                 return history.prune({ dryRun: true });
             }, { message: /history compact/u });
@@ -208,7 +213,9 @@ export const testNode = suite('history maintenance boundaries', [
                         })
                     })
                 );
-                await scope.assert.rejects(history.list, { message: /Invalid history run identity/u });
+                await scope.assert.rejects(async function () {
+                    await history.list('project');
+                }, { message: /Invalid history run identity/u });
                 await scope.assert.rejects(async function () {
                     return history.prune({ dryRun: false });
                 }, { message: /Invalid history run identity/u });
@@ -261,7 +268,7 @@ export const testNode = suite('history maintenance boundaries', [
             await scope.assert.rejects(async function () {
                 return history.clear({ confirmed: true });
             }, { message: /History operation failed/u });
-            const listed = await history.list();
+            const listed = await history.list('project');
             scope.assert.equal(listed.length, 0);
         });
         return scope.assert.collect();

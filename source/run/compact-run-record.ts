@@ -36,6 +36,12 @@ function compactBenchmark(benchmark: BenchmarkExecutionResult | null): Benchmark
     };
 }
 
+function compactOutcomeSources(
+    record: ReturnType<typeof historyRecordSchema.parse>
+): Pick<CompactRunRecord, 'outcomeSources'> {
+    return record.kind === 'merged' ? { outcomeSources: record.outcomeSources } : {};
+}
+
 export function compactRunRecord(input: unknown): CompactRunRecord {
     const record = historyRecordSchema.parse(input);
     const value = {
@@ -43,6 +49,7 @@ export function compactRunRecord(input: unknown): CompactRunRecord {
         origins: record.origin === null ? record.origins : [ record.origin ],
         detail: 'compact' as const,
         kind: record.kind,
+        ...compactOutcomeSources(record),
         id: record.id,
         startedAt: record.startedAt,
         status: record.status,

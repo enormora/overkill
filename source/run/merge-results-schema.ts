@@ -1,5 +1,10 @@
 import { z } from 'zod/v4';
-import { runOriginSchema, supportedRunRecordVersionSchema } from '../run-record-header.ts';
+import {
+    hasValidOutcomeSources,
+    outcomeSourcesSchema,
+    runOriginSchema,
+    supportedRunRecordVersionSchema
+} from '../run-record-header.ts';
 import { workIdSchema, runtimeIdSchema } from '../engine/identity-schema.ts';
 import { loaderSchema } from '../config/schema.ts';
 import { decodeRecordEvidence } from './record-evidence-wire.ts';
@@ -55,6 +60,7 @@ const lineage2Schema = z.object({ id: z.string().min(1), path: z.string() });
 const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, versions: true, origin: true }).extend({
     version: supportedRunRecordVersionSchema,
     kind: z.literal('merged'),
+    outcomeSources: outcomeSourcesSchema,
     artifactSources: artifactSourcesSchema.optional(),
     status: z.enum([ 'started', 'completed', 'interrupted' ]),
     startedAt: z.iso.datetime({ offset: true }),
@@ -65,7 +71,7 @@ const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, ver
 });
 
 export const mergedRecordSchema = z.unknown().superRefine(validateImplementationRecord).pipe(
-    z.preprocess(decodeRecordEvidence, mergedRecordData)
+    z.preprocess(decodeRecordEvidence, mergedRecordData.refine(hasValidOutcomeSources))
 );
 
 const requestSchema = z
@@ -97,6 +103,7 @@ const inspectedMergedRecord = mergedRecordData
     .extend({
         artifactSources: artifactSourcesSchema.nullable().default(null)
     })
+    .refine(hasValidOutcomeSources)
     .refine(function matchesArtifactSources(record) {
         const { artifactSources, lineage, result } = record;
         if (artifactSources === null) {

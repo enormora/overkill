@@ -9,7 +9,7 @@ export const testNode = suite('history operations and replay availability', [
         'distinguishes complete, interrupted and unavailable replay records',
         async function (scope) {
             const fixture = await historyPolicy(idleHistoryScenario, 'available', 'current');
-            const summaries = await fixture.history.list();
+            const summaries = await fixture.history.list('project');
             scope.assert.deepEqual(
                 summaries.map(function (summary) {
                     return { id: summary.id, replay: summary.replay };
@@ -33,7 +33,7 @@ export const testNode = suite('history operations and replay availability', [
             const availability = scope.parameters;
 
             const fixture = await historyPolicy(idleHistoryScenario, availability, 'current');
-            const summaries = await fixture.history.list();
+            const summaries = await fixture.history.list('project');
             scope.assert.true(summaries.every(function (summary) {
                 return summary.replay === availability;
             }));
@@ -46,14 +46,14 @@ export const testNode = suite('history operations and replay availability', [
             message: 'Compact history index is missing. Run overkill history compact to repair it.'
         });
         await fixture.history.compact();
-        scope.assert.deepEqual(await fixture.history.list(), []);
+        scope.assert.deepEqual(await fixture.history.list('project'), []);
         return scope.assert.collect();
     }),
     test('requires explicit repair for unsupported history indexes', async function (scope) {
         const fixture = await historyPolicy(idleHistoryScenario, 'pruned', 'legacy');
         await scope.assert.rejects(fixture.history.list, { message: /overkill history compact/u });
         await fixture.history.compact();
-        scope.assert.deepEqual(await fixture.history.list(), []);
+        scope.assert.deepEqual(await fixture.history.list('project'), []);
         return scope.assert.collect();
     }),
     test('compacts retained history under ownership protection', async function (scope) {

@@ -1,5 +1,8 @@
 import path from 'node:path';
+import { runtimeStatePath, type NormalizedConfig } from '../config/types.ts';
 import { workIdentityKey } from '../engine/identity.ts';
+import type { ResolveStoredCheckout } from './history-storage-types.ts';
+import { currentReplay } from './replay-context.ts';
 import { readDurationProjection } from './history-reader.ts';
 import type {
     DurationHistoryInput,
@@ -35,9 +38,10 @@ type DurationHistoryEntry = DurationHistoryIndex['entries'][number];
 export async function readDurationHistoryIndex(
     store: DurationHistoryStore,
     projectRoot: string,
-    runtimeStateDir: string
+    runtimeStateDir: string,
+    checkout: string | null
 ): Promise<DurationHistoryIndex | null> {
-    return await readDurationProjection(store, path.resolve(projectRoot, runtimeStateDir));
+    return await readDurationProjection(store, path.resolve(projectRoot, runtimeStateDir), checkout);
 }
 
 function finiteDuration(durationMicroseconds: number): boolean {
@@ -204,4 +208,18 @@ export function selectDurationHistoryPlacement(
             return workDuration * unit.resourceConstraints.capacityWeight;
         }
     };
+}
+
+export async function readRunDurationHistory(
+    stateStore: DurationHistoryStore,
+    projectRoot: string,
+    config: NormalizedConfig,
+    resolveCheckout: ResolveStoredCheckout
+): ReturnType<typeof readDurationHistoryIndex> {
+    if (currentReplay()?.kind === 'record') {
+        return null;
+    }
+    const runtimeStateDir = runtimeStatePath(config.runtimeStateDir);
+    const checkout = await resolveCheckout(path.resolve(projectRoot, runtimeStateDir), projectRoot, config);
+    return await readDurationHistoryIndex(stateStore, projectRoot, runtimeStateDir, checkout);
 }

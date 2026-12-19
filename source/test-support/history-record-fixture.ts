@@ -85,3 +85,13 @@ export function completedHistoryRecord(id: string): CompletedHistoryFixture {
         }
     };
 }
+
+export const historyOrigin = {
+    project: '99e61600-c4f0-4991-8431-27ae21acd1f3',
+    checkout: '027f1ae4-8f00-435f-9823-2b785db6298d',
+    projectRoot: '/project',
+    worktree: '/project',
+    cwd: '/project',
+    branch: null,
+    revision: null
+} as const;

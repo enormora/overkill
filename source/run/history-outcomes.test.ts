@@ -21,9 +21,13 @@ export const testNode = suite('history outcomes', [
                 ...record,
                 result: { ...record.result, perTest: variants }
             }, context);
-            scope.assert.equal(next.cases[0]?.counters.failed, 1);
-            scope.assert.equal(next.cases[0]?.counters.passed, 0);
-            scope.assert.equal(next.cases[0]?.observations.length, 1);
+            const [ checkout ] = next.checkouts;
+            scope.require.defined(checkout);
+            const [ observed ] = checkout.cases;
+            scope.assert.deepEqual(
+                [ observed?.counters.failed, observed?.counters.passed, observed?.observations.length ],
+                [ 1, 0, 1 ]
+            );
             return scope.assert.collect();
         }
     ),
@@ -69,8 +73,8 @@ export const testNode = suite('history outcomes', [
         for (let observation = 0; observation < observations; observation += 1) {
             index = ingestCompactRecord(index, completedHistoryRecord(`run-${observation}`), context);
         }
-        scope.assert.equal(index.cases[0]?.observations.length, 20);
-        scope.assert.equal(index.cases[0]?.counters.passed, observations);
+        scope.assert.equal(index.checkouts[0]?.cases[0]?.observations.length, 20);
+        scope.assert.equal(index.checkouts[0]?.cases[0]?.counters.passed, observations);
         const later = '2027-02-01T00:00:00.000Z';
         const retained = ingestCompactRecord(
             index,
@@ -81,7 +85,7 @@ export const testNode = suite('history outcomes', [
             },
             { ...context, now: later }
         );
-        scope.assert.deepEqual(retained.cases, []);
+        scope.assert.deepEqual(retained.checkouts, []);
         return scope.assert.collect();
     }),
     test('unresolved attempts have no duration, replay source, or case observations', function (scope) {

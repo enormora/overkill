@@ -27,6 +27,20 @@ async function aggregateMergeResults(command: MergeResultsCommand): Promise<Merg
         failureFollowUp: sources.flatMap(function followUp(source) {
             return source.record.failureFollowUp;
         }),
+        outcomeSources: sources.map(function outcomeSource(source) {
+            const { execution } = source.record.facts;
+            return {
+                checkout: source.record.origin?.checkout ?? null,
+                outcomeCount: source.record.result.perTest.length,
+                metadata: {
+                    profile: execution.profile,
+                    testFamily: execution.testFamily,
+                    processModel: execution.processModel,
+                    scheduling: execution.scheduling,
+                    workerLifecycle: execution.processModel === 'worker-pool' ? execution.workerLifecycle : null
+                }
+            };
+        }),
         id: ulid(),
         kind: 'merged',
         origins: sources.flatMap(function origin(source) {

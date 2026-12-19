@@ -4,7 +4,12 @@ import { createDeterministicClock } from '@enormora/clock';
 
 import type { WorkId } from '../engine/identity.ts';
 import { normalizeConfig } from '../config/config.ts';
-import { completedHistoryRecord, historyTimestamp, historyWork } from '../test-support/history-record-fixture.ts';
+import {
+    completedHistoryRecord,
+    historyOrigin,
+    historyTimestamp,
+    historyWork
+} from '../test-support/history-record-fixture.ts';
 import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
 import { resolveLastFailedSelection } from './run-selection.ts';
 import { updateCompactHistory } from './history-storage.ts';
@@ -34,7 +39,7 @@ function compilerHistory(): CompilerHistory {
         now: compilerHistoryTime,
         testFamily: compilerFamily
     };
-    const original = completedHistoryRecord('variant-failure');
+    const original = { ...completedHistoryRecord('variant-failure'), origin: historyOrigin };
     const failure = { benchmark: null, durationMicroseconds: 10, workId: failingCompiler, verdict: 'fail' as const };
     const pass = { ...failure, workId: passingCompiler, verdict: 'pass' as const };
     return {
@@ -45,6 +50,9 @@ function compilerHistory(): CompilerHistory {
                 { kind: 'all' },
                 { projectRoot: '/project', config },
                 {
+                    async resolveStoredCheckout() {
+                        return historyOrigin.checkout;
+                    },
                     createHistoryStorage() {
                         return store;
                     },
@@ -124,7 +132,7 @@ export const testNode = suite('last-failed selection', [
                 now: historyTimestamp,
                 testFamily: 'microtest'
             };
-            const first = completedHistoryRecord('first');
+            const first = { ...completedHistoryRecord('first'), origin: historyOrigin };
             await updateCompactHistory(store, {
                 ...first,
                 result: {
@@ -151,6 +159,9 @@ export const testNode = suite('last-failed selection', [
                 { kind: 'all' },
                 { projectRoot: '/project', config },
                 {
+                    async resolveStoredCheckout() {
+                        return historyOrigin.checkout;
+                    },
                     createHistoryStorage() {
                         return store;
                     },

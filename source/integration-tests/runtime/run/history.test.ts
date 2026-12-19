@@ -48,7 +48,7 @@ const assertPreview = defineCompositeAssertion({
     name: 'preview',
     async assert(check, root: string, service: History, fixture: HistoryFixture) {
         const before = await readFile(path.join(root, 'state/history/index.json'), 'utf8');
-        const summaries = await service.list();
+        const summaries = await service.list('project');
         const initialChecks = check.equal(summaries[0]?.replay, 'available');
         const preview = await service.prune({ dryRun: true });
         const checks = [
@@ -83,7 +83,7 @@ const assertPrunedArtifacts = defineCompositeAssertion({
             check.equal(await readFile(fixture.artifactPath, 'utf8'), 'evidence')
         ] as const;
         const initialChecks = check.group(checks2);
-        const summaries = await service.list();
+        const summaries = await service.list('project');
         const intermediateChecks = check.equal(summaries[0]?.replay, 'pruned');
         await service.compact();
         await service.prune({ dryRun: false });

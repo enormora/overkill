@@ -404,9 +404,17 @@ export function createDeterministicProcessUsageTracker(): RunProcessUsageTracker
 
 export function deterministicRuntimeState(): Pick<
     RunOrchestratorDependencies,
-    'createHistoryStorage' | 'maintainHistory' | 'readRunVersions' | 'resolveStoredConfig' | 'runtimeStateStore'
+    'createHistoryStorage' |
+    'maintainHistory' |
+    'readRunVersions' |
+    'resolveStoredCheckout' |
+    'resolveStoredConfig' |
+    'runtimeStateStore'
 > {
     return {
+        async resolveStoredCheckout() {
+            return null;
+        },
         async resolveStoredConfig(_cwd, config) {
             const { runtimeStateDir } = config;
             const directory = typeof runtimeStateDir === 'string' ? runtimeStateDir : '/project/.overkill';
