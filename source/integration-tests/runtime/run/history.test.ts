@@ -8,7 +8,7 @@ import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import { completedHistoryRecord } from '../../../test-support/history-record-fixture.ts';
 import type { History } from '../../../run/history-types.ts';
 import { createHistory } from '../../../run/history.ts';
-import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
+import { historyEvidence } from '../../../test-support/accounted-history-fixture.ts';
 
 async function inProject(operation: (root: string) => Promise<void>): Promise<void> {
     const root = await mkdtemp(path.join(os.tmpdir(), 'overkill-history-cli-'));
@@ -37,11 +37,11 @@ async function prepareArtifacts(root: string): Promise<HistoryFixture> {
     const runs = path.join(root, 'state', 'runs');
     const now = new Date();
     const record = { ...completedHistoryRecord('retained'), startedAt: now.toISOString() };
-    await mkdir(path.join(runs, record.id), { recursive: true });
+    const store = historyEvidence(path.dirname(runs));
     const recordPath = path.join(runs, `${record.id}.json`);
     const artifactPath = path.join(runs, record.id, 'output.txt');
-    await writeFile(recordPath, JSON.stringify(record));
-    await writeFile(artifactPath, 'evidence');
+    await store.write(recordPath, JSON.stringify(record));
+    await store.write(artifactPath, 'evidence');
     return { recordPath, artifactPath, recordSource: JSON.stringify(record), startedAt: record.startedAt };
 }
 const assertPreview = defineCompositeAssertion({
@@ -102,7 +102,8 @@ function laterTimestamp(timestamp: string, offset: number): string {
 type RecordedOutcome = { readonly id: string; readonly startedAt: string; readonly status: 'passed' | 'runner-error'; };
 async function recordThenPrune(root: string, service: History, outcome: RecordedOutcome): Promise<void> {
     const record = completedHistoryRecord(outcome.id);
-    await writeFile(
+    const store = historyEvidence(path.join(root, 'state'));
+    await store.write(
         path.join(root, 'state/runs', `${outcome.id}.json`),
         JSON.stringify({
             ...record,
@@ -131,7 +132,7 @@ export const testNode = suite('history operations', [
         async function (scope) {
             await inProject(async function abandonedOwner(root) {
                 const service = history(root);
-                const store = createNodeHistoryStorage(path.join(root, 'state'), defaultHistoryPolicy);
+                const store = historyEvidence(path.join(root, 'state'));
                 const ownerPath = path.join(root, 'state/active-runs/abandoned.json');
                 const content = JSON.stringify({ pid: 1, host: `${os.hostname()}.departed` });
                 await service.compact();
@@ -205,7 +206,11 @@ export const testNode = suite('history operations', [
         async function (scope) {
             await inProject(async function futureMetadata(root) {
                 const fixture = await prepareArtifacts(root);
-                await writeFile(path.join(root, 'state/runs/retained/retention.json'), JSON.stringify({ version: 99 }));
+                const store = historyEvidence(path.join(root, 'state'));
+                await store.write(
+                    path.join(root, 'state/runs/retained/retention.json'),
+                    JSON.stringify({ version: 99 })
+                );
                 const service = history(root);
                 await service.compact();
                 await scope.assert.rejects(async function () {
@@ -238,7 +243,7 @@ export const testNode = suite('history operations', [
         await inProject(async function activeProject(root) {
             const service = history(root);
             await service.compact();
-            const store = createNodeHistoryStorage(path.join(root, 'state'), defaultHistoryPolicy);
+            const store = historyEvidence(path.join(root, 'state'));
             const release = await store.beginRun('active');
             try {
                 await scope.assert.rejects(async function () {

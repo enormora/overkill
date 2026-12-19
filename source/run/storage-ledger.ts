@@ -65,18 +65,6 @@ export function createStorageLedger(policy: Pick<HistoryPolicy, 'maxRunBytes' | 
     };
 }
 
-async function startLedger(root: string, policy: HistoryPolicy): Promise<StorageLedger> {
-    const entries = await readdir(root);
-    if (
-        entries.some(function containsEvidence(entry) {
-            return !coordinationEntries.has(entry);
-        })
-    ) {
-        throw new Error('Project store has evidence without storage accounting. Select a fresh runtimeStateDir.');
-    }
-    return createStorageLedger(policy);
-}
-
 export async function inspectFileBytes(file: string): Promise<number | null> {
     const status = await inspectStorePath(file);
     if (status === null) {
@@ -88,11 +76,25 @@ export async function inspectFileBytes(file: string): Promise<number | null> {
     return bytesSchema.parse(Number(status.size));
 }
 
-async function readLedger(root: string, file: string, policy: HistoryPolicy): Promise<StorageLedger> {
-    const files = createNodeFileStore();
-    await inspectFileBytes(file);
-    const content = await files.read(file);
-    const ledger = content === null ? await startLedger(root, policy) : ledgerSchema.parse(JSON.parse(content));
+type LedgerSource =
+    { readonly kind: 'new'; readonly entries: readonly string[]; } |
+    { readonly kind: 'stored'; readonly content: string; };
+
+export function openStorageLedger(
+    policy: Pick<HistoryPolicy, 'maxRunBytes' | 'maxStoreBytes'>,
+    source: LedgerSource
+): StorageLedger {
+    if (source.kind === 'new') {
+        if (
+            source.entries.some(function containsEvidence(entry) {
+                return !coordinationEntries.has(entry);
+            })
+        ) {
+            throw new Error('Project store has evidence without storage accounting. Select a fresh runtimeStateDir.');
+        }
+        return createStorageLedger(policy);
+    }
+    const ledger = ledgerSchema.parse(JSON.parse(source.content));
     if (ledger.sealed) {
         throw new Error('Project store accounting is sealed because stored evidence differs from the ledger.');
     }
@@ -100,6 +102,18 @@ async function readLedger(root: string, file: string, policy: HistoryPolicy): Pr
         throw new Error('Project store byte limits differ from the requested policy.');
     }
     return ledger;
+}
+
+async function readLedger(root: string, file: string, policy: HistoryPolicy): Promise<StorageLedger> {
+    const files = createNodeFileStore();
+    await inspectFileBytes(file);
+    const content = await files.read(file);
+    return openStorageLedger(
+        policy,
+        content === null
+            ? { kind: 'new', entries: await readdir(root) }
+            : { kind: 'stored', content }
+    );
 }
 
 async function publishLedgerChange<Value>(

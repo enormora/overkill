@@ -3,6 +3,7 @@ import {
     assignCompletionSpace,
     claimStorageWrite,
     createStorageLedger,
+    openStorageLedger,
     settleStorageWrite,
     type WriteClaim
 } from './storage-ledger.ts';
@@ -108,6 +109,89 @@ export const testNode = suite('storage ledger', [
         scope.assert.throws(function retainOptionalEvidence() {
             claimStorageWrite(cancelled, { ...claim, bytes: 1 }, null);
         }, { message: 'Storage budget exceeded for run: cannot reserve 1 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('charges appended evidence to its original run', function (scope) {
+        const published = publish(createStorageLedger(limits));
+        const append: WriteClaim = { ...claim, mutation: 'append', bytes: 2, temporary: null };
+        const admitted = claimStorageWrite(published, append, claim.bytes).ledger;
+        const appended = settleStorageWrite(
+            admitted,
+            { claim: append, outcome: 'appended', retainedBy: run },
+            { actual: claim.bytes + append.bytes, temporary: null }
+        )
+            .ledger;
+        scope.assert.throws(function captureMore() {
+            claimStorageWrite(appended, { ...append, bytes: 1 }, limits.maxRunBytes);
+        }, { message: 'Storage budget exceeded for run: cannot reserve 1 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('transfers shared history bytes to the store when publication completes', function (scope) {
+        const admitted = claimStorageWrite(createStorageLedger(limits), claim, null).ledger;
+        const shared = settleStorageWrite(
+            admitted,
+            { claim, outcome: 'published', retainedBy: null },
+            { actual: claim.bytes, temporary: null }
+        )
+            .ledger;
+        const nextRunWrite = { ...claim, file: 'runs/other.json', bytes: 6 };
+        scope.assert.equal(claimStorageWrite(shared, nextRunWrite, null).value, true);
+        return scope.assert.collect();
+    }),
+    test('releases the previous atomic copy after replacing it', function (scope) {
+        const starting = { ...limits, maxRunBytes: limits.maxStoreBytes };
+        const published = publish(createStorageLedger(starting));
+        const replacement = { ...claim, bytes: 4 };
+        const admitted = claimStorageWrite(published, replacement, claim.bytes).ledger;
+        const replaced = settleStorageWrite(
+            admitted,
+            { claim: replacement, outcome: 'published', retainedBy: run },
+            { actual: replacement.bytes, temporary: null }
+        )
+            .ledger;
+        const next = { ...claim, file: 'runs/second.json', bytes: 8 };
+        scope.assert.equal(claimStorageWrite(replaced, next, null).value, true);
+        return scope.assert.collect();
+    }),
+    test('clears unused completion space when the owner completes', function (scope) {
+        const reserved = assignCompletionSpace(createStorageLedger(limits), run, limits.maxRunBytes).ledger;
+        const completed = assignCompletionSpace(reserved, run, 0).ledger;
+        scope.assert.equal(claimStorageWrite(completed, claim, null).value, true);
+        return scope.assert.collect();
+    }),
+    test('opens an empty project store with existing coordination metadata', function (scope) {
+        const ledger = openStorageLedger(limits, { kind: 'new', entries: [ 'project-id', 'storage-admission' ] });
+        scope.assert.equal(claimStorageWrite(ledger, claim, null).value, true);
+        return scope.assert.collect();
+    }),
+    test('requires accounting for an existing evidence directory', function (scope) {
+        scope.assert.throws(function openExistingEvidence() {
+            openStorageLedger(limits, { kind: 'new', entries: [ 'runs' ] });
+        }, { message: 'Project store has evidence without storage accounting. Select a fresh runtimeStateDir.' });
+        return scope.assert.collect();
+    }),
+    test('retains the first writer’s configured limits', function (scope) {
+        const content = JSON.stringify(createStorageLedger(limits));
+        scope.assert.throws(function openWithDifferentLimits() {
+            openStorageLedger({ ...limits, maxStoreBytes: 16 }, { kind: 'stored', content });
+        }, { message: 'Project store byte limits differ from the requested policy.' });
+        return scope.assert.collect();
+    }),
+    test('refuses persistence after the ledger has been sealed', function (scope) {
+        const initial = createStorageLedger(limits);
+        const { ledger } = claimStorageWrite(initial, claim, 1);
+        const content = JSON.stringify(ledger);
+        scope.assert.throws(function reopenSealedLedger() {
+            openStorageLedger(limits, { kind: 'stored', content });
+        }, { message: 'Project store accounting is sealed because stored evidence differs from the ledger.' });
+        return scope.assert.collect();
+    }),
+    test('restores active reservations when opening the ledger', function (scope) {
+        const { ledger } = claimStorageWrite(createStorageLedger(limits), claim, null);
+        const restored = openStorageLedger(limits, { kind: 'stored', content: JSON.stringify(ledger) });
+        scope.assert.throws(function claimAdmittedPath() {
+            claimStorageWrite(restored, claim, null);
+        }, { message: `Storage write already pending for ${file}.` });
         return scope.assert.collect();
     })
 ]);
