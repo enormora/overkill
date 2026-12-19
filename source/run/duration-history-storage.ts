@@ -28,6 +28,7 @@ const entriesSchema = z.array(z.strictObject({
     work: workIdSchema,
     familyVerdicts: z.array(familyVerdictSchema).default([]),
     observations: z.array(storedObservationSchema),
+    lastObservedAt: timestamp.nullable().default(null),
     count: counter.int(),
     totalDurationMicroseconds: counter
 }));
@@ -99,7 +100,7 @@ function appendContribution(
 }
 
 function emptyWorkEntry(work: WorkId): DurationEntry {
-    return { work, count: 0, totalDurationMicroseconds: 0, observations: [], familyVerdicts: [] };
+    return { work, lastObservedAt: null, count: 0, totalDurationMicroseconds: 0, observations: [], familyVerdicts: [] };
 }
 
 function retainWorkEntries(
@@ -126,7 +127,10 @@ function retainWorkEntries(
             })
             .slice(0, context.policy.observationsPerIdentity);
         const latest = observations[0];
-        if (latest !== undefined && Date.parse(latest.value.observedAt) >= cutoff) {
+        if (
+            latest !== undefined && Date.parse(latest.value.observedAt) >= cutoff ||
+            entry.lastObservedAt !== null && Date.parse(entry.lastObservedAt) >= cutoff
+        ) {
             return { ...entry, observations, familyVerdicts };
         }
         return familyVerdicts.length === 0 ? [] : { ...emptyWorkEntry(entry.work), familyVerdicts };

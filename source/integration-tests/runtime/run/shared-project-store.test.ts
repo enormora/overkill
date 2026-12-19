@@ -86,7 +86,50 @@ async function readRecordedCheckout(cwd: string, id: string): Promise<string> {
     return checkout;
 }
 
+async function inspectSharedHistory(cwd: string, id: string, checkout: string): Promise<readonly unknown[]> {
+    const selectors = [ '--file', 'example.ts', '--title', 'shared evidence' ];
+    const [ list, project, local, evidence ] = await Promise.all([
+        executeOverkillCommand([ 'history', 'list' ], { cwd }),
+        executeOverkillCommand([ 'history', 'list', '--scope', 'project' ], { cwd }),
+        executeOverkillCommand([ 'history', 'case', ...selectors ], { cwd }),
+        executeOverkillCommand([ 'history', 'case', '--scope', 'project', ...selectors ], { cwd })
+    ]);
+    return [ list.stdout.includes(id), project.stdout.includes(id), local.code, evidence.stdout.includes(checkout) ];
+}
+
 export const testNode = suite('shared project store', [
+    test('last-failed keeps another checkout’s failed cases out of selection', async function (scope) {
+        const code = await inHistoryProject(async function (workspace) {
+            const repository = join(workspace, 'repository');
+            const linked = join(workspace, 'linked');
+            await createLinkedWorktree(repository, linked);
+            await recordRun(linked, false);
+            await writeFailingTest(repository, [ 'shared evidence' ], 'complete');
+            const run = await executeOverkillCommand([
+                'run',
+                '--profile',
+                'unit',
+                '--last-failed',
+                'example.ts'
+            ], { cwd: repository });
+            return run.code;
+        });
+        scope.assert.equal(code, 0);
+        return scope.assert.collect();
+    }),
+    test('project scope can inspect history from a removed checkout', async function (scope) {
+        const observed = await inHistoryProject(async function (workspace) {
+            const repository = join(workspace, 'repository');
+            const linked = join(workspace, 'linked');
+            await createLinkedWorktree(repository, linked);
+            const id = await recordRun(linked, false);
+            const checkout = await readRecordedCheckout(linked, id);
+            await executeGit([ 'worktree', 'remove', '--force', linked ], repository);
+            return await inspectSharedHistory(repository, id, checkout);
+        });
+        scope.assert.deepEqual(observed, [ false, true, 2, true ]);
+        return scope.assert.collect();
+    }),
     test('opens a recorded run from a nested directory in a linked worktree', async function (scope) {
         const output = await inHistoryProject(async function (workspace) {
             const repository = join(workspace, 'repository');

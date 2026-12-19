@@ -82,7 +82,7 @@ function isAbsoluteGitDirectory(value: string | undefined): value is string {
     return value !== undefined && path.isAbsolute(value);
 }
 
-async function readGitCheckout(root: string): Promise<GitCheckout | null> {
+async function gitCheckoutLocation(root: string): Promise<readonly [string, string] | null> {
     if (!await hasWorktree(root)) {
         return null;
     }
@@ -91,21 +91,34 @@ async function readGitCheckout(root: string): Promise<GitCheckout | null> {
     if (!isAbsoluteGitDirectory(worktree) || !isAbsoluteGitDirectory(administrativeDirectory)) {
         return null;
     }
-    return await describeGitCheckout(root, worktree, administrativeDirectory);
+    return [ worktree, administrativeDirectory ];
 }
 
-async function readLocalCheckout(directory: string, root: string): Promise<GitCheckout> {
+async function localCheckoutMarker(directory: string, root: string): Promise<string> {
     const { dev, ino, birthtimeNs } = await stat(root, { bigint: true });
     const key = createHash('sha256')
         .update(JSON.stringify([ root, String(dev), String(ino), String(birthtimeNs) ]))
         .digest('hex');
-    const checkout = await ensureIdentity(path.join(directory, 'checkouts', key));
-    return { checkout, worktree: root, branch: null, revision: null };
+    return path.join(directory, 'checkouts', key);
 }
 
 export async function recordRunOrigin(directory: string, root: string, cwd: string): Promise<RunOrigin> {
     const projectRoot = await realpath(root);
-    const checkout = await readGitCheckout(projectRoot) ?? await readLocalCheckout(directory, projectRoot);
+    const location = await gitCheckoutLocation(projectRoot);
+    const git = location === null ? null : await describeGitCheckout(projectRoot, ...location);
+    const checkout = git ?? {
+        checkout: await ensureIdentity(await localCheckoutMarker(directory, projectRoot)),
+        worktree: projectRoot,
+        branch: null,
+        revision: null
+    };
     const project = await ensureIdentity(path.join(directory, 'project-id'));
     return { ...checkout, project, projectRoot, cwd };
+}
+
+export async function readStoredCheckout(directory: string, root: string): Promise<string | null> {
+    const projectRoot = await realpath(root);
+    const location = await gitCheckoutLocation(projectRoot);
+    const git = location === null ? null : await readIdentity(path.join(location[1], 'overkill-checkout-id'));
+    return git ?? await readIdentity(await localCheckoutMarker(directory, projectRoot));
 }

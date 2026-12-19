@@ -26,7 +26,7 @@ export const testNode = suite('history repair failures', [
             const index = await readCompactHistory(store, directory);
             scope.assert.equal(repaired.dataLoss, false);
             scope.assert.equal(index?.summaries[0]?.testFamily, 'microtest');
-            scope.assert.equal(index?.cases.length, 0);
+            scope.assert.equal(index?.checkouts.length, 0);
             return scope.assert.collect();
         }
     ),
@@ -40,7 +40,7 @@ export const testNode = suite('history repair failures', [
             scope.assert.equal(repaired.dataLoss, true);
             scope.assert.equal(repaired.diagnostics.length, 1);
             const index = await readCompactHistory(store, directory);
-            scope.assert.equal(index?.cases[0]?.counters.passed, 1);
+            scope.assert.equal(index?.checkouts[0]?.cases[0]?.counters.passed, 1);
             return scope.assert.collect();
         }
     ),
@@ -77,7 +77,7 @@ export const testNode = suite('history repair failures', [
             await repairHistory(store, context);
             const index = await readCompactHistory(store, directory);
             scope.assert.equal(index?.summaries[0]?.status, 'interrupted');
-            scope.assert.equal(index?.cases.length, 0);
+            scope.assert.equal(index?.checkouts.length, 0);
             return scope.assert.collect();
         }
     ),

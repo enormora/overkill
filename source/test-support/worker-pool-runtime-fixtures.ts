@@ -58,6 +58,9 @@ export function fakeWorkerPoolRuntimeDependencies(): WorkerPoolRunRuntime['depen
         }
     };
     return {
+        async resolveStoredCheckout() {
+            return null;
+        },
         async resolveStoredConfig(_cwd, config) {
             return { ...config, runtimeStateDir: runtimeStatePath(config.runtimeStateDir) };
         },

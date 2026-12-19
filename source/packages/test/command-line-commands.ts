@@ -37,6 +37,13 @@ const historySections = array(
     oneOf([ 'summary', 'facts', 'diagnostics', 'diffs', 'output', 'artifacts' ] as const)
 );
 const historyCursor = optional(string);
+const historyScope = option({
+    long: 'scope',
+    type: oneOf([ 'checkout', 'project' ] as const),
+    defaultValue(): 'checkout' {
+        return 'checkout';
+    }
+});
 
 function parseHistoryInteger(value: string): number {
     return /^\d+$/u.test(value) ? Number(value) : Number.NaN;
@@ -219,11 +226,12 @@ export async function dispatchOverkillCommand(
                 args: {
                     configPath: configPathArgument,
                     file: option({ long: 'file', type: fileSelectionType }),
-                    title: option({ long: 'title', type: titleSelectionType })
+                    title: option({ long: 'title', type: titleSelectionType }),
+                    scope: historyScope
                 },
-                async handler({ configPath, file, title }) {
+                async handler({ configPath, file, title, scope }) {
                     const runner = await loadRunner();
-                    return await runner.history.case({ cwd, configPath, file, title });
+                    return await runner.history.case({ cwd, configPath, file, title, scope });
                 }
             }),
             compare: command({
@@ -308,10 +316,16 @@ export async function dispatchOverkillCommand(
             }),
             list: command({
                 name: 'list',
-                args: { configPath: configPathArgument },
+                args: { configPath: configPathArgument, scope: historyScope },
                 async handler(args) {
                     const runner = await loadRunner();
-                    return await runner.history.list({ cwd, configPath: args.configPath, dryRun: false, yes: false });
+                    return await runner.history.list({
+                        cwd,
+                        configPath: args.configPath,
+                        dryRun: false,
+                        yes: false,
+                        scope: args.scope
+                    });
                 }
             }),
             prune: command({

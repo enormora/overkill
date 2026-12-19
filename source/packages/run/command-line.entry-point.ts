@@ -176,10 +176,7 @@ export const commandLineRunner: CommandLineRunner = {
 
 export type {
     HistoryCommands,
-    HistoryCommandRequest,
-    HistoryCaseRequest,
     HistoryCompareRequest,
-    HistoryShowRequest,
     CommandLineBaselineCommands,
     CommandLineBenchmarkCommands,
     CommandLineBenchmarkBaselineCommands,
@@ -249,3 +246,5 @@ export type {
     CommonFamilyProfileConfig
 } from '../../config/profile-config.ts';
 export type { DefinedFamilyProfile } from '../../config/types.ts';
+
+export type { HistoryCaseRequest, HistoryCommandRequest, HistoryShowRequest } from '../../run/history-types.ts';

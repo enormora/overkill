@@ -53,7 +53,7 @@ export const testNode = types.table({
             title: 'inspects an exact case identity with availability on each retained observation',
             assertions: [
                 types.equal<
-                    IsEqual<InspectCaseHistoryRequest, {
+                    IsEqual<Pick<InspectCaseHistoryRequest, 'caseId' | 'runtimeStateDir'>, {
                         readonly runtimeStateDir: string;
                         readonly caseId: CaseId;
                     }>,

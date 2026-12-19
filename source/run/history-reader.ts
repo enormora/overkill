@@ -4,10 +4,17 @@ import type { DurationHistoryIndex, DurationHistoryStore } from './duration-hist
 
 export async function readDurationProjection(
     store: DurationHistoryStore,
-    directory: string
+    directory: string,
+    checkout: string | null
 ): Promise<DurationHistoryIndex | null> {
     const history = await readCompactHistory(store, directory);
     if (history === null) {
+        return null;
+    }
+    const partition = checkout === null ? undefined : history.checkouts.find(function (entry) {
+        return entry.checkout === checkout;
+    });
+    if (partition === undefined) {
         return null;
     }
     const completed = new Set(
@@ -20,5 +27,5 @@ export async function readDurationProjection(
                 return receipt.id;
             })
     );
-    return durationIndexProjection(history.durations, completed);
+    return durationIndexProjection(partition.durations, completed);
 }

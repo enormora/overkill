@@ -23,3 +23,5 @@ export type ResolveStoredConfig = <Config extends StoreConfig>(
     config: Config,
     mode: 'read' | 'write'
 ) => Promise<Except<Config, 'runtimeStateDir'> & { readonly runtimeStateDir: string; }>;
+
+export type ResolveStoredCheckout = (directory: string, root: string, config: StoreConfig) => Promise<string | null>;

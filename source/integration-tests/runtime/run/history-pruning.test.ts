@@ -53,7 +53,7 @@ export const testNode = suite('history pruning repair boundaries', [
             const repaired = await history.compact();
             scope.assert.equal(repaired.dataLoss, true);
             const index = await readCompactHistory(store, directory);
-            scope.assert.equal(index?.cases[0]?.counters.passed, 1);
+            scope.assert.equal(index?.checkouts[0]?.cases[0]?.counters.passed, 1);
             await history.prune({ dryRun: false });
             scope.assert.partialDeepEqual<unknown, unknown>(JSON.parse(await store.read(recordPath) ?? 'null'), {
                 detail: 'compact'

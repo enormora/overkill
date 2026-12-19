@@ -1,22 +1,24 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
-import { z } from 'zod';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { createHistoryAccess, type HistoryAccess } from './history-state-access.ts';
 import type { readNodeHistorySummaries } from './history-run-summaries.ts';
 
 import { repairHistory } from './history-repair.ts';
 import { pruneHistory } from './history-pruning.ts';
-import type {
-    HistoryOptions,
-    HistoryRepairResult,
-    HistoryPruneRequest,
-    HistoryPruneResult,
-    HistoryClearRequest,
-    HistoryClearResult,
-    History
+import {
+    assertHistoryClearConfirmed,
+    parseHistoryScope,
+    type ResolvedHistoryScope,
+    type HistoryOptions,
+    type HistoryRepairResult,
+    type HistoryPruneRequest,
+    type HistoryPruneResult,
+    type HistoryClearRequest,
+    type HistoryClearResult,
+    type History
 } from './history-types.ts';
-import { resolveStoredConfig } from './project-store.ts';
+import { resolveStoredCheckout, resolveStoredConfig } from './project-store.ts';
 
 function currentTimestamp(): string {
     const now = new Date();
@@ -26,6 +28,7 @@ function currentTimestamp(): string {
 export type HistoryRuntime = {
     readonly now: () => string;
     readonly list: typeof readNodeHistorySummaries;
+    readonly checkout: (directory: string) => Promise<string | null>;
     readonly repair: typeof repairHistory;
     readonly prune: typeof pruneHistory;
     readonly remove: (path: string) => Promise<void>;
@@ -62,14 +65,18 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
         return { ...result, diagnostics: [ ...diagnostics(), ...result.diagnostics ] };
     }
     return {
-        async list() {
-            return await runtime.list(store, directory);
+        async list(scope) {
+            const parsed = parseHistoryScope(scope);
+            const resolved: ResolvedHistoryScope = parsed === 'project'
+                ? { kind: 'project' }
+                : { kind: 'checkout', checkout: await runtime.checkout(directory) };
+            return await runtime.list(store, directory, resolved);
         },
         async compact() {
             return await repair('explicit');
         },
         async clear(request: HistoryClearRequest): Promise<HistoryClearResult> {
-            z.literal(true).parse(request.confirmed);
+            assertHistoryClearConfirmed(request.confirmed);
             return await guarded(async function clearHistory() {
                 await assertOwnedLocation();
                 await assertIdle();
@@ -100,9 +107,12 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
 function createLocalHistory(options: HistoryOptions): History {
     return openHistory(createHistoryAccess(options, createNodeHistoryStorage), {
         now: currentTimestamp,
-        async list(store, directory) {
+        async checkout(directory) {
+            return await resolveStoredCheckout(directory, options.projectRoot, options.config);
+        },
+        async list(store, directory, scope) {
             const { readNodeHistorySummaries: readSummaries } = await import('./history-run-summaries.ts');
-            return await readSummaries(store, directory);
+            return await readSummaries(store, directory, scope);
         },
         repair: repairHistory,
         prune: pruneHistory,
@@ -118,16 +128,17 @@ export function createHistory(options: HistoryOptions): History {
         return createLocalHistory({ ...options, config });
     }
     return {
-        async list() {
+        async list(scope) {
+            const parsed = parseHistoryScope(scope);
             const history = await open('read');
-            return await history.list();
+            return await history.list(parsed);
         },
         async compact() {
             const history = await open('write');
             return await history.compact();
         },
         async clear(request) {
-            z.literal(true).parse(request.confirmed);
+            assertHistoryClearConfirmed(request.confirmed);
             const history = await open('write');
             return await history.clear(request);
         },

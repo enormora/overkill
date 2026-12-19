@@ -1,27 +1,26 @@
 import { realpath } from 'node:fs/promises';
-import type { ConfigLoader, ConfigLoadRequest } from '../config/config-loader.ts';
+import type { ConfigLoader, ConfigLoadRequest, LoadedConfig } from '../config/config-loader.ts';
 import {
     createCommandLineErrorResultFromUnknown,
     type HistoryCommands,
-    type HistoryCommandRequest,
     type CommandLineRunnerResult
 } from './command-line-command.ts';
 import { createHistory } from './history.ts';
-import type { History } from './history-types.ts';
 import { confirmHistoryClear } from './history-confirmation.ts';
-import { resolveStoreProjectRoot, resolveStoredConfig } from './project-store.ts';
+import { parseHistoryScope, type HistoryScope, type ResolvedHistoryScope, type History } from './history-types.ts';
+import { resolveStoredCheckout, resolveStoreProjectRoot, resolveStoredConfig } from './project-store.ts';
 
 type MaintenanceVerb = Exclude<keyof HistoryCommands, 'case' | 'compare' | 'show'>;
 
 type HistoryOutput = Pick<CommandLineRunnerResult, 'fallbackDiagnostics' | 'stdoutLines'>;
 type HistoryOperation = (
     history: History,
-    request: HistoryCommandRequest,
+    request: Parameters<HistoryCommands['list']>[0],
     runtime: HistoryCommandRuntime
 ) => Promise<HistoryOutput>;
 const operations: Readonly<Record<MaintenanceVerb, HistoryOperation>> = {
-    async list(history) {
-        const summaries = await history.list();
+    async list(history, request) {
+        const summaries = await history.list(parseHistoryScope(request.scope));
         return {
             fallbackDiagnostics: [],
             stdoutLines: [
@@ -83,9 +82,12 @@ const operations: Readonly<Record<MaintenanceVerb, HistoryOperation>> = {
 async function executeHistoryCommand(
     loadConfig: ConfigLoader,
     verb: MaintenanceVerb,
-    request: HistoryCommandRequest,
+    request: Parameters<HistoryCommands['list']>[0],
     runtime: HistoryCommandRuntime
 ): Promise<CommandLineRunnerResult> {
+    if (verb === 'list') {
+        parseHistoryScope(request.scope);
+    }
     const loaded = await loadConfig(request);
     const projectRoot = await runtime.canonical(request.cwd);
     const history = runtime.create({ projectRoot, config: loaded });
@@ -101,11 +103,25 @@ async function resolveHistoryProject(
     loadConfig: ConfigLoader,
     request: ConfigLoadRequest,
     runtime: HistoryCommandRuntime
-): Promise<{ readonly directory: string; readonly projectRoot: string; }> {
+): Promise<{ readonly directory: string; readonly projectRoot: string; readonly config: LoadedConfig; }> {
     const loaded = await loadConfig(request);
     const projectRoot = await runtime.canonical(request.cwd);
     const config = await resolveStoredConfig(projectRoot, loaded, 'read');
-    return { directory: config.runtimeStateDir, projectRoot: await resolveStoreProjectRoot(projectRoot, config) };
+    return {
+        directory: config.runtimeStateDir,
+        projectRoot: await resolveStoreProjectRoot(projectRoot, config),
+        config
+    };
+}
+
+async function resolveInspectionScope(
+    scope: HistoryScope,
+    project: Awaited<ReturnType<typeof resolveHistoryProject>>
+): Promise<ResolvedHistoryScope> {
+    const { directory, projectRoot, config } = project;
+    return scope === 'project'
+        ? { kind: 'project' }
+        : { kind: 'checkout', checkout: await resolveStoredCheckout(directory, projectRoot, config) };
 }
 
 export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: HistoryCommandRuntime): HistoryCommands {
@@ -125,9 +141,11 @@ export function createHistoryCommandSet(loadConfig: ConfigLoader, runtime: Histo
         clear: command('clear'),
         async case(request) {
             try {
-                const { directory } = await resolveHistoryProject(loadConfig, request, runtime);
+                const scope = parseHistoryScope(request.scope);
+                const project = await resolveHistoryProject(loadConfig, request, runtime);
                 const { showHistoryCases } = await import('./history-case-command.ts');
-                return await showHistoryCases(directory, request);
+                const selection = await resolveInspectionScope(scope, project);
+                return await showHistoryCases(project.directory, request, selection);
             } catch (error: unknown) {
                 return createCommandLineErrorResultFromUnknown(error);
             }

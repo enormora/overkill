@@ -27,13 +27,35 @@ const casesSchema = z.array(z.strictObject({
     observations: z.array(observation),
     counters: z.strictObject({ failed: count, inconclusive: count, passed: count, skipped: count })
 }));
-export const compactHistorySchema = z.strictObject({
-    version: z.literal(1),
+const projectHistory = z.strictObject({
     updatedAt: timestamp,
-    durations: durationHistoryStateSchema,
     summaries: z.array(summary),
-    receipts: z.array(receipt),
+    receipts: z.array(receipt)
+});
+export const legacyCompactHistorySchema = projectHistory.extend({
+    version: z.literal(1),
+    durations: durationHistoryStateSchema,
     cases: casesSchema
 });
+const checkoutHistorySchema = z.strictObject({
+    checkout: runOriginSchema.shape.checkout.nullable(),
+    durations: durationHistoryStateSchema,
+    cases: z.array(casesSchema.element.extend({ lastObservedAt: timestamp }))
+});
+const checkoutHistoryVersion = 2;
+export const compactHistorySchema = projectHistory
+    .extend({
+        version: z.literal(checkoutHistoryVersion),
+        checkouts: z.array(checkoutHistorySchema)
+    })
+    .refine(function uniqueCheckouts(index) {
+        const checkouts = new Set(index.checkouts.map(function (entry) {
+            return entry.checkout;
+        }));
+        return checkouts.size === index.checkouts.length;
+    });
+export type CheckoutHistory = ReadonlyDeep<z.output<typeof checkoutHistorySchema>>;
 export type CompactHistory = ReadonlyDeep<z.output<typeof compactHistorySchema>>;
 export type HistoryRunSummary = ReadonlyDeep<z.output<typeof summary>>;
+
+export type LegacyCompactHistory = ReadonlyDeep<z.output<typeof legacyCompactHistorySchema>>;

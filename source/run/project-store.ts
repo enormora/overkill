@@ -11,10 +11,11 @@ import {
     resolveProjectStoreLocation,
     type ProjectStoreLocation
 } from './project-store-location.ts';
-import { recordRunOrigin } from './run-origin.ts';
+import { readStoredCheckout, recordRunOrigin } from './run-origin.ts';
 import { RunCollectionError } from './run-errors.ts';
 
 type ProjectStoreAccess = {
+    readonly checkout: (directory: string) => Promise<string | null>;
     readonly projectRoot: () => Promise<string>;
     readonly readDirectory: () => Promise<string>;
     readonly writeDirectory: () => Promise<string>;
@@ -131,6 +132,16 @@ type StorePolicy = Pick<NormalizedConfig, 'runtimeStateDir' | 'storageProjectRoo
     readonly [boundStore]?: ProjectStoreAccess;
 };
 
+async function readBoundCheckout(directory: string, root: string): Promise<string | null> {
+    return await withRunnerInfrastructure(async function () {
+        try {
+            return await readStoredCheckout(directory, root);
+        } catch (error: unknown) {
+            throw new RunCollectionError('Cannot read checkout history identity.', { cause: error }, 'runtime-state');
+        }
+    });
+}
+
 export function createProjectStoreAccess(cwd: string, config: StorePolicy): ProjectStoreAccess {
     let location: Promise<ProjectStoreLocation> | null = null;
     async function selectLocation(): Promise<ProjectStoreLocation> {
@@ -153,7 +164,16 @@ export function createProjectStoreAccess(cwd: string, config: StorePolicy): Proj
             }
         });
     }
+    async function readCheckout(directory: string): Promise<string | null> {
+        const selected = await selectLocation();
+        return await readBoundCheckout(directory, selected.projectRoot);
+    }
+    let checkout: Promise<string | null> | null = null;
     return {
+        async checkout(directory) {
+            checkout = checkout ?? readCheckout(directory);
+            return await checkout;
+        },
         async projectRoot() {
             const selected = await selectLocation();
             return selected.projectRoot;
@@ -188,4 +208,12 @@ export async function captureStoredRunOrigin(
 ): Promise<Awaited<ReturnType<typeof recordRunOrigin>> | null> {
     const store = config[boundStore];
     return store === undefined ? null : await recordRunOrigin(directory, await store.projectRoot(), cwd);
+}
+
+export async function resolveStoredCheckout(
+    directory: string,
+    root: string,
+    config: StorePolicy
+): Promise<string | null> {
+    return await (config[boundStore]?.checkout(directory) ?? readBoundCheckout(directory, root));
 }

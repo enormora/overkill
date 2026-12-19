@@ -152,7 +152,8 @@ baseline artifacts, witnesses, or corpus entries.
 
 `history list` and `history case` accept `--scope checkout|project`, defaulting
 to `checkout`. Project scope includes originating-checkout identity on every
-observation. Exact run ids in `history show` and `history compare` address any
+observation and marks legacy observations with unknown checkout provenance.
+Exact run ids in `history show` and `history compare` address any
 record in the shared project namespace. This does not change the checkout-local
 scope of automatic `--last-failed` selection or duration-history scheduling.
 

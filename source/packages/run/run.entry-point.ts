@@ -337,6 +337,7 @@ export type {
     History,
     HistoryOptions,
     HistoryRunSummary,
+    HistoryScope,
     HistoryPruneResult,
     HistoryClearResult,
     HistoryPruneRequest,

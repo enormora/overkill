@@ -1,6 +1,11 @@
 import type { ReadonlyDeep } from 'type-fest';
 import { z } from 'zod';
-import { runOriginSchema, supportedRunRecordVersionSchema } from '../run-record-header.ts';
+import {
+    hasValidOutcomeSources,
+    outcomeSourcesSchema,
+    runOriginSchema,
+    supportedRunRecordVersionSchema
+} from '../run-record-header.ts';
 import { benchmarkRunFactsSchema } from '../bench/benchmark-run-report.ts';
 import { workIdSchema } from '../engine/identity-schema.ts';
 import { familyRunFactsSchema, retainDecodedFamilyValue } from './family-transport-schema.ts';
@@ -76,10 +81,13 @@ const singleHistoryRecordSchema = z.discriminatedUnion('status', [
     z.object({ ...fields, status: z.enum([ 'started', 'interrupted' ]), result: result.nullable() })
 ]);
 const mergedHistoryExecution = contextExecution.extend({ profile: z.string() }).and(execution);
+const historyLineageEntry = z.object({ id: z.string() });
 const mergedHistoryRecordSchema = z
     .object({
         version: supportedRunRecordVersionSchema,
         kind: z.literal('merged'),
+        outcomeSources: outcomeSourcesSchema,
+        lineage: z.array(historyLineageEntry).optional(),
         detail: fields.detail,
         origin: fields.origin,
         collectionDirectory: fields.collectionDirectory,
@@ -92,6 +100,7 @@ const mergedHistoryRecordSchema = z
         facts: contextFields.extend({ execution: mergedHistoryExecution }),
         result
     })
+    .refine(hasValidOutcomeSources)
     .transform(function historyProjection(record) {
         return {
             ...record,

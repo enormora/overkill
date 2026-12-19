@@ -1,8 +1,7 @@
-import { runtimeStatePath } from '../config/types.ts';
+import { readRunDurationHistory } from './duration-history.ts';
 import {
     collectBenchmarkProfilesForRun,
-    finalizeRunEvidence,
-    readRunDurationHistory
+    finalizeRunEvidence
 } from './run-state-finalization.ts';
 import {
     createResultFromResolutionError,
@@ -94,7 +93,8 @@ async function readWorkerPoolDurationHistory(
     return await readRunDurationHistory(
         dependencies.runtimeStateStore,
         input.projectRoot,
-        runtimeStatePath(input.config.runtimeStateDir)
+        input.config,
+        dependencies.resolveStoredCheckout
     );
 }
 

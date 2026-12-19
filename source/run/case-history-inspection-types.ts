@@ -1,15 +1,21 @@
 import type { CaseId } from '../engine/identity.ts';
-import type { CompactHistory } from './compact-history-schema.ts';
+import type { CheckoutHistory } from './compact-history-schema.ts';
 import type { MissingEvidence } from './run-inspection-types.ts';
 
-type StoredCaseHistory = CompactHistory['cases'][number];
+type StoredCaseHistory = CheckoutHistory['cases'][number];
 
-export type InspectCaseHistoryRequest = {
-    readonly runtimeStateDir: string;
-    readonly caseId: CaseId;
-};
+export type InspectCaseHistoryRequest =
+    {
+        readonly runtimeStateDir: string;
+        readonly caseId: CaseId;
+    } &
+    (
+        { readonly scope: 'project'; readonly projectRoot?: never; } |
+        { readonly scope?: 'checkout' | undefined; readonly projectRoot?: string | undefined; }
+    );
 
 export type CaseHistoryObservation = StoredCaseHistory['observations'][number] & {
+    readonly checkout: string | null;
     readonly detailAvailability: MissingEvidence | 'available';
 };
 

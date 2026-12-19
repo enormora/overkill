@@ -91,7 +91,7 @@ export const testNode = suite('history retention publication', [
             { summaries: 2, cases: 1 }
         );
         scope.assert.deepEqual<unknown, unknown>(index?.summaries, []);
-        scope.assert.deepEqual<unknown, unknown>(index?.cases, []);
+        scope.assert.deepEqual<unknown, unknown>(index?.checkouts, []);
         return scope.assert.collect();
     }),
     test('preserves the compact index when a filesystem removal fails', async function (scope) {
@@ -110,9 +110,9 @@ export const testNode = suite('history retention publication', [
         const fixture = await historyRetention(historyRetentionScenario);
         await applyHistoryRetention(fixture.context, { dryRun: false }, fixture.runtime);
         const index = await readCompactHistory(fixture.context.store, fixture.context.directory);
-        scope.assert.equal(index?.version, 1);
-        scope.assert.equal(index?.durations.entries[0]?.count, 2);
-        scope.assert.equal(index?.durations.entries[0]?.observations.length, 2);
+        const entry = index?.checkouts[0]?.durations.entries[0];
+        const retained = entry === undefined ? [] : [ index?.version, entry.count, entry.observations.length ];
+        scope.assert.deepEqual(retained, [ 2, 2, 2 ]);
         scope.assert.deepEqual<unknown, unknown>(fixture.written, [
             '/project/state/runs/new.json',
             '/project/state/history/index.json'

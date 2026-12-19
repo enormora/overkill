@@ -1,5 +1,6 @@
 import { createHistoryCommandSet } from '../run/history-commands.ts';
-import type { HistoryCommands, HistoryCommandRequest } from '../run/command-line-command.ts';
+import type { HistoryCommands } from '../run/command-line-command.ts';
+import type { HistoryCommandRequest } from '../run/history-types.ts';
 import { defaultRunConfig } from './run-command-factory.ts';
 import { idleHistoryScenario } from './history-access.ts';
 import { historyPolicy } from './history-policy.ts';

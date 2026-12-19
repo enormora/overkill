@@ -86,7 +86,7 @@ export const testNode = suite('automatic history maintenance', [
                 await maintainHistory({ projectRoot, config }, performance.now.bind(performance)),
                 []
             );
-            const summaries = await history.list();
+            const summaries = await history.list('project');
             scope.assert.equal(summaries[0]?.replay, 'pruned');
             scope.assert.partialDeepEqual<unknown, unknown>(
                 JSON.parse(

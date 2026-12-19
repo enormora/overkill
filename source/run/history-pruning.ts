@@ -5,7 +5,6 @@ import type { RecordCatalogInput } from './history-retention-metadata.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import { readRequiredCompactHistory } from './history-storage.ts';
 import { retainCompactHistory } from './compact-history.ts';
-import { ingestDurationState } from './duration-history-storage.ts';
 import { readRetentionCatalog, selectHistoryRemovals } from './history-retention-records.ts';
 import type { HistoryOptions, HistoryPruneRequest, HistoryPruneResult } from './history-types.ts';
 
@@ -22,7 +21,6 @@ export type HistoryRetentionRuntime = {
 type RetentionContext = PruneContext & { readonly runtime: HistoryRetentionRuntime; };
 type RetentionWrite = Pick<RetentionContext, 'directory' | 'runtime' | 'store'> & {
     readonly next: ReturnType<typeof retainCompactHistory>;
-    readonly nextDurations: RetentionWrite['next']['durations'];
     readonly downgrades: readonly string[];
     readonly result: HistoryPruneResult;
     readonly metadata: Awaited<ReturnType<typeof readRetentionCatalog>>['metadata'];
@@ -52,7 +50,7 @@ async function compactDetailedRecords(input: RetentionWrite): Promise<void> {
     }
 }
 async function applyRetention(input: RetentionWrite): Promise<void> {
-    const { store, directory, next, nextDurations, result } = input;
+    const { store, directory, next, result } = input;
     await writeArtifactRetention(input);
     await compactDetailedRecords(input);
     for (const target of result.paths) {
@@ -61,7 +59,7 @@ async function applyRetention(input: RetentionWrite): Promise<void> {
     }
     await store.write(
         path.join(directory, 'history', 'index.json'),
-        JSON.stringify({ ...next, durations: nextDurations })
+        JSON.stringify(next)
     );
 }
 
@@ -81,8 +79,30 @@ function removalResult(
         diagnostics: [],
         paths,
         removedSummaries: before.summaries.length - after.summaries.length,
-        removedCases: before.cases.length - after.cases.length,
-        removedWorkEntries: 0
+        removedCases: before
+            .checkouts
+            .flatMap(function (entry) {
+                return entry.cases;
+            })
+            .length -
+            after
+                .checkouts
+                .flatMap(function (entry) {
+                    return entry.cases;
+                })
+                .length,
+        removedWorkEntries: before
+            .checkouts
+            .flatMap(function (entry) {
+                return entry.durations.entries;
+            })
+            .length -
+            after
+                .checkouts
+                .flatMap(function (entry) {
+                    return entry.durations.entries;
+                })
+                .length
     };
 }
 async function prepareRetention(context: RetentionContext, request: HistoryPruneRequest): Promise<RetentionWrite> {
@@ -106,12 +126,6 @@ async function prepareRetention(context: RetentionContext, request: HistoryPrune
         context.policy,
         now
     );
-    const nextDurations = ingestDurationState(index.durations, [], {
-        familyVerdicts: [],
-        run: null,
-        policy: context.policy,
-        now
-    });
     const artifactDirectories = Array.from(
         new Set([
             ...catalog.artifactDirectories,
@@ -131,13 +145,11 @@ async function prepareRetention(context: RetentionContext, request: HistoryPrune
         ...context,
         downgrades,
         next,
-        nextDurations,
         metadata: catalog.metadata,
         artifactDirectories,
         result: {
             ...result,
-            compactedRecords: downgrades.length,
-            removedWorkEntries: index.durations.entries.length - nextDurations.entries.length
+            compactedRecords: downgrades.length
         }
     };
 }

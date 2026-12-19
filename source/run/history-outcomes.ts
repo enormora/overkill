@@ -77,6 +77,22 @@ export function recordFamilyVerdicts(record: HistoryRecord): readonly FamilyVerd
     return Array.from(verdicts.values());
 }
 
+export function observeDurations(
+    outcomes: NonNullable<HistoryRecord['result']>['perTest'],
+    observedAt: string,
+    metadata: DurationContribution['observation']['metadata']
+): readonly DurationContribution[] {
+    return outcomes.flatMap(function durationObservation(result) {
+        if (!Number.isFinite(result.durationMicroseconds) || result.durationMicroseconds < 0) {
+            return [];
+        }
+        return {
+            work: result.workId,
+            observation: { durationMicroseconds: result.durationMicroseconds, observedAt, metadata }
+        };
+    });
+}
+
 export function recordDurationContributions(
     record: HistoryRecord
 ): readonly DurationContribution[] {
@@ -85,25 +101,11 @@ export function recordDurationContributions(
         return [];
     }
     const { execution } = record;
-    return (record.result?.perTest ?? []).flatMap(function durationObservation(result) {
-        if (!Number.isFinite(result.durationMicroseconds) || result.durationMicroseconds < 0) {
-            return [];
-        }
-        return {
-            work: result.workId,
-            observation: {
-                durationMicroseconds: result.durationMicroseconds,
-                observedAt: record.startedAt,
-                metadata: {
-                    profile: record.request.profile,
-                    testFamily: family,
-                    processModel: execution.processModel,
-                    scheduling: execution.scheduling,
-                    workerLifecycle: execution.processModel === 'worker-pool'
-                        ? execution.workerLifecycle
-                        : null
-                }
-            }
-        };
+    return observeDurations(record.result?.perTest ?? [], record.startedAt, {
+        profile: record.request.profile,
+        testFamily: family,
+        processModel: execution.processModel,
+        scheduling: execution.scheduling,
+        workerLifecycle: execution.processModel === 'worker-pool' ? execution.workerLifecycle : null
     });
 }
