@@ -6,7 +6,6 @@ export const testNode = suite('command parser dispatch policy', [
     table({
         title: 'routes history maintenance commands',
         cases: [
-            { verb: 'list', flags: [], dryRun: false, yes: false },
             { verb: 'prune', flags: [ '--dry-run' ], dryRun: true, yes: false },
             { verb: 'compact', flags: [], dryRun: false, yes: false },
             { verb: 'clear', flags: [ '--yes' ], dryRun: false, yes: true }
@@ -34,6 +33,32 @@ export const testNode = suite('command parser dispatch policy', [
                 request: { cwd: '/project', configPath: 'project.ts', dryRun: entry.dryRun, yes: entry.yes }
             } ]);
             scope.assert.equal(fixture.loads(), 1);
+            return scope.assert.collect();
+        }
+    }),
+    table({
+        title: 'routes history list with the selected scope',
+        cases: [
+            { flags: [], scope: 'checkout' },
+            { flags: [ '--scope', 'project' ], scope: 'project' }
+        ] as const,
+        caseTitle(example) {
+            return example.scope;
+        },
+        async test(scope) {
+            const example = scope.parameters;
+            const fixture = commandParser(null);
+            await fixture.dispatch([ 'history', 'list', '--config', 'project.ts', ...example.flags ]);
+            scope.assert.deepEqual(fixture.calls, [ {
+                verb: 'history.list',
+                request: {
+                    cwd: '/project',
+                    configPath: 'project.ts',
+                    dryRun: false,
+                    scope: example.scope,
+                    yes: false
+                }
+            } ]);
             return scope.assert.collect();
         }
     }),
