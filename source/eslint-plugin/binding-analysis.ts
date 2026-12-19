@@ -1,5 +1,6 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
-import { type BindingOrigin, isFunction, sameOrigin } from './binding-origin.ts';
+import { collectFrames } from './binding-frames.ts';
+import { type BindingOrigin, sameOrigin } from './binding-origin.ts';
 import {
     type Allocation,
     allocationsOf,
@@ -15,7 +16,7 @@ import {
     type Variable
 } from './binding-state.ts';
 import { lexicalBindings, type LexicalBindings } from './lexical-bindings.ts';
-import { createFrame, type Frame, reachingBindings } from './reaching-bindings.ts';
+import { type Frame, reachingBindings } from './reaching-bindings.ts';
 import { createOperandIdentity, type OperandIdentity } from './operand-identity.ts';
 
 type Node = Readonly<Tree.Node>;
@@ -346,6 +347,9 @@ function analyzeFrames(
         reachingBindings(frame, entry, function apply(state, event) {
             bindings.apply(state, event, pass.preservesCaptures);
         }, {
+            canReach() {
+                return true;
+            },
             expression(state, node, stage) {
                 if (pass.trackAlternatives) {
                     values.observe(state, node, stage);
@@ -439,64 +443,18 @@ function analyzeBindings(
     };
 }
 
-const iterationTypes: ReadonlySet<NodeType> = new Set([ NodeType.ForInStatement, NodeType.ForOfStatement ]);
-
-function isIteration(node: Readonly<Tree.Node>): node is Readonly<Tree.ForInStatement | Tree.ForOfStatement> {
-    return iterationTypes.has(node.type);
-}
-
-function iterationBody(node: Readonly<Tree.Node>): Readonly<Tree.ForInStatement | Tree.ForOfStatement> | undefined {
-    if (node.type === NodeType.Program) {
-        return undefined;
-    }
-    const { parent } = node;
-    return isIteration(parent) && parent.body === node ? parent : undefined;
-}
-
 function collectBindingAnalysis(
     sourceCode: Readonly<TSESLint.SourceCode>,
     complete: (analysis: BindingAnalysis) => void,
     observation: Observation | null,
     ownership: Ownership | null
 ): TSESLint.RuleListener {
-    const frames: Frame[] = [];
-    return {
-        onCodePathStart(...[ path, node ]: readonly [never] | readonly [TSESLint.CodePath, Tree.Node]) {
-            if (node !== undefined) {
-                const frame = createFrame(path, node);
-                frames.at(-1)?.addChild(frame);
-                frames.push(frame);
-            }
-        },
-        onCodePathSegmentStart(segment: TSESLint.CodePathSegment) {
-            frames.at(-1)?.enter(segment);
-        },
-        onCodePathSegmentEnd(segment: TSESLint.CodePathSegment) {
-            frames.at(-1)?.leave(segment);
-        },
-        '*'(node: Readonly<Tree.Node>) {
-            observation?.visit(node);
-            const loop = iterationBody(node);
-            if (loop !== undefined) {
-                frames.at(-1)?.record({ kind: 'iteration', node: loop });
-            }
-        },
-        '*:exit'(node: Readonly<Tree.Node>) {
-            if (!isFunction(node)) {
-                frames.at(-1)?.record({ kind: 'expression', node });
-            }
-        },
-        onCodePathEnd() {
-            const frame = frames.pop();
-            if (frame !== undefined && isFunction(frame.node)) {
-                frames.at(-1)?.record({ kind: 'expression', node: frame.node });
-            }
-            if (frame?.node.type === NodeType.Program) {
-                const bindings = lexicalBindings(sourceCode, ownership !== null);
-                complete(analyzeBindings(bindings, frame, observation, ownership));
-            }
-        }
-    };
+    return collectFrames(function analyze(frame) {
+        const bindings = lexicalBindings(sourceCode, ownership !== null);
+        complete(analyzeBindings(bindings, frame, observation, ownership));
+    }, function visit(node) {
+        observation?.visit(node);
+    });
 }
 
 type OwnershipObservation = {

@@ -510,8 +510,13 @@ family-specific callback recognition need detailed detection design.
 Apply entry-module policies to configured test entries, not every module
 importing an Overkill package. Support modules may export assertions, macros,
 and reusable fragments. Local suite composition from imported fragments is
-valid. Re-export syntax and importing a root followed by exporting an
-unchanged alias both violate `no-reexported-test-node`.
+valid, including composition that uses imported roots as children.
+`no-reexported-test-node` reports a named re-export or alias when any tracked
+path through normal module completion forwards another module’s root unchanged.
+A fragment with no proven root origin may be used directly. Named forwarding
+and local aliases work with syntax-only linting. TypeScript parser services
+also resolve renamed exports through barrels and runtime star exports when
+they supply the entry’s `testNode`.
 
 These checks belong outside the plugin:
 
