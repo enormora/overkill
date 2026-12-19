@@ -290,7 +290,7 @@ export const testNode = suite(
                 'runs',
                 `runs/${runId}.json`,
                 'storage-admission',
-                'storage-admission/ledger.sqlite'
+                'storage-admission/ledger.json'
             ]);
             scope.assert.deepEqual(
                 { artifacts, processUsage, precise },

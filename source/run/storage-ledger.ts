@@ -1,13 +1,15 @@
-import { lstatSync, readdirSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import type { HistoryPolicy } from '../config/history-policy.ts';
+import { createNodeFileStore } from '../file-store.ts';
+import { acquireHistoryLock } from './history-lock-acquisition.ts';
+import { finishStartedHistoryWrite } from './history-maintenance-budget.ts';
+import { inspectStorePath } from './project-store-location.ts';
 
 export const admissionDirectory = 'storage-admission';
-type BytePolicy = Pick<HistoryPolicy, 'lockTimeoutMilliseconds' | 'maxRunBytes' | 'maxStoreBytes'>;
 export type StorageMutation = 'append' | 'create' | 'remove' | 'replace';
-type WriteClaim = {
+export type WriteClaim = {
     readonly file: string;
     readonly temporary: string | null;
     readonly run: string | null;
@@ -15,9 +17,22 @@ type WriteClaim = {
     readonly required: boolean;
     readonly mutation: StorageMutation;
 };
-const byteCount = z.number().int().nonnegative();
-const settings = z.object({ maxRunBytes: byteCount, maxStoreBytes: byteCount, bytes: byteCount, sealed: z.literal(0) });
-const storedFile = z.object({ bytes: byteCount, run: z.string().nullable() });
+const bytesSchema = z.number().int().nonnegative();
+const ownershipSchema = z.object({ bytes: bytesSchema, run: z.string().nullable() });
+const claimSchema = ownershipSchema.extend({ temporary: z.string().nullable(), credit: bytesSchema });
+const ledgerSchema = z.strictObject({
+    maxRunBytes: bytesSchema,
+    maxStoreBytes: bytesSchema,
+    bytes: bytesSchema,
+    sealed: z.boolean(),
+    runs: z.record(z.string(), bytesSchema),
+    files: z.record(z.string(), ownershipSchema),
+    claims: z.record(z.string(), claimSchema),
+    completion: z.record(z.string(), bytesSchema)
+});
+type StorageLedger = Readonly<z.output<typeof ledgerSchema>>;
+type Ownership = Readonly<z.output<typeof ownershipSchema>>;
+type LedgerChange<Value> = { readonly ledger: StorageLedger; readonly value: Value; };
 const coordinationEntries = new Set([
     admissionDirectory,
     'history.lock',
@@ -26,201 +41,299 @@ const coordinationEntries = new Set([
     'checkouts'
 ]);
 
-type StorageBudgetFailure = { readonly limit: 'run' | 'store'; readonly bytes: number };
+type StorageBudgetFailure = { readonly limit: 'run' | 'store'; readonly bytes: number; };
 
-export class StorageBudgetError extends Error {
-    public readonly limit: StorageBudgetFailure['limit'];
-
-    public constructor(options: StorageBudgetFailure) {
+class StorageBudgetError extends Error {
+    public constructor(options: ErrorOptions & StorageBudgetFailure) {
         const { limit, bytes } = options;
-        super(`Storage budget exceeded for ${limit}: cannot reserve ${bytes} bytes.`);
+        super(`Storage budget exceeded for ${limit}: cannot reserve ${bytes} bytes.`, options);
         this.name = 'StorageBudgetError';
-        this.limit = limit;
+        Object.assign(this, { limit });
     }
 }
 
-function transact<Value>(database: DatabaseSync, operation: () => Value): Value {
-    database.exec('BEGIN IMMEDIATE');
-    try {
-        const value = operation();
-        database.exec('COMMIT');
-        return value;
-    } catch (error: unknown) {
-        database.exec('ROLLBACK');
-        throw error;
-    }
+export function createStorageLedger(policy: Pick<HistoryPolicy, 'maxRunBytes' | 'maxStoreBytes'>): StorageLedger {
+    return {
+        maxRunBytes: policy.maxRunBytes,
+        maxStoreBytes: policy.maxStoreBytes,
+        bytes: 0,
+        sealed: false,
+        runs: {},
+        files: {},
+        claims: {},
+        completion: {}
+    };
 }
 
-function initializeLedger(database: DatabaseSync, root: string, policy: BytePolicy): void {
-    if (database.prepare("SELECT name FROM sqlite_schema WHERE name = 'store'").get() !== undefined) {
-        return;
-    }
+async function startLedger(root: string, policy: HistoryPolicy): Promise<StorageLedger> {
+    const entries = await readdir(root);
     if (
-        readdirSync(root).some(function containsEvidence(entry) {
+        entries.some(function containsEvidence(entry) {
             return !coordinationEntries.has(entry);
         })
     ) {
         throw new Error('Project store has evidence without storage accounting. Select a fresh runtimeStateDir.');
     }
-    database.exec(`
-        CREATE TABLE store (id INTEGER PRIMARY KEY CHECK (id = 1), maxRunBytes INTEGER NOT NULL,
-            maxStoreBytes INTEGER NOT NULL, bytes INTEGER NOT NULL CHECK (bytes >= 0), sealed INTEGER NOT NULL);
-        CREATE TABLE run (id TEXT PRIMARY KEY, bytes INTEGER NOT NULL CHECK (bytes >= 0));
-        CREATE TABLE file (path TEXT PRIMARY KEY, run TEXT, bytes INTEGER NOT NULL CHECK (bytes >= 0));
-        CREATE TABLE claim (path TEXT PRIMARY KEY, temporary TEXT, run TEXT, bytes INTEGER NOT NULL CHECK (bytes >= 0), credit INTEGER NOT NULL);
-        CREATE TABLE completion (id TEXT PRIMARY KEY, bytes INTEGER NOT NULL CHECK (bytes >= 0));
-    `);
-    database.prepare('INSERT INTO store VALUES (1, ?, ?, 0, 0)').run(policy.maxRunBytes, policy.maxStoreBytes);
+    return createStorageLedger(policy);
 }
 
-function inspectFileBytes(file: string): number | null {
-    const status = lstatSync(file, { throwIfNoEntry: false });
-    if (status === undefined) {
+export async function inspectFileBytes(file: string): Promise<number | null> {
+    const status = await inspectStorePath(file);
+    if (status === null) {
         return null;
     }
     if (!status.isFile()) {
         throw new Error(`Invalid stored evidence file: ${file}`);
     }
-    return status.size;
+    return bytesSchema.parse(Number(status.size));
 }
 
-export function withStorageLedger<Value>(
+async function readLedger(root: string, file: string, policy: HistoryPolicy): Promise<StorageLedger> {
+    const files = createNodeFileStore();
+    await inspectFileBytes(file);
+    const content = await files.read(file);
+    const ledger = content === null ? await startLedger(root, policy) : ledgerSchema.parse(JSON.parse(content));
+    if (ledger.sealed) {
+        throw new Error('Project store accounting is sealed because stored evidence differs from the ledger.');
+    }
+    if (ledger.maxRunBytes !== policy.maxRunBytes || ledger.maxStoreBytes !== policy.maxStoreBytes) {
+        throw new Error('Project store byte limits differ from the requested policy.');
+    }
+    return ledger;
+}
+
+async function publishLedgerChange<Value>(
     root: string,
-    policy: BytePolicy,
-    operation: (database: DatabaseSync) => Value
-): Value {
-    const ledgerFile = path.join(root, admissionDirectory, 'ledger.sqlite');
-    inspectFileBytes(ledgerFile);
-    const database = new DatabaseSync(ledgerFile, { timeout: policy.lockTimeoutMilliseconds });
+    policy: HistoryPolicy,
+    getCompromisedError: () => Error | null,
+    operation: LedgerOperation<Value>
+): Promise<Value> {
+    const file = path.join(root, admissionDirectory, 'ledger.json');
+    const current = await readLedger(root, file, policy);
+    const change = await operation(current);
+    const error = getCompromisedError();
+    if (error !== null) {
+        throw error;
+    }
+    await createNodeFileStore().write(file, JSON.stringify(change.ledger));
+    return change.value;
+}
+
+type LedgerOperation<Value> = (ledger: StorageLedger) => LedgerChange<Value> | Promise<LedgerChange<Value>>;
+
+export async function withStorageLedger<Value>(
+    root: string,
+    policy: HistoryPolicy,
+    operation: LedgerOperation<Value>
+): Promise<Value> {
+    let compromised: Error | null = null;
+    const release = await acquireHistoryLock(
+        path.join(root, admissionDirectory),
+        policy,
+        function loseLedgerLock(error) {
+            compromised = error;
+        }
+    );
     try {
-        return transact(database, function updateLedger() {
-            initializeLedger(database, root, policy);
-            const current = settings.parse(database.prepare('SELECT * FROM store WHERE id = 1').get());
-            if (current.maxRunBytes !== policy.maxRunBytes || current.maxStoreBytes !== policy.maxStoreBytes) {
-                throw new Error('Project store byte limits differ from the requested policy.');
-            }
-            return operation(database);
-        });
+        return await publishLedgerChange(root, policy, function readCompromisedError() {
+            return compromised;
+        }, operation);
     } finally {
-        database.close();
+        await release();
     }
 }
 
-function readFileEntry(database: DatabaseSync, file: string): z.output<typeof storedFile> | undefined {
-    return storedFile.optional().parse(database.prepare('SELECT run, bytes FROM file WHERE path = ?').get(file));
+function removeEntry<Value>(entries: Readonly<Record<string, Value>>, key: string): Record<string, Value> {
+    const remaining = new Map(Object.entries(entries));
+    remaining.delete(key);
+    return Object.fromEntries(remaining);
 }
 
-function updateRunBytes(database: DatabaseSync, run: string | null, delta: number): void {
-    if (run !== null) {
-        database.prepare('INSERT OR IGNORE INTO run VALUES (?, 0)').run(run);
-        database.prepare('UPDATE run SET bytes = bytes + ? WHERE id = ?').run(delta, run);
-        database.prepare('DELETE FROM run WHERE id = ? AND bytes = 0').run(run);
+function adjustAccount(
+    entries: Readonly<Record<string, number>>,
+    run: string | null,
+    delta: number
+): StorageLedger['runs'] {
+    if (run === null || delta === 0) {
+        return entries;
     }
+    const key = `run:${run}`;
+    const next = bytesSchema.parse((entries[key] ?? 0) + delta);
+    return next === 0 ? removeEntry(entries, key) : { ...entries, [key]: next };
 }
 
-function readRunBytes(database: DatabaseSync, run: string, account: 'completion' | 'run'): number {
-    const statement = account === 'run'
-        ? 'SELECT bytes FROM run WHERE id = ?'
-        : 'SELECT bytes FROM completion WHERE id = ?';
-    return z.object({ bytes: byteCount }).optional().parse(database.prepare(statement).get(run))?.bytes ?? 0;
-}
+type Reservation = { readonly run: string | null; readonly bytes: number; readonly credit: number; };
 
-function reserveBytes(database: DatabaseSync, run: string | null, bytes: number, credit: number): void {
-    const store = settings.parse(database.prepare('SELECT * FROM store WHERE id = 1').get());
-    if (bytes - credit > store.maxStoreBytes - store.bytes) {
+function reserveBytes(ledger: StorageLedger, reservation: Reservation): StorageLedger {
+    const { run, bytes, credit } = reservation;
+    const additional = bytes - credit;
+    if (additional > ledger.maxStoreBytes - ledger.bytes) {
         throw new StorageBudgetError({ limit: 'store', bytes });
     }
-    if (run !== null && bytes - credit > store.maxRunBytes - readRunBytes(database, run, 'run')) {
+    if (run !== null && additional > ledger.maxRunBytes - (ledger.runs[`run:${run}`] ?? 0)) {
         throw new StorageBudgetError({ limit: 'run', bytes });
     }
-    database.prepare('UPDATE store SET bytes = bytes + ?').run(bytes - credit);
-    updateRunBytes(database, run, bytes - credit);
+    return {
+        ...ledger,
+        bytes: bytesSchema.parse(ledger.bytes + additional),
+        runs: adjustAccount(ledger.runs, run, additional)
+    };
 }
 
-export function assignCompletionSpace(database: DatabaseSync, run: string, bytes: number): void {
-    const previous = readRunBytes(database, run, 'completion');
-    reserveBytes(database, run, bytes - previous, 0);
-    if (bytes === 0) {
-        database.prepare('DELETE FROM completion WHERE id = ?').run(run);
-    } else {
-        database.prepare('INSERT OR REPLACE INTO completion VALUES (?, ?)').run(run, bytes);
-    }
+export function assignCompletionSpace(ledger: StorageLedger, run: string, bytes: number): LedgerChange<void> {
+    const key = `run:${run}`;
+    const delta = bytes - (ledger.completion[key] ?? 0);
+    const reserved = reserveBytes(ledger, { run, bytes: delta, credit: 0 });
+    return { ledger: { ...reserved, completion: adjustAccount(ledger.completion, run, delta) }, value: undefined };
 }
 
-export function claimStorageWrite(database: DatabaseSync, root: string, claim: WriteClaim): boolean {
-    const { file, temporary, run, bytes } = claim;
-    if (database.prepare('SELECT path FROM claim WHERE path = ?').get(file) !== undefined) {
-        throw new Error(`Storage write already pending for ${file}.`);
+function assertWriterCanUsePath(claim: WriteClaim, previous: Ownership | undefined): void {
+    const { file, mutation, run } = claim;
+    if (mutation === 'create' && previous !== undefined) {
+        throw Object.assign(new Error(`Evidence file already exists: ${file}.`), { code: 'EEXIST' });
     }
-    const previous = readFileEntry(database, file);
-    if (inspectFileBytes(path.join(root, file)) !== (previous?.bytes ?? null)) {
-        database.exec('UPDATE store SET sealed = 1');
-        return false;
-    }
-    if (claim.mutation === 'create' && previous !== undefined) {
-        throw Object.assign(new Error(`Evidence file already exists: ${file}`), { code: 'EEXIST' });
-    }
-    if (claim.mutation === 'append' && (previous === undefined || previous.run !== run)) {
+    if (mutation === 'append' && previous?.run !== run) {
         throw new Error(`Capture is unavailable to this writer: ${file}`);
     }
-    const credit = run === null || !claim.required ? 0 : Math.min(readRunBytes(database, run, 'completion'), bytes);
-    reserveBytes(database, run, bytes, credit);
-    database.prepare('INSERT INTO claim VALUES (?, ?, ?, ?, ?)').run(file, temporary, run, bytes, credit);
-    if (credit > 0) {
-        database.prepare('UPDATE completion SET bytes = bytes - ? WHERE id = ?').run(credit, run);
+}
+
+function validateWriteClaim(ledger: StorageLedger, claim: WriteClaim): void {
+    const { file } = claim;
+    const key = `file:${file}`;
+    if (Object.hasOwn(ledger.claims, key)) {
+        throw new Error(`Storage write already pending for ${file}.`);
     }
-    return true;
+    assertWriterCanUsePath(claim, ledger.files[key]);
+}
+
+function reserveWriteClaim(ledger: StorageLedger, claim: WriteClaim): StorageLedger {
+    const { file, temporary, run, bytes, required } = claim;
+    const credit = run === null || !required ? 0 : Math.min(ledger.completion[`run:${run}`] ?? 0, bytes);
+    return {
+        ...reserveBytes(ledger, { run, bytes, credit }),
+        claims: { ...ledger.claims, [`file:${file}`]: { temporary, run, bytes, credit } },
+        completion: adjustAccount(ledger.completion, run, -credit)
+    };
+}
+
+function sealLedger(ledger: StorageLedger): LedgerChange<boolean> {
+    return { ledger: { ...ledger, sealed: true }, value: false };
+}
+
+export function claimStorageWrite(
+    ledger: StorageLedger,
+    claim: WriteClaim,
+    actual: number | null
+): LedgerChange<boolean> {
+    if (actual !== (ledger.files[`file:${claim.file}`]?.bytes ?? null)) {
+        return sealLedger(ledger);
+    }
+    validateWriteClaim(ledger, claim);
+    return { ledger: reserveWriteClaim(ledger, claim), value: true };
 }
 
 type WriteSettlement = 'appended' | 'published' | 'removed' | 'unchanged';
+type Publication = {
+    readonly claim: WriteClaim;
+    readonly outcome: WriteSettlement;
+    readonly retainedBy: string | null;
+};
+
+function expectPublicationBytes(publication: Publication, priorBytes: number | null): number | null {
+    const { claim, outcome } = publication;
+    return {
+        published: claim.bytes,
+        appended: (priorBytes ?? 0) + claim.bytes,
+        removed: null,
+        unchanged: priorBytes
+    }[outcome];
+}
+
+type ObservedPublication = { readonly actual: number | null; readonly temporary: number | null; };
+
+export async function observePublication(root: string, claim: WriteClaim): Promise<ObservedPublication> {
+    const actual = await inspectFileBytes(path.join(root, claim.file));
+    const temporary = claim.temporary === null ? null : await inspectFileBytes(path.join(root, claim.temporary));
+    return { actual, temporary };
+}
+
+function recordPublishedFile(
+    ledger: StorageLedger,
+    publication: Publication,
+    previous: Ownership | undefined
+): StorageLedger {
+    const { claim: { file, bytes, run }, outcome, retainedBy } = publication;
+    const key = `file:${file}`;
+    if (outcome === 'published') {
+        return {
+            ...ledger,
+            files: { ...ledger.files, [key]: { bytes, run: retainedBy } },
+            runs: adjustAccount(adjustAccount(ledger.runs, run, -bytes), retainedBy, bytes)
+        };
+    }
+    if (outcome === 'appended') {
+        return { ...ledger, files: { ...ledger.files, [key]: { bytes: (previous?.bytes ?? 0) + bytes, run } } };
+    }
+    return outcome === 'removed' ? { ...ledger, files: removeEntry(ledger.files, key) } : ledger;
+}
+
+function releasedEvidenceBytes(outcome: WriteSettlement, previous: Ownership | undefined): number {
+    return outcome === 'removed' || outcome === 'published' ? previous?.bytes ?? 0 : 0;
+}
+
+type SettlementAmounts = { readonly released: number; readonly unused: number; readonly restored: number; };
+
+function settlementAmounts(
+    ledger: StorageLedger,
+    publication: Publication,
+    previous: Ownership | undefined
+): SettlementAmounts {
+    const { claim: { file, bytes }, outcome } = publication;
+    const released = releasedEvidenceBytes(outcome, previous);
+    const unused = outcome === 'published' || outcome === 'appended' ? 0 : bytes;
+    const { credit } = claimSchema.parse(ledger.claims[`file:${file}`]);
+    return { released, unused, restored: outcome === 'unchanged' ? credit : Math.min(credit, released) };
+}
+
+function settleCharges(
+    ledger: StorageLedger,
+    publication: Publication,
+    previous: Ownership | undefined
+): StorageLedger {
+    const { claim: { run } } = publication;
+    const { released, unused, restored } = settlementAmounts(ledger, publication, previous);
+    const runs = adjustAccount(ledger.runs, run, restored - unused);
+    return {
+        ...ledger,
+        bytes: bytesSchema.parse(ledger.bytes - released - unused + restored),
+        runs: adjustAccount(runs, previous?.run ?? null, -released),
+        completion: adjustAccount(ledger.completion, run, restored)
+    };
+}
 
 export function settleStorageWrite(
-    database: DatabaseSync,
-    root: string,
-    claim: WriteClaim,
-    outcome: WriteSettlement,
-    retainedBy: string | null
-): boolean {
-    const { file, temporary, run, bytes } = claim;
-    const previous = readFileEntry(database, file);
-    const expected = {
-        published: bytes,
-        appended: (previous?.bytes ?? 0) + bytes,
-        removed: null,
-        unchanged: previous?.bytes ?? null
-    };
+    ledger: StorageLedger,
+    publication: Publication,
+    observed: ObservedPublication
+): LedgerChange<boolean> {
+    const key = `file:${publication.claim.file}`;
+    const previous = ledger.files[key];
     if (
-        inspectFileBytes(path.join(root, file)) !== expected[outcome] ||
-        temporary !== null && inspectFileBytes(path.join(root, temporary)) !== null
+        observed.actual !== expectPublicationBytes(publication, previous?.bytes ?? null) ||
+        observed.temporary !== null
     ) {
-        database.exec('UPDATE store SET sealed = 1');
-        return false;
+        return sealLedger(ledger);
     }
-    const released = outcome === 'removed' || outcome === 'published' ? previous?.bytes ?? 0 : 0;
-    const unused = outcome === 'published' || outcome === 'appended' ? 0 : bytes;
-    const { credit } = z.object({ credit: byteCount }).parse(
-        database.prepare('SELECT credit FROM claim WHERE path = ?').get(file)
-    );
-    const restored = outcome === 'unchanged' ? credit : Math.min(credit, released);
-    database.prepare('UPDATE store SET bytes = bytes - ?').run(released + unused - restored);
-    updateRunBytes(database, run, restored - unused);
-    if (restored > 0) {
-        database.prepare('UPDATE completion SET bytes = bytes + ? WHERE id = ?').run(restored, run);
-    }
-    if (previous !== undefined) {
-        updateRunBytes(database, previous.run, -released);
-    }
-    if (outcome === 'published') {
-        database.prepare('INSERT OR REPLACE INTO file VALUES (?, ?, ?)').run(file, retainedBy, bytes);
-        if (run !== retainedBy) {
-            updateRunBytes(database, run, -bytes);
-            updateRunBytes(database, retainedBy, bytes);
-        }
-    } else if (outcome === 'appended') {
-        database.prepare('UPDATE file SET bytes = bytes + ? WHERE path = ?').run(bytes, file);
-    } else if (outcome === 'removed') {
-        database.prepare('DELETE FROM file WHERE path = ?').run(file);
-    }
-    database.prepare('DELETE FROM claim WHERE path = ?').run(file);
-    return true;
+    const updated = recordPublishedFile(settleCharges(ledger, publication, previous), publication, previous);
+    return { ledger: { ...updated, claims: removeEntry(updated.claims, key) }, value: true };
+}
+
+export async function finishStorageLedger<Value>(
+    root: string,
+    policy: HistoryPolicy,
+    operation: LedgerOperation<Value>
+): Promise<Value> {
+    return await finishStartedHistoryWrite(async function settle() {
+        return await withStorageLedger(root, policy, operation);
+    });
 }

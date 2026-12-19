@@ -2,11 +2,20 @@ import { execFile } from 'node:child_process';
 import { mkdtempDisposable, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { suite, test } from '@overkill-dev/test';
 import { createNodeStorageAdmission } from '../../../run/storage-admission.ts';
 
-const executeFile = promisify(execFile);
+async function executeFile(executable: string, args: readonly string[]): Promise<string> {
+    return new Promise(function run(resolve, reject) {
+        execFile(executable, args, function finish(error, stdout) {
+            if (error === null) {
+                resolve(stdout);
+            } else {
+                reject(new Error(error.message, { cause: error }));
+            }
+        });
+    });
+}
 const sharedPolicy = { maxRunBytes: 8, maxStoreBytes: 8, lockTimeoutMilliseconds: 5000 };
 
 async function writeFromProcess(root: string, run: string): Promise<string> {
@@ -23,7 +32,7 @@ async function writeFromProcess(root: string, run: string): Promise<string> {
             console.log(error.limit);
         }
     `;
-    const { stdout } = await executeFile(process.execPath, [
+    const stdout = await executeFile(process.execPath, [
         '--input-type=module',
         '--eval',
         script,
@@ -39,7 +48,11 @@ async function interruptPublication(root: string): Promise<void> {
     const script = `
         import fs from 'node:fs/promises';
         import { syncBuiltinESMExports } from 'node:module';
-        fs.rename = async function interrupt() { process.exit(17); };
+        const rename = fs.rename;
+        fs.rename = async function interrupt(source, target) {
+            if (target.endsWith('/interrupted.json')) process.exit(17);
+            await rename(source, target);
+        };
         syncBuiltinESMExports();
         const { createNodeStorageAdmission } = await import(${JSON.stringify(moduleUrl.href)});
         const [root, policy] = process.argv.slice(1);
@@ -55,7 +68,7 @@ async function interruptPublication(root: string): Promise<void> {
             JSON.stringify(sharedPolicy)
         ]);
     } catch (error: unknown) {
-        if (error instanceof Error && Reflect.get(error, 'code') === 17) {
+        if (error instanceof Error && error.cause instanceof Error && Reflect.get(error.cause, 'code') === 17) {
             return;
         }
         throw error;
@@ -72,12 +85,15 @@ export const testNode = suite('storage admission', [
                 writeFromProcess(workspace.path, 'first-run'),
                 writeFromProcess(workspace.path, 'second-run')
             ]);
-            const evidence = (await readdir(workspace.path)).filter(function isEvidence(name) {
+            const entries = await readdir(workspace.path);
+            const evidence = entries.filter(function isEvidence(name) {
                 return name !== 'storage-admission';
             });
             scope.assert.deepEqual(
                 [
-                    results.toSorted(),
+                    results.toSorted(function ascending(left, right) {
+                        return left.localeCompare(right);
+                    }),
                     evidence.map(function (name) {
                         return path.extname(name);
                     })

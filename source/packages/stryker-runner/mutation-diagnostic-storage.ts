@@ -1,7 +1,11 @@
 import { createReadStream } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { createNodeStorageAdmission, createProjectStoreAccess } from '../run/project-store.entry-point.ts';
+import {
+    createNodeStorageAdmission,
+    createProjectStoreAccess,
+    type StorageAdmission
+} from '../run/project-store.entry-point.ts';
 import type { SerializedValue } from '../engine/engine.entry-point.ts';
 import type { HistoryPolicy } from '../../config/history-policy.ts';
 import type { FrozenMicrotestPolicy } from '../../run/run-types.ts';
@@ -114,7 +118,7 @@ export function createMutationDiagnosticStorage(
     };
 }
 async function copyMutationAttachment(
-    storage: ReturnType<typeof createNodeStorageAdmission>,
+    storage: StorageAdmission,
     source: string,
     destination: string
 ): Promise<void> {
@@ -149,7 +153,7 @@ export async function writeMutationDiagnostics(
                     await storage.remove(destination);
                 } catch (cleanupError: unknown) {
                     throw new AggregateError([ error, cleanupError ], 'Mutation attachment copy and cleanup failed.', {
-                        cause: error
+                        cause: cleanupError
                     });
                 }
                 throw error;

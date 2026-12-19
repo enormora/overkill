@@ -3,7 +3,6 @@ import path from 'node:path';
 import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
 import type { RunResult, TestVerdict } from '../engine/run-result.ts';
 import type { RuntimeAttachmentArtifact, AttachmentLimits } from '../engine/runtime-attachment.ts';
-import type { StorageAdmission } from './storage-admission.ts';
 import { createFailureArtifactRetention, type FailureArtifactRetention } from './failure-artifact-retention.ts';
 import {
     copyCompleteProfile,
@@ -24,7 +23,7 @@ import {
     type AttachmentOwner,
     type AttachmentResponse
 } from './attachment-protocol.ts';
-import { createAttachmentRetention, type AttachmentRetention } from './attachment-retention.ts';
+import { type AttachmentStorage, createAttachmentRetention, type AttachmentRetention } from './attachment-retention.ts';
 
 type OpenOperation = Extract<AttachmentOperation, { readonly kind: 'open' | 'prepare'; }>;
 export type AttachmentStore = {
@@ -47,7 +46,7 @@ export type AttachmentStore = {
     readonly finish: (channel: string | null) => Promise<readonly AttachmentOwner[]>;
 };
 export type AttachmentStoreOptions = {
-    readonly storage: StorageAdmission | null;
+    readonly storage: AttachmentStorage | null;
     readonly witnessDirectory: string;
     readonly projectRoot: string;
     readonly directory: string;
@@ -214,7 +213,7 @@ type AttachmentWriterCreation = {
     readonly limit: number;
     readonly budget: AttachmentScopeBudget;
 };
-async function discardAttachment(storage: StorageAdmission | null, file: string): Promise<void> {
+async function discardAttachment(storage: AttachmentStorage | null, file: string): Promise<void> {
     if (storage === null) {
         await rm(file, { force: true });
         return;
@@ -228,10 +227,8 @@ async function createRetainedAttachment(
     const { channel, operation, writer, filePath, limit, budget } = creation;
     const retention = await createAttachmentRetention(
         operation.contentKind,
-        state.options.projectRoot,
-        filePath,
-        limit,
-        state.options.storage
+        { projectRoot: state.options.projectRoot, filePath, storage: state.options.storage },
+        limit
     );
     try {
         return createStoredAttachment(channel, operation, {

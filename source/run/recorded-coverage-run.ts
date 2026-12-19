@@ -1,7 +1,6 @@
 import { withRunIdentity } from '../execution-ownership.ts';
 import type { RunResult } from '../engine/run-result.ts';
-import { isPathInside } from './path-containment.ts';
-import { openConfiguredStorage } from './project-store.ts';
+import { openCoverageStorage } from './coverage-paths.ts';
 import { createCoverageRunRecord, type CoverageRunRecord } from './coverage-run-record.ts';
 import type { CoverageSession } from './coverage-collection.ts';
 import { executeRecordedCoverageSession, reportCoverageError } from './recorded-coverage-session.ts';
@@ -9,20 +8,13 @@ import { coverageExecutionCompleted, startCoverageSession } from './run-coverage
 import type { RecordedCoverageRequest } from './recorded-coverage-types.ts';
 import { interruptRunRecord } from './run-record.ts';
 
-function coverageStorage(request: RecordedCoverageRequest, attempt: CoverageRunRecord) {
-    const { config } = request.input;
-    const { rawDataDirectory } = attempt.sessionRequest.paths;
-    const { runtimeStateDir } = config;
-    return typeof runtimeStateDir === 'string' && isPathInside(runtimeStateDir, rawDataDirectory)
-        ? openConfiguredStorage(config, attempt.record.id)
-        : null;
-}
-
 async function runCoverageAttempt(request: RecordedCoverageRequest, attempt: CoverageRunRecord): Promise<RunResult> {
     let session: CoverageSession | null = null;
     try {
         await attempt.start();
-        session = await startCoverageSession(attempt.sessionRequest, coverageStorage(request, attempt));
+        const { sessionRequest, record } = attempt;
+        const storage = openCoverageStorage(request.input.config, sessionRequest.paths.rawDataDirectory, record.id);
+        session = await startCoverageSession(sessionRequest, storage);
     } catch (error: unknown) {
         return await reportCoverageError(request, attempt.record, error);
     }

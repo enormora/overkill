@@ -226,16 +226,22 @@ export function createFileAttachmentRetention(
         retain: fileAttachmentRetentionRetain.bind(null, state)
     };
 }
+export type AttachmentStorage = Pick<StorageAdmission, 'append' | 'create' | 'remove'>;
+type AttachmentDestination = {
+    readonly filePath: string;
+    readonly projectRoot: string;
+    readonly storage: AttachmentStorage | null;
+};
+
 export async function createAttachmentRetention(
     kind: 'binary' | 'json' | 'text',
-    projectRoot: string,
-    filePath: string,
-    limit: number,
-    storage: StorageAdmission | null
+    destination: AttachmentDestination,
+    limit: number
 ): Promise<AttachmentRetention> {
     if (kind !== 'binary') {
         return createInlineAttachmentRetention(kind, limit);
     }
+    const { filePath, projectRoot, storage } = destination;
     const relative = path.relative(projectRoot, filePath).split(path.sep).join('/');
     if (storage !== null) {
         await storage.create(filePath, '');

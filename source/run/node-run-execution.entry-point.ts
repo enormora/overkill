@@ -1,7 +1,6 @@
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { createExecute } from '../engine/execution.ts';
-import { createNodeFileStore } from '../file-store.ts';
-import { createNodeStorageAdmission } from './storage-admission.ts';
+import { createNodeStorageAdmission, storeControlFiles } from './storage-admission.ts';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { createWorkerPoolWithHostProcess } from './node-worker-pool-factory.ts';
 import { createNodeProcessUsageTracker } from './process-usage.ts';
@@ -47,7 +46,7 @@ export function createNodeExecutionDependencies(input: NodeExecutionInput): Node
             wallClock: input.wallClock
         });
     }
-    const files = createNodeFileStore();
+    const files = storeControlFiles;
     return {
         createExecution,
         resolveStoredCheckout,

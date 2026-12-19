@@ -3,11 +3,10 @@ import path from 'node:path';
 import { hostname } from 'node:os';
 import lockfile from 'proper-lockfile';
 import type { FileStore } from '../file-store.ts';
-import { currentRunIdentity } from '../execution-ownership.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import { acquireHistoryLock } from './history-lock-acquisition.ts';
-import { createNodeStorageAdmission } from './storage-admission.ts';
+import { createNodeStorageAdmission, writeSharedRunEvidence } from './storage-admission.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 
 const maximumCompletionReserve = 65_536;
@@ -139,11 +138,7 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
     const history = createHistoryStorage(directory, policy, {
         files: {
             ...files,
-            async write(file, content) {
-                const run = currentRunIdentity();
-                const store = run === null ? files : createNodeStorageAdmission(directory, policy, run.id);
-                await store.writeShared(file, content);
-            }
+            write: writeSharedRunEvidence(directory, policy)
         },
         names: directoryNames,
         async prepare(target) {

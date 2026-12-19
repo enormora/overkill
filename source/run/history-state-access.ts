@@ -4,7 +4,6 @@ import { hostname } from 'node:os';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod';
 import { runtimeStatePath } from '../config/types.ts';
-import { createNodeStorageAdmission } from './storage-admission.ts';
 import {
     checkHistoryMaintenanceBudget,
     historyMaintenanceDiagnostics,
@@ -240,19 +239,5 @@ const nativeHistoryAccess = createHistoryAccessRuntime({
 });
 export const historyDirectoryNames = nativeHistoryAccess.names;
 export function createHistoryAccess(options: HistoryOptions, createStorage: HistoryStorageFactory): HistoryAccess {
-    return openHistoryAccess(options, createStorage, {
-        ...nativeHistoryAccess,
-        async remove(target, recursive) {
-            if (recursive) {
-                await nativeHistoryAccess.remove(target, true);
-            } else {
-                const files = createNodeStorageAdmission(
-                    path.dirname(path.dirname(target)),
-                    options.config.history,
-                    null
-                );
-                await files.remove(target);
-            }
-        }
-    });
+    return openHistoryAccess(options, createStorage, nativeHistoryAccess);
 }

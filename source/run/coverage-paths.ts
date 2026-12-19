@@ -1,6 +1,8 @@
 import { mkdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import type { CoveragePolicy } from '../config/types.ts';
+import type { CoveragePolicy, NormalizedConfig } from '../config/types.ts';
+import { openConfiguredStorage } from './project-store.ts';
+import type { StorageAdmission } from './storage-admission.ts';
 import { isPathInside } from './path-containment.ts';
 
 export type CoveragePaths = {
@@ -99,3 +101,14 @@ export function createCoveragePathStorage(
     };
 }
 export const createCoveragePaths = createCoveragePathStorage({ canonical: realpath, createDirectory: mkdir });
+
+export function openCoverageStorage(
+    config: NormalizedConfig,
+    rawDataDirectory: string,
+    run: string
+): StorageAdmission | null {
+    const { runtimeStateDir } = config;
+    return typeof runtimeStateDir === 'string' && isPathInside(runtimeStateDir, rawDataDirectory)
+        ? openConfiguredStorage(config, run)
+        : null;
+}

@@ -10,7 +10,6 @@ import {
     type PropertyWitnessFile
 } from '../engine/witness-file.ts';
 import type { PropertyCorpusPolicy } from '../config/types.ts';
-import type { StorageAdmission } from './storage-admission.ts';
 import {
     corpusEntryIdentity,
     boundedCorpusCache,
@@ -340,9 +339,11 @@ export async function readCorpusCache(file: string): Promise<CorpusCache> {
     return await loadCorpusCache(file, nativeCorpusAccess());
 }
 
+type CorpusStorage = Pick<PropertyCorpusAccess, 'remove'> & PropertyCorpusAccess['files'];
+
 export async function saveManagedPropertyCorpus(
     input: PropertyCorpusWrite,
-    storage: StorageAdmission | null
+    storage: CorpusStorage | null
 ): Promise<readonly CorpusDiagnostic[]> {
     const access = nativeCorpusAccess();
     return await persistPropertyCorpus(

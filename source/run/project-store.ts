@@ -3,8 +3,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { Except } from 'type-fest';
 import type { NormalizedConfig } from '../config/types.ts';
-import { createNodeFileStore } from '../file-store.ts';
-import { withRunnerInfrastructure } from '../execution-ownership.ts';
+import { currentRunIdentity, withRunnerInfrastructure } from '../execution-ownership.ts';
 import {
     hasFileError,
     inspectStorePath,
@@ -12,7 +11,7 @@ import {
     type ProjectStoreLocation
 } from './project-store-location.ts';
 import { readStoredCheckout, recordRunOrigin } from './run-origin.ts';
-import { createNodeStorageAdmission, type StorageAdmission } from './storage-admission.ts';
+import { createNodeStorageAdmission, storeControlFiles, type StorageAdmission } from './storage-admission.ts';
 import { RunCollectionError } from './run-errors.ts';
 
 type ProjectStoreAccess = {
@@ -23,7 +22,7 @@ type ProjectStoreAccess = {
 };
 
 const markerName = 'project-namespace.json';
-const files = createNodeFileStore();
+const files = storeControlFiles;
 
 async function validateGitStoreDirectories(directory: string): Promise<void> {
     for (const target of [ path.dirname(directory), directory ]) {
@@ -227,4 +226,10 @@ export function openConfiguredStorage(
         return null;
     }
     return createNodeStorageAdmission(config.runtimeStateDir, config.history, run);
+}
+
+export function openCurrentRunStorage(
+    config: Pick<NormalizedConfig, 'history' | 'runtimeStateDir'> & StorePolicy
+): StorageAdmission | null {
+    return openConfiguredStorage(config, currentRunIdentity()?.id ?? null);
 }
