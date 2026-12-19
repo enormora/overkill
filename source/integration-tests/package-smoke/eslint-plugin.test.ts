@@ -50,6 +50,7 @@ writeFileSync('config.ts', [
     "export const constantActualRule = overkillPlugin.rules['no-constant-actual-assert'];",
     "export const semanticRule = overkillPlugin.rules['prefer-semantic-assertions'];",
     "export const sharedStateRule = overkillPlugin.rules['no-shared-mutable-test-state'];",
+    "export const directExecutionRule = overkillPlugin.rules['consistent-run-if-main'];",
     "export const reexportRule = overkillPlugin.rules['no-reexported-test-node'];"
 ].join('\n'));
 const compiler = {
@@ -125,6 +126,31 @@ const supportDiagnostics = linter.verify(forwarding, entrySettings, { filename: 
 if (entryDiagnostics.length !== 1 || entryDiagnostics[0].ruleId !== reexportRule ||
     entryDiagnostics[0].messageId !== 'forwardedRoot' || supportDiagnostics.length !== 0) {
     throw new Error(JSON.stringify({ entryDiagnostics, supportDiagnostics }));
+}
+const directExecutionRule = 'overkill/consistent-run-if-main';
+const directExecutionSettings = [{
+    files: ['entries/**/*.test.js'],
+    ignores: ['entries/support/**'],
+    plugins: { overkill: plugin },
+    rules: { [directExecutionRule]: ['error', 'always'] }
+}];
+const missingBootstrap = linter.verify('', directExecutionSettings, { filename: 'entries/accounts.test.js' });
+const ignoredBootstrap = linter.verify('', directExecutionSettings, { filename: 'entries/support/accounts.test.js' });
+if (missingBootstrap.length !== 1 || missingBootstrap[0].ruleId !== directExecutionRule ||
+    missingBootstrap[0].messageId !== 'missingRunIfMain' || ignoredBootstrap.length !== 0) {
+    throw new Error(JSON.stringify({ missingBootstrap, ignoredBootstrap }));
+}
+for (const options of [[], ['sometimes'], ['always', 'never']]) {
+    try {
+        linter.verify('', [{
+            plugins: { overkill: plugin },
+            rules: { [directExecutionRule]: ['error', ...options] }
+        }]);
+    } catch (error) {
+        if (error.message.includes(directExecutionRule)) continue;
+        throw error;
+    }
+    throw new Error('Invalid direct execution options accepted: ' + JSON.stringify(options));
 }
 console.log('Packed ESLint plugin passed');
 `;

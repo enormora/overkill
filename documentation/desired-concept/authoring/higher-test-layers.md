@@ -518,6 +518,13 @@ and local aliases work with syntax-only linting. TypeScript parser services
 also resolve renamed exports through barrels and runtime star exports when
 they supply the entry’s `testNode`.
 
+`consistent-run-if-main` requires one explicit policy. With `always`, an
+entry needs a proven `runIfMain(import.meta, node, options?)` call as a
+module-level expression statement or in the consequent of a module-level
+`if (import.meta.main)`. The call may be bare, awaited, or prefixed with
+`void`. With `never`, the rule reports each proven invocation in the entry,
+including calls inside functions. The rule reports diagnostics without fixes.
+
 These checks belong outside the plugin:
 
 - missing or invalid exported `testNode`, or additional runtime exports:
