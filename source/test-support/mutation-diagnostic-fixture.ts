@@ -138,7 +138,13 @@ export async function createMutationTranscriptFixture(
     cleanup: TestScope['cleanup']
 ): Promise<MutationDiagnosticFixture> {
     const fixture = await createMutationDiagnosticFixture(cleanup, 'all');
-    const context = { ...fixture.context, root: fixture.directory };
+    const context = {
+        ...fixture.context,
+        root: fixture.directory,
+        async resolveDirectory() {
+            return path.join(fixture.directory, 'state', 'mutation');
+        }
+    };
     await writeFile(path.join(fixture.directory, 'transcript.bin'), 'recorded transcript');
     const reply: ResultReply = {
         ...fixture.reply,

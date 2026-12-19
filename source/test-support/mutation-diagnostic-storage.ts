@@ -72,9 +72,6 @@ export function mutationDiagnosticStorage(scenario: DiagnosticStorageScenario): 
                 : scenario === 'destination-size' && path !== '/project/evidence.bin';
             return mismatched ? mismatchedBytes : expectedBytes;
         },
-        async createDirectory(path) {
-            calls.push(`directory:${path}`);
-        },
         async copy(source, destination) {
             calls.push(`copy:${source}:${destination}`);
             if (scenario === 'copy-error') {

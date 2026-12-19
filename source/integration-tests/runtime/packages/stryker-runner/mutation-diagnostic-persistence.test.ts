@@ -200,7 +200,7 @@ export const testNode = suite('mutation diagnostic persistence', [
                 }
             );
             await rm(path.join(fixture.directory, 'transcript.bin'));
-            const campaignDirectory = path.join(fixture.directory, 'mutation', fixture.context.campaign);
+            const campaignDirectory = path.join(await fixture.context.resolveDirectory(), fixture.context.campaign);
             const invocations = await readdir(campaignDirectory);
             const directory = path.join(campaignDirectory, invocations[0] ?? 'missing');
             scope.assert.equal(await readFile(path.join(directory, 'files', '0.bin'), 'utf8'), 'recorded transcript');

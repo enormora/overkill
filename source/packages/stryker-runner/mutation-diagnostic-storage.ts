@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { mkdir, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
     createNodeStorageAdmission,
@@ -66,7 +66,6 @@ function isRuntimeAttachment(
 }
 export type MutationDiagnosticStorageRuntime = {
     readonly size: (file: string) => Promise<number>;
-    readonly createDirectory: (directory: string) => Promise<void>;
     readonly copy: (source: string, destination: string) => Promise<void>;
     readonly write: (file: string, content: string) => Promise<void>;
 };
@@ -92,7 +91,6 @@ export function createMutationDiagnosticStorage(
         const source = path.resolve(root, content.path);
         const destination = path.join(directory, 'files', `${index}.bin`);
         await assertArtifactSize(source, content.byteLength);
-        await runtime.createDirectory(path.dirname(destination));
         await runtime.copy(source, destination);
         await assertArtifactSize(destination, content.byteLength);
         return {
@@ -140,9 +138,6 @@ export async function writeMutationDiagnostics(
         async size(file) {
             const information = await stat(file);
             return information.size;
-        },
-        async createDirectory(target) {
-            await mkdir(target, { recursive: true });
         },
         async copy(source, destination) {
             await storage.create(destination, '');
