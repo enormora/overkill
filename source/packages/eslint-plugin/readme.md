@@ -56,6 +56,14 @@ including immutable initializers, and assumes standard JavaScript built-ins.
 Checks that depend on coercion, short-circuiting, or shared regex state stay as
 written. Diagnostics name the built-in and leave edits to the author.
 
+Enable `overkill/no-setup-in-error-assertion` to move separate setup out of
+`throws` and `rejects` callbacks. For example, with
+`assert.throws(() => { const input = load(); return parse(input); }, matcher)`,
+move `load()` before the assertion. A composed call such as
+`() => parse(load())` is allowed. The rule follows proven Overkill aliases
+and local callbacks, and applies the same source policy to plain and async
+thunks.
+
 Enable `overkill/no-shared-mutable-test-state` to catch writes to shared state
 from test bodies. For example, `const alias = shared; alias.count++` reports a
 write to an object declared outside the case. The rule follows local aliases

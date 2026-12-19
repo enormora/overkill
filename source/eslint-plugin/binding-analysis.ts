@@ -443,15 +443,17 @@ function analyzeBindings(
     };
 }
 
+type AnalyzeBindings = (analysis: BindingAnalysis, root: Frame) => void;
+
 function collectBindingAnalysis(
     sourceCode: Readonly<TSESLint.SourceCode>,
-    complete: (analysis: BindingAnalysis) => void,
+    complete: AnalyzeBindings,
     observation: Observation | null,
     ownership: Ownership | null
 ): TSESLint.RuleListener {
     return collectFrames(function analyze(frame) {
         const bindings = lexicalBindings(sourceCode, ownership !== null);
-        complete(analyzeBindings(bindings, frame, observation, ownership));
+        complete(analyzeBindings(bindings, frame, observation, ownership), frame);
     }, function visit(node) {
         observation?.visit(node);
     });
@@ -468,7 +470,7 @@ type Observation = OwnershipObservation & {
 
 export function bindingAnalysis(
     sourceCode: Readonly<TSESLint.SourceCode>,
-    complete: (analysis: BindingAnalysis) => void,
+    complete: AnalyzeBindings,
     observation: Observation | null
 ): TSESLint.RuleListener {
     return collectBindingAnalysis(sourceCode, complete, observation, null);

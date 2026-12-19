@@ -477,6 +477,12 @@ Suggestions must respect semantic differences such as `===` versus
 `Object.is`. Do not automatically split or inline assertions when that
 changes assertion boundaries, evaluation order, or `plan(n)`.
 
+`no-setup-in-error-assertion` reports a separate operation before another
+operation on a reachable callback path. It covers statements and discarded
+comma operands. Calls composed into arguments or receivers of the operation
+under test are allowed. The same source policy applies to plain and async
+`rejects` thunks. The rule leaves moving setup to the author.
+
 Shared mutable state includes mutation through aliases and object properties,
 not only reassignment of module-level `let` bindings. Per-case local state,
 read-only shared inputs, and explicitly owned resource handles need distinct
