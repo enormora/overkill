@@ -288,7 +288,9 @@ export const testNode = suite(
                 'history/index.json',
                 'project-id',
                 'runs',
-                `runs/${runId}.json`
+                `runs/${runId}.json`,
+                'storage-admission',
+                'storage-admission/ledger.sqlite'
             ]);
             scope.assert.deepEqual(
                 { artifacts, processUsage, precise },

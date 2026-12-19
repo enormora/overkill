@@ -61,6 +61,7 @@ async function preparedEvidenceStore(cleanup: TestScope['cleanup']): Promise<{
         throw new Error('Expected fixture work.');
     }
     const store = createAttachmentStore({
+        storage: null,
         witnessDirectory: `${runtimeStatePath(resolved.config.runtimeStateDir)}/witnesses`,
         projectRoot: resolved.cwd,
         directory: runtimeStatePath(resolved.config.runtimeStateDir),
@@ -198,6 +199,7 @@ export const testNode = suite('Runtime attachment storage', [
             const { resolved } = await attachmentRunFixture(scope.cleanup);
             const directory = runtimeStatePath(resolved.config.runtimeStateDir);
             const store = createAttachmentStore({
+                storage: null,
                 witnessDirectory: `${directory}/witnesses`,
                 projectRoot: resolved.cwd,
                 directory,

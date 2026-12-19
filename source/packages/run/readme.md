@@ -801,6 +801,14 @@ Top-level `history` config controls `observationsPerIdentity` (20),
 `runSummaryLimit` (500), `runSummaryRetentionDays` (90),
 `staleIdentityRetentionDays` (90), `lockTimeoutMilliseconds` (5000), and
 `staleLockMilliseconds` (120000). Summary count and age limits both apply.
+
+`history.maxRunBytes` defaults to 67,108,864 bytes and `history.maxStoreBytes`
+to 1,073,741,824 bytes. Positive safe integers configure these limits. Record
+and compact-history publication reserve space for atomic replacements, and
+managed binary attachments and local corpus writes share the same accounting.
+The coordination ledger lives under `storage-admission/` in the project store.
+A store with existing evidence and no ledger requires a fresh
+`runtimeStateDir` for new writes.
 Placement still uses the latest eight duration samples within 30 days.
 
 Aggregates survive record pruning. Repair can recover retained records, but reports

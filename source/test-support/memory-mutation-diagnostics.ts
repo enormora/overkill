@@ -1,4 +1,5 @@
 import { type DeterministicClock, createDeterministicClock } from '@enormora/clock';
+import { defaultHistoryPolicy } from '../config/history-policy.ts';
 
 import type { InvocationBudget } from '../invocation-budget.ts';
 import type { RunExecutionReply } from '../run/execution-session-types.ts';
@@ -29,6 +30,7 @@ export function memoryMutationDiagnostics(
     const documents: MutationDiagnosticDocument[] = [];
     const context: MutationDiagnosticContext = {
         mode,
+        history: defaultHistoryPolicy,
         async resolveDirectory() {
             return '/project/diagnostics';
         },

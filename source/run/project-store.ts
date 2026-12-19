@@ -12,6 +12,7 @@ import {
     type ProjectStoreLocation
 } from './project-store-location.ts';
 import { readStoredCheckout, recordRunOrigin } from './run-origin.ts';
+import { createNodeStorageAdmission, type StorageAdmission } from './storage-admission.ts';
 import { RunCollectionError } from './run-errors.ts';
 
 type ProjectStoreAccess = {
@@ -216,4 +217,14 @@ export async function resolveStoredCheckout(
     config: StorePolicy
 ): Promise<string | null> {
     return await (config[boundStore]?.checkout(directory) ?? readBoundCheckout(directory, root));
+}
+
+export function openConfiguredStorage(
+    config: Pick<NormalizedConfig, 'history' | 'runtimeStateDir'> & StorePolicy,
+    run: string | null
+): StorageAdmission | null {
+    if (config[boundStore] === undefined || typeof config.runtimeStateDir !== 'string') {
+        return null;
+    }
+    return createNodeStorageAdmission(config.runtimeStateDir, config.history, run);
 }

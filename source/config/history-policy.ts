@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 const defaultMaintenanceBudget = 100;
+const defaultRunBytes = 67_108_864;
+const defaultStoreBytes = 1_073_741_824;
 const defaultDetailedRunLimit = 20;
 const defaultSuccessfulArtifactRunLimit = 5;
 const defaultFailingArtifactRetentionDays = 7;
@@ -12,6 +14,8 @@ const defaultStaleLock = 120_000;
 export const historyPolicySchema = z
     .strictObject({
         automaticMaintenanceBudgetMilliseconds: z.number().int().nonnegative().default(defaultMaintenanceBudget),
+        maxRunBytes: z.number().int().positive().default(defaultRunBytes),
+        maxStoreBytes: z.number().int().positive().default(defaultStoreBytes),
         detailedRunLimit: z.number().int().nonnegative().default(defaultDetailedRunLimit),
         successfulArtifactRunLimit: z.number().int().nonnegative().default(defaultSuccessfulArtifactRunLimit),
         failingArtifactRetentionDays: z.number().nonnegative().default(defaultFailingArtifactRetentionDays),

@@ -10,6 +10,7 @@ import {
     type PropertyWitnessFile
 } from '../engine/witness-file.ts';
 import type { PropertyCorpusPolicy } from '../config/types.ts';
+import type { StorageAdmission } from './storage-admission.ts';
 import {
     corpusEntryIdentity,
     boundedCorpusCache,
@@ -233,7 +234,11 @@ async function publishCache(
     await checkIndexOverwrite(file, access);
     const store = access.files;
     for (const input of entries) {
-        await store.write(inputPath(file, input.id), JSON.stringify(input.entry));
+        const target = inputPath(file, input.id);
+        const serialized = JSON.stringify(input.entry);
+        if (await store.read(target) !== serialized) {
+            await store.write(target, serialized);
+        }
     }
     await store.write(
         file,
@@ -333,4 +338,17 @@ export async function savePropertyCorpus(
 
 export async function readCorpusCache(file: string): Promise<CorpusCache> {
     return await loadCorpusCache(file, nativeCorpusAccess());
+}
+
+export async function saveManagedPropertyCorpus(
+    input: PropertyCorpusWrite,
+    storage: StorageAdmission | null
+): Promise<readonly CorpusDiagnostic[]> {
+    const access = nativeCorpusAccess();
+    return await persistPropertyCorpus(
+        input,
+        storage === null
+            ? access
+            : { ...access, files: storage, remove: storage.remove }
+    );
 }

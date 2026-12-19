@@ -39,7 +39,12 @@ export function createRunRecordSession(
     const storage = createRunRecordStorage(filePath, value, {
         detail: dependencies.detail,
         async write(recordPath, content) {
-            await dependencies.store.write(recordPath, content);
+            await dependencies.store.write(recordPath, content, {
+                directory,
+                policy: input.config.history,
+                run: value.id,
+                required: recordPath === filePath
+            });
         },
         async committed(record) {
             const now = new Date(dependencies.wallClock.currentUnixEpochMilliseconds);

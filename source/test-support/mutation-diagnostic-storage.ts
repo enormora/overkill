@@ -1,3 +1,4 @@
+import { defaultHistoryPolicy } from '../config/history-policy.ts';
 import {
     createMutationDiagnosticStorage,
     type MutationDiagnosticContext,
@@ -18,6 +19,7 @@ type DiagnosticStorageFixture = {
 const context: MutationDiagnosticContext = {
     mode: 'all',
     root: '/project',
+    history: defaultHistoryPolicy,
     async resolveDirectory() {
         return '/project/diagnostics';
     },

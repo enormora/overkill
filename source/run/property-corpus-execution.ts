@@ -1,12 +1,14 @@
 import path from 'node:path';
+import { currentRunIdentity } from '../execution-ownership.ts';
 import type { PropertyWitnessFile } from '../engine/witness-file.ts';
 import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../engine/property-corpus.ts';
 import { runStatusFromSummary, type RunResult, type PerTestResult } from '../engine/run-result.ts';
 import { runtimeStatePath } from '../config/types.ts';
+import { openConfiguredStorage } from './project-store.ts';
 import type { CorpusDiagnostic } from './property-corpus-cache.ts';
 import { hasPropertyReplay } from './run-selection.ts';
 import { currentReplayWitness } from './replay-context.ts';
-import { readPropertyCorpus, savePropertyCorpus } from './property-corpus-storage.ts';
+import { readPropertyCorpus, saveManagedPropertyCorpus, type savePropertyCorpus } from './property-corpus-storage.ts';
 import type { ResolvedRun } from './run-types.ts';
 
 function selectedPropertyWitness(run: ResolvedRun): PropertyWitnessFile | null {
@@ -18,7 +20,9 @@ function selectedPropertyWitness(run: ResolvedRun): PropertyWitnessFile | null {
 }
 export type PropertyCorpusRuntime = {
     readonly read: typeof readPropertyCorpus;
-    readonly save: typeof savePropertyCorpus;
+    readonly save: (
+        ...request: readonly [...Parameters<typeof savePropertyCorpus>, ReturnType<typeof openConfiguredStorage>]
+    ) => ReturnType<typeof savePropertyCorpus>;
 };
 export type PropertyCorpusExecution = {
     readonly resolve: (run: ResolvedRun) => Promise<PropertyCorpusSnapshot>;
@@ -77,7 +81,8 @@ export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): P
             path.resolve(run.facts.environment.projectRoot, runtimeStatePath(run.config.runtimeStateDir)),
             run.request.profile,
             profile.corpus,
-            confirmedWitnesses(result)
+            confirmedWitnesses(result),
+            openConfiguredStorage(run.config, currentRunIdentity()?.id ?? null)
         );
         if (diagnostics.length === 0) {
             return result;
@@ -115,5 +120,7 @@ export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): P
 }
 export const { resolve: resolvedPropertyCorpus, persist: persistPropertyCorpus } = createPropertyCorpusExecution({
     read: readPropertyCorpus,
-    save: savePropertyCorpus
+    async save(directory, profile, policy, entries, storage) {
+        return await saveManagedPropertyCorpus({ directory, profile, policy, entries }, storage);
+    }
 });

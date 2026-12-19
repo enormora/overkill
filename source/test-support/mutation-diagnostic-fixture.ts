@@ -4,6 +4,7 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { createClock } from '@enormora/clock';
 import type { TestScope } from '@overkill-dev/test';
+import { defaultHistoryPolicy } from '../config/history-policy.ts';
 import type { MutationDiagnosticContext } from '../packages/stryker-runner/mutation-diagnostic-storage.ts';
 import {
     createInvocationBudget,
@@ -74,6 +75,7 @@ export async function createMutationDiagnosticFixture(
     cleanup(budget.dispose);
     const context: MutationDiagnosticContext = {
         mode,
+        history: defaultHistoryPolicy,
         async resolveDirectory() {
             return path.join(directory, 'mutation');
         },

@@ -1,6 +1,7 @@
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { createExecute } from '../engine/execution.ts';
 import { createNodeFileStore } from '../file-store.ts';
+import { createNodeStorageAdmission } from './storage-admission.ts';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { createWorkerPoolWithHostProcess } from './node-worker-pool-factory.ts';
 import { createNodeProcessUsageTracker } from './process-usage.ts';
@@ -46,6 +47,7 @@ export function createNodeExecutionDependencies(input: NodeExecutionInput): Node
             wallClock: input.wallClock
         });
     }
+    const files = createNodeFileStore();
     return {
         createExecution,
         resolveStoredCheckout,
@@ -70,6 +72,16 @@ export function createNodeExecutionDependencies(input: NodeExecutionInput): Node
             );
         },
         execute: createExecution(input.reporterDispatcher),
-        runtimeStateStore: createNodeFileStore()
+        runtimeStateStore: {
+            read: files.read,
+            async write(file, content, scope) {
+                if (scope === undefined) {
+                    await files.write(file, content);
+                    return;
+                }
+                const store = createNodeStorageAdmission(scope.directory, scope.policy, scope.run);
+                await (scope.required ? store.writeRequired : store.write)(file, content);
+            }
+        }
     };
 }

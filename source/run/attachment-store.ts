@@ -3,6 +3,7 @@ import path from 'node:path';
 import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
 import type { RunResult, TestVerdict } from '../engine/run-result.ts';
 import type { RuntimeAttachmentArtifact, AttachmentLimits } from '../engine/runtime-attachment.ts';
+import type { StorageAdmission } from './storage-admission.ts';
 import { createFailureArtifactRetention, type FailureArtifactRetention } from './failure-artifact-retention.ts';
 import {
     copyCompleteProfile,
@@ -46,6 +47,7 @@ export type AttachmentStore = {
     readonly finish: (channel: string | null) => Promise<readonly AttachmentOwner[]>;
 };
 export type AttachmentStoreOptions = {
+    readonly storage: StorageAdmission | null;
     readonly witnessDirectory: string;
     readonly projectRoot: string;
     readonly directory: string;
@@ -212,6 +214,13 @@ type AttachmentWriterCreation = {
     readonly limit: number;
     readonly budget: AttachmentScopeBudget;
 };
+async function discardAttachment(storage: StorageAdmission | null, file: string): Promise<void> {
+    if (storage === null) {
+        await rm(file, { force: true });
+        return;
+    }
+    await storage.remove(file);
+}
 async function createRetainedAttachment(
     state: RunAttachmentStoreState,
     creation: AttachmentWriterCreation
@@ -221,7 +230,8 @@ async function createRetainedAttachment(
         operation.contentKind,
         state.options.projectRoot,
         filePath,
-        limit
+        limit,
+        state.options.storage
     );
     try {
         return createStoredAttachment(channel, operation, {
@@ -231,7 +241,7 @@ async function createRetainedAttachment(
         });
     } catch (error: unknown) {
         await retention.finish({ kind: 'incomplete', reason: 'write-error' });
-        await rm(filePath, { force: true });
+        await discardAttachment(state.options.storage, filePath);
         throw error;
     }
 }
@@ -389,7 +399,7 @@ async function runAttachmentStorePrune(
     });
     for (const artifact of discarded) {
         if (artifact.payload.content.kind === 'file') {
-            await rm(path.resolve(options.projectRoot, artifact.payload.content.path), { force: true });
+            await discardAttachment(options.storage, path.resolve(options.projectRoot, artifact.payload.content.path));
         }
         writers.get(artifact.id.sequence)?.release();
         writers.delete(artifact.id.sequence);

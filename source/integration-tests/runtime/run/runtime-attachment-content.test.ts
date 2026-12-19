@@ -30,7 +30,7 @@ const assertClosedFile = defineCompositeAssertion({
 export const testNode = suite('Runtime attachment content', [
     test('keeps text completion stable across repeated finalization', async function (scope) {
         const { directory } = await attachmentFixture(scope.cleanup, defaultAttachmentLimits);
-        const retention = await createAttachmentRetention('text', process.cwd(), `${directory}/log`, 10);
+        const retention = await createAttachmentRetention('text', process.cwd(), `${directory}/log`, 10, null);
         await retention.retain(Buffer.from('ready'), 10);
         await retention.finish({ kind: 'complete' });
         await retention.finish({ kind: 'incomplete', reason: 'interrupted' });
@@ -45,11 +45,11 @@ export const testNode = suite('Runtime attachment content', [
     }),
     test('bounds incomplete JSON and canonical expansion', async function (scope) {
         const { directory } = await attachmentFixture(scope.cleanup, defaultAttachmentLimits);
-        const interrupted = await createAttachmentRetention('json', process.cwd(), `${directory}/json`, 10);
+        const interrupted = await createAttachmentRetention('json', process.cwd(), `${directory}/json`, 10, null);
         await interrupted.retain(Buffer.from('{'), 10);
         await interrupted.finish({ kind: 'incomplete', reason: 'unclosed' });
         scope.assert.deepEqual(interrupted.content(), { kind: 'omitted', limit: 10, reason: 'byte-limit' });
-        const expanded = await createAttachmentRetention('json', process.cwd(), `${directory}/expanded`, 3);
+        const expanded = await createAttachmentRetention('json', process.cwd(), `${directory}/expanded`, 3, null);
         await expanded.retain(Buffer.from('1e9'), 3);
         await expanded.finish({ kind: 'complete' });
         scope.assert.deepEqual(expanded.content(), { kind: 'omitted', limit: 3, reason: 'byte-limit' });
@@ -59,7 +59,7 @@ export const testNode = suite('Runtime attachment content', [
     test('closes binary files while retaining truncation', async function (scope) {
         const { directory } = await attachmentFixture(scope.cleanup, defaultAttachmentLimits);
         const filePath = `${directory}/screenshot.bin`;
-        const retention = await createAttachmentRetention('binary', process.cwd(), filePath, 10);
+        const retention = await createAttachmentRetention('binary', process.cwd(), filePath, 10, null);
         scope.cleanup(async function finishRetainedFile() {
             await retention.finish({ kind: 'incomplete', reason: 'unclosed' });
         });

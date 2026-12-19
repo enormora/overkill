@@ -2,6 +2,7 @@ import { mkdir, open } from 'node:fs/promises';
 import path from 'node:path';
 import type { AttachmentCompletion, AttachmentContent } from '../engine/runtime-attachment.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
+import type { StorageAdmission } from './storage-admission.ts';
 import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 
 export type AttachmentRetention = {
@@ -229,17 +230,31 @@ export async function createAttachmentRetention(
     kind: 'binary' | 'json' | 'text',
     projectRoot: string,
     filePath: string,
-    limit: number
+    limit: number,
+    storage: StorageAdmission | null
 ): Promise<AttachmentRetention> {
     if (kind !== 'binary') {
         return createInlineAttachmentRetention(kind, limit);
     }
+    const relative = path.relative(projectRoot, filePath).split(path.sep).join('/');
+    if (storage !== null) {
+        await storage.create(filePath, '');
+        return createFileAttachmentRetention(
+            {
+                async write(chunk) {
+                    await storage.append(filePath, chunk);
+                    return { bytesWritten: chunk.byteLength };
+                },
+                async close() {
+                    return undefined;
+                }
+            },
+            relative,
+            limit
+        );
+    }
     await mkdir(path.dirname(filePath), { recursive: true });
-    return createFileAttachmentRetention(
-        await open(filePath, 'wx'),
-        path.relative(projectRoot, filePath).split(path.sep).join('/'),
-        limit
-    );
+    return createFileAttachmentRetention(await open(filePath, 'wx'), relative, limit);
 }
 
 type AttachmentTextChunks = { readonly push: (chunk: string) => number; readonly join: (separator: string) => string; };

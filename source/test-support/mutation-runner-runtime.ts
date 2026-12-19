@@ -1,4 +1,5 @@
 import { type DeterministicClock, createDeterministicClock } from '@enormora/clock';
+import { defaultHistoryPolicy } from '../config/history-policy.ts';
 
 import {
     type MutationRunnerLifecycle,
@@ -24,6 +25,7 @@ export function mutationRunnerRuntime(): MutationRunnerFixture {
         root: '/project',
         diagnostics: {
             mode: 'off',
+            history: defaultHistoryPolicy,
             async resolveDirectory() {
                 return '/project/diagnostics';
             },
