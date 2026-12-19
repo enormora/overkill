@@ -93,6 +93,17 @@ export const testNode = suite('history reader', [
         scope.assert.deepEqual(samples ?? [], [ 10 ]);
         return scope.assert.collect();
     }),
+    test('a checkout without a partition has no scheduling projection', async function (scope) {
+        const store = await committedStore();
+        const otherCheckout = '48106317-5224-4f4d-8d76-3df325905c10';
+        scope.assert.equal(await readDurationProjection(store, directory, otherCheckout), null);
+        return scope.assert.collect();
+    }),
+    test('a checkout without an identity cannot read durations', async function (scope) {
+        const store = await committedStore();
+        scope.assert.equal(await readDurationProjection(store, directory, null), null);
+        return scope.assert.collect();
+    }),
     test('missing aggregate history is cold and corrupt history requires repair', async function (scope) {
         const store = await committedStore();
         const missing = {

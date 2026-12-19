@@ -1,6 +1,11 @@
 import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
-import { completedHistoryRecord, historyTimestamp, historyWork } from '../test-support/history-record-fixture.ts';
+import {
+    completedHistoryRecord,
+    historyOrigin,
+    historyTimestamp,
+    historyWork
+} from '../test-support/history-record-fixture.ts';
 import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
 import { mergeRecordFixture } from '../test-support/merge-record-fixture.ts';
 import { readCaseHistory, readCasesByFileAndTitle } from './case-history-inspection.ts';
@@ -39,12 +44,12 @@ function retainedCaseIndex(): LegacyCompactHistory {
     };
 }
 
-async function retainedCaseStore(): Promise<RetainedRecordStore> {
+async function retainedCaseStore(index: LegacyCompactHistory = retainedCaseIndex()): Promise<RetainedRecordStore> {
     const files = createMemoryHistoryStorage();
     const prunedRecord = { ...completedHistoryRecord('pruned'), detail: 'compact', detailAvailability: 'pruned' };
     const detailedRecord = { ...mergeRecordFixture('detailed', 1, 1), startedAt: historyTimestamp };
     const pending = [
-        files.write(indexPath, JSON.stringify(retainedCaseIndex())),
+        files.write(indexPath, JSON.stringify(index)),
         files.write(runPath('pruned'), JSON.stringify(prunedRecord)),
         files.write(runPath('detailed'), JSON.stringify(detailedRecord))
     ] as const;
@@ -64,7 +69,45 @@ async function retainedCaseStore(): Promise<RetainedRecordStore> {
     };
 }
 
+function mixedCaseIndex(): LegacyCompactHistory {
+    return {
+        ...retainedCaseIndex(),
+        summaries: [ {
+            id: detailed.runId,
+            startedAt: detailed.observedAt,
+            profile: 'unit',
+            testFamily: 'microtest',
+            status: 'failed',
+            durationMicroseconds: null,
+            origins: [ historyOrigin ],
+            replayable: true
+        } ]
+    };
+}
+
 const cases2 = [
+    test('checkout scope includes only observations attributed to that checkout', async function (scope) {
+        const store = await retainedCaseStore(mixedCaseIndex());
+        const history = await readCaseHistory(store, request, { kind: 'checkout', checkout: historyOrigin.checkout });
+        scope.assert.deepEqual(history, {
+            kind: 'recorded',
+            caseId: identity,
+            counters: { ...counters, passed: 0 },
+            observations: [ { ...detailed, checkout: historyOrigin.checkout, detailAvailability: 'available' } ]
+        });
+        return scope.assert.collect();
+    }),
+    test('project scope combines attributed and unknown counters for the same case', async function (scope) {
+        const store = await retainedCaseStore(mixedCaseIndex());
+        const history = await readCaseHistory(store, request, project);
+        scope.assert.partialDeepEqual(history, { kind: 'recorded', counters });
+        return scope.assert.collect();
+    }),
+    test('checkout scope without an identity excludes unknown-origin observations', async function (scope) {
+        const history = await readCaseHistory(await retainedCaseStore(), request, { kind: 'checkout', checkout: null });
+        scope.assert.deepEqual(history, { kind: 'unavailable', caseId: identity });
+        return scope.assert.collect();
+    }),
     test('preserves counters and orders exact case observations by time and run ID', async function (scope) {
         const store = await retainedCaseStore();
         const inspected = await readCaseHistory(store, request, project);
