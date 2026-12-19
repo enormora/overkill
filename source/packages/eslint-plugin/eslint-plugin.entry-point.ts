@@ -5,6 +5,7 @@ import { noReexportedTestNode } from '../../eslint-plugin/no-reexported-test-nod
 import { noSingleUseTrivialAssertion } from '../../eslint-plugin/no-single-use-trivial-assertion.ts';
 import { noSelfComparison } from '../../eslint-plugin/no-self-comparison.ts';
 import { noScopeEscape } from '../../eslint-plugin/no-scope-escape.ts';
+import { noSetupInErrorAssertion } from '../../eslint-plugin/no-setup-in-error-assertion.ts';
 import { noSharedMutableTestState } from '../../eslint-plugin/no-shared-mutable-test-state.ts';
 import { preferSemanticAssertions } from '../../eslint-plugin/prefer-semantic-assertions.ts';
 
@@ -16,6 +17,7 @@ export const overkillPlugin: {
         readonly 'no-reexported-test-node': typeof noReexportedTestNode;
         readonly 'no-self-comparison': typeof noSelfComparison;
         readonly 'no-scope-escape': typeof noScopeEscape;
+        readonly 'no-setup-in-error-assertion': typeof noSetupInErrorAssertion;
         readonly 'no-shared-mutable-test-state': typeof noSharedMutableTestState;
         readonly 'no-single-use-trivial-assertion': typeof noSingleUseTrivialAssertion;
         readonly 'prefer-semantic-assertions': typeof preferSemanticAssertions;
@@ -28,6 +30,7 @@ export const overkillPlugin: {
         'no-reexported-test-node': noReexportedTestNode,
         'no-self-comparison': noSelfComparison,
         'no-scope-escape': noScopeEscape,
+        'no-setup-in-error-assertion': noSetupInErrorAssertion,
         'no-shared-mutable-test-state': noSharedMutableTestState,
         'no-single-use-trivial-assertion': noSingleUseTrivialAssertion,
         'prefer-semantic-assertions': preferSemanticAssertions

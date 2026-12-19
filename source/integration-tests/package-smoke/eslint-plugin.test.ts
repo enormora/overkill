@@ -27,7 +27,9 @@ const code = [
     "test('semantic check', scope => {",
     "    const status = 'ready'; scope.assert.true(typeof status === 'string'); return scope.assert.collect(); });",
     "const shared = { count: 0 };",
-    "test('shared mutation', scope => { const alias = shared; alias.count++; return scope.assert.collect(); });"
+    "test('shared mutation', scope => { const alias = shared; alias.count++; return scope.assert.collect(); });",
+    "test('separate setup', scope => { scope.assert.throws(() => { Number('1'); JSON.parse('{'); },",
+    "    { message: /JSON/ }); return scope.assert.collect(); });"
 ].join('\n');
 writeFileSync('package.json', JSON.stringify({ type: 'module' }));
 writeFileSync('facade.d.ts', [
@@ -49,6 +51,7 @@ writeFileSync('config.ts', [
     "export const selfComparisonRule = overkillPlugin.rules['no-self-comparison'];",
     "export const constantActualRule = overkillPlugin.rules['no-constant-actual-assert'];",
     "export const semanticRule = overkillPlugin.rules['prefer-semantic-assertions'];",
+    "export const setupRule = overkillPlugin.rules['no-setup-in-error-assertion'];",
     "export const sharedStateRule = overkillPlugin.rules['no-shared-mutable-test-state'];",
     "export const directExecutionRule = overkillPlugin.rules['consistent-run-if-main'];",
     "export const reexportRule = overkillPlugin.rules['no-reexported-test-node'];"
@@ -70,6 +73,7 @@ const compositeRule = 'overkill/no-single-use-trivial-assertion';
 const selfComparisonRule = 'overkill/no-self-comparison';
 const constantActualRule = 'overkill/no-constant-actual-assert';
 const semanticRule = 'overkill/prefer-semantic-assertions';
+const setupRule = 'overkill/no-setup-in-error-assertion';
 const sharedStateRule = 'overkill/no-shared-mutable-test-state';
 const settings = {
     plugins: { overkill: plugin },
@@ -79,6 +83,7 @@ const settings = {
         [selfComparisonRule]: 'error',
         [constantActualRule]: 'error',
         [semanticRule]: 'error',
+        [setupRule]: 'error',
         [sharedStateRule]: 'error'
     }
 };
@@ -104,14 +109,15 @@ const diagnostics = linter.verify(code, [{
     files: ['**/*.ts'],
     languageOptions: { parser, parserOptions: { programs: [program] } }
 }], { filename });
-if (diagnostics.length !== 6 || diagnostics[0].ruleId !== rule || diagnostics[0].line !== 2 ||
+if (diagnostics.length !== 7 || diagnostics[0].ruleId !== rule || diagnostics[0].line !== 2 ||
     diagnostics[1].ruleId !== compositeRule || diagnostics[1].line !== 6 ||
     diagnostics[2].ruleId !== selfComparisonRule || diagnostics[2].line !== 11 ||
     diagnostics[3].ruleId !== constantActualRule || diagnostics[3].messageId !== 'constantActual' ||
     diagnostics[3].line !== 12 || diagnostics[4].ruleId !== semanticRule ||
     diagnostics[4].messageId !== 'preferSemanticAssertion' || diagnostics[4].line !== 14 ||
     diagnostics[5].ruleId !== sharedStateRule || diagnostics[5].messageId !== 'sharedMutation' ||
-    diagnostics[5].line !== 16) {
+    diagnostics[5].line !== 16 || diagnostics[6].ruleId !== setupRule ||
+    diagnostics[6].messageId !== 'separateSetup' || diagnostics[6].line !== 17) {
     throw new Error(JSON.stringify(diagnostics));
 }
 const reexportRule = 'overkill/no-reexported-test-node';
