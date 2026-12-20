@@ -47,6 +47,9 @@ function describeArtifactOmission(payload: RunRecordArtifact['payload']): string
     if (payload.kind === 'runtime-attachment') {
         return describeAttachmentOmission(payload.content);
     }
+    if (payload.kind === 'captured-output' && payload.omission !== undefined) {
+        return payload.omission;
+    }
     const completeness: unknown = Reflect.get(payload, 'completeness');
     return typeof completeness === 'string' && completeness !== 'complete' ? completeness : null;
 }

@@ -174,7 +174,16 @@ export const testNode = suite('storage ledger', [
         const content = JSON.stringify(createStorageLedger(limits));
         scope.assert.throws(function openWithDifferentLimits() {
             openStorageLedger({ ...limits, maxStoreBytes: 16 }, { kind: 'stored', content });
-        }, { message: 'Project store byte limits differ from the requested policy.' });
+        }, { message: 'Project store byte limits differ from the requested policy. Run overkill history prune.' });
+        return scope.assert.collect();
+    }),
+    test('rejects a conflicting retention window without maintenance', function (scope) {
+        const content = JSON.stringify(createStorageLedger({ ...limits, detailedRunLimit: 1 }));
+        scope.assert.throws(function openWithDifferentRetention() {
+            openStorageLedger({ ...limits, detailedRunLimit: 2 }, { kind: 'stored', content });
+        }, {
+            message: 'Project store retention policy differs from the requested policy. Run overkill history prune.'
+        });
         return scope.assert.collect();
     }),
     test('refuses persistence after the ledger has been sealed', function (scope) {

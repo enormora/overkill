@@ -9,7 +9,7 @@ export type AttachmentMetadata = {
 
 export type AttachmentCompletion = { readonly kind: 'complete'; } | {
     readonly kind: 'incomplete';
-    readonly reason: 'byte-limit' | 'capture-limit' | 'interrupted' | 'unclosed' | 'write-error';
+    readonly reason: 'byte-limit' | 'capture-limit' | 'interrupted' | 'storage-limit' | 'unclosed' | 'write-error';
 } | { readonly kind: 'truncated'; readonly reason: 'byte-limit'; };
 
 export type AttachmentContent = {
@@ -23,7 +23,7 @@ export type AttachmentContent = {
     readonly byteLength: number;
 } | {
     readonly kind: 'omitted';
-    readonly reason: 'byte-limit' | 'count-limit';
+    readonly reason: 'byte-limit' | 'count-limit' | 'storage-limit';
     readonly limit: number;
 } | {
     readonly kind: 'text';
@@ -66,6 +66,14 @@ export type RuntimeAttachmentArtifact = {
         readonly content: AttachmentContent;
     } & (AutomaticAttachmentCapture | ExplicitAttachmentCapture);
 };
+
+export function hasAttachmentStorageOmission(content: AttachmentContent): boolean {
+    if (content.kind === 'omitted') {
+        return content.reason === 'storage-limit';
+    }
+    return content.kind !== 'json' && content.completion.kind === 'incomplete' &&
+        content.completion.reason === 'storage-limit';
+}
 
 export type AttachmentWriter<Chunk> = {
     readonly write: (chunk: Chunk) => Promise<void>;

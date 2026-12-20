@@ -3,10 +3,10 @@ import path from 'node:path';
 import { currentRunRecordVersion, type RunRecordVersion } from '../run-record-header.ts';
 import { describeEvidenceLocation, listArtifactTargets, type ArtifactTarget } from './inspection-artifact-targets.ts';
 import { isPathInside } from './path-containment.ts';
-import { isStoreRelativePath } from './record-evidence-location.ts';
 import { HistoryReadError } from './history-state-error.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import type { RunRecordArtifact } from './run-record-outcomes.ts';
+import { readPrunedEvidencePaths } from './storage-ledger-store.ts';
 import type { RunInspectionArtifact } from './run-inspection-types.ts';
 
 type ArtifactFileAccess = {
@@ -17,6 +17,7 @@ type StoreLocation = {
     readonly directory: string;
     readonly canonical: string;
     readonly files: ArtifactFileAccess;
+    readonly pruned: ReadonlySet<string>;
 };
 type ArtifactInspection = {
     readonly directory: string;
@@ -67,7 +68,31 @@ function candidateEvidencePath(
 }
 
 function resolvePortableTarget(directory: string, file: string): string | null {
-    return isStoreRelativePath(file) ? path.resolve(directory, file) : null;
+    const location = describeEvidenceLocation(file, currentRunRecordVersion);
+    return location?.kind === 'store-relative' ? path.resolve(directory, file) : null;
+}
+
+function hasPrunedDescendant(store: StoreLocation, relative: string, target: ArtifactTarget): boolean {
+    return target.kind === 'directory' && Array.from(store.pruned).some(function isDescendant(file) {
+        return file.startsWith(relative + path.sep);
+    });
+}
+
+type FileAvailability = 'available' | 'pruned' | 'unavailable';
+
+async function classifyPortableAvailability(store: StoreLocation, target: ArtifactTarget): Promise<FileAvailability> {
+    const candidate = resolvePortableTarget(store.canonical, target.path);
+    if (candidate === null) {
+        return 'unavailable';
+    }
+    const relative = path.relative(store.canonical, candidate);
+    if (hasPrunedDescendant(store, relative, target)) {
+        return 'pruned';
+    }
+    if (await canInspectTarget(store, candidate, target.kind)) {
+        return 'available';
+    }
+    return store.pruned.has(relative) ? 'pruned' : 'unavailable';
 }
 
 async function classifyFileAvailability(
@@ -75,10 +100,11 @@ async function classifyFileAvailability(
     projectRoot: string | null,
     target: ArtifactTarget,
     portable: boolean
-): Promise<'available' | 'unavailable'> {
-    const candidate = portable
-        ? resolvePortableTarget(store.canonical, target.path)
-        : candidateEvidencePath(store, projectRoot, target);
+): Promise<FileAvailability> {
+    if (portable) {
+        return await classifyPortableAvailability(store, target);
+    }
+    const candidate = candidateEvidencePath(store, projectRoot, target);
     return candidate !== null && await canInspectTarget(store, candidate, target.kind) ? 'available' : 'unavailable';
 }
 
@@ -93,7 +119,13 @@ function classifyArtifactAvailability(
     const unavailable = files.some(function missing(file) {
         return file.availability === 'unavailable';
     });
-    return unavailable ? 'unavailable' : 'available';
+    if (unavailable) {
+        return 'unavailable';
+    }
+    const pruned = files.some(function isPruned(file) {
+        return file.availability === 'pruned';
+    });
+    return pruned ? 'pruned' : 'available';
 }
 
 async function inspectArtifact(
@@ -146,7 +178,8 @@ async function resolveArtifactRoot(files: ArtifactFileAccess, directory: string,
 
 export async function inspectStoredArtifacts(
     input: ArtifactInspection,
-    files: ArtifactFileAccess
+    files: ArtifactFileAccess,
+    pruned: ReadonlySet<string> = new Set()
 ): Promise<readonly RunInspectionArtifact[]> {
     const { directory, record, artifacts } = input;
     if (artifacts.length === 0) {
@@ -159,7 +192,7 @@ export async function inspectStoredArtifacts(
     for (const { artifact, ordinal } of artifacts) {
         inspected.push(
             await inspectArtifact(
-                { directory, canonical, files },
+                { directory, canonical, files, pruned },
                 roots.at(ordinal) ?? fallback,
                 artifact,
                 record.version
@@ -174,5 +207,6 @@ export async function inspectRunArtifacts(
     record: DetailedInspectionRecord,
     artifacts: ArtifactInspection['artifacts']
 ): Promise<readonly RunInspectionArtifact[]> {
-    return await inspectStoredArtifacts({ directory, record, artifacts }, { realpath, stat });
+    const pruned = await readPrunedEvidencePaths(directory);
+    return await inspectStoredArtifacts({ directory, record, artifacts }, { realpath, stat }, pruned);
 }

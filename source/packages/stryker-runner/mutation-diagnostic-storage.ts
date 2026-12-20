@@ -156,10 +156,15 @@ export async function writeMutationDiagnostics(
         },
         write: storage.writeRequired
     });
-    await write({
-        ...context,
-        async resolveDirectory() {
-            return directory;
-        }
-    }, document);
+    await storage.completionSpace(document.id, 0);
+    try {
+        await write({
+            ...context,
+            async resolveDirectory() {
+                return directory;
+            }
+        }, document);
+    } finally {
+        await storage.releaseRunSpace(document.id);
+    }
 }

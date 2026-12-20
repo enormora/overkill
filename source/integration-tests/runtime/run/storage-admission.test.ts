@@ -3,7 +3,11 @@ import { mkdtempDisposable, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { suite, test } from '@overkill-dev/test';
+import { createAttachmentStore, type AttachmentStore } from '../../../run/attachment-store.ts';
+import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import { createNodeStorageAdmission } from '../../../run/storage-admission.ts';
+import { maintainStoredEvidence } from '../../../run/storage-maintenance.ts';
 
 async function executeFile(executable: string, args: readonly string[]): Promise<string> {
     return new Promise(function run(resolve, reject) {
@@ -43,15 +47,17 @@ async function writeFromProcess(root: string, run: string): Promise<string> {
     return stdout.trim();
 }
 
-async function interruptPublication(root: string): Promise<void> {
+async function interruptPublication(root: string, phase: 'after' | 'before'): Promise<void> {
     const moduleUrl = new URL('../../../run/storage-admission.ts', import.meta.url);
     const script = `
         import fs from 'node:fs/promises';
         import { syncBuiltinESMExports } from 'node:module';
         const rename = fs.rename;
         fs.rename = async function interrupt(source, target) {
-            if (target.endsWith('/interrupted.json')) process.exit(17);
+            const interrupted = target.endsWith('/interrupted.json');
+            if (interrupted && process.argv[3] === 'before') process.exit(17);
             await rename(source, target);
+            if (interrupted && process.argv[3] === 'after') process.exit(17);
         };
         syncBuiltinESMExports();
         const { createNodeStorageAdmission } = await import(${JSON.stringify(moduleUrl.href)});
@@ -65,7 +71,8 @@ async function interruptPublication(root: string): Promise<void> {
             '--eval',
             script,
             root,
-            JSON.stringify(sharedPolicy)
+            JSON.stringify(sharedPolicy),
+            phase
         ]);
     } catch (error: unknown) {
         if (error instanceof Error && error.cause instanceof Error && Reflect.get(error.cause, 'code') === 17) {
@@ -74,6 +81,31 @@ async function interruptPublication(root: string): Promise<void> {
         throw error;
     }
     throw new Error('Expected writer to exit before publication.');
+}
+
+async function retainCompletedArtifact(root: string, id: string, timestamp: string, content: string): Promise<string> {
+    const store = createNodeStorageAdmission(root, sharedPolicy, id);
+    const artifact = path.join(root, 'runs', id, 'artifact');
+    await store.write(artifact, content);
+    await store.completed(id, timestamp);
+    return artifact;
+}
+
+function createQuotaLimitedAttachments(root: string): AttachmentStore {
+    return createAttachmentStore({
+        storage: createNodeStorageAdmission(root, sharedPolicy, 'capture'),
+        directory: path.join(root, 'runs', 'capture'),
+        witnessDirectory: path.join(root, 'witnesses', 'capture'),
+        projectRoot: root,
+        limits: defaultAttachmentLimits,
+        work: [],
+        captureTime() {
+            return 0;
+        },
+        async checkpoint() {
+            return undefined;
+        }
+    });
 }
 
 export const testNode = suite('storage admission', [
@@ -129,6 +161,71 @@ export const testNode = suite('storage admission', [
         scope.assert.equal(await store.read(record), 'abcdefgh');
         return scope.assert.collect();
     }),
+    test('reclaims the oldest completed artifact before touching newer evidence', async function (scope) {
+        await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
+        const newest = await retainCompletedArtifact(workspace.path, 'new', '2026-03-01T00:00:00.000Z', 'new!');
+        const oldest = await retainCompletedArtifact(workspace.path, 'old', '2026-02-01T00:00:00.000Z', 'old!');
+        const store = createNodeStorageAdmission(workspace.path, sharedPolicy, 'writer');
+        await store.write(path.join(workspace.path, 'new-evidence'), 'data');
+        scope.assert.deepEqual([ await store.read(oldest), await store.read(newest) ], [ null, 'new!' ]);
+        return scope.assert.collect();
+    }),
+    test('protects completed artifacts pinned by another writer', async function (scope) {
+        await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
+        const record = path.join(workspace.path, 'runs', 'source', 'artifact');
+        const protectedRun = createNodeStorageAdmission(workspace.path, sharedPolicy, 'source');
+        const reader = createNodeStorageAdmission(workspace.path, sharedPolicy, 'reader');
+        await protectedRun.write(record, 'abcdefgh');
+        await protectedRun.completed('source', '2026-02-01T00:00:00.000Z');
+        await reader.pin('reader', [ 'source' ]);
+        await scope.assert.rejects(async function exceedStore() {
+            await reader.write(path.join(workspace.path, 'other'), 'x');
+        }, { message: 'Storage budget exceeded for store: cannot reserve 1 bytes.' });
+        await reader.releaseRunSpace('reader');
+        return scope.assert.collect();
+    }),
+    test('adopts a changed store policy during explicit maintenance', async function (scope) {
+        await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
+        const original = createNodeStorageAdmission(workspace.path, sharedPolicy, null);
+        await original.write(path.join(workspace.path, 'original'), '12345678');
+        const policy = { ...defaultHistoryPolicy, ...sharedPolicy, maxStoreBytes: 16 };
+        await maintainStoredEvidence(workspace.path, policy, 'adopt-policy', async function reconcileEmptyHistory() {
+            return undefined;
+        });
+        const updated = createNodeStorageAdmission(workspace.path, policy, null);
+        const second = path.join(workspace.path, 'after-maintenance');
+        await updated.write(second, 'abcdefgh');
+        scope.assert.equal(await updated.read(second), 'abcdefgh');
+        return scope.assert.collect();
+    }),
+    test('an optional inline attachment reports a storage omission', async function (scope) {
+        await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
+        const store = createQuotaLimitedAttachments(workspace.path);
+        const opened = await store.exchange('capture', {
+            kind: 'open',
+            contentKind: 'text',
+            branch: null,
+            owner: { kind: 'run' },
+            producer: { kind: 'resource', name: 'capture' },
+            metadata: { name: 'output', mediaType: 'text/plain' }
+        });
+        if (opened.kind !== 'opened') {
+            throw new Error('Expected an open capture.');
+        }
+        await store.exchange('capture', {
+            kind: 'write',
+            writer: opened.writer,
+            data: Buffer.from('over budget').toString('base64')
+        });
+        const closed = await store.exchange('capture', { kind: 'close', writer: opened.writer, reason: 'complete' });
+        scope.assert.deepEqual(closed.kind === 'closed' ? closed.artifact.payload.content : closed, {
+            kind: 'text',
+            byteLength: 0,
+            text: '',
+            completion: { kind: 'incomplete', reason: 'storage-limit' }
+        });
+        return scope.assert.collect();
+    }),
     test('an inline capture holds shared bytes until discarded', async function (scope) {
         await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
         const capture = createNodeStorageAdmission(workspace.path, sharedPolicy, 'capturing');
@@ -151,15 +248,28 @@ export const testNode = suite('storage admission', [
         scope.assert.equal(await store.read(record), 'abc');
         return scope.assert.collect();
     }),
-    test('an interrupted publication leaves its charge reserved for other processes', async function (scope) {
+    test('reconciles an abandoned unpublished write before admitting a new write', async function (scope) {
         await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
-        await interruptPublication(workspace.path);
+        await interruptPublication(workspace.path, 'before');
         const store = createNodeStorageAdmission(workspace.path, sharedPolicy, 'independent');
         const record = path.join(workspace.path, 'independent.json');
-        await store.write(record, '12');
-        await scope.assert.rejects(async function exceedStore() {
-            await store.write(path.join(workspace.path, 'overflow.json'), '3');
-        }, { message: 'Storage budget exceeded for store: cannot reserve 1 bytes.' });
+        await store.write(record, 'abcdefgh');
+        const files = await readdir(workspace.path);
+        const ordered = files.toSorted(function byName(left, right) {
+            return left.localeCompare(right);
+        });
+        scope.assert.deepEqual(ordered, [ 'independent.json', 'storage-admission' ]);
+        return scope.assert.collect();
+    }),
+    test('retains a published file when its writer dies before settlement', async function (scope) {
+        await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
+        const record = path.join(workspace.path, 'interrupted.json');
+        const original = createNodeStorageAdmission(workspace.path, sharedPolicy, 'interrupted');
+        await original.write(record, 'z');
+        await interruptPublication(workspace.path, 'after');
+        const nextRun = createNodeStorageAdmission(workspace.path, sharedPolicy, 'next');
+        await nextRun.write(path.join(workspace.path, 'next.json'), 'ab');
+        scope.assert.equal(await nextRun.read(record), '123456');
         return scope.assert.collect();
     })
 ]);

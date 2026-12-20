@@ -17,6 +17,7 @@ import { trackRunnerErrorDelivery } from '../engine/reporter-error-delivery-trac
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import type { RunResult } from '../packages/engine/engine.entry-point.ts';
+import { StorageBudgetError } from './storage-ledger.ts';
 import { createRuntimeCapabilityPolicy } from './capability-policy.ts';
 
 const recordingEnvironment = {};
@@ -79,6 +80,37 @@ const assertInterruptedRecord = defineCompositeAssertion({
         ]);
     }
 });
+
+type CapturedOutput = Extract<
+    RunResult['artifacts'][number],
+    { readonly payload: { readonly kind: 'captured-output'; }; }
+>;
+
+function outputForStorage(): CapturedOutput {
+    const text = 'optional diagnostic output';
+    return {
+        id: {
+            subtype: 'log-capture',
+            attempt: null,
+            scope: { kind: 'run' },
+            sequence: 0,
+            familyVariant: null,
+            runtimes: [],
+            workload: null
+        },
+        source: 'boundary-captured',
+        payload: {
+            kind: 'captured-output',
+            text,
+            stream: 'stdout',
+            byteLength: Buffer.byteLength(text),
+            capturedAtMicroseconds: 1,
+            capture: 'automatic',
+            completeness: 'best-effort',
+            truncated: false
+        }
+    };
+}
 
 export const testNode = suite('Run record session', [
     test(
@@ -153,6 +185,34 @@ export const testNode = suite('Run record session', [
             return scope.assert.collect();
         }
     ),
+    test('omits optional output when the full checkpoint exceeds storage', async function (scope) {
+        let writeCount = 0;
+        const { session } = recordFixtureWithPersistenceProbes([], {
+            storage() {
+                writeCount += 1;
+                if (writeCount === 2) {
+                    throw new StorageBudgetError({ limit: 'store', bytes: 32, canReclaim: true });
+                }
+            },
+            history() {
+                return undefined;
+            }
+        });
+        await session.start(null);
+        const original = runResultFactory.build({ artifacts: [ outputForStorage() ] });
+        const result = await session.checkpointResult(original);
+        scope.assert.deepEqual(
+            [ result.summary, result.runnerErrors, result.artifacts[0]?.payload ],
+            [ original.summary, [], {
+                ...outputForStorage().payload,
+                omission: 'storage-limit',
+                text: '',
+                byteLength: 0,
+                truncated: true
+            } ]
+        );
+        return scope.assert.collect();
+    }),
     test('start and facts persistence failures reject before execution', async function (scope) {
         const startFailure = recordFixture([ 1 ]);
         await scope.assert.rejects(async function startRecord() {

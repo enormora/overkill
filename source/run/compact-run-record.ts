@@ -74,6 +74,7 @@ export function compactRunRecord(input: unknown): CompactRunRecord {
             preparationFacts: record.result.preparationFacts,
             baselineReports: summarizeBaselineReports(record.result.baselineReports),
             status: record.result.status,
+            storageLimited: record.result.storageLimited,
             summary: record.result.summary,
             timings: { summary: record.result.timings.summary },
             resourceChecks: record.result.resourceChecks,

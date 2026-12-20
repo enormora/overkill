@@ -4,11 +4,11 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
+import { defaultHistoryPolicy, type HistoryPolicy } from '../../../config/history-policy.ts';
 import { completedHistoryRecord } from '../../../test-support/history-record-fixture.ts';
 import type { History } from '../../../run/history-types.ts';
 import { createHistory } from '../../../run/history.ts';
-import { historyEvidence } from '../../../test-support/accounted-history-fixture.ts';
+import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
 
 async function inProject(operation: (root: string) => Promise<void>): Promise<void> {
     const root = await mkdtemp(path.join(os.tmpdir(), 'overkill-history-cli-'));
@@ -18,12 +18,15 @@ async function inProject(operation: (root: string) => Promise<void>): Promise<vo
         await rm(root, { recursive: true, force: true });
     }
 }
+const historyPolicy = { ...defaultHistoryPolicy, detailedRunLimit: 0 };
+const shortHistoryPolicy = { ...historyPolicy, runSummaryLimit: 1, successfulArtifactRunLimit: 2 };
+
 function history(root: string): History {
     return createHistory({
         projectRoot: root,
         config: {
             runtimeStateDir: 'state',
-            history: { ...defaultHistoryPolicy, detailedRunLimit: 0 }
+            history: historyPolicy
         }
     });
 }
@@ -33,11 +36,11 @@ type HistoryFixture = {
     readonly recordSource: string;
     readonly startedAt: string;
 };
-async function prepareArtifacts(root: string): Promise<HistoryFixture> {
+async function prepareArtifacts(root: string, policy: HistoryPolicy): Promise<HistoryFixture> {
     const runs = path.join(root, 'state', 'runs');
     const now = new Date();
     const record = { ...completedHistoryRecord('retained'), startedAt: now.toISOString() };
-    const store = historyEvidence(path.dirname(runs));
+    const store = createNodeHistoryStorage(path.dirname(runs), policy);
     const recordPath = path.join(runs, `${record.id}.json`);
     const artifactPath = path.join(runs, record.id, 'output.txt');
     await store.write(recordPath, JSON.stringify(record));
@@ -102,7 +105,7 @@ function laterTimestamp(timestamp: string, offset: number): string {
 type RecordedOutcome = { readonly id: string; readonly startedAt: string; readonly status: 'passed' | 'runner-error'; };
 async function recordThenPrune(root: string, service: History, outcome: RecordedOutcome): Promise<void> {
     const record = completedHistoryRecord(outcome.id);
-    const store = historyEvidence(path.join(root, 'state'));
+    const store = createNodeHistoryStorage(path.join(root, 'state'), shortHistoryPolicy);
     await store.write(
         path.join(root, 'state/runs', `${outcome.id}.json`),
         JSON.stringify({
@@ -132,7 +135,7 @@ export const testNode = suite('history operations', [
         async function (scope) {
             await inProject(async function abandonedOwner(root) {
                 const service = history(root);
-                const store = historyEvidence(path.join(root, 'state'));
+                const store = createNodeHistoryStorage(path.join(root, 'state'), historyPolicy);
                 const ownerPath = path.join(root, 'state/active-runs/abandoned.json');
                 const content = JSON.stringify({ pid: 1, host: `${os.hostname()}.departed` });
                 await service.compact();
@@ -150,17 +153,12 @@ export const testNode = suite('history operations', [
         'successful runs without artifacts retain their place after summaries expire',
         async function (scope) {
             await inProject(async function successfulWindow(root) {
-                const fixture = await prepareArtifacts(root);
+                const fixture = await prepareArtifacts(root, shortHistoryPolicy);
                 const service = createHistory({
                     projectRoot: root,
                     config: {
                         runtimeStateDir: 'state',
-                        history: {
-                            ...defaultHistoryPolicy,
-                            detailedRunLimit: 0,
-                            runSummaryLimit: 1,
-                            successfulArtifactRunLimit: 2
-                        }
+                        history: shortHistoryPolicy
                     }
                 });
                 await service.compact();
@@ -192,7 +190,7 @@ export const testNode = suite('history operations', [
         'dry-run preserves records and applied pruning preserves artifact metadata',
         async function (scope) {
             await inProject(async function pruneProject(root) {
-                const fixture = await prepareArtifacts(root);
+                const fixture = await prepareArtifacts(root, historyPolicy);
                 const service = history(root);
                 await service.compact();
                 await scope.assert(assertPreview, root, service, fixture);
@@ -205,8 +203,8 @@ export const testNode = suite('history operations', [
         'prune preserves records when their artifact manifest uses an unsupported version',
         async function (scope) {
             await inProject(async function futureMetadata(root) {
-                const fixture = await prepareArtifacts(root);
-                const store = historyEvidence(path.join(root, 'state'));
+                const fixture = await prepareArtifacts(root, historyPolicy);
+                const store = createNodeHistoryStorage(path.join(root, 'state'), historyPolicy);
                 await store.write(
                     path.join(root, 'state/runs/retained/retention.json'),
                     JSON.stringify({ version: 99 })
@@ -243,7 +241,7 @@ export const testNode = suite('history operations', [
         await inProject(async function activeProject(root) {
             const service = history(root);
             await service.compact();
-            const store = historyEvidence(path.join(root, 'state'));
+            const store = createNodeHistoryStorage(path.join(root, 'state'), historyPolicy);
             const release = await store.beginRun('active');
             try {
                 await scope.assert.rejects(async function () {

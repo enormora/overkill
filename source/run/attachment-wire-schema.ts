@@ -105,7 +105,7 @@ const completionSchema = z.union([
     z.object({ kind: z.literal('complete') }),
     z.object({
         kind: z.literal('incomplete'),
-        reason: z.enum([ 'byte-limit', 'interrupted', 'unclosed', 'write-error', 'capture-limit' ])
+        reason: z.enum([ 'byte-limit', 'interrupted', 'unclosed', 'write-error', 'capture-limit', 'storage-limit' ])
     })
 ]);
 const inlineCompletionSchema = z.union([
@@ -121,7 +121,11 @@ const contentSchema = z.discriminatedUnion('kind', [
     }),
     z.object({ byteLength: writerSchema, kind: z.literal('json'), value: z.json() }),
     z.object({ byteLength: writerSchema, completion: completionSchema, kind: z.literal('file'), path: z.string() }),
-    z.object({ kind: z.literal('omitted'), limit: writerSchema, reason: z.enum([ 'byte-limit', 'count-limit' ]) })
+    z.object({
+        kind: z.literal('omitted'),
+        limit: writerSchema,
+        reason: z.enum([ 'byte-limit', 'count-limit', 'storage-limit' ])
+    })
 ]);
 const artifactBaseSchema = z.object({
     familyVariant: familyVariantSchema.default(null),

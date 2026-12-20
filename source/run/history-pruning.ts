@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { createNodeStorageAdmission, removeStoredEvidence } from './storage-admission.ts';
+import { removeStoredEvidence } from './storage-publication.ts';
+import { createNodeStorageAdmission } from './storage-admission.ts';
 import { compactRunRecord } from './compact-run-record.ts';
 import type { RecordCatalogInput } from './history-retention-metadata.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
@@ -169,13 +170,20 @@ export async function applyHistoryRetention(
     return write.result;
 }
 
+export function createHistoryRemover(
+    directory: string,
+    policy: PruneContext['policy']
+): (target: string) => Promise<void> {
+    const files = createNodeStorageAdmission(directory, policy, null);
+    return async function removeHistoryEvidence(target) {
+        await removeStoredEvidence(files, target, checkHistoryMaintenanceBudget);
+    };
+}
+
 export async function pruneHistory(context: PruneContext, request: HistoryPruneRequest): Promise<HistoryPruneResult> {
-    const files = createNodeStorageAdmission(context.directory, context.policy, null);
     return await applyHistoryRetention(context, request, {
         now: currentTimestamp,
         catalog: readRetentionCatalog,
-        async remove(target) {
-            await removeStoredEvidence(files, target, checkHistoryMaintenanceBudget);
-        }
+        remove: createHistoryRemover(context.directory, context.policy)
     });
 }

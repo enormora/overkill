@@ -60,16 +60,12 @@ export function createRunRecordSession(
     let releaseOwner: (() => Promise<void>) | null = null;
     let placementTrace: SingleRunRecord['placementTrace'] = null;
     let maintenance: Promise<readonly string[]> | null = null;
-    async function completeRecord(result: RunResult): Promise<RunResult> {
-        try {
-            return await storage.result(result, 'completed', { placementTrace });
-        } finally {
-            const release = releaseOwner;
-            releaseOwner = null;
-            await withRunnerInfrastructure(async function releaseRecordedOwner() {
-                await release?.();
-            });
-        }
+    async function releaseRecordedOwner(): Promise<void> {
+        const release = releaseOwner;
+        releaseOwner = null;
+        await withRunnerInfrastructure(async function releaseOwnership() {
+            await release?.();
+        });
     }
     const session: RunRecordSession = {
         requireDetails: storage.requireDetails,
@@ -80,7 +76,7 @@ export function createRunRecordSession(
             return await storage.result(result, 'started', { placementTrace });
         },
         async complete(result) {
-            const completed = await completeRecord(result);
+            const completed = await storage.complete(result, { placementTrace }, releaseRecordedOwner);
             if (value.request.recordForMerge) {
                 return {
                     ...completed,
@@ -109,11 +105,7 @@ export function createRunRecordSession(
             try {
                 await storage.interrupt(error, placementTrace);
             } finally {
-                const release = releaseOwner;
-                releaseOwner = null;
-                await withRunnerInfrastructure(async function releaseInterruptedOwner() {
-                    await release?.();
-                });
+                await releaseRecordedOwner();
             }
         },
         path: filePath,

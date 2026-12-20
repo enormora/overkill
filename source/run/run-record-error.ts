@@ -1,3 +1,5 @@
+import { appendRunnerErrors } from '../engine/execution-result.ts';
+import { recordUndeliveredRunnerError } from '../engine/reporter-error-delivery-tracking.ts';
 import type { RunResult, RunnerError } from '../engine/run-result.ts';
 import { createResultFromResolutionError } from './run-collection-error-result.ts';
 import { RunCollectionError } from './run-errors.ts';
@@ -39,4 +41,34 @@ export function interruptedRunResult(error: unknown): RunResult {
         }, 'crash'),
         null
     );
+}
+
+export function resultWithPersistenceError(result: RunResult, error: RunRecordError, phase: RunRecordPhase): RunResult {
+    const runnerError = error.runnerError();
+    if (phase === 'complete') {
+        recordUndeliveredRunnerError(runnerError);
+    }
+    return appendRunnerErrors(result, [ runnerError ]);
+}
+
+export async function completeRecordedRun(
+    persistence: Promise<RunResult>,
+    release: () => Promise<void>,
+    filePath: string
+): Promise<RunResult> {
+    const failures: RunRecordError[] = [];
+    async function persistAndRelease(): Promise<RunResult> {
+        try {
+            return await persistence;
+        } finally {
+            try {
+                await release();
+            } catch (error: unknown) {
+                failures.push(runRecordPersistenceError(filePath, 'complete', error));
+            }
+        }
+    }
+    const result = await persistAndRelease();
+    const [ failure ] = failures;
+    return failure === undefined ? result : resultWithPersistenceError(result, failure, 'complete');
 }

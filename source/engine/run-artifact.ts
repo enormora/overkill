@@ -44,6 +44,7 @@ export type CapturedOutputArtifactPayload = {
     readonly byteLength: number;
     readonly capturedAtMicroseconds: number;
     readonly kind: 'captured-output';
+    readonly omission?: 'storage-limit';
     readonly capture: 'automatic';
     readonly completeness: 'best-effort';
     readonly stream: 'stderr' | 'stdout';

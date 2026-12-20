@@ -27,6 +27,7 @@ type MemoryHistoryAccess = {
     readonly runtime: HistoryAccessRuntime;
     readonly store: HistoryStorage;
     readonly removed: readonly RemovedHistoryPath[];
+    readonly removeOwner: (target: string) => Promise<void>;
     readonly created: readonly string[];
 };
 export async function memoryHistoryAccess(input: HistoryAccessScenario): Promise<MemoryHistoryAccess> {
@@ -81,6 +82,9 @@ export async function memoryHistoryAccess(input: HistoryAccessScenario): Promise
         runtime,
         store,
         removed,
+        async removeOwner(target) {
+            await runtime.remove(target, false);
+        },
         created,
         access: openHistoryAccess(options, function (target) {
             created.push(target);

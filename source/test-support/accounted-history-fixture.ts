@@ -13,7 +13,7 @@ export async function prepareAccountedRuns(cwd: string): Promise<string> {
     const now = new Date();
     const record = { ...completedHistoryRecord('completed'), startedAt: now.toISOString() };
     const runtimeStateDir = path.join(cwd, '.overkill');
-    const storage = historyEvidence(runtimeStateDir);
+    const storage = createNodeHistoryStorage(runtimeStateDir, { ...defaultHistoryPolicy, detailedRunLimit: 0 });
     await writeFile(
         path.join(cwd, 'overkill.config.js'),
         'export const config = { history: { detailedRunLimit: 0 } };'

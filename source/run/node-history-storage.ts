@@ -1,12 +1,12 @@
 import { mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { hostname } from 'node:os';
-import lockfile from 'proper-lockfile';
 import type { FileStore } from '../file-store.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
-import { acquireHistoryLock } from './history-lock-acquisition.ts';
+import { acquireHistoryLock, acquireHistoryRunLease } from './history-lock-acquisition.ts';
 import { createNodeStorageAdmission, writeSharedRunEvidence } from './storage-admission.ts';
+import { readCompletedEvidence } from './storage-retention.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 
 const maximumCompletionReserve = 65_536;
@@ -150,13 +150,7 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
         owner() {
             return { pid: process.pid, host: hostname() };
         },
-        async lease(target, leasePolicy, compromised) {
-            return await lockfile.lock(target, {
-                lockfilePath: `${target}.lease`,
-                stale: leasePolicy.staleLockMilliseconds,
-                onCompromised: compromised
-            });
-        },
+        lease: acquireHistoryRunLease,
         lock: acquireHistoryLock
     });
     return {
@@ -173,9 +167,18 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
             }
             return async function releaseRunStorage() {
                 try {
-                    await files.releaseRunSpace(id);
+                    await history.withLock(async function retainCompletedEvidence() {
+                        const completed = await readCompletedEvidence(directory, id, history);
+                        if (completed !== null) {
+                            await files.completed(completed.id, completed.startedAt);
+                        }
+                    });
                 } finally {
-                    await release();
+                    try {
+                        await files.releaseRunSpace(id);
+                    } finally {
+                        await release();
+                    }
                 }
             };
         }

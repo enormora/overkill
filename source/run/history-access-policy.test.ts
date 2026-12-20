@@ -34,7 +34,7 @@ export const testNode = suite('history access ownership policy', [
         });
         await fixture.access.assertIdle();
         scope.assert.deepEqual(fixture.access.diagnostics(), [ 'Abandoned run ownership: old.json' ]);
-        await fixture.access.removeAbandonedOwners();
+        await fixture.access.removeAbandonedOwners(fixture.removeOwner);
         scope.assert.deepEqual(fixture.removed, [
             { target: '/project/.overkill/active-runs/old.json.lease', recursive: true },
             { target: '/project/.overkill/active-runs/old.json', recursive: false }

@@ -1,4 +1,4 @@
-import { openHistory, type HistoryRuntime } from '../run/history.ts';
+import { openHistory, type HistoryRuntime } from '../run/history-operations.ts';
 import { readHistorySummaries } from '../run/history-run-summaries.ts';
 import type { History, HistoryPruneRequest } from '../run/history-types.ts';
 import { repairHistory } from '../run/history-repair.ts';
@@ -77,6 +77,12 @@ export async function historyPolicy(
             }, scope);
         },
         repair: repairHistory,
+        async maintain(_directory, _policy, _intent, operation) {
+            return await operation();
+        },
+        async previewPolicy() {
+            return [];
+        },
         async remove(path) {
             removed.push(path);
         },

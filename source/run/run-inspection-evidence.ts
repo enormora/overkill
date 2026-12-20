@@ -147,6 +147,19 @@ function describeRecordSelection(record: StoredRecord): StoredRecord['identities
     return record.facts === null && record.identities?.length === 0 ? null : record.identities;
 }
 
+function describeHistoricalEvidence(
+    snapshot: Exclude<InspectionSnapshot, { readonly kind: 'summary'; }>,
+    detail: CompletionReceipt['evidence']['detail']
+): CompletionReceipt['evidence'] {
+    if (snapshot.kind === 'detailed') {
+        return describeCompletionEvidence(snapshot.record.result, detail, false);
+    }
+    const evidence = describeCompletionEvidence(null, detail, false);
+    return snapshot.record.result?.storageLimited === true && !evidence.omissions.includes('storage')
+        ? { ...evidence, omissions: [ ...evidence.omissions, 'storage' ] }
+        : evidence;
+}
+
 function describeHistoricalReceipt(snapshot: InspectionSnapshot): CompletionReceipt {
     const detail = describeDetailAvailability(snapshot);
     if (snapshot.kind === 'summary') {
@@ -166,11 +179,7 @@ function describeHistoricalReceipt(snapshot: InspectionSnapshot): CompletionRece
         selection,
         execution,
         ...describeRetainedOutcome(record.result, selection !== null, execution),
-        evidence: describeCompletionEvidence(
-            snapshot.kind === 'detailed' ? snapshot.record.result : null,
-            detail,
-            false
-        )
+        evidence: describeHistoricalEvidence(snapshot, detail)
     });
 }
 

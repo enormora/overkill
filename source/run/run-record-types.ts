@@ -114,6 +114,7 @@ type CompactExecution = CompactSingleExecution | CompactWorkerExecution;
 type CompactTestFields = 'benchmark' | 'durationMicroseconds' | 'verdict' | 'workId';
 type CompactTestResult = Pick<RunRecordResult['perTest'][number], CompactTestFields>;
 export type CompactRunResult = {
+    readonly storageLimited: boolean;
     readonly status: RunRecordResult['status'];
     readonly summary: RunRecordResult['summary'];
     readonly preparationFacts: RunRecordResult['preparationFacts'];

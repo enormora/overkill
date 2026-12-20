@@ -105,3 +105,15 @@ export const acquireHistoryLock = createHistoryLockAcquirer({
     check: lockfile.check,
     wait: delay
 });
+
+export async function acquireHistoryRunLease(
+    target: string,
+    policy: HistoryPolicy,
+    compromised: (error: Error) => void
+): Promise<HistoryLockRelease> {
+    return await lockfile.lock(target, {
+        lockfilePath: `${target}.lease`,
+        stale: policy.staleLockMilliseconds,
+        onCompromised: compromised
+    });
+}

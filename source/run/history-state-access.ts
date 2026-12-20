@@ -64,7 +64,7 @@ export type HistoryAccess = {
     readonly policy: HistoryOptions['config']['history'];
     readonly store: HistoryStorage;
     readonly guarded: <T>(operation: () => Promise<T>) => Promise<T>;
-    readonly removeAbandonedOwners: () => Promise<void>;
+    readonly removeAbandonedOwners: (removeOwner: (target: string) => Promise<void>) => Promise<void>;
     readonly assertIdle: () => Promise<void>;
     readonly assertOwnedLocation: () => Promise<void>;
 };
@@ -127,12 +127,12 @@ export function openHistoryAccess(
         store,
         guarded,
         assertIdle,
-        async removeAbandonedOwners() {
+        async removeAbandonedOwners(removeOwner) {
             for (const name of abandonedOwners) {
                 checkHistoryMaintenanceBudget();
                 const ownerPath = path.join(directory, 'active-runs', name);
                 await runtime.remove(`${ownerPath}.lease`, true);
-                await runtime.remove(ownerPath, false);
+                await removeOwner(ownerPath);
             }
         },
         assertOwnedLocation,

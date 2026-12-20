@@ -1,16 +1,17 @@
 import { join, dirname } from 'node:path';
 import { resolveFailureFollowUp } from '../engine/failure-follow-up-context.ts';
-import { recordUndeliveredRunnerError } from '../engine/reporter-error-delivery-tracking.ts';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { createDebugArtifactStore, persistDebugResult } from './debug-artifact-storage.ts';
-import { describeRunRecordContent } from './run-record-content.ts';
+import { writeRecordEvidence } from './run-record-content.ts';
 import {
+    completeRecordedRun,
     interruptedRunResult,
+    resultWithPersistenceError,
     runRecordPersistenceError,
-    type RunRecordError,
     type RunRecordPhase
 } from './run-record-error.ts';
+import { omitOptionalRunEvidence } from './run-storage-omissions.ts';
 import { recordedRunResult } from './run-record-result.ts';
 import type { SingleRunRecord, CompactRunRecord } from './run-record-types.ts';
 
@@ -18,6 +19,11 @@ export type RunRecordStorage = {
     readonly requireDetails: () => void;
     readonly interrupt: (error: unknown, placementTrace: SingleRunRecord['placementTrace']) => Promise<void>;
     readonly current: () => SingleRunRecord;
+    readonly complete: (
+        result: RunResult,
+        metadata: Pick<SingleRunRecord, 'placementTrace'>,
+        release: () => Promise<void>
+    ) => Promise<RunResult>;
     readonly persist: (value: SingleRunRecord, phase: RunRecordPhase) => Promise<void>;
     readonly result: (
         result: RunResult,
@@ -41,14 +47,6 @@ async function preserveFailure(
     }
 }
 
-function resultWithPersistenceError(result: RunResult, error: RunRecordError, phase: RunRecordPhase): RunResult {
-    const runnerError = error.runnerError();
-    if (phase === 'complete') {
-        recordUndeliveredRunnerError(runnerError);
-    }
-    return { ...result, runnerErrors: [ ...result.runnerErrors, runnerError ], status: 'failed' };
-}
-
 async function recordFailureFollowUp(
     detail: 'compact' | 'detailed',
     current: SingleRunRecord,
@@ -68,6 +66,26 @@ type RecordStorageInput = Parameters<typeof createDebugArtifactStore>[1] & {
     readonly committed: (record: CompactRunRecord | SingleRunRecord) => Promise<void>;
 };
 
+type PersistRecord = (
+    value: SingleRunRecord,
+    phase: RunRecordPhase,
+    fallback: () => SingleRunRecord | null
+) => Promise<boolean>;
+
+async function persistResultProjection(
+    value: SingleRunRecord,
+    result: RunResult,
+    phase: RunRecordPhase,
+    persist: PersistRecord
+): Promise<RunResult> {
+    let reduced = result;
+    const omitted = await persist(value, phase, function reduceEvidence() {
+        reduced = omitOptionalRunEvidence(result);
+        return reduced === result ? null : { ...value, result: recordedRunResult(reduced) };
+    });
+    return omitted ? reduced : result;
+}
+
 export function createRunRecordStorage(
     filePath: string,
     initial: SingleRunRecord,
@@ -76,6 +94,29 @@ export function createRunRecordStorage(
     let current = initial;
     let { detail } = store;
     const debugArtifacts = createDebugArtifactStore(join(dirname(filePath), initial.id, 'debug'), store);
+    async function persistRecord(
+        value: SingleRunRecord,
+        phase: RunRecordPhase,
+        fallback: () => SingleRunRecord | null
+    ): Promise<boolean> {
+        current = value;
+        try {
+            return await withRunnerInfrastructure(async function writeRunRecord() {
+                const persisted = await writeRecordEvidence({
+                    filePath,
+                    record: value,
+                    detail,
+                    fallback,
+                    write: store.write
+                });
+                current = persisted.value;
+                await store.committed(persisted.record);
+                return persisted.value !== value;
+            });
+        } catch (error: unknown) {
+            throw runRecordPersistenceError(filePath, phase, error);
+        }
+    }
     const storage: RunRecordStorage = {
         requireDetails() {
             detail = 'detailed';
@@ -96,32 +137,24 @@ export function createRunRecordStorage(
         current() {
             return current;
         },
+        async complete(result, metadata, release) {
+            return await completeRecordedRun(storage.result(result, 'completed', metadata), release, filePath);
+        },
         async persist(value, phase) {
-            current = value;
-            try {
-                await withRunnerInfrastructure(async function writeRunRecord() {
-                    const directory = dirname(dirname(filePath));
-                    const content = describeRunRecordContent(value, detail, directory);
-                    await store.write(filePath, content.serialized);
-                    await store.committed(content.record);
-                });
-            } catch (error: unknown) {
-                throw runRecordPersistenceError(filePath, phase, error);
-            }
+            await persistRecord(value, phase, function () {
+                return null;
+            });
         },
         async result(result, status, metadata) {
             const phase = status === 'completed' ? 'complete' : 'checkpoint';
-            const persistedResult = await persistDebugResult(result, debugArtifacts, status === 'completed');
-            const failureFollowUp = await recordFailureFollowUp(detail, current, persistedResult);
+            const persisted = await persistDebugResult(result, debugArtifacts, status === 'completed');
+            const failureFollowUp = await recordFailureFollowUp(detail, current, persisted);
+            const value = { ...current, ...metadata, failureFollowUp, result: recordedRunResult(persisted), status };
             try {
-                await storage.persist(
-                    { ...current, ...metadata, failureFollowUp, result: recordedRunResult(persistedResult), status },
-                    phase
-                );
-                return persistedResult;
+                return await persistResultProjection(value, persisted, phase, persistRecord);
             } catch (error: unknown) {
                 const persistenceError = runRecordPersistenceError(filePath, phase, error);
-                const failure = resultWithPersistenceError(persistedResult, persistenceError, phase);
+                const failure = resultWithPersistenceError(persisted, persistenceError, phase);
                 await preserveFailure(storage, failure, status);
                 return failure;
             }
