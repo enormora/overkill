@@ -19,20 +19,34 @@ import {
 import { withStorageLedger, type LedgerOperation } from './storage-ledger-store.ts';
 import {
     executeStorageWrite,
+    nodeStoragePublication,
     prepareWriteClaim,
     verifyEvidenceParents,
     type StoragePublicationRuntime,
     type StorageRootRuntime,
     type StorageWrite
 } from './storage-publication.ts';
-import { currentEvidenceWriter, reconcileStorageClaims } from './storage-recovery.ts';
+import { currentEvidenceWriter, nodeStorageRecovery, reconcileStorageClaims } from './storage-recovery.ts';
 import {
     lockUnreferencedCorpusEntry,
     readReclamationCandidates,
     type ReclamationCandidate
 } from './storage-retention.ts';
 
-type PressureRuntime = StoragePublicationRuntime & StorageRootRuntime;
+export type PressureRuntime = StoragePublicationRuntime & Pick<StorageRootRuntime, 'inspectPath'> & {
+    readonly transact: typeof withStorageLedger;
+    readonly recovery: typeof nodeStorageRecovery;
+    readonly lockCorpus: typeof lockUnreferencedCorpusEntry;
+    readonly clock: () => number;
+};
+
+export const nodeStoragePressure: PressureRuntime = {
+    ...nodeStoragePublication,
+    transact: withStorageLedger,
+    recovery: nodeStorageRecovery,
+    lockCorpus: lockUnreferencedCorpusEntry,
+    clock: performance.now.bind(performance)
+};
 type PressureContext = { readonly root: string; readonly policy: HistoryPolicy; readonly runtime: PressureRuntime; };
 
 const pressureBudgetMilliseconds = 100;
@@ -61,9 +75,12 @@ async function admitAfterRecovery<Value>(
     context: PressureContext,
     operation: LedgerOperation<Value>
 ): Promise<AdmissionOutcome<Value>> {
-    const { root, policy } = context;
-    return await withStorageLedger(root, policy, async function recoverAndAdmit(ledger) {
-        return await applyAdmission(await reconcileStorageClaims(root, ledger), operation);
+    const { root, policy, runtime } = context;
+    return await runtime.transact(root, policy, async function recoverAndAdmit(ledger) {
+        return await applyAdmission(
+            await reconcileStorageClaims({ root, runtime: runtime.recovery }, ledger),
+            operation
+        );
     });
 }
 
@@ -146,7 +163,7 @@ async function canReclaimCandidate(
     if (candidate.kind !== 'corpus') {
         return true;
     }
-    const release = await lockUnreferencedCorpusEntry(context.root, candidate.file, context.runtime.read);
+    const release = await context.runtime.lockCorpus(context.root, candidate.file, context.runtime.read);
     if (release === null) {
         return false;
     }
@@ -173,8 +190,8 @@ async function claimReclamation(
 
 export async function reclaimCompletedEvidence(context: PressureContext): Promise<boolean> {
     await using leases = new AsyncDisposableStack();
-    const { root, policy } = context;
-    const pending = await withStorageLedger(root, policy, async function reserveCandidate(ledger) {
+    const { root, policy, runtime } = context;
+    const pending = await runtime.transact(root, policy, async function reserveCandidate(ledger) {
         return await claimReclamation(context, ledger, leases);
     });
     if (pending === null) {
@@ -220,7 +237,7 @@ export async function admitStorage<Value>(context: PressureContext, operation: L
             async function reclaimSpace() {
                 return await reclaimUntilAdmitted(context, operation, error);
             },
-            performance.now.bind(performance)
+            context.runtime.clock
         );
     } catch (reclaimError: unknown) {
         throw reclaimError instanceof HistoryMaintenanceDeferredError ? error : reclaimError;

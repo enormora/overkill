@@ -87,9 +87,11 @@ function* localCorpusCandidates(ledger: StorageLedger): Generator<ReclamationCan
     }
 }
 
-async function tryCorpusLock(partition: string): Promise<(() => Promise<void>) | null> {
+type CorpusLock = (partition: string) => Promise<() => Promise<void>>;
+
+async function tryCorpusLock(partition: string, lock: CorpusLock): Promise<(() => Promise<void>) | null> {
     try {
-        return await lockfile.lock(partition);
+        return await lock(partition);
     } catch (error: unknown) {
         if (error instanceof Error && Reflect.get(error, 'code') === 'ELOCKED') {
             return null;
@@ -125,15 +127,24 @@ async function unlockOnReference(
     return transferredLease.disposeAsync.bind(transferredLease);
 }
 
+export async function acquireUnreferencedCorpusEntry(
+    root: string,
+    file: string,
+    read: FileStore['read'],
+    lock: CorpusLock
+): Promise<(() => Promise<void>) | null> {
+    const parent = path.dirname(file);
+    const partition = path.join(root, path.dirname(parent));
+    const release = await tryCorpusLock(partition, lock);
+    return release === null ? null : await unlockOnReference(partition, file, read, release);
+}
+
 export async function lockUnreferencedCorpusEntry(
     root: string,
     file: string,
     read: FileStore['read']
 ): Promise<(() => Promise<void>) | null> {
-    const parent = path.dirname(file);
-    const partition = path.join(root, path.dirname(parent));
-    const release = await tryCorpusLock(partition);
-    return release === null ? null : await unlockOnReference(partition, file, read, release);
+    return await acquireUnreferencedCorpusEntry(root, file, read, lockfile.lock);
 }
 
 function* completedRunCandidates(run: string, files: readonly string[]): Generator<ReclamationCandidate> {

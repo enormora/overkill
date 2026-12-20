@@ -44,28 +44,60 @@ export async function inspectFileIdentity(file: string): Promise<string | null> 
     return `${status.dev}:${status.ino}`;
 }
 
+type InventoryEntry = { readonly name: string; readonly isDirectory: () => boolean; };
+export type StorageRecoveryRuntime = {
+    readonly status: (file: string) => Promise<{ readonly isDirectory: () => boolean; } | null>;
+    readonly identity: typeof inspectFileIdentity;
+    readonly bytes: typeof inspectFileBytes;
+    readonly observe: typeof observePublication;
+    readonly names: (directory: string) => Promise<readonly InventoryEntry[]>;
+    readonly read: (file: string) => Promise<string>;
+    readonly remove: (file: string) => Promise<void>;
+    readonly exited: typeof hasExited;
+};
+
+export const nodeStorageRecovery: StorageRecoveryRuntime = {
+    status: inspectStorePath,
+    identity: inspectFileIdentity,
+    bytes: inspectFileBytes,
+    observe: observePublication,
+    async names(directory) {
+        return await readdir(directory, { withFileTypes: true });
+    },
+    async read(file) {
+        return await readFile(file, 'utf8');
+    },
+    async remove(file) {
+        await rm(file, { force: true });
+    },
+    exited: hasExited
+};
+
+type RecoveryContext = { readonly root: string; readonly runtime: StorageRecoveryRuntime; };
+
 function isJournalPath(file: string): boolean {
     return file !== '' && file !== '..' && !file.startsWith(`..${path.sep}`);
 }
 
-async function verifyJournalParents(root: string, file: string): Promise<void> {
-    let directory = root;
+async function verifyJournalParents(context: RecoveryContext, file: string): Promise<void> {
+    let directory = context.root;
     const parents = file.split(path.sep).slice(0, -1);
     for (const child of parents) {
         directory = path.join(directory, child);
-        const status = await inspectStorePath(directory);
+        const status = await context.runtime.status(directory);
         if (status?.isDirectory() === false) {
             throw new Error('Invalid storage journal directory.');
         }
     }
 }
 
-async function recoveryPath(root: string, file: string): Promise<string> {
+async function recoveryPath(context: RecoveryContext, file: string): Promise<string> {
+    const { root } = context;
     const target = path.resolve(root, file);
     if (!isJournalPath(file) || path.relative(root, target) !== file) {
         throw new Error('Invalid storage journal path.');
     }
-    await verifyJournalParents(root, file);
+    await verifyJournalParents(context, file);
     return target;
 }
 
@@ -83,17 +115,17 @@ function identifyPublication(journal: Journal, actual: string | null): Recovered
     return actual === journal.previous ? 'unchanged' : 'inconsistent';
 }
 
-async function removeVerifiedTemporary(root: string, file: string, bytes: number): Promise<boolean> {
-    const target = await recoveryPath(root, file);
-    const retained = await inspectFileBytes(target) ?? 0;
+async function removeVerifiedTemporary(context: RecoveryContext, file: string, bytes: number): Promise<boolean> {
+    const target = await recoveryPath(context, file);
+    const retained = await context.runtime.bytes(target) ?? 0;
     if (retained > bytes) {
         return false;
     }
-    await rm(target, { force: true });
+    await context.runtime.remove(target);
     return true;
 }
 
-async function discardAbandonedTemporary(root: string, claim: WriteClaim): Promise<boolean> {
+async function discardAbandonedTemporary(context: RecoveryContext, claim: WriteClaim): Promise<boolean> {
     const { file, temporary, bytes } = claim;
     if (temporary === null) {
         return true;
@@ -101,46 +133,46 @@ async function discardAbandonedTemporary(root: string, claim: WriteClaim): Promi
     if (!temporary.startsWith(`${file}.`) || !temporary.endsWith('.tmp')) {
         return false;
     }
-    return await removeVerifiedTemporary(root, temporary, bytes);
+    return await removeVerifiedTemporary(context, temporary, bytes);
 }
 
 type AbandonedWrite = { readonly claim: WriteClaim; readonly journal: Journal; };
 
 async function recoverPublication(
-    root: string,
+    context: RecoveryContext,
     ledger: StorageLedger,
     write: AbandonedWrite
 ): Promise<StorageLedger> {
     const { claim, journal } = write;
-    const target = await recoveryPath(root, claim.file);
-    const identity = await inspectFileIdentity(target);
+    const target = await recoveryPath(context, claim.file);
+    const identity = await context.runtime.identity(target);
     const outcome = identifyPublication(journal, identity);
-    if (outcome === 'inconsistent' || !await discardAbandonedTemporary(root, claim)) {
+    if (outcome === 'inconsistent' || !await discardAbandonedTemporary(context, claim)) {
         return { ...ledger, sealed: true };
     }
     if (journal.mutation === 'append') {
-        return settleRecoveredAppend(ledger, claim, await inspectFileBytes(target)).ledger;
+        return settleRecoveredAppend(ledger, claim, await context.runtime.bytes(target)).ledger;
     }
-    const observed = await observePublication(root, claim);
+    const observed = await context.runtime.observe(context.root, claim);
     return settleStorageWrite(ledger, { claim, outcome, retainedBy: journal.retainedBy }, observed).ledger;
 }
 
 async function recoverClaim(
-    root: string,
+    context: RecoveryContext,
     ledger: StorageLedger,
     key: string,
     entry: JournalClaim
 ): Promise<StorageLedger> {
     const { journal, temporary, run, bytes } = entry;
-    if (journal === null || !hasExited(journal.writer)) {
+    if (journal === null || !context.runtime.exited(journal.writer)) {
         return ledger;
     }
     const file = key.slice('file:'.length);
     const claim: WriteClaim = { file, temporary, run, bytes, required: false, mutation: journal.mutation };
-    return await recoverPublication(root, ledger, { claim, journal });
+    return await recoverPublication(context, ledger, { claim, journal });
 }
 
-function releaseAbandonedRuns(ledger: StorageLedger): StorageLedger {
+function releaseAbandonedRuns(ledger: StorageLedger, exited: StorageRecoveryRuntime['exited']): StorageLedger {
     const pending = new Set(
         Object.values(ledger.claims).map(function claimOwner(entry) {
             return entry.run;
@@ -150,47 +182,47 @@ function releaseAbandonedRuns(ledger: StorageLedger): StorageLedger {
     for (const [ key, owner ] of Object.entries(ledger.owners)) {
         checkHistoryMaintenanceBudget();
         const run = key.slice('run:'.length);
-        if (!pending.has(run) && hasExited(owner)) {
+        if (!pending.has(run) && exited(owner)) {
             current = releaseRunSpace(current, run).ledger;
         }
     }
     return current;
 }
 
-export async function reconcileStorageClaims(root: string, ledger: StorageLedger): Promise<StorageLedger> {
+export async function reconcileStorageClaims(context: RecoveryContext, ledger: StorageLedger): Promise<StorageLedger> {
     let current = ledger;
     for (const [ key, entry ] of Object.entries(ledger.claims)) {
         checkHistoryMaintenanceBudget();
-        current = await recoverClaim(root, current, key, entry);
+        current = await recoverClaim(context, current, key, entry);
         if (current.sealed) {
             return current;
         }
     }
-    return releaseAbandonedRuns(current);
+    return releaseAbandonedRuns(current, context.runtime.exited);
 }
 
 type FileAccounts = ReadonlyMap<string, StorageLedger['files'][string]>;
 
-async function verifyTrackedFile(root: string, target: string, expected: FileAccounts): Promise<void> {
-    const relative = path.relative(root, target);
+async function verifyTrackedFile(context: RecoveryContext, target: string, expected: FileAccounts): Promise<void> {
+    const relative = path.relative(context.root, target);
     const key = `file:${relative}`;
     const tracked = expected.get(key);
-    const actual = await inspectFileBytes(target);
+    const actual = await context.runtime.bytes(target);
     if (actual === null || tracked?.bytes !== actual) {
         throw new Error(`Project store accounting differs from stored evidence: ${relative}`);
     }
 }
 
-async function verifyDirectory(root: string, directory: string, expected: FileAccounts): Promise<number> {
-    const entries = await readdir(directory, { withFileTypes: true });
+async function verifyDirectory(context: RecoveryContext, directory: string, expected: FileAccounts): Promise<number> {
+    const entries = await context.runtime.names(directory);
     let tracked = 0;
     for (const entry of entries) {
         const target = path.join(directory, entry.name);
-        if (directory !== root || !storageCoordinationEntries.has(entry.name)) {
+        if (directory !== context.root || !storageCoordinationEntries.has(entry.name)) {
             if (entry.isDirectory()) {
-                tracked += await verifyDirectory(root, target, expected);
+                tracked += await verifyDirectory(context, target, expected);
             } else {
-                await verifyTrackedFile(root, target, expected);
+                await verifyTrackedFile(context, target, expected);
                 tracked += 1;
             }
         }
@@ -198,9 +230,9 @@ async function verifyDirectory(root: string, directory: string, expected: FileAc
     return tracked;
 }
 
-export async function assertStorageInventory(root: string, ledger: StorageLedger): Promise<void> {
+export async function assertStorageInventory(context: RecoveryContext, ledger: StorageLedger): Promise<void> {
     const expected = new Map(Object.entries(ledger.files));
-    const observed = await verifyDirectory(root, root, expected);
+    const observed = await verifyDirectory(context, context.root, expected);
     if (observed !== expected.size) {
         throw new Error('Tracked project evidence is missing from the store.');
     }
@@ -215,12 +247,12 @@ export async function assertStorageInventory(root: string, ledger: StorageLedger
 
 const legacyOwnerSchema = z.strictObject({ host: z.string(), pid: z.number().int().positive() });
 
-async function readLegacyOwner(root: string, id: string): Promise<EvidenceWriter | null> {
-    const file = await recoveryPath(root, path.join('active-runs', `${id}.json`));
-    if (await inspectFileBytes(file) === null) {
+async function readLegacyOwner(context: RecoveryContext, id: string): Promise<EvidenceWriter | null> {
+    const file = await recoveryPath(context, path.join('active-runs', `${id}.json`));
+    if (await context.runtime.bytes(file) === null) {
         return null;
     }
-    const content = await readFile(file, 'utf8');
+    const content = await context.runtime.read(file);
     return legacyOwnerSchema.parse(JSON.parse(content));
 }
 
@@ -231,23 +263,26 @@ function isRecoverableLegacyRun(ledger: StorageLedger, key: string, id: string):
         });
 }
 
-async function recoverLegacyRun(root: string, ledger: StorageLedger, key: string): Promise<StorageLedger> {
+async function recoverLegacyRun(context: RecoveryContext, ledger: StorageLedger, key: string): Promise<StorageLedger> {
     const id = key.slice('run:'.length);
     if (!isRecoverableLegacyRun(ledger, key, id)) {
         return ledger;
     }
-    const owner = await readLegacyOwner(root, id);
-    return owner !== null && hasExited(owner) ? releaseRunSpace(ledger, id).ledger : ledger;
+    const owner = await readLegacyOwner(context, id);
+    return owner !== null && context.runtime.exited(owner) ? releaseRunSpace(ledger, id).ledger : ledger;
 }
 
-export async function reconcileLegacyReservations(root: string, ledger: StorageLedger): Promise<StorageLedger> {
+export async function reconcileLegacyReservations(
+    context: RecoveryContext,
+    ledger: StorageLedger
+): Promise<StorageLedger> {
     if (ledger.sealed || ledger.retention !== null) {
         return ledger;
     }
     const keys = new Set([ ...Object.keys(ledger.completion), ...Object.keys(ledger.captures) ]);
     let current = ledger;
     for (const key of keys) {
-        current = await recoverLegacyRun(root, current, key);
+        current = await recoverLegacyRun(context, current, key);
     }
     return current;
 }

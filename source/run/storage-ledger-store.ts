@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import type { HistoryPolicy } from '../config/history-policy.ts';
-import { createNodeFileStore } from '../file-store.ts';
+import { createNodeFileStore, type FileStore } from '../file-store.ts';
 import { acquireHistoryLock } from './history-lock-acquisition.ts';
 import { finishStartedHistoryWrite } from './history-maintenance-budget.ts';
 import {
@@ -17,19 +17,43 @@ import {
     type StorageLedger
 } from './storage-ledger.ts';
 
-const maintenanceAuthority = new AsyncLocalStorage<string>();
+export type StorageLedgerRuntime = {
+    readonly files: Pick<FileStore, 'read' | 'write'>;
+    readonly inspect: typeof inspectFileBytes;
+    readonly entries: (root: string) => Promise<readonly string[]>;
+    readonly lock: typeof acquireHistoryLock;
+};
 
-async function readLedger(root: string, file: string, policy: HistoryPolicy): Promise<StorageLedger> {
-    const files = createNodeFileStore();
-    await inspectFileBytes(file);
+const nodeLedgerRuntime: StorageLedgerRuntime = {
+    files: createNodeFileStore(),
+    inspect: inspectFileBytes,
+    entries: async function names(root) {
+        return await readdir(root);
+    },
+    lock: acquireHistoryLock
+};
+
+type LedgerContext = {
+    readonly runtime: StorageLedgerRuntime;
+    readonly authority: AsyncLocalStorage<string>;
+};
+
+async function readLedger(
+    context: LedgerContext,
+    root: string,
+    file: string,
+    policy: HistoryPolicy
+): Promise<StorageLedger> {
+    const { files, inspect, entries } = context.runtime;
+    await inspect(file);
     const content = await files.read(file);
     const ledger = decodeStorageLedger(
         policy,
         content === null
-            ? { kind: 'new', entries: await readdir(root) }
+            ? { kind: 'new', entries: await entries(root) }
             : { kind: 'stored', content }
     );
-    if (maintenanceAuthority.getStore() === root) {
+    if (context.authority.getStore() === root) {
         return ledger;
     }
     if (ledger.maintenance !== null) {
@@ -39,54 +63,63 @@ async function readLedger(root: string, file: string, policy: HistoryPolicy): Pr
     return ledger;
 }
 
-async function publishLedgerChange<Value>(
-    root: string,
-    policy: HistoryPolicy,
-    getCompromisedError: () => Error | null,
-    operation: LedgerOperation<Value>
+export type LedgerOperation<Value> = (ledger: StorageLedger) => LedgerChange<Value> | Promise<LedgerChange<Value>>;
+
+type LockedLedger = {
+    readonly file: string;
+    readonly error: () => Error | null;
+};
+
+async function writeLedgerChange<Value>(
+    files: StorageLedgerRuntime['files'],
+    lock: LockedLedger,
+    change: LedgerChange<Value>
 ): Promise<Value> {
-    const file = path.join(root, admissionDirectory, 'ledger.json');
-    const current = await readLedger(root, file, policy);
-    const change = await operation(current);
-    const error = getCompromisedError();
+    const error = lock.error();
     if (error !== null) {
         throw error;
     }
-    await createNodeFileStore().write(file, JSON.stringify(change.ledger));
+    await files.write(lock.file, JSON.stringify(change.ledger));
     return change.value;
 }
 
-export type LedgerOperation<Value> = (ledger: StorageLedger) => LedgerChange<Value> | Promise<LedgerChange<Value>>;
-
-export async function withStorageLedger<Value>(
+async function transactStorageLedger<Value>(
+    context: LedgerContext,
     root: string,
     policy: HistoryPolicy,
     operation: LedgerOperation<Value>
 ): Promise<Value> {
-    let compromised: Error | null = null;
-    const release = await acquireHistoryLock(
-        path.join(root, admissionDirectory),
-        policy,
-        function loseLedgerLock(error) {
-            compromised = error;
-        }
-    );
+    const directory = path.join(root, admissionDirectory);
+    const file = path.join(directory, 'ledger.json');
+    let lockError: Error | null = null;
+    const release = await context.runtime.lock(directory, policy, function compromised(error) {
+        lockError = error;
+    });
     try {
-        return await publishLedgerChange(root, policy, function readCompromisedError() {
-            return compromised;
-        }, operation);
+        const ledger = await readLedger(context, root, file, policy);
+        return await writeLedgerChange(
+            context.runtime.files,
+            {
+                file,
+                error() {
+                    return lockError;
+                }
+            },
+            await operation(ledger)
+        );
     } finally {
         await release();
     }
 }
 
-export async function finishStorageLedger<Value>(
+async function settleStorageLedger<Value>(
+    context: LedgerContext,
     root: string,
     policy: HistoryPolicy,
     operation: LedgerOperation<Value>
 ): Promise<Value> {
     return await finishStartedHistoryWrite(async function settle() {
-        return await withStorageLedger(root, policy, operation);
+        return await transactStorageLedger(context, root, policy, operation);
     });
 }
 
@@ -152,19 +185,20 @@ function publishPolicy(maintenance: StorageMaintenance, ledger: StorageLedger): 
     };
 }
 
-export async function maintainStoragePolicy<Value>(
+async function ownStorageMaintenance<Value>(
+    context: LedgerContext,
     maintenance: StorageMaintenance,
     operation: () => Promise<Value>
 ): Promise<Value> {
     const { root, policy } = maintenance;
-    return await maintenanceAuthority.run(root, async function maintain() {
-        await withStorageLedger(root, policy, acquireMaintenance.bind(null, maintenance));
+    return await context.authority.run(root, async function maintain() {
+        await transactStorageLedger(context, root, policy, acquireMaintenance.bind(null, maintenance));
         try {
             const result = await operation();
-            await finishStorageLedger(root, policy, publishPolicy.bind(null, maintenance));
+            await settleStorageLedger(context, root, policy, publishPolicy.bind(null, maintenance));
             return result;
         } catch (error: unknown) {
-            await finishStorageLedger(root, policy, function releaseMaintenance(ledger) {
+            await settleStorageLedger(context, root, policy, function releaseMaintenance(ledger) {
                 return { ledger: { ...ledger, maintenance: null }, value: undefined };
             });
             throw error;
@@ -174,9 +208,9 @@ export async function maintainStoragePolicy<Value>(
 
 const pruningSchema = z.object({ pruned: z.record(z.string(), z.string()).default({}) });
 
-async function readPruning(root: string): Promise<ReadonlySet<string>> {
+async function readPruning(root: string, files: StorageLedgerRuntime['files']): Promise<ReadonlySet<string>> {
     const file = path.join(root, admissionDirectory, 'ledger.json');
-    const content = await createNodeFileStore().read(file);
+    const content = await files.read(file);
     const pruning = content === null ? null : pruningSchema.parse(JSON.parse(content));
     return new Set(
         Object.keys(pruning?.pruned ?? {}).map(function relativeEvidencePath(key) {
@@ -185,10 +219,48 @@ async function readPruning(root: string): Promise<ReadonlySet<string>> {
     );
 }
 
-export async function readPrunedEvidencePaths(root: string): Promise<ReadonlySet<string>> {
+async function findPrunedEvidencePaths(context: LedgerContext, root: string): Promise<ReadonlySet<string>> {
     try {
-        return await readPruning(root);
+        return await readPruning(root, context.runtime.files);
     } catch {
         return new Set();
     }
 }
+
+type LedgerTransaction = <Value>(
+    root: string,
+    policy: HistoryPolicy,
+    operation: LedgerOperation<Value>
+) => Promise<Value>;
+export type StorageLedgerStore = {
+    readonly withStorageLedger: LedgerTransaction;
+    readonly finishStorageLedger: LedgerTransaction;
+    readonly maintainStoragePolicy: <Value>(
+        maintenance: StorageMaintenance,
+        operation: () => Promise<Value>
+    ) => Promise<Value>;
+    readonly readPrunedEvidencePaths: (root: string) => Promise<ReadonlySet<string>>;
+};
+
+export function createStorageLedgerStore(runtime: StorageLedgerRuntime): StorageLedgerStore {
+    const context = { runtime, authority: new AsyncLocalStorage<string>() };
+    return {
+        async withStorageLedger<Value>(root: string, policy: HistoryPolicy, operation: LedgerOperation<Value>) {
+            return await transactStorageLedger(context, root, policy, operation);
+        },
+        async finishStorageLedger<Value>(root: string, policy: HistoryPolicy, operation: LedgerOperation<Value>) {
+            return await settleStorageLedger(context, root, policy, operation);
+        },
+        async maintainStoragePolicy<Value>(maintenance: StorageMaintenance, operation: () => Promise<Value>) {
+            return await ownStorageMaintenance(context, maintenance, operation);
+        },
+        readPrunedEvidencePaths: findPrunedEvidencePaths.bind(null, context)
+    };
+}
+
+export const {
+    withStorageLedger,
+    finishStorageLedger,
+    maintainStoragePolicy,
+    readPrunedEvidencePaths
+} = createStorageLedgerStore(nodeLedgerRuntime);

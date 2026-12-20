@@ -24,7 +24,7 @@ import {
     type StorageRootRuntime,
     type StorageWrite
 } from './storage-publication.ts';
-import { admitStorage, replaySource } from './storage-pressure.ts';
+import { admitStorage, nodeStoragePressure, replaySource } from './storage-pressure.ts';
 import { currentEvidenceWriter } from './storage-recovery.ts';
 
 export const storeControlFiles = createNodeFileStore();
@@ -176,7 +176,7 @@ export function createStorageAdmission(
 const nodeAdmissionRuntime: StorageAdmissionRuntime = {
     ...nodeStoragePublication,
     async withLedger(root, policy, operation) {
-        return await admitStorage({ root, policy, runtime: nodeStoragePublication }, operation);
+        return await admitStorage({ root, policy, runtime: nodeStoragePressure }, operation);
     }
 };
 

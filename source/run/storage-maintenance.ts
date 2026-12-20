@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import { maintainStoragePolicy, withStorageLedger, type StorageMaintenanceIntent } from './storage-ledger-store.ts';
-import { reclaimCompletedEvidence } from './storage-pressure.ts';
+import { nodeStoragePressure, reclaimCompletedEvidence } from './storage-pressure.ts';
 import { nodeStoragePublication, prepareStorageRoot } from './storage-publication.ts';
 import { recoverCompletedEvidence } from './storage-retention.ts';
 import {
@@ -14,6 +14,7 @@ import {
     assertStorageInventory,
     currentEvidenceWriter,
     hasExited,
+    nodeStorageRecovery,
     reconcileLegacyReservations,
     reconcileStorageClaims
 } from './storage-recovery.ts';
@@ -23,15 +24,15 @@ async function reconcileMaintenance(
     intent: StorageMaintenanceIntent,
     ledger: StorageLedger
 ): Promise<StorageLedger> {
-    const current = await reconcileStorageClaims(root, ledger);
-    const recovered = await reconcileLegacyReservations(root, current);
-    if (recovered.sealed || Object.keys(recovered.claims).length > 0 || Object.keys(recovered.owners).length > 0) {
+    const current = await reconcileStorageClaims({ root, runtime: nodeStorageRecovery }, ledger);
+    const recovered = await reconcileLegacyReservations({ root, runtime: nodeStorageRecovery }, current);
+    if (
+        intent === 'preserve-policy' || recovered.sealed ||
+        Object.keys(recovered.claims).length > 0 || Object.keys(recovered.owners).length > 0
+    ) {
         return recovered;
     }
-    if (intent === 'preserve-policy') {
-        return recovered;
-    }
-    await assertStorageInventory(root, recovered);
+    await assertStorageInventory({ root, runtime: nodeStorageRecovery }, recovered);
     return await recoverCompletedEvidence(root, recovered, nodeStoragePublication.read);
 }
 
@@ -42,7 +43,7 @@ async function reclaimToRequestedLimit(root: string, policy: HistoryPolicy): Pro
         });
     }
     while (await exceedsRequestedLimit()) {
-        if (!await reclaimCompletedEvidence({ root, policy, runtime: nodeStoragePublication })) {
+        if (!await reclaimCompletedEvidence({ root, policy, runtime: nodeStoragePressure })) {
             break;
         }
     }
