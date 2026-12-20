@@ -149,7 +149,9 @@ export function createStorageAdmission(
         },
         async completed(id, startedAt) {
             await runtime.finishLedger(await prepareStore(), lockPolicy, function rememberCompleted(ledger) {
-                return registerCompletedEvidence(ledger, { id, startedAt });
+                assertStorageWriter(ledger, id, currentEvidenceWriter());
+                const completed = registerCompletedEvidence(ledger, { id, startedAt });
+                return releaseRunSpace(completed.ledger, id);
             });
         },
         async writeRequired(target, content) {

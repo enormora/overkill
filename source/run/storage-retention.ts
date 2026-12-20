@@ -223,26 +223,3 @@ export async function recoverCompletedEvidence(
     }
     return recovered;
 }
-
-type CompletedEvidence = { readonly id: string; readonly startedAt: string; };
-
-export async function readCompletedEvidence(
-    root: string,
-    id: string,
-    store: Pick<FileStore, 'read'>
-): Promise<CompletedEvidence | null> {
-    const file = path.join(root, 'runs', `${id}.json`);
-    const content = await store.read(file);
-    if (content === null) {
-        return null;
-    }
-    const record = parseOwnedHistoryRecord(content, file);
-    if (record.status !== 'completed') {
-        return null;
-    }
-    const index = await readHistoryIndex(store, root);
-    const committed = index?.receipts.some(function isReceiptForRun(receipt) {
-        return receipt.id === id && receipt.state === 'completed';
-    }) === true;
-    return committed || record.request.recordForMerge ? { id, startedAt: record.startedAt } : null;
-}

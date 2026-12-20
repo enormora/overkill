@@ -3,7 +3,6 @@ import type { HistoryPolicy } from '../config/history-policy.ts';
 import { maintainStoragePolicy, withStorageLedger, type StorageMaintenanceIntent } from './storage-ledger-store.ts';
 import { nodeStoragePressure, reclaimCompletedEvidence } from './storage-pressure.ts';
 import { nodeStoragePublication, prepareStorageRoot } from './storage-publication.ts';
-import { recoverCompletedEvidence } from './storage-retention.ts';
 import {
     admissionDirectory,
     assertCompatiblePolicy,
@@ -33,6 +32,7 @@ async function reconcileMaintenance(
         return recovered;
     }
     await assertStorageInventory({ root, runtime: nodeStorageRecovery }, recovered);
+    const { recoverCompletedEvidence } = await import('./storage-retention.ts');
     return await recoverCompletedEvidence(root, recovered, nodeStoragePublication.read);
 }
 

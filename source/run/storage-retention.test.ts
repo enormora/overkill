@@ -12,7 +12,6 @@ import {
 } from './storage-ledger.ts';
 import {
     acquireUnreferencedCorpusEntry,
-    readCompletedEvidence,
     readReclamationCandidates,
     recoverCompletedEvidence
 } from './storage-retention.ts';
@@ -79,8 +78,7 @@ type ReceiptCase = {
 const receipts: readonly ReceiptCase[] = [
     { id: 'completed', recordForMerge: false, expected: true },
     { id: 'interrupted', recordForMerge: false, expected: false },
-    { id: 'exported', recordForMerge: true, expected: true },
-    { id: 'absent', recordForMerge: false, expected: false }
+    { id: 'exported', recordForMerge: true, expected: true }
 ];
 
 export const testNode = suite('storage retention', [
@@ -113,7 +111,7 @@ export const testNode = suite('storage retention', [
     ),
     table({
         title: 'recovers committed evidence from the history and merge records',
-        cases: receipts.slice(0, 3),
+        cases: receipts,
         async test(scope) {
             const { id, recordForMerge, expected } = scope.parameters;
             const record = completedHistoryRecord(id);
@@ -127,25 +125,6 @@ export const testNode = suite('storage retention', [
             scope.assert.deepEqual(Object.keys(recovered.completed), expected ? [ `run:${id}` ] : []);
             return scope.assert.collect();
         }
-    }),
-    table({
-        title: 'recognizes completed receipts and exported records',
-        cases: receipts,
-        async test(scope) {
-            const { id, recordForMerge, expected } = scope.parameters;
-            const record = completedHistoryRecord(id);
-            const read = reader({
-                [indexFile]: historyIndex(),
-                [recordFile(id)]: JSON.stringify({ ...record, request: { ...record.request, recordForMerge } })
-            });
-            const evidence = await readCompletedEvidence(root, id, { read });
-            scope.assert.deepEqual([ evidence ], [ expected ? { id, startedAt: historyTimestamp } : null ]);
-            return scope.assert.collect();
-        }
-    }),
-    test('returns no evidence when the record is absent', async function (scope) {
-        scope.assert.equal(await readCompletedEvidence(root, 'absent', { read: reader({}) }), null);
-        return scope.assert.collect();
     }),
     table({
         title: 'keeps a corpus lease only for entries absent from the partition index',

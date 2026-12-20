@@ -29,6 +29,7 @@ export async function openMergedRecordStorage(
     const { file, directory } = content;
     const release = await history.beginRun(initial.id);
     let current = content.record;
+    let committedStartedAt: string | null = null;
     function retainErrors(errors: readonly RunnerError[]): void {
         if (errors.length === 0) {
             return;
@@ -52,6 +53,7 @@ export async function openMergedRecordStorage(
         };
     }
     async function write(): Promise<void> {
+        committedStartedAt = null;
         await store.write(file, content.serialize(current));
         await updateCompactHistory(history, historyRecordSchema.parse(current), {
             directory,
@@ -59,6 +61,9 @@ export async function openMergedRecordStorage(
             now: runtime.now(),
             testFamily: current.facts.execution.testFamily
         });
+        if (current.status === 'completed') {
+            committedStartedAt = current.startedAt;
+        }
     }
     async function persist(status: MergedRunRecord['status']): Promise<void> {
         current = { ...current, status };
@@ -78,6 +83,8 @@ export async function openMergedRecordStorage(
         },
         persist,
         retainErrors,
-        release
+        async release() {
+            await release(committedStartedAt);
+        }
     };
 }

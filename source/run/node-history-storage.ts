@@ -6,7 +6,6 @@ import type { HistoryPolicy } from '../config/history-policy.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import { acquireHistoryLock, acquireHistoryRunLease } from './history-lock-acquisition.ts';
 import { createNodeStorageAdmission, writeSharedRunEvidence } from './storage-admission.ts';
-import { readCompletedEvidence } from './storage-retention.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 
 const maximumCompletionReserve = 65_536;
@@ -162,23 +161,17 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
             try {
                 await files.completionSpace(id, headroom);
             } catch (error: unknown) {
-                await release();
+                await release(null);
                 throw error;
             }
-            return async function releaseRunStorage() {
+            return async function releaseRunStorage(committedStartedAt) {
                 try {
-                    await history.withLock(async function retainCompletedEvidence() {
-                        const completed = await readCompletedEvidence(directory, id, history);
-                        if (completed !== null) {
-                            await files.completed(completed.id, completed.startedAt);
-                        }
-                    });
+                    const finish = committedStartedAt === null
+                        ? files.releaseRunSpace(id)
+                        : files.completed(id, committedStartedAt);
+                    await finish;
                 } finally {
-                    try {
-                        await files.releaseRunSpace(id);
-                    } finally {
-                        await release();
-                    }
+                    await release(null);
                 }
             };
         }

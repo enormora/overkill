@@ -76,7 +76,7 @@ export const testNode = suite('history locking', [
         const store = createNodeHistoryStorage(directory, defaultHistoryPolicy);
 
         const release = await store.beginRun('initial');
-        await release();
+        await release(null);
         await mkdir(path.join(directory, 'active-runs', 'collision.json.lease'), { recursive: true });
         await scope.assert.rejects(async function () {
             return store.beginRun('collision');

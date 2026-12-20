@@ -5,8 +5,10 @@ import type { HistoryOptions } from './history-types.ts';
 
 export type HistoryMaintenance = (options: HistoryOptions) => Promise<readonly string[]>;
 
+type HistoryRunRelease = (committedStartedAt: string | null) => Promise<void>;
+
 export type HistoryStorage = {
-    readonly beginRun: (id: string) => Promise<() => Promise<void>>;
+    readonly beginRun: (id: string) => Promise<HistoryRunRelease>;
     readonly list: (directory: string) => Promise<readonly string[]>;
     readonly read: (filePath: string) => Promise<string | null>;
     readonly write: (filePath: string, content: string) => Promise<void>;

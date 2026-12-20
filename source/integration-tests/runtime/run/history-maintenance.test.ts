@@ -111,7 +111,7 @@ export const testNode = suite('automatic history maintenance', [
             await createHistory({ projectRoot, config: next }).prune({ dryRun: false });
             const store = createNodeHistoryStorage(path.join(projectRoot, '.overkill'), next.history);
             const release = await store.beginRun('next');
-            await release();
+            await release(null);
             const summaries = await createHistory({ projectRoot, config: next }).list('project');
             scope.assert.equal(summaries[0]?.id, 'example');
         });
@@ -128,7 +128,7 @@ export const testNode = suite('automatic history maintenance', [
                     []
                 );
             } finally {
-                await release();
+                await release(null);
             }
         });
         return scope.assert.collect();

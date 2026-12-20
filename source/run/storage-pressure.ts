@@ -27,16 +27,17 @@ import {
     type StorageWrite
 } from './storage-publication.ts';
 import { currentEvidenceWriter, nodeStorageRecovery, reconcileStorageClaims } from './storage-recovery.ts';
-import {
+import type {
     lockUnreferencedCorpusEntry,
     readReclamationCandidates,
-    type ReclamationCandidate
+    ReclamationCandidate
 } from './storage-retention.ts';
 
 export type PressureRuntime = StoragePublicationRuntime & Pick<StorageRootRuntime, 'inspectPath'> & {
     readonly transact: typeof withStorageLedger;
     readonly recovery: typeof nodeStorageRecovery;
     readonly lockCorpus: typeof lockUnreferencedCorpusEntry;
+    readonly loadCandidates: () => Promise<typeof readReclamationCandidates>;
     readonly clock: () => number;
 };
 
@@ -44,7 +45,14 @@ export const nodeStoragePressure: PressureRuntime = {
     ...nodeStoragePublication,
     transact: withStorageLedger,
     recovery: nodeStorageRecovery,
-    lockCorpus: lockUnreferencedCorpusEntry,
+    async lockCorpus(root, file, read) {
+        const { lockUnreferencedCorpusEntry } = await import('./storage-retention.ts');
+        return await lockUnreferencedCorpusEntry(root, file, read);
+    },
+    async loadCandidates() {
+        const { readReclamationCandidates: readCandidates } = await import('./storage-retention.ts');
+        return readCandidates;
+    },
     clock: performance.now.bind(performance)
 };
 type PressureContext = { readonly root: string; readonly policy: HistoryPolicy; readonly runtime: PressureRuntime; };
@@ -174,10 +182,11 @@ async function canReclaimCandidate(
 async function claimReclamation(
     context: PressureContext,
     ledger: StorageLedger,
-    leases: AsyncDisposableStack
+    leases: AsyncDisposableStack,
+    readCandidates: typeof readReclamationCandidates
 ): Promise<LedgerChange<ReclaimWrite | null>> {
     const { root, runtime } = context;
-    const candidates = readReclamationCandidates(root, ledger, replaySource(), runtime.read);
+    const candidates = readCandidates(root, ledger, replaySource(), runtime.read);
     for await (const candidate of candidates) {
         checkHistoryMaintenanceBudget();
         const write = await prepareReclaimWrite(context, ledger, candidate);
@@ -191,8 +200,9 @@ async function claimReclamation(
 export async function reclaimCompletedEvidence(context: PressureContext): Promise<boolean> {
     await using leases = new AsyncDisposableStack();
     const { root, policy, runtime } = context;
+    const readCandidates = await runtime.loadCandidates();
     const pending = await runtime.transact(root, policy, async function reserveCandidate(ledger) {
-        return await claimReclamation(context, ledger, leases);
+        return await claimReclamation(context, ledger, leases, readCandidates);
     });
     if (pending === null) {
         return false;

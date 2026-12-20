@@ -258,7 +258,7 @@ export const testNode = suite('history operations', [
                     return service.compact();
                 }, { message: /History operation failed/u });
             } finally {
-                await release();
+                await release(null);
             }
             await service.clear({ confirmed: true });
         });

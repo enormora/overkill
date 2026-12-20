@@ -15,6 +15,7 @@ import {
     type StorageLedger
 } from './storage-ledger.ts';
 import { admitStorage, reclaimCompletedEvidence, type PressureRuntime } from './storage-pressure.ts';
+import { readReclamationCandidates } from './storage-retention.ts';
 
 const root = path.resolve('/evidence');
 const policy = { ...defaultHistoryPolicy, maxRunBytes: 50, maxStoreBytes: 60 };
@@ -141,6 +142,9 @@ function modelStorage(input: FixtureInput): PressureFixture {
         transact,
         clock: input.clock,
         finishLedger: transact,
+        async loadCandidates() {
+            return readReclamationCandidates;
+        },
         async append() {
             throw new Error('Unexpected append');
         },

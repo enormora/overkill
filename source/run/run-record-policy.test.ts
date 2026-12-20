@@ -86,6 +86,42 @@ export const testNode = suite('run record policy', [
             return scope.assert.collect();
         }
     }),
+    table({
+        title: 'releases evidence as completed only after the history commit succeeds',
+        cases: [
+            { failCommit: false, startedAt: '1970-01-01T00:00:00.000Z' },
+            { failCommit: true, startedAt: null }
+        ],
+        async test(scope) {
+            const { failCommit, startedAt } = scope.parameters;
+            const fixture = runRecordPolicyFixture('always', false);
+            const history = createMemoryHistoryStorage();
+            const released: (string | null)[] = [];
+            await executeRecordedRun('/project', fixture.input, {
+                ...fixture.dependencies,
+                createHistoryStorage() {
+                    return {
+                        ...history,
+                        async beginRun(id) {
+                            const release = await history.beginRun(id);
+                            return async function releaseRun(committedStartedAt) {
+                                released.push(committedStartedAt);
+                                await release(committedStartedAt);
+                            };
+                        },
+                        async write(file, content) {
+                            if (failCommit && content.includes('"state":"completed"')) {
+                                throw new Error('Cannot publish the completed receipt.');
+                            }
+                            await history.write(file, content);
+                        }
+                    };
+                }
+            }, executePassingRun);
+            scope.assert.deepEqual(released, [ startedAt ]);
+            return scope.assert.collect();
+        }
+    }),
     test('repeated executions receive separate record identities', async function (scope) {
         const fixture = runRecordPolicyFixture('always', false);
         await executeRecordedRun('/project', fixture.input, fixture.dependencies, executePassingRun);
