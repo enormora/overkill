@@ -165,10 +165,10 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
                 throw error;
             }
             return async function releaseRunStorage(committedStartedAt) {
+                const finish = committedStartedAt === null
+                    ? files.releaseRunSpace(id)
+                    : files.completed(id, committedStartedAt);
                 try {
-                    const finish = committedStartedAt === null
-                        ? files.releaseRunSpace(id)
-                        : files.completed(id, committedStartedAt);
                     await finish;
                 } finally {
                     await release(null);
