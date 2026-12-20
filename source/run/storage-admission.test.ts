@@ -12,6 +12,7 @@ type PublicationOutcome =
     'cleanup-fails' |
     'drops-data' |
     'invalid-directory' |
+    'remove-fails' |
     'succeeds' |
     'write-fails';
 type AdmissionFixture = {
@@ -76,7 +77,7 @@ function admissionFixture(outcome: PublicationOutcome): AdmissionFixture {
             evidence.set(target, (evidence.get(target) ?? '') + Buffer.from(value).toString('utf8'));
         },
         async remove(target) {
-            if (outcome === 'cleanup-fails') {
+            if (outcome === 'cleanup-fails' || outcome === 'remove-fails') {
                 throw new Error('Cleanup failed.');
             }
             evidence.delete(target);
@@ -109,6 +110,23 @@ export const testNode = suite('storage admission writes', [
         await scope.assert.rejects(async function writeOverBudget() {
             await storage.write(file, content);
         }, { message: 'Storage budget exceeded for run: cannot reserve 3 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('releases completion space when the run produced no inline captures', async function (scope) {
+        const { storage } = admissionFixture('succeeds');
+        await storage.completionSpace('run', 8);
+        await storage.releaseRunSpace('run');
+        await storage.write(file, '12345678');
+        scope.assert.equal(await storage.read(file), '12345678');
+        return scope.assert.collect();
+    }),
+    test('a failed removal leaves the evidence available for replacement', async function (scope) {
+        const { storage } = admissionFixture('remove-fails');
+        await storage.write(file, content);
+        const [ removed ] = await Promise.allSettled([ storage.remove(file) ]);
+        const unchanged = await storage.read(file);
+        await storage.write(file, 'new');
+        scope.assert.deepEqual([ removed.status, unchanged, await storage.read(file) ], [ 'rejected', content, 'new' ]);
         return scope.assert.collect();
     }),
     table({
