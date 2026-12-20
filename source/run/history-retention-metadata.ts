@@ -58,12 +58,17 @@ function assertRecordCommitted(record: HistoryRecord, input: RecordCatalogInput)
         throw historyStateError(`Run ${record.id} has an incomplete history commit.`);
     }
 }
-export async function recordMetadata(input: RecordCatalogInput, recordPath: string): Promise<Metadata> {
-    const { store } = input;
-    const record = parseStoredHistoryRecord(await store.read(recordPath) ?? 'null');
+export function parseOwnedHistoryRecord(source: string, recordPath: string): HistoryRecord {
+    const record = parseStoredHistoryRecord(source);
     if (path.basename(recordPath) !== `${record.id}.json`) {
         throw new Error(`Record identity does not match path: ${recordPath}`);
     }
+    return record;
+}
+
+export async function recordMetadata(input: RecordCatalogInput, recordPath: string): Promise<Metadata> {
+    const { store } = input;
+    const record = parseOwnedHistoryRecord(await store.read(recordPath) ?? 'null', recordPath);
     assertRecordCommitted(record, input);
     return manifestSchema.parse({
         version: 1,

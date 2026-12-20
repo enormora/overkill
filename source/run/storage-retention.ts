@@ -2,7 +2,8 @@ import path from 'node:path';
 import lockfile from 'proper-lockfile';
 import type { FileStore } from '../file-store.ts';
 import { readHistoryIndex } from './history-storage.ts';
-import { parseStoredHistoryRecord, type HistoryRecord } from './history-record.ts';
+import type { HistoryRecord } from './history-record.ts';
+import { parseOwnedHistoryRecord } from './history-retention-metadata.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import { corpusIndexSchema } from './property-corpus-storage.ts';
 import { registerCompletedEvidence, type StorageLedger } from './storage-ledger.ts';
@@ -62,8 +63,9 @@ async function* unreferencedWitnesses(
     if (witnesses.length === 0) {
         return;
     }
-    const content = await read(path.join(root, 'runs', `${run}.json`));
-    if (content !== null && parseStoredHistoryRecord(content).detail !== 'compact') {
+    const recordPath = path.join(root, 'runs', `${run}.json`);
+    const content = await read(recordPath);
+    if (content !== null && parseOwnedHistoryRecord(content, recordPath).detail !== 'compact') {
         return;
     }
     for (const file of witnesses) {
@@ -203,10 +205,7 @@ export async function recoverCompletedEvidence(
     let recovered = ledger;
     for (const id of unregisteredRunIds(ledger)) {
         const file = path.join(root, 'runs', `${id}.json`);
-        const record = parseStoredHistoryRecord(await read(file) ?? 'null');
-        if (record.id !== id) {
-            throw new Error(`Invalid history record identity: ${file}`);
-        }
+        const record = parseOwnedHistoryRecord(await read(file) ?? 'null', file);
         if (committedRecord(record, receipts.has(id))) {
             recovered = registerCompletedEvidence(recovered, { id, startedAt: record.startedAt }).ledger;
         }
@@ -221,11 +220,12 @@ export async function readCompletedEvidence(
     id: string,
     store: Pick<FileStore, 'read'>
 ): Promise<CompletedEvidence | null> {
-    const content = await store.read(path.join(root, 'runs', `${id}.json`));
+    const file = path.join(root, 'runs', `${id}.json`);
+    const content = await store.read(file);
     if (content === null) {
         return null;
     }
-    const record = parseStoredHistoryRecord(content);
+    const record = parseOwnedHistoryRecord(content, file);
     if (record.status !== 'completed') {
         return null;
     }
