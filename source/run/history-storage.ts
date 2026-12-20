@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { withRunIdentity } from '../execution-ownership.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 import { emptyCompactHistory, ingestCompactRecord } from './compact-history.ts';
@@ -102,13 +103,15 @@ export async function updateCompactHistory(
         return;
     }
     const { directory, policy, now, testFamily } = context;
-    await store.withLock(async function commitHistory() {
-        const current = await readCompactHistory(store, directory) ?? emptyCompactHistory(now);
-        const next = ingestCompactRecord(current, record, { policy, now, testFamily });
-        await store.write(
-            path.join(directory, 'history', 'index.json'),
-            `${JSON.stringify(compactHistorySchema.parse(next))}\n`
-        );
+    await withRunIdentity(record, async function persistRunHistory() {
+        await store.withLock(async function commitHistory() {
+            const current = await readCompactHistory(store, directory) ?? emptyCompactHistory(now);
+            const next = ingestCompactRecord(current, record, { policy, now, testFamily });
+            await store.write(
+                path.join(directory, 'history', 'index.json'),
+                `${JSON.stringify(compactHistorySchema.parse(next))}\n`
+            );
+        });
     });
 }
 

@@ -1,16 +1,11 @@
 import type { RunResult } from '../engine/run-result.ts';
 import type { CoverageRunnerErrorCause } from '../engine/coverage-artifact.ts';
 import type { CoveragePolicy, ProfileConfig } from '../config/types.ts';
+import type { StorageAdmission } from './storage-admission.ts';
 import type { CoverageSession, CoverageSessionRequest } from './coverage-collection.ts';
 import { RunCollectionError } from './run-errors.ts';
 
 const interruptedCoverageErrorSubtypes = new Set<string>([ 'crash', 'loader', 'process-exhaustion' ]);
-
-async function loadCoverageSession(request: CoverageSessionRequest): Promise<CoverageSession> {
-    const coverage = await import('./coverage-session.ts');
-
-    return await coverage.createCoverageSession(request);
-}
 
 async function ignoreCoverageDisposalFailure(session: CoverageSession): Promise<void> {
     try {
@@ -71,6 +66,12 @@ export function coverageExecutionCompleted(result: RunResult): boolean {
         });
 }
 
-export async function startCoverageSession(request: CoverageSessionRequest): Promise<CoverageSession> {
-    return await openCoverageSession(request, loadCoverageSession);
+export async function startCoverageSession(
+    request: CoverageSessionRequest,
+    storage: StorageAdmission | null
+): Promise<CoverageSession> {
+    return await openCoverageSession(request, async function loadCoverageSession(input) {
+        const coverage = await import('./coverage-session.ts');
+        return await coverage.createCoverageSession(input, storage);
+    });
 }

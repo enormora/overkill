@@ -1,5 +1,5 @@
 import { createClock } from '@enormora/clock';
-import { createNodeFileStore } from '../file-store.ts';
+import { createNodeStorageAdmission } from './storage-admission.ts';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { openMergedRecordStorage, type MergedRecordStorage } from './merged-record-storage.ts';
 import type { MergeResultsCommand, MergedRunRecord } from './merge-results-types.ts';
@@ -16,8 +16,9 @@ export async function createMergedRecordStorage(
 ): Promise<MergedRecordSetup> {
     const config = await resolveStoredConfig(command.cwd, command.config, 'write');
     const resolved = { ...command, config };
+    const files = createNodeStorageAdmission(config.runtimeStateDir, config.history, initial.id);
     const storage = await openMergedRecordStorage(resolved, initial, {
-        files: createNodeFileStore(),
+        files: { write: files.writeRequired },
         history: createNodeHistoryStorage(config.runtimeStateDir, config.history),
         now() {
             const now = new Date(createClock().currentUnixEpochMilliseconds);

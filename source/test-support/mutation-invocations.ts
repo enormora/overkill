@@ -1,6 +1,7 @@
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 import type { JsonValue } from 'type-fest';
 import type { TestScope } from '@overkill-dev/test';
+import { defaultHistoryPolicy } from '../config/history-policy.ts';
 import { createStoredValue } from '../stored-value.ts';
 import {
     createMutationRunnerInvocations,
@@ -50,6 +51,7 @@ export function mutationInvocations(
             root: '/project',
             diagnostics: {
                 mode: 'off',
+                history: defaultHistoryPolicy,
                 async resolveDirectory() {
                     return '/diagnostics';
                 },

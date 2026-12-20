@@ -40,7 +40,8 @@ export async function corpusExecution(
             }
             return { checkedIn: [ propertyCorpusEntry ], localCache: [], diagnostics: [] };
         },
-        async save(directory, profile, _policy, entries) {
+        async save(input) {
+            const { directory, profile, entries } = input;
             events.push(`save:${directory}:${profile}`);
             saved.push(entries);
             if (scenario === 'write-error') {

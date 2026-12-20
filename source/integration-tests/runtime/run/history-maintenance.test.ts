@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, utimes } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { suite, test } from '@overkill-dev/test';
@@ -32,8 +32,8 @@ async function createRecordedHistory(projectRoot: string): Promise<RecordedProje
     const now = new Date();
     const record = { ...completedHistoryRecord('example'), startedAt: now.toISOString() };
     const target = path.join(projectRoot, '.overkill/runs/example.json');
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, JSON.stringify(record));
+    const store = createNodeHistoryStorage(path.join(projectRoot, '.overkill'), config.history);
+    await store.write(target, JSON.stringify(record));
     const history = createHistory({ projectRoot, config });
     await history.compact();
     return { config, history, target };

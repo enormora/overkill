@@ -48,7 +48,7 @@ export function createAttachmentScopeBudget(): AttachmentScopeBudget {
     };
 }
 export type StoredAttachment = {
-    readonly release: () => void;
+    readonly release: () => Promise<void>;
     readonly channel: string;
     readonly branch: string | null;
     readonly owner: AttachmentOwner;
@@ -175,7 +175,8 @@ export function createStoredAttachment(
         charged: createStoredRunValue<number>(0)
     };
     return {
-        release() {
+        async release() {
+            await retention.discard();
             budget.release(state.charged.read());
         },
         channel: state.channel,

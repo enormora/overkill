@@ -50,7 +50,7 @@ export const testNode = suite('Run coverage', [
                             fixture.request.dependencies,
                             null
                         );
-                        const session = await createCoverageSession(attempt.sessionRequest);
+                        const session = await createCoverageSession(attempt.sessionRequest, null);
                         await session.dispose();
                         const environment: Record<string, string | undefined> = Reflect.get(process, 'env');
                         scope.assert.equal(environment.NODE_V8_COVERAGE, 'previous-coverage-root');
@@ -88,7 +88,7 @@ export const testNode = suite('Run coverage', [
                                 throw error;
                             }
                         }
-                    });
+                    }, null);
                 }, { message: 'Coverage setup failed.' });
                 return scope.assert.collect();
             }
@@ -108,7 +108,7 @@ export const testNode = suite('Run coverage', [
                         fixture.request.dependencies,
                         timing
                     );
-                    const session = await createCoverageSession(attempt.sessionRequest);
+                    const session = await createCoverageSession(attempt.sessionRequest, null);
                     const result = runResultFactory.build({ summary: { crashed: 1 } });
                     await session.start();
                     await session.start();

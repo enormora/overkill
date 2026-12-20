@@ -7,6 +7,7 @@ import type { TestScope } from '@overkill-dev/test';
 import type { MutationDiagnosticContext } from '../packages/stryker-runner/mutation-diagnostic-storage.ts';
 import {
     createInvocationBudget,
+    normalizeConfig,
     type InvocationBudget,
     parseSerializedRunDiagnostics,
     type SerializedRunDiagnostics,
@@ -74,6 +75,7 @@ export async function createMutationDiagnosticFixture(
     cleanup(budget.dispose);
     const context: MutationDiagnosticContext = {
         mode,
+        history: normalizeConfig({}).history,
         async resolveDirectory() {
             return path.join(directory, 'mutation');
         },
@@ -136,7 +138,13 @@ export async function createMutationTranscriptFixture(
     cleanup: TestScope['cleanup']
 ): Promise<MutationDiagnosticFixture> {
     const fixture = await createMutationDiagnosticFixture(cleanup, 'all');
-    const context = { ...fixture.context, root: fixture.directory };
+    const context = {
+        ...fixture.context,
+        root: fixture.directory,
+        async resolveDirectory() {
+            return path.join(fixture.directory, 'state', 'mutation');
+        }
+    };
     await writeFile(path.join(fixture.directory, 'transcript.bin'), 'recorded transcript');
     const reply: ResultReply = {
         ...fixture.reply,

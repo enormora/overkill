@@ -54,3 +54,7 @@ export async function withinHistoryMaintenanceBudget<T>(
         }
     }, operation);
 }
+
+export async function finishStartedHistoryWrite<Value>(operation: () => Promise<Value>): Promise<Value> {
+    return await deadlines.exit(operation);
+}

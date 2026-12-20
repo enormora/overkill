@@ -23,7 +23,7 @@ import {
     type AttachmentOwner,
     type AttachmentResponse
 } from './attachment-protocol.ts';
-import { createAttachmentRetention, type AttachmentRetention } from './attachment-retention.ts';
+import { type AttachmentStorage, createAttachmentRetention, type AttachmentRetention } from './attachment-retention.ts';
 
 type OpenOperation = Extract<AttachmentOperation, { readonly kind: 'open' | 'prepare'; }>;
 export type AttachmentStore = {
@@ -46,6 +46,7 @@ export type AttachmentStore = {
     readonly finish: (channel: string | null) => Promise<readonly AttachmentOwner[]>;
 };
 export type AttachmentStoreOptions = {
+    readonly storage: AttachmentStorage | null;
     readonly witnessDirectory: string;
     readonly projectRoot: string;
     readonly directory: string;
@@ -212,6 +213,13 @@ type AttachmentWriterCreation = {
     readonly limit: number;
     readonly budget: AttachmentScopeBudget;
 };
+async function discardAttachment(storage: AttachmentStorage | null, file: string): Promise<void> {
+    if (storage === null) {
+        await rm(file, { force: true });
+        return;
+    }
+    await storage.remove(file);
+}
 async function createRetainedAttachment(
     state: RunAttachmentStoreState,
     creation: AttachmentWriterCreation
@@ -219,8 +227,7 @@ async function createRetainedAttachment(
     const { channel, operation, writer, filePath, limit, budget } = creation;
     const retention = await createAttachmentRetention(
         operation.contentKind,
-        state.options.projectRoot,
-        filePath,
+        { projectRoot: state.options.projectRoot, filePath, storage: state.options.storage },
         limit
     );
     try {
@@ -231,7 +238,7 @@ async function createRetainedAttachment(
         });
     } catch (error: unknown) {
         await retention.finish({ kind: 'incomplete', reason: 'write-error' });
-        await rm(filePath, { force: true });
+        await discardAttachment(state.options.storage, filePath);
         throw error;
     }
 }
@@ -380,7 +387,6 @@ async function runAttachmentStorePrune(
     retainedArtifacts: readonly RuntimeAttachmentArtifact[]
 ): Promise<void> {
     const { options, writers } = state;
-
     const retained = new Set(retainedArtifacts.map(function artifactSequence(artifact) {
         return artifact.id.sequence;
     }));
@@ -389,9 +395,9 @@ async function runAttachmentStorePrune(
     });
     for (const artifact of discarded) {
         if (artifact.payload.content.kind === 'file') {
-            await rm(path.resolve(options.projectRoot, artifact.payload.content.path), { force: true });
+            await discardAttachment(options.storage, path.resolve(options.projectRoot, artifact.payload.content.path));
         }
-        writers.get(artifact.id.sequence)?.release();
+        await writers.get(artifact.id.sequence)?.release();
         writers.delete(artifact.id.sequence);
     }
 }
@@ -436,8 +442,8 @@ async function saveProfileAttachment(
             state.writers.set(creation.writer, retained);
         } else {
             await retained.close('write-error');
-            retained.release();
-            await rm(creation.filePath, { force: true });
+            await retained.release();
+            await discardAttachment(state.options.storage, creation.filePath);
         }
     }
 }

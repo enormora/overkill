@@ -1,5 +1,5 @@
-import { rm } from 'node:fs/promises';
 import path from 'node:path';
+import { createNodeStorageAdmission, removeStoredEvidence } from './storage-admission.ts';
 import { compactRunRecord } from './compact-run-record.ts';
 import type { RecordCatalogInput } from './history-retention-metadata.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
@@ -26,6 +26,13 @@ type RetentionWrite = Pick<RetentionContext, 'directory' | 'runtime' | 'store'> 
     readonly metadata: Awaited<ReturnType<typeof readRetentionCatalog>>['metadata'];
     readonly artifactDirectories: readonly string[];
 };
+
+async function updateRetentionMetadata(store: PruneContext['store'], file: string, content: string): Promise<void> {
+    if (await store.read(file) !== content) {
+        await store.write(file, content);
+    }
+}
+
 async function writeArtifactRetention(input: RetentionWrite): Promise<void> {
     const { store, metadata, artifactDirectories, result } = input;
     const retainedArtifacts = artifactDirectories.filter(function retainedArtifact(value) {
@@ -34,7 +41,7 @@ async function writeArtifactRetention(input: RetentionWrite): Promise<void> {
     for (const target of retainedArtifacts) {
         checkHistoryMaintenanceBudget();
         const retained = metadata.get(path.basename(target));
-        await store.write(path.join(target, 'retention.json'), JSON.stringify(retained));
+        await updateRetentionMetadata(store, path.join(target, 'retention.json'), JSON.stringify(retained));
     }
 }
 async function compactDetailedRecords(input: RetentionWrite): Promise<void> {
@@ -57,10 +64,7 @@ async function applyRetention(input: RetentionWrite): Promise<void> {
         checkHistoryMaintenanceBudget();
         await input.runtime.remove(target);
     }
-    await store.write(
-        path.join(directory, 'history', 'index.json'),
-        JSON.stringify(next)
-    );
+    await updateRetentionMetadata(store, path.join(directory, 'history', 'index.json'), JSON.stringify(next));
 }
 
 function currentTimestamp(): string {
@@ -166,11 +170,12 @@ export async function applyHistoryRetention(
 }
 
 export async function pruneHistory(context: PruneContext, request: HistoryPruneRequest): Promise<HistoryPruneResult> {
+    const files = createNodeStorageAdmission(context.directory, context.policy, null);
     return await applyHistoryRetention(context, request, {
         now: currentTimestamp,
         catalog: readRetentionCatalog,
         async remove(target) {
-            await rm(target, { recursive: true, force: true });
+            await removeStoredEvidence(files, target, checkHistoryMaintenanceBudget);
         }
     });
 }

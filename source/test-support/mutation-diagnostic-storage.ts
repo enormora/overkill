@@ -1,3 +1,4 @@
+import { defaultHistoryPolicy } from '../config/history-policy.ts';
 import {
     createMutationDiagnosticStorage,
     type MutationDiagnosticContext,
@@ -18,6 +19,7 @@ type DiagnosticStorageFixture = {
 const context: MutationDiagnosticContext = {
     mode: 'all',
     root: '/project',
+    history: defaultHistoryPolicy,
     async resolveDirectory() {
         return '/project/diagnostics';
     },
@@ -69,9 +71,6 @@ export function mutationDiagnosticStorage(scenario: DiagnosticStorageScenario): 
                 ? path === '/project/evidence.bin'
                 : scenario === 'destination-size' && path !== '/project/evidence.bin';
             return mismatched ? mismatchedBytes : expectedBytes;
-        },
-        async createDirectory(path) {
-            calls.push(`directory:${path}`);
         },
         async copy(source, destination) {
             calls.push(`copy:${source}:${destination}`);

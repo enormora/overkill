@@ -71,6 +71,15 @@ export const testNode = suite('history retention publication', [
             return scope.assert.collect();
         }
     ),
+    test('skips publishing unchanged retention metadata', async function (scope) {
+        const fixture = await historyRetention({ ...historyRetentionScenario, keepRecords: true });
+        const request = { dryRun: false };
+        await applyHistoryRetention(fixture.context, request, fixture.runtime);
+        const firstPublicationCount = fixture.written.length;
+        await applyHistoryRetention(fixture.context, request, fixture.runtime);
+        scope.assert.deepEqual<unknown, unknown>(fixture.written.slice(firstPublicationCount), []);
+        return scope.assert.collect();
+    }),
     test('requires a compact history index before deleting records', async function (scope) {
         const fixture = await historyRetention({ ...historyRetentionScenario, missingIndex: true });
         await scope.assert.rejects(async function () {

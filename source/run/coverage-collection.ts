@@ -292,14 +292,19 @@ function createCoverageSessionContext(
     };
 }
 
+function coverageCaptureDirectory(context: CoverageSessionContext): string {
+    return context.runtime.nativeCapture?.directory ?? context.paths.rawDataDirectory;
+}
+
 function supervisedChildCoverage(context: CoverageSessionContext): SupervisedChildCoverage | null {
+    const directory = coverageCaptureDirectory(context);
     return context.request.processModel === 'supervised-process'
         ? {
             environment: {
                 NODE_DISABLE_COMPILE_CACHE: '1',
-                NODE_V8_COVERAGE: context.paths.rawDataDirectory
+                NODE_V8_COVERAGE: directory
             },
-            writablePath: `${context.paths.rawDataDirectory}${path.sep}*`
+            writablePath: `${directory}${path.sep}*`
         }
         : null;
 }
@@ -312,7 +317,7 @@ async function startCoverage(context: CoverageSessionContext): Promise<void> {
     context.lifecycle.markStarted();
     await measureAsync(context.request.timing, 'coverage.start', async function startInspectorCoverage() {
         if (context.inspector !== null) {
-            Reflect.set(context.environment, 'NODE_V8_COVERAGE', context.paths.rawDataDirectory);
+            Reflect.set(context.environment, 'NODE_V8_COVERAGE', coverageCaptureDirectory(context));
             context.inspector.connect();
             await context.inspector.enable();
             await context.inspector.start();
@@ -378,6 +383,7 @@ async function completeCoverageCollection(context: CoverageSessionContext): Prom
     await stopInspectorCoverage(context);
     context.lifecycle.markDisposed();
     restoreCoverageEnvironment(context);
+    await context.runtime.nativeCapture?.publish(context.paths.rawDataDirectory);
 }
 
 async function completedCoverageResult(
@@ -436,6 +442,10 @@ async function finalizeCoverage(
 }
 
 export type CoverageCollectionRuntime = {
+    readonly nativeCapture: {
+        readonly directory: string;
+        readonly publish: (destination: string) => Promise<void>;
+    } | null;
     readonly environment: EnvironmentVariables;
     readonly createPaths: (paths: CoveragePaths) => Promise<CoveragePaths>;
     readonly createProfiler: () => CoverageProfiler;

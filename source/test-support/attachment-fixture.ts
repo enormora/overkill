@@ -29,6 +29,7 @@ function createAttachmentFixture(
     work: readonly WorkId[]
 ): AttachmentFixture {
     const store = createAttachmentStore({
+        storage: null,
         witnessDirectory: `${directory}/witnesses`,
         captureTime() {
             return 0;

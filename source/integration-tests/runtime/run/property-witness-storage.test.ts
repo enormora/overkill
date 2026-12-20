@@ -1,9 +1,13 @@
-import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { expectRetainedDiagnosticArtifacts, readPersistedArtifacts } from '../support/retained-evidence.ts';
-import { retainedWitnessFile, retainedWitnessEvidence } from '../../../test-support/property-witness-fixture.ts';
+import {
+    makeWitnessDestinationUnavailable,
+    retainedWitnessFile,
+    retainedWitnessEvidence
+} from '../../../test-support/property-witness-fixture.ts';
 
 import { packageVersion } from '../../../package-version.ts';
 import {
@@ -199,8 +203,7 @@ export const testNode = suite('property witness storage', [
         'witness write failures preserve confirmed evidence and fail the run',
         async function (scope) {
             const project = await witnessProject(scope.cleanup, 'in-process', false);
-            await mkdir(path.join(project.cwd, '.overkill'), { recursive: true });
-            await writeFile(path.join(project.cwd, '.overkill', 'witnesses'), 'blocked');
+            await makeWitnessDestinationUnavailable(project.cwd);
             const result = await orchestrator.run(project.command);
             scope.assert.equal(result.summary.failed, 1);
             scope.assert.true(result.runnerErrors.some(function artifactFailure(error) {

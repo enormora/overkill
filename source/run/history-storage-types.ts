@@ -13,7 +13,15 @@ export type HistoryStorage = {
     readonly withLock: <T>(operation: () => Promise<T>) => Promise<T>;
 };
 
-export type RuntimeStateStore = Pick<HistoryStorage, 'read' | 'write'>;
+type RunStorageScope = {
+    readonly directory: string;
+    readonly policy: HistoryPolicy;
+    readonly run: string;
+    readonly required: boolean;
+};
+export type RuntimeStateStore = Pick<HistoryStorage, 'read'> & {
+    readonly write: (file: string, content: string, scope?: RunStorageScope) => Promise<void>;
+};
 export type HistoryStorageFactory = (directory: string, policy: HistoryPolicy) => HistoryStorage;
 
 type StoreConfig = Pick<NormalizedConfig, 'runtimeStateDir' | 'storageProjectRoot'>;

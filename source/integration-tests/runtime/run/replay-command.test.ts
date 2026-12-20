@@ -1,13 +1,12 @@
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import type { NormalizedConfig } from '../../../config/types.ts';
-import { normalizeConfig } from '../../../config/config.ts';
+import { createHistory, normalizeConfig, type NormalizedConfig } from '../../../packages/run/run.entry-point.ts';
+import { historyEvidence } from '../../../test-support/accounted-history-fixture.ts';
 import { completedHistoryRecord } from '../../../test-support/history-record-fixture.ts';
-import { createHistory } from '../../../run/history.ts';
 import { createReplayCommand } from '../../../run/replay-command.ts';
 
 const success = { exitCode: 0, runResult: null, stdoutLines: [], fallbackDiagnostics: [] } as const;
@@ -17,10 +16,10 @@ function unexpected(): never {
 type ReplayConfig = NormalizedConfig & { readonly configPath: null; };
 async function prepareRecords(root: string, config: ReplayConfig): Promise<void> {
     const runs = path.join(root, '.overkill/runs');
-    await mkdir(runs, { recursive: true });
+    const store = historyEvidence(path.dirname(runs));
     const now = new Date();
     for (const id of [ 'complete', 'interrupted', 'unresolved', 'corrupt' ]) {
-        await writeFile(
+        await store.write(
             path.join(runs, `${id}.json`),
             JSON.stringify({
                 ...completedHistoryRecord(id),
@@ -31,7 +30,7 @@ async function prepareRecords(root: string, config: ReplayConfig): Promise<void>
         );
     }
     await createHistory({ projectRoot: root, config }).compact();
-    await writeFile(path.join(runs, 'corrupt.json'), '{');
+    await store.write(path.join(runs, 'corrupt.json'), '{');
 }
 const assertEmptyHistory = defineCompositeAssertion({
     name: 'empty history',

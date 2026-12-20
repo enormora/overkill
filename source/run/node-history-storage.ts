@@ -1,12 +1,16 @@
-import { mkdir, readdir, rm } from 'node:fs/promises';
+import { mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { hostname } from 'node:os';
 import lockfile from 'proper-lockfile';
-import { createNodeFileStore, type FileStore } from '../file-store.ts';
+import type { FileStore } from '../file-store.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import { acquireHistoryLock } from './history-lock-acquisition.ts';
+import { createNodeStorageAdmission, writeSharedRunEvidence } from './storage-admission.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
+
+const maximumCompletionReserve = 65_536;
+const completionReserveDivisor = 8;
 
 type HistoryRunOwner = { readonly pid: number; readonly host: string; };
 export type HistoryStorageRuntime = {
@@ -130,14 +134,18 @@ export function createHistoryStorage(
 }
 
 export function createNodeHistoryStorage(directory: string, policy: HistoryPolicy): HistoryStorage {
-    return createHistoryStorage(directory, policy, {
-        files: createNodeFileStore(),
+    const files = createNodeStorageAdmission(directory, policy, null);
+    const history = createHistoryStorage(directory, policy, {
+        files: {
+            ...files,
+            write: writeSharedRunEvidence(directory, policy)
+        },
         names: directoryNames,
         async prepare(target) {
             await mkdir(target, { recursive: true });
         },
         async remove(target) {
-            await rm(target, { force: true });
+            await files.remove(target);
         },
         owner() {
             return { pid: process.pid, host: hostname() };
@@ -151,4 +159,25 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
         },
         lock: acquireHistoryLock
     });
+    return {
+        ...history,
+        async beginRun(id) {
+            const release = await history.beginRun(id);
+            const available = Math.min(policy.maxRunBytes, policy.maxStoreBytes);
+            const headroom = Math.min(maximumCompletionReserve, Math.floor(available / completionReserveDivisor));
+            try {
+                await files.completionSpace(id, headroom);
+            } catch (error: unknown) {
+                await release();
+                throw error;
+            }
+            return async function releaseRunStorage() {
+                try {
+                    await files.releaseRunSpace(id);
+                } finally {
+                    await release();
+                }
+            };
+        }
+    };
 }

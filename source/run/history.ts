@@ -1,5 +1,6 @@
-import { rm } from 'node:fs/promises';
 import path from 'node:path';
+import { createNodeStorageAdmission, removeStoredEvidence } from './storage-admission.ts';
+import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { createHistoryAccess, type HistoryAccess } from './history-state-access.ts';
 import type { readNodeHistorySummaries } from './history-run-summaries.ts';
@@ -105,7 +106,9 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
 }
 
 function createLocalHistory(options: HistoryOptions): History {
-    return openHistory(createHistoryAccess(options, createNodeHistoryStorage), {
+    const access = createHistoryAccess(options, createNodeHistoryStorage);
+    const files = createNodeStorageAdmission(access.directory, access.policy, null);
+    return openHistory(access, {
         now: currentTimestamp,
         async checkout(directory) {
             return await resolveStoredCheckout(directory, options.projectRoot, options.config);
@@ -117,7 +120,7 @@ function createLocalHistory(options: HistoryOptions): History {
         repair: repairHistory,
         prune: pruneHistory,
         async remove(target) {
-            await rm(target, { recursive: true, force: true });
+            await removeStoredEvidence(files, target, checkHistoryMaintenanceBudget);
         }
     });
 }

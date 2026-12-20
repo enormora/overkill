@@ -141,7 +141,7 @@ try {
                     assert.match(JSON.stringify(document),/assertion/);
                 }
             }
-            assert.deepEqual(await readdir(state),['mutation']);
+            assert.deepEqual((await readdir(state)).toSorted(),['mutation','storage-admission']);
             const expectedFiles=['case.test.mjs','overkill.config.mjs','package.json','subject.mjs'];
             assert.deepEqual((await readdir(sandbox)).toSorted(),expectedFiles);
         }

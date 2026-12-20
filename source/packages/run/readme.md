@@ -389,6 +389,10 @@ microtest failures do not create separate artifact files.
 Coverage runs persist a `RunRecord` at `<runtimeStateDir>/runs/<id>.json`.
 The same ULID names the default `<runtimeStateDir>/runs/<id>/coverage`
 directory. Configured output directories keep raw data under `raw/<id>`.
+For coverage stored in the project store, native child capture and report
+generation use a private temporary workspace. The runner admits raw data and
+rendered report files before publishing them into the store. Coverage output
+configured outside the project store is external output.
 Records preserve the request, decimal seed, resolved facts, execution policy,
 project-relative coverage paths, and result artifacts. The started record
 precedes coverage setup and imports; early failures may have `facts: null`.
@@ -801,6 +805,14 @@ Top-level `history` config controls `observationsPerIdentity` (20),
 `runSummaryLimit` (500), `runSummaryRetentionDays` (90),
 `staleIdentityRetentionDays` (90), `lockTimeoutMilliseconds` (5000), and
 `staleLockMilliseconds` (120000). Summary count and age limits both apply.
+
+`history.maxRunBytes` defaults to 67,108,864 bytes and `history.maxStoreBytes`
+to 1,073,741,824 bytes. Positive safe integers configure these limits. Record
+and compact-history publication reserve space for atomic replacements, and
+managed binary attachments and local corpus writes share the same accounting.
+The coordination ledger lives under `storage-admission/` in the project store.
+A store with existing evidence and no ledger requires a fresh
+`runtimeStateDir` for new writes.
 Placement still uses the latest eight duration samples within 30 days.
 
 Aggregates survive record pruning. Repair can recover retained records, but reports

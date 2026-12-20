@@ -1,5 +1,6 @@
 import { withRunIdentity } from '../execution-ownership.ts';
 import type { RunResult } from '../engine/run-result.ts';
+import { openCoverageStorage } from './coverage-paths.ts';
 import { createCoverageRunRecord, type CoverageRunRecord } from './coverage-run-record.ts';
 import type { CoverageSession } from './coverage-collection.ts';
 import { executeRecordedCoverageSession, reportCoverageError } from './recorded-coverage-session.ts';
@@ -11,7 +12,9 @@ async function runCoverageAttempt(request: RecordedCoverageRequest, attempt: Cov
     let session: CoverageSession | null = null;
     try {
         await attempt.start();
-        session = await startCoverageSession(attempt.sessionRequest);
+        const { sessionRequest, record } = attempt;
+        const storage = openCoverageStorage(request.input.config, sessionRequest.paths.rawDataDirectory, record.id);
+        session = await startCoverageSession(sessionRequest, storage);
     } catch (error: unknown) {
         return await reportCoverageError(request, attempt.record, error);
     }

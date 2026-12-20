@@ -15,7 +15,6 @@ export const testNode = suite('mutation diagnostic file retention', [
         await fixture.save(true);
         scope.assert.deepEqual(fixture.calls, [
             'size:/project/evidence.bin',
-            'directory:/project/diagnostics/campaign/invocation/files',
             'copy:/project/evidence.bin:/project/diagnostics/campaign/invocation/files/0.bin',
             'size:/project/diagnostics/campaign/invocation/files/0.bin',
             'write:/project/diagnostics/campaign/invocation/diagnostics.json'

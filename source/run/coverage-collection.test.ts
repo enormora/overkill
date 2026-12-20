@@ -202,6 +202,25 @@ export const testNode = suite('coverage collection lifecycle', [
         scope.assert.false(Object.hasOwn(fixture.environment, 'NODE_V8_COVERAGE'));
         return scope.assert.collect();
     }),
+    test('publishes separately captured native data even when execution is interrupted', async function (scope) {
+        const destinations: string[] = [];
+        const fixture = coverageCollectionFixture([], undefined);
+        const session = await createCoverageCollection(
+            { ...request, processModel: 'supervised-process' },
+            {
+                ...fixture.runtime,
+                nativeCapture: {
+                    directory: '/scratch/raw',
+                    async publish(destination) {
+                        destinations.push(destination);
+                    }
+                }
+            }
+        );
+        await session.finalize(runResultFactory.build(), false);
+        scope.assert.deepEqual(destinations, [ request.paths.rawDataDirectory ]);
+        return scope.assert.collect();
+    }),
     test('configures child coverage without starting a local profiler', async function (scope: TestScope) {
         const fixture = coverageCollectionFixture([], 'previous');
         const session = await createCoverageCollection(

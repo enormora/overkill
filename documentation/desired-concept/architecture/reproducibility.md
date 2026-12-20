@@ -474,7 +474,9 @@ incremental; do not scan the whole store on every invocation. A crash must not
 silently release reservations for bytes still present. Ownership recovery and
 explicit maintenance reconcile abandoned reservations and temporary files.
 Unknown or inconsistent accounting blocks new persistence until reconciled;
-never assume unaccounted files use zero bytes. No writer may borrow another
+never assume unaccounted files use zero bytes. A nonempty store without a ledger
+requires a fresh runtime-state directory for new writes. The ledger and its
+transaction journal are project-store coordination metadata. No writer may borrow another
 active run's reservation or rely on eventual pruning to admit an over-budget
 write.
 

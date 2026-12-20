@@ -12,7 +12,8 @@ import {
     recordedCase,
     snapshotRuntimeState
 } from '../../../test-support/history-cli-fixture.ts';
-import { completedHistoryRecord, historyWork } from '../../../test-support/history-record-fixture.ts';
+import { prepareAccountedRuns } from '../../../test-support/accounted-history-fixture.ts';
+import { historyWork } from '../../../test-support/history-record-fixture.ts';
 import { executeOverkillCommand } from '../../../test-support/overkill-command-fixture.ts';
 import { integrationSdkCli as binary } from '../../../test-support/integration-sdk.ts';
 
@@ -27,27 +28,6 @@ const caseHistoryArgs = [
     '--title',
     'BROKEN'
 ] as const;
-async function prepareRuns(cwd: string): Promise<string> {
-    const now = new Date();
-    const record = { ...completedHistoryRecord('completed'), startedAt: now.toISOString() };
-    const runs = path.join(cwd, '.overkill/runs');
-    await mkdir(runs, { recursive: true });
-    await writeFile(
-        path.join(cwd, 'overkill.config.js'),
-        'export const config = { history: { detailedRunLimit: 0 } };'
-    );
-    await writeFile(path.join(runs, 'completed.json'), JSON.stringify(record));
-    await writeFile(
-        path.join(runs, 'interrupted.json'),
-        JSON.stringify({
-            ...record,
-            id: 'interrupted',
-            status: 'interrupted',
-            result: null
-        })
-    );
-    return record.startedAt;
-}
 async function assertTestWasNotImported(assert: TestScope['assert'], cwd: string): Promise<void> {
     const entries = await readdir(cwd);
     assert.false(entries.includes('test-imported'));
@@ -308,7 +288,7 @@ export const testNode = suite('history CLI', [
     }),
     test('lists without taking the history lock', async function (scope) {
         await inHistoryProject(async function listRetainedRuns(cwd) {
-            await prepareRuns(cwd);
+            await prepareAccountedRuns(cwd);
             await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             const lock = path.join(cwd, '.overkill', 'history.lock');
             await mkdir(lock);
@@ -331,7 +311,7 @@ export const testNode = suite('history CLI', [
         async test(scope) {
             const { source, message } = scope.parameters;
             await inHistoryProject(async function listUnreadableRecord(cwd) {
-                await prepareRuns(cwd);
+                await prepareAccountedRuns(cwd);
                 await executeOverkillCommand([ 'history', 'compact' ], { cwd });
                 const record = path.join(cwd, '.overkill', 'runs', 'completed.json');
                 const index = path.join(cwd, '.overkill', 'history', 'index.json');
@@ -352,7 +332,7 @@ export const testNode = suite('history CLI', [
     }),
     test('list preserves a readable summary when its record is missing', async function (scope) {
         await inHistoryProject(async function listSummary(cwd) {
-            await prepareRuns(cwd);
+            await prepareAccountedRuns(cwd);
             await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             await rm(path.join(cwd, '.overkill', 'runs', 'completed.json'));
             const list = await executeOverkillCommand([ 'history', 'list', '--scope', 'project' ], { cwd });
@@ -381,7 +361,7 @@ export const testNode = suite('history CLI', [
     }),
     test('list renders persisted outcomes and prune reports applied removals', async function (scope) {
         await inHistoryProject(async function recordedCommands(cwd) {
-            const startedAt = await prepareRuns(cwd);
+            const startedAt = await prepareAccountedRuns(cwd);
             const compact = await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             scope.assert.equal(compact.code, 0);
             const list = await executeOverkillCommand([ 'history', 'list', '--scope', 'project' ], { cwd });
@@ -398,7 +378,7 @@ export const testNode = suite('history CLI', [
     }),
     test('show reads pruned details and retained summaries', async function (scope) {
         await inHistoryProject(async function showAfterPrune(cwd) {
-            await prepareRuns(cwd);
+            await prepareAccountedRuns(cwd);
             await executeOverkillCommand([ 'history', 'compact' ], { cwd });
             const runtimeStateDir = path.join(cwd, '.overkill');
             await executeOverkillCommand([ 'history', 'prune' ], { cwd });

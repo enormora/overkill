@@ -1,14 +1,20 @@
-import { copyFile, mkdir, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { createProjectStoreAccess } from '../run/project-store.entry-point.ts';
+import {
+    createNodeStorageAdmission,
+    createProjectStoreAccess,
+    type StorageAdmission
+} from '../run/project-store.entry-point.ts';
 import type { SerializedValue } from '../engine/engine.entry-point.ts';
-import { createNodeFileStore } from '../../file-store.ts';
+import type { HistoryPolicy } from '../../config/history-policy.ts';
 import type { FrozenMicrotestPolicy } from '../../run/run-types.ts';
 import type { RunRecordHeader } from '../../run-record-header.ts';
 import type { SerializedRunDiagnostics } from '../../run/run-record-result.ts';
 import type { OverkillRunnerOptions } from './runner-settings-schema.ts';
 
 export type MutationDiagnosticContext = {
+    readonly history: HistoryPolicy;
     readonly mode: OverkillRunnerOptions['artifactPersistence'];
     readonly resolveDirectory: () => Promise<string>;
     readonly root: string;
@@ -42,6 +48,7 @@ const jsonIndentation = 2;
 export function createMutationDiagnosticContext(input: DiagnosticInitialization): MutationDiagnosticContext {
     const store = createProjectStoreAccess(input.originalRoot, { runtimeStateDir: input.policy.runtimeStateDir });
     return {
+        history: input.policy.history,
         mode: input.settings.artifactPersistence,
         async resolveDirectory() {
             return path.join(await store.writeDirectory(), 'mutation');
@@ -59,7 +66,6 @@ function isRuntimeAttachment(
 }
 export type MutationDiagnosticStorageRuntime = {
     readonly size: (file: string) => Promise<number>;
-    readonly createDirectory: (directory: string) => Promise<void>;
     readonly copy: (source: string, destination: string) => Promise<void>;
     readonly write: (file: string, content: string) => Promise<void>;
 };
@@ -85,7 +91,6 @@ export function createMutationDiagnosticStorage(
         const source = path.resolve(root, content.path);
         const destination = path.join(directory, 'files', `${index}.bin`);
         await assertArtifactSize(source, content.byteLength);
-        await runtime.createDirectory(path.dirname(destination));
         await runtime.copy(source, destination);
         await assertArtifactSize(destination, content.byteLength);
         return {
@@ -93,7 +98,7 @@ export function createMutationDiagnosticStorage(
             payload: { ...artifact.payload, content: { ...content, path: `files/${index}.bin` } }
         };
     }
-    return async function writeMutationDiagnostics(
+    return async function publishMutationDiagnostics(
         context: MutationDiagnosticContext,
         document: MutationDiagnosticDocument
     ): Promise<void> {
@@ -110,14 +115,51 @@ export function createMutationDiagnosticStorage(
         );
     };
 }
-export const writeMutationDiagnostics = createMutationDiagnosticStorage({
-    async size(file) {
-        const information = await stat(file);
-        return information.size;
-    },
-    async createDirectory(directory) {
-        await mkdir(directory, { recursive: true });
-    },
-    copy: copyFile,
-    write: createNodeFileStore().write
-});
+async function copyMutationAttachment(
+    storage: StorageAdmission,
+    source: string,
+    destination: string
+): Promise<void> {
+    for await (const chunk of createReadStream(source)) {
+        if (!Buffer.isBuffer(chunk)) {
+            throw new TypeError('Expected binary mutation attachment data.');
+        }
+        await storage.append(destination, chunk);
+    }
+}
+
+export async function writeMutationDiagnostics(
+    context: MutationDiagnosticContext,
+    document: MutationDiagnosticDocument
+): Promise<void> {
+    const directory = await context.resolveDirectory();
+    const storage = createNodeStorageAdmission(path.dirname(directory), context.history, document.id);
+    const write = createMutationDiagnosticStorage({
+        async size(file) {
+            const information = await stat(file);
+            return information.size;
+        },
+        async copy(source, destination) {
+            await storage.create(destination, '');
+            try {
+                await copyMutationAttachment(storage, source, destination);
+            } catch (error: unknown) {
+                try {
+                    await storage.remove(destination);
+                } catch (cleanupError: unknown) {
+                    throw new AggregateError([ error, cleanupError ], 'Mutation attachment copy and cleanup failed.', {
+                        cause: cleanupError
+                    });
+                }
+                throw error;
+            }
+        },
+        write: storage.writeRequired
+    });
+    await write({
+        ...context,
+        async resolveDirectory() {
+            return directory;
+        }
+    }, document);
+}
