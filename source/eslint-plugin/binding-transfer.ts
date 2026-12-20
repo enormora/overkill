@@ -315,15 +315,24 @@ function boundMethod(state: State, origin: BindingOrigin, call: Readonly<Tree.Ca
     };
 }
 
+function readAnnotation(state: State, call: Readonly<Tree.CallExpression>): BindingOrigin['annotation'] {
+    if (state.operands?.trackAnnotations !== true) {
+        return null;
+    }
+    const [ message ] = call.arguments;
+    return message === undefined || message.type === NodeType.SpreadElement ? 'unknown' : message;
+}
+
 function derivedMethod(state: State, origin: BindingOrigin, call: Readonly<Tree.CallExpression>): BindingOrigin | null {
     const { path } = origin;
     const builderAnnotation = path.length === 1 && path[0] === 'annotated';
     const hasOperands = state.operands !== null;
+    const annotation = readAnnotation(state, call);
     if (hasOperands && builderAnnotation) {
-        return { ...origin, builderOnly: true, path: [] };
+        return { ...origin, annotation, builderOnly: true, path: [] };
     }
     if (derivesFacade(path)) {
-        return { ...origin, path: path.slice(0, -1) };
+        return { ...origin, annotation, path: path.slice(0, -1) };
     }
     return boundMethod(state, origin, call);
 }

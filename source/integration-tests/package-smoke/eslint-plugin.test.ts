@@ -29,7 +29,10 @@ const code = [
     "const shared = { count: 0 };",
     "test('shared mutation', scope => { const alias = shared; alias.count++; return scope.assert.collect(); });",
     "test('separate setup', scope => { scope.assert.throws(() => { Number('1'); JSON.parse('{'); },",
-    "    { message: /JSON/ }); return scope.assert.collect(); });"
+    "    { message: /JSON/ }); return scope.assert.collect(); });",
+    "declare function load(): number;",
+    "test('duplicate', ({ assert }) => { const value = load();",
+    "    assert.equal(value, 3); assert.equal(value, 3); return assert.collect(); });"
 ].join('\n');
 writeFileSync('package.json', JSON.stringify({ type: 'module' }));
 writeFileSync('facade.d.ts', [
@@ -51,6 +54,7 @@ writeFileSync('config.ts', [
     "export const selfComparisonRule = overkillPlugin.rules['no-self-comparison'];",
     "export const constantActualRule = overkillPlugin.rules['no-constant-actual-assert'];",
     "export const semanticRule = overkillPlugin.rules['prefer-semantic-assertions'];",
+    "export const duplicateRule = overkillPlugin.rules['no-duplicate-assertions'];",
     "export const setupRule = overkillPlugin.rules['no-setup-in-error-assertion'];",
     "export const sharedStateRule = overkillPlugin.rules['no-shared-mutable-test-state'];",
     "export const directExecutionRule = overkillPlugin.rules['consistent-run-if-main'];",
@@ -74,6 +78,7 @@ const selfComparisonRule = 'overkill/no-self-comparison';
 const constantActualRule = 'overkill/no-constant-actual-assert';
 const semanticRule = 'overkill/prefer-semantic-assertions';
 const setupRule = 'overkill/no-setup-in-error-assertion';
+const duplicateRule = 'overkill/no-duplicate-assertions';
 const sharedStateRule = 'overkill/no-shared-mutable-test-state';
 const settings = {
     plugins: { overkill: plugin },
@@ -84,6 +89,7 @@ const settings = {
         [constantActualRule]: 'error',
         [semanticRule]: 'error',
         [setupRule]: 'error',
+        [duplicateRule]: 'error',
         [sharedStateRule]: 'error'
     }
 };
@@ -93,6 +99,14 @@ const syntaxDiagnostics = linter.verify(
 );
 if (syntaxDiagnostics.length !== 1 || syntaxDiagnostics[0].ruleId !== rule) {
     throw new Error(JSON.stringify(syntaxDiagnostics));
+}
+const syntaxDuplicate = linter.verify(
+    "import { test } from '@overkill-dev/test'; " +
+        "test('duplicate', ({ assert }) => { assert.true(true); assert.true(true); });",
+    [settings]
+);
+if (syntaxDuplicate.length !== 1 || syntaxDuplicate[0].ruleId !== duplicateRule) {
+    throw new Error(JSON.stringify(syntaxDuplicate));
 }
 const syntaxComposite = linter.verify([
     "import * as assert from '@overkill-dev/assert';",
@@ -109,7 +123,7 @@ const diagnostics = linter.verify(code, [{
     files: ['**/*.ts'],
     languageOptions: { parser, parserOptions: { programs: [program] } }
 }], { filename });
-if (diagnostics.length !== 7 || diagnostics[0].ruleId !== rule || diagnostics[0].line !== 2 ||
+if (diagnostics.length !== 8 || diagnostics[0].ruleId !== rule || diagnostics[0].line !== 2 ||
     diagnostics[1].ruleId !== compositeRule || diagnostics[1].line !== 6 ||
     diagnostics[2].ruleId !== selfComparisonRule || diagnostics[2].line !== 11 ||
     diagnostics[3].ruleId !== constantActualRule || diagnostics[3].messageId !== 'constantActual' ||
@@ -117,7 +131,9 @@ if (diagnostics.length !== 7 || diagnostics[0].ruleId !== rule || diagnostics[0]
     diagnostics[4].messageId !== 'preferSemanticAssertion' || diagnostics[4].line !== 14 ||
     diagnostics[5].ruleId !== sharedStateRule || diagnostics[5].messageId !== 'sharedMutation' ||
     diagnostics[5].line !== 16 || diagnostics[6].ruleId !== setupRule ||
-    diagnostics[6].messageId !== 'separateSetup' || diagnostics[6].line !== 17) {
+    diagnostics[6].messageId !== 'separateSetup' || diagnostics[6].line !== 17 ||
+    diagnostics[7].ruleId !== duplicateRule || diagnostics[7].messageId !== 'duplicateAssertion' ||
+    diagnostics[7].line !== 21) {
     throw new Error(JSON.stringify(diagnostics));
 }
 const reexportRule = 'overkill/no-reexported-test-node';

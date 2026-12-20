@@ -483,6 +483,13 @@ comma operands. Calls composed into arguments or receivers of the operation
 under test are allowed. The same source policy applies to plain and async
 `rejects` thunks. The rule leaves moving setup to the author.
 
+`no-duplicate-assertions` compares consecutive check statements and direct
+checks in a comma sequence. Within one explicit composite group, it compares
+neighboring children, including children resolved through local bindings when
+their creation sites are adjacent in the same order. An intervening operation
+breaks adjacency. Equivalent checks use the same assertion surface, operands,
+and effective message. The rule reports the later check without a fix.
+
 Shared mutable state includes mutation through aliases and object properties,
 not only reassignment of module-level `let` bindings. Per-case local state,
 read-only shared inputs, and explicitly owned resource handles need distinct

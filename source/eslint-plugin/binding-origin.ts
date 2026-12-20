@@ -15,11 +15,13 @@ export type BindingOrigin = {
     readonly path: readonly string[];
     readonly builderOnly: boolean;
     readonly preboundOperands: boolean;
+    readonly annotation: Readonly<Tree.Expression> | 'unknown' | null;
 };
 
 export function sameOrigin(left: BindingOrigin, right: BindingOrigin): boolean {
     if (
-        left.builderOnly !== right.builderOnly || left.preboundOperands !== right.preboundOperands ||
+        left.annotation !== right.annotation || left.builderOnly !== right.builderOnly ||
+        left.preboundOperands !== right.preboundOperands ||
         left.path.length !== right.path.length || left.path.some(function (key, index) {
             return key !== right.path[index];
         })
@@ -49,6 +51,7 @@ export function sameOrigin(left: BindingOrigin, right: BindingOrigin): boolean {
 export function coversOrigin(prefix: BindingOrigin, origin: BindingOrigin): boolean {
     return sameOrigin(prefix, {
         ...origin,
+        annotation: prefix.annotation,
         path: origin.path.slice(0, prefix.path.length),
         preboundOperands: prefix.preboundOperands
     });

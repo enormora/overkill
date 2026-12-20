@@ -1,6 +1,7 @@
 import type { ESLint } from 'eslint';
 import { consistentRunIfMain } from '../../eslint-plugin/consistent-run-if-main.ts';
 import { noConstantActualAssert } from '../../eslint-plugin/no-constant-actual-assert.ts';
+import { noDuplicateAssertions } from '../../eslint-plugin/no-duplicate-assertions.ts';
 import { noReexportedTestNode } from '../../eslint-plugin/no-reexported-test-node.ts';
 import { noSingleUseTrivialAssertion } from '../../eslint-plugin/no-single-use-trivial-assertion.ts';
 import { noSelfComparison } from '../../eslint-plugin/no-self-comparison.ts';
@@ -14,6 +15,7 @@ export const overkillPlugin: {
     readonly rules: {
         readonly 'consistent-run-if-main': typeof consistentRunIfMain;
         readonly 'no-constant-actual-assert': typeof noConstantActualAssert;
+        readonly 'no-duplicate-assertions': typeof noDuplicateAssertions;
         readonly 'no-reexported-test-node': typeof noReexportedTestNode;
         readonly 'no-self-comparison': typeof noSelfComparison;
         readonly 'no-scope-escape': typeof noScopeEscape;
@@ -27,6 +29,7 @@ export const overkillPlugin: {
     rules: {
         'consistent-run-if-main': consistentRunIfMain,
         'no-constant-actual-assert': noConstantActualAssert,
+        'no-duplicate-assertions': noDuplicateAssertions,
         'no-reexported-test-node': noReexportedTestNode,
         'no-self-comparison': noSelfComparison,
         'no-scope-escape': noScopeEscape,

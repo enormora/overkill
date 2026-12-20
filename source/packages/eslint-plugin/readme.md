@@ -64,6 +64,12 @@ move `load()` before the assertion. A composed call such as
 and local callbacks, and applies the same source policy to plain and async
 thunks.
 
+Enable `overkill/no-duplicate-assertions` to flag repeated adjacent built-in
+checks with stable operands and equivalent messages. It covers check statements,
+comma sequences, and siblings of one explicit composite group. A getter, an
+intervening operation, or a different diagnostic can make both checks meaningful.
+The diagnostic points to the later check and leaves edits to the author.
+
 Enable `overkill/no-shared-mutable-test-state` to catch writes to shared state
 from test bodies. For example, `const alias = shared; alias.count++` reports a
 write to an object declared outside the case. The rule follows local aliases
