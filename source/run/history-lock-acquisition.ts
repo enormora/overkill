@@ -11,7 +11,7 @@ import {
 } from './history-maintenance-budget.ts';
 
 const retryIntervalMilliseconds = 25;
-export type HistoryLockOptions = Readonly<lockfile.LockOptions> & {
+export type HistoryLockOptions = {
     readonly lockfilePath: string;
     readonly stale: number;
     readonly onCompromised: (error: Error) => void;
