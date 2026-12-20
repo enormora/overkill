@@ -1,4 +1,5 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
+import { type AssertionCall, observeAssertionPairs, type PreviousCall } from './assertion-pair-observations.ts';
 import { collectFrames } from './binding-frames.ts';
 import { type BindingOrigin, sameOrigin } from './binding-origin.ts';
 import {
@@ -40,7 +41,9 @@ export type BindingAnalysis = {
     readonly allocationsAt: (value: Node, at: Node) => readonly Allocation[];
     readonly receiversAt: (value: Node, at: Node) => readonly Receiver[];
     readonly observed: (use: Node) => boolean;
-    readonly sameStableOperands: (call: Readonly<Tree.CallExpression>) => boolean;
+    readonly sameStableOperands: (call: AssertionCall) => boolean;
+    readonly samePreviousOperand: (call: AssertionCall, index: number) => boolean;
+    readonly groupChildren: (call: AssertionCall) => readonly (AssertionCall | null)[];
     readonly originOf: (use: Readonly<Tree.Node>) => BindingOrigin | null;
 };
 
@@ -192,19 +195,30 @@ function matchingOperands(identity: OperandIdentity, call: Readonly<Tree.CallExp
 
 type OperandObservations = {
     readonly fields: OperandSlots | null;
+    readonly trackAnnotations: boolean;
     readonly observe: (state: State, call: Readonly<Tree.CallExpression>) => void;
     readonly sameStableOperands: BindingAnalysis['sameStableOperands'];
+    readonly samePreviousOperand: BindingAnalysis['samePreviousOperand'];
+    readonly groupChildren: BindingAnalysis['groupChildren'];
 };
 
-function operandObservations(enabled: boolean): OperandObservations {
+function operandObservations(enabled: boolean, previousCall: PreviousCall | null): OperandObservations {
+    const pairs = observeAssertionPairs(previousCall);
     const comparisons = new Map<Readonly<Tree.CallExpression>, boolean>();
     return {
         fields: enabled ? operandSlots() : null,
+        trackAnnotations: previousCall !== null,
         observe(state: State, call: Readonly<Tree.CallExpression>) {
-            if (state.operands !== null && comparisons.get(call) !== false) {
-                comparisons.set(call, matchingOperands(state.operands.identity, call));
+            if (state.operands !== null) {
+                const { identity } = state.operands;
+                pairs.observe(state, call);
+                if (comparisons.get(call) !== false) {
+                    comparisons.set(call, matchingOperands(identity, call));
+                }
             }
         },
+        samePreviousOperand: pairs.samePreviousOperand,
+        groupChildren: pairs.groupChildren,
         sameStableOperands(call: Readonly<Tree.CallExpression>) {
             return comparisons.get(call) === true;
         }
@@ -326,7 +340,7 @@ function analyzeFrames(
             fields,
             identity.copy(),
             bindings.liveImports,
-            { keys: new Map(), writes: [] }
+            { keys: new Map(), writes: [], trackAnnotations: operands.trackAnnotations }
         );
         const entry = bindings.entry(frame, parent.inherited, {
             trackAlternatives: pass.trackAlternatives,
@@ -407,13 +421,13 @@ function runBindingPasses(analyze: AnalyzeFrame, root: Frame, passes: BindingPas
 function analyzeBindings(
     bindings: LexicalBindings,
     root: Frame,
-    observation: Observation | null,
-    ownership: Ownership | null
+    requests: BindingRequests
 ): BindingAnalysis {
+    const { observation, ownership, previousCall } = requests;
     const origins = new Map<Node, BindingOrigin | null>();
     const query = observation?.query ?? null;
     const values = observeBindingValues(query);
-    const operands = operandObservations(observation?.stableOperands === true);
+    const operands = operandObservations(observation?.stableOperands === true, previousCall);
     const analyze = analyzeFrames(bindings, operands, origins, values);
     function originOf(use: Node): BindingOrigin | null {
         return origins.get(use) ?? null;
@@ -427,6 +441,8 @@ function analyzeBindings(
     });
     return {
         sameStableOperands: operands.sameStableOperands,
+        samePreviousOperand: operands.samePreviousOperand,
+        groupChildren: operands.groupChildren,
         observed(use) {
             return origins.has(use);
         },
@@ -444,18 +460,22 @@ function analyzeBindings(
 }
 
 type AnalyzeBindings = (analysis: BindingAnalysis, root: Frame) => void;
+type BindingRequests = {
+    readonly observation: Observation | null;
+    readonly ownership: Ownership | null;
+    readonly previousCall: PreviousCall | null;
+};
 
 function collectBindingAnalysis(
     sourceCode: Readonly<TSESLint.SourceCode>,
     complete: AnalyzeBindings,
-    observation: Observation | null,
-    ownership: Ownership | null
+    requests: BindingRequests
 ): TSESLint.RuleListener {
     return collectFrames(function analyze(frame) {
-        const bindings = lexicalBindings(sourceCode, ownership !== null);
-        complete(analyzeBindings(bindings, frame, observation, ownership), frame);
+        const bindings = lexicalBindings(sourceCode, requests.ownership !== null);
+        complete(analyzeBindings(bindings, frame, requests), frame);
     }, function visit(node) {
-        observation?.visit(node);
+        requests.observation?.visit(node);
     });
 }
 
@@ -473,7 +493,7 @@ export function bindingAnalysis(
     complete: AnalyzeBindings,
     observation: Observation | null
 ): TSESLint.RuleListener {
-    return collectBindingAnalysis(sourceCode, complete, observation, null);
+    return collectBindingAnalysis(sourceCode, complete, { observation, ownership: null, previousCall: null });
 }
 
 export function observeBindingOwnership(
@@ -482,5 +502,22 @@ export function observeBindingOwnership(
     observation: OwnershipObservation,
     ownership: Ownership
 ): TSESLint.RuleListener {
-    return collectBindingAnalysis(sourceCode, complete, { ...observation, stableOperands: false }, ownership);
+    return collectBindingAnalysis(sourceCode, complete, {
+        observation: { ...observation, stableOperands: false },
+        ownership,
+        previousCall: null
+    });
+}
+
+export function observeAdjacentOperands(
+    source: Readonly<TSESLint.SourceCode>,
+    complete: AnalyzeBindings,
+    visit: Observation['visit'],
+    previousCall: PreviousCall
+): TSESLint.RuleListener {
+    return collectBindingAnalysis(source, complete, {
+        observation: { query: null, stableOperands: true, visit },
+        ownership: null,
+        previousCall
+    });
 }

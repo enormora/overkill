@@ -56,6 +56,7 @@ export type OperandFacts = {
     readonly replaceFields: (allocation: Allocation, fields: ReadonlySet<string>) => void;
     readonly forgetFields: (allocation: Allocation) => void;
     readonly writes: readonly BindingOrigin[];
+    readonly trackAnnotations: boolean;
     readonly writeOrigin: (origin: BindingOrigin) => void;
     readonly liveImports: ReadonlySet<Variable>;
 };
@@ -91,7 +92,7 @@ export function emptyState(trackAlternatives: boolean, operands: OperandFacts | 
 }
 
 export function originValue(root: BindingOrigin['root'], path: readonly string[]): Value {
-    return { kind: 'origin', origin: { root, path, builderOnly: false, preboundOperands: false } };
+    return { kind: 'origin', origin: { root, path, builderOnly: false, preboundOperands: false, annotation: null } };
 }
 
 export function sameValue(left: Value, right: Value): boolean {
@@ -215,6 +216,7 @@ function mergeAllocations(left: State, right: State, result: State): void {
 type OperandSnapshot = {
     readonly keys: ReadonlyMap<Allocation, ReadonlySet<string>>;
     readonly writes: readonly BindingOrigin[];
+    readonly trackAnnotations: boolean;
 };
 
 export function operandFacts(
@@ -240,6 +242,7 @@ export function operandFacts(
         keys,
         writes,
         liveImports,
+        trackAnnotations: snapshot.trackAnnotations,
         forgetFields,
         replaceFields(allocation, fields) {
             forgetFields(allocation);
@@ -278,7 +281,11 @@ function joinOperands(left: OperandFacts | null, right: OperandFacts | null): Op
             keys.set(allocation, shared);
         }
     });
-    const result = operandFacts(left.field, identity, left.liveImports, { keys, writes: left.writes });
+    const result = operandFacts(left.field, identity, left.liveImports, {
+        keys,
+        writes: left.writes,
+        trackAnnotations: left.trackAnnotations
+    });
     right.writes.forEach(result.writeOrigin);
     return result;
 }
