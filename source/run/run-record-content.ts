@@ -1,12 +1,13 @@
 import { dirname } from 'node:path';
 import { StorageBudgetError } from './storage-ledger.ts';
-import { compactRunRecord } from './compact-run-record.ts';
+import { compactHistoryRecord } from './compact-run-record.ts';
+import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 import { encodeRecordEvidence } from './record-evidence-wire.ts';
 import { recordSourceLocations } from './record-source-locations.ts';
 import type { CompactRunRecord, SingleRunRecord } from './run-record-types.ts';
 
 type RunRecordContent = {
-    readonly record: CompactRunRecord | SingleRunRecord;
+    readonly history: HistoryRecord | null;
     readonly serialized: string;
 };
 
@@ -15,12 +16,13 @@ function describeRunRecordContent(
     detail: CompactRunRecord['detail'] | SingleRunRecord['detail'],
     directory: string
 ): RunRecordContent {
-    const record = detail === 'compact'
-        ? { ...compactRunRecord(value), detailAvailability: 'not-recorded' }
-        : value;
+    const history = detail === 'compact'
+        ? historyRecordSchema.parse({ ...value, replayPlan: null, replayProfile: null })
+        : null;
+    const record = history === null ? value : { ...compactHistoryRecord(history), detailAvailability: 'not-recorded' };
     const root = value.environment.projectRoot;
     const evidence = encodeRecordEvidence(record, directory, root);
-    return { record, serialized: `${JSON.stringify(recordSourceLocations(evidence, root))}\n` };
+    return { history, serialized: `${JSON.stringify(recordSourceLocations(evidence, root))}\n` };
 }
 
 type RecordEvidenceWrite = {
@@ -31,9 +33,9 @@ type RecordEvidenceWrite = {
     readonly write: (file: string, content: string) => Promise<void>;
 };
 
-type PublishedEvidence = {
+export type PublishedEvidence = {
     readonly value: SingleRunRecord;
-    readonly record: RunRecordContent['record'];
+    readonly history: HistoryRecord;
 };
 
 async function writeRecordContent(
@@ -43,7 +45,10 @@ async function writeRecordContent(
     const directory = dirname(dirname(write.filePath));
     const content = describeRunRecordContent(value, write.detail, directory);
     await write.write(write.filePath, content.serialized);
-    return { value, record: content.record };
+    const history = content.history === null
+        ? historyRecordSchema.parse(value)
+        : { ...content.history, detail: 'compact' as const };
+    return { value, history };
 }
 
 export async function writeRecordEvidence(write: RecordEvidenceWrite): Promise<PublishedEvidence> {

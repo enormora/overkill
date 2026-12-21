@@ -5,7 +5,7 @@ import type { HistoryStorage } from './history-storage-types.ts';
 import { emptyCompactHistory, ingestCompactRecord } from './compact-history.ts';
 import { compactHistorySchema, legacyCompactHistorySchema, type CompactHistory } from './compact-history-schema.ts';
 import { upgradeCompactHistory } from './legacy-compact-history.ts';
-import { historyRecordSchema } from './history-record.ts';
+import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 import { historyStateError, HistoryReadError, parseHistoryJson, parsedSchemaVersion } from './history-state-error.ts';
 
 const corruptIndex = 'Compact history index is corrupt. Run overkill history compact to repair it.';
@@ -93,12 +93,11 @@ type HistoryUpdateContext = {
     readonly testFamily: string;
 };
 
-export async function updateCompactHistory(
+export async function publishRunHistory(
     store: HistoryStorage,
-    input: unknown,
+    record: HistoryRecord,
     context: HistoryUpdateContext
 ): Promise<void> {
-    const record = historyRecordSchema.parse(input);
     if (record.request.recordForMerge) {
         return;
     }
@@ -124,4 +123,12 @@ export async function readRequiredCompactHistory(
         throw historyStateError('Compact history is missing.');
     }
     return history;
+}
+
+export async function updateCompactHistory(
+    store: HistoryStorage,
+    input: unknown,
+    context: HistoryUpdateContext
+): Promise<void> {
+    await publishRunHistory(store, historyRecordSchema.parse(input), context);
 }

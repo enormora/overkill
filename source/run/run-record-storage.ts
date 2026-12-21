@@ -3,7 +3,7 @@ import { resolveFailureFollowUp } from '../engine/failure-follow-up-context.ts';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { createDebugArtifactStore, persistDebugResult } from './debug-artifact-storage.ts';
-import { writeRecordEvidence } from './run-record-content.ts';
+import { writeRecordEvidence, type PublishedEvidence } from './run-record-content.ts';
 import {
     completeRecordedRun,
     interruptedRunResult,
@@ -13,9 +13,10 @@ import {
 } from './run-record-error.ts';
 import { omitOptionalRunEvidence } from './run-storage-omissions.ts';
 import { recordedRunResult } from './run-record-result.ts';
-import type { SingleRunRecord, CompactRunRecord } from './run-record-types.ts';
+import type { SingleRunRecord } from './run-record-types.ts';
 
 export type RunRecordStorage = {
+    readonly isDetailed: () => boolean;
     readonly requireDetails: () => void;
     readonly interrupt: (error: unknown, placementTrace: SingleRunRecord['placementTrace']) => Promise<void>;
     readonly current: () => SingleRunRecord;
@@ -63,7 +64,7 @@ async function recordFailureFollowUp(
 
 type RecordStorageInput = Parameters<typeof createDebugArtifactStore>[1] & {
     readonly detail: 'compact' | 'detailed';
-    readonly committed: (record: CompactRunRecord | SingleRunRecord) => Promise<void>;
+    readonly committed: (record: PublishedEvidence['history']) => Promise<void>;
 };
 
 type PersistRecord = (
@@ -110,7 +111,7 @@ export function createRunRecordStorage(
                     write: store.write
                 });
                 current = persisted.value;
-                await store.committed(persisted.record);
+                await store.committed(persisted.history);
                 return persisted.value !== value;
             });
         } catch (error: unknown) {
@@ -118,6 +119,9 @@ export function createRunRecordStorage(
         }
     }
     const storage: RunRecordStorage = {
+        isDetailed() {
+            return detail === 'detailed';
+        },
         requireDetails() {
             detail = 'detailed';
         },

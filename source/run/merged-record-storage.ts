@@ -5,7 +5,7 @@ import { serializeRunDiagnostics } from './run-record-result.ts';
 import { runRecordPersistenceError } from './run-record-error.ts';
 import { historyRecordSchema } from './history-record.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
-import { updateCompactHistory } from './history-storage.ts';
+import { publishRunHistory } from './history-storage.ts';
 import type { MergeResultsCommand, MergedRunRecord } from './merge-results-types.ts';
 
 export type MergedRecordStorage = {
@@ -55,7 +55,7 @@ export async function openMergedRecordStorage(
     async function write(): Promise<void> {
         committedStartedAt = null;
         await store.write(file, content.serialize(current));
-        await updateCompactHistory(history, historyRecordSchema.parse(current), {
+        await publishRunHistory(history, historyRecordSchema.parse(current), {
             directory,
             policy: command.config.history,
             now: runtime.now(),

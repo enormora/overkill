@@ -3,7 +3,7 @@ import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { runtimeStatePath, profileFamilyId } from '../config/types.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { recordedRunPlan } from './recorded-run-plan.ts';
-import { updateCompactHistory } from './history-storage.ts';
+import { publishRunHistory } from './history-storage.ts';
 import { createRunRecordStorage } from './run-record-storage.ts';
 import type { SingleRunRecord, RunRecordCoverage } from './run-record-types.ts';
 import { initialRecord, type RunRecordDependencies, type RunRecordInput } from './run-record-input.ts';
@@ -55,7 +55,7 @@ export function createRunRecordSession(
         async committed(record) {
             ownership = { ...ownership, committedStartedAt: null };
             const now = new Date(dependencies.wallClock.currentUnixEpochMilliseconds);
-            await updateCompactHistory(dependencies.history, record, {
+            await publishRunHistory(dependencies.history, record, {
                 directory,
                 policy: input.config.history,
                 now: now.toISOString(),
@@ -79,7 +79,8 @@ export function createRunRecordSession(
     const session: RunRecordSession = {
         requireDetails: storage.requireDetails,
         async recordResolvedRun(run) {
-            await session.recordFacts(run.facts, recordedRunPlan(run));
+            const replayPlan = storage.isDetailed() ? recordedRunPlan(run) : null;
+            await session.recordFacts(run.facts, replayPlan);
         },
         async checkpointResult(result) {
             return await storage.result(result, 'started', { placementTrace });

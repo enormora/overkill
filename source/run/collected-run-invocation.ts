@@ -1,6 +1,5 @@
 import type { ResolvedRunInput } from './run-input-resolution.ts';
 import { resolveRunRecordPersistence } from './run-profile-facts.ts';
-import { recordedRunPlan } from './recorded-run-plan.ts';
 import { finalizeRunEvidence } from './run-state-finalization.ts';
 import { executeCollectedPlan } from './collected-run-execution.ts';
 import type { CollectedInvocationPlan, CollectedRunContext } from './collected-run-planning.ts';
@@ -46,7 +45,7 @@ export async function executeCollectedInvocation(
             command: { ...context.command, request: plan.resolved.request },
             dependencies,
             async execute({ record, session }) {
-                await record.recordFacts(plan.resolved.facts, recordedRunPlan(plan.resolved));
+                await record.recordResolvedRun(plan.resolved);
                 return await executeCollectedPlan(
                     context,
                     plan,
@@ -72,7 +71,7 @@ export async function executeCollectedInvocation(
         input,
         dependencies,
         async function executeRecordedInvocation(record) {
-            await record?.recordFacts(plan.resolved.facts, recordedRunPlan(plan.resolved));
+            await record?.recordResolvedRun(plan.resolved);
             return await executeCollectedPlan(
                 context,
                 plan,

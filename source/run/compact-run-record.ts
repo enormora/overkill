@@ -1,7 +1,7 @@
 import type { BenchmarkExecutionResult } from '../engine/benchmark-result.ts';
 import type { MeasurementEvidence } from '../engine/measurement-evidence.ts';
 import { summarizeBaselineReports } from './baseline-report-schema.ts';
-import { historyRecordSchema } from './history-record.ts';
+import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
 
 import type { CompactRunRecord } from './run-record-types.ts';
 
@@ -37,13 +37,12 @@ function compactBenchmark(benchmark: BenchmarkExecutionResult | null): Benchmark
 }
 
 function compactOutcomeSources(
-    record: ReturnType<typeof historyRecordSchema.parse>
+    record: HistoryRecord
 ): Pick<CompactRunRecord, 'outcomeSources'> {
     return record.kind === 'merged' ? { outcomeSources: record.outcomeSources } : {};
 }
 
-export function compactRunRecord(input: unknown): CompactRunRecord {
-    const record = historyRecordSchema.parse(input);
+export function compactHistoryRecord(record: HistoryRecord): CompactRunRecord {
     const value = {
         version: record.version,
         origins: record.origin === null ? record.origins : [ record.origin ],
@@ -96,4 +95,8 @@ export function compactRunRecord(input: unknown): CompactRunRecord {
         return { ...value, status: 'completed', result: value.result };
     }
     return { ...value, status: value.status };
+}
+
+export function compactRunRecord(input: unknown): CompactRunRecord {
+    return compactHistoryRecord(historyRecordSchema.parse(input));
 }
