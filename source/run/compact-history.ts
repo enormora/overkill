@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { caseIdentityKey } from '../engine/identity.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import { emptyDurationState, ingestDurationState, type DurationContribution } from './duration-history-storage.ts';
@@ -76,6 +77,19 @@ function shouldIngestRun(index: CompactHistory, record: HistoryRecord, context: 
     });
     return record.status === 'completed' && existingReceipt?.state !== 'completed' &&
         recent(record.startedAt, context.now, context.policy.staleIdentityRetentionDays);
+}
+
+export function hasProvisionalRunHistory(index: CompactHistory, record: HistoryRecord, testFamily: string): boolean {
+    if (record.detail !== 'compact' || record.status !== 'started' || record.result !== null) {
+        return false;
+    }
+    const hasReceipt = index.receipts.some(function retainedReceipt(receipt) {
+        return receipt.id === record.id && receipt.state === 'provisional' && receipt.startedAt === record.startedAt;
+    });
+    const summary = index.summaries.find(function sameRun(value) {
+        return value.id === record.id;
+    });
+    return hasReceipt && isDeepStrictEqual(summary, historyRunSummary(record, testFamily));
 }
 
 function summariesWithRecord(
