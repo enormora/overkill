@@ -129,7 +129,13 @@ export function createStorageLedger(policy: ByteLimits): StorageLedger {
     };
 }
 
-export async function inspectRegularEvidenceFile(file: string): ReturnType<typeof inspectStorePath> {
+type EvidenceFileStatus = {
+    readonly dev: bigint | number;
+    readonly ino: bigint | number;
+    readonly size: bigint | number;
+};
+
+export async function inspectRegularEvidenceFile(file: string): Promise<EvidenceFileStatus | null> {
     const status = await inspectStorePath(file);
     if (status !== null && !status.isFile()) {
         throw new Error(`Invalid stored evidence file: ${file}`);
