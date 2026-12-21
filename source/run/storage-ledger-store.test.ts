@@ -14,7 +14,11 @@ const requested = { ...policy, maxRunBytes: 8, maxStoreBytes: 32 };
 const writer = { host: 'runner', pid: 42 };
 const initial = createStorageLedger(policy);
 
-function ledgerStore(initialContent: string | null, loss: Error | null): StorageLedgerStore {
+type LedgerStoreFixture = StorageLedgerStore & {
+    readonly publishFromPeer: (serialized: string) => void;
+};
+
+function ledgerStore(initialContent: string | null, loss: Error | null): LedgerStoreFixture {
     let content = initialContent;
     let locked = false;
     const runtime: StorageLedgerRuntime = {
@@ -45,7 +49,12 @@ function ledgerStore(initialContent: string | null, loss: Error | null): Storage
             };
         }
     };
-    return createStorageLedgerStore(runtime);
+    return {
+        ...createStorageLedgerStore(runtime),
+        publishFromPeer(serialized) {
+            content = serialized;
+        }
+    };
 }
 
 function inspectLedger(ledger: StorageLedger): LedgerChange<StorageLedger> {
@@ -78,6 +87,21 @@ export const testNode = suite('storage ledger store', [
         const store = ledgerStore(null, null);
         const ledger = await store.withStorageLedger(root, policy, inspectLedger);
         scope.assert.deepEqual([ ledger.maxRunBytes, ledger.maxStoreBytes ], [ 16, 64 ]);
+        return scope.assert.collect();
+    }),
+    test('reuses the published immutable ledger when the stored content matches', async function (scope) {
+        const store = ledgerStore(null, null);
+        const first = await store.withStorageLedger(root, policy, inspectLedger);
+        const next = await store.withStorageLedger(root, policy, inspectLedger);
+        scope.assert.equal(next.files, first.files);
+        return scope.assert.collect();
+    }),
+    test('reloads a peer’s changes before admitting storage', async function (scope) {
+        const store = ledgerStore(null, null);
+        const first = await store.withStorageLedger(root, policy, inspectLedger);
+        store.publishFromPeer(JSON.stringify({ ...first, bytes: 42 }));
+        const next = await store.withStorageLedger(root, policy, inspectLedger);
+        scope.assert.equal(next.bytes, 42);
         return scope.assert.collect();
     }),
     test('rejects a conflicting policy during ordinary admission', async function (scope) {

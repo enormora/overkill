@@ -33,9 +33,33 @@ const nodeLedgerRuntime: StorageLedgerRuntime = {
     lock: acquireHistoryLock
 };
 
+type LedgerSnapshot = {
+    readonly file: string;
+    readonly content: string;
+    readonly ledger: StorageLedger;
+};
+
+type LedgerCache = {
+    readonly match: (file: string, content: string | null) => StorageLedger | undefined;
+    readonly remember: (snapshot: LedgerSnapshot) => void;
+};
+
+function cacheLastPublishedLedger(): LedgerCache {
+    let last: LedgerSnapshot | null = null;
+    return {
+        match(file, content) {
+            return last?.file === file && last.content === content ? last.ledger : undefined;
+        },
+        remember(snapshot) {
+            last = snapshot;
+        }
+    };
+}
+
 type LedgerContext = {
     readonly runtime: StorageLedgerRuntime;
     readonly authority: AsyncLocalStorage<string>;
+    readonly cache: LedgerCache;
 };
 
 async function readLedger(
@@ -47,7 +71,7 @@ async function readLedger(
     const { files, inspect, entries } = context.runtime;
     await inspect(file);
     const content = await files.read(file);
-    const ledger = decodeStorageLedger(
+    const ledger = context.cache.match(file, content) ?? decodeStorageLedger(
         policy,
         content === null
             ? { kind: 'new', entries: await entries(root) }
@@ -71,7 +95,7 @@ type LockedLedger = {
 };
 
 async function writeLedgerChange<Value>(
-    files: StorageLedgerRuntime['files'],
+    context: LedgerContext,
     lock: LockedLedger,
     change: LedgerChange<Value>
 ): Promise<Value> {
@@ -79,7 +103,10 @@ async function writeLedgerChange<Value>(
     if (error !== null) {
         throw error;
     }
-    await files.write(lock.file, JSON.stringify(change.ledger));
+    const { ledger } = change;
+    const content = JSON.stringify(ledger);
+    await context.runtime.files.write(lock.file, content);
+    context.cache.remember({ file: lock.file, content, ledger });
     return change.value;
 }
 
@@ -98,7 +125,7 @@ async function transactStorageLedger<Value>(
     try {
         const ledger = await readLedger(context, root, file, policy);
         return await writeLedgerChange(
-            context.runtime.files,
+            context,
             {
                 file,
                 error() {
@@ -243,7 +270,7 @@ export type StorageLedgerStore = {
 };
 
 export function createStorageLedgerStore(runtime: StorageLedgerRuntime): StorageLedgerStore {
-    const context = { runtime, authority: new AsyncLocalStorage<string>() };
+    const context = { runtime, authority: new AsyncLocalStorage<string>(), cache: cacheLastPublishedLedger() };
     return {
         async withStorageLedger<Value>(root: string, policy: HistoryPolicy, operation: LedgerOperation<Value>) {
             return await transactStorageLedger(context, root, policy, operation);

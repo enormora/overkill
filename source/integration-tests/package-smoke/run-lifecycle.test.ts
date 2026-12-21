@@ -80,6 +80,7 @@ try {
     assert.deepEqual(first.maintenanceDiagnostics, []);
     assert.deepEqual(second.result.maintenanceDiagnostics, []);
     assert.equal(loaded.some(url => url.endsWith('/storage-retention.js')), false);
+    assert.equal(loaded.some(url => url.endsWith('/storage-maintenance.js')), false);
     const recordFiles = (await readdir(recordsPath)).filter(file => file.endsWith('.json'));
     assert.equal(recordFiles.length, 2);
     assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), false);

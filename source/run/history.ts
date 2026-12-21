@@ -1,4 +1,3 @@
-import { maintainStoredEvidence, previewStoragePolicy } from './storage-maintenance.ts';
 import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { createHistoryAccess } from './history-state-access.ts';
 import { openHistory } from './history-operations.ts';
@@ -31,8 +30,14 @@ function createLocalHistory(options: HistoryOptions): History {
         },
         repair: repairHistory,
         prune: pruneHistory,
-        maintain: maintainStoredEvidence,
-        previewPolicy: previewStoragePolicy,
+        async maintain(directory, policy, intent, operation) {
+            const { maintainStoredEvidence } = await import('./storage-maintenance.ts');
+            return await maintainStoredEvidence(directory, policy, intent, operation);
+        },
+        async previewPolicy(directory, policy) {
+            const { previewStoragePolicy } = await import('./storage-maintenance.ts');
+            return await previewStoragePolicy(directory, policy);
+        },
         remove: createHistoryRemover(access.directory, access.policy)
     });
 }

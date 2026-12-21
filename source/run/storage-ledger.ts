@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
+import type { ReadonlyDeep } from 'type-fest';
 import { defaultHistoryPolicy, historyPolicySchema, type HistoryPolicy } from '../config/history-policy.ts';
 import { inspectStorePath } from './project-store-location.ts';
 
@@ -50,6 +51,7 @@ const retentionSchema = z.object(
         })
         .shape
 );
+const retentionPolicyNames = retentionSchema.keyof().options;
 const ownerSchema = writerSchema.extend({ pins: z.array(z.string()).default([]) });
 const ledgerSchema = z.strictObject({
     retention: retentionSchema.nullable().default(null),
@@ -68,7 +70,7 @@ const ledgerSchema = z.strictObject({
     completion: z.record(z.string(), bytesSchema),
     captures: z.record(z.string(), bytesSchema)
 });
-export type StorageLedger = Readonly<z.output<typeof ledgerSchema>>;
+export type StorageLedger = ReadonlyDeep<z.output<typeof ledgerSchema>>;
 type Ownership = Readonly<z.output<typeof ownershipSchema>>;
 type ByteLimits = Partial<HistoryPolicy> & Pick<HistoryPolicy, 'maxRunBytes' | 'maxStoreBytes'>;
 
@@ -142,6 +144,15 @@ type LedgerSource =
     { readonly kind: 'new'; readonly entries: readonly string[]; } |
     { readonly kind: 'stored'; readonly content: string; };
 
+function matchesRetentionPolicy(retained: StorageLedger['retention'], policy: ByteLimits): boolean {
+    if (retained === null) {
+        return false;
+    }
+    return retentionPolicyNames.every(function agrees(name) {
+        return retained[name] === (policy[name] ?? defaultHistoryPolicy[name]);
+    });
+}
+
 export function assertCompatiblePolicy(ledger: StorageLedger, policy: ByteLimits): void {
     if (ledger.sealed) {
         throw new Error('Project store accounting is sealed because stored evidence differs from the ledger.');
@@ -149,7 +160,7 @@ export function assertCompatiblePolicy(ledger: StorageLedger, policy: ByteLimits
     if (ledger.maxRunBytes !== policy.maxRunBytes || ledger.maxStoreBytes !== policy.maxStoreBytes) {
         throw new Error('Project store byte limits differ from the requested policy. Run overkill history prune.');
     }
-    if (JSON.stringify(ledger.retention) !== JSON.stringify(retentionPolicy(policy))) {
+    if (!matchesRetentionPolicy(ledger.retention, policy)) {
         throw new Error(
             'Project store retention policy differs from the requested policy. Run overkill history prune.'
         );
