@@ -4,7 +4,7 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
 import { completedHistoryRecord, historyTimestamp } from '../test-support/history-record-fixture.ts';
 import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
-import { readCompactHistory, updateCompactHistory } from './history-storage.ts';
+import { readCompactHistory, readRequiredHistoryIndex, updateCompactHistory } from './history-storage.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 import { repairHistory } from './history-repair.ts';
 
@@ -47,6 +47,24 @@ function failFirstHistoryWrite(memory: HistoryStorage): HistoryStorage {
 }
 
 export const testNode = suite('history persistence', [
+    test('reuses the validated compact index when persisted content matches', async function (scope) {
+        const store = createMemoryHistoryStorage();
+        await updateCompactHistory(store, completedHistoryRecord('run'), context);
+        const first = await readRequiredHistoryIndex(store, directory);
+        const next = await readRequiredHistoryIndex(store, directory);
+        scope.assert.equal(next, first);
+        return scope.assert.collect();
+    }),
+    test('decodes an index updated by a peer', async function (scope) {
+        const store = createMemoryHistoryStorage();
+        await updateCompactHistory(store, completedHistoryRecord('run'), context);
+        const index = await readRequiredHistoryIndex(store, directory);
+        const updatedAt = '2026-10-30T00:00:00.000Z';
+        await store.write(`${directory}/history/index.json`, JSON.stringify({ ...index, updatedAt }));
+        const current = await readRequiredHistoryIndex(store, directory);
+        scope.assert.equal(current.updatedAt, updatedAt);
+        return scope.assert.collect();
+    }),
     test('checkpoints stay provisional and completion is idempotent', async function (scope) {
         const store = createMemoryHistoryStorage();
         const record = completedHistoryRecord('run');

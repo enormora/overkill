@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import { createNodeFileStore, type FileStore } from '../file-store.ts';
 import { acquireHistoryLock } from './history-lock-acquisition.ts';
+import { cacheLastPublishedSnapshot, type PublishedSnapshotCache } from './published-snapshot.ts';
 import { finishStartedHistoryWrite } from './history-maintenance-budget.ts';
 import {
     admissionDirectory,
@@ -33,33 +34,10 @@ const nodeLedgerRuntime: StorageLedgerRuntime = {
     lock: acquireHistoryLock
 };
 
-type LedgerSnapshot = {
-    readonly file: string;
-    readonly content: string;
-    readonly ledger: StorageLedger;
-};
-
-type LedgerCache = {
-    readonly match: (file: string, content: string | null) => StorageLedger | undefined;
-    readonly remember: (snapshot: LedgerSnapshot) => void;
-};
-
-function cacheLastPublishedLedger(): LedgerCache {
-    let last: LedgerSnapshot | null = null;
-    return {
-        match(file, content) {
-            return last?.file === file && last.content === content ? last.ledger : undefined;
-        },
-        remember(snapshot) {
-            last = snapshot;
-        }
-    };
-}
-
 type LedgerContext = {
     readonly runtime: StorageLedgerRuntime;
     readonly authority: AsyncLocalStorage<string>;
-    readonly cache: LedgerCache;
+    readonly cache: PublishedSnapshotCache<StorageLedger>;
 };
 
 async function readLedger(
@@ -106,7 +84,7 @@ async function writeLedgerChange<Value>(
     const { ledger } = change;
     const content = JSON.stringify(ledger);
     await context.runtime.files.write(lock.file, content);
-    context.cache.remember({ file: lock.file, content, ledger });
+    context.cache.remember(lock.file, content, ledger);
     return change.value;
 }
 
@@ -270,7 +248,11 @@ export type StorageLedgerStore = {
 };
 
 export function createStorageLedgerStore(runtime: StorageLedgerRuntime): StorageLedgerStore {
-    const context = { runtime, authority: new AsyncLocalStorage<string>(), cache: cacheLastPublishedLedger() };
+    const context = {
+        runtime,
+        authority: new AsyncLocalStorage<string>(),
+        cache: cacheLastPublishedSnapshot<StorageLedger>()
+    };
     return {
         async withStorageLedger<Value>(root: string, policy: HistoryPolicy, operation: LedgerOperation<Value>) {
             return await transactStorageLedger(context, root, policy, operation);
