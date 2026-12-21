@@ -54,9 +54,9 @@ function admissionFixture(outcome: PublicationOutcome): AdmissionFixture {
                 }
                 : null;
         },
-        inspectBytes: bytes,
-        async inspectIdentity(target) {
-            return evidence.has(target) ? target : null;
+        async inspectEvidence(target) {
+            const size = await bytes(target);
+            return size === null ? { bytes: null, identity: null } : { bytes: size, identity: target };
         },
         async observePublication(directory, claim) {
             return {

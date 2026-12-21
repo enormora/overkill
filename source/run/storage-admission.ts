@@ -81,11 +81,8 @@ export function createStorageAdmission(
         const writer = currentEvidenceWriter();
         const admitted = await runtime.withLedger(canonical, lockPolicy, async function claimWrite(ledger) {
             assertStorageWriter(ledger, run, writer);
-            const reservation = claimStorageWrite(
-                ledger,
-                claim,
-                await runtime.inspectBytes(path.join(canonical, file))
-            );
+            const existing = await runtime.inspectEvidence(path.join(canonical, file));
+            const reservation = claimStorageWrite(ledger, claim, existing.bytes);
             if (!reservation.value) {
                 return reservation;
             }
@@ -94,7 +91,7 @@ export function createStorageAdmission(
                 ledger: journalStorageClaim(reservation.ledger, claim, {
                     writer,
                     retainedBy: write.shared ? null : run,
-                    previous: await runtime.inspectIdentity(path.join(canonical, file)),
+                    previous: existing.identity,
                     prunedFor: null
                 })
             };

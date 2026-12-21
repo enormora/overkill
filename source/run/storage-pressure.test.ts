@@ -77,7 +77,7 @@ function transactLedger(initial: StorageLedger): PressureRuntime['transact'] {
 
 type EvidenceFiles = Pick<
     PressureRuntime,
-    'inspectBytes' | 'inspectIdentity' | 'observePublication' | 'publish' | 'read' | 'remove'
+    'inspectEvidence' | 'observePublication' | 'publish' | 'read' | 'remove'
 >;
 
 type EvidenceFilesState = {
@@ -91,23 +91,22 @@ function modelEvidence(evidence: EvidenceFilesState): EvidenceFiles {
     const read: PressureRuntime['read'] = async function (target) {
         return evidence.read(relative(target)) ?? null;
     };
-    const inspectBytes: PressureRuntime['inspectBytes'] = async function (target) {
+    async function inspectBytes(target: string): Promise<number | null> {
         const content = await read(target);
         return content === null ? null : Buffer.byteLength(content);
-    };
+    }
     const observePublication: PressureRuntime['observePublication'] = async function (directory, claim) {
         return {
             actual: await inspectBytes(path.join(directory, claim.file)),
             temporary: claim.temporary === null ? null : await inspectBytes(path.join(directory, claim.temporary))
         };
     };
-    const inspectIdentity: PressureRuntime['inspectIdentity'] = async function (target) {
-        return evidence.read(relative(target)) === undefined ? null : target;
-    };
     return {
         read,
-        inspectBytes,
-        inspectIdentity,
+        async inspectEvidence(target) {
+            const bytes = await inspectBytes(target);
+            return bytes === null ? { bytes: null, identity: null } : { bytes, identity: target };
+        },
         observePublication,
         async remove(target) {
             evidence.remove(relative(target));

@@ -1,7 +1,6 @@
 import { hostname } from 'node:os';
-import { inspectStorePath } from './project-store-location.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
-import type { EvidenceWriter, StorageLedger } from './storage-ledger.ts';
+import { inspectRegularEvidenceFile, type EvidenceWriter, type StorageLedger } from './storage-ledger.ts';
 
 export function currentEvidenceWriter(): EvidenceWriter {
     return { host: hostname(), pid: process.pid };
@@ -20,14 +19,8 @@ export function hasExited(writer: EvidenceWriter): boolean {
 }
 
 export async function inspectFileIdentity(file: string): Promise<string | null> {
-    const status = await inspectStorePath(file);
-    if (status === null) {
-        return null;
-    }
-    if (!status.isFile()) {
-        throw new Error(`Invalid stored evidence file: ${file}`);
-    }
-    return `${status.dev}:${status.ino}`;
+    const status = await inspectRegularEvidenceFile(file);
+    return status === null ? null : `${status.dev}:${status.ino}`;
 }
 
 export function hasAbandonedStorage(ledger: StorageLedger, exited: typeof hasExited): boolean {

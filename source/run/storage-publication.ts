@@ -8,7 +8,7 @@ import {
     admissionDirectory,
     recordStagedFile,
     settleStorageWrite,
-    inspectFileBytes,
+    inspectEvidenceFile,
     observePublication,
     type StorageMutation,
     type WriteClaim
@@ -30,8 +30,7 @@ type EvidencePathStatus = {
 
 export type StoragePublicationRuntime = {
     readonly read: FileStore['read'];
-    readonly inspectBytes: typeof inspectFileBytes;
-    readonly inspectIdentity: typeof inspectFileIdentity;
+    readonly inspectEvidence: typeof inspectEvidenceFile;
     readonly observePublication: typeof observePublication;
     readonly publish: (
         target: string,
@@ -196,8 +195,7 @@ export const nodeStoragePublication: StoragePublicationRuntime & StorageRootRunt
     },
     canonicalize: realpath,
     inspectPath: inspectStorePath,
-    inspectBytes: inspectFileBytes,
-    inspectIdentity: inspectFileIdentity,
+    inspectEvidence: inspectEvidenceFile,
     observePublication,
     publish: publishEvidence,
     async append(target, content) {

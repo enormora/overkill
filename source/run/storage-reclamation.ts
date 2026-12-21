@@ -88,14 +88,15 @@ async function reserveReclamation(
     candidate: ReclamationCandidate
 ): Promise<LedgerChange<ReclaimWrite | null>> {
     const claim = prepareWriteClaim(candidate.file, null, write);
-    const admitted = claimStorageWrite(ledger, claim, await runtime.inspectBytes(write.target));
+    const existing = await runtime.inspectEvidence(write.target);
+    const admitted = claimStorageWrite(ledger, claim, existing.bytes);
     if (!admitted.value) {
         return { ledger: admitted.ledger, value: null };
     }
     const journal = {
         writer: currentEvidenceWriter(),
         retainedBy: null,
-        previous: await runtime.inspectIdentity(write.target),
+        previous: existing.identity,
         prunedFor: candidate.owner
     };
     return {

@@ -129,15 +129,31 @@ export function createStorageLedger(policy: ByteLimits): StorageLedger {
     };
 }
 
-export async function inspectFileBytes(file: string): Promise<number | null> {
+export async function inspectRegularEvidenceFile(file: string): ReturnType<typeof inspectStorePath> {
     const status = await inspectStorePath(file);
-    if (status === null) {
-        return null;
-    }
-    if (!status.isFile()) {
+    if (status !== null && !status.isFile()) {
         throw new Error(`Invalid stored evidence file: ${file}`);
     }
-    return bytesSchema.parse(Number(status.size));
+    return status;
+}
+
+export async function inspectFileBytes(file: string): Promise<number | null> {
+    const status = await inspectRegularEvidenceFile(file);
+    return status === null ? null : bytesSchema.parse(Number(status.size));
+}
+
+type EvidenceFile =
+    { readonly bytes: null; readonly identity: null; } |
+    { readonly bytes: number; readonly identity: string; };
+
+const missingEvidenceFile: EvidenceFile = { bytes: null, identity: null };
+
+export async function inspectEvidenceFile(file: string): Promise<EvidenceFile> {
+    const status = await inspectRegularEvidenceFile(file);
+    return status === null ? missingEvidenceFile : {
+        bytes: bytesSchema.parse(Number(status.size)),
+        identity: `${status.dev}:${status.ino}`
+    };
 }
 
 type LedgerSource =
@@ -187,10 +203,15 @@ export function openStorageLedger(policy: ByteLimits, source: LedgerSource): Sto
     return ledger;
 }
 
-function removeEntry<Value>(entries: Readonly<Record<string, Value>>, key: string): Record<string, Value> {
-    const remaining = new Map(Object.entries(entries));
-    remaining.delete(key);
-    return Object.fromEntries(remaining);
+function removeEntry<Value>(
+    entries: Readonly<Record<string, Value>>,
+    key: string
+): Readonly<Record<string, Value>> {
+    if (!Object.hasOwn(entries, key)) {
+        return entries;
+    }
+    const { [key]: _removed, ...remaining } = entries;
+    return remaining;
 }
 
 function adjustAccount(
@@ -338,6 +359,10 @@ function releasedEvidenceBytes(outcome: WriteSettlement, previous: Ownership | u
     return outcome === 'removed' || outcome === 'published' ? previous?.bytes ?? 0 : 0;
 }
 
+function readPendingClaim(ledger: StorageLedger, file: string): StorageLedger['claims'][string] {
+    return ledger.claims[`file:${file}`] ?? claimSchema.parse(undefined);
+}
+
 type SettlementAmounts = { readonly released: number; readonly unused: number; readonly restored: number; };
 
 function settlementAmounts(
@@ -348,7 +373,7 @@ function settlementAmounts(
     const { claim: { file, bytes }, outcome } = publication;
     const released = releasedEvidenceBytes(outcome, previous);
     const unused = outcome === 'published' || outcome === 'appended' ? 0 : bytes;
-    const { credit } = claimSchema.parse(ledger.claims[`file:${file}`]);
+    const { credit } = readPendingClaim(ledger, file);
     return { released, unused, restored: outcome === 'unchanged' ? credit : Math.min(credit, released) };
 }
 
@@ -429,15 +454,15 @@ export function journalStorageClaim(
     ownership: StorageJournalOwner
 ): StorageLedger {
     const key = `file:${claim.file}`;
-    const entry = claimSchema.parse(ledger.claims[key]);
+    const entry = readPendingClaim(ledger, claim.file);
     const journal = { ...ownership, mutation: claim.mutation, staged: null };
     return { ...ledger, claims: { ...ledger.claims, [key]: { ...entry, journal } } };
 }
 
 export function recordStagedFile(ledger: StorageLedger, file: string, staged: string): LedgerChange<void> {
     const key = `file:${file}`;
-    const claim = claimSchema.parse(ledger.claims[key]);
-    const journal = journalSchema.parse(claim.journal);
+    const claim = readPendingClaim(ledger, file);
+    const journal = claim.journal ?? journalSchema.parse(null);
     return {
         ledger: { ...ledger, claims: { ...ledger.claims, [key]: { ...claim, journal: { ...journal, staged } } } },
         value: undefined
