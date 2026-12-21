@@ -1,50 +1,39 @@
-import path from 'node:path';
 import type { HistoryPolicy } from '../config/history-policy.ts';
-import { compactRunRecord } from './compact-run-record.ts';
 import {
-    checkHistoryMaintenanceBudget,
     historyMaintenanceDeadline,
     HistoryMaintenanceDeferredError,
     withinHistoryMaintenanceBudget
 } from './history-maintenance-budget.ts';
-import { currentReplay } from './replay-context.ts';
 import {
-    claimStorageWrite,
-    journalStorageClaim,
     StorageBudgetError,
     type LedgerChange,
-    type StorageLedger,
-    type WriteClaim
+    type StorageLedger
 } from './storage-ledger.ts';
 import { withStorageLedger, type LedgerOperation } from './storage-ledger-store.ts';
-import {
-    executeStorageWrite,
-    nodeStoragePublication,
-    prepareWriteClaim,
-    verifyEvidenceParents,
-    type StoragePublicationRuntime,
-    type StorageRootRuntime,
-    type StorageWrite
-} from './storage-publication.ts';
-import { currentEvidenceWriter, nodeStorageRecovery, reconcileStorageClaims } from './storage-recovery.ts';
-import type {
-    lockUnreferencedCorpusEntry,
-    readReclamationCandidates,
-    ReclamationCandidate
-} from './storage-retention.ts';
+import { nodeStoragePublication } from './storage-publication.ts';
+import { hasAbandonedStorage, hasExited } from './storage-identity.ts';
+import type { reclaimCompletedEvidence, ReclamationRuntime } from './storage-reclamation.ts';
 
-export type PressureRuntime = StoragePublicationRuntime & Pick<StorageRootRuntime, 'inspectPath'> & {
-    readonly transact: typeof withStorageLedger;
-    readonly recovery: typeof nodeStorageRecovery;
-    readonly lockCorpus: typeof lockUnreferencedCorpusEntry;
-    readonly loadCandidates: () => Promise<typeof readReclamationCandidates>;
+export type PressureRuntime = ReclamationRuntime & {
+    readonly recover: (root: string, ledger: StorageLedger) => Promise<StorageLedger>;
+    readonly reclaim: typeof reclaimCompletedEvidence;
     readonly clock: () => number;
 };
 
 export const nodeStoragePressure: PressureRuntime = {
     ...nodeStoragePublication,
     transact: withStorageLedger,
-    recovery: nodeStorageRecovery,
+    async recover(root, ledger) {
+        if (!hasAbandonedStorage(ledger, hasExited)) {
+            return ledger;
+        }
+        const { nodeStorageRecovery, reconcileStorageClaims } = await import('./storage-recovery.ts');
+        return await reconcileStorageClaims({ root, runtime: nodeStorageRecovery }, ledger);
+    },
+    async reclaim(context) {
+        const { reclaimCompletedEvidence: reclaim } = await import('./storage-reclamation.ts');
+        return await reclaim(context);
+    },
     async lockCorpus(root, file, read) {
         const { lockUnreferencedCorpusEntry } = await import('./storage-retention.ts');
         return await lockUnreferencedCorpusEntry(root, file, read);
@@ -86,129 +75,10 @@ async function admitAfterRecovery<Value>(
     const { root, policy, runtime } = context;
     return await runtime.transact(root, policy, async function recoverAndAdmit(ledger) {
         return await applyAdmission(
-            await reconcileStorageClaims({ root, runtime: runtime.recovery }, ledger),
+            await runtime.recover(root, ledger),
             operation
         );
     });
-}
-
-export function replaySource(): string | null {
-    const replay = currentReplay();
-    return replay?.kind === 'record' ? replay.record.id : replay?.sourceRunId ?? null;
-}
-
-type ReclaimWrite = { readonly claim: WriteClaim; readonly write: StorageWrite; };
-
-async function serializeCompactReplacement(
-    target: string,
-    maximumBytes: number,
-    read: PressureRuntime['read']
-): Promise<string | null> {
-    const content = await read(target);
-    if (content === null) {
-        throw new Error(`Completed evidence disappeared: ${target}`);
-    }
-    const compact = compactRunRecord(JSON.parse(content));
-    const replacement = JSON.stringify({ ...compact, detailAvailability: 'pruned' });
-    return Buffer.byteLength(replacement) <= maximumBytes ? replacement : null;
-}
-
-function reclaimedArtifact(target: string): StorageWrite {
-    return { target, mutation: 'remove', content: '', shared: true, required: false };
-}
-
-async function prepareReclaimWrite(
-    context: PressureContext,
-    ledger: StorageLedger,
-    candidate: ReclamationCandidate
-): Promise<StorageWrite | null> {
-    const { file } = candidate;
-    const previous = ledger.files[`file:${file}`];
-    if (previous === undefined || ledger.claims[`file:${file}`] !== undefined) {
-        return null;
-    }
-    await verifyEvidenceParents(context.root, file, context.runtime);
-    const target = path.join(context.root, file);
-    if (candidate.kind !== 'record') {
-        return reclaimedArtifact(target);
-    }
-    const content = await serializeCompactReplacement(
-        target,
-        Math.min(previous.bytes - 1, ledger.maxStoreBytes - ledger.bytes),
-        context.runtime.read
-    );
-    return content === null ? null : { ...reclaimedArtifact(target), mutation: 'replace', content };
-}
-
-async function reserveReclamation(
-    runtime: PressureRuntime,
-    ledger: StorageLedger,
-    write: StorageWrite,
-    candidate: ReclamationCandidate
-): Promise<LedgerChange<ReclaimWrite | null>> {
-    const claim = prepareWriteClaim(candidate.file, null, write);
-    const admitted = claimStorageWrite(ledger, claim, await runtime.inspectBytes(write.target));
-    if (!admitted.value) {
-        return { ledger: admitted.ledger, value: null };
-    }
-    const journal = {
-        writer: currentEvidenceWriter(),
-        retainedBy: null,
-        previous: await runtime.inspectIdentity(write.target),
-        prunedFor: candidate.owner
-    };
-    return {
-        ledger: journalStorageClaim(admitted.ledger, claim, journal),
-        value: { claim, write }
-    };
-}
-
-async function canReclaimCandidate(
-    context: PressureContext,
-    candidate: ReclamationCandidate,
-    leases: AsyncDisposableStack
-): Promise<boolean> {
-    if (candidate.kind !== 'corpus') {
-        return true;
-    }
-    const release = await context.runtime.lockCorpus(context.root, candidate.file, context.runtime.read);
-    if (release === null) {
-        return false;
-    }
-    leases.defer(release);
-    return true;
-}
-
-async function claimReclamation(
-    context: PressureContext,
-    ledger: StorageLedger,
-    leases: AsyncDisposableStack,
-    readCandidates: typeof readReclamationCandidates
-): Promise<LedgerChange<ReclaimWrite | null>> {
-    const { root, runtime } = context;
-    const candidates = readCandidates(root, ledger, replaySource(), runtime.read);
-    for await (const candidate of candidates) {
-        checkHistoryMaintenanceBudget();
-        const write = await prepareReclaimWrite(context, ledger, candidate);
-        if (write !== null && await canReclaimCandidate(context, candidate, leases)) {
-            return await reserveReclamation(runtime, ledger, write, candidate);
-        }
-    }
-    return { ledger, value: null };
-}
-
-export async function reclaimCompletedEvidence(context: PressureContext): Promise<boolean> {
-    await using leases = new AsyncDisposableStack();
-    const { root, policy, runtime } = context;
-    const readCandidates = await runtime.loadCandidates();
-    const pending = await runtime.transact(root, policy, async function reserveCandidate(ledger) {
-        return await claimReclamation(context, ledger, leases, readCandidates);
-    });
-    if (pending === null) {
-        return false;
-    }
-    await executeStorageWrite(context, pending.claim, pending.write);
-    return true;
 }
 
 function canReclaim(error: unknown): error is StorageBudgetError {
@@ -220,7 +90,7 @@ async function reclaimUntilAdmitted<Value>(
     operation: LedgerOperation<Value>,
     originalError: StorageBudgetError
 ): Promise<Value> {
-    while (await reclaimCompletedEvidence(context)) {
+    while (await context.runtime.reclaim(context)) {
         const outcome = await admitAfterRecovery(context, operation);
         if (outcome.kind === 'admitted') {
             return outcome.result;

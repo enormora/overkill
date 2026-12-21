@@ -3,7 +3,6 @@ import { suite, table, test } from '@overkill-dev/test';
 import pLimit from 'p-limit';
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
 import { completedHistoryRecord, historyTimestamp } from '../test-support/history-record-fixture.ts';
-import { historyRecordSchema } from './history-record.ts';
 import { withinHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import {
     claimStorageWrite,
@@ -14,7 +13,8 @@ import {
     registerCompletedEvidence,
     type StorageLedger
 } from './storage-ledger.ts';
-import { admitStorage, reclaimCompletedEvidence, type PressureRuntime } from './storage-pressure.ts';
+import { admitStorage, type PressureRuntime } from './storage-pressure.ts';
+import { reclaimCompletedEvidence } from './storage-reclamation.ts';
 import { readReclamationCandidates } from './storage-retention.ts';
 
 const root = path.resolve('/evidence');
@@ -157,21 +157,9 @@ function modelStorage(input: FixtureInput): PressureFixture {
                 corpusLeases.delete(file);
             };
         },
-        recovery: {
-            status: inspectPath,
-            bytes: files.inspectBytes,
-            identity: files.inspectIdentity,
-            observe: files.observePublication,
-            remove: files.remove,
-            async names() {
-                return [];
-            },
-            async read() {
-                throw new Error('Unexpected legacy owner read');
-            },
-            exited() {
-                return false;
-            }
+        reclaim: reclaimCompletedEvidence,
+        async recover(_directory, ledger) {
+            return ledger;
         }
     };
     return { runtime, evidence };
@@ -281,11 +269,12 @@ export const testNode = suite('storage pressure', [
             const files = { [record]: JSON.stringify(original) + ' '.repeat(1500) };
             const { runtime, evidence } = pressure(files, retainedLedger(limits, files));
             await reclaimCompletedEvidence({ root, policy: limits, runtime });
-            const retained = historyRecordSchema.parse(JSON.parse(evidence.get(record) ?? 'null'));
-            scope.assert.deepEqual(
-                [ retained.detail, retained.status === 'completed' ? retained.result.summary : null ],
-                [ compacted ? 'compact' : 'detailed', original.result.summary ]
-            );
+            const retained: unknown = JSON.parse(evidence.get(record) ?? 'null');
+            scope.assert.partialDeepEqual(retained, {
+                detail: compacted ? 'compact' : 'detailed',
+                status: 'completed',
+                result: { summary: original.result.summary }
+            });
             return scope.assert.collect();
         }
     })

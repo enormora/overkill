@@ -14,7 +14,7 @@ import {
     type WriteClaim
 } from './storage-ledger.ts';
 import { finishStorageLedger } from './storage-ledger-store.ts';
-import { inspectFileIdentity } from './storage-recovery.ts';
+import { inspectFileIdentity } from './storage-identity.ts';
 
 export type StorageWrite = {
     readonly target: string;

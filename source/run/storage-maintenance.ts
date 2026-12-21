@@ -1,7 +1,9 @@
 import path from 'node:path';
 import type { HistoryPolicy } from '../config/history-policy.ts';
+import { currentEvidenceWriter, hasExited } from './storage-identity.ts';
 import { maintainStoragePolicy, withStorageLedger, type StorageMaintenanceIntent } from './storage-ledger-store.ts';
-import { nodeStoragePressure, reclaimCompletedEvidence } from './storage-pressure.ts';
+import { nodeStoragePressure } from './storage-pressure.ts';
+import { reclaimCompletedEvidence } from './storage-reclamation.ts';
 import { nodeStoragePublication, prepareStorageRoot } from './storage-publication.ts';
 import {
     admissionDirectory,
@@ -11,8 +13,6 @@ import {
 } from './storage-ledger.ts';
 import {
     assertStorageInventory,
-    currentEvidenceWriter,
-    hasExited,
     nodeStorageRecovery,
     reconcileLegacyReservations,
     reconcileStorageClaims

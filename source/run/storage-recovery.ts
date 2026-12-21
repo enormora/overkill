@@ -1,8 +1,8 @@
-import { hostname } from 'node:os';
 import { readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import { inspectStorePath } from './project-store-location.ts';
+import { hasExited, inspectFileIdentity } from './storage-identity.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import {
     inspectFileBytes,
@@ -15,34 +15,6 @@ import {
     type StorageLedger,
     type WriteClaim
 } from './storage-ledger.ts';
-
-export function currentEvidenceWriter(): EvidenceWriter {
-    return { host: hostname(), pid: process.pid };
-}
-
-export function hasExited(writer: EvidenceWriter): boolean {
-    const current = currentEvidenceWriter();
-    if (current.host !== writer.host || current.pid === writer.pid) {
-        return false;
-    }
-    try {
-        process.kill(writer.pid, 0);
-        return false;
-    } catch (error: unknown) {
-        return error instanceof Error && Reflect.get(error, 'code') === 'ESRCH';
-    }
-}
-
-export async function inspectFileIdentity(file: string): Promise<string | null> {
-    const status = await inspectStorePath(file);
-    if (status === null) {
-        return null;
-    }
-    if (!status.isFile()) {
-        throw new Error(`Invalid stored evidence file: ${file}`);
-    }
-    return `${status.dev}:${status.ino}`;
-}
 
 type InventoryEntry = { readonly name: string; readonly isDirectory: () => boolean; };
 export type StorageRecoveryRuntime = {

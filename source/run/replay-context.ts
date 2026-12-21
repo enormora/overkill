@@ -34,3 +34,8 @@ export async function withReplay<Value>(
 export function currentReplaySignal(): Readonly<AbortSignal> | null {
     return replayContext.getStore()?.signal ?? null;
 }
+
+export function replaySource(): string | null {
+    const replay = currentReplay();
+    return replay?.kind === 'record' ? replay.record.id : replay?.sourceRunId ?? null;
+}

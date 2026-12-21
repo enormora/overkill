@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
+import { hasAbandonedStorage } from './storage-identity.ts';
 import {
     assignCompletionSpace,
     claimStorageWrite,
@@ -230,6 +231,24 @@ export const testNode = suite('storage recovery', [
                 [ actual.bytes, actual.sealed, removed ],
                 [ outcome.bytes, !outcome.released, outcome.removed ]
             );
+            return scope.assert.collect();
+        }
+    }),
+    table({
+        title: 'starts recovery only for tracked claims or owners that exited',
+        cases: [
+            { tracked: 'claim', exited: true, expected: true },
+            { tracked: 'owner', exited: true, expected: true },
+            { tracked: 'claim', exited: false, expected: false },
+            { tracked: 'owner', exited: false, expected: false }
+        ] as const,
+        test(scope) {
+            const { tracked, exited, expected } = scope.parameters;
+            const claim = writeClaim('replace', file, staged.bytes);
+            const ledger = tracked === 'owner'
+                ? retainStorageOwner(createStorageLedger(policy), run, writer, null)
+                : outstanding(claim, null, staged.id);
+            scope.assert.equal(hasAbandonedStorage(ledger, () => exited), expected);
             return scope.assert.collect();
         }
     }),

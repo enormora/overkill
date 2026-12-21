@@ -24,8 +24,9 @@ import {
     type StorageRootRuntime,
     type StorageWrite
 } from './storage-publication.ts';
-import { admitStorage, nodeStoragePressure, replaySource } from './storage-pressure.ts';
-import { currentEvidenceWriter } from './storage-recovery.ts';
+import { replaySource } from './replay-context.ts';
+import { admitStorage, nodeStoragePressure } from './storage-pressure.ts';
+import { currentEvidenceWriter } from './storage-identity.ts';
 
 export const storeControlFiles = createNodeFileStore();
 
