@@ -19,9 +19,10 @@ function describeRunRecordContent(
     const history = detail === 'compact'
         ? historyRecordSchema.parse({ ...value, replayPlan: null, replayProfile: null })
         : null;
-    const record = history === null ? value : { ...compactHistoryRecord(history), detailAvailability: 'not-recorded' };
     const root = value.environment.projectRoot;
-    const evidence = encodeRecordEvidence(record, directory, root);
+    const evidence = history === null
+        ? encodeRecordEvidence(value, directory, root)
+        : { ...compactHistoryRecord(history), detailAvailability: 'not-recorded' };
     return { history, serialized: `${JSON.stringify(recordSourceLocations(evidence, root))}\n` };
 }
 
