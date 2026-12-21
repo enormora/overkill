@@ -1,6 +1,7 @@
-import { type TestScope, suite, test } from '@overkill-dev/test';
+import { type TestScope, suite, table, test } from '@overkill-dev/test';
 
 import { completedHistoryRecord, historyWork } from '../test-support/history-record-fixture.ts';
+import { exchangedAttachment } from '../test-support/attachment-exchange.ts';
 import { benchmarkHtmlFixture } from '../test-support/benchmark-html-fixture.ts';
 import { canonicalJson } from '../canonical-identity.ts';
 import { snapshotPortableValue } from '../portable-value.ts';
@@ -324,6 +325,31 @@ export const testNode = suite('compact run evidence', [
         } ]);
         scope.assert.equal(JSON.stringify(record).includes('private diagnostic payload'), false);
         return scope.assert.collect();
+    }),
+    table({
+        title: 'retains storage omission markers from optional evidence',
+        cases: [
+            { artifact: { payload: { kind: 'captured-output', omission: 'storage-limit' } }, limited: true },
+            {
+                artifact: {
+                    ...exchangedAttachment,
+                    payload: {
+                        ...exchangedAttachment.payload,
+                        content: { kind: 'omitted', limit: 0, reason: 'storage-limit' }
+                    }
+                },
+                limited: true
+            },
+            { artifact: exchangedAttachment, limited: false },
+            { artifact: { payload: { kind: 'adapter', omission: 'storage-limit' } }, limited: false }
+        ],
+        test(scope) {
+            const { artifact, limited } = scope.parameters;
+            const original = completedHistoryRecord('optional-evidence');
+            const record = compactRunRecord({ ...original, result: { ...original.result, artifacts: [ artifact ] } });
+            scope.assert.equal(record.result?.storageLimited, limited);
+            return scope.assert.collect();
+        }
     }),
     test('retains interrupted records without inventing results', function (scope) {
         const record = compactRunRecord({
