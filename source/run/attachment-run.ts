@@ -15,9 +15,20 @@ type AttachmentCompletion = {
     readonly complete: (result: RunResult) => Promise<RunResult>;
     readonly interrupt: AttachmentRecord['session']['interrupt'];
 };
-async function finalizeAttachmentSession(coordinator: AttachmentRunCoordinator, result: RunResult): Promise<RunResult> {
+async function finalizeAttachmentSession(
+    record: AttachmentRecord,
+    coordinator: AttachmentRunCoordinator,
+    result: RunResult
+): Promise<RunResult> {
     const finalized = await coordinator.finalize(result);
     await coordinator.close();
+    if (
+        finalized.artifacts.some(function capturedAttachment(artifact) {
+            return artifact.payload.kind === 'runtime-attachment';
+        })
+    ) {
+        await record.retainDetails();
+    }
     return finalized;
 }
 
@@ -34,7 +45,7 @@ async function executeAttachmentSession(
                 return runWithAttachmentExecution(coordinator.execution, run);
             }
         );
-        return await completion.complete(await finalizeAttachmentSession(coordinator, result));
+        return await completion.complete(await finalizeAttachmentSession(record, coordinator, result));
     } catch (error: unknown) {
         await coordinator.close();
         try {

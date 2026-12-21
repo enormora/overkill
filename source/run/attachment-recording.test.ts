@@ -1,6 +1,7 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { attachmentRecording } from '../test-support/attachment-recording.ts';
+import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { exchangedAttachment } from '../test-support/attachment-exchange.ts';
 import { createAttachmentRecord } from './attachment-record.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
@@ -21,13 +22,24 @@ export const testNode = suite('attachment run recording', [
         );
         return scope.assert.collect();
     }),
+    test('keeps an on-demand record compact when no attachment was captured', async function (scope: TestScope) {
+        const fixture = await attachmentRecording(null);
+        const record = await createAttachmentRecord(fixture.resolved, fixture.dependencies, null);
+        await record.session.complete(runResultFactory.build());
+        const content = fixture.writes.get(record.session.path);
+        scope.require.defined(content);
+        const persisted = historyRecordSchema.parse(JSON.parse(content));
+        scope.assert.equal(persisted.detail, 'compact');
+        return scope.assert.collect();
+    }),
     test('uses an existing record session without starting another run', async function (scope) {
         const fixture = await attachmentRecording(null);
         const record = await createAttachmentRecord(fixture.resolved, fixture.dependencies, fixture.session);
-        scope.assert.equal(record.session, fixture.session);
-        scope.assert.deepEqual(fixture.calls, [ 'details', 'facts' ]);
         fixture.clock.advanceByMilliseconds(1);
-        scope.assert.equal(record.captureTime(), 1000);
+        scope.assert.deepEqual(
+            [ record.session === fixture.session, fixture.calls, record.captureTime() ],
+            [ true, [], 1000 ]
+        );
         return scope.assert.collect();
     }),
     test('serializes artifact checkpoints with current capture timings', async function (scope) {

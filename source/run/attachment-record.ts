@@ -1,5 +1,4 @@
 import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
-import { recordedRunPlan } from './recorded-run-plan.ts';
 import {
     collectedRunPlanFromTestPlan,
     createRunResultFromCollectedPlan
@@ -14,6 +13,7 @@ import type { ResolvedRun } from './run-types.ts';
 export type AttachmentRecord = {
     readonly captureTime: () => number;
     readonly session: RunRecordSession;
+    readonly retainDetails: () => Promise<void>;
     readonly checkpoint: (artifacts: readonly RuntimeAttachmentArtifact[]) => Promise<void>;
 };
 type AttachmentRecordCheckpoint = {
@@ -22,12 +22,16 @@ type AttachmentRecordCheckpoint = {
 function createAttachmentRecordCheckpoint(
     record: RunRecordSession,
     resolved: ResolvedRun,
-    dependencies: RunOrchestratorDependencies
+    dependencies: RunOrchestratorDependencies,
+    retainDetails: AttachmentRecord['retainDetails']
 ): AttachmentRecordCheckpoint {
     const pending = createStoredRunValue<Promise<void>>(Promise.resolve());
     const startedAt = Number(dependencies.wallClock.currentMonotonicMicroseconds);
     async function persist(artifacts: readonly RuntimeAttachmentArtifact[], previous: Promise<void>): Promise<void> {
         await previous;
+        if (artifacts.length > 0) {
+            await retainDetails();
+        }
         const plan = resolved.plan.kind === 'local'
             ? collectedRunPlanFromTestPlan(resolved.plan.testPlan)
             : resolved.plan.collectedPlan;
@@ -72,12 +76,20 @@ export async function createAttachmentRecord(
             request: resolved.request
         }, dependencies)
     );
-    record.requireDetails();
     if (session === null) {
         await record.start(null);
+        await record.recordResolvedRun(resolved);
     }
-    await record.recordFacts(resolved.facts, recordedRunPlan(resolved));
-    const checkpoints = createAttachmentRecordCheckpoint(record, resolved, dependencies);
+    let details: Promise<void> | null = null;
+    async function recordCapturedDetails(): Promise<void> {
+        record.requireDetails();
+        await record.recordResolvedRun(resolved);
+    }
+    async function retainDetails(): Promise<void> {
+        details = details ?? recordCapturedDetails();
+        await details;
+    }
+    const checkpoints = createAttachmentRecordCheckpoint(record, resolved, dependencies, retainDetails);
     return {
         captureTime() {
             return Number(dependencies.wallClock.currentMonotonicMicroseconds);
@@ -85,6 +97,7 @@ export async function createAttachmentRecord(
         async checkpoint(artifacts) {
             return checkpoints.checkpoint(artifacts);
         },
+        retainDetails,
         session: record
     };
 }

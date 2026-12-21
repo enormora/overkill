@@ -124,6 +124,7 @@ export type PropertyWitnessStorageFactory = (input: WitnessStorageRequest) => Pr
 async function createWitnessStorage(context: WitnessStorageRequest): Promise<PropertyWitnessStorage> {
     const record = await createAttachmentRecord(context.resolved, context.dependencies, context.session);
     context.retainRecord(record);
+    await record.retainDetails();
     const store = createRunAttachmentStore(context.resolved, record, defaultAttachmentLimits);
     const execution = createAttachmentExecution(async function exchange(operation) {
         return store.exchange('property', operation);
