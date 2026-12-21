@@ -20,6 +20,7 @@ export type RunRecordStorage = {
     readonly requireDetails: () => void;
     readonly interrupt: (error: unknown, placementTrace: SingleRunRecord['placementTrace']) => Promise<void>;
     readonly current: () => SingleRunRecord;
+    readonly recordFacts: (value: SingleRunRecord) => Promise<void>;
     readonly complete: (
         result: RunResult,
         metadata: Pick<SingleRunRecord, 'placementTrace'>,
@@ -143,6 +144,13 @@ export function createRunRecordStorage(
         },
         async complete(result, metadata, release) {
             return await completeRecordedRun(storage.result(result, 'completed', metadata), release, filePath);
+        },
+        async recordFacts(value) {
+            if (detail === 'detailed') {
+                await storage.persist(value, 'facts');
+                return;
+            }
+            current = value;
         },
         async persist(value, phase) {
             await persistRecord(value, phase, function () {

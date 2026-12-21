@@ -123,7 +123,7 @@ export function createRunRecordSession(
             placementTrace = trace;
         },
         async recordFacts(facts, replayPlan) {
-            await storage.persist({
+            await storage.recordFacts({
                 ...storage.current(),
                 version: value.version,
                 replayPlan,
@@ -133,7 +133,7 @@ export function createRunRecordSession(
                 identities: facts.cases.map(function workIdentity(test) {
                     return test.workId;
                 })
-            }, 'facts');
+            });
         },
         async start(coverage) {
             const release = await withRunnerInfrastructure(async function beginRecordedRun() {

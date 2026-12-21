@@ -1,9 +1,10 @@
-import { table, suite, test } from '@overkill-dev/test';
+import { type TestScope, table, suite, test } from '@overkill-dev/test';
 
 import { trackRunnerErrorDelivery } from '../engine/reporter-error-delivery-tracking.ts';
 
 import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
 import { runRecordPolicyFixture } from '../test-support/run-record-policy-fixture.ts';
+import { facts } from '../test-support/run-record-session-fixture.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 
 import { runnerResult } from './runner-result.ts';
@@ -17,6 +18,23 @@ async function executePassingRun(): Promise<RunResult> {
 }
 
 export const testNode = suite('run record policy', [
+    test('writes compact run facts with the next required checkpoint', async function (scope: TestScope) {
+        const fixture = runRecordPolicyFixture('on-demand', false);
+        await executeRecordedRun('/project', fixture.input, fixture.dependencies, async function execute(record) {
+            scope.require.defined(record);
+            await record.recordFacts(facts, null);
+            return await record.checkpointResult(runResultFactory.build({ status: 'passed' }));
+        });
+        const states = fixture.writes.map(function summarizeRecord({ facts: recordedFacts, status }) {
+            return { status, testFamily: recordedFacts?.execution.testFamily ?? null };
+        });
+        scope.assert.deepEqual(states, [
+            { status: 'started', testFamily: null },
+            { status: 'started', testFamily: 'microtest' },
+            { status: 'completed', testFamily: 'microtest' }
+        ]);
+        return scope.assert.collect();
+    }),
     test('maintenance startup failures remain non-fatal', async function (scope) {
         const fixture = runRecordPolicyFixture('always', false);
         const result = runnerResult(

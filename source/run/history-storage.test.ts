@@ -65,16 +65,6 @@ export const testNode = suite('history persistence', [
         scope.assert.equal(current.updatedAt, updatedAt);
         return scope.assert.collect();
     }),
-    test('keeps the existing compact history when only provisional run facts are recorded', async function (scope) {
-        const store = createMemoryHistoryStorage();
-        const completed = completedHistoryRecord('run');
-        const started = { ...completed, detail: 'compact', status: 'started', result: null, replayPlan: null };
-        await updateCompactHistory(store, { ...started, facts: null }, context);
-        const first = await store.read(`${directory}/history/index.json`);
-        await updateCompactHistory(store, started, { ...context, now: '2026-10-29T00:00:01.000Z' });
-        scope.assert.equal(await store.read(`${directory}/history/index.json`), first);
-        return scope.assert.collect();
-    }),
     test('checkpoints stay provisional and completion is idempotent', async function (scope) {
         const store = createMemoryHistoryStorage();
         const record = completedHistoryRecord('run');

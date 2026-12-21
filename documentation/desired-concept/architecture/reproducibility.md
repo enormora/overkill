@@ -219,7 +219,9 @@ or case execution. Reusable initialization and collection remain read-only;
 each execution invocation starts a fresh record after collection. Direct-file
 recording begins inside `runIfMain`, after the entry module has loaded. Until full resolution,
 `facts` is `null`, and that attempt cannot be replayed. Known empty selections
-have complete empty facts. The result is checkpointed before final reporting,
+have complete empty facts. Detailed records save resolved facts immediately.
+Compact records save resolved facts with the next result checkpoint or interruption.
+The result is checkpointed before final reporting,
 then completed after reporters and coverage cleanup finish. An escaping exception
 marks the attempt interrupted; a supervised crash with a returned parent result
 is a completed failed run.

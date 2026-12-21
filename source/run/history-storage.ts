@@ -2,7 +2,7 @@ import path from 'node:path';
 import { withRunIdentity } from '../execution-ownership.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
-import { emptyCompactHistory, hasProvisionalRunHistory, ingestCompactRecord } from './compact-history.ts';
+import { emptyCompactHistory, ingestCompactRecord } from './compact-history.ts';
 import { compactHistorySchema, legacyCompactHistorySchema, type CompactHistory } from './compact-history-schema.ts';
 import { upgradeCompactHistory } from './legacy-compact-history.ts';
 import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
@@ -108,11 +108,8 @@ export async function publishRunHistory(
     const { directory, policy, now, testFamily } = context;
     await withRunIdentity(record, async function persistRunHistory() {
         await store.withLock(async function commitHistory() {
-            const previous = await readCompactHistory(store, directory);
-            if (previous !== null && hasProvisionalRunHistory(previous, record, testFamily)) {
-                return;
-            }
-            const next = ingestCompactRecord(previous ?? emptyCompactHistory(now), record, { policy, now, testFamily });
+            const current = await readCompactHistory(store, directory) ?? emptyCompactHistory(now);
+            const next = ingestCompactRecord(current, record, { policy, now, testFamily });
             const index = compactHistorySchema.parse(next);
             const file = path.join(directory, 'history', 'index.json');
             const content = `${JSON.stringify(index)}\n`;
