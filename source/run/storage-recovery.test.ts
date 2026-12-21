@@ -248,7 +248,10 @@ export const testNode = suite('storage recovery', [
             const ledger = tracked === 'owner'
                 ? retainStorageOwner(createStorageLedger(policy), run, writer, null)
                 : outstanding(claim, null, staged.id);
-            scope.assert.equal(hasAbandonedStorage(ledger, () => exited), expected);
+            const abandoned = hasAbandonedStorage(ledger, function writerExited() {
+                return exited;
+            });
+            scope.assert.equal(abandoned, expected);
             return scope.assert.collect();
         }
     }),
