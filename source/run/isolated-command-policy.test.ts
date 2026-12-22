@@ -49,6 +49,35 @@ export const testNode = suite('isolated command transport policy', [
         );
         return scope.assert.collect();
     }),
+    test('unbounded requests expand the failure evidence of both process models', function (scope) {
+        const input = planningInput();
+        const profile = defaultMicrotestProfile();
+        const command = {
+            config: defaultRunConfig({ profiles: { unit: profile } }),
+            cwd: input.projectRoot,
+            engine: { kind: 'default' as const },
+            request: { ...input.request, diagnosticVolume: 'unbounded' as const }
+        };
+        const context = {
+            projectRoot: input.projectRoot,
+            normalization: null,
+            source: configuredFilesRunCollectionSource
+        };
+        const supervised = createSupervisedRunCommand(command, profile, input.files, context);
+        const worker = createWorkerPoolCommand({
+            ...input,
+            command,
+            profile,
+            source: context.source,
+            benchmarkNormalization: null,
+            definitionLocationCapture: 'disabled'
+        });
+        scope.assert.deepEqual(
+            [ supervised.failureArtifacts.capturedOutputBytes, worker.failureArtifacts.capturedOutputBytes ],
+            [ 67_108_864, 67_108_864 ]
+        );
+        return scope.assert.collect();
+    }),
     test(
         'encodes frozen collection, ordinary execution and session execution distinctly',
         async function (scope) {

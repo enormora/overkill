@@ -5,7 +5,12 @@ import type { DefinedReporter, RunResult, TestPlan } from '../packages/engine/en
 import { profileFamilyFacts } from './family-run-facts.ts';
 
 import { runCaseFactsFromTestPlan } from './run-case-facts.ts';
-import { profilePropertyPolicy, resolveProcessUsagePolicy, resolveTimingCollection } from './run-profile-facts.ts';
+import {
+    profilePropertyPolicy,
+    resolveDiagnosticLimits,
+    resolveProcessUsagePolicy,
+    resolveTimingCollection
+} from './run-profile-facts.ts';
 import { resultWithTimingCollection } from './run-timing-collection.ts';
 import type { RunFacts, RunRequest } from './run-types.ts';
 import { selectTestProfile } from './test-profile.ts';
@@ -108,7 +113,7 @@ export function directRunFacts(input: DirectRunFactsInput): RunFacts {
         execution: {
             benchmarkGarbageCollection: null,
             propertyPolicy: profilePropertyPolicy(profile),
-            attachments: profile.testFamily === 'integration' ? profile.attachments : null,
+            ...resolveDiagnosticLimits(request.diagnosticVolume, profile),
             baselineUpdateMode: request.baselineUpdateMode,
             capture: request.capture,
             coverage: request.coverage,
@@ -126,7 +131,6 @@ export function directRunFacts(input: DirectRunFactsInput): RunFacts {
             retries: profile.testFamily === 'integration' ? profile.retries : null,
             runRecords: { persist: false, reasons: [] },
             timingCollection: resolveTimingCollection(request, profile),
-            failureArtifacts: profile.failureArtifacts,
             timeoutPolicy: profile.timeouts,
             verbose: request.verbose
         },

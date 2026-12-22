@@ -10,6 +10,7 @@ import { profileFamilyFacts } from './family-run-facts.ts';
 import { debuggedWork, runHasAttachmentScopes } from './run-diagnostics.ts';
 import {
     profilePropertyPolicy,
+    resolveDiagnosticLimits,
     resolveProcessUsagePolicy,
     resolveRunRecordPersistence,
     resolveTimingCollection
@@ -59,10 +60,9 @@ function resolvedSeed(request: RunRequest, dependencies: RunFactsDependencies): 
 
 function executionFamilyFacts(
     profile: ProfileConfig
-): Pick<RunExecutionFacts, 'attachments' | 'benchmarkGarbageCollection' | 'propertyPolicy' | 'retries'> {
+): Pick<RunExecutionFacts, 'benchmarkGarbageCollection' | 'propertyPolicy' | 'retries'> {
     if (profile.testFamily === 'benchmark') {
         return {
-            attachments: profile.attachments,
             benchmarkGarbageCollection: profile.garbageCollection,
             propertyPolicy: null,
             retries: null
@@ -70,16 +70,15 @@ function executionFamilyFacts(
     }
     if (profile.testFamily === 'integration') {
         return {
-            attachments: profile.attachments,
             benchmarkGarbageCollection: null,
             propertyPolicy: profilePropertyPolicy(profile),
             retries: profile.retries
         };
     }
     if (profile.testFamily === 'property') {
-        return { attachments: null, benchmarkGarbageCollection: null, propertyPolicy: profile.property, retries: null };
+        return { benchmarkGarbageCollection: null, propertyPolicy: profile.property, retries: null };
     }
-    return { attachments: null, benchmarkGarbageCollection: null, propertyPolicy: null, retries: null };
+    return { benchmarkGarbageCollection: null, propertyPolicy: null, retries: null };
 }
 
 function createRunExecutionFacts(
@@ -88,6 +87,7 @@ function createRunExecutionFacts(
 ): RunExecutionFacts {
     const facts = {
         ...executionFamilyFacts(profile),
+        ...resolveDiagnosticLimits(input.request.diagnosticVolume, profile),
         baselineUpdateMode: input.request.baselineUpdateMode,
         capture: input.request.capture,
         coverage: input.request.coverage,
@@ -102,7 +102,6 @@ function createRunExecutionFacts(
         processUsagePolicy: resolveProcessUsagePolicy(input.request, profile),
         scheduling: input.scheduling,
         testFamily: profileFamilyId(profile),
-        failureArtifacts: profile.failureArtifacts,
         timingCollection: resolveTimingCollection(input.request, profile),
         timeoutPolicy: profile.timeouts,
         verbose: input.request.verbose
