@@ -66,6 +66,7 @@ function createDefaultMicrotestProfile(): NormalizedConfig['profiles'][string] {
 
 function createRunRequest(paths: readonly string[]): RunRequest {
     return {
+        diagnosticVolume: 'bounded',
         baselineUpdateMode: 'none',
         capabilityRestrictions: { mode: 'enabled' },
         capture: 'buffered',

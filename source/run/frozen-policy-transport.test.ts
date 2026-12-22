@@ -39,6 +39,12 @@ export const testNode = suite('frozen policy transport', [
         scope.assert.equal(parseFrozenMicrotestPolicy(legacy).moduleBoundary, null);
         return scope.assert.collect();
     }),
+    test('reads older policies without a diagnostic volume as bounded', async function (scope) {
+        const policy = await freezePolicy();
+        const { diagnosticVolume: _volume, ...request } = policy.request;
+        scope.assert.equal(parseFrozenMicrotestPolicy({ ...policy, request }).request.diagnosticVolume, 'bounded');
+        return scope.assert.collect();
+    }),
     test('rejects inconsistent module roots before importing project code', async function (scope) {
         const policy = await freezePolicy();
         for (

@@ -61,6 +61,7 @@ const verifyReplay = defineCompositeAssertion({
     name: 'replays one comparison through the API and CLI',
     async assert(check, project: ReplayProject, { file, title }: SavedReplayWitness, fixed: boolean) {
         const result = await orchestrator.replayWitness({
+            diagnosticVolume: 'bounded',
             debug: { mode: 'off', selectors: [] },
             cwd: project.cwd,
             config: project.command.config,

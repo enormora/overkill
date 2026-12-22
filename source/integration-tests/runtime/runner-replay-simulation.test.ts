@@ -79,6 +79,7 @@ async function integrationProject(cleanup: TestScope['cleanup'], shared: boolean
 }
 async function replaySimulation(project: ReplayProject, witnessPath: string): Promise<RunnerResult> {
     return await orchestrator.replayWitness({
+        diagnosticVolume: 'bounded',
         debug: { mode: 'off', selectors: [] },
         cwd: project.cwd,
         config: project.command.config,

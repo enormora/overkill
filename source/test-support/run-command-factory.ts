@@ -366,6 +366,7 @@ export function defaultRunRequest(overrides: Partial<RunRequest> = {}): RunReque
             mode: 'off',
             selectors: []
         },
+        diagnosticVolume: 'bounded',
         execution: { mode: 'profile-default' },
         measureProcessUsage: null,
         order: 'seeded',

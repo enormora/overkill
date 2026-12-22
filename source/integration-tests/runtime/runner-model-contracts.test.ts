@@ -162,6 +162,7 @@ const verifyReplay = defineCompositeAssertion({
     name: 'verify replay',
     async assert(check, project: ReplayProject, { file, title }: SavedModelWitness) {
         const result = await orchestrator.replayWitness({
+            diagnosticVolume: 'bounded',
             debug: { mode: 'off', selectors: [] },
             cwd: project.cwd,
             config: project.command.config,
@@ -187,6 +188,7 @@ const verifyInvalidTrace = defineCompositeAssertion({
     name: 'verify invalid trace',
     async assert(check, project: ReplayProject, { file, title }: SavedModelWitness) {
         const invalid = await orchestrator.replayWitness({
+            diagnosticVolume: 'bounded',
             debug: { mode: 'off', selectors: [] },
             cwd: project.cwd,
             config: project.command.config,

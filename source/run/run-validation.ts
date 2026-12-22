@@ -9,7 +9,7 @@ import { validateReporterRunFacts, type DefinedReporter } from '../engine/report
 import { validateNormalizedConfig } from '../config/validation.ts';
 import { invalidProfileNameMessage } from '../config/profile-patterns.ts';
 
-import { parseDebugRequest, runDebugRequestSchema } from './run-debug.ts';
+import { validateRunEvidenceRequest } from './run-evidence-validation.ts';
 import { parseRunSelection } from './run-selection-schema.ts';
 import { assertSupportedProcessEngine as assertSupportedProcessEngineSelection } from './run-process-engine.ts';
 import { invalidRequest, RunResolutionError } from './run-errors.ts';
@@ -139,23 +139,11 @@ function validateRunRecordingRequest(request: RunRequest): void {
     validateMergeRecordingRequest(request);
 }
 
-function validateRunDebugRequest(request: RunRequest): void {
-    const debug = runDebugRequestSchema.safeParse(request.debug);
-    if (!debug.success) {
-        invalidRequest(debug.error.message);
-    }
-    try {
-        parseDebugRequest(request.debug.mode === 'all', request.debug.selectors);
-    } catch (error: unknown) {
-        invalidRequest(error instanceof Error ? error.message : String(error));
-    }
-}
-
 function validateRunRequest(request: RunRequest): void {
     assertValidRunProfileName(request.profile);
     validateRunRecordingRequest(request);
     validatePositiveSafeInteger(request.workers, 'Worker count');
-    validateRunDebugRequest(request);
+    validateRunEvidenceRequest(request);
     validateRunShard(request);
     validateRunSeed(request);
     validateRunSelection(request);

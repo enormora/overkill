@@ -103,6 +103,7 @@ export function createRunTestsRequest<Profile extends string | null>(
             recordForMerge: args.recordForMerge,
             coverage: args.coverage,
             debug: parseDebugRequest(args.debug, args.debugScope),
+            diagnosticVolume: 'bounded',
             execution: { mode: 'profile-default' },
             measureProcessUsage: null,
             order: args.order,

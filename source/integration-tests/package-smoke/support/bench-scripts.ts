@@ -256,7 +256,7 @@ import { commandLineRunner, createNodeCommandLineRunner } from '@overkill-dev/ru
 const cwd = process.argv[2];
 const runRequest = {
     baselineUpdateMode: 'none', capabilityRestrictions: { mode: 'enabled' }, capture: 'buffered',
-    coverage: false, record: false, lastFailed: false,
+    coverage: false, record: false, lastFailed: false, diagnosticVolume: 'bounded',
     debug: { mode: 'off', selectors: [] }, execution: { mode: 'profile-default' },
     measureProcessUsage: null, order: 'lexical', paths: [], profile: null,
     processBudgetOverrides: null, processUsageSamplingIntervalMilliseconds: null,

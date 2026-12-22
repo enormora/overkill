@@ -70,6 +70,7 @@ export function createWitnessReplayCommand(
                 configPath: args.configPath,
                 replayRequest: {
                     debug,
+                    diagnosticVolume: 'bounded',
                     path: args.path,
                     profile: args.profile,
                     seed: args.seed,

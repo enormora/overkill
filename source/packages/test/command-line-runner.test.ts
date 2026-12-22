@@ -34,6 +34,7 @@ export const testNode = suite({
                                 mode: 'off',
                                 selectors: []
                             },
+                            diagnosticVolume: 'bounded',
                             execution: { mode: 'profile-default' },
                             measureProcessUsage: null,
                             order: 'seeded',

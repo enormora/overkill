@@ -131,6 +131,7 @@ export const testNode = suite('witness replay through public surfaces', [
             for (const { kind, body, reason } of cases) {
                 await writeReplayCase(project, nestedReplayCase(body));
                 const result = await orchestrator.replayWitness({
+                    diagnosticVolume: 'bounded',
                     debug: { mode: 'off', selectors: [] },
                     cwd: project.cwd,
                     config: project.command.config,
@@ -150,6 +151,7 @@ export const testNode = suite('witness replay through public surfaces', [
     test('recorded witness replays retain the concrete input', async function (scope: TestScope) {
         const { project, file } = await retainedPropertyProject(scope.cleanup, false, 'in-process');
         await orchestrator.replayWitness({
+            diagnosticVolume: 'bounded',
             debug: { mode: 'off', selectors: [] },
             cwd: project.cwd,
             config: project.command.config,
@@ -163,6 +165,7 @@ export const testNode = suite('witness replay through public surfaces', [
         });
         scope.require.defined(recorded);
         const result = await orchestrator.replay({
+            diagnosticVolume: null,
             debug: { mode: 'off', selectors: [] },
             cwd: project.cwd,
             config: project.command.config,
@@ -188,6 +191,7 @@ export const testNode = suite('witness replay through public surfaces', [
             const { mode, nested } = scope.parameters;
             const { project, file } = await retainedPropertyProject(scope.cleanup, nested, mode);
             const verifyPropertyWitnessResult = await orchestrator.replayWitness({
+                diagnosticVolume: 'bounded',
                 debug: { mode: 'off', selectors: [] },
                 cwd: project.cwd,
                 config: project.command.config,

@@ -10,6 +10,7 @@ import type {
 
 export type ReplayWitnessRequest = {
     readonly debug: RunRequest['debug'];
+    readonly diagnosticVolume: RunRequest['diagnosticVolume'];
     readonly path: string;
     readonly profile: string | null;
     readonly seed: RunRequest['seed'];

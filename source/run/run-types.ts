@@ -54,6 +54,7 @@ import type {
 } from './work-unit-types.ts';
 import type {
     RecordedRunSource,
+    RunEvidenceRequest,
     RunHistoryRequest,
     RunHostProcessReason as RunHostProcessReasonDefinition,
     RunEngineSelection,
@@ -113,13 +114,7 @@ type RunCapabilityRestrictionsRequest = { readonly mode: 'disabled' | 'enabled';
 
 export type RunSeed = { readonly value: bigint | null; };
 
-export type RunDebugRequest = {
-    readonly mode: 'all' | 'off';
-    readonly selectors: readonly [];
-} | {
-    readonly mode: 'selected';
-    readonly selectors: NonEmptyReadonlyArray<string>;
-};
+export type RunDebugRequest = RunEvidenceRequest['debug'];
 
 export type RunTestFamily = TestFamilyId;
 export type RunHostProcessReason = RunHostProcessReasonDefinition;
@@ -146,12 +141,9 @@ export const emptyWorkUnitResourceConstraints: WorkUnitResourceConstraints = Obj
     singleWorkerKeys: Object.freeze([])
 });
 
-export type ProfileRunRequest<Profile extends string | null> = RunHistoryRequest & {
+export type ProfileRunRequest<Profile extends string | null> = RunEvidenceRequest & RunHistoryRequest & {
     readonly baselineUpdateMode: BaselineUpdateMode;
     readonly capabilityRestrictions: RunCapabilityRestrictionsRequest;
-    readonly capture: 'buffered' | 'live';
-    readonly coverage: boolean;
-    readonly debug: RunDebugRequest;
     readonly execution: RunExecutionRequest;
     readonly measureProcessUsage: boolean | null;
     readonly order: RunOrder;

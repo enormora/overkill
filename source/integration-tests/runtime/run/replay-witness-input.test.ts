@@ -18,6 +18,7 @@ async function witnessProject(cleanup: TestScope['cleanup']): Promise<ReplayProj
 }
 async function prepareInput(project: ReplayProject, file: string): Promise<PreparedReplay> {
     return await prepareWitnessReplay({
+        diagnosticVolume: 'bounded',
         debug: { mode: 'off', selectors: [] },
         cwd: project.cwd,
         config: project.command.config,
@@ -37,6 +38,7 @@ function profileCommand(config: ReplayWitnessCommand['config'], profile: string 
         config,
         engine: { kind: 'default' },
         request: {
+            diagnosticVolume: 'bounded',
             debug: { mode: 'off', selectors: [] },
             path: 'missing.witness.json',
             profile,

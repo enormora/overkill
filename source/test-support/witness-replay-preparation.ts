@@ -37,6 +37,7 @@ export function witnessReplayInput(): ReplayContext & ReplayWitnessInput {
         cwd: '/project',
         config: { ...config, profiles: { integration: profile } },
         signal: null,
+        diagnosticVolume: 'bounded',
         debug: { mode: 'off', selectors: [] },
         path: 'witness.json',
         profile: 'integration'
@@ -55,6 +56,7 @@ export function propertyReplayCommand(profile: string | null): ReplayWitnessComm
             capture: 'live',
             record: false,
             timingCollection: 'precise',
+            diagnosticVolume: 'unbounded',
             debug: { mode: 'all', selectors: [] }
         }
     };

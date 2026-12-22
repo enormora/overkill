@@ -82,6 +82,7 @@ const replayConfigWitness = defineCompositeAssertion({
     name: 'replay config witness',
     async assert(check, project: ReplayProject, file: string) {
         const replay = await orchestrator.replayWitness({
+            diagnosticVolume: 'bounded',
             debug: { mode: 'off', selectors: [] },
             cwd: project.cwd,
             config: project.command.config,

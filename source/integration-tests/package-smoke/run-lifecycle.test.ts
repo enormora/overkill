@@ -59,7 +59,7 @@ try {
         }}}),
         request: {
             baselineUpdateMode: 'none', capabilityRestrictions: {mode: 'enabled'}, capture: 'buffered',
-            coverage: false, record: false, lastFailed: false,
+            coverage: false, record: false, lastFailed: false, diagnosticVolume: 'bounded',
             execution: {mode: 'profile-default'},
             measureProcessUsage: null, order: 'plan', paths: [], profile: 'microtest',
             processBudgetOverrides: null, processUsageSamplingIntervalMilliseconds: null,

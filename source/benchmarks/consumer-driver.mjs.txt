@@ -79,6 +79,7 @@ async function executeThroughRunner() {
             profile: 'measured', seed: { value: 42n }, capture: 'buffered',
             record: process.env.OVERKILL_PERFORMANCE_PRIME === 'yes', recordForMerge: false,
             lastFailed: false, baselineUpdateMode: 'none', capabilityRestrictions: { mode: 'enabled' }, coverage: false,
+            diagnosticVolume: 'bounded',
             debug: { mode: 'off', selectors: [] }, execution: { mode: 'profile-default' },
             measureProcessUsage: null, order: 'lexical', paths: [], processBudgetOverrides: null,
             processUsageSamplingIntervalMilliseconds: null, selection: { kind: 'all' },

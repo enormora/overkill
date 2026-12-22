@@ -31,6 +31,7 @@ export function copyRunRequest(request: RunRequest): RunRequest {
         debug: request.debug.mode === 'selected'
             ? { mode: 'selected', selectors: [ request.debug.selectors[0], ...request.debug.selectors.slice(1) ] }
             : { mode: request.debug.mode, selectors: [] },
+        diagnosticVolume: request.diagnosticVolume,
         execution: { mode: request.execution.mode },
         measureProcessUsage: request.measureProcessUsage,
         order: request.order,

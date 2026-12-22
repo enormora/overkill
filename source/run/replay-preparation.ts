@@ -66,6 +66,7 @@ export async function prepareRecordedReplay(
             request: {
                 ...record.request,
                 debug: input.debug,
+                diagnosticVolume: input.diagnosticVolume ?? record.request.diagnosticVolume,
                 baselineUpdateMode: 'none',
                 seed: { value: BigInt(record.seed) },
                 record: true,

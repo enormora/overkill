@@ -66,6 +66,7 @@ async function replayCorpusWitness(command: RunCommand, file: string, record: bo
         {
             ...command,
             request: {
+                diagnosticVolume: 'bounded',
                 debug: { mode: 'off', selectors: [] },
                 path: file,
                 profile: 'laws',

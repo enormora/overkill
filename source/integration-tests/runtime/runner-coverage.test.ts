@@ -73,6 +73,7 @@ function coverageConfig(
 
 function coverageRequest(): RunRequest {
     return {
+        diagnosticVolume: 'bounded',
         baselineUpdateMode: 'none',
         capabilityRestrictions: { mode: 'enabled' },
         capture: 'buffered',

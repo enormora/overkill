@@ -425,6 +425,9 @@ without creating `log-capture` artifacts. Non-microtest test controls may
 override capture per test. Microtest profiles reject live capture and per-test
 capture controls. There is no project config field for capture mode.
 
+`RunRequest.diagnosticVolume` is `bounded` for ordinary requests. Policies and
+records written before this field existed read as `bounded`.
+
 Runner profile names are project-owned. Names such as `microtest`,
 `backend-http`, `ui-browser`, `ui.browser`, and `unit_fast` select profile
 entries exactly. Behavior comes from the selected profile config, not from the
@@ -1007,13 +1010,14 @@ decisions. Interrupted traces continue remaining unassigned work in saved lane
 order and emit a diagnostic. Replay writes a fresh record and preserves its
 source record. Node major differences produce a diagnostic.
 
-`orchestrator.replay({ cwd, config, signal, runId })` returns the current
-`RunnerResult`; `replayWithReporterDelivery(...)` also reports runner-error
-delivery. Pass `signal: null` when cancellation is unnecessary.
+`orchestrator.replay({ cwd, config, signal, diagnosticVolume, runId })` returns the
+current `RunnerResult`; `replayWithReporterDelivery(...)` also reports runner-error
+delivery. Pass `signal: null` when cancellation is unnecessary and
+`diagnosticVolume: null` to keep the recorded volume.
 
 `overkill replay-witness <path> --profile <name>` replays one property or
 simulation witness. The corresponding APIs are
-`orchestrator.replayWitness({ cwd, config, signal, path, profile })` and
+`orchestrator.replayWitness({ cwd, config, signal, diagnosticVolume, path, profile })` and
 `replayWitnessWithReporterDelivery(...)`. This convenience form requires a profile
 and uses a fresh module graph. The request-based form below preserves the selected
 profile's process boundaries and supports CLI execution controls.
@@ -1069,8 +1073,8 @@ through `@overkill-dev/property`.
 
 `orchestrator.replayWitness(command, { signal: null, timing: null })` accepts a
 `ReplayWitnessCommand`. Its `request` contains `path`, `profile` (a name or `null`
-for unique property-profile inference), `seed`, `capture`, `record`, and
-`timingCollection`. Configuration, working directory, and engine selection use
+for unique property-profile inference), `seed`, `capture`, `record`,
+`diagnosticVolume`, and `timingCollection`. Configuration, working directory, and engine selection use
 the same fields as `RunCommand`.
 
 `replayWitnessWithReporterDelivery` additionally reports delivered and undelivered

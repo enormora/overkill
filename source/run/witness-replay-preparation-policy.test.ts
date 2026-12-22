@@ -136,6 +136,7 @@ export const testNode = suite('fixed witness replay preparation', [
                         capture: 'live',
                         record: false,
                         timingCollection: 'precise',
+                        diagnosticVolume: 'unbounded',
                         debug: { mode: 'all', selectors: [] }
                     }
                 }

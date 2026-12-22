@@ -104,6 +104,7 @@ const assertWitnessReplay = defineCompositeAssertion({
             {
                 ...project.command,
                 request: {
+                    diagnosticVolume: 'bounded',
                     debug: { mode: 'off', selectors: [] },
                     path: file,
                     profile: 'cases',

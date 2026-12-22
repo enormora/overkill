@@ -57,8 +57,13 @@ async function deliverReplay(
     const cwd = context.configPath === null ? context.cwd : loaded.storageProjectRoot ?? context.cwd;
     const input = { debug: parsed.debug, cwd: context.cwd, config, signal: null };
     const delivery = kind === 'record'
-        ? await operations.replayWithReporterDelivery({ ...input, cwd, runId: target })
-        : await operations.replayWitnessWithReporterDelivery({ ...input, path: target, profile });
+        ? await operations.replayWithReporterDelivery({ ...input, cwd, runId: target, diagnosticVolume: null })
+        : await operations.replayWitnessWithReporterDelivery({
+            ...input,
+            path: target,
+            profile,
+            diagnosticVolume: 'bounded'
+        });
     return {
         exitCode: readExitCodeFromRunResult(delivery.result),
         fallbackDiagnostics: [
