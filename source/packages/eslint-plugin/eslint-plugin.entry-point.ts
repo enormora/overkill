@@ -9,6 +9,7 @@ import { noScopeEscape } from '../../eslint-plugin/no-scope-escape.ts';
 import { noSetupInErrorAssertion } from '../../eslint-plugin/no-setup-in-error-assertion.ts';
 import { noSharedMutableTestState } from '../../eslint-plugin/no-shared-mutable-test-state.ts';
 import { preferSemanticAssertions } from '../../eslint-plugin/prefer-semantic-assertions.ts';
+import { preferTable } from '../../eslint-plugin/prefer-table.ts';
 
 export const overkillPlugin: {
     readonly meta: NonNullable<ESLint.Plugin['meta']>;
@@ -23,6 +24,7 @@ export const overkillPlugin: {
         readonly 'no-shared-mutable-test-state': typeof noSharedMutableTestState;
         readonly 'no-single-use-trivial-assertion': typeof noSingleUseTrivialAssertion;
         readonly 'prefer-semantic-assertions': typeof preferSemanticAssertions;
+        readonly 'prefer-table': typeof preferTable;
     };
 } = {
     meta: { name: '@overkill-dev/eslint-plugin' },
@@ -36,6 +38,7 @@ export const overkillPlugin: {
         'no-setup-in-error-assertion': noSetupInErrorAssertion,
         'no-shared-mutable-test-state': noSharedMutableTestState,
         'no-single-use-trivial-assertion': noSingleUseTrivialAssertion,
-        'prefer-semantic-assertions': preferSemanticAssertions
+        'prefer-semantic-assertions': preferSemanticAssertions,
+        'prefer-table': preferTable
     }
 };

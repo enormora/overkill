@@ -54,6 +54,7 @@ writeFileSync('config.ts', [
     "export const selfComparisonRule = overkillPlugin.rules['no-self-comparison'];",
     "export const constantActualRule = overkillPlugin.rules['no-constant-actual-assert'];",
     "export const semanticRule = overkillPlugin.rules['prefer-semantic-assertions'];",
+    "export const tableRule = overkillPlugin.rules['prefer-table'];",
     "export const duplicateRule = overkillPlugin.rules['no-duplicate-assertions'];",
     "export const setupRule = overkillPlugin.rules['no-setup-in-error-assertion'];",
     "export const sharedStateRule = overkillPlugin.rules['no-shared-mutable-test-state'];",
@@ -107,6 +108,20 @@ const syntaxDuplicate = linter.verify(
 );
 if (syntaxDuplicate.length !== 1 || syntaxDuplicate[0].ruleId !== duplicateRule) {
     throw new Error(JSON.stringify(syntaxDuplicate));
+}
+const syntaxTable = linter.verify([
+    "import { suite, test } from '@overkill-dev/test';",
+    "suite('numbers', [",
+    "    test('one', scope => { scope.assert.equal(1 + 1, 2); return scope.assert.collect(); }),",
+    "    test('two', scope => { scope.assert.equal(2 + 1, 3); return scope.assert.collect(); })",
+    "]);"
+].join('\n'), [{
+    plugins: { overkill: plugin },
+    rules: { 'overkill/prefer-table': 'error' }
+}]);
+if (syntaxTable.length !== 1 || syntaxTable[0].ruleId !== 'overkill/prefer-table' ||
+    syntaxTable[0].messageId !== 'preferTable' || syntaxTable[0].line !== 3) {
+    throw new Error(JSON.stringify(syntaxTable));
 }
 const syntaxComposite = linter.verify([
     "import * as assert from '@overkill-dev/assert';",

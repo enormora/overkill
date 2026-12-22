@@ -612,6 +612,12 @@ builders injected into recognized assertion definitions.
 | `prefer-table`                    | Independent repeated sibling cases written with recognized default, facade, or engine constructors. Suggest the corresponding table API and preserve stateful scenarios and deliberate composition.                                                                                                    |
 | `no-conditional-assertions`       | Proven runtime case and trial bodies, including custom assertion reference calls. Allow branches inside assertion implementations and straight-line checks after `require`. Native type-test references follow the [compiler family's source contract](./testing-models.md#native-assertion-contract). |
 
+The `prefer-table` rule reports adjacent cases whose bodies differ in data and
+can be shown to run independently. It covers inline child arrays and
+unexported arrays used once by their recognized parent. It preserves composed
+nodes and skips bodies with uncertain effects. The diagnostic names the table
+API and leaves changes to case paths and source locations to the author.
+
 ##### Facade declarations
 
 A typed consumer importing `apiTest` through a barrel retains the canonical
