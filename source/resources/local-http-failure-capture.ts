@@ -1,4 +1,5 @@
 import { createFailureArtifactStream, type FailureArtifactStream } from '../attachments/failure-artifact-stream.ts';
+import { currentAttachmentLimits } from '../attachments/attachment-context.ts';
 import {
     currentResourceFailureContext,
     attemptFailureContext,
@@ -7,9 +8,21 @@ import {
 import {
     type HttpTranscript,
     type TranscriptScope,
+    boundHttpInteraction,
     observeTranscriptEntries,
     httpTranscriptArtifactEntry
 } from '../packages/simulation/transcript.entry-point.ts';
+import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+
+type HttpEvidenceEntry = Parameters<typeof httpTranscriptArtifactEntry>[0];
+
+export function currentHttpEvidenceBodyBytes(): number {
+    return currentAttachmentLimits()?.maxTranscriptBodyBytes ?? defaultAttachmentLimits.maxTranscriptBodyBytes;
+}
+
+function boundHttpEvidence(entry: HttpEvidenceEntry, maximumBodyBytes: number): HttpEvidenceEntry {
+    return entry[0] === 'http' ? [ 'http', boundHttpInteraction(entry[1], maximumBodyBytes) ] : entry;
+}
 
 export type HttpFailureCapture = { readonly close: () => Promise<void>; };
 export function observeHttpFailureArtifacts(name: string, view: HttpTranscript<unknown>): HttpFailureCapture | null {
@@ -18,10 +31,11 @@ export function observeHttpFailureArtifacts(name: string, view: HttpTranscript<u
         return null;
     }
     const failureContext = currentContext;
+    const maximumBodyBytes = currentHttpEvidenceBodyBytes();
     const streams = new Map<TranscriptScope | null, FailureArtifactStream>();
     let failure: Error | null = null;
     function appendEntry(
-        entry: Parameters<typeof httpTranscriptArtifactEntry>[0],
+        entry: HttpEvidenceEntry,
         scope: TranscriptScope | null
     ): void {
         const identity = transcriptAttempt(scope);
@@ -32,7 +46,8 @@ export function observeHttpFailureArtifacts(name: string, view: HttpTranscript<u
             return;
         }
         streams.set(scope, stream);
-        stream.write(`${JSON.stringify(httpTranscriptArtifactEntry(entry))}\n`);
+        const evidence = httpTranscriptArtifactEntry(boundHttpEvidence(entry, maximumBodyBytes));
+        stream.write(`${JSON.stringify(evidence)}\n`);
     }
     const stop = observeTranscriptEntries(view, function captureEntry(entry, scope) {
         try {

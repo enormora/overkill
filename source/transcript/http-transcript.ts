@@ -99,20 +99,55 @@ export function captureErrorHttpTranscript(error: unknown): HttpTranscript<never
     return store.view;
 }
 
+function exceedsBodyLimit(
+    body: RecordedHttpBody,
+    maximumBytes: number
+): body is CompleteHttpBody | TruncatedHttpBody {
+    return (body.kind === 'complete' || body.kind === 'truncated') && body.bytes.byteLength > maximumBytes;
+}
+
+export function boundHttpBody(body: RecordedHttpBody, maximumBytes: number): RecordedHttpBody {
+    return exceedsBodyLimit(body, maximumBytes)
+        ? {
+            bytes: Uint8Array.from(body.bytes.subarray(0, maximumBytes)),
+            kind: 'truncated',
+            originalByteLength: body.kind === 'truncated' ? body.originalByteLength : body.bytes.byteLength
+        }
+        : body;
+}
+
+function boundHttpOutcome(outcome: HttpInteractionOutcome, maximumBytes: number): HttpInteractionOutcome {
+    return outcome.kind === 'response' && exceedsBodyLimit(outcome.response.body, maximumBytes)
+        ? {
+            ...outcome,
+            response: { ...outcome.response, body: boundHttpBody(outcome.response.body, maximumBytes) }
+        }
+        : outcome;
+}
+
+export function boundHttpInteraction<Context>(
+    interaction: HttpInteraction<Context>,
+    maximumBytes: number
+): HttpInteraction<Context> {
+    const { request } = interaction;
+    const outcome = boundHttpOutcome(interaction.outcome, maximumBytes);
+    if (outcome === interaction.outcome && !exceedsBodyLimit(request.body, maximumBytes)) {
+        return interaction;
+    }
+
+    return { ...interaction, outcome, request: { ...request, body: boundHttpBody(request.body, maximumBytes) } };
+}
+
+export function completeHttpBody(body: Uint8Array | null): RecordedHttpBody {
+    return body === null || body.byteLength === 0
+        ? { kind: 'absent' }
+        : { bytes: new Uint8Array(body.buffer, body.byteOffset, body.byteLength), kind: 'complete' };
+}
+
 export function recordedHttpBody(body: Uint8Array | null): RecordedHttpBody {
-    if (body === null || body.byteLength === 0) {
-        return { kind: 'absent' };
-    }
+    const bounded = boundHttpBody(completeHttpBody(body), httpTranscriptBodyByteLimit);
 
-    if (body.byteLength <= httpTranscriptBodyByteLimit) {
-        return { bytes: Uint8Array.from(body), kind: 'complete' };
-    }
-
-    return {
-        bytes: Uint8Array.from(body.subarray(0, httpTranscriptBodyByteLimit)),
-        kind: 'truncated',
-        originalByteLength: body.byteLength
-    };
+    return bounded.kind === 'complete' ? { ...bounded, bytes: Uint8Array.from(bounded.bytes) } : bounded;
 }
 
 export function httpHeadersSnapshot(headers: Headers): HttpHeadersSnapshot {
@@ -141,7 +176,11 @@ export function createHttpTranscriptRecorder<Context>(): HttpTranscriptRecorder<
             return current;
         },
         record(interaction, scope) {
-            store.recordInScope(scope, 'http', interaction);
+            store.recordWithEvidence(
+                scope,
+                [ 'http', boundHttpInteraction(interaction, httpTranscriptBodyByteLimit) ],
+                [ 'http', interaction ]
+            );
         },
         recordCaptureError(source, error, scope) {
             const entry: TranscriptCaptureErrorEntry = [ 'capture-error', {

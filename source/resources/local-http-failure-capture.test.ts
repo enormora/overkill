@@ -1,4 +1,4 @@
-import { suite, test, type TestScope } from '@overkill-dev/test';
+import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { runWithTranscriptScope } from '../transcript/transcript-store.ts';
 
@@ -6,7 +6,7 @@ import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
 import { inlineAttachmentFixture, attachmentWork as work } from '../test-support/attachment-fixture.ts';
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
 import { runWithResourceFailureContext } from '../attachments/resource-failure-context.ts';
-import { createHttpTranscriptRecorder, type HttpInteraction } from '../transcript/http-transcript.ts';
+import { completeHttpBody, createHttpTranscriptRecorder, type HttpInteraction } from '../transcript/http-transcript.ts';
 import { observeHttpFailureArtifacts } from './local-http-failure-capture.ts';
 
 const context = { name: 'service', condition: { kind: 'attempt', work, attempt: { index: 0 } } } as const;
@@ -22,6 +22,20 @@ function invalidInteraction(): HttpInteraction<null> {
             get url(): string {
                 throw new Error('URL unavailable');
             }
+        }
+    };
+}
+
+function postedText(text: string): HttpInteraction<null> {
+    return {
+        context: null,
+        sequence: 0,
+        outcome: { kind: 'incomplete', reason: 'resource-disposed' },
+        request: {
+            body: completeHttpBody(Buffer.from(text)),
+            headers: [],
+            method: 'POST',
+            url: 'https://service.test/'
         }
     };
 }
@@ -98,6 +112,32 @@ export const testNode = suite('Local HTTP failure capture', [
         );
 
         return scope.assert.collect();
+    }),
+    table({
+        title: 'bounds saved bodies by the attachment policy',
+        cases: [
+            { maxTranscriptBodyBytes: 4, body: { kind: 'truncated', bytes: 'Ym9keQ==', originalByteLength: 9 } },
+            { maxTranscriptBodyBytes: 9, body: { kind: 'complete', bytes: 'Ym9keSB0ZXh0' } }
+        ],
+        async test(scope) {
+            const { maxTranscriptBodyBytes, body } = scope.parameters;
+            const limits = { ...defaultAttachmentLimits, maxTranscriptBodyBytes };
+            const fixture = inlineAttachmentFixture(limits, [ work ]);
+            await runWithAttachmentExecution(fixture.execution, async function ownedRun() {
+                await fixture.execution.runAttempt(work, { index: 0 }, async function captureTranscript() {
+                    await runWithResourceFailureContext(context, async function captureHttp() {
+                        const recorder = createHttpTranscriptRecorder<null>();
+                        const capture = observeHttpFailureArtifacts('service', recorder.transcript);
+                        recorder.record(postedText('body text'), null);
+                        await capture?.close();
+                    });
+                });
+            });
+            const content = fixture.store.artifacts()[0]?.payload.content;
+            const entry: unknown = JSON.parse(content?.kind === 'text' ? content.text : '[]');
+            scope.assert.partialDeepEqual(entry, [ 'http', { request: { body: { ...body, encoding: 'base64' } } } ]);
+            return scope.assert.collect();
+        }
     }),
     test('unmanaged transcript observation records no failure artifacts', async function (scope: TestScope) {
         const recorder = createHttpTranscriptRecorder<null>();

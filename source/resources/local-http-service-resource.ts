@@ -3,7 +3,11 @@ import {
     captureErrorHttpTranscript,
     emptyTranscriptView
 } from '../packages/simulation/transcript.entry-point.ts';
-import { observeHttpFailureArtifacts, type HttpFailureCapture } from './local-http-failure-capture.ts';
+import {
+    currentHttpEvidenceBodyBytes,
+    observeHttpFailureArtifacts,
+    type HttpFailureCapture
+} from './local-http-failure-capture.ts';
 import type {
     Awaitable,
     ExecutionRequirement,
@@ -289,7 +293,12 @@ type CreateServiceTranscript = (
 function prepareServiceTranscript(policy: LocalHttpTranscriptPolicy | null): CreateServiceTranscript {
     if (policy === null) {
         return function createObservedTranscript(server, baseUrl, scope) {
-            const observer = observeLocalHttpServer(server, baseUrl, scope === 'per-case' ? 'attempt' : 'lifetime');
+            const observer = observeLocalHttpServer(
+                server,
+                baseUrl,
+                scope === 'per-case' ? 'attempt' : 'lifetime',
+                currentHttpEvidenceBodyBytes()
+            );
             return { view: observer.transcript, observer };
         };
     }

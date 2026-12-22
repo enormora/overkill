@@ -154,7 +154,8 @@ ordinary resources.
 the actual loopback endpoint and `baseUrl`, and lets callers map that into a
 typed object handle. Its handle also exposes a read-only `transcript`. Recording
 is enabled by default and stores one normalized `http` entry per completed
-exchange. Request and response bodies are captured up to 16 KiB independently.
+exchange. Request and response bodies are exposed up to 16 KiB independently.
+Saved failure evidence bounds each body by `attachments.maxTranscriptBodyBytes`.
 External clients still produce request metadata and a response whose body is
 marked unavailable. Pass `{ kind: 'disabled' }` as the second argument to turn
 recording off, or `{ kind: 'custom', transcript(server) { ... } }` to supply a

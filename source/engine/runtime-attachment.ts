@@ -94,11 +94,13 @@ export type AttachmentLimits = {
     readonly maxArtifactBytes: number;
     readonly maxScopeBytes: number;
     readonly maxScopeAttachments: number;
+    readonly maxTranscriptBodyBytes: number;
 };
 
 export const defaultAttachmentLimits: AttachmentLimits = Object.freeze({
     maxInlineBytes: 1_048_576,
     maxArtifactBytes: 10_485_760,
     maxScopeBytes: 10_485_760,
-    maxScopeAttachments: 100
+    maxScopeAttachments: 100,
+    maxTranscriptBodyBytes: 16_384
 });

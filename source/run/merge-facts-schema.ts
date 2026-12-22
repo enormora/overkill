@@ -3,6 +3,7 @@ import { caseIdSchema, workIdSchema } from '../engine/identity-schema.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
 import { loaderSchema, integrationExecutionSchema, workGroupSchema } from '../config/schema.ts';
 import { normalizedMicrotestProfileSchema } from '../config/normalized-microtest-schema.ts';
+import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
 import { propertyPolicySchema } from '../engine/property-policy.ts';
 import { runDebugRequestSchema } from './run-debug.ts';
 import { hasRecordedWorkerCapacity, replayPlanningFields } from './replay-planning-schema.ts';
@@ -44,7 +45,8 @@ const execution = {
             maxInlineBytes: z.number(),
             maxArtifactBytes: z.number(),
             maxScopeBytes: z.number(),
-            maxScopeAttachments: z.number()
+            maxScopeAttachments: z.number(),
+            maxTranscriptBodyBytes: z.number().default(defaultAttachmentLimits.maxTranscriptBodyBytes)
         })
         .nullable(),
     retries: z

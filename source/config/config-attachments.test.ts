@@ -16,6 +16,7 @@ export const testNode = suite('Configuration attachments', [
                 maxArtifactBytes: 1024,
                 maxInlineBytes: Number.POSITIVE_INFINITY,
                 maxScopeAttachments: 5,
+                maxTranscriptBodyBytes: 16_384,
                 maxScopeBytes: 2048
             }
         };
@@ -38,6 +39,7 @@ export const testNode = suite('Configuration attachments', [
                 maxArtifactBytes: 10_485_760,
                 maxInlineBytes: 1_048_576,
                 maxScopeAttachments: 100,
+                maxTranscriptBodyBytes: 16_384,
                 maxScopeBytes: 10_485_760
             });
             const limits = attachmentLimitsSchema.parse({ maxInlineBytes: 3 });
@@ -45,6 +47,7 @@ export const testNode = suite('Configuration attachments', [
                 maxArtifactBytes: 10_485_760,
                 maxInlineBytes: 3,
                 maxScopeAttachments: 100,
+                maxTranscriptBodyBytes: 16_384,
                 maxScopeBytes: 10_485_760
             });
             return scope.assert.collect();
@@ -55,7 +58,13 @@ export const testNode = suite('Configuration attachments', [
         function (scope) {
             for (const value of [ 0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1 ]) {
                 for (
-                    const field of [ 'maxInlineBytes', 'maxArtifactBytes', 'maxScopeBytes', 'maxScopeAttachments' ]
+                    const field of [
+                        'maxInlineBytes',
+                        'maxArtifactBytes',
+                        'maxScopeBytes',
+                        'maxScopeAttachments',
+                        'maxTranscriptBodyBytes'
+                    ]
                 ) {
                     scope.assert.equal(attachmentLimitsSchema.safeParse({ [field]: value }).success, false);
                 }

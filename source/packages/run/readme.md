@@ -347,12 +347,16 @@ attachments from their case attempt.
 
 Integration profiles accept `attachments` with these default limits:
 
-| Setting               | Default |
-| --------------------- | ------: |
-| `maxInlineBytes`      |   1 MiB |
-| `maxArtifactBytes`    |  10 MiB |
-| `maxScopeBytes`       |  10 MiB |
-| `maxScopeAttachments` |     100 |
+| Setting                  | Default |
+| ------------------------ | ------: |
+| `maxInlineBytes`         |   1 MiB |
+| `maxArtifactBytes`       |  10 MiB |
+| `maxScopeBytes`          |  10 MiB |
+| `maxScopeAttachments`    |     100 |
+| `maxTranscriptBodyBytes` |  16 KiB |
+
+`maxTranscriptBodyBytes` bounds each HTTP body in saved transcript evidence. It
+does not change the 16 KiB view that a resource transcript gives to tests.
 
 Scope budgets cover the full retry chain. Retry artifact policy also determines
 which attachment files remain. Cancelled or matching hedged peers are discarded;

@@ -16,7 +16,8 @@ const benchmarkPolicy = {
         maxInlineBytes: 1_048_576,
         maxArtifactBytes: 10_485_760,
         maxScopeBytes: 10_485_760,
-        maxScopeAttachments: 100
+        maxScopeAttachments: 100,
+        maxTranscriptBodyBytes: 16_384
     },
     execution: {
         processModel: 'worker-pool',

@@ -15,7 +15,8 @@ export const attachmentLimitsSchema = z
         maxInlineBytes: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxInlineBytes),
         maxArtifactBytes: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxArtifactBytes),
         maxScopeBytes: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxScopeBytes),
-        maxScopeAttachments: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxScopeAttachments)
+        maxScopeAttachments: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxScopeAttachments),
+        maxTranscriptBodyBytes: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxTranscriptBodyBytes)
     })
     .readonly()
     .default(defaultAttachmentLimits);
