@@ -3,15 +3,18 @@ import { createClock } from '@enormora/clock';
 import { mergeImplementationCatalogs } from '../implementation-catalog.ts';
 import { currentRunRecordVersion } from '../run-record-header.ts';
 import type { MergedRecordOutcome } from './merged-record-session.ts';
-import { assessMergeSources } from './merge-results-assessment.ts';
 import { serializeRunDiagnostics } from './run-record-result.ts';
-import { mergedRunResult } from './merged-run-result.ts';
 import type { MergeResultsCommand, MergedRecordDraft, MergedRunRecord } from './merge-results-types.ts';
 
 async function aggregateMergeResults(command: MergeResultsCommand): Promise<MergedRunRecord> {
     const started = new Date(createClock().currentUnixEpochMilliseconds);
     const startedAt = started.toISOString();
-    const { describeMergeArtifactSource, readMergeSources } = await import('./merge-results-input.ts');
+    const [ { describeMergeArtifactSource, readMergeSources }, { assessMergeSources }, { mergedRunResult } ] =
+        await Promise.all([
+            import('./merge-results-input.ts'),
+            import('./merge-results-assessment.ts'),
+            import('./merged-run-result.ts')
+        ]);
     const { sources, errors } = assessMergeSources(await readMergeSources(command));
     const result = mergedRunResult(sources);
     const diagnostics = serializeRunDiagnostics({

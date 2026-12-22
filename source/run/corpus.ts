@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { createNodeFileStore } from '../file-store.ts';
-import { readCorpusEntries, type CorpusCandidate, type CorpusCandidates } from './corpus-source.ts';
-import { inspectCorpusInput } from './corpus-codec.ts';
+import type { CorpusCandidate, CorpusCandidates } from './corpus-source.ts';
+import type { inspectCorpusInput } from './corpus-codec.ts';
 import {
     CorpusOperationError,
     type CorpusEntryInspection,
@@ -132,8 +132,14 @@ export function createCorpusOperations(runtime: CorpusRuntime): CorpusOperations
 }
 function nativeCorpusOperations(): CorpusOperations {
     return createCorpusOperations({
-        read: readCorpusEntries,
-        inspect: inspectCorpusInput,
+        async read(request) {
+            const { readCorpusEntries } = await import('./corpus-source.ts');
+            return await readCorpusEntries(request);
+        },
+        async inspect(request, entry, migrate) {
+            const { inspectCorpusInput: inspect } = await import('./corpus-codec.ts');
+            return await inspect(request, entry, migrate);
+        },
         async create(destination, content) {
             await createNodeFileStore().create(destination, content);
         }

@@ -2,7 +2,6 @@ import { createNodeHistoryStorage } from './node-history-storage.ts';
 import { createHistoryAccess } from './history-state-access.ts';
 import { openHistory } from './history-operations.ts';
 
-import { repairHistory } from './history-repair.ts';
 import { createHistoryRemover, pruneHistory } from './history-pruning.ts';
 import {
     assertHistoryClearConfirmed,
@@ -28,7 +27,10 @@ function createLocalHistory(options: HistoryOptions): History {
             const { readNodeHistorySummaries: readSummaries } = await import('./history-run-summaries.ts');
             return await readSummaries(store, directory, scope);
         },
-        repair: repairHistory,
+        async repair(store, context) {
+            const { repairHistory } = await import('./history-repair.ts');
+            return await repairHistory(store, context);
+        },
         prune: pruneHistory,
         async maintain(directory, policy, intent, operation) {
             const { maintainStoredEvidence } = await import('./storage-maintenance.ts');
