@@ -68,7 +68,7 @@ export const testNode = suite('history storage ownership', [
             const release = await fixture.store.beginRun('unit-run');
             const ownerPath = '/project/state/active-runs/unit-run.json';
             scope.assert.equal(await fixture.store.read(ownerPath), JSON.stringify({ pid: 42, host: 'unit-host' }));
-            await release();
+            await release(null);
             scope.assert.equal(await fixture.store.read(ownerPath), null);
             scope.assert.deepEqual(fixture.events, [
                 'prepare:/project/state',
@@ -98,7 +98,9 @@ export const testNode = suite('history storage ownership', [
         const failure = new Error('Lease compromised.');
         const fixture = historyStorage({ ...historyStorageScenario, leaseCompromised: failure });
         const release = await fixture.store.beginRun('unit-run');
-        await scope.assert.rejects(release, { exact: failure });
+        await scope.assert.rejects(async function releaseOwner() {
+            await release(null);
+        }, { exact: failure });
         scope.assert.equal(await fixture.store.read('/project/state/active-runs/unit-run.json'), null);
         return scope.assert.collect();
     })

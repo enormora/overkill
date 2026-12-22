@@ -6,8 +6,10 @@ import type { RunRecordExecutionDependencies } from '../run/run-record-dependenc
 import { createMemoryHistoryStorage } from './memory-history-storage.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
 
+const recordFactsSnapshot = z.object({ execution: z.object({ testFamily: z.string() }) });
 const recordSnapshot = z.object({
     detail: z.enum([ 'compact', 'detailed' ]),
+    facts: recordFactsSnapshot.nullable(),
     id: z.string(),
     status: z.enum([ 'started', 'completed', 'interrupted' ]),
     result: z.object({ status: z.enum([ 'passed', 'failed' ]) }).nullable()

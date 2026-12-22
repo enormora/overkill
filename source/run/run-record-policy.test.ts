@@ -1,9 +1,10 @@
-import { table, suite, test } from '@overkill-dev/test';
+import { type TestScope, table, suite, test } from '@overkill-dev/test';
 
 import { trackRunnerErrorDelivery } from '../engine/reporter-error-delivery-tracking.ts';
 
 import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
 import { runRecordPolicyFixture } from '../test-support/run-record-policy-fixture.ts';
+import { facts } from '../test-support/run-record-session-fixture.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 
 import { runnerResult } from './runner-result.ts';
@@ -17,6 +18,23 @@ async function executePassingRun(): Promise<RunResult> {
 }
 
 export const testNode = suite('run record policy', [
+    test('writes compact run facts with the next required checkpoint', async function (scope: TestScope) {
+        const fixture = runRecordPolicyFixture('on-demand', false);
+        await executeRecordedRun('/project', fixture.input, fixture.dependencies, async function execute(record) {
+            scope.require.defined(record);
+            await record.recordFacts(facts, null);
+            return await record.checkpointResult(runResultFactory.build({ status: 'passed' }));
+        });
+        const states = fixture.writes.map(function summarizeRecord({ facts: recordedFacts, status }) {
+            return { status, testFamily: recordedFacts?.execution.testFamily ?? null };
+        });
+        scope.assert.deepEqual(states, [
+            { status: 'started', testFamily: null },
+            { status: 'started', testFamily: 'microtest' },
+            { status: 'completed', testFamily: 'microtest' }
+        ]);
+        return scope.assert.collect();
+    }),
     test('maintenance startup failures remain non-fatal', async function (scope) {
         const fixture = runRecordPolicyFixture('always', false);
         const result = runnerResult(
@@ -83,6 +101,42 @@ export const testNode = suite('run record policy', [
             scope.assert.equal(policyFixture.writes[0]?.status, 'started');
             scope.assert.equal(policyFixture.writes.at(-1)?.status, 'completed');
 
+            return scope.assert.collect();
+        }
+    }),
+    table({
+        title: 'releases evidence as completed only after the history commit succeeds',
+        cases: [
+            { failCommit: false, startedAt: '1970-01-01T00:00:00.000Z' },
+            { failCommit: true, startedAt: null }
+        ],
+        async test(scope) {
+            const { failCommit, startedAt } = scope.parameters;
+            const fixture = runRecordPolicyFixture('always', false);
+            const history = createMemoryHistoryStorage();
+            const released: (string | null)[] = [];
+            await executeRecordedRun('/project', fixture.input, {
+                ...fixture.dependencies,
+                createHistoryStorage() {
+                    return {
+                        ...history,
+                        async beginRun(id) {
+                            const release = await history.beginRun(id);
+                            return async function releaseRun(committedStartedAt) {
+                                released.push(committedStartedAt);
+                                await release(committedStartedAt);
+                            };
+                        },
+                        async write(file, content) {
+                            if (failCommit && content.includes('"state":"completed"')) {
+                                throw new Error('Cannot publish the completed receipt.');
+                            }
+                            await history.write(file, content);
+                        }
+                    };
+                }
+            }, executePassingRun);
+            scope.assert.deepEqual(released, [ startedAt ]);
             return scope.assert.collect();
         }
     }),

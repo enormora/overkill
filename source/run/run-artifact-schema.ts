@@ -52,6 +52,7 @@ const runArtifactVariantSchema = z.strictObject({
         byteLength: z.number(),
         capturedAtMicroseconds: z.number(),
         kind: z.literal('captured-output'),
+        omission: z.literal('storage-limit').exactOptional(),
         capture: z.literal('automatic').default('automatic'),
         completeness: z.literal('best-effort').default('best-effort'),
         stream: z.enum([ 'stderr', 'stdout' ]),

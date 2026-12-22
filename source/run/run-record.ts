@@ -3,7 +3,7 @@ import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { runtimeStatePath, profileFamilyId } from '../config/types.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { recordedRunPlan } from './recorded-run-plan.ts';
-import { updateCompactHistory } from './history-storage.ts';
+import { publishRunHistory } from './history-storage.ts';
 import { createRunRecordStorage } from './run-record-storage.ts';
 import type { SingleRunRecord, RunRecordCoverage } from './run-record-types.ts';
 import { initialRecord, type RunRecordDependencies, type RunRecordInput } from './run-record-input.ts';
@@ -23,6 +23,11 @@ export type RunRecordSession = {
     readonly start: (coverage: RunRecordCoverage | null) => Promise<void>;
 };
 
+type RunOwnership = {
+    readonly release: Awaited<ReturnType<RunRecordDependencies['history']['beginRun']>> | null;
+    readonly committedStartedAt: string | null;
+};
+
 export function createRunRecordSession(
     cwd: string,
     input: RunRecordInput,
@@ -36,6 +41,7 @@ export function createRunRecordSession(
         `${value.id}.json`
     );
     const directory = path.dirname(path.dirname(filePath));
+    let ownership: RunOwnership = { release: null, committedStartedAt: null };
     const storage = createRunRecordStorage(filePath, value, {
         detail: dependencies.detail,
         async write(recordPath, content) {
@@ -47,40 +53,40 @@ export function createRunRecordSession(
             });
         },
         async committed(record) {
+            ownership = { ...ownership, committedStartedAt: null };
             const now = new Date(dependencies.wallClock.currentUnixEpochMilliseconds);
-            await updateCompactHistory(dependencies.history, record, {
+            await publishRunHistory(dependencies.history, record, {
                 directory,
                 policy: input.config.history,
                 now: now.toISOString(),
                 testFamily: profileFamilyId(input.profile)
             });
+            if (record.status === 'completed') {
+                ownership = { ...ownership, committedStartedAt: record.startedAt };
+            }
         }
     });
 
-    let releaseOwner: (() => Promise<void>) | null = null;
     let placementTrace: SingleRunRecord['placementTrace'] = null;
     let maintenance: Promise<readonly string[]> | null = null;
-    async function completeRecord(result: RunResult): Promise<RunResult> {
-        try {
-            return await storage.result(result, 'completed', { placementTrace });
-        } finally {
-            const release = releaseOwner;
-            releaseOwner = null;
-            await withRunnerInfrastructure(async function releaseRecordedOwner() {
-                await release?.();
-            });
-        }
+    async function releaseRecordedOwner(): Promise<void> {
+        const { release, committedStartedAt } = ownership;
+        ownership = { release: null, committedStartedAt: null };
+        await withRunnerInfrastructure(async function releaseOwnership() {
+            await release?.(committedStartedAt);
+        });
     }
     const session: RunRecordSession = {
         requireDetails: storage.requireDetails,
         async recordResolvedRun(run) {
-            await session.recordFacts(run.facts, recordedRunPlan(run));
+            const replayPlan = storage.isDetailed() ? recordedRunPlan(run) : null;
+            await session.recordFacts(run.facts, replayPlan);
         },
         async checkpointResult(result) {
             return await storage.result(result, 'started', { placementTrace });
         },
         async complete(result) {
-            const completed = await completeRecord(result);
+            const completed = await storage.complete(result, { placementTrace }, releaseRecordedOwner);
             if (value.request.recordForMerge) {
                 return {
                     ...completed,
@@ -109,11 +115,7 @@ export function createRunRecordSession(
             try {
                 await storage.interrupt(error, placementTrace);
             } finally {
-                const release = releaseOwner;
-                releaseOwner = null;
-                await withRunnerInfrastructure(async function releaseInterruptedOwner() {
-                    await release?.();
-                });
+                await releaseRecordedOwner();
             }
         },
         path: filePath,
@@ -121,7 +123,7 @@ export function createRunRecordSession(
             placementTrace = trace;
         },
         async recordFacts(facts, replayPlan) {
-            await storage.persist({
+            await storage.recordFacts({
                 ...storage.current(),
                 version: value.version,
                 replayPlan,
@@ -131,18 +133,20 @@ export function createRunRecordSession(
                 identities: facts.cases.map(function workIdentity(test) {
                     return test.workId;
                 })
-            }, 'facts');
+            });
         },
         async start(coverage) {
-            releaseOwner = await withRunnerInfrastructure(async function beginRecordedRun() {
+            const release = await withRunnerInfrastructure(async function beginRecordedRun() {
                 return await dependencies.history.beginRun(value.id);
             });
+            ownership = { release, committedStartedAt: null };
             try {
                 await storage.persist({ ...storage.current(), coverage }, 'start');
             } catch (error: unknown) {
-                const release = releaseOwner;
-                releaseOwner = null;
-                await withRunnerInfrastructure(release);
+                ownership = { release: null, committedStartedAt: null };
+                await withRunnerInfrastructure(async function releaseFailedStart() {
+                    await release(null);
+                });
                 throw error;
             }
         }

@@ -249,7 +249,7 @@ export const testNode = suite('history maintenance boundaries', [
                     return history.clear({ confirmed: true });
                 }, { message: /owned by a run on another host/u });
             } finally {
-                await release();
+                await release(null);
             }
         });
         return scope.assert.collect();

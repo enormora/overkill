@@ -1,11 +1,10 @@
 import { mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { hostname } from 'node:os';
-import lockfile from 'proper-lockfile';
 import type { FileStore } from '../file-store.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
-import { acquireHistoryLock } from './history-lock-acquisition.ts';
+import { acquireHistoryLock, acquireHistoryRunLease } from './history-lock-acquisition.ts';
 import { createNodeStorageAdmission, writeSharedRunEvidence } from './storage-admission.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 
@@ -150,13 +149,7 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
         owner() {
             return { pid: process.pid, host: hostname() };
         },
-        async lease(target, leasePolicy, compromised) {
-            return await lockfile.lock(target, {
-                lockfilePath: `${target}.lease`,
-                stale: leasePolicy.staleLockMilliseconds,
-                onCompromised: compromised
-            });
-        },
+        lease: acquireHistoryRunLease,
         lock: acquireHistoryLock
     });
     return {
@@ -168,14 +161,17 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
             try {
                 await files.completionSpace(id, headroom);
             } catch (error: unknown) {
-                await release();
+                await release(null);
                 throw error;
             }
-            return async function releaseRunStorage() {
+            return async function releaseRunStorage(committedStartedAt) {
+                const finish = committedStartedAt === null
+                    ? files.releaseRunSpace(id)
+                    : files.completed(id, committedStartedAt);
                 try {
-                    await files.releaseRunSpace(id);
+                    await finish;
                 } finally {
-                    await release();
+                    await release(null);
                 }
             };
         }

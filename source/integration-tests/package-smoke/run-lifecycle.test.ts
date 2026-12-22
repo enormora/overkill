@@ -29,9 +29,10 @@ assert.equal(loaded.some(url => url.endsWith('/run-comparison.js')), false);
 assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), false);
 const cwd = await realpath(await mkdtemp(join(process.cwd(), 'collected-smoke-')));
 const runtimeStateDir = '.overkill';
+const historyPolicy = {detailedRunLimit: 2, automaticMaintenanceBudgetMilliseconds: 5000};
 try {
     const engine = import.meta.resolve('@overkill-dev/engine');
-    const configSource = 'export const config = ' + JSON.stringify({runtimeStateDir}) + ';';
+    const configSource = 'export const config = ' + JSON.stringify({runtimeStateDir, history: historyPolicy}) + ';';
     await writeFile(join(cwd, 'overkill.config.js'), configSource);
     await writeFile(join(cwd, 'test.mjs'), \`
         import { createTestCase } from \${JSON.stringify(engine)};
@@ -49,9 +50,7 @@ try {
     \`);
     const command = {
         cwd, engine: {kind: 'default'},
-        config: normalizeConfig({runtimeStateDir, history: {
-            detailedRunLimit: 2, automaticMaintenanceBudgetMilliseconds: 5000
-        }, profiles: {microtest: {
+        config: normalizeConfig({runtimeStateDir, history: historyPolicy, profiles: {microtest: {
             testFamily: 'microtest',
             runRecords: {persist: 'always'},
             timeouts: {collectionMilliseconds: 30000},
@@ -80,6 +79,10 @@ try {
     assert.deepEqual([first.status, second.result.status], ['passed', 'passed']);
     assert.deepEqual(first.maintenanceDiagnostics, []);
     assert.deepEqual(second.result.maintenanceDiagnostics, []);
+    assert.equal(loaded.some(url => url.endsWith('/storage-retention.js')), false);
+    assert.equal(loaded.some(url => url.endsWith('/storage-maintenance.js')), false);
+    assert.equal(loaded.some(url => url.endsWith('/storage-reclamation.js')), false);
+    assert.equal(loaded.some(url => url.endsWith('/storage-recovery.js')), false);
     const recordFiles = (await readdir(recordsPath)).filter(file => file.endsWith('.json'));
     assert.equal(recordFiles.length, 2);
     assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), false);
@@ -135,7 +138,7 @@ try {
     controller.abort();
     const cancelled = await orchestrator.run({
         ...command,
-        config: normalizeConfig({runtimeStateDir, profiles: {microtest: {
+        config: normalizeConfig({runtimeStateDir, history: historyPolicy, profiles: {microtest: {
             testFamily: 'microtest',
             timeouts: {collectionMilliseconds: 30000},
             files: {include: ['test.mjs']},
@@ -164,7 +167,7 @@ try {
     for (const processModel of ['in-process','supervised-process']) {
         const nested = await orchestrator.run({
             ...command,
-            config: normalizeConfig({runtimeStateDir, profiles: {microtest: {
+            config: normalizeConfig({runtimeStateDir, history: historyPolicy, profiles: {microtest: {
                 testFamily: 'microtest',
                 timeouts: {collectionMilliseconds: 30000},
                 files: {include: ['nested.test.mjs']},

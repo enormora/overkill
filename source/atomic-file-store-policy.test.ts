@@ -42,15 +42,14 @@ export const testNode = suite('atomic runtime-state file storage', [
         ]);
         return scope.assert.collect();
     }),
-    test('atomically replaces prior content and removes staging files', async function (scope) {
+    test('atomically replaces prior content and consumes the staging file', async function (scope) {
         const fixture = atomicFileStore.create({ initial: [ [ target, 'old' ] ] });
         await fixture.store.write(target, 'new');
         scope.assert.deepEqual(Array.from(fixture.files), [ [ target, 'new' ] ]);
         scope.assert(transcriptUsage.exactly, fixture.events, [
             [ 'file', 'directory:/project/state:true' ],
             [ 'file', 'write:/project/state/result.json.temporary-1.tmp:wx' ],
-            [ 'file', 'rename:/project/state/result.json.temporary-1.tmp:/project/state/result.json' ],
-            [ 'file', 'remove:/project/state/result.json.temporary-1.tmp:true' ]
+            [ 'file', 'rename:/project/state/result.json.temporary-1.tmp:/project/state/result.json' ]
         ]);
         return scope.assert.collect();
     }),
@@ -94,11 +93,11 @@ export const testNode = suite('atomic runtime-state file storage', [
         );
         return scope.assert.collect();
     }),
-    test('reports failed staging cleanup after successful publication', async function (scope) {
+    test('reports failed staging cleanup after creating a hard link', async function (scope) {
         const failure = new Error('cleanup failed');
         const fixture = atomicFileStore.create({ faults: { ...reliableFileStore, cleanup: failure }, initial: [] });
         await scope.assert.rejects(async function () {
-            await fixture.store.write(target, 'new');
+            await fixture.store.create(target, 'new');
         }, { exact: failure });
         scope.assert.equal(fixture.files.get(target), 'new');
         return scope.assert.collect();

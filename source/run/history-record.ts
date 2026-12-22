@@ -9,9 +9,8 @@ import {
 import { benchmarkRunFactsSchema } from '../bench/benchmark-run-report.ts';
 import { workIdSchema } from '../engine/identity-schema.ts';
 import { familyRunFactsSchema, retainDecodedFamilyValue } from './family-transport-schema.ts';
-import { runObservationFields, runOutcomeObservationSchema } from './run-result-schema.ts';
-import { baselineReportSummariesSchema } from './baseline-report-schema.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
+import { historyResultSchema } from './history-result-schema.ts';
 import { validateImplementationRecord } from './run-record-format.ts';
 
 const family = z.string();
@@ -36,16 +35,6 @@ const execution = z.union([
         workerLifecycle: z.enum([ 'reuse', 'fresh-worker-per-unit' ])
     })
 ]);
-const result = z.object({
-    baselineReports: runObservationFields.baselineReports.or(baselineReportSummariesSchema).default([]),
-    preparationFacts: z.record(z.string(), z.unknown()).nullable().default(null),
-    resourceChecks: runObservationFields.resourceChecks,
-    status: z.enum([ 'passed', 'failed' ]).default('passed'),
-    runnerErrors: runObservationFields.runnerErrors.readonly(),
-    summary: runObservationFields.summary,
-    timings: runObservationFields.timings.strip(),
-    perTest: runOutcomeObservationSchema
-});
 const fields = {
     version: supportedRunRecordVersionSchema,
     collectionDirectory: z.string().nullable().default(null),
@@ -77,8 +66,8 @@ const fields = {
     facts: contextFields.extend({ execution: contextExecution }).nullable()
 };
 const singleHistoryRecordSchema = z.discriminatedUnion('status', [
-    z.object({ ...fields, status: z.literal('completed'), result }),
-    z.object({ ...fields, status: z.enum([ 'started', 'interrupted' ]), result: result.nullable() })
+    z.object({ ...fields, status: z.literal('completed'), result: historyResultSchema }),
+    z.object({ ...fields, status: z.enum([ 'started', 'interrupted' ]), result: historyResultSchema.nullable() })
 ]);
 const mergedHistoryExecution = contextExecution.extend({ profile: z.string() }).and(execution);
 const historyLineageEntry = z.object({ id: z.string() });
@@ -98,7 +87,7 @@ const mergedHistoryRecordSchema = z
         startedAt: z.iso.datetime({ offset: true }),
         status: z.enum([ 'started', 'completed', 'interrupted' ]),
         facts: contextFields.extend({ execution: mergedHistoryExecution }),
-        result
+        result: historyResultSchema
     })
     .refine(hasValidOutcomeSources)
     .transform(function historyProjection(record) {

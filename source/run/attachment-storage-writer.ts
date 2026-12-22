@@ -11,6 +11,7 @@ import {
     type AttachmentResponse,
     type AttachmentCloseReason
 } from './attachment-protocol.ts';
+import { StorageBudgetError } from './storage-ledger.ts';
 import type { AttachmentRetention } from './attachment-retention.ts';
 import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 
@@ -68,6 +69,7 @@ type StoredAttachmentState = {
     readonly owner: AttachmentOwner;
     readonly closed: StoredRunValue<boolean>;
     readonly failed: StoredRunValue<boolean>;
+    readonly storageOmitted: StoredRunValue<boolean>;
     readonly charged: StoredRunValue<number>;
 };
 function storedAttachmentArtifact(state: StoredAttachmentState): RuntimeAttachmentArtifact {
@@ -95,7 +97,7 @@ async function storedAttachmentInterrupt(
     }
     closed.write(true);
     await retention.finish({ kind: 'incomplete', reason });
-    return failed.read() ? null : state.owner;
+    return failed.read() || state.storageOmitted.read() ? null : state.owner;
 }
 function storedAttachmentAssertOpen(state: StoredAttachmentState): void {
     const { closed, failed } = state;
@@ -120,6 +122,11 @@ async function storedAttachmentRetain(
     try {
         return await retention.retain(bytes, budget.available(limits));
     } catch (error: unknown) {
+        if (error instanceof StorageBudgetError && state.initial.id.subtype !== 'witness') {
+            state.storageOmitted.write(true);
+            await retention.finish({ kind: 'incomplete', reason: 'storage-limit' });
+            return 0;
+        }
         failed.write(true);
         await storedAttachmentClose(state, 'write-error');
         throw error;
@@ -129,21 +136,30 @@ function retainChargedBytes(state: StoredAttachmentState, retained: number): voi
     state.budget.retained(retained);
     state.charged.write(state.charged.read() + retained);
 }
+function attachmentChunkExceedsFileLimit(state: StoredAttachmentState, retained: number, requested: number): boolean {
+    return !state.storageOmitted.read() && retained < requested && state.initial.payload.content.kind === 'file';
+}
+
+async function rejectLargeAttachmentChunk(state: StoredAttachmentState): Promise<AttachmentResponse> {
+    state.failed.write(true);
+    await state.retention.finish({ kind: 'incomplete', reason: 'byte-limit' });
+    return { kind: 'error', message: 'Binary attachment byte limit exceeded.', reason: 'byte-limit' };
+}
+
 async function storedAttachmentWrite(
     state: StoredAttachmentState,
     data: string,
     limits: AttachmentLimits
 ): Promise<AttachmentResponse> {
-    const { initial, failed, retention } = state;
-
     storedAttachmentAssertOpen(state);
+    if (state.storageOmitted.read()) {
+        return { kind: 'written' };
+    }
     const bytes = Buffer.from(data, 'base64');
     const retained = await storedAttachmentRetain(state, bytes, limits);
     retainChargedBytes(state, retained);
-    if (retained < bytes.length && initial.payload.content.kind === 'file') {
-        failed.write(true);
-        await retention.finish({ kind: 'incomplete', reason: 'byte-limit' });
-        return { kind: 'error', message: 'Binary attachment byte limit exceeded.', reason: 'byte-limit' };
+    if (attachmentChunkExceedsFileLimit(state, retained, bytes.length)) {
+        return await rejectLargeAttachmentChunk(state);
     }
     return { kind: 'written' };
 }
@@ -172,7 +188,8 @@ export function createStoredAttachment(
         owner,
         closed,
         failed,
-        charged: createStoredRunValue<number>(0)
+        charged: createStoredRunValue<number>(0),
+        storageOmitted: createStoredRunValue<boolean>(false)
     };
     return {
         async release() {

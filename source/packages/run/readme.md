@@ -929,6 +929,19 @@ Use `overkill history prune --dry-run` to preview retention, then
 `overkill history prune` to apply it. Global `history.detailedRunLimit`,
 `successfulArtifactRunLimit`, and `failingArtifactRetentionDays` default to
 20 detailed records, 5 successful artifact runs, and 7 days of unsuccessful artifacts.
+Shared-store byte pressure can reclaim completed evidence before those
+windows expire. Reclamation protects active writers and incomplete history
+commits and preserves verdicts and counts in compact records. If optional
+capture runs out of storage, the completion receipt identifies the omission.
+Required persistence failures surface as runner errors with observed outcomes
+preserved.
+
+Worktrees sharing a store must agree on byte limits and retention policy.
+An explicit `history prune` reconciles abandoned reservations and adopts the
+configured policy after successful maintenance. Use `history prune --dry-run`
+to preview retention first. A store with legacy files and no accounting needs a
+fresh `runtimeStateDir` for new writes.
+
 Older detailed records become compact records. Comparison summaries retain write
 outcomes and counts; comparison payloads expire with detailed evidence.
 Benchmark compaction retains metrics and lifecycle summaries, counts omitted

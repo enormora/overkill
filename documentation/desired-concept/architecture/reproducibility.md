@@ -126,8 +126,9 @@ does not imply deterministic replay or automatic cross-machine execution.
 The store coordinates concurrent writers, ownership, retention, and byte budgets
 across all worktrees. A store's retention and storage policy is authoritative:
 ordinary runs with conflicting resolved policy fail persistence rather than
-silently replace another checkout's policy. Explicit maintenance may adopt a
-changed policy only without live writers. Baselines and checked-in corpus entries
+silently replace another checkout's policy. A successful explicit
+`overkill history prune` adopts a changed policy after reconciling accounting
+and applying retention without live writers. Baselines and checked-in corpus entries
 remain checkout-owned and are not relocated into shared mutable storage.
 
 ### Record Envelope
@@ -218,7 +219,9 @@ or case execution. Reusable initialization and collection remain read-only;
 each execution invocation starts a fresh record after collection. Direct-file
 recording begins inside `runIfMain`, after the entry module has loaded. Until full resolution,
 `facts` is `null`, and that attempt cannot be replayed. Known empty selections
-have complete empty facts. The result is checkpointed before final reporting,
+have complete empty facts. Detailed records save resolved facts immediately.
+Compact records save resolved facts with the next result checkpoint or interruption.
+The result is checkpointed before final reporting,
 then completed after reporters and coverage cleanup finish. An escaping exception
 marks the attempt interrupted; a supervised crash with a returned parent result
 is a completed failed run.
@@ -481,7 +484,9 @@ active run's reservation or rely on eventual pruning to admit an over-budget
 write.
 
 Reclaim eligible completed-run evidence first, oldest first with run id as the
-tie-breaker. Active runs and repair-required records are protected. Local
+tie-breaker. When a compact replacement cannot fit at peak, keep the detailed
+record and try the next eligible evidence. Active runs and repair-required
+records are protected. Local
 witnesses and corpus entries follow the same byte accounting and explicit
 ownership; stale unreferenced entries are reclaimable, while retained records'
 required references are preserved or marked unavailable together. Never delete

@@ -61,6 +61,9 @@ export async function propertyWitnessRun(
                 },
                 async checkpoint() {
                     events.push('checkpoint');
+                },
+                async retainDetails() {
+                    events.push('details');
                 }
             });
             return {

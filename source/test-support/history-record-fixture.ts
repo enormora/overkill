@@ -52,6 +52,7 @@ export function completedHistoryRecord(id: string): CompletedHistoryFixture {
         execution: { processModel: 'in-process', scheduling: 'serial' },
         facts: historyFacts('microtest'),
         result: {
+            storageLimited: false,
             preparationFacts: null,
             baselineReports: [],
             resourceChecks: [],

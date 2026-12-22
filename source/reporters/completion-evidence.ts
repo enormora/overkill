@@ -3,10 +3,11 @@ import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts'
 import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { CompletionEvidence, EvidenceOmission } from '../engine/completion-receipt.ts';
 import { profileArtifactStorageLimitReason, type RunResult } from '../engine/run-result.ts';
+import { hasAttachmentStorageOmission } from '../engine/runtime-attachment.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 
 type ArtifactPayload = RunResult['artifacts'][number]['payload'];
-type EvidenceArtifact = { readonly payload: ArtifactPayload | Pick<ArtifactPayload, 'kind'>; };
+type EvidenceArtifact = { readonly payload: ArtifactPayload; };
 type EvidenceOutcome = RunResult['perTest'][number]['outcome'];
 type EvidenceResult = {
     readonly artifacts: readonly EvidenceArtifact[];
@@ -114,18 +115,27 @@ function hasCaptureOmission(artifact: EvidenceArtifact): boolean {
         });
 }
 
+function isStorageLimitedProfile(entry: unknown): boolean {
+    return match(entry)
+        .with({ outcome: { reason: profileArtifactStorageLimitReason } }, function omitted() {
+            return true;
+        })
+        .otherwise(function noOmission() {
+            return false;
+        });
+}
+
 function hasStorageOmission(artifact: EvidenceArtifact): boolean {
-    return match(artifact.payload)
+    const { payload } = artifact;
+    if (payload.kind === 'captured-output') {
+        return payload.omission !== undefined;
+    }
+    if (payload.kind === 'runtime-attachment') {
+        return hasAttachmentStorageOmission(payload.content);
+    }
+    return match(payload)
         .with({ kind: 'adapter', facts: { profiles: P.array(P.unknown) } }, function storageLimited(report) {
-            return report.facts.profiles.some(function isStorageLimited(entry) {
-                return match(entry)
-                    .with({ outcome: { reason: profileArtifactStorageLimitReason } }, function omitted() {
-                        return true;
-                    })
-                    .otherwise(function noOmission() {
-                        return false;
-                    });
-            });
+            return report.facts.profiles.some(isStorageLimitedProfile);
         })
         .otherwise(function noOmission() {
             return false;
@@ -153,7 +163,11 @@ function hasSerializationOmissions(result: EvidenceResult): boolean {
 
 function summarizeOmissions(result: EvidenceResult): EvidenceOmission[] {
     const omissions: EvidenceOmission[] = [];
-    if (result.artifacts.some(hasCaptureOmission)) {
+    if (
+        result.artifacts.some(function (artifact) {
+            return !hasStorageOmission(artifact) && hasCaptureOmission(artifact);
+        })
+    ) {
         omissions.push('capture');
     }
     if (hasSerializationOmissions(result)) {

@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { AttachmentCompletion, AttachmentContent } from '../engine/runtime-attachment.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
 import type { StorageAdmission } from './storage-admission.ts';
+import { StorageBudgetError } from './storage-ledger.ts';
 import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 
 export type AttachmentRetention = {
@@ -47,10 +48,22 @@ function inlineAttachmentRetentionOmit(state: InlineAttachmentRetentionState): v
 
     budget.exceeded.write(true);
 }
-function inlineAttachmentRetentionJson(state: InlineAttachmentRetentionState, text: string): AttachmentContent {
-    const { ended, budget, completion } = state;
+function isStorageLimited(completion: AttachmentCompletion): boolean {
+    return completion.kind === 'incomplete' && completion.reason === 'storage-limit';
+}
 
-    if (!ended.read() || budget.exceeded.read() || completion.read().kind !== 'complete') {
+function hasCompleteJson(state: InlineAttachmentRetentionState): boolean {
+    return state.ended.read() && !state.budget.exceeded.read() && state.completion.read().kind === 'complete';
+}
+
+function inlineAttachmentRetentionJson(state: InlineAttachmentRetentionState, text: string): AttachmentContent {
+    const { budget, completion } = state;
+
+    const result = completion.read();
+    if (isStorageLimited(result)) {
+        return { kind: 'omitted', limit: state.limit, reason: 'storage-limit' };
+    }
+    if (!hasCompleteJson(state)) {
         return { kind: 'omitted', limit: state.limit, reason: 'byte-limit' };
     }
     const value: unknown = JSON.parse(text);
@@ -67,11 +80,21 @@ function inlineAttachmentRetentionContent(state: InlineAttachmentRetentionState)
         ? inlineAttachmentRetentionJson(state, text)
         : { byteLength: Buffer.byteLength(text), completion: completion.read(), kind: 'text', text };
 }
+function finishAttachmentText(state: InlineAttachmentRetentionState): void {
+    const { chunks, decoder, completion } = state;
+    try {
+        chunks.push(decoder.decode(new Uint8Array(), { stream: false }));
+    } catch (error: unknown) {
+        completion.write({ kind: 'incomplete', reason: 'write-error' });
+        throw error;
+    }
+}
+
 async function inlineAttachmentRetentionFinish(
     state: InlineAttachmentRetentionState,
     requestedCompletion: AttachmentCompletion
 ): Promise<void> {
-    const { ended, completion, budget, chunks, decoder } = state;
+    const { ended, completion, budget } = state;
 
     if (ended.read()) {
         return;
@@ -82,13 +105,8 @@ async function inlineAttachmentRetentionFinish(
             ? { kind: 'truncated', reason: 'byte-limit' }
             : requestedCompletion
     );
-    if (!budget.exceeded.read()) {
-        try {
-            chunks.push(decoder.decode(new Uint8Array(), { stream: false }));
-        } catch (error: unknown) {
-            completion.write({ kind: 'incomplete', reason: 'write-error' });
-            throw error;
-        }
+    if (!budget.exceeded.read() && !isStorageLimited(requestedCompletion)) {
+        finishAttachmentText(state);
     }
 }
 async function retainInlineChunk(state: InlineAttachmentRetentionState, chunk: Uint8Array): Promise<void> {
@@ -155,7 +173,13 @@ type FileAttachmentRetentionState = {
     readonly completion: StoredRunValue<
         { readonly kind: 'complete'; } | {
             readonly kind: 'incomplete';
-            readonly reason: 'byte-limit' | 'capture-limit' | 'interrupted' | 'unclosed' | 'write-error';
+            readonly reason:
+                'byte-limit' |
+                'capture-limit' |
+                'interrupted' |
+                'storage-limit' |
+                'unclosed' |
+                'write-error';
         }
     >;
     readonly ended: StoredRunValue<boolean>;
@@ -168,6 +192,16 @@ function fileAttachmentRetentionContent(state: FileAttachmentRetentionState): At
 
     return { byteLength: budget.bytes.read(), completion: completion.read(), kind: 'file', path: state.filePath };
 }
+function fileCompletion(
+    requested: AttachmentCompletion,
+    exceeded: boolean
+): Exclude<AttachmentCompletion, { readonly kind: 'truncated'; }> {
+    if (requested.kind === 'truncated' || exceeded && !isStorageLimited(requested)) {
+        return { kind: 'incomplete', reason: 'byte-limit' };
+    }
+    return requested;
+}
+
 async function fileAttachmentRetentionFinish(
     state: FileAttachmentRetentionState,
     requestedCompletion: AttachmentCompletion
@@ -178,11 +212,7 @@ async function fileAttachmentRetentionFinish(
         return;
     }
     ended.write(true);
-    completion.write(
-        budget.exceeded.read() || requestedCompletion.kind === 'truncated'
-            ? { kind: 'incomplete', reason: 'byte-limit' }
-            : requestedCompletion
-    );
+    completion.write(fileCompletion(requestedCompletion, budget.exceeded.read()));
     await file.close();
 }
 async function fileAttachmentRetentionWrite(state: FileAttachmentRetentionState, chunk: Uint8Array): Promise<void> {
@@ -209,7 +239,9 @@ async function fileAttachmentRetentionRetain(
     try {
         await fileAttachmentRetentionWrite(state, chunk.subarray(0, length));
     } catch (error: unknown) {
-        await fileAttachmentRetentionFinish(state, { kind: 'incomplete', reason: 'write-error' });
+        if (!(error instanceof StorageBudgetError)) {
+            await fileAttachmentRetentionFinish(state, { kind: 'incomplete', reason: 'write-error' });
+        }
         throw error;
     }
     return length;

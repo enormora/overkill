@@ -33,7 +33,10 @@ function recordSourceLocation(location: SourceLocation, root: string): SourceLoc
         return location;
     }
     const file = relativizeSourceLocationPath(location, root).split(path.sep).join('/');
-    return isStoreRelativePath(file) ? { ...location, file } : { kind: 'unknown' };
+    if (!isStoreRelativePath(file)) {
+        return { kind: 'unknown' };
+    }
+    return file === location.file ? location : { ...location, file };
 }
 
 function isSourceLocation(value: unknown): value is SourceLocation {
@@ -44,9 +47,17 @@ function isSourceLocation(value: unknown): value is SourceLocation {
     return kind === 'unknown' || kind === 'known' && typeof Reflect.get(value, 'file') === 'string';
 }
 
+function projectArray<Entry>(entries: readonly Entry[], project: (entry: Entry) => Entry): readonly Entry[] {
+    const projected = entries.map(project);
+    const unchanged = projected.every(function sameEntry(entry, index) {
+        return Object.is(entry, entries[index]);
+    });
+    return unchanged ? entries : projected;
+}
+
 function projectLocations(value: unknown, root: string): unknown {
     return Array.isArray(value)
-        ? value.map(function project(location: unknown) {
+        ? projectArray(value, function project(location: unknown) {
             return isSourceLocation(location) ? recordSourceLocation(location, root) : location;
         })
         : value;
@@ -67,17 +78,29 @@ function projectField(
     return recordBranches.has(key) ? project(value, root) : value;
 }
 
+type RecordField = readonly [key: string, value: unknown];
+
+function projectFields(
+    entries: readonly RecordField[],
+    root: string,
+    project: (input: unknown, projectRoot: string) => unknown
+): Record<string, unknown> | undefined {
+    const projected = projectArray(entries, function projectEntry(entry): RecordField {
+        const [ key, child ] = entry;
+        const next = projectField(key, child, root, project);
+        return Object.is(next, child) ? entry : [ key, next ];
+    });
+    return projected === entries ? undefined : Object.fromEntries(projected);
+}
+
 export function recordSourceLocations(value: unknown, root: string): unknown {
     if (Array.isArray(value)) {
-        return value.map(function project(entry: unknown) {
+        return projectArray(value, function project(entry) {
             return recordSourceLocations(entry, root);
         });
     }
     if (typeof value !== 'object' || value === null) {
         return value;
     }
-    const entries: [string, unknown][] = Object.entries(value);
-    return Object.fromEntries(entries.map(function project([ key, child ]) {
-        return [ key, projectField(key, child, root, recordSourceLocations) ];
-    }));
+    return projectFields(Object.entries(value), root, recordSourceLocations) ?? value;
 }

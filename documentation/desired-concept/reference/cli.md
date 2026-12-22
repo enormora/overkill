@@ -192,9 +192,13 @@ selection/projection model with structured work identities. Query omissions and
 unavailable evidence remain explicit. These options never execute tests or
 rewrite records. See [Selective Evidence Queries](../architecture/reproducibility.md#selective-evidence-queries).
 
-Maintenance applies to the shared project namespace across checkouts. Changing
-retention or storage policy requires explicit maintenance with no live writers;
-ordinary runs never adopt conflicting policy silently.
+Maintenance applies to the shared project namespace across checkouts.
+Run `overkill history prune --dry-run` to preview retention under a changed
+policy. A successful explicit `overkill history prune` reconciles accounting,
+applies retention, and adopts the configured storage and retention policy.
+It requires an idle store. Ordinary runs and automatic maintenance reject
+conflicting policy. Use `overkill history compact` to repair incomplete history
+commits before retrying prune.
 
 `history clear` deletes detailed run records, per-run artifacts, compact run
 summaries, and compact case/work history. It does not delete baselines,

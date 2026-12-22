@@ -104,6 +104,19 @@ export const testNode = suite('automatic history maintenance', [
         });
         return scope.assert.collect();
     }),
+    test('explicit prune adopts a conflicting retention policy', async function (scope) {
+        await inProject(async function (projectRoot) {
+            const { config } = await createRecordedHistory(projectRoot);
+            const next = normalizeConfig({ history: { ...config.history, detailedRunLimit: 2 } });
+            await createHistory({ projectRoot, config: next }).prune({ dryRun: false });
+            const store = createNodeHistoryStorage(path.join(projectRoot, '.overkill'), next.history);
+            const release = await store.beginRun('next');
+            await release(null);
+            const summaries = await createHistory({ projectRoot, config: next }).list('project');
+            scope.assert.equal(summaries[0]?.id, 'example');
+        });
+        return scope.assert.collect();
+    }),
     test('active ownership quietly defers automatic pruning', async function (scope) {
         await inProject(async function (projectRoot) {
             const config = normalizeConfig({});
@@ -115,7 +128,7 @@ export const testNode = suite('automatic history maintenance', [
                     []
                 );
             } finally {
-                await release();
+                await release(null);
             }
         });
         return scope.assert.collect();

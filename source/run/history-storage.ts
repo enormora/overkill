@@ -5,8 +5,11 @@ import type { HistoryStorage } from './history-storage-types.ts';
 import { emptyCompactHistory, ingestCompactRecord } from './compact-history.ts';
 import { compactHistorySchema, legacyCompactHistorySchema, type CompactHistory } from './compact-history-schema.ts';
 import { upgradeCompactHistory } from './legacy-compact-history.ts';
-import { historyRecordSchema } from './history-record.ts';
+import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
+import { cacheLastPublishedSnapshot } from './published-snapshot.ts';
 import { historyStateError, HistoryReadError, parseHistoryJson, parsedSchemaVersion } from './history-state-error.ts';
+
+const snapshots = cacheLastPublishedSnapshot<CompactHistory>();
 
 const corruptIndex = 'Compact history index is corrupt. Run overkill history compact to repair it.';
 
@@ -40,10 +43,10 @@ export function decodeHistoryIndex(content: string): CompactHistory {
 
 async function readHistoryIndexFile(
     store: Pick<HistoryStorage, 'read'>,
-    directory: string
+    file: string
 ): Promise<string | null> {
     try {
-        return await store.read(path.join(directory, 'history', 'index.json'));
+        return await store.read(file);
     } catch (error: unknown) {
         throw new HistoryReadError('Cannot read the compact history index.', { cause: error }, 'unreadable');
     }
@@ -53,8 +56,9 @@ export async function readHistoryIndex(
     store: Pick<HistoryStorage, 'read'>,
     directory: string
 ): Promise<CompactHistory | null> {
-    const content = await readHistoryIndexFile(store, directory);
-    return content === null ? null : decodeHistoryIndex(content);
+    const file = path.join(directory, 'history', 'index.json');
+    const content = await readHistoryIndexFile(store, file);
+    return content === null ? null : snapshots.match(file, content) ?? decodeHistoryIndex(content);
 }
 
 export async function readRequiredHistoryIndex(
@@ -93,12 +97,11 @@ type HistoryUpdateContext = {
     readonly testFamily: string;
 };
 
-export async function updateCompactHistory(
+export async function publishRunHistory(
     store: HistoryStorage,
-    input: unknown,
+    record: HistoryRecord,
     context: HistoryUpdateContext
 ): Promise<void> {
-    const record = historyRecordSchema.parse(input);
     if (record.request.recordForMerge) {
         return;
     }
@@ -107,10 +110,11 @@ export async function updateCompactHistory(
         await store.withLock(async function commitHistory() {
             const current = await readCompactHistory(store, directory) ?? emptyCompactHistory(now);
             const next = ingestCompactRecord(current, record, { policy, now, testFamily });
-            await store.write(
-                path.join(directory, 'history', 'index.json'),
-                `${JSON.stringify(compactHistorySchema.parse(next))}\n`
-            );
+            const index = compactHistorySchema.parse(next);
+            const file = path.join(directory, 'history', 'index.json');
+            const content = `${JSON.stringify(index)}\n`;
+            await store.write(file, content);
+            snapshots.remember(file, content, index);
         });
     });
 }
@@ -124,4 +128,12 @@ export async function readRequiredCompactHistory(
         throw historyStateError('Compact history is missing.');
     }
     return history;
+}
+
+export async function updateCompactHistory(
+    store: HistoryStorage,
+    input: unknown,
+    context: HistoryUpdateContext
+): Promise<void> {
+    await publishRunHistory(store, historyRecordSchema.parse(input), context);
 }

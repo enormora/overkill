@@ -17,13 +17,24 @@ export async function createMergedRecordStorage(
     const config = await resolveStoredConfig(command.cwd, command.config, 'write');
     const resolved = { ...command, config };
     const files = createNodeStorageAdmission(config.runtimeStateDir, config.history, initial.id);
-    const storage = await openMergedRecordStorage(resolved, initial, {
-        files: { write: files.writeRequired },
-        history: createNodeHistoryStorage(config.runtimeStateDir, config.history),
-        now() {
-            const now = new Date(createClock().currentUnixEpochMilliseconds);
-            return now.toISOString();
-        }
-    });
-    return { command: resolved, storage };
+    await files.pin(
+        initial.id,
+        initial.lineage.map(function (entry) {
+            return entry.id;
+        })
+    );
+    try {
+        const storage = await openMergedRecordStorage(resolved, initial, {
+            files: { write: files.writeRequired },
+            history: createNodeHistoryStorage(config.runtimeStateDir, config.history),
+            now() {
+                const now = new Date(createClock().currentUnixEpochMilliseconds);
+                return now.toISOString();
+            }
+        });
+        return { command: resolved, storage };
+    } catch (error: unknown) {
+        await files.releaseRunSpace(initial.id);
+        throw error;
+    }
 }

@@ -33,11 +33,12 @@ async function cleanupFailedWrite(temporaryPath: string, error: unknown, runtime
 async function publishFile(
     filePath: string,
     content: string,
-    publish: (source: string, destination: string) => Promise<void>,
+    publication: 'create' | 'replace',
     runtime: AtomicFileRuntime
 ): Promise<void> {
     await runtime.directory(path.dirname(filePath), { recursive: true });
     const temporaryPath = `${filePath}.${runtime.identify()}.tmp`;
+    const publish = publication === 'create' ? runtime.link : runtime.rename;
     try {
         await runtime.write(temporaryPath, content, { flag: 'wx' });
         await publish(temporaryPath, filePath);
@@ -45,7 +46,9 @@ async function publishFile(
         await cleanupFailedWrite(temporaryPath, error, runtime);
         throw error;
     }
-    await runtime.remove(temporaryPath, { force: true });
+    if (publication === 'create') {
+        await runtime.remove(temporaryPath, { force: true });
+    }
 }
 
 export function createAtomicFileStore(runtime: AtomicFileRuntime): FileStore {
@@ -62,10 +65,10 @@ export function createAtomicFileStore(runtime: AtomicFileRuntime): FileStore {
             }
         },
         async create(filePath, content) {
-            await publishFile(filePath, content, runtime.link, runtime);
+            await publishFile(filePath, content, 'create', runtime);
         },
         async write(filePath, content) {
-            await publishFile(filePath, content, runtime.rename, runtime);
+            await publishFile(filePath, content, 'replace', runtime);
         }
     };
 }

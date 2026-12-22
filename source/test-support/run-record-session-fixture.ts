@@ -88,9 +88,9 @@ export function recordFixtureWithPersistenceProbes(
             async beginRun(id) {
                 await probes.history();
                 const release = await history.beginRun(id);
-                return async function releaseRecordedRun() {
+                return async function releaseRecordedRun(committedStartedAt) {
                     await probes.history();
-                    await release();
+                    await release(committedStartedAt);
                 };
             }
         },

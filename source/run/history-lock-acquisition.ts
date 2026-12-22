@@ -11,7 +11,7 @@ import {
 } from './history-maintenance-budget.ts';
 
 const retryIntervalMilliseconds = 25;
-export type HistoryLockOptions = Readonly<lockfile.LockOptions> & {
+export type HistoryLockOptions = {
     readonly lockfilePath: string;
     readonly stale: number;
     readonly onCompromised: (error: Error) => void;
@@ -105,3 +105,15 @@ export const acquireHistoryLock = createHistoryLockAcquirer({
     check: lockfile.check,
     wait: delay
 });
+
+export async function acquireHistoryRunLease(
+    target: string,
+    policy: HistoryPolicy,
+    compromised: (error: Error) => void
+): Promise<HistoryLockRelease> {
+    return await lockfile.lock(target, {
+        lockfilePath: `${target}.lease`,
+        stale: policy.staleLockMilliseconds,
+        onCompromised: compromised
+    });
+}
