@@ -2,6 +2,7 @@ import { dirname } from 'node:path';
 import { StorageBudgetError } from './storage-ledger.ts';
 import { compactHistoryRecord } from './compact-run-record.ts';
 import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
+import { rememberPublishedRecordRetention } from './history-retention-metadata.ts';
 import { encodeRecordEvidence } from './record-evidence-wire.ts';
 import { recordSourceLocations } from './record-source-locations.ts';
 import type { CompactRunRecord, SingleRunRecord } from './run-record-types.ts';
@@ -49,6 +50,7 @@ async function writeRecordContent(
     const history = content.history === null
         ? historyRecordSchema.parse(value)
         : { ...content.history, detail: 'compact' as const };
+    rememberPublishedRecordRetention(write.filePath, content.serialized, history);
     return { value, history };
 }
 

@@ -1,10 +1,14 @@
 import { table, suite, test } from '@overkill-dev/test';
 
 import { propertyCorpusEntry } from '../test-support/property-corpus.ts';
+import { completedHistoryRecord } from '../test-support/history-record-fixture.ts';
+import { createMemoryHistoryStorage } from '../test-support/memory-history-storage.ts';
 
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
 import { withReplay } from './replay-context.ts';
 
+import { emptyCompactHistory } from './compact-history.ts';
+import { recordMetadata, rememberPublishedRecordRetention } from './history-retention-metadata.ts';
 import { selectHistoryRemovals } from './history-retention-records.ts';
 
 const now = '2026-10-30T00:00:00.000Z';
@@ -32,6 +36,43 @@ const catalog = {
     }))
 };
 export const testNode = suite('record and artifact retention', [
+    test('validates changed bytes before using published retention metadata', async function (scope) {
+        const store = createMemoryHistoryStorage();
+        const record = { ...completedHistoryRecord('replaced'), detail: 'compact' as const };
+        const file = '/state/runs/replaced.json';
+        rememberPublishedRecordRetention(file, JSON.stringify(record), record);
+        await store.write(file, '{invalid');
+        const input = {
+            store,
+            runs: '/state/runs',
+            index: emptyCompactHistory(now),
+            policy: defaultHistoryPolicy,
+            now
+        };
+        await scope.assert.rejects(async function readReplacedRecord() {
+            return await recordMetadata(input, file);
+        }, { type: SyntaxError });
+        return scope.assert.collect();
+    }),
+    test('requires a history receipt even for a record published by this process', async function (scope) {
+        const store = createMemoryHistoryStorage();
+        const record = { ...completedHistoryRecord('uncommitted'), detail: 'compact' as const };
+        const file = '/state/runs/uncommitted.json';
+        const content = JSON.stringify(record);
+        await store.write(file, content);
+        rememberPublishedRecordRetention(file, content, record);
+        const input = {
+            store,
+            runs: '/state/runs',
+            index: emptyCompactHistory(now),
+            policy: defaultHistoryPolicy,
+            now
+        };
+        await scope.assert.rejects(async function readUncommittedRecord() {
+            return await recordMetadata(input, file);
+        }, { message: /History state is unavailable/u });
+        return scope.assert.collect();
+    }),
     table({
         title: 'protects retained replay sources during pruning',
         cases: [ null, 'old-pass' ] as const,
