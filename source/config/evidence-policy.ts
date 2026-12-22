@@ -27,6 +27,7 @@ export const failureArtifactPolicySchema = z
         capturedOutputBytes: resolvedFailureArtifactPolicySchema.shape.capturedOutputBytes.default(
             evidenceDefaults.capturedOutputBytes
         ),
+        debugRecordingBytes: resolvedFailureArtifactPolicySchema.shape.debugRecordingBytes,
         serialization: z
             .strictObject({
                 arrayEntries: serializationLimits.arrayEntries.default(evidenceDefaults.serialization.arrayEntries),

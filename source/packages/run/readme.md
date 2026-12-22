@@ -365,6 +365,7 @@ of attachment storage:
 ```ts
 failureArtifacts: {
     capturedOutputBytes: 1_048_576,
+    debugRecordingBytes: 10_485_760,
     serialization: { stringBytes: 8192, operandBytes: 65_536 },
     rendering: { diffLines: 100, valueBytes: 8192 },
 }
@@ -372,7 +373,8 @@ failureArtifacts: {
 
 Omitted fields retain their defaults. Limits must be positive safe integers.
 Serialization also supports `depth`, `visitedNodes`, `objectEntries`, and
-`arrayEntries`. Output shares its limit across stdout, stderr, and retries of
+`arrayEntries`. `debugRecordingBytes` bounds the debug recording of one attempt.
+Output shares its limit across stdout, stderr, and retries of
 one work item. Once truncated, further writes in that attempt are drained
 without adding more artifacts. Later attempts that write output retain one
 truncation marker each. Traces and structured resource logs use existing transcript and

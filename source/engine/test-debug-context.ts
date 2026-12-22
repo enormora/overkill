@@ -2,7 +2,7 @@ import { withModuleLoadingScope } from '../module-loading-scope.ts';
 import { startDebugCheckpoints } from './debug-checkpoints.ts';
 import { workIdentityKey } from './identity.ts';
 import { observeActiveCaseWork } from './execution-global-error-observer.ts';
-import { recordExecutionArtifact } from './execution-observation.ts';
+import { currentFailureArtifactPolicy, recordExecutionArtifact } from './execution-observation.ts';
 import { createDebugArtifact, debugNativeSnapshot, type DebugNativeSnapshot } from './test-debug-artifact.ts';
 import { captureDebugModule, createDebugAttempt, debugAttempts, type DebugAttempt } from './test-debug-recording.ts';
 import type { ExecuteCaseInput } from './case-attempt-context.ts';
@@ -12,7 +12,11 @@ import type { PerTestResult } from './run-result.ts';
 type DebugCapture = { readonly before: DebugNativeSnapshot; readonly stop: () => Promise<void>; };
 const active = new Set<DebugAttempt>();
 function createAttempt(input: ExecuteCaseInput): DebugAttempt {
-    const attempt = createDebugAttempt(input.testCase.workId, process.hrtime.bigint);
+    const attempt = createDebugAttempt(
+        input.testCase.workId,
+        currentFailureArtifactPolicy().debugRecordingBytes,
+        process.hrtime.bigint
+    );
     for (const current of active) {
         attempt.overlap(current.work);
         current.overlap(attempt.work);

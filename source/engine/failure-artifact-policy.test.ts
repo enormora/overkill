@@ -79,11 +79,12 @@ export const testNode = suite('failure artifact policy', [
     test('profile limits default independently and reject unbounded values', function (scope) {
         const profile = microtestProfileSchema.parse({
             testFamily: 'microtest',
-            failureArtifacts: { capturedOutputBytes: 16, rendering: { diffLines: 2 } }
+            failureArtifacts: { capturedOutputBytes: 16, debugRecordingBytes: 32, rendering: { diffLines: 2 } }
         });
         scope.assert.deepEqual(profile.failureArtifacts, {
             ...defaultFailureArtifactPolicy,
             capturedOutputBytes: 16,
+            debugRecordingBytes: 32,
             rendering: { ...defaultFailureArtifactPolicy.rendering, diffLines: 2 }
         });
         for (

@@ -3,6 +3,7 @@ import { defaultSerializationBudget, type SerializationBudget } from '../compare
 
 export type FailureArtifactPolicy = {
     readonly capturedOutputBytes: number;
+    readonly debugRecordingBytes: number;
     readonly serialization: SerializationBudget;
     readonly rendering: {
         readonly diffLines: number;
@@ -12,6 +13,7 @@ export type FailureArtifactPolicy = {
 
 export const defaultFailureArtifactPolicy: FailureArtifactPolicy = {
     capturedOutputBytes: 1_048_576,
+    debugRecordingBytes: 10_485_760,
     serialization: defaultSerializationBudget,
     rendering: { diffLines: 100, valueBytes: 8192 }
 };
@@ -19,6 +21,7 @@ export const defaultFailureArtifactPolicy: FailureArtifactPolicy = {
 const limit = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const resolvedFailureArtifactPolicySchema = z.strictObject({
     capturedOutputBytes: limit,
+    debugRecordingBytes: limit.default(defaultFailureArtifactPolicy.debugRecordingBytes),
     serialization: z.strictObject({
         arrayEntries: limit,
         depth: limit,

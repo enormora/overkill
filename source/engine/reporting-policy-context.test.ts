@@ -1,6 +1,7 @@
 import { table, suite, test } from '@overkill-dev/test';
 
 import { createReportingContext, createRunReportingContext } from './reporting-context.ts';
+import { defaultFailureArtifactPolicy } from './failure-artifact-policy.ts';
 import { currentFailureArtifactPolicy, withFailureArtifactContext } from './execution-observation.ts';
 
 const location = { kind: 'known', file: '/project/case.ts', line: 1, column: 1 } as const;
@@ -49,7 +50,7 @@ export const testNode = suite('reporting context policy ownership', [
     }),
     test('replaces root and rendering policy when new run facts arrive', function (scope) {
         const reporting = createRunReportingContext();
-        const policy = { ...currentFailureArtifactPolicy(), capturedOutputBytes: 42 };
+        const policy = { ...defaultFailureArtifactPolicy, capturedOutputBytes: 42 };
         reporting.observeFacts({ environment: { projectRoot: '/project' }, execution: { failureArtifacts: policy } });
         scope.assert.deepEqual<unknown, unknown>(reporting.context.failureArtifacts, policy);
         scope.assert.equal(reporting.context.relativizeLocationPath(location), 'case.ts');
