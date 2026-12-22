@@ -120,3 +120,33 @@ With `always`, use a module-level call such as
 Canonical imports from `@overkill-dev/run` and `@overkill-dev/test` work
 without type information. Configure TypeScript parser services to recognize
 calls through re-exports and custom facades.
+
+Enable `overkill/prefer-table` to find adjacent sibling tests that differ only
+in data and whose bodies can be shown to operate independently. The rule checks
+inline children and unexported child arrays used once by their suite or engine
+root. Shared state, opaque calls, and composed test nodes can keep cases separate.
+
+Move the varying data into rows and keep the case names with `caseTitle`.
+
+```ts
+table({
+    title: 'increments',
+    cases: [
+        { title: 'from one', input: 1, expected: 2 },
+        { title: 'from two', input: 2, expected: 3 }
+    ],
+    caseTitle(row) {
+        return row.title;
+    },
+    test(scope) {
+        const { input, expected } = scope.parameters;
+        scope.assert.equal(input + 1, expected);
+        return scope.assert.collect();
+    }
+});
+```
+
+With a custom facade, use its `table` member to retain its configuration.
+With the engine API, use `createTable` on the same engine and supply each
+case's parameters and body explicitly. The diagnostic leaves the table title
+and edits to the author because a table adds a segment to each case's path.

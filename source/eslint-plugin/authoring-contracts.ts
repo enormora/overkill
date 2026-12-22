@@ -10,9 +10,11 @@ type ScopeParameter = { readonly body: FunctionNode; readonly index: number; rea
 const testPackage = '@overkill-dev/test';
 const enginePackage = '@overkill-dev/engine';
 const propertyPackage = '@overkill-dev/property';
-const testAuthors = [ 'test', 'table', 'defineParameterizedTestBody', 'runIfMain' ] as const;
+const testAuthors = [ 'test', 'suite', 'table', 'defineParameterizedTestBody', 'runIfMain' ] as const;
 const wrappers = [ 'withRuntime', 'withResource', 'withResources' ] as const;
 const engineAuthors = [
+    'createRoot',
+    'createSuite',
     'createTestCase',
     'createThrowingTestCase',
     'createPropertyTestCase',
@@ -34,7 +36,7 @@ const authoringExports = [
     [ enginePackage, [ 'createEngine', ...engineAuthors ] ]
 ] as const;
 
-type Author = typeof authoringExports[number][1][number];
+type Author = typeof authoringExports[number][1][number] | 'facadeTest';
 const publicAuthors = new Map<string, readonly Author[]>(authoringExports);
 
 function listed(authors: readonly Author[], name: string | undefined): Author | null {
@@ -99,7 +101,7 @@ function declaredAuthors(program: ts.Program): ReadonlyMap<ts.SignatureDeclarati
             for (const member of members) {
                 const author = listed(testAuthors, member.getName());
                 if (author !== null) {
-                    register(typeAt(checker, member), author);
+                    register(typeAt(checker, member), author === 'test' ? 'facadeTest' : author);
                 }
             }
         }
@@ -203,7 +205,7 @@ function propertyName(property: Readonly<Tree.Property>): unknown {
     return property.key.type === NodeType.Literal ? property.key.value : undefined;
 }
 
-function field(node: Node | undefined, key: string): Node | undefined {
+export function authoringField(node: Node | undefined, key: string): Node | undefined {
     if (node?.type !== NodeType.ObjectExpression) {
         return undefined;
     }
@@ -222,7 +224,7 @@ function entries(node: Node | undefined): readonly Node[] {
         : [];
 }
 
-type AuthorOf = (call: Call) => Author | null;
+export type AuthorOf = (call: Call) => Author | null;
 type RegisterBody = (node: Node | undefined, index: number, propertyCase: boolean) => void;
 
 export function authorResolver(
@@ -312,29 +314,29 @@ function bodyRegistrar(
 }
 
 function registerTrial(register: RegisterBody, call: Call): void {
-    register(call.arguments[1] ?? field(call.arguments[0], 'test'), 1, false);
+    register(call.arguments[1] ?? authoringField(call.arguments[0], 'test'), 1, false);
 }
 
 function registerAuthor(register: RegisterBody, call: Call, author: Author | null): void {
     const first = call.arguments[0];
     match(author)
-        .with('test', 'throwingTest', function () {
-            register(call.arguments[1] ?? field(first, 'body'), 0, false);
+        .with('test', 'facadeTest', 'throwingTest', function () {
+            register(call.arguments[1] ?? authoringField(first, 'body'), 0, false);
         })
         .with('table', function () {
-            register(field(first, 'test'), 0, false);
+            register(authoringField(first, 'test'), 0, false);
         })
         .with('defineParameterizedTestBody', 'withProperties', function (matched) {
             register(first, 0, matched === 'withProperties');
         })
         .with('createTable', 'createWorkloadTestCase', function (matched) {
-            const definitions = entries(field(first, matched === 'createTable' ? 'cases' : 'workloads'));
+            const definitions = entries(authoringField(first, matched === 'createTable' ? 'cases' : 'workloads'));
             for (const entry of definitions) {
-                register(field(entry, 'body'), 0, false);
+                register(authoringField(entry, 'body'), 0, false);
             }
         })
         .with('createTestCase', 'createThrowingTestCase', 'createPropertyTestCase', function (matched) {
-            register(field(first, 'body'), 0, matched === 'createPropertyTestCase');
+            register(authoringField(first, 'body'), 0, matched === 'createPropertyTestCase');
         })
         .with('property', function () {
             registerTrial(register, call);
