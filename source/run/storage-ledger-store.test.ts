@@ -125,6 +125,14 @@ export const testNode = suite('storage ledger store', [
         scope.assert.deepEqual([ ledger.maxRunBytes, ledger.maxStoreBytes, ledger.maintenance ], [ 8, 32, null ]);
         return scope.assert.collect();
     }),
+    test('adopts a disabled store ceiling regardless of retained bytes', async function (scope) {
+        const store = ledgerStore(JSON.stringify({ ...initial, bytes: 48 }), null);
+        const unlimited = { ...policy, maxStoreBytes: null };
+        await store.maintainStoragePolicy({ ...maintenance('adopt-policy'), policy: unlimited }, compact);
+        const ledger = await store.withStorageLedger(root, unlimited, inspectLedger);
+        scope.assert.equal(ledger.maxStoreBytes, null);
+        return scope.assert.collect();
+    }),
     test('keeps the previous policy if the store remains over the requested limit', async function (scope) {
         const store = ledgerStore(JSON.stringify({ ...initial, bytes: 48 }), null);
         await scope.assert.rejects(async function maintain() {

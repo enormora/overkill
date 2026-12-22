@@ -6,10 +6,16 @@ import type { HistoryPolicy } from '../config/history-policy.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import { acquireHistoryLock, acquireHistoryRunLease } from './history-lock-acquisition.ts';
 import { createNodeStorageAdmission, writeSharedRunEvidence } from './storage-admission.ts';
+import { remainingBytes } from './storage-ledger.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 
 const maximumCompletionReserve = 65_536;
 const completionReserveDivisor = 8;
+
+function completionReserve(policy: HistoryPolicy): number {
+    const available = Math.min(remainingBytes(policy.maxRunBytes, 0), remainingBytes(policy.maxStoreBytes, 0));
+    return Math.min(maximumCompletionReserve, Math.floor(available / completionReserveDivisor));
+}
 
 type HistoryRunOwner = { readonly pid: number; readonly host: string; };
 export type HistoryStorageRuntime = {
@@ -156,10 +162,8 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
         ...history,
         async beginRun(id) {
             const release = await history.beginRun(id);
-            const available = Math.min(policy.maxRunBytes, policy.maxStoreBytes);
-            const headroom = Math.min(maximumCompletionReserve, Math.floor(available / completionReserveDivisor));
             try {
-                await files.completionSpace(id, headroom);
+                await files.completionSpace(id, completionReserve(policy));
             } catch (error: unknown) {
                 await release(null);
                 throw error;

@@ -39,6 +39,40 @@ export const testNode = suite('storage ledger', [
             return assert.collect();
         }
     }),
+    table({
+        title: 'admits any claim under a disabled ceiling',
+        cases: [
+            { caseDescription: 'per-run', policy: { ...limits, maxRunBytes: null }, bytes: limits.maxStoreBytes },
+            { caseDescription: 'shared', policy: { maxRunBytes: null, maxStoreBytes: null }, bytes: 1024 }
+        ],
+        test(scope) {
+            const { policy, bytes } = scope.parameters;
+            const admitted = claimStorageWrite(createStorageLedger(policy), { ...claim, bytes }, null);
+            scope.assert.equal(admitted.ledger.bytes, bytes);
+            return scope.assert.collect();
+        }
+    }),
+    test('keeps the shared ceiling when only the per-run ceiling is disabled', function (scope) {
+        const ledger = createStorageLedger({ ...limits, maxRunBytes: null });
+        scope.assert.throws(function exceedStore() {
+            claimStorageWrite(ledger, { ...claim, bytes: 13 }, null);
+        }, { message: 'Storage budget exceeded for store: cannot reserve 13 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('reopens a stored ledger with disabled ceilings', function (scope) {
+        const policy = { maxRunBytes: null, maxStoreBytes: null };
+        const content = JSON.stringify(createStorageLedger(policy));
+        const ledger = openStorageLedger(policy, { kind: 'stored', content });
+        scope.assert.deepEqual([ ledger.maxRunBytes, ledger.maxStoreBytes ], [ null, null ]);
+        return scope.assert.collect();
+    }),
+    test('treats a disabled ceiling as a conflicting policy for a finite store', function (scope) {
+        const content = JSON.stringify(createStorageLedger(limits));
+        scope.assert.throws(function openWithoutCeiling() {
+            openStorageLedger({ ...limits, maxStoreBytes: null }, { kind: 'stored', content });
+        }, { message: 'Project store byte limits differ from the requested policy. Run overkill history prune.' });
+        return scope.assert.collect();
+    }),
     test('charges pending writes to other owners', function (scope) {
         const admitted = claimStorageWrite(createStorageLedger(limits), claim, null).ledger;
         const competitor = { ...claim, file: 'runs/other.json', run: 'other', bytes: 7 };

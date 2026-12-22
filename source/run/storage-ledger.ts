@@ -61,8 +61,8 @@ const ledgerSchema = z.strictObject({
     pruned: z.record(z.string(), z.string()).default({}),
     completed: z.record(z.string(), completedSchema).default({}),
     owners: z.record(z.string(), ownerSchema).default({}),
-    maxRunBytes: bytesSchema,
-    maxStoreBytes: bytesSchema,
+    maxRunBytes: bytesSchema.nullable(),
+    maxStoreBytes: bytesSchema.nullable(),
     bytes: bytesSchema,
     sealed: z.boolean(),
     runs: z.record(z.string(), bytesSchema),
@@ -238,17 +238,28 @@ function adjustAccount(
     return next === 0 ? removeEntry(entries, key) : { ...entries, [key]: next };
 }
 
+type ByteCeiling = HistoryPolicy['maxStoreBytes'];
+
+export function remainingBytes(ceiling: ByteCeiling, used: number): number {
+    return ceiling === null ? Number.POSITIVE_INFINITY : Math.max(0, ceiling - used);
+}
+
+export function excessBytes(ceiling: ByteCeiling, used: number): number {
+    return ceiling === null ? 0 : Math.max(0, used - ceiling);
+}
+
 type Reservation = { readonly run: string | null; readonly bytes: number; readonly credit: number; };
 
 function reserveBytes(ledger: StorageLedger, reservation: Reservation): StorageLedger {
     const { run, bytes, credit } = reservation;
     const additional = bytes - credit;
     const runBytes = run === null ? null : ledger.runs[`run:${run}`] ?? 0;
-    if (runBytes !== null && additional > Math.max(0, ledger.maxRunBytes - runBytes)) {
+    if (runBytes !== null && additional > remainingBytes(ledger.maxRunBytes, runBytes)) {
         throw new StorageBudgetError({ limit: 'run', bytes, canReclaim: false });
     }
-    if (additional > Math.max(0, ledger.maxStoreBytes - ledger.bytes)) {
-        throw new StorageBudgetError({ limit: 'store', bytes, canReclaim: additional <= ledger.maxStoreBytes });
+    if (additional > remainingBytes(ledger.maxStoreBytes, ledger.bytes)) {
+        const canReclaim = additional <= remainingBytes(ledger.maxStoreBytes, 0);
+        throw new StorageBudgetError({ limit: 'store', bytes, canReclaim });
     }
     return {
         ...ledger,

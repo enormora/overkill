@@ -11,11 +11,12 @@ const defaultObservationLimit = 20;
 const defaultSummaryLimit = 500;
 const defaultRetentionDays = 90;
 const defaultStaleLock = 120_000;
+const byteCeilingSchema = z.number().int().positive().nullable();
 export const historyPolicySchema = z
     .strictObject({
         automaticMaintenanceBudgetMilliseconds: z.number().int().nonnegative().default(defaultMaintenanceBudget),
-        maxRunBytes: z.number().int().positive().default(defaultRunBytes),
-        maxStoreBytes: z.number().int().positive().default(defaultStoreBytes),
+        maxRunBytes: byteCeilingSchema.default(defaultRunBytes),
+        maxStoreBytes: byteCeilingSchema.default(defaultStoreBytes),
         detailedRunLimit: z.number().int().nonnegative().default(defaultDetailedRunLimit),
         successfulArtifactRunLimit: z.number().int().nonnegative().default(defaultSuccessfulArtifactRunLimit),
         failingArtifactRetentionDays: z.number().nonnegative().default(defaultFailingArtifactRetentionDays),

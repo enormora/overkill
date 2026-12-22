@@ -807,8 +807,10 @@ Top-level `history` config controls `observationsPerIdentity` (20),
 `staleLockMilliseconds` (120000). Summary count and age limits both apply.
 
 `history.maxRunBytes` defaults to 67,108,864 bytes and `history.maxStoreBytes`
-to 1,073,741,824 bytes. Positive safe integers configure these limits. Record
-and compact-history publication reserve space for atomic replacements, and
+to 1,073,741,824 bytes. Positive safe integers configure these limits, and `null`
+disables that byte ceiling. Count and age retention still apply without a byte
+ceiling. Older Overkill versions cannot read a store with a disabled ceiling.
+Record and compact-history publication reserve space for atomic replacements, and
 managed binary attachments and local corpus writes share the same accounting.
 The coordination ledger lives under `storage-admission/` in the project store.
 A store with existing evidence and no ledger requires a fresh
