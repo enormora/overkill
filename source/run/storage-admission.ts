@@ -16,7 +16,7 @@ import {
 import type { withStorageLedger } from './storage-ledger-store.ts';
 import {
     executeStorageWrite,
-    prepareWriteClaim,
+    prepareStorageWrite,
     prepareStorageRoot,
     nodeStoragePublication,
     verifyEvidenceParents,
@@ -77,7 +77,8 @@ export function createStorageAdmission(
         const canonical = await prepareStore();
         const file = evidencePath(canonical, path.resolve(canonical, path.relative(root, write.target)));
         await verifyEvidenceParents(canonical, file, runtime);
-        const claim = prepareWriteClaim(file, run, write);
+        const pending = prepareStorageWrite(file, run, write);
+        const { claim, contentDigest } = pending;
         const writer = currentEvidenceWriter();
         const admitted = await runtime.withLedger(canonical, lockPolicy, async function claimWrite(ledger) {
             assertStorageWriter(ledger, run, writer);
@@ -90,6 +91,7 @@ export function createStorageAdmission(
                 ...reservation,
                 ledger: journalStorageClaim(reservation.ledger, claim, {
                     writer,
+                    contentDigest,
                     retainedBy: write.shared ? null : run,
                     previous: existing.identity,
                     prunedFor: null
@@ -99,7 +101,7 @@ export function createStorageAdmission(
         if (!admitted) {
             throw new Error(`Project store accounting differs from stored evidence: ${file}`);
         }
-        await executeStorageWrite({ root: canonical, policy: lockPolicy, runtime }, claim, write);
+        await executeStorageWrite({ root: canonical, policy: lockPolicy, runtime }, pending);
     }
     return {
         directory: root,

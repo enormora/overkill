@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { hash, randomUUID } from 'node:crypto';
 import { mkdir, open, readdir, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createNodeFileStore, type FileStore } from '../file-store.ts';
@@ -24,6 +24,13 @@ export type StorageWrite = {
     readonly required: boolean;
 };
 
+export type PreparedStorageWrite = {
+    readonly claim: WriteClaim;
+    readonly write: StorageWrite;
+    readonly contentDigest: string | null;
+};
+
+type RecordStagedIdentity = (identity: string) => Promise<void>;
 type EvidencePathStatus = {
     readonly isDirectory: () => boolean;
 };
@@ -36,7 +43,7 @@ export type StoragePublicationRuntime = {
         target: string,
         temporary: string,
         content: StorageWrite['content'],
-        staged: (identity: string) => Promise<void>
+        staged: RecordStagedIdentity | null
     ) => Promise<void>;
     readonly append: (target: string, content: StorageWrite['content']) => Promise<void>;
     readonly remove: (target: string) => Promise<void>;
@@ -87,35 +94,40 @@ async function publishEvidence(
     target: string,
     temporary: string,
     content: StorageWrite['content'],
-    staged: (identity: string) => Promise<void>
+    staged: RecordStagedIdentity | null
 ): Promise<void> {
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(temporary, content, { flag: 'wx' });
-    const identity = await inspectFileIdentity(temporary);
-    if (identity === null) {
-        throw new Error('Temporary evidence disappeared before publication.');
+    if (staged !== null) {
+        const identity = await inspectFileIdentity(temporary);
+        if (identity === null) {
+            throw new Error('Temporary evidence disappeared before publication.');
+        }
+        await staged(identity);
     }
-    await staged(identity);
     await rename(temporary, target);
 }
 
 async function applyStorageWrite(
     context: AdmissionContext,
-    claim: WriteClaim,
-    content: StorageWrite['content']
+    pending: PreparedStorageWrite
 ): Promise<void> {
     const { root, runtime } = context;
+    const { claim, write: { content }, contentDigest } = pending;
     const destination = path.join(root, claim.file);
     if (claim.mutation === 'append') {
         await runtime.append(destination, content);
     } else if (claim.temporary === null) {
         await runtime.remove(destination);
     } else {
-        await runtime.publish(destination, path.join(root, claim.temporary), content, async function stage(identity) {
-            await runtime.finishLedger(root, context.policy, function publishStagedIdentity(ledger) {
-                return recordStagedFile(ledger, claim.file, identity);
-            });
-        });
+        const stage = contentDigest === null
+            ? async function stageIdentity(identity: string) {
+                await runtime.finishLedger(root, context.policy, function persistIdentity(ledger) {
+                    return recordStagedFile(ledger, claim.file, identity);
+                });
+            }
+            : null;
+        await runtime.publish(destination, path.join(root, claim.temporary), content, stage);
     }
 }
 
@@ -124,11 +136,18 @@ function describeSettlement(mutation: StorageMutation): 'appended' | 'published'
     return outcomes[mutation];
 }
 
-export function prepareWriteClaim(file: string, run: string | null, write: StorageWrite): WriteClaim {
+const maximumTextPublicationDigestBytes = 65_536;
+
+function fingerprintTextPublication(content: StorageWrite['content'], bytes: number): string | null {
+    return typeof content === 'string' && bytes <= maximumTextPublicationDigestBytes ? hash('sha256', content) : null;
+}
+
+export function prepareStorageWrite(file: string, run: string | null, write: StorageWrite): PreparedStorageWrite {
     const { content, mutation, required } = write;
     const temporary = mutation === 'remove' || mutation === 'append' ? null : `${file}.${randomUUID()}.tmp`;
     const bytes = typeof content === 'string' ? Buffer.byteLength(content) : content.byteLength;
-    return { file, temporary, run, bytes, required, mutation };
+    const contentDigest = temporary === null ? null : fingerprintTextPublication(content, bytes);
+    return { claim: { file, temporary, run, bytes, required, mutation }, write, contentDigest };
 }
 
 async function cancelStorageWrite(context: AdmissionContext, claim: WriteClaim): Promise<void> {
@@ -150,14 +169,13 @@ async function cancelStorageWrite(context: AdmissionContext, claim: WriteClaim):
 
 async function publishReservedEvidence(
     context: AdmissionContext,
-    claim: WriteClaim,
-    content: StorageWrite['content']
+    pending: PreparedStorageWrite
 ): Promise<void> {
     try {
-        await applyStorageWrite(context, claim, content);
+        await applyStorageWrite(context, pending);
     } catch (error: unknown) {
         try {
-            await cancelStorageWrite(context, claim);
+            await cancelStorageWrite(context, pending.claim);
         } catch (cleanupError: unknown) {
             throw new AggregateError([ error, cleanupError ], 'Evidence write and cleanup failed.', {
                 cause: cleanupError
@@ -169,11 +187,11 @@ async function publishReservedEvidence(
 
 export async function executeStorageWrite(
     context: AdmissionContext,
-    claim: WriteClaim,
-    write: StorageWrite
+    pending: PreparedStorageWrite
 ): Promise<void> {
     const { root, policy, runtime } = context;
-    await publishReservedEvidence(context, claim, write.content);
+    const { claim, write } = pending;
+    await publishReservedEvidence(context, pending);
     const outcome = describeSettlement(claim.mutation);
     const retainedBy = write.shared ? null : claim.run;
     const finished = await runtime.finishLedger(root, policy, async function finishWrite(ledger) {

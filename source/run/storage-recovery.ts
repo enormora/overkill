@@ -1,10 +1,12 @@
-import { readdir, readFile, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { constants, open, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import { inspectStorePath } from './project-store-location.ts';
 import { hasExited, inspectFileIdentity } from './storage-identity.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import {
+    describeFileIdentity,
     inspectFileBytes,
     observePublication,
     storageCoordinationEntries,
@@ -24,6 +26,7 @@ export type StorageRecoveryRuntime = {
     readonly observe: typeof observePublication;
     readonly names: (directory: string) => Promise<readonly InventoryEntry[]>;
     readonly read: (file: string) => Promise<string>;
+    readonly digest: (file: string, identity: string, bytes: number) => Promise<string | null>;
     readonly remove: (file: string) => Promise<void>;
     readonly exited: typeof hasExited;
 };
@@ -38,6 +41,20 @@ export const nodeStorageRecovery: StorageRecoveryRuntime = {
     },
     async read(file) {
         return await readFile(file, 'utf8');
+    },
+    async digest(file, identity, bytes) {
+        await using evidence = await open(file, constants.O_NONBLOCK);
+        const status = await evidence.stat();
+        if (!status.isFile() || status.size !== bytes || describeFileIdentity(status) !== identity) {
+            return null;
+        }
+        const digest = createHash('sha256');
+        const chunks: AsyncIterable<Buffer> = evidence.createReadStream({ autoClose: false, end: bytes });
+        for await (const chunk of chunks) {
+            checkHistoryMaintenanceBudget();
+            digest.update(chunk);
+        }
+        return digest.digest('hex');
     },
     async remove(file) {
         await rm(file, { force: true });
@@ -97,18 +114,58 @@ async function removeVerifiedTemporary(context: RecoveryContext, file: string, b
     return true;
 }
 
+function isWriteTemporary(file: string, temporary: string): boolean {
+    return temporary.startsWith(`${file}.`) && temporary.endsWith('.tmp');
+}
+
 async function discardAbandonedTemporary(context: RecoveryContext, claim: WriteClaim): Promise<boolean> {
     const { file, temporary, bytes } = claim;
     if (temporary === null) {
         return true;
     }
-    if (!temporary.startsWith(`${file}.`) || !temporary.endsWith('.tmp')) {
+    if (!isWriteTemporary(file, temporary)) {
         return false;
     }
     return await removeVerifiedTemporary(context, temporary, bytes);
 }
 
 type AbandonedWrite = { readonly claim: WriteClaim; readonly journal: Journal; };
+
+type ObservedTextPublication = {
+    readonly file: string;
+    readonly identity: string;
+    readonly digest: string;
+};
+
+async function matchesPublishedText(
+    context: RecoveryContext,
+    claim: WriteClaim,
+    evidence: ObservedTextPublication
+): Promise<boolean> {
+    const { temporary } = claim;
+    if (temporary === null || !isWriteTemporary(claim.file, temporary)) {
+        return false;
+    }
+    const staged = await recoveryPath(context, temporary);
+    const { bytes, digest } = context.runtime;
+    return await bytes(staged) === null && await bytes(evidence.file) === claim.bytes &&
+        await digest(evidence.file, evidence.identity, claim.bytes) === evidence.digest;
+}
+
+async function resolveRecoveredPublication(
+    context: RecoveryContext,
+    target: string,
+    write: AbandonedWrite
+): Promise<RecoveredPublication> {
+    const { claim, journal } = write;
+    const identity = await context.runtime.identity(target);
+    const outcome = identifyPublication(journal, identity);
+    if (outcome !== 'inconsistent' || identity === null || journal.contentDigest === null) {
+        return outcome;
+    }
+    const evidence = { file: target, identity, digest: journal.contentDigest };
+    return await matchesPublishedText(context, claim, evidence) ? 'published' : outcome;
+}
 
 async function recoverPublication(
     context: RecoveryContext,
@@ -117,8 +174,7 @@ async function recoverPublication(
 ): Promise<StorageLedger> {
     const { claim, journal } = write;
     const target = await recoveryPath(context, claim.file);
-    const identity = await context.runtime.identity(target);
-    const outcome = identifyPublication(journal, identity);
+    const outcome = await resolveRecoveredPublication(context, target, write);
     if (outcome === 'inconsistent' || !await discardAbandonedTemporary(context, claim)) {
         return { ...ledger, sealed: true };
     }

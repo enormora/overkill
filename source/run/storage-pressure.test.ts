@@ -112,7 +112,7 @@ function modelEvidence(evidence: EvidenceFilesState): EvidenceFiles {
             evidence.remove(relative(target));
         },
         async publish(target, temporary, content, staged) {
-            await staged(temporary);
+            await staged?.(temporary);
             evidence.write(relative(target), String(content));
         }
     };

@@ -1,6 +1,11 @@
 import { hostname } from 'node:os';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
-import { inspectRegularEvidenceFile, type EvidenceWriter, type StorageLedger } from './storage-ledger.ts';
+import {
+    describeFileIdentity,
+    inspectRegularEvidenceFile,
+    type EvidenceWriter,
+    type StorageLedger
+} from './storage-ledger.ts';
 
 export function currentEvidenceWriter(): EvidenceWriter {
     return { host: hostname(), pid: process.pid };
@@ -20,7 +25,7 @@ export function hasExited(writer: EvidenceWriter): boolean {
 
 export async function inspectFileIdentity(file: string): Promise<string | null> {
     const status = await inspectRegularEvidenceFile(file);
-    return status === null ? null : `${status.dev}:${status.ino}`;
+    return status === null ? null : describeFileIdentity(status);
 }
 
 export function hasAbandonedStorage(ledger: StorageLedger, exited: typeof hasExited): boolean {

@@ -23,6 +23,7 @@ const journalSchema = z.strictObject({
     mutation: mutationSchema,
     retainedBy: z.string().nullable(),
     staged: z.string().nullable(),
+    contentDigest: z.hash('sha256').nullable().default(null),
     previous: z.string().nullable().default(null),
     prunedFor: z.string().nullable().default(null)
 });
@@ -135,6 +136,10 @@ type EvidenceFileStatus = {
     readonly size: bigint | number;
 };
 
+export function describeFileIdentity(status: Pick<EvidenceFileStatus, 'dev' | 'ino'>): string {
+    return `${status.dev}:${status.ino}`;
+}
+
 export async function inspectRegularEvidenceFile(file: string): Promise<EvidenceFileStatus | null> {
     const status = await inspectStorePath(file);
     if (status !== null && !status.isFile()) {
@@ -158,7 +163,7 @@ export async function inspectEvidenceFile(file: string): Promise<EvidenceFile> {
     const status = await inspectRegularEvidenceFile(file);
     return status === null ? missingEvidenceFile : {
         bytes: bytesSchema.parse(Number(status.size)),
-        identity: `${status.dev}:${status.ino}`
+        identity: describeFileIdentity(status)
     };
 }
 
@@ -451,7 +456,7 @@ export function settleStorageWrite(
 }
 
 type StorageJournalOwner = Readonly<
-    Pick<z.output<typeof journalSchema>, 'previous' | 'prunedFor' | 'retainedBy' | 'writer'>
+    Pick<z.output<typeof journalSchema>, 'contentDigest' | 'previous' | 'prunedFor' | 'retainedBy' | 'writer'>
 >;
 
 export function journalStorageClaim(

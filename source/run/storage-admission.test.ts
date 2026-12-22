@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
 import { createStorageLedger } from './storage-ledger.ts';
+import { prepareStorageWrite } from './storage-publication.ts';
 import { createStorageAdmission, type StorageAdmission, type StorageAdmissionRuntime } from './storage-admission.ts';
 
 const limits = { maxRunBytes: 8, maxStoreBytes: 12, lockTimeoutMilliseconds: 5 };
@@ -97,7 +98,33 @@ function admissionFixture(outcome: PublicationOutcome): AdmissionFixture {
     };
 }
 
+const publicationContents = {
+    text: 'small text',
+    multibyte: 'æ'.repeat(32_769),
+    binary: Buffer.from('mutable bytes')
+};
+
 export const testNode = suite('storage admission writes', [
+    table({
+        title: 'records a digest for bounded immutable text',
+        cases: [
+            { content: 'text', expected: true },
+            { content: 'multibyte', expected: false },
+            { content: 'binary', expected: false }
+        ] as const,
+        test(scope) {
+            const { content: kind, expected } = scope.parameters;
+            const pending = prepareStorageWrite('runs/evidence.json', 'run', {
+                target: file,
+                content: publicationContents[kind],
+                mutation: 'replace',
+                shared: false,
+                required: true
+            });
+            scope.assert.equal(pending.contentDigest !== null, expected);
+            return scope.assert.collect();
+        }
+    }),
     test('releases remaining inline captures and completion bytes when the run ends', async function (scope) {
         const { storage } = admissionFixture('succeeds');
         await storage.adjustCaptureSpace(5);

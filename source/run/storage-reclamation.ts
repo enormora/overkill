@@ -8,15 +8,15 @@ import {
     claimStorageWrite,
     journalStorageClaim,
     type LedgerChange,
-    type StorageLedger,
-    type WriteClaim
+    type StorageLedger
 } from './storage-ledger.ts';
 import {
     executeStorageWrite,
-    prepareWriteClaim,
+    prepareStorageWrite,
     verifyEvidenceParents,
     type StoragePublicationRuntime,
     type StorageRootRuntime,
+    type PreparedStorageWrite,
     type StorageWrite
 } from './storage-publication.ts';
 import type { withStorageLedger } from './storage-ledger-store.ts';
@@ -37,8 +37,6 @@ type ReclamationContext = {
     readonly policy: HistoryPolicy;
     readonly runtime: ReclamationRuntime;
 };
-
-type ReclaimWrite = { readonly claim: WriteClaim; readonly write: StorageWrite; };
 
 async function serializeCompactReplacement(
     target: string,
@@ -86,8 +84,9 @@ async function reserveReclamation(
     ledger: StorageLedger,
     write: StorageWrite,
     candidate: ReclamationCandidate
-): Promise<LedgerChange<ReclaimWrite | null>> {
-    const claim = prepareWriteClaim(candidate.file, null, write);
+): Promise<LedgerChange<PreparedStorageWrite | null>> {
+    const pending = prepareStorageWrite(candidate.file, null, write);
+    const { claim, contentDigest } = pending;
     const existing = await runtime.inspectEvidence(write.target);
     const admitted = claimStorageWrite(ledger, claim, existing.bytes);
     if (!admitted.value) {
@@ -95,13 +94,14 @@ async function reserveReclamation(
     }
     const journal = {
         writer: currentEvidenceWriter(),
+        contentDigest,
         retainedBy: null,
         previous: existing.identity,
         prunedFor: candidate.owner
     };
     return {
         ledger: journalStorageClaim(admitted.ledger, claim, journal),
-        value: { claim, write }
+        value: pending
     };
 }
 
@@ -126,7 +126,7 @@ async function claimReclamation(
     ledger: StorageLedger,
     leases: AsyncDisposableStack,
     readCandidates: typeof readReclamationCandidates
-): Promise<LedgerChange<ReclaimWrite | null>> {
+): Promise<LedgerChange<PreparedStorageWrite | null>> {
     const { root, runtime } = context;
     const candidates = readCandidates(root, ledger, replaySource(), runtime.read);
     for await (const candidate of candidates) {
@@ -149,6 +149,6 @@ export async function reclaimCompletedEvidence(context: ReclamationContext): Pro
     if (pending === null) {
         return false;
     }
-    await executeStorageWrite(context, pending.claim, pending.write);
+    await executeStorageWrite(context, pending);
     return true;
 }

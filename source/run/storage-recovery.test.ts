@@ -1,3 +1,4 @@
+import { hash } from 'node:crypto';
 import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
 import { hasAbandonedStorage } from './storage-identity.ts';
@@ -95,6 +96,9 @@ function recoverFrom(input: RecoveryInput): RecoveryFixture {
         async read(target) {
             return fileAt(target)?.id ?? 'null';
         },
+        async digest() {
+            throw new Error('No digest is available for this fixture.');
+        },
         async remove(target) {
             const key = path.relative(directory, target);
             data.delete(key);
@@ -127,15 +131,22 @@ function recordStagedIdentity(ledger: StorageLedger, location: string, identity:
     return identity === null ? ledger : recordStagedFile(ledger, location, identity).ledger;
 }
 
-function outstanding(claim: WriteClaim, prior: EvidenceFile | null, identity: string | null): StorageLedger {
+function outstanding(
+    claim: WriteClaim,
+    prior: EvidenceFile | null,
+    identity: string | null,
+    contentDigest: string | null
+): StorageLedger {
     const ledger = prior === null ? createStorageLedger(policy) : storedFile();
     const reserved = claimStorageWrite(ledger, claim, prior?.bytes ?? null).ledger;
-    const journal = journalStorageClaim(reserved, claim, {
+    const ownership = {
         writer,
         retainedBy: run,
         previous: prior?.id ?? null,
-        prunedFor: null
-    });
+        prunedFor: null,
+        contentDigest
+    };
+    const journal = journalStorageClaim(reserved, claim, ownership);
     return recordStagedIdentity(journal, claim.file, identity);
 }
 
@@ -220,7 +231,7 @@ export const testNode = suite('storage recovery', [
         async test(scope) {
             const outcome = scope.parameters;
             const claim = writeClaim(outcome.mutation, file, outcome.mutation === 'remove' ? 0 : staged.bytes);
-            const ledger = outstanding(claim, original, outcome.stagedId);
+            const ledger = outstanding(claim, original, outcome.stagedId, null);
             const { runtime, removed } = recoverFrom({
                 files: { [file]: outcome.present, [temporary]: outcome.temporary },
                 alive: false,
@@ -231,6 +242,33 @@ export const testNode = suite('storage recovery', [
                 [ actual.bytes, actual.sealed, removed ],
                 [ outcome.bytes, !outcome.released, outcome.removed ]
             );
+            return scope.assert.collect();
+        }
+    }),
+    table({
+        title: 'reconciles an interrupted text replacement by its recorded digest',
+        cases: [
+            { published: 'stored', temporary: null, expected: { sealed: false, bytes: 6 } },
+            { published: 'forged', temporary: null, expected: { sealed: true, bytes: 10 } },
+            { published: 'stored', temporary: staged, expected: { sealed: true, bytes: 10 } }
+        ],
+        async test(scope) {
+            const { published, expected } = scope.parameters;
+            const claim = writeClaim('replace', file, staged.bytes);
+            const ledger = outstanding(claim, original, null, hash('sha256', 'stored'));
+            const { runtime } = recoverFrom({
+                files: { [file]: staged, [temporary]: scope.parameters.temporary },
+                alive: false,
+                blocked: null
+            });
+            const evidence = {
+                ...runtime,
+                async digest() {
+                    return hash('sha256', published);
+                }
+            };
+            const { sealed, bytes } = await reconcileStorageClaims({ root: directory, runtime: evidence }, ledger);
+            scope.assert.deepEqual({ sealed, bytes }, expected);
             return scope.assert.collect();
         }
     }),
@@ -247,7 +285,7 @@ export const testNode = suite('storage recovery', [
             const claim = writeClaim('replace', file, staged.bytes);
             const ledger = tracked === 'owner'
                 ? retainStorageOwner(createStorageLedger(policy), run, writer, null)
-                : outstanding(claim, null, staged.id);
+                : outstanding(claim, null, staged.id, null);
             const abandoned = hasAbandonedStorage(ledger, function writerExited() {
                 return exited;
             });
@@ -256,7 +294,7 @@ export const testNode = suite('storage recovery', [
         }
     }),
     test('keeps the active writer reservation intact', async function (scope) {
-        const ledger = outstanding(writeClaim('replace', file, staged.bytes), null, staged.id);
+        const ledger = outstanding(writeClaim('replace', file, staged.bytes), null, staged.id, null);
         const { runtime } = recoverFrom({ files: {}, alive: true, blocked: null });
         const actual = await reconcileStorageClaims({ root: directory, runtime }, ledger);
         scope.assert.equal(actual, ledger);
@@ -272,7 +310,7 @@ export const testNode = suite('storage recovery', [
     }),
     test('rejects journals that point outside the store', async function (scope) {
         const claim = writeClaim('replace', path.join('..', 'external'), staged.bytes);
-        const ledger = outstanding(claim, null, staged.id);
+        const ledger = outstanding(claim, null, staged.id, null);
         const { runtime } = recoverFrom({ files: {}, alive: false, blocked: null });
         await scope.assert.rejects(async function recover() {
             return await reconcileStorageClaims({ root: directory, runtime }, ledger);
@@ -280,7 +318,7 @@ export const testNode = suite('storage recovery', [
         return scope.assert.collect();
     }),
     test('rejects a journal with a linked parent', async function (scope) {
-        const ledger = outstanding(writeClaim('replace', file, staged.bytes), null, staged.id);
+        const ledger = outstanding(writeClaim('replace', file, staged.bytes), null, staged.id, null);
         const { runtime } = recoverFrom({ files: {}, alive: false, blocked: 'runs' });
         await scope.assert.rejects(async function recover() {
             return await reconcileStorageClaims({ root: directory, runtime }, ledger);
