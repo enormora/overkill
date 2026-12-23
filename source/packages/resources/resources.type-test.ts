@@ -297,6 +297,7 @@ const infersResourceHandlesRuntimeContextCases = types.table({
             title: 'infers runtime and resource contexts',
             assertions: [
                 types.equal<IsEqual<RuntimeContext<typeof runtime>, ExpectedRuntimeContext>, true>(),
+                types.equal<IsEqual<RuntimeContext<typeof runtimeMatrix>, ExpectedRuntimeContext>, true>(),
                 types.equal<IsEqual<RuntimeContext<typeof runtime>['database'], Database>, true>(),
                 types.equal<IsEqual<RuntimeContext<typeof runtime>['server'], Server>, true>(),
                 types.equal<IsEqual<RuntimeScopeContext<typeof runtime>, ExpectedRuntimeScopeContext>, true>(),
