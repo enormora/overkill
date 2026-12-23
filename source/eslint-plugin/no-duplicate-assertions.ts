@@ -1,13 +1,13 @@
 import type { TSESLint } from '@typescript-eslint/utils';
-import { type AdjacentCalls, assertionBody, collectAdjacentAssertionCalls } from './adjacent-assertion-calls.ts';
+import { type AdjacentCalls, collectAdjacentAssertionCalls } from './adjacent-assertion-calls.ts';
 import { type AssertionMethod, resolveAssertionMethod } from './assertion-methods.ts';
 import type { AssertionCall } from './assertion-pair-observations.ts';
 import { type BindingAnalysis, observeAdjacentOperands } from './binding-analysis.ts';
-import type { BindingOrigin } from './binding-origin.ts';
+import { type BindingOrigin, enclosingFunction } from './binding-origin.ts';
 import { type CheckPair, compareAssertionCalls } from './duplicate-assertion-operands.ts';
 
 function belongsToBody(origin: BindingOrigin, call: AssertionCall): boolean {
-    return origin.root.kind === 'parameter' && origin.root.owner === assertionBody(call);
+    return origin.root.kind === 'parameter' && origin.root.owner === enclosingFunction(call);
 }
 
 function shareOwner(previous: BindingOrigin, later: BindingOrigin): boolean {

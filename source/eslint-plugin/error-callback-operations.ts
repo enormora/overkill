@@ -1,5 +1,6 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import { match } from 'ts-pattern';
+import { collectReachableSegments } from './reachable-segments.ts';
 import type { Frame } from './reaching-bindings.ts';
 
 type Node = Readonly<Tree.Node>;
@@ -53,20 +54,6 @@ function readOperations(frame: Frame, segment: Segment): readonly Node[] {
             ? [ node ]
             : [];
     });
-}
-
-function collectReachableSegments(initial: Segment): ReadonlySet<Segment> {
-    const reachable = new Set([ initial ]);
-    const pending = [ initial ];
-    while (pending.length > 0) {
-        pending.pop()?.nextSegments.forEach(function queueSuccessor(successor) {
-            if (successor.reachable && !reachable.has(successor)) {
-                reachable.add(successor);
-                pending.push(successor);
-            }
-        });
-    }
-    return reachable;
 }
 
 function readSuccessorOperations(segment: Segment, operations: SegmentOperations): readonly Node[] {
@@ -127,7 +114,9 @@ function findSetupBefore(operations: readonly Node[], following: readonly Node[]
 }
 
 export function findSetupOperation(frame: Frame): Node | null {
-    const segments = collectReachableSegments(frame.path.initialSegment);
+    const segments = collectReachableSegments([ frame.path.initialSegment ], function readEverySuccessor(segment) {
+        return segment.nextSegments;
+    });
     const operations = new Map(Array.from(segments, function readSegment(segment) {
         return [ segment, readOperations(frame, segment) ] as const;
     }));

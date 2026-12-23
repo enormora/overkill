@@ -39,10 +39,10 @@ check. Table inputs, shrinking, retries, and selection also make historical
 count comparisons unsuitable as an implicit plan.
 
 `no-conditional-assertions` is settled for test bodies only. Custom assertion
-implementations may branch. Static detection boundaries, including loops and
-family-specific callbacks, still need design. Requiring plans is a separate
-authoring policy and does not prove that checks themselves are unconditional.
-See the [canonical boundary](../authoring/higher-test-layers.md#conditional-assertions-in-test-bodies).
+implementations may branch. Requiring plans is a separate authoring policy and
+does not prove that checks themselves are unconditional.
+See the [canonical boundary](../authoring/higher-test-layers.md#conditional-assertions-in-test-bodies)
+for detection, including loops and callbacks.
 
 ## Additional ESLint Candidates
 

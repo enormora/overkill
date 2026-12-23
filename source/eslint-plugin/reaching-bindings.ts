@@ -8,6 +8,13 @@ type IterationEvent = {
     readonly node: Readonly<Tree.ForInStatement | Tree.ForOfStatement>;
 };
 export type BindingEvent = ExpressionEvent | IterationEvent;
+export type LoopStatement = Readonly<
+    Tree.DoWhileStatement |
+    Tree.ForInStatement |
+    Tree.ForOfStatement |
+    Tree.ForStatement |
+    Tree.WhileStatement
+>;
 
 export type Frame = {
     readonly path: Readonly<TSESLint.CodePath>;
@@ -18,17 +25,25 @@ export type Frame = {
     readonly leave: (segment: Segment) => void;
     readonly events: ReadonlyMap<Segment, readonly BindingEvent[]>;
     readonly record: (event: BindingEvent) => void;
+    readonly blockEntries: ReadonlyMap<Readonly<Tree.Node>, readonly Segment[]>;
+    readonly enterBlock: (block: Readonly<Tree.Node>) => void;
+    readonly blockExits: ReadonlyMap<Readonly<Tree.Node>, readonly Segment[]>;
+    readonly leaveBlock: (block: Readonly<Tree.Node>) => void;
 };
 
 export function createFrame(path: Readonly<TSESLint.CodePath>, node: Readonly<Tree.Node>): Frame {
     const children: Frame[] = [];
     const segments = new Set<Segment>();
     const events = new Map<Segment, BindingEvent[]>();
+    const blockEntries = new Map<Readonly<Tree.Node>, readonly Segment[]>();
+    const blockExits = new Map<Readonly<Tree.Node>, readonly Segment[]>();
     return {
         path,
         node,
         children,
         events,
+        blockEntries,
+        blockExits,
         addChild(child) {
             children.push(child);
         },
@@ -39,11 +54,20 @@ export function createFrame(path: Readonly<TSESLint.CodePath>, node: Readonly<Tr
             segments.delete(segment);
         },
         record(event) {
-            for (const segment of segments) {
+            const reached = Array.from(segments).filter(function isReachable(segment) {
+                return segment.reachable;
+            });
+            for (const segment of reached) {
                 const recorded = events.get(segment) ?? [];
                 recorded.push(event);
                 events.set(segment, recorded);
             }
+        },
+        enterBlock(block) {
+            blockEntries.set(block, Array.from(segments));
+        },
+        leaveBlock(block) {
+            blockExits.set(block, Array.from(segments));
         }
     };
 }

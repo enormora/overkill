@@ -1,5 +1,6 @@
 import type { ESLint } from 'eslint';
 import { consistentRunIfMain } from '../../eslint-plugin/consistent-run-if-main.ts';
+import { noConditionalAssertions } from '../../eslint-plugin/no-conditional-assertions.ts';
 import { noConstantActualAssert } from '../../eslint-plugin/no-constant-actual-assert.ts';
 import { noDuplicateAssertions } from '../../eslint-plugin/no-duplicate-assertions.ts';
 import { noReexportedTestNode } from '../../eslint-plugin/no-reexported-test-node.ts';
@@ -15,6 +16,7 @@ export const overkillPlugin: {
     readonly meta: NonNullable<ESLint.Plugin['meta']>;
     readonly rules: {
         readonly 'consistent-run-if-main': typeof consistentRunIfMain;
+        readonly 'no-conditional-assertions': typeof noConditionalAssertions;
         readonly 'no-constant-actual-assert': typeof noConstantActualAssert;
         readonly 'no-duplicate-assertions': typeof noDuplicateAssertions;
         readonly 'no-reexported-test-node': typeof noReexportedTestNode;
@@ -30,6 +32,7 @@ export const overkillPlugin: {
     meta: { name: '@overkill-dev/eslint-plugin' },
     rules: {
         'consistent-run-if-main': consistentRunIfMain,
+        'no-conditional-assertions': noConditionalAssertions,
         'no-constant-actual-assert': noConstantActualAssert,
         'no-duplicate-assertions': noDuplicateAssertions,
         'no-reexported-test-node': noReexportedTestNode,

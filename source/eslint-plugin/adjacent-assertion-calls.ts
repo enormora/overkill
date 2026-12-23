@@ -2,7 +2,7 @@ import { match } from 'ts-pattern';
 import { AST_NODE_TYPES as NodeType, type TSESTree as Tree } from '@typescript-eslint/utils';
 import type { AssertionCall } from './assertion-pair-observations.ts';
 import type { BindingAnalysis } from './binding-analysis.ts';
-import { type BindingOrigin, type FunctionNode, isFunction } from './binding-origin.ts';
+import { type BindingOrigin, enclosingFunction } from './binding-origin.ts';
 import type { AssertionMethod } from './assertion-methods.ts';
 import { unwrapExpression } from './semantic-assertion-operand.ts';
 
@@ -33,20 +33,9 @@ function statementCall(statement: Readonly<Tree.Statement>): AssertionCall | nul
     return declaration === undefined ? null : declarationCall(declaration);
 }
 
-export function assertionBody(call: AssertionCall): FunctionNode | null {
-    let node: Node | undefined = call.parent;
-    while (node !== undefined) {
-        if (isFunction(node)) {
-            return node;
-        }
-        node = node.parent;
-    }
-    return null;
-}
-
 function isGroup(call: AssertionCall, origin: BindingOrigin, method: AssertionMethod | null): boolean {
     return method?.surface === 'builder' && method.name === 'group' &&
-        origin.root.kind === 'parameter' && origin.root.owner === assertionBody(call);
+        origin.root.kind === 'parameter' && origin.root.owner === enclosingFunction(call);
 }
 
 type ResolveMethod = (origin: BindingOrigin) => AssertionMethod | null;

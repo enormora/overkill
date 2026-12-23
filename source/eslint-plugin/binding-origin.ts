@@ -66,3 +66,12 @@ const functionTypes: ReadonlySet<NodeType> = new Set([
 export function isFunction(node: Readonly<Tree.Node>): node is FunctionNode {
     return functionTypes.has(node.type);
 }
+
+export function enclosingFunction(node: Readonly<Tree.Node>): FunctionNode | null {
+    for (let parent = node.parent ?? undefined; parent !== undefined; parent = parent.parent ?? undefined) {
+        if (isFunction(parent)) {
+            return parent;
+        }
+    }
+    return null;
+}

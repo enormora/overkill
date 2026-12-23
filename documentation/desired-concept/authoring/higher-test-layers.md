@@ -498,13 +498,16 @@ must not be classified solely from a variable name or broad filename glob.
 
 #### Conditional Assertions In Test Bodies
 
-`no-conditional-assertions` applies to authored test bodies. Detect explicit
-branches, conditional expressions, and short-circuit control flow that make
-checks depend on the observed application result. Early returns that bypass
-later assertions need the same consideration. Scope and assertion aliases do
-not change this policy. `scope.require` gates by throwing on failure, not by
-returning a boolean for a conditional branch. Ordinary straight-line assertions
-after a successful requirement are valid and are not conditional assertions.
+`no-conditional-assertions` applies to authored test bodies. A check is
+conditional when its body can complete normally without reaching it. This
+covers explicit branches, conditional expressions, short-circuit control flow,
+`catch` blocks, and early returns that bypass later assertions. Every branch
+counts, regardless of what its condition reads. Paths that end by throwing do
+not complete normally, so a guard that throws is valid. Scope and assertion
+aliases do not change this policy. `scope.require` gates by throwing on
+failure, not by returning a boolean for a conditional branch. Ordinary
+straight-line assertions after a successful requirement are valid and are not
+conditional assertions.
 
 Custom assertion implementations are excluded from this rule. They may branch
 to inspect variants, select diagnostics, or implement a narrowing predicate.
@@ -515,8 +518,19 @@ such as `no-single-use-trivial-assertion`.
 Runtime invocation/collection count comparisons cannot detect an assertion in
 an untaken branch. An explicit `plan(n)` can detect a missing expected count,
 but equal counts do not establish that the same checks ran. Therefore the
-conditional-authoring constraint requires static analysis. Loop handling and
-family-specific callback recognition need detailed detection design.
+conditional-authoring constraint requires static analysis.
+
+A loop can run zero times, so its checks are conditional unless the source
+proves a first iteration. Proof is a `do...while` body, a counting `for` with
+constant start and bound, or `for...of` over a non-empty array literal, inline
+or through a `const` binding, including its `entries()`. A `continue` or
+`break` that bypasses a check still makes it conditional in a proven loop.
+
+Callbacks follow their caller. Array iteration methods such as `forEach` use
+the loop rule. Promise rejection handlers are conditional like `catch` blocks.
+Other callers are assumed to invoke their callback. Calling a local function
+that performs checks counts as a check at the call. Iteration methods and
+rejection handlers are recognized by method name.
 
 #### Test Entries And Runtime Ownership
 
