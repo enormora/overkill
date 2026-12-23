@@ -6,7 +6,7 @@ import type { BindingOrigin, FunctionNode } from './binding-origin.ts';
 
 type Call = Readonly<Tree.CallExpression>;
 type Node = Readonly<Tree.Node>;
-type ScopeParameter = { readonly body: FunctionNode; readonly index: number; readonly propertyCase: boolean; };
+export type ScopeParameter = { readonly body: FunctionNode; readonly index: number; readonly propertyCase: boolean; };
 const testPackage = '@overkill-dev/test';
 const enginePackage = '@overkill-dev/engine';
 const propertyPackage = '@overkill-dev/property';
@@ -346,7 +346,7 @@ function registerAuthor(register: RegisterBody, call: Call, author: Author | nul
         });
 }
 
-function ownsNestedTrial(origin: BindingOrigin | null, owners: readonly ScopeParameter[]): boolean {
+export function ownsNestedTrial(origin: BindingOrigin | null, owners: readonly ScopeParameter[]): boolean {
     if (origin?.root.kind !== 'parameter' || origin.path.length !== 1 || origin.path[0] !== 'forall') {
         return false;
     }

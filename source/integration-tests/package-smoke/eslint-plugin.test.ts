@@ -51,6 +51,7 @@ writeFileSync('config.ts', [
     "import { overkillPlugin } from '@overkill-dev/eslint-plugin';",
     "export const rule = overkillPlugin.rules['no-scope-escape'];",
     "export const compositeRule = overkillPlugin.rules['no-single-use-trivial-assertion'];",
+    "export const conditionalRule = overkillPlugin.rules['no-conditional-assertions'];",
     "export const selfComparisonRule = overkillPlugin.rules['no-self-comparison'];",
     "export const constantActualRule = overkillPlugin.rules['no-constant-actual-assert'];",
     "export const semanticRule = overkillPlugin.rules['prefer-semantic-assertions'];",
@@ -122,6 +123,20 @@ const syntaxTable = linter.verify([
 if (syntaxTable.length !== 1 || syntaxTable[0].ruleId !== 'overkill/prefer-table' ||
     syntaxTable[0].messageId !== 'preferTable' || syntaxTable[0].line !== 3) {
     throw new Error(JSON.stringify(syntaxTable));
+}
+const syntaxConditional = linter.verify([
+    "import { test } from '@overkill-dev/test';",
+    "test('conditional', scope => {",
+    "    if (globalThis.ready) scope.assert.true(true);",
+    "    return scope.assert.collect();",
+    "});"
+].join('\n'), [{
+    plugins: { overkill: plugin },
+    rules: { 'overkill/no-conditional-assertions': 'error' }
+}]);
+if (syntaxConditional.length !== 1 || syntaxConditional[0].ruleId !== 'overkill/no-conditional-assertions' ||
+    syntaxConditional[0].messageId !== 'conditionalAssertion' || syntaxConditional[0].line !== 3) {
+    throw new Error(JSON.stringify(syntaxConditional));
 }
 const syntaxComposite = linter.verify([
     "import * as assert from '@overkill-dev/assert';",

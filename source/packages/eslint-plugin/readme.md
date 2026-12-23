@@ -70,6 +70,32 @@ comma sequences, and siblings of one explicit composite group. A getter, an
 intervening operation, or a different diagnostic can make both checks meaningful.
 The diagnostic points to the later check and leaves edits to the author.
 
+Enable `overkill/no-conditional-assertions` to find checks that a passing test
+can skip.
+
+```ts
+test('loads an account', (scope) => {
+    const account = loadAccount();
+    if (account !== undefined) {
+        scope.assert.equal(account.status, 'active');
+    }
+    return scope.assert.collect();
+});
+```
+
+Use `scope.require.defined(account)` and keep the check on the main path.
+A guard that throws works too. The rule covers branches, short-circuits,
+`catch` blocks, and early returns. It also covers calls to local functions
+that perform checks.
+
+A loop needs a visible first iteration, such as `for...of` over a non-empty
+array literal. For other collections, compare the mapped result with
+`deepEqual` or put the loop in a custom assertion. `forEach` and similar
+methods follow the same policy, and rejection handlers count as branches.
+These methods are recognized by name. Other callbacks are assumed to run.
+Custom assertion implementations may branch. The rule does not follow checks
+inside methods of a stored object, such as `checks.verify()`.
+
 Enable `overkill/no-shared-mutable-test-state` to catch writes to shared state
 from test bodies. For example, `const alias = shared; alias.count++` reports a
 write to an object declared outside the case. The rule follows local aliases

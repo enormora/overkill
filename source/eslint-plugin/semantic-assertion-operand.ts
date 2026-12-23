@@ -112,7 +112,7 @@ export function isUndefinedValue(source: SourceCode, expression: Expression): bo
     return isGlobalIdentifier(source, value, 'undefined');
 }
 
-function readLocalOperand(source: SourceCode, expression: Expression): Expression {
+export function readLocalOperand(source: SourceCode, expression: Expression): Expression {
     let value = unwrapExpression(expression);
     while (value.type === NodeType.Identifier) {
         const variable = readBinding(source, value);
