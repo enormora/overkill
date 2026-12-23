@@ -259,7 +259,11 @@ async function writeConsumerDefinition(
     await writeFile(
         join(directory, 'definition.json'),
         JSON.stringify({
-            ...spec,
+            family: spec.family,
+            route: spec.route,
+            workload: spec.workload,
+            execution: spec.execution,
+            hosted: spec.hosted,
             files,
             settings,
             warmBatchModule: warmBatchModule.href,

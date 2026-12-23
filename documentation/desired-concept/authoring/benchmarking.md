@@ -49,7 +49,7 @@ The concept needs to support:
 - **machine normalization** as an explicit concept
 - **fresh import / cold module state** helpers as part of the harness
 - **named workload files**
-- **checked-in threshold files**
+- **thresholds next to the workload they limit**
 - **benchmark-specific metric schemas**
 - **real local service lifecycle**
 - **CLI responsiveness as a first-class benchmark kind**
