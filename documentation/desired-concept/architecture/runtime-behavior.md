@@ -115,6 +115,13 @@ that a remote browser can reach the local harness or scenario server. Publish
 browser-reachable addresses through resources and reuse provider/tunnel
 implementations rather than making bind addresses part of app configuration.
 
+A loaded application does not prove that its traffic used the client tunnel.
+Verify which process opens the connection. With Playwright, `run-server` tunnels
+application traffic for Chromium and Firefox, while `launchServer` does not.
+A guard proxy is contacted from the browser host, so it must be reachable there.
+The [browser capability proofs](../research/browser-capability-proofs.md#remote-sessions)
+cover a separate process on one machine; separate machines are not validated.
+
 Fence messages by run, assignment, session, target/document, work, and attempt;
 benchmark evidence also names phase/invocation. Use explicit message sequence/
 completion identity so duplicate or stale messages cannot complete another

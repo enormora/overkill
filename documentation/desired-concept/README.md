@@ -107,6 +107,8 @@ surface.
 - [Research Landscape](./research/research-landscape.md)
 - [Browser Testing Landscape](./research/browser-testing-landscape.md)
 - [Unified Browser Integration Proposal](./research/browser-integration-proposal.md)
+- [Browser Capability Proofs](./research/browser-capability-proofs.md) - tested
+    prevention, caching, and remote configurations
 - [Candidate Libraries](./research/candidate-libraries.md)
 - [Static Authoring Research](./research/static-authoring-rules.md) - plugin
     comparisons, additional rule candidates, and runtime implementation audit notes

@@ -1127,6 +1127,29 @@ Standalone runnable browser-test exports are outside scope, explicitly rejected
 rather than deferred. Browser execution stays connected to an Overkill run.
 Offline result/report viewing is separate and remains supported.
 
+### Supported Guard Configurations
+
+These rules follow from the
+[browser capability proofs](../research/browser-capability-proofs.md), which hold
+the tested versions and the full matrix:
+
+- Enforce the network guard with a proxy owned by each browser context.
+    Playwright routing may supply mocks but never the guard: redirects and shared
+    workers escape it, and it disables the HTTP cache.
+- Combine proxy denials with browser request events to observe attempts served by
+    the HTTP cache or a service worker.
+- Fix the network policy before the application starts. A policy that becomes
+    stricter while a document is open can miss repeated loads, so reject it.
+- Protected service-worker journeys and warm-cache benchmarks are supported with
+    Chromium and Firefox. WebKit supports the service-worker journeys only.
+- WebKit bypasses the proxy for some loopback traffic. Give guarded WebKit
+    sessions host names that only the proxy resolves, and reject protected loopback
+    addresses and `ws://` connections.
+- Path and method rules over HTTPS are supported only with Chromium and an
+    explicitly trusted inspection certificate. Other engines enforce destinations.
+
+Support is currently validated on macOS only.
+
 ### Accessibility And Page Audits
 
 Provide focused first-party adapters and reusable assertions/macros for the
@@ -1253,6 +1276,11 @@ versioning promise.
 First-party scope excludes a Classic WebDriver command adapter. Necessary
 provider/session setup for BiDi remains possible. Assess Playwright's supported
 public BiDi paths before adding another client for demonstrated capability gaps.
+
+Offer a browser guarantee only for configurations that the
+[browser capability proofs](../research/browser-capability-proofs.md) list as
+supported. Reject unlisted configurations and untested combinations before the
+application starts. New engine, controller, or proxy versions need new evidence.
 
 ### Alternative And Rationale
 
