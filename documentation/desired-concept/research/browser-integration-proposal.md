@@ -406,9 +406,12 @@ do not build another proxy framework. Opaque HTTPS CONNECT can enforce
 destination permissions but not encrypted paths/methods. TLS inspection needs
 explicit trust configuration and must reject denied destinations before any
 upstream certificate lookup/contact. A proxy also cannot observe cache/SW-only
-attempts, so it does not alone satisfy D26. No backend is considered validated
-until cache, workers, redirects, loopback, cleanup, and session attribution have
-been demonstrated against actual receiving endpoints.
+attempts, so it does not alone satisfy D26. A backend counts as validated only
+where cache, workers, redirects, loopback, cleanup, and session attribution have
+been demonstrated against actual receiving endpoints. The
+[browser capability proofs](./browser-capability-proofs.md) record those results:
+a proxy per context passed for Chromium and Firefox over HTTP, native routing did
+not pass in any engine, and WebKit needs named hosts instead of loopback.
 
 ### Coverage, Matchers, And Composition
 
@@ -1198,14 +1201,14 @@ Canonical concept documents define the settled contracts.
 | --- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | D01 | Resolved: prevention and failure for guard-enabled sessions   | Prevent disallowed requests and fail owning tests; reject admission if requested protection is unavailable; activation remains D04                                                |
 | D02 | Resolved: resource expectations versus runtime-policy errors  | App guard violations are failed checks; guard failures remain infrastructure errors and runner restrictions retain policy semantics                                               |
-| D03 | Partly resolved: service-worker/cache/remote compatibility    | Protected service-worker journeys and warm-cache benchmarks are in scope with compatible enforcement; remote details remain open                                                  |
+| D03 | Partly resolved: service-worker/cache/remote compatibility    | Service-worker journeys and warm-cache benchmarks are in scope; [tested](./browser-capability-proofs.md) with Chromium/Firefox proxies on macOS; separate machines remain open    |
 | D04 | Resolved: standard guard preset/default activation            | App/session resources guard by default, including benchmark use; D25 distinguishes bare execution hosts                                                                           |
 | D05 | Resolved: default destinations and deny precedence            | Loopback allowed by default; external grants explicit; inherited explicit deny wins over test-local grants                                                                        |
 | D06 | Partly resolved: expected diagnostics and matcher composition | Bounded count-checked expectations selected; exact syntax/composition remain open; no retroactive deletion                                                                        |
 | D07 | Resolved: fail-fast scope and retry eligibility               | Stop affected sessions/tests; unrelated work continues; no automatic retries of app-guard failures                                                                                |
 | D08 | Partly resolved: isolation and lifetime evidence              | Fresh browser context/session per integration-test attempt; process reuse allowed; sample reset and shared finalization remain separate                                           |
 | D09 | Resolved: collection policy                                   | Browser-free catalogue by default; one collection browser through explicit configuration opt-in; placement/reference details remain open                                          |
-| D10 | Partly resolved: controller/protocol/browser compatibility    | Classic command adapter excluded; assess Playwright public BiDi paths before adding clients for demonstrated gaps; exact matrix remains open                                      |
+| D10 | Partly resolved: controller/protocol/browser compatibility    | Classic command adapter excluded; assess Playwright public BiDi before adding clients for demonstrated gaps; [tested](./browser-capability-proofs.md) on macOS; Linux still open  |
 | D11 | Resolved: cross-realm resource declaration                    | One portable declaration referencing owner/consumer modules; same-realm inline resources allowed; no duplicate profile binding system                                             |
 | D12 | Resolved: HTML-host helper                                    | Provide optional HTML response assembly. The consumer owns markup, assets, startup configuration, and builds.                                                                     |
 | D13 | Partly resolved: scenario routing/reproduction                | Request-routed test fixtures reject missing identity, including default; fixed-scenario servers bind at startup; exact helper/reproduction schema remains open                    |
