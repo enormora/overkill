@@ -243,6 +243,7 @@ through `failureArtifacts`:
 ```ts
 failureArtifacts: {
     capturedOutputBytes: 1_048_576,
+    debugRecordingBytes: 10_485_760,
     serialization: {
         depth: 8,
         visitedNodes: 2000,
@@ -251,13 +252,16 @@ failureArtifacts: {
         stringBytes: 8192,
         operandBytes: 65_536,
     },
-    rendering: { diffLines: 100, valueBytes: 8192 },
+    rendering: { capturedOutputBytes: 1_048_576, diffLines: 100, valueBytes: 8192 },
 }
 ```
 
 Omitted fields receive their defaults. Limits are positive safe integers.
+`rendering.capturedOutputBytes` bounds printed output per work item and defaults to
+the profile's `capturedOutputBytes`.
 Trace and resource evidence continue to use the integration or benchmark
-profile's `attachments` limits. Structured logs use JSON attachments; protocol
+profile's `attachments` limits, including `maxTranscriptBodyBytes` (16 KiB) for each
+saved HTTP body. Structured logs use JSON attachments; protocol
 traces use transcripts or streamed attachments. These do not add another
 logging API or enable attachments in restricted microtests.
 
@@ -309,6 +313,17 @@ bounded traversal work, timeouts, and the shared-store ceiling. It does not
 enable unsupported capture, debug recording, or persistence by itself. Human
 rendering remains bounded. Record the request and any remaining omissions;
 the flag does not promise complete capture or unlimited disk access.
+
+Expansion raises limits to fixed safety ceilings and never lowers a higher profile
+limit. Captured output, debug recordings, inline attachments, and saved HTTP bodies
+rise to 64 MiB each. Captured output and inline attachments of one run share 256 MiB
+of encoded record text, because a record must stay serializable. Assertion
+serialization rises to the safety ceilings above. Attachment files are bounded by the
+shared store only. The attachment count keeps its profile limit.
+
+HTTP expansion applies to saved evidence only. Tests keep the 16 KiB transcript view,
+so the flag cannot change a verdict through the transcript. A record that is still
+too large to serialize falls back to reduced evidence with storage omissions.
 
 Safety traversal limits may still omit values in expanded mode. Replay codecs,
 baseline payloads, and witnesses have lossless contracts: never truncate their

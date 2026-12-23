@@ -331,8 +331,8 @@ logical case identity. Neutral variants preserve existing identity keys.
 
 ## Failure artifact policy
 
-`execute` accepts `failureArtifacts` with captured-output, assertion serialization,
-and human rendering limits. Omission uses `defaultFailureArtifactPolicy`.
+`execute` accepts `failureArtifacts` with captured-output, debug-recording, assertion
+serialization, and human rendering limits. Omission uses `defaultFailureArtifactPolicy`.
 Concurrent and nested executions keep their serialization budgets isolated;
 diagnostic policy does not change collected test identity.
 

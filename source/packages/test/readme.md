@@ -553,6 +553,7 @@ Supported command-line surface:
 - `--profile <name>`
 - `--coverage`
 - `--no-capture`
+- `--unbounded-diagnostics`
 - `--workers <n>`
 - `--with-locations`
 - `--with-orphans`
@@ -582,6 +583,10 @@ profile's `coverage` field.
 External coverage wrappers cannot instrument restricted supervised children.
 Use `overkill run --coverage` when the selected profile uses
 `supervised-process` execution.
+
+`--unbounded-diagnostics` applies to commands that execute tests, including `replay`
+and `replay-witness`. It raises the diagnostic volume limits for that run. See
+[Expanded diagnostics](../run/readme.md#expanded-diagnostics).
 
 `--no-capture` applies to `run` only. It passes stdout and stderr through live
 for capture-capable profiles and is invalid for microtest profiles.

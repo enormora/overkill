@@ -371,13 +371,15 @@ failureArtifacts: {
     capturedOutputBytes: 1_048_576,
     debugRecordingBytes: 10_485_760,
     serialization: { stringBytes: 8192, operandBytes: 65_536 },
-    rendering: { diffLines: 100, valueBytes: 8192 },
+    rendering: { capturedOutputBytes: 1_048_576, diffLines: 100, valueBytes: 8192 },
 }
 ```
 
 Omitted fields retain their defaults. Limits must be positive safe integers.
 Serialization also supports `depth`, `visitedNodes`, `objectEntries`, and
 `arrayEntries`. `debugRecordingBytes` bounds the debug recording of one attempt.
+`rendering.capturedOutputBytes` bounds the output that reporters print for one work
+item. It defaults to the profile's `capturedOutputBytes`.
 Output shares its limit across stdout, stderr, and retries of
 one work item. Once truncated, further writes in that attempt are drained
 without adding more artifacts. Later attempts that write output retain one
@@ -467,8 +469,8 @@ Results retain every attempt's outcome, verdict, and duration. `retried` is
 `null` for one attempt and otherwise records the actual attempt count and final
 verdict. Counts and duration history record one logical case, with durations
 summed across attempts. Case artifacts carry a zero-based `AttemptId`;
-run-scoped artifacts carry `null`. Captured output remains capped at 1 MiB per
-logical work item across all attempts.
+run-scoped artifacts carry `null`. Captured output remains capped at
+`failureArtifacts.capturedOutputBytes` per logical work item across all attempts.
 
 Microtest profile execution is modeled with two independent fields:
 `execution.processModel` is `in-process` or `supervised-process`, and
@@ -818,7 +820,9 @@ Top-level `history` config controls `observationsPerIdentity` (20),
 `history.maxRunBytes` defaults to 67,108,864 bytes and `history.maxStoreBytes`
 to 1,073,741,824 bytes. Positive safe integers configure these limits, and `null`
 disables that byte ceiling. Count and age retention still apply without a byte
-ceiling. Older Overkill versions cannot read a store with a disabled ceiling.
+ceiling. Worktrees that share a store need the same Overkill version, because older
+versions cannot read a store with a disabled ceiling or a run exempt from its budget.
+Merged records always follow `history.maxRunBytes`.
 Record and compact-history publication reserve space for atomic replacements, and
 managed binary attachments and local corpus writes share the same accounting.
 The coordination ledger lives under `storage-admission/` in the project store.
@@ -1150,6 +1154,30 @@ persists the run and per-attempt artifacts under
 Replay requires fresh explicit debug intent; it never inherits the source run's
 activation. Native measurements disclose scope and sampling limitations.
 Analysis-only type-test profiles reject runtime debug recording.
+
+### Expanded diagnostics
+
+`overkill run --unbounded-diagnostics` raises the diagnostic volume limits for one
+run. Programmatic requests use `diagnosticVolume: 'unbounded'`; ordinary requests use
+`'bounded'`. A profile limit that is already higher stays in place.
+
+| Evidence                                 | Limit with the flag               |
+| ---------------------------------------- | --------------------------------- |
+| Captured output per work item            | 64 MiB                            |
+| Debug recording per attempt              | 64 MiB                            |
+| Inline attachment or saved HTTP body     | 64 MiB                            |
+| Output and inline attachments of one run | 256 MiB of encoded record text    |
+| Attachment files                         | `history.maxStoreBytes`           |
+| Assertion values                         | The serialization safety ceilings |
+
+The run may exceed `history.maxRunBytes`, but never `history.maxStoreBytes`.
+Timeouts, `maxScopeAttachments`, `rendering` limits, and the HTTP bodies that a test
+sees stay the same. The flag does not turn on debug recording or persistence.
+Omitted evidence keeps its truncation marker.
+
+`RunFacts.diagnosticVolume` records the request. Replay inherits it, and
+`--unbounded-diagnostics` on `replay` raises it. Merged shards are `'unbounded'` if any
+shard was.
 
 ## Merge shard results
 
