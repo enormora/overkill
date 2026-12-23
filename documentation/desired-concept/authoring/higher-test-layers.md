@@ -1019,6 +1019,17 @@ Both may use host-owned instrumentation and the same browser provisioning.
 Browser correctness tests belong to integration, never microtest/property.
 Browser performance belongs to the [benchmark family](./benchmarking.md#browser-and-frontend-performance-benchmarks).
 
+`@overkill-dev/browser` covers both modes with one runtime factory per mode.
+Host-driven automation uses `definePlaywrightRuntime(...)`, which names the
+provider because its native handles reach the test. The factory for
+Browser-executed bodies does not name a provider, because the test never sees it.
+Its name and signature remain open.
+
+Keep Browser-executed tests in their own files with their own TypeScript project.
+TypeScript applies `lib` to a whole project, so a file that mixes both modes needs
+DOM and Node types together and loses the protection of either. Mixed files stay
+supported when their imports are compatible.
+
 Body placement, measured target, collector capabilities, and execution strategy
 are separate requirements. Compatible placements may share a suite or file
 within one family; incompatible import graphs require explicit module boundaries.

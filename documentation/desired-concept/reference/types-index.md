@@ -3570,6 +3570,16 @@ readonly array of readonly operation lanes. `LinearizabilityDefinition` supplies
 `run(operation, system, signal)`. Property samples expose
 `inconclusive(reason: string): never` for trial-local inconclusive termination.
 
+## Browser Runtimes
+
+`@overkill-dev/browser` exports `definePlaywrightRuntime`, `BrowserEngine`,
+`PlaywrightRuntime`, and `PlaywrightRuntimeInput`. The factory returns a `RuntimeDefinition` whose
+resources are Playwright's native `context` and `page`, and adds an `engine`
+dimension. `appGuards` accepts only `'off'` until app guards exist.
+
+Canonical: [Browser Modes](../authoring/higher-test-layers.md#browser-modes).
+See [the browser package](../../../source/packages/browser/readme.md) for authoring and lifetimes.
+
 ## Content Snapshot Assertions
 
 ```ts
