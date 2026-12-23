@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 import { createAttachmentStore, type AttachmentStore } from '../../../run/attachment-store.ts';
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentRetention } from '../../../test-support/default-attachment-retention.ts';
 import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import { createNodeStorageAdmission } from '../../../run/storage-admission.ts';
 import { maintainStoredEvidence } from '../../../run/storage-maintenance.ts';
@@ -93,11 +93,11 @@ async function retainCompletedArtifact(root: string, id: string, timestamp: stri
 
 function createQuotaLimitedAttachments(root: string): AttachmentStore {
     return createAttachmentStore({
+        ...defaultAttachmentRetention(),
         storage: createNodeStorageAdmission(root, sharedPolicy, 'capture'),
         directory: path.join(root, 'runs', 'capture'),
         witnessDirectory: path.join(root, 'witnesses', 'capture'),
         projectRoot: root,
-        limits: defaultAttachmentLimits,
         work: [],
         captureTime() {
             return 0;

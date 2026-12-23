@@ -23,7 +23,11 @@ import {
     type AttachmentOwner,
     type AttachmentResponse
 } from './attachment-protocol.ts';
-import { type AttachmentStorage, createAttachmentRetention, type AttachmentRetention } from './attachment-retention.ts';
+import {
+    createAttachmentRetention,
+    type AttachmentDestination,
+    type AttachmentRetention
+} from './attachment-retention.ts';
 
 type OpenOperation = Extract<AttachmentOperation, { readonly kind: 'open' | 'prepare'; }>;
 export type AttachmentStore = {
@@ -45,10 +49,8 @@ export type AttachmentStore = {
     readonly prune: (artifacts: readonly RuntimeAttachmentArtifact[]) => Promise<void>;
     readonly finish: (channel: string | null) => Promise<readonly AttachmentOwner[]>;
 };
-export type AttachmentStoreOptions = {
-    readonly storage: AttachmentStorage | null;
+export type AttachmentStoreOptions = Pick<AttachmentDestination, 'memory' | 'projectRoot' | 'storage'> & {
     readonly witnessDirectory: string;
-    readonly projectRoot: string;
     readonly directory: string;
     readonly limits: AttachmentLimits;
     readonly work: readonly WorkId[];
@@ -213,7 +215,7 @@ type AttachmentWriterCreation = {
     readonly limit: number;
     readonly budget: AttachmentScopeBudget;
 };
-async function discardAttachment(storage: AttachmentStorage | null, file: string): Promise<void> {
+async function discardAttachment(storage: AttachmentDestination['storage'], file: string): Promise<void> {
     if (storage === null) {
         await rm(file, { force: true });
         return;
@@ -225,9 +227,10 @@ async function createRetainedAttachment(
     creation: AttachmentWriterCreation
 ): Promise<StoredAttachment> {
     const { channel, operation, writer, filePath, limit, budget } = creation;
+    const { options } = state;
     const retention = await createAttachmentRetention(
         operation.contentKind,
-        { projectRoot: state.options.projectRoot, filePath, storage: state.options.storage },
+        { filePath, memory: options.memory, projectRoot: options.projectRoot, storage: options.storage },
         limit
     );
     try {
@@ -238,7 +241,7 @@ async function createRetainedAttachment(
         });
     } catch (error: unknown) {
         await retention.finish({ kind: 'incomplete', reason: 'write-error' });
-        await discardAttachment(state.options.storage, filePath);
+        await discardAttachment(options.storage, filePath);
         throw error;
     }
 }
@@ -283,7 +286,7 @@ async function checkpointCapturedWrite(
     data: string
 ): Promise<AttachmentResponse> {
     const response = await writer.write(data, state.options.limits);
-    if (writer.artifact().payload.capture === 'automatic') {
+    if (writer.needsCheckpoint() && writer.artifact().payload.capture === 'automatic') {
         await state.options.checkpoint(runAttachmentStoreArtifacts(state));
     }
     return response;

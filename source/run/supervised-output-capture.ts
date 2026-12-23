@@ -1,8 +1,10 @@
 import type { Except } from 'type-fest';
 import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
 import type { CapturedOutputArtifact, RunArtifactScope } from '../engine/run-artifact.ts';
+import { currentRunEvidenceMemory, type RunEvidenceMemory } from './run-evidence-memory.ts';
 
 export const capturedOutputLimitBytes = 1_048_576;
+const outputPayloadEnvelopeBytes = 256;
 
 type CapturedWork = {
     readonly attempt: AttemptId;
@@ -63,6 +65,7 @@ type OutputCaptureWindow = {
     readonly capturedAtMicroseconds: number;
     readonly availableBytes: number;
     readonly decoder: TextDecoder;
+    readonly memory: RunEvidenceMemory;
 };
 
 function outputArtifact(
@@ -71,7 +74,10 @@ function outputArtifact(
     chunk: Uint8Array,
     capture: OutputCaptureWindow
 ): CapturedOutputArtifact {
-    const byteLength = Math.min(capture.availableBytes, chunk.length);
+    const { byteLength } = capture.memory.retain(
+        chunk.subarray(0, capture.availableBytes),
+        JSON.stringify(id).length + outputPayloadEnvelopeBytes
+    );
     return {
         id,
         payload: {
@@ -98,6 +104,7 @@ type SupervisedOutputCapture = {
 };
 
 export function createSupervisedOutputCapture(limitBytes: number): SupervisedOutputCapture {
+    const memory = currentRunEvidenceMemory();
     const byteCounts = new Map<string, number>();
     const truncated = new Set<string>();
     const decoders = new Map<string, TextDecoder>();
@@ -131,7 +138,8 @@ export function createSupervisedOutputCapture(limitBytes: number): SupervisedOut
                     {
                         capturedAtMicroseconds,
                         availableBytes: Math.max(0, limitBytes - used),
-                        decoder: streamDecoder(attemptKey, stream)
+                        decoder: streamDecoder(attemptKey, stream),
+                        memory
                     }
                 );
                 byteCounts.set(attribution.key, used + artifact.payload.byteLength);

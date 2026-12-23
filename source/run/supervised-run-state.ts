@@ -20,7 +20,7 @@ import {
 } from '../engine/run-result.ts';
 import { caseAttemptHistory } from '../engine/test-attempt-history.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
-import { createStoredValue, type StoredValue } from '../stored-value.ts';
+import { createStoredList, createStoredValue, type StoredValue } from '../stored-value.ts';
 import { trackCaseExecutionWindow, type TimingWindow } from './case-execution-window.ts';
 import { assertRuntimeEvent, assertRuntimeResults } from './runtime-evidence-acceptance.ts';
 import {
@@ -340,7 +340,7 @@ export function createSupervisedRunState(
         terminalOutputDraining: false
     };
     const retainedEvidence = {
-        artifacts: createStoredRunValue<readonly RunArtifact[]>([]),
+        artifacts: createStoredList<RunArtifact>(),
         resourceChecks: new Map<string, ResourceCheckSnapshot>()
     };
     const captures = {
@@ -468,10 +468,9 @@ export function createSupervisedRunState(
             const activeWork = Array.from(captureWindow.values(), function capturedWork(testCase) {
                 return { attempt: testCase.attempt, work: testCase.workId };
             });
-            retainedEvidence.artifacts.write([
-                ...retainedEvidence.artifacts.read(),
-                ...captures.output.record(activeWork, stream, chunk, capturedAtMicroseconds)
-            ]);
+            retainedEvidence.artifacts.append(
+                captures.output.record(activeWork, stream, chunk, capturedAtMicroseconds)
+            );
         },
         recordBoundaryFailure: captures.boundary.recordFailure,
         recordArtifact: captures.boundary.recordArtifact,

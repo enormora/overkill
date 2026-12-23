@@ -15,6 +15,9 @@ import { StorageBudgetError } from './storage-ledger.ts';
 import type { AttachmentRetention } from './attachment-retention.ts';
 import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 
+const everyWriteCheckpointBytes = 1_048_576;
+const checkpointGrowthDivisor = 8;
+
 type OpenOperation = Extract<AttachmentOperation, { readonly kind: 'open' | 'prepare'; }>;
 export type AttachmentScopeBudget = {
     readonly reserve: (limits: AttachmentLimits) => void;
@@ -56,6 +59,7 @@ export type StoredAttachment = {
     readonly artifact: () => RuntimeAttachmentArtifact;
     readonly close: (reason: AttachmentCloseReason) => Promise<void>;
     readonly interrupt: (reason: 'interrupted' | 'unclosed') => Promise<AttachmentOwner | null>;
+    readonly needsCheckpoint: () => boolean;
     readonly omit: () => void;
     readonly write: (data: string, limits: AttachmentLimits) => Promise<AttachmentResponse>;
 };
@@ -71,6 +75,7 @@ type StoredAttachmentState = {
     readonly failed: StoredRunValue<boolean>;
     readonly storageOmitted: StoredRunValue<boolean>;
     readonly charged: StoredRunValue<number>;
+    readonly checkpointed: StoredRunValue<number>;
 };
 function storedAttachmentArtifact(state: StoredAttachmentState): RuntimeAttachmentArtifact {
     const { initial, retention } = state;
@@ -163,6 +168,16 @@ async function storedAttachmentWrite(
     }
     return { kind: 'written' };
 }
+function storedAttachmentNeedsCheckpoint(state: StoredAttachmentState): boolean {
+    const { charged, checkpointed } = state;
+    const bytes = charged.read();
+    const growth = bytes - checkpointed.read();
+    if (bytes > everyWriteCheckpointBytes && growth * checkpointGrowthDivisor < bytes) {
+        return false;
+    }
+    checkpointed.write(bytes);
+    return true;
+}
 type StoredAttachmentContent = {
     readonly initial: RuntimeAttachmentArtifact;
     readonly retention: AttachmentRetention;
@@ -189,6 +204,7 @@ export function createStoredAttachment(
         closed,
         failed,
         charged: createStoredRunValue<number>(0),
+        checkpointed: createStoredRunValue<number>(0),
         storageOmitted: createStoredRunValue<boolean>(false)
     };
     return {
@@ -202,6 +218,7 @@ export function createStoredAttachment(
         artifact: storedAttachmentArtifact.bind(null, state),
         close: storedAttachmentClose.bind(null, state),
         interrupt: storedAttachmentInterrupt.bind(null, state),
+        needsCheckpoint: storedAttachmentNeedsCheckpoint.bind(null, state),
         omit: storedAttachmentOmit.bind(null, state),
         write: storedAttachmentWrite.bind(null, state)
     };

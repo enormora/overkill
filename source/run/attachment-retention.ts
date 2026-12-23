@@ -4,6 +4,7 @@ import type { AttachmentCompletion, AttachmentContent } from '../engine/runtime-
 import { snapshotJson } from '../attachments/json-snapshot.ts';
 import type { StorageAdmission } from './storage-admission.ts';
 import { StorageBudgetError } from './storage-ledger.ts';
+import type { RunEvidenceMemory } from './run-evidence-memory.ts';
 import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 
 export type AttachmentRetention = {
@@ -16,14 +17,18 @@ export type AttachmentRetention = {
 type AttachmentByteBudget = {
     readonly bytes: StoredRunValue<number>;
     readonly exceeded: StoredRunValue<boolean>;
+    readonly remaining: (available: number) => number;
     readonly reserve: (length: number, available: number) => number;
     readonly retained: (bytes: number) => void;
 };
 function createAttachmentByteBudget(limit: number): AttachmentByteBudget {
     const bytes = createStoredRunValue<number>(0);
     const exceeded = createStoredRunValue<boolean>(false);
+    function remaining(available: number): number {
+        return Math.max(0, Math.min(available, limit - bytes.read()));
+    }
     function reserve(length: number, available: number): number {
-        const retainedLength = Math.max(0, Math.min(length, available, limit - bytes.read()));
+        const retainedLength = Math.min(length, remaining(available));
         exceeded.write(exceeded.read() || retainedLength < length);
         return retainedLength;
     }
@@ -31,7 +36,7 @@ function createAttachmentByteBudget(limit: number): AttachmentByteBudget {
         bytes.write(bytes.read() + retainedBytes);
     }
 
-    return { bytes, exceeded, reserve, retained };
+    return { bytes, exceeded, remaining, reserve, retained };
 }
 type InlineAttachmentRetentionState = {
     readonly kind: 'json' | 'text';
@@ -41,6 +46,8 @@ type InlineAttachmentRetentionState = {
     readonly budget: AttachmentByteBudget;
     readonly completion: StoredRunValue<AttachmentCompletion>;
     readonly ended: StoredRunValue<boolean>;
+    readonly encodedBytes: StoredRunValue<number>;
+    readonly memory: RunEvidenceMemory;
     readonly storage: AttachmentStorage | null;
 };
 function inlineAttachmentRetentionOmit(state: InlineAttachmentRetentionState): void {
@@ -127,9 +134,11 @@ async function inlineAttachmentRetentionRetain(
     chunk: Uint8Array,
     availableBytes: number
 ): Promise<number> {
-    const { budget } = state;
+    const { budget, encodedBytes, memory } = state;
 
-    const length = budget.reserve(chunk.byteLength, availableBytes);
+    const fitting = memory.retain(chunk.subarray(0, budget.remaining(availableBytes)), 0);
+    encodedBytes.write(encodedBytes.read() + fitting.encodedBytes);
+    const length = budget.reserve(chunk.byteLength, fitting.byteLength);
     if (length > 0) {
         await retainInlineChunk(state, chunk.subarray(0, length));
     }
@@ -139,20 +148,34 @@ async function inlineAttachmentRetentionRetain(
 function createInlineAttachmentRetention(
     kind: 'json' | 'text',
     limit: number,
-    storage: AttachmentStorage | null
+    destination: Pick<AttachmentDestination, 'memory' | 'storage'>
 ): AttachmentRetention {
+    const { memory, storage } = destination;
     const chunks: string[] = [];
     const decoder = new TextDecoder('utf-8', { fatal: true });
     const budget: AttachmentByteBudget = createAttachmentByteBudget(limit);
     const completion = createStoredRunValue<AttachmentCompletion>({ kind: 'incomplete', reason: 'unclosed' });
     const ended = createStoredRunValue<boolean>(false);
-    const state: InlineAttachmentRetentionState = { kind, limit, chunks, decoder, budget, completion, ended, storage };
+    const encodedBytes = createStoredRunValue<number>(0);
+    const state: InlineAttachmentRetentionState = {
+        kind,
+        limit,
+        chunks,
+        decoder,
+        budget,
+        completion,
+        encodedBytes,
+        ended,
+        memory,
+        storage
+    };
     return {
         omit: inlineAttachmentRetentionOmit.bind(null, state),
         content: inlineAttachmentRetentionContent.bind(null, state),
         finish: inlineAttachmentRetentionFinish.bind(null, state),
         retain: inlineAttachmentRetentionRetain.bind(null, state),
         async discard() {
+            memory.release(encodedBytes.read());
             const retained = budget.bytes.read();
             if (retained > 0) {
                 await storage?.adjustCaptureSpace(-retained);
@@ -268,10 +291,11 @@ export function createFileAttachmentRetention(
         }
     };
 }
-export type AttachmentStorage = Pick<StorageAdmission, 'adjustCaptureSpace' | 'append' | 'create' | 'remove'>;
-type AttachmentDestination = {
+type AttachmentStorage = Pick<StorageAdmission, 'adjustCaptureSpace' | 'append' | 'create' | 'remove'>;
+export type AttachmentDestination = {
     readonly filePath: string;
     readonly projectRoot: string;
+    readonly memory: RunEvidenceMemory;
     readonly storage: AttachmentStorage | null;
 };
 
@@ -281,7 +305,7 @@ export async function createAttachmentRetention(
     limit: number
 ): Promise<AttachmentRetention> {
     if (kind !== 'binary') {
-        return createInlineAttachmentRetention(kind, limit, destination.storage);
+        return createInlineAttachmentRetention(kind, limit, destination);
     }
     const { filePath, projectRoot, storage } = destination;
     const relative = path.relative(projectRoot, filePath).split(path.sep).join('/');

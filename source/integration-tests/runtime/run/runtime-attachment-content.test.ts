@@ -4,6 +4,7 @@ import { test, suite } from '@overkill-dev/test';
 
 import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
 import { attachmentFixture } from '../../../test-support/attachment-fixture.ts';
+import { createRunEvidenceMemory } from '../../../run/run-evidence-memory.ts';
 import { createAttachmentRetention, type AttachmentRetention } from '../../../run/attachment-retention.ts';
 
 const assertClosedFile = defineCompositeAssertion({
@@ -33,6 +34,7 @@ export const testNode = suite('Runtime attachment content', [
         const retention = await createAttachmentRetention('text', {
             projectRoot: process.cwd(),
             filePath: `${directory}/log`,
+            memory: createRunEvidenceMemory(1024),
             storage: null
         }, 10);
         await retention.retain(Buffer.from('ready'), 10);
@@ -52,6 +54,7 @@ export const testNode = suite('Runtime attachment content', [
         const interrupted = await createAttachmentRetention('json', {
             projectRoot: process.cwd(),
             filePath: `${directory}/json`,
+            memory: createRunEvidenceMemory(1024),
             storage: null
         }, 10);
         await interrupted.retain(Buffer.from('{'), 10);
@@ -60,6 +63,7 @@ export const testNode = suite('Runtime attachment content', [
         const expanded = await createAttachmentRetention('json', {
             projectRoot: process.cwd(),
             filePath: `${directory}/expanded`,
+            memory: createRunEvidenceMemory(1024),
             storage: null
         }, 3);
         await expanded.retain(Buffer.from('1e9'), 3);
@@ -74,6 +78,7 @@ export const testNode = suite('Runtime attachment content', [
         const retention = await createAttachmentRetention('binary', {
             projectRoot: process.cwd(),
             filePath,
+            memory: createRunEvidenceMemory(1024),
             storage: null
         }, 10);
         scope.cleanup(async function finishRetainedFile() {
