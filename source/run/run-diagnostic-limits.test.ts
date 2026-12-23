@@ -27,7 +27,7 @@ export const testNode = suite('Run diagnostic limits', [
         scope.assert.deepEqual(resolveDiagnosticLimits('unbounded', profile).failureArtifacts, {
             capturedOutputBytes: 67_108_864,
             debugRecordingBytes: 67_108_864,
-            rendering: { diffLines: 100, valueBytes: 8192 },
+            rendering: { capturedOutputBytes: 1_048_576, diffLines: 100, valueBytes: 8192 },
             serialization: {
                 arrayEntries: 4096,
                 depth: 64,

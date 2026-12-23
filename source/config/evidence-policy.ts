@@ -41,10 +41,15 @@ export const failureArtifactPolicySchema = z
             .prefault({}),
         rendering: z
             .strictObject({
+                capturedOutputBytes: resolvedFailureArtifactPolicySchema.shape.capturedOutputBytes.optional(),
                 diffLines: renderingLimits.diffLines.default(evidenceDefaults.rendering.diffLines),
                 valueBytes: renderingLimits.valueBytes.default(evidenceDefaults.rendering.valueBytes)
             })
             .prefault({})
+    })
+    .transform(function printCapturedOutputByDefault({ rendering, ...limits }): FailureArtifactPolicy {
+        const { capturedOutputBytes = limits.capturedOutputBytes, ...rendered } = rendering;
+        return { ...limits, rendering: { ...rendered, capturedOutputBytes } };
     })
     .prefault({});
 

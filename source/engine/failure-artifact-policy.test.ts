@@ -85,7 +85,7 @@ export const testNode = suite('failure artifact policy', [
             ...defaultFailureArtifactPolicy,
             capturedOutputBytes: 16,
             debugRecordingBytes: 32,
-            rendering: { ...defaultFailureArtifactPolicy.rendering, diffLines: 2 }
+            rendering: { ...defaultFailureArtifactPolicy.rendering, capturedOutputBytes: 16, diffLines: 2 }
         });
         for (
             const capturedOutputBytes of [
@@ -106,6 +106,15 @@ export const testNode = suite('failure artifact policy', [
                 false
             );
         }
+        return scope.assert.collect();
+    }),
+    test('printed output keeps its own limit when a profile sets one', function (scope) {
+        const profile = microtestProfileSchema.parse({
+            testFamily: 'microtest',
+            failureArtifacts: { capturedOutputBytes: 64, rendering: { capturedOutputBytes: 8 } }
+        });
+        scope.assert.equal(profile.failureArtifacts.capturedOutputBytes, 64);
+        scope.assert.equal(profile.failureArtifacts.rendering.capturedOutputBytes, 8);
         return scope.assert.collect();
     }),
     test(
@@ -139,7 +148,10 @@ export const testNode = suite('failure artifact policy', [
         const failure = firstAssertionFailure(result);
         const context = createReportingContext({
             projectRoot: null,
-            failureArtifacts: { ...defaultFailureArtifactPolicy, rendering: { diffLines: 1, valueBytes: 3 } }
+            failureArtifacts: {
+                ...defaultFailureArtifactPolicy,
+                rendering: { ...defaultFailureArtifactPolicy.rendering, diffLines: 1, valueBytes: 3 }
+            }
         });
         const rendered = formatFailure(failure, context).join('\n');
         scope.assert.equal(rendered.includes('truncated'), true);

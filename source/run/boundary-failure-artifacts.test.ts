@@ -121,7 +121,7 @@ export const testNode = suite('boundary failure artifacts', [
             ...defaultFailureArtifactPolicy,
             capturedOutputBytes: 17,
             serialization: { ...defaultFailureArtifactPolicy.serialization, stringBytes: 3 },
-            rendering: { diffLines: 2, valueBytes: 4 }
+            rendering: { capturedOutputBytes: 4, diffLines: 2, valueBytes: 4 }
         };
         const saved = recordedReplayProfile({ ...current, failureArtifacts: policy });
         scope.assert.deepEqual(restoreReplayProfile(jsonWireValue(saved), current).failureArtifacts, policy);

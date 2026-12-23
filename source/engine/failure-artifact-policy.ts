@@ -6,6 +6,7 @@ export type FailureArtifactPolicy = {
     readonly debugRecordingBytes: number;
     readonly serialization: SerializationBudget;
     readonly rendering: {
+        readonly capturedOutputBytes: number;
         readonly diffLines: number;
         readonly valueBytes: number;
     };
@@ -15,7 +16,7 @@ export const defaultFailureArtifactPolicy: FailureArtifactPolicy = {
     capturedOutputBytes: 1_048_576,
     debugRecordingBytes: 10_485_760,
     serialization: defaultSerializationBudget,
-    rendering: { diffLines: 100, valueBytes: 8192 }
+    rendering: { capturedOutputBytes: 1_048_576, diffLines: 100, valueBytes: 8192 }
 };
 
 const limit = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -30,7 +31,11 @@ export const resolvedFailureArtifactPolicySchema = z.strictObject({
         stringBytes: limit,
         visitedNodes: limit
     }),
-    rendering: z.strictObject({ diffLines: limit, valueBytes: limit })
+    rendering: z.strictObject({
+        capturedOutputBytes: limit.default(defaultFailureArtifactPolicy.rendering.capturedOutputBytes),
+        diffLines: limit,
+        valueBytes: limit
+    })
 });
 
 export const executionArtifactPolicySchema = resolvedFailureArtifactPolicySchema.prefault(defaultFailureArtifactPolicy);
