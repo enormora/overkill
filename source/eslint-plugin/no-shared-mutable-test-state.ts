@@ -6,7 +6,7 @@ import {
     observeBindingOwnership,
     type Receiver
 } from './binding-analysis.ts';
-import { type FunctionNode, isFunction, sameOrigin } from './binding-origin.ts';
+import { enclosingFunction, type FunctionNode, sameOrigin } from './binding-origin.ts';
 import { readMemberName } from './semantic-assertion-operand.ts';
 import { mutatesReceiver, receiverOf, sharedStateWrites, type Write } from './shared-state-writes.ts';
 
@@ -14,17 +14,6 @@ type Node = Readonly<Tree.Node>;
 type Call = Readonly<Tree.CallExpression>;
 type Source = Readonly<TSESLint.SourceCode>;
 type Context = TSESLint.RuleContext<'sharedMutation', []>;
-
-function enclosingFunction(node: Node): FunctionNode | null {
-    let parent = node.parent ?? undefined;
-    while (parent !== undefined) {
-        if (isFunction(parent)) {
-            return parent;
-        }
-        parent = parent.parent ?? undefined;
-    }
-    return null;
-}
 
 function isInside(node: Node, body: FunctionNode): boolean {
     for (let ancestor: Node | undefined = node; ancestor !== undefined; ancestor = ancestor.parent ?? undefined) {

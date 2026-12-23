@@ -1,5 +1,5 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
-import { isFunction } from './binding-origin.ts';
+import { type FunctionNode, isFunction } from './binding-origin.ts';
 import { createFrame, type Frame } from './reaching-bindings.ts';
 
 type Node = Readonly<Tree.Node>;
@@ -16,6 +16,19 @@ function iterationBody(node: Readonly<Tree.Node>): Readonly<Tree.ForInStatement 
     }
     const { parent } = node;
     return isIteration(parent) && parent.body === node ? parent : undefined;
+}
+
+export function indexFunctionFrames(root: Frame): ReadonlyMap<FunctionNode, Frame> {
+    const frames = new Map<FunctionNode, Frame>();
+    function visit(frame: Frame): void {
+        if (isFunction(frame.node)) {
+            frames.set(frame.node, frame);
+        }
+        frame.children.forEach(visit);
+    }
+
+    visit(root);
+    return frames;
 }
 
 export function collectFrames(

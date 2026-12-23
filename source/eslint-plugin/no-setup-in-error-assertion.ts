@@ -3,9 +3,9 @@ import type { CompositeCheckBuilder } from '../assert/assertion-extension.ts';
 import type { AssertAssertionFacade } from '../engine/assertion-facade.ts';
 import { type AssertionMethod, resolveAssertionMethod } from './assertion-methods.ts';
 import { type BindingAnalysis, bindingAnalysis } from './binding-analysis.ts';
-import { type BindingOrigin, type FunctionNode, isFunction } from './binding-origin.ts';
+import { indexFunctionFrames } from './binding-frames.ts';
+import type { BindingOrigin, FunctionNode } from './binding-origin.ts';
 import { findSetupOperation } from './error-callback-operations.ts';
-import type { Frame } from './reaching-bindings.ts';
 
 type Call = Readonly<Tree.CallExpression>;
 type ErrorCheck = keyof AssertAssertionFacade & keyof CompositeCheckBuilder;
@@ -35,19 +35,6 @@ function resolveCallbacks(
     return readLocalCallback(analysis.originOf(argument));
 }
 
-function indexCallbackFrames(root: Frame): ReadonlyMap<FunctionNode, Frame> {
-    const frames = new Map<FunctionNode, Frame>();
-    function visit(frame: Frame): void {
-        if (isFunction(frame.node)) {
-            frames.set(frame.node, frame);
-        }
-        frame.children.forEach(visit);
-    }
-
-    visit(root);
-    return frames;
-}
-
 export const noSetupInErrorAssertion: TSESLint.RuleModule<'separateSetup'> = {
     meta: {
         type: 'problem',
@@ -58,7 +45,7 @@ export const noSetupInErrorAssertion: TSESLint.RuleModule<'separateSetup'> = {
         const calls: Call[] = [];
         return bindingAnalysis(context.sourceCode, function report(analysis, root) {
             const resolveMethod = resolveAssertionMethod(context.sourceCode, analysis, calls);
-            const frames = indexCallbackFrames(root);
+            const frames = indexFunctionFrames(root);
             const callbacks = new Set(calls.flatMap(function resolve(call) {
                 return resolveCallbacks(call, analysis, resolveMethod);
             }));

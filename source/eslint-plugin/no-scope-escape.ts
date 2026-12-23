@@ -1,7 +1,7 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import { match } from 'ts-pattern';
 import { bindingAnalysis, type BindingAnalysis } from './binding-analysis.ts';
-import { isFunction, type BindingOrigin, type FunctionNode } from './binding-origin.ts';
+import { enclosingFunction, type BindingOrigin, type FunctionNode } from './binding-origin.ts';
 import { scopeParameters } from './authoring-contracts.ts';
 
 type Node = Readonly<Tree.Node>;
@@ -17,15 +17,6 @@ function argumentsOf(call: Call): readonly Node[] {
 
 function parentOf(node: Node): Node | undefined {
     return node.parent ?? undefined;
-}
-
-function enclosingFunction(node: Node): FunctionNode | null {
-    for (let parent = parentOf(node); parent !== undefined; parent = parentOf(parent)) {
-        if (isFunction(parent)) {
-            return parent;
-        }
-    }
-    return null;
 }
 
 function within(node: Node, owner: Node): boolean {
