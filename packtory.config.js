@@ -401,6 +401,16 @@ export const configuration = {
             bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/property' ]
         },
         {
+            name: 'browser',
+            description: 'Browser runtimes for Overkill integration tests.',
+            packageInterface: { modules: packageModules({ '.': 'main' }) },
+            mainPackageManifest: {
+                ...rootPackageJson,
+                peerDependencies: { 'playwright-core': '^1.66.0' }
+            },
+            bundlePeerDependencies: [ '@overkill-dev/resources' ]
+        },
+        {
             name: 'property',
             description: 'Generator-driven property test authoring for Overkill.',
             packageInterface: { modules: packageModules({ '.': 'main' }) },

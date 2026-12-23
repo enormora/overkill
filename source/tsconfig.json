@@ -3,6 +3,7 @@
     "references": [
         { "path": "tsconfig.sources.json" },
         { "path": "tsconfig.tests.json" },
+        { "path": "tsconfig.browser-tests.json" },
         { "path": "tsconfig.benchmark-html-browser.json" }
     ]
 }
