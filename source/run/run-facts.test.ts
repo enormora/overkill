@@ -41,7 +41,9 @@ export const testNode = suite('Run facts', [
         return scope.assert.collect();
     }),
     test('unbounded runs record the expanded evidence limits', function (scope) {
-        const { attachments, failureArtifacts } = factsForVolume('unbounded').execution;
+        const facts = factsForVolume('unbounded');
+        const { attachments, failureArtifacts } = facts.execution;
+        scope.assert.equal(facts.diagnosticVolume, 'unbounded');
         scope.assert.deepEqual(
             [ attachments?.maxInlineBytes, failureArtifacts.capturedOutputBytes ],
             [ 67_108_864, 67_108_864 ]

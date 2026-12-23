@@ -34,6 +34,7 @@ type RunFactsKeys = readonly [
     'benchmarkNormalization',
     'cases',
     'coveragePolicy',
+    'diagnosticVolume',
     'durationHistory',
     'environment',
     'execution',

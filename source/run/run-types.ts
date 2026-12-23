@@ -195,6 +195,7 @@ type OrdinaryRunFacts = {
     readonly benchmarkCalibration: BenchmarkCalibrationResult | null;
     readonly benchmarkNormalization: NonNullable<ExecuteDependencies['benchmarkEnvironment']>['normalization'];
     readonly coveragePolicy: CoveragePolicy | null;
+    readonly diagnosticVolume: RunRequest['diagnosticVolume'];
     readonly cases: readonly RunCaseFacts[];
     readonly durationHistory: DurationHistoryInput | null;
     readonly environment: RunEnvironmentFacts;

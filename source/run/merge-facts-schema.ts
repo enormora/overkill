@@ -3,8 +3,8 @@ import { caseIdSchema, workIdSchema } from '../engine/identity-schema.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
 import { loaderSchema, integrationExecutionSchema, workGroupSchema } from '../config/schema.ts';
 import { normalizedMicrotestProfileSchema } from '../config/normalized-microtest-schema.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
 import { propertyPolicySchema } from '../engine/property-policy.ts';
+import { recordedAttachmentLimitsSchema, recordedDiagnosticVolumeSchema } from './recorded-evidence-schema.ts';
 import { runDebugRequestSchema } from './run-debug.ts';
 import { hasRecordedWorkerCapacity, replayPlanningFields } from './replay-planning-schema.ts';
 import type { MergeRunFacts } from './run-record-types.ts';
@@ -40,15 +40,7 @@ const execution = {
     }),
     benchmarkGarbageCollection: z.enum([ 'off', 'after-sample' ]).nullable(),
     propertyPolicy: propertyPolicySchema.nullable(),
-    attachments: z
-        .object({
-            maxInlineBytes: z.number(),
-            maxArtifactBytes: z.number(),
-            maxScopeBytes: z.number(),
-            maxScopeAttachments: z.number(),
-            maxTranscriptBodyBytes: z.number().default(defaultAttachmentLimits.maxTranscriptBodyBytes)
-        })
-        .nullable(),
+    attachments: recordedAttachmentLimitsSchema.nullable(),
     retries: z
         .object({
             maxAttempts: z.number(),
@@ -100,6 +92,7 @@ const baseFacts = {
     ...replayPlanningFields,
     adapter: z.object({ id: z.string(), facts: z.json() }).nullable(),
     coveragePolicy: profile.coverage.nullable(),
+    diagnosticVolume: recordedDiagnosticVolumeSchema,
     cases: z.array(
         z.object({
             workId: workIdSchema,

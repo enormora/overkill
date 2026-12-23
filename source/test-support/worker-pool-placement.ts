@@ -180,6 +180,7 @@ function createResolvedRun(plan: ResolvedRun['plan']): ResolvedRun {
             benchmarkNormalization: null,
             benchmarkPlacement: null,
             coveragePolicy: null,
+            diagnosticVolume: 'bounded',
             durationHistory: null,
             cases: [],
             environment: {

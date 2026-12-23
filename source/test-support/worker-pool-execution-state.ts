@@ -200,6 +200,7 @@ export function workerPoolResolvedRun(collectedPlan: CollectedRunPlan): WorkerPo
             benchmarkNormalization: null,
             benchmarkPlacement: null,
             coveragePolicy: null,
+            diagnosticVolume: 'bounded',
             durationHistory: null,
             cases: [],
             environment: {

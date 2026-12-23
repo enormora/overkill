@@ -144,6 +144,7 @@ export function createRunFacts(input: RunFactsInput): RunFacts {
         benchmarkNormalization: input.benchmarkNormalization,
         cases: input.cases,
         coveragePolicy: input.request.coverage && profile.testFamily === 'microtest' ? profile.coverage : null,
+        diagnosticVolume: input.request.diagnosticVolume,
         durationHistory: input.durationHistory,
         environment: {
             node: {

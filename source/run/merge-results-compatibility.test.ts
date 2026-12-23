@@ -25,6 +25,12 @@ export const testNode = suite('merge compatibility', [
         );
         return scope.assert.collect();
     }),
+    test('decodes records without a diagnostic volume as bounded', function (scope) {
+        const historical = structuredClone(record);
+        Reflect.deleteProperty(historical.facts, 'diagnosticVolume');
+        scope.assert.equal(mergeRecordSchema.parse(historical).facts.diagnosticVolume, 'bounded');
+        return scope.assert.collect();
+    }),
     test('compares complete identity sets and validates their evidence', function (scope) {
         const first = createDefaultWorkId(createCaseId('file.ts', [], 'first', null));
         const second = createDefaultWorkId(createCaseId('file.ts', [], 'second', null));

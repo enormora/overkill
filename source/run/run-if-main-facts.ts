@@ -100,6 +100,7 @@ export function directRunFacts(input: DirectRunFactsInput): RunFacts {
             return input.fileSet;
         }),
         coveragePolicy: null,
+        diagnosticVolume: request.diagnosticVolume,
         durationHistory: null,
         environment: {
             node: {

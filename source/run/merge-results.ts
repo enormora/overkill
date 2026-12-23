@@ -1,7 +1,7 @@
 import { ulid } from 'ulid';
 import { createClock } from '@enormora/clock';
-import { mergeImplementationCatalogs } from '../implementation-catalog.ts';
 import { currentRunRecordVersion } from '../run-record-header.ts';
+import { mergedRunFacts } from './merged-run-facts.ts';
 import type { MergedRecordOutcome } from './merged-record-session.ts';
 import { serializeRunDiagnostics } from './run-record-result.ts';
 import type { MergeResultsCommand, MergedRecordDraft, MergedRunRecord } from './merge-results-types.ts';
@@ -53,17 +53,7 @@ async function aggregateMergeResults(command: MergeResultsCommand): Promise<Merg
         version: currentRunRecordVersion,
         status: 'started',
         startedAt,
-        facts: {
-            ...record.facts,
-            implementations: mergeImplementationCatalogs(sources.map(function catalog(source) {
-                return source.record.facts.implementations;
-            })),
-            cases: sources.flatMap(function cases(source) {
-                return source.record.facts.cases;
-            }),
-            execution: { ...record.facts.execution, placementPlan: null },
-            reproducibility: { ...record.facts.reproducibility, shard: { index: 1, total: 1 } }
-        },
+        facts: mergedRunFacts(sources),
         identities: sources.flatMap(function identities(source) {
             return source.record.identities;
         }),
