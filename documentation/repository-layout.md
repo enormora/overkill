@@ -30,12 +30,17 @@ CLI check exercises the installed supervised worker and reporter.
 | `types`          | Type assertions checked with the pinned compiler              | `just test-types`                      |
 | `runtime`        | Real Node, compiler, and Stryker interactions                 | `just test-integration`                |
 | `native-process` | PTY interaction and process reaping on Linux and macOS        | `just test-native-process-integration` |
+| `browser`        | Playwright runtimes in real Chromium, Firefox, and WebKit     | `just test-browser`                    |
 | `package-smoke`  | Exports, resolution, and execution of freshly packed packages | `just test-package-smoke`              |
 
 Runtime excludes its fixture directory and dispatches expensive compiler and
 Stryker cases individually. Package engine singleton checks use fresh workers.
 Worker pools run one case per worker. Microtests execute concurrently in one
 supervised process.
+
+The `browser` profile needs the engines of the pinned Playwright version. Install
+them with `npx playwright-core install chromium firefox webkit`. Browser tests have
+their own TypeScript project, because Playwright's types need the DOM library.
 
 Keep microtest inputs explicit, including time, randomness, environment, paths,
 and platform values. Use small inline fixtures and controlled in-memory doubles.

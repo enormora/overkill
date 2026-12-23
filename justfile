@@ -47,6 +47,9 @@ test-properties:
 test-native-process-integration: benchmark-html-browser
     overkill run --profile native-process
 
+test-browser:
+    overkill run --profile browser
+
 test-microtests-with-coverage: benchmark-html-browser
     overkill run --profile microtests --coverage
 
