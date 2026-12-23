@@ -62,6 +62,25 @@ export const testNode = suite('replay command operands and delivery', [
             return scope.assert.collect();
         }
     }),
+    table({
+        title: 'leaves the recorded diagnostic volume in place unless the flag is given',
+        cases: [
+            { flags: [], volume: null },
+            { flags: [ '--unbounded-diagnostics' ], volume: 'unbounded' }
+        ] as const,
+        caseTitle({ volume }) {
+            return String(volume);
+        },
+        async test(scope) {
+            const { flags, volume } = scope.parameters;
+            const fixture = replayCommandRouting('none');
+            await fixture.commands.replayRun({ ...fixture.context, arguments: [ 'run', ...flags ] });
+            scope.assert.partialDeepEqual<unknown, unknown>(fixture.calls, [ {
+                command: { runId: 'run', diagnosticVolume: volume }
+            } ]);
+            return scope.assert.collect();
+        }
+    }),
     test('forwards parsed debug selection without changing replay operands', async function (scope) {
         const fixture = replayCommandRouting('none');
         const result = await fixture.commands.replayRun({ ...fixture.context, arguments: [ '--debug', 'run' ] });

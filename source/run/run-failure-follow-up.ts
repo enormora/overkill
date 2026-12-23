@@ -29,7 +29,12 @@ type Resolution = {
 const runContext = new AsyncLocalStorage<Resolution | null>();
 
 function commandContext(run: ResolvedRun, configPath: string): InvocationContext | null {
-    const command = { cwd: run.cwd, configPath, profile: run.facts.execution.profile };
+    const command = {
+        cwd: run.cwd,
+        configPath,
+        diagnosticVolume: run.request.diagnosticVolume,
+        profile: run.facts.execution.profile
+    };
     const operands = [ command.cwd, configPath, command.profile, run.facts.environment.projectRoot ];
     return command.profile.startsWith('-') || !operands.every(mayRenderOperand) ? null : command;
 }

@@ -2,9 +2,15 @@ import { z } from 'zod/v4';
 import { runArtifactIdSchema } from '../engine/artifact-schema.ts';
 import { attemptIdSchema, workIdSchema } from '../engine/identity-schema.ts';
 import type { FailureFollowUp } from '../engine/run-result.ts';
+import { recordedDiagnosticVolumeSchema } from './recorded-evidence-schema.ts';
 
 const operand = z.string().min(1).regex(/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$/u);
-const command = { cwd: operand, configPath: operand, profile: operand };
+const command = {
+    cwd: operand,
+    configPath: operand,
+    diagnosticVolume: recordedDiagnosticVolumeSchema,
+    profile: operand
+};
 const rerun = z.object({
     ...command,
     kind: z.literal('rerun'),

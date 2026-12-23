@@ -1,5 +1,5 @@
 import type { ConfigLoader, LoadedConfig } from '../config/config-loader.ts';
-import { parseReplayDebugArguments } from './replay-debug-arguments.ts';
+import { parseReplayArguments } from './replay-options.ts';
 import { createReplayOperations } from './replay-operations.ts';
 import type { ReplayOperations } from './replay-types.ts';
 import { createDefaultDirectReporter } from './default-direct-reporter.ts';
@@ -43,26 +43,39 @@ function operands(context: CommandLineCommandContext, kind: ReplayKind): ReplayO
     }
     return { target, profile };
 }
+async function configuredReplay(
+    context: CommandLineCommandContext,
+    loaded: LoadedConfig
+): Promise<Pick<Parameters<ReplayDelivery['replayWithReporterDelivery']>[0], 'config' | 'cwd'>> {
+    return {
+        config: { ...loaded, reporters: loaded.reporters ?? [ await createDefaultDirectReporter() ] },
+        cwd: context.configPath === null ? context.cwd : loaded.storageProjectRoot ?? context.cwd
+    };
+}
 async function deliverReplay(
     context: CommandLineCommandContext,
     kind: ReplayKind,
     loadConfig: ConfigLoader,
     replay: ConfiguredReplayDelivery
 ): ReturnType<CommandLineCommand> {
-    const parsed = parseReplayDebugArguments(context.arguments);
+    const parsed = parseReplayArguments(context.arguments);
     const { target, profile } = operands({ ...context, arguments: parsed.operands }, kind);
     const { operations, selectedConfig } = replay;
     const loaded = selectedConfig ?? await loadConfig(context);
-    const config = { ...loaded, reporters: loaded.reporters ?? [ await createDefaultDirectReporter() ] };
-    const cwd = context.configPath === null ? context.cwd : loaded.storageProjectRoot ?? context.cwd;
+    const { config, cwd } = await configuredReplay(context, loaded);
     const input = { debug: parsed.debug, cwd: context.cwd, config, signal: null };
     const delivery = kind === 'record'
-        ? await operations.replayWithReporterDelivery({ ...input, cwd, runId: target, diagnosticVolume: null })
+        ? await operations.replayWithReporterDelivery({
+            ...input,
+            cwd,
+            runId: target,
+            diagnosticVolume: parsed.diagnosticVolume
+        })
         : await operations.replayWitnessWithReporterDelivery({
             ...input,
             path: target,
             profile,
-            diagnosticVolume: 'bounded'
+            diagnosticVolume: parsed.diagnosticVolume ?? 'bounded'
         });
     return {
         exitCode: readExitCodeFromRunResult(delivery.result),

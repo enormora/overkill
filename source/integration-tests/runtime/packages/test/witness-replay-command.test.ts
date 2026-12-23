@@ -19,7 +19,8 @@ export const testNode = suite('witness replay command', [
                 '--seed',
                 '42',
                 '--record',
-                '--timings'
+                '--timings',
+                '--unbounded-diagnostics'
             ],
             async function loadRunner() {
                 return {
@@ -41,6 +42,7 @@ export const testNode = suite('witness replay command', [
             configPath: null,
             replayRequest: {
                 debug: { mode: 'off', selectors: [] },
+                diagnosticVolume: 'unbounded',
                 path: 'failure.json',
                 profile: 'laws',
                 seed: { value: 42n },

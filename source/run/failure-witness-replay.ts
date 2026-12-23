@@ -11,7 +11,7 @@ import type { CollectedRunPlan } from './run-types.ts';
 
 type WitnessAction = Pick<
     Extract<FailureFollowUpAction, { readonly kind: 'replay-witness'; }>,
-    'artifact' | 'configPath' | 'cwd' | 'kind' | 'path' | 'profile'
+    'artifact' | 'configPath' | 'cwd' | 'diagnosticVolume' | 'kind' | 'path' | 'profile'
 >;
 type CompletedTest = RunResult['perTest'][number];
 type Artifact = RunResult['artifacts'][number];
