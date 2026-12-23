@@ -85,9 +85,9 @@ export function recordFixtureWithPersistenceProbes(
         origin: null,
         history: {
             ...history,
-            async beginRun(id) {
+            async beginRun(id, diagnosticVolume) {
                 await probes.history();
-                const release = await history.beginRun(id);
+                const release = await history.beginRun(id, diagnosticVolume);
                 return async function releaseRecordedRun(committedStartedAt) {
                     await probes.history();
                     await release(committedStartedAt);

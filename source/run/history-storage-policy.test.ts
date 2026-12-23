@@ -65,7 +65,7 @@ export const testNode = suite('history storage ownership', [
         'registers an owner under the history lock and releases its lease before removal',
         async function (scope) {
             const fixture = historyStorage(historyStorageScenario);
-            const release = await fixture.store.beginRun('unit-run');
+            const release = await fixture.store.beginRun('unit-run', 'bounded');
             const ownerPath = '/project/state/active-runs/unit-run.json';
             scope.assert.equal(await fixture.store.read(ownerPath), JSON.stringify({ pid: 42, host: 'unit-host' }));
             await release(null);
@@ -85,7 +85,7 @@ export const testNode = suite('history storage ownership', [
         const failure = new Error('Cannot lease.');
         const fixture = historyStorage({ ...historyStorageScenario, leaseFailure: failure });
         await scope.assert.rejects(async function () {
-            return fixture.store.beginRun('unit-run');
+            return fixture.store.beginRun('unit-run', 'bounded');
         }, { exact: failure });
         scope.assert.equal(await fixture.store.read('/project/state/active-runs/unit-run.json'), null);
         scope.assert.deepEqual(fixture.events.slice(-2), [
@@ -97,7 +97,7 @@ export const testNode = suite('history storage ownership', [
     test('reports a compromised run lease after releasing its owner', async function (scope) {
         const failure = new Error('Lease compromised.');
         const fixture = historyStorage({ ...historyStorageScenario, leaseCompromised: failure });
-        const release = await fixture.store.beginRun('unit-run');
+        const release = await fixture.store.beginRun('unit-run', 'bounded');
         await scope.assert.rejects(async function releaseOwner() {
             await release(null);
         }, { exact: failure });

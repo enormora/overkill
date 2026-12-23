@@ -25,7 +25,7 @@ async function exerciseManagedCoverage(maximumBytes: number, check: CoverageChec
             maxStoreBytes: maximumBytes,
             lockTimeoutMilliseconds: 5000
         }, attempt.record.id);
-        await storage.completionSpace(attempt.record.id, 0);
+        await storage.beginRun(attempt.record.id, 0, 'policy');
         const session = await createCoverageSession({
             ...attempt.sessionRequest,
             coverage: { ...attempt.sessionRequest.coverage, outputs: [ 'html' ] },

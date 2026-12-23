@@ -4,14 +4,22 @@ import {
     claimStorageWrite,
     createStorageLedger,
     openStorageLedger,
+    releaseRunSpace,
     settleStorageWrite,
     type WriteClaim
 } from './storage-ledger.ts';
+import { assignRunBudget, retainStorageOwner } from './storage-run-owner.ts';
 
 const limits = { maxRunBytes: 8, maxStoreBytes: 12 };
 const file = 'runs/record.json';
 const run = 'first';
 const claim: WriteClaim = { file, run, temporary: 'runs/record.tmp', bytes: 6, mutation: 'replace', required: false };
+
+const writer = { host: 'host', pid: 1 };
+
+function exemptLedger(): ReturnType<typeof createStorageLedger> {
+    return assignRunBudget(retainStorageOwner(createStorageLedger(limits), run, writer, null), run, 'exempt');
+}
 
 function publish(initial: ReturnType<typeof createStorageLedger>): ReturnType<typeof createStorageLedger> {
     const admitted = claimStorageWrite(initial, claim, null).ledger;
@@ -57,6 +65,53 @@ export const testNode = suite('storage ledger', [
         scope.assert.throws(function exceedStore() {
             claimStorageWrite(ledger, { ...claim, bytes: 13 }, null);
         }, { message: 'Storage budget exceeded for store: cannot reserve 13 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('an exempt run passes the per-run ceiling', function (scope) {
+        const admitted = claimStorageWrite(exemptLedger(), { ...claim, bytes: 10 }, null);
+        scope.assert.equal(admitted.ledger.runs[`run:${run}`], 10);
+        return scope.assert.collect();
+    }),
+    test('an exempt run still respects the shared ceiling', function (scope) {
+        scope.assert.throws(function exceedStore() {
+            claimStorageWrite(exemptLedger(), { ...claim, bytes: 13 }, null);
+        }, { message: 'Storage budget exceeded for store: cannot reserve 13 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('an exemption covers only its own run', function (scope) {
+        scope.assert.throws(function exceedPeerCeiling() {
+            claimStorageWrite(exemptLedger(), { ...claim, run: 'other', bytes: 9 }, null);
+        }, { message: 'Storage budget exceeded for run: cannot reserve 9 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('an exemption survives new pins on its run', function (scope) {
+        const pinned = retainStorageOwner(exemptLedger(), run, writer, 'replayed');
+        scope.assert.deepEqual(pinned.owners, {
+            [`run:${run}`]: { ...writer, pins: [ 'replayed' ], runBudget: 'exempt' }
+        });
+        return scope.assert.collect();
+    }),
+    test('an exemption ends when its run releases storage', function (scope) {
+        const released = releaseRunSpace(exemptLedger(), run).ledger;
+        scope.assert.throws(function exceedAfterRelease() {
+            claimStorageWrite(released, { ...claim, bytes: 9 }, null);
+        }, { message: 'Storage budget exceeded for run: cannot reserve 9 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('owners from an older ledger follow the configured ceiling', function (scope) {
+        const stored = { ...createStorageLedger(limits), owners: { [`run:${run}`]: { ...writer, pins: [] } } };
+        const ledger = openStorageLedger(limits, { kind: 'stored', content: JSON.stringify(stored) });
+        scope.assert.throws(function exceedConfiguredCeiling() {
+            claimStorageWrite(ledger, { ...claim, bytes: 9 }, null);
+        }, { message: 'Storage budget exceeded for run: cannot reserve 9 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('a run under the policy keeps the owner entry that older versions read', function (scope) {
+        const ledger = assignRunBudget(exemptLedger(), run, 'policy');
+        scope.assert.equal(
+            JSON.stringify(ledger.owners),
+            JSON.stringify({ [`run:${run}`]: { ...writer, pins: [] } })
+        );
         return scope.assert.collect();
     }),
     test('reopens a stored ledger with disabled ceilings', function (scope) {

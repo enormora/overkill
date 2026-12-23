@@ -242,7 +242,7 @@ export const testNode = suite('storage admission', [
         await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
         const store = createNodeStorageAdmission(workspace.path, sharedPolicy, 'run');
         const record = path.join(workspace.path, 'record.json');
-        await store.completionSpace('run', 3);
+        await store.beginRun('run', 3, 'policy');
         await store.write(path.join(workspace.path, 'artifact'), '12345');
         await store.writeRequired(record, 'abc');
         scope.assert.equal(await store.read(record), 'abc');

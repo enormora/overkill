@@ -128,10 +128,18 @@ export const testNode = suite('storage admission writes', [
     test('releases remaining inline captures and completion bytes when the run ends', async function (scope) {
         const { storage } = admissionFixture('succeeds');
         await storage.adjustCaptureSpace(5);
-        await storage.completionSpace('run', 3);
+        await storage.beginRun('run', 3, 'policy');
         await storage.releaseRunSpace('run');
         await storage.write(file, '12345678');
         scope.assert.equal(await storage.read(file), '12345678');
+        return scope.assert.collect();
+    }),
+    test('an exempt run keeps captures and evidence beyond the per-run limit', async function (scope) {
+        const { storage } = admissionFixture('succeeds');
+        await storage.beginRun('run', 0, 'exempt');
+        await storage.adjustCaptureSpace(6);
+        await storage.write(file, content);
+        scope.assert.equal(await storage.read(file), content);
         return scope.assert.collect();
     }),
     test('inline capture competes with stored data for the per-run limit', async function (scope) {
@@ -144,7 +152,7 @@ export const testNode = suite('storage admission writes', [
     }),
     test('releases completion space when the run produced no inline captures', async function (scope) {
         const { storage } = admissionFixture('succeeds');
-        await storage.completionSpace('run', 8);
+        await storage.beginRun('run', 8, 'policy');
         await storage.releaseRunSpace('run');
         await storage.write(file, '12345678');
         scope.assert.equal(await storage.read(file), '12345678');
@@ -226,7 +234,7 @@ export const testNode = suite('storage admission writes', [
     }),
     test('allows required metadata to use held completion space', async function (scope) {
         const { storage } = admissionFixture('succeeds');
-        await storage.completionSpace('run', limits.maxRunBytes);
+        await storage.beginRun('run', limits.maxRunBytes, 'policy');
         await storage.writeRequired(file, content);
         scope.assert.equal(await storage.read(file), content);
         return scope.assert.collect();

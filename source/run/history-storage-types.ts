@@ -1,6 +1,7 @@
 import type { Except } from 'type-fest';
 import type { NormalizedConfig } from '../config/types.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
+import type { DiagnosticVolume } from '../engine/diagnostic-volume.ts';
 import type { HistoryOptions } from './history-types.ts';
 
 export type HistoryMaintenance = (options: HistoryOptions) => Promise<readonly string[]>;
@@ -8,7 +9,7 @@ export type HistoryMaintenance = (options: HistoryOptions) => Promise<readonly s
 type HistoryRunRelease = (committedStartedAt: string | null) => Promise<void>;
 
 export type HistoryStorage = {
-    readonly beginRun: (id: string) => Promise<HistoryRunRelease>;
+    readonly beginRun: (id: string, diagnosticVolume: DiagnosticVolume) => Promise<HistoryRunRelease>;
     readonly list: (directory: string) => Promise<readonly string[]>;
     readonly read: (filePath: string) => Promise<string | null>;
     readonly write: (filePath: string, content: string) => Promise<void>;

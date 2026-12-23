@@ -8,12 +8,12 @@ import {
     createStorageLedger,
     journalStorageClaim,
     recordStagedFile,
-    retainStorageOwner,
     settleStorageWrite,
     type StorageLedger,
     type StorageMutation,
     type WriteClaim
 } from './storage-ledger.ts';
+import { retainStorageOwner } from './storage-run-owner.ts';
 import {
     assertStorageInventory,
     reconcileLegacyReservations,

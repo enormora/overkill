@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
-import { createStorageLedger, retainStorageOwner, type LedgerChange, type StorageLedger } from './storage-ledger.ts';
+import { createStorageLedger, type LedgerChange, type StorageLedger } from './storage-ledger.ts';
+import { retainStorageOwner } from './storage-run-owner.ts';
 import {
     createStorageLedgerStore,
     type StorageLedgerRuntime,

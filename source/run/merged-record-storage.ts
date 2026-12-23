@@ -27,7 +27,7 @@ export async function openMergedRecordStorage(
     const { files: store, history } = runtime;
     const content = prepareMergedRecordContent(initial, command);
     const { file, directory } = content;
-    const release = await history.beginRun(initial.id);
+    const release = await history.beginRun(initial.id, 'bounded');
     let current = content.record;
     let committedStartedAt: string | null = null;
     function retainErrors(errors: readonly RunnerError[]): void {
