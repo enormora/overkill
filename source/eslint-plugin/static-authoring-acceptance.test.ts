@@ -204,6 +204,8 @@ const repeatedSiblings: Sources = {
 export const macro = defineMacro(() => suite('numbers', [ ${repeatedCases('test')} ]));`,
     'namespace import': `import * as authoring from '@overkill-dev/test';
 export const fragment = authoring.suite('numbers', [ ${repeatedCases('authoring.test')} ]);`,
+    'bench import': `import { suite, test } from '@overkill-dev/test/bench';
+export const fragment = suite('numbers', [ ${repeatedCases('test')} ]);`,
     'aliased authors': `import { suite, test } from '@overkill-dev/test';
 const { author } = { author: test };
 const group = suite;

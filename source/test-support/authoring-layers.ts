@@ -49,6 +49,24 @@ export const caseLayers: AuthoringLayers = {
             return `const macro = defineMacro(() => test('case', (scope) => ${caseBody(statements)}));`;
         }
     },
+    'bench test': {
+        imports: "import { test } from '@overkill-dev/bench';",
+        author(statements) {
+            return `test('case', (scope) => ${caseBody(statements)});`;
+        }
+    },
+    'bench table from the test package': {
+        imports: "import { table } from '@overkill-dev/test/bench';",
+        author(statements) {
+            return `table({ title: 'cases', cases: [ 1 ], caseTitle: String, test(scope) ${caseBody(statements)} });`;
+        }
+    },
+    'bench parameterized body': {
+        imports: "import { defineParameterizedTestBody } from '@overkill-dev/bench';",
+        author(statements) {
+            return `const body = defineParameterizedTestBody((scope, input) => ${caseBody(statements)});`;
+        }
+    },
     'nested runtime and resource wrappers': {
         imports: `import { test } from '@overkill-dev/test';
 import { withResource, withRuntime } from '@overkill-dev/test/resources';`,

@@ -578,10 +578,12 @@ remain proposals; the runtime contracts linked above are settled requirements.
 - **Default authoring.** Syntax-only linting recognizes canonical public
     imports. Case callbacks include `test(title, body)`, `test({ body, ... })`,
     `table({ test, ... })`, and `throwingTest` from
-    `@overkill-dev/test/compatibility`. Follow the body through recognized
-    `withRuntime`, `withResource`, and `withResources` wrappers. Lint locally
-    resolvable bodies at their declarations, including bodies authored inside
-    macros and callbacks passed to `defineParameterizedTestBody`.
+    `@overkill-dev/test/compatibility`. The same authors imported from
+    `@overkill-dev/bench` or `@overkill-dev/test/bench` count as canonical.
+    Follow the body through recognized `withRuntime`, `withResource`, and
+    `withResources` wrappers. Lint locally resolvable bodies at their
+    declarations, including bodies authored inside macros and callbacks passed
+    to `defineParameterizedTestBody`.
 - **Custom facades.** With TypeScript parser services, resolve imports,
     re-exports, and `createTestFacade` members by their canonical Overkill
     declarations, including declarations available only as `.d.ts` files.
