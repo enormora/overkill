@@ -80,6 +80,7 @@ const assertFamilyReplay = defineCompositeAssertion({
             familyRecordChecks(check.annotated('family record'), record)
         ]);
         const replay = await orchestrator.replay({
+            diagnosticVolume: null,
             cwd: project.cwd,
             config: project.command.config,
             runId: record.id,

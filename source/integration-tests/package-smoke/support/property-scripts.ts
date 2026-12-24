@@ -299,6 +299,7 @@ const config = normalizeConfig({ runtimeStateDir: path.join(cwd, 'state'), profi
 } } });
 const command = { config, cwd, engine: { kind: 'default' }, request: {
     profile: 'laws', seed: { value: 42n }, capture: 'buffered', record: false, lastFailed: false,
+    diagnosticVolume: 'bounded',
     baselineUpdateMode: 'none', capabilityRestrictions: { mode: 'enabled' }, coverage: false,
     debug: { mode: 'off', selectors: [] }, execution: { mode: 'profile-default' },
     measureProcessUsage: null, order: 'lexical', paths: [], processBudgetOverrides: null,
@@ -322,7 +323,7 @@ async function replay(title, target, selectedCommand) {
     await writeFile(file, JSON.stringify(witness));
     const result = await orchestrator.replayWitness({ ...selectedCommand, request: {
         path: file, profile: 'laws', seed: { value: 42n }, capture: 'buffered',
-        record: false, timingCollection: 'profile-default'
+        record: false, diagnosticVolume: 'bounded', timingCollection: 'profile-default'
     } }, { signal: null, timing: null });
     assert.deepEqual(result.runnerErrors, []);
     assert.equal(result.summary.passed, 1);
@@ -359,7 +360,7 @@ await writeFile(path.join(cwd, 'smoke.config.mjs'), 'export const config = ' + J
 const cli = await commandLineRunner.replayWitness({
     cwd, configPath: 'smoke.config.mjs', replayRequest: {
         path: path.join(cwd, 'direct.witness.json'), profile: null, seed: { value: 42n },
-        capture: 'buffered', record: false, timingCollection: 'profile-default'
+        capture: 'buffered', record: false, diagnosticVolume: 'bounded', timingCollection: 'profile-default'
     }
 });
 assert.equal(cli.exitCode, 0);

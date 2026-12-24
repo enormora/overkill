@@ -1,7 +1,6 @@
 import { realpath } from 'node:fs/promises';
 import type { ConfigLoader, LoadedConfig } from '../config/config-loader.ts';
-import { parseReplayDebugArguments } from './replay-debug-arguments.ts';
-import { debugRequestArguments } from './run-debug.ts';
+import { parseReplayArguments, replayOptionArguments } from './replay-options.ts';
 import {
     createCommandLineErrorResultFromUnknown,
     type CommandLineCommand
@@ -58,7 +57,7 @@ async function executeReplay(
     dependencies: ReplayCommandDependencies,
     context: Parameters<CommandLineCommand>[0]
 ): ReturnType<CommandLineCommand> {
-    const parsed = parseReplayDebugArguments(context.arguments);
+    const parsed = parseReplayArguments(context.arguments);
     if (parsed.operands.length > 1) {
         throw argumentError('Replay accepts at most one run id.');
     }
@@ -70,7 +69,7 @@ async function executeReplay(
         ? { exitCode: 0, runResult: null, stdoutLines: [], fallbackDiagnostics: [] }
         : await dependencies.replayRecordedRun({
             ...context,
-            arguments: [ id, ...debugRequestArguments(parsed.debug) ]
+            arguments: [ id, ...replayOptionArguments(parsed) ]
         }, config);
 }
 

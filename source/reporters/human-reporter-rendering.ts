@@ -12,7 +12,12 @@ import {
 } from '../engine/run-result.ts';
 import { failureFollowUpLines } from './failure-follow-up-rendering.ts';
 import { lifetimeResourceCheckLines } from './resource-check-rendering.ts';
-import { formatPropertyDiagnostics } from './failure-summary.ts';
+import {
+    artifactLines,
+    artifactWorkKey,
+    limitResultOutput,
+    propertyEvidenceLines
+} from './run-evidence-rendering.ts';
 import { formatCaseParameterLines, formatFailure, formatFailureLocation } from './line-failure-rendering.ts';
 
 const microsecondsPerMillisecond = 1000;
@@ -247,16 +252,6 @@ function formatRunnerError(error: RunnerError): readonly string[] {
     ];
 }
 
-function artifactWorkKey(artifact: RunArtifact): string | null {
-    return artifact.id.scope.kind === 'case'
-        ? workIdentityKey({
-            familyVariant: artifact.id.familyVariant,
-            case: artifact.id.scope.case,
-            runtimes: artifact.id.runtimes,
-            workload: artifact.id.workload
-        })
-        : null;
-}
 function caseArtifacts(result: RunResult, testResult: RunResult['perTest'][number]): readonly RunArtifact[] {
     const key = workIdentityKey(testResult.workId);
     return result.artifacts.filter(function artifactForWork(artifact) {
@@ -271,48 +266,6 @@ function unreportedArtifacts(result: RunResult): readonly RunArtifact[] {
     return result.artifacts.filter(function missingCaseResult(artifact) {
         return !reportedWork.has(artifactWorkKey(artifact));
     });
-}
-
-type RuntimeAttachmentPayload = Extract<RunArtifact['payload'], { readonly kind: 'runtime-attachment'; }>;
-function attachmentProducerLabel(payload: RuntimeAttachmentPayload): string {
-    return payload.capture === 'automatic' && payload.producer.kind === 'resource' ? ` [${payload.producer.name}]` : '';
-}
-function attachmentCompleteness(content: RuntimeAttachmentPayload['content']): string {
-    if (content.kind === 'omitted' || content.kind === 'json' || content.completion.kind === 'complete') {
-        return '';
-    }
-    return ` ${content.completion.kind} (${content.completion.reason})`;
-}
-function attachmentLines(
-    payload: Extract<RunArtifact['payload'], { readonly kind: 'runtime-attachment'; }>,
-    subtype: RunArtifact['id']['subtype']
-): readonly string[] {
-    const { content, mediaType, name } = payload;
-    const producer = attachmentProducerLabel(payload);
-    const label = subtype === 'witness' ? 'witness' : 'attachment';
-    if (content.kind === 'omitted') {
-        return [ `${label} "${name}"${producer} (${mediaType}): omitted (${content.reason})` ];
-    }
-    const location = content.kind === 'file' ? ` ${content.path}` : '';
-    const completeness = attachmentCompleteness(content);
-    return [ `${label} "${name}"${producer} (${mediaType}, ${content.byteLength} bytes):${location}${completeness}` ];
-}
-
-function artifactLines(artifact: RunArtifact): readonly string[] {
-    if (artifact.payload.kind === 'runtime-attachment') {
-        return attachmentLines(artifact.payload, artifact.id.subtype);
-    }
-    if (artifact.payload.kind !== 'captured-output') {
-        return [];
-    }
-
-    const suffix = artifact.payload.truncated ? ' truncated' : '';
-    const header = `${artifact.payload.stream}${suffix}:`;
-    const textLines = artifact.payload.text.length === 0
-        ? []
-        : artifact.payload.text.replace(/\n$/u, '').split('\n');
-
-    return [ header, ...textLines ];
 }
 
 function indentDetail(line: string): string {
@@ -432,10 +385,11 @@ function problemTestResult(testResult: RunResult['perTest'][number], verbose: bo
 }
 
 export function problemLines(
-    result: RunResult,
+    completeResult: RunResult,
     context: ReportingContext,
     options: ProblemDetailOptions
 ): readonly string[] {
+    const result = limitResultOutput(completeResult, context);
     const testLines = result
         .perTest
         .filter(function isProblem(testResult) {
@@ -448,11 +402,6 @@ export function problemLines(
     const runArtifactLines = result.status === 'failed'
         ? unreportedArtifacts(result).flatMap(unreportedArtifactLines)
         : [];
-    const propertyLines = result.perTest.flatMap(function propertyDetails(testResult) {
-        return formatPropertyDiagnostics(testResult.property).map(function identifyProperty(line) {
-            return `${testResult.id.title}: ${line}`;
-        });
-    });
     const lines = [
         ...testLines,
         ...lifetimeResourceCheckLines(result, context),
@@ -461,7 +410,7 @@ export function problemLines(
     ];
 
     return [
-        ...propertyLines,
+        ...propertyEvidenceLines(result),
         ...lines.length === 0 ? [] : [
             'Problems',
             ...lines.map(indentDetail)

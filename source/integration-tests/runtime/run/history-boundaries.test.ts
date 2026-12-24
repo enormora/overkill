@@ -236,7 +236,7 @@ export const testNode = suite('history maintenance boundaries', [
     }),
     test('maintenance respects a live lease owned on another host', async function (scope) {
         await withProject(async function remoteOwner({ directory, history, store }) {
-            const release = await store.beginRun('remote');
+            const release = await store.beginRun('remote', 'bounded');
             try {
                 await store.write(
                     path.join(directory, 'active-runs/remote.json'),

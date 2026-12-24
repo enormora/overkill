@@ -11,6 +11,7 @@ import {
     admissionDirectory,
     assertCompatiblePolicy,
     decodeStorageLedger,
+    excessBytes,
     inspectFileBytes,
     retentionPolicy,
     type EvidenceWriter,
@@ -175,7 +176,7 @@ function publishPolicy(maintenance: StorageMaintenance, ledger: StorageLedger): 
     if (intent === 'preserve-policy') {
         return { ledger: { ...ledger, maintenance: null }, value: undefined };
     }
-    if (ledger.bytes > policy.maxStoreBytes) {
+    if (excessBytes(policy.maxStoreBytes, ledger.bytes) > 0) {
         throw new Error('The remaining evidence exceeds the requested project store limit.');
     }
     return {

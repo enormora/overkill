@@ -113,6 +113,7 @@ export const testNode = suite(
                 await unlink(path.join(project.cwd, 'case.test.ts'));
             }
             const verifyCoverageReplayResult = await coverageSubject.replay({
+                diagnosticVolume: null,
                 debug: { mode: 'off', selectors: [] },
                 cwd: project.cwd,
                 config: project.command.config,

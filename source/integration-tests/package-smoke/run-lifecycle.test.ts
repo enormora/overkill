@@ -59,7 +59,7 @@ try {
         }}}),
         request: {
             baselineUpdateMode: 'none', capabilityRestrictions: {mode: 'enabled'}, capture: 'buffered',
-            coverage: false, record: false, lastFailed: false,
+            coverage: false, record: false, lastFailed: false, diagnosticVolume: 'bounded',
             execution: {mode: 'profile-default'},
             measureProcessUsage: null, order: 'plan', paths: [], profile: 'microtest',
             processBudgetOverrides: null, processUsageSamplingIntervalMilliseconds: null,
@@ -190,7 +190,7 @@ try {
     const replayRecord = JSON.parse(replayRecordText);
     await writeFile(join(cwd, 'replay.test.mjs'), replaySource.replace('assert.true(true)', 'assert.true(false)'));
     const replayed = await orchestrator.replayWithReporterDelivery({
-        cwd,config:command.config,signal:null,runId:replayRecord.id
+        cwd,config:command.config,signal:null,diagnosticVolume:null,runId:replayRecord.id
     });
     assert.equal(replayed.result.summary.failed, 1, JSON.stringify(replayed.result));
     assert.deepEqual(replayed.undeliveredRunnerErrors, []);

@@ -157,6 +157,7 @@ function workerPoolResolvedRun(placement: PlacementPlan): WorkerPoolRunRuntime['
             benchmarkNormalization: null,
             benchmarkPlacement: null,
             coveragePolicy: null,
+            diagnosticVolume: 'bounded',
             durationHistory: null,
             cases: [],
             environment: {

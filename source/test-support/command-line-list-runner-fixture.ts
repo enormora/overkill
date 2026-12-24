@@ -138,6 +138,7 @@ export function createResolvedRun(
             benchmarkNormalization: null,
             benchmarkPlacement: null,
             coveragePolicy: null,
+            diagnosticVolume: 'bounded',
             durationHistory: null,
             cases: caseFactsFromPlan(testPlan),
             environment: {

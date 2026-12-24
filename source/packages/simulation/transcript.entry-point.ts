@@ -16,7 +16,9 @@ import type {
 } from '../../transcript/http-transcript.ts';
 
 export {
+    boundHttpInteraction,
     captureErrorHttpTranscript,
+    completeHttpBody,
     createHttpTranscriptRecorder,
     emptyTranscriptView,
     httpHeadersSnapshot,

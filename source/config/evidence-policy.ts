@@ -15,7 +15,8 @@ export const attachmentLimitsSchema = z
         maxInlineBytes: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxInlineBytes),
         maxArtifactBytes: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxArtifactBytes),
         maxScopeBytes: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxScopeBytes),
-        maxScopeAttachments: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxScopeAttachments)
+        maxScopeAttachments: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxScopeAttachments),
+        maxTranscriptBodyBytes: positiveSafeIntegerSchema.default(defaultAttachmentLimits.maxTranscriptBodyBytes)
     })
     .readonly()
     .default(defaultAttachmentLimits);
@@ -27,6 +28,7 @@ export const failureArtifactPolicySchema = z
         capturedOutputBytes: resolvedFailureArtifactPolicySchema.shape.capturedOutputBytes.default(
             evidenceDefaults.capturedOutputBytes
         ),
+        debugRecordingBytes: resolvedFailureArtifactPolicySchema.shape.debugRecordingBytes,
         serialization: z
             .strictObject({
                 arrayEntries: serializationLimits.arrayEntries.default(evidenceDefaults.serialization.arrayEntries),
@@ -39,10 +41,15 @@ export const failureArtifactPolicySchema = z
             .prefault({}),
         rendering: z
             .strictObject({
+                capturedOutputBytes: resolvedFailureArtifactPolicySchema.shape.capturedOutputBytes.optional(),
                 diffLines: renderingLimits.diffLines.default(evidenceDefaults.rendering.diffLines),
                 valueBytes: renderingLimits.valueBytes.default(evidenceDefaults.rendering.valueBytes)
             })
             .prefault({})
+    })
+    .transform(function printCapturedOutputByDefault({ rendering, ...limits }): FailureArtifactPolicy {
+        const { capturedOutputBytes = limits.capturedOutputBytes, ...rendered } = rendering;
+        return { ...limits, rendering: { ...rendered, capturedOutputBytes } };
     })
     .prefault({});
 

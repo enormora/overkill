@@ -18,7 +18,8 @@ export const attachmentEndpointSchema: z.ZodType<AttachmentEndpoint> = z.strictO
         maxInlineBytes: z.number().int().positive(),
         maxArtifactBytes: z.number().int().positive(),
         maxScopeBytes: z.number().int().positive(),
-        maxScopeAttachments: z.number().int().positive()
+        maxScopeAttachments: z.number().int().positive(),
+        maxTranscriptBodyBytes: z.number().int().positive()
     })
 });
 

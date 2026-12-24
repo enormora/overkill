@@ -7,6 +7,8 @@ import {
     type LocalHttpTranscriptObserver
 } from '../resources/local-http-transcript-observer.ts';
 
+const evidenceBodyBytes = 65_536;
+
 export type HttpObservationFixture = {
     readonly observer: LocalHttpTranscriptObserver;
     readonly incoming: IncomingMessage;
@@ -27,7 +29,7 @@ export function httpObservationFixture(cleanup: TestScope['cleanup']): HttpObser
     const socket = new Socket();
     const incoming = incomingRequest(socket);
     const server = {};
-    const observer = observeLocalHttpServer(server, 'https://service.test:42', 'attempt');
+    const observer = observeLocalHttpServer(server, 'https://service.test:42', 'attempt', evidenceBodyBytes);
     const response = {
         statusCode: 200,
         statusMessage: undefined,

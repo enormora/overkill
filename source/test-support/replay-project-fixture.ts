@@ -62,6 +62,7 @@ export async function replayRecords(project: ReplayProject): Promise<readonly Re
             })
     );
 }
+const maximumOutputBytes = 16_777_216;
 export type ReplayCliOutput = { readonly code: number; readonly output: string; };
 
 async function executeReplayCommand(
@@ -73,7 +74,7 @@ async function executeReplayCommand(
         execFile(
             process.execPath,
             [ '--disable-warning=PERM0004', binary, ...args ],
-            { cwd: project.cwd, timeout: 60_000 },
+            { cwd: project.cwd, maxBuffer: maximumOutputBytes, timeout: 60_000 },
             function completed(error, stdout, stderr) {
                 if (error === null) {
                     resolve({ code: 0, output: stdout + stderr });

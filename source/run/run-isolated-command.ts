@@ -3,7 +3,12 @@ import { propertyReplayContext } from './run-selection.ts';
 import { currentExecutionSession, currentSnapshotRun } from './execution-session-context.ts';
 import { assertDirectEntrypointCollectionMatches } from './direct-entrypoint-collection.ts';
 import { inspectLocalTestPlan, type LocalTestPlan, type LocalTestPlanInput } from './run-local-test-plan.ts';
-import { profilePropertyPolicy, resolveProcessUsagePolicy, resolveRunScheduling } from './run-profile-facts.ts';
+import {
+    profilePropertyPolicy,
+    resolveDiagnosticLimits,
+    resolveProcessUsagePolicy,
+    resolveRunScheduling
+} from './run-profile-facts.ts';
 import type { RunCommand, CollectedRunPlan, RunRequest } from './run-types.ts';
 import type {
     SupervisedCollectCommand,
@@ -78,6 +83,13 @@ function isolatedEngine(command: RunCommand): IsolatedCommandEngine {
     }
 
     return command.engine;
+}
+
+function isolatedFailureArtifacts(
+    input: Pick<SupervisedCommandBaseInput, 'command' | 'profile'>
+): SupervisedRunCommand['failureArtifacts'] {
+    const { failureArtifacts } = resolveDiagnosticLimits(input.command.request.diagnosticVolume, input.profile);
+    return failureArtifacts;
 }
 
 export async function createExpectedDirectEntrypointPlan(
@@ -177,7 +189,7 @@ function createSupervisedCommandBase(input: SupervisedCommandBaseInput): Supervi
         ...runCollectionContext(input.source, input.command.cwd, input.profile),
         scheduling: resolveRunScheduling(input.command.request, input.profile),
         debug: input.command.request.debug,
-        failureArtifacts: input.profile.failureArtifacts,
+        failureArtifacts: isolatedFailureArtifacts(input),
         retryPolicy: input.profile.testFamily === 'integration' ? input.profile.retries : null,
         timeoutMilliseconds: input.profile.timeouts.softMilliseconds
     };
@@ -266,7 +278,7 @@ export function createWorkerPoolCommand(
         benchmarkGarbageCollection: input.profile.testFamily === 'benchmark' ? input.profile.garbageCollection : null,
         attachmentEndpoint: null,
         debug: input.command.request.debug,
-        failureArtifacts: input.profile.failureArtifacts,
+        failureArtifacts: isolatedFailureArtifacts(input),
         retryPolicy: input.profile.testFamily === 'integration' ? input.profile.retries : null,
         collectionTimeoutMilliseconds: input.profile.timeouts.collectionMilliseconds,
         cwd: input.command.cwd,

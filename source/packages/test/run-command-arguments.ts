@@ -34,6 +34,7 @@ export type RunCommandArguments<Profile extends string | null> = {
     readonly shard: RunShard;
     readonly timings: boolean;
     readonly title: string | null;
+    readonly unboundedDiagnostics: boolean;
     readonly workers: CommandLineRunTestsRequest['runRequest']['workers'];
 };
 
@@ -45,6 +46,7 @@ type RunOnlyArgument = keyof {
     readonly record: true;
     readonly recordForMerge: true;
     readonly timings: true;
+    readonly unboundedDiagnostics: true;
     readonly workers: true;
 };
 type ListControls = { readonly withLocations: boolean; readonly withOrphans: boolean; };
@@ -103,6 +105,7 @@ export function createRunTestsRequest<Profile extends string | null>(
             recordForMerge: args.recordForMerge,
             coverage: args.coverage,
             debug: parseDebugRequest(args.debug, args.debugScope),
+            diagnosticVolume: args.unboundedDiagnostics ? 'unbounded' : 'bounded',
             execution: { mode: 'profile-default' },
             measureProcessUsage: null,
             order: args.order,
@@ -236,6 +239,10 @@ export const runExecutionArguments = {
     record: flag({ long: 'record' }),
     noCapture: flag({ long: 'no-capture' }),
     timings: flag({ long: 'timings' }),
+    unboundedDiagnostics: flag({
+        long: 'unbounded-diagnostics',
+        description: 'Raise the diagnostic volume limits for this run.'
+    }),
     workers: option({
         long: 'workers',
         type: runWorkersType,

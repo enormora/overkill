@@ -9,6 +9,7 @@ import {
     admissionDirectory,
     assertCompatiblePolicy,
     decodeStorageLedger,
+    excessBytes,
     type StorageLedger
 } from './storage-ledger.ts';
 import {
@@ -39,7 +40,7 @@ async function reconcileMaintenance(
 async function reclaimToRequestedLimit(root: string, policy: HistoryPolicy): Promise<void> {
     async function exceedsRequestedLimit(): Promise<boolean> {
         return await withStorageLedger(root, policy, function describeSpace(ledger) {
-            return { ledger, value: ledger.bytes > policy.maxStoreBytes };
+            return { ledger, value: excessBytes(policy.maxStoreBytes, ledger.bytes) > 0 };
         });
     }
     while (await exceedsRequestedLimit()) {
@@ -83,7 +84,7 @@ export async function previewStoragePolicy(root: string, policy: HistoryPolicy):
         assertCompatiblePolicy(ledger, policy);
         return [];
     } catch {
-        const excess = Math.max(0, ledger.bytes - policy.maxStoreBytes);
+        const excess = excessBytes(policy.maxStoreBytes, ledger.bytes);
         return [
             'A successful history prune will adopt the configured shared-store policy.',
             ...excess === 0 ? [] : [ `At least ${excess} accounted bytes must be released before adoption.` ]

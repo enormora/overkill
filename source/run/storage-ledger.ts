@@ -53,7 +53,11 @@ const retentionSchema = z.object(
         .shape
 );
 const retentionPolicyNames = retentionSchema.keyof().options;
-const ownerSchema = writerSchema.extend({ pins: z.array(z.string()).default([]) });
+export type RunBudget = 'exempt' | 'policy';
+const ownerSchema = writerSchema.extend({
+    pins: z.array(z.string()).default([]),
+    runBudget: z.literal('exempt').optional()
+});
 const ledgerSchema = z.strictObject({
     retention: retentionSchema.nullable().default(null),
     maintenance: writerSchema.nullable().default(null),
@@ -61,8 +65,8 @@ const ledgerSchema = z.strictObject({
     pruned: z.record(z.string(), z.string()).default({}),
     completed: z.record(z.string(), completedSchema).default({}),
     owners: z.record(z.string(), ownerSchema).default({}),
-    maxRunBytes: bytesSchema,
-    maxStoreBytes: bytesSchema,
+    maxRunBytes: bytesSchema.nullable(),
+    maxStoreBytes: bytesSchema.nullable(),
     bytes: bytesSchema,
     sealed: z.boolean(),
     runs: z.record(z.string(), bytesSchema),
@@ -238,17 +242,31 @@ function adjustAccount(
     return next === 0 ? removeEntry(entries, key) : { ...entries, [key]: next };
 }
 
+type ByteCeiling = HistoryPolicy['maxStoreBytes'];
+
+export function remainingBytes(ceiling: ByteCeiling, used: number): number {
+    return ceiling === null ? Number.POSITIVE_INFINITY : Math.max(0, ceiling - used);
+}
+
+export function excessBytes(ceiling: ByteCeiling, used: number): number {
+    return ceiling === null ? 0 : Math.max(0, used - ceiling);
+}
+
+function runCeiling(ledger: StorageLedger, run: string): ByteCeiling {
+    return ledger.owners[`run:${run}`]?.runBudget === 'exempt' ? null : ledger.maxRunBytes;
+}
+
 type Reservation = { readonly run: string | null; readonly bytes: number; readonly credit: number; };
 
 function reserveBytes(ledger: StorageLedger, reservation: Reservation): StorageLedger {
     const { run, bytes, credit } = reservation;
     const additional = bytes - credit;
-    const runBytes = run === null ? null : ledger.runs[`run:${run}`] ?? 0;
-    if (runBytes !== null && additional > Math.max(0, ledger.maxRunBytes - runBytes)) {
+    if (run !== null && additional > remainingBytes(runCeiling(ledger, run), ledger.runs[`run:${run}`] ?? 0)) {
         throw new StorageBudgetError({ limit: 'run', bytes, canReclaim: false });
     }
-    if (additional > Math.max(0, ledger.maxStoreBytes - ledger.bytes)) {
-        throw new StorageBudgetError({ limit: 'store', bytes, canReclaim: additional <= ledger.maxStoreBytes });
+    if (additional > remainingBytes(ledger.maxStoreBytes, ledger.bytes)) {
+        const canReclaim = additional <= remainingBytes(ledger.maxStoreBytes, 0);
+        throw new StorageBudgetError({ limit: 'store', bytes, canReclaim });
     }
     return {
         ...ledger,
@@ -501,26 +519,6 @@ export function settleRecoveredAppend(
         },
         value: true
     };
-}
-
-export function assertStorageWriter(ledger: StorageLedger, run: string | null, writer: EvidenceWriter): void {
-    const current = run === null ? undefined : ledger.owners[`run:${run}`];
-    if (current !== undefined && (current.host !== writer.host || current.pid !== writer.pid)) {
-        throw new Error(`Evidence is owned by another writer: ${run}`);
-    }
-}
-
-export function retainStorageOwner(
-    ledger: StorageLedger,
-    run: string,
-    writer: EvidenceWriter,
-    source: string | null
-): StorageLedger {
-    const key = `run:${run}`;
-    assertStorageWriter(ledger, run, writer);
-    const pins = ledger.owners[key]?.pins ?? [];
-    const owner = { ...writer, pins: source === null || pins.includes(source) ? pins : [ ...pins, source ] };
-    return { ...ledger, owners: { ...ledger.owners, [key]: owner } };
 }
 
 export function registerCompletedEvidence(

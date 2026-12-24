@@ -141,6 +141,36 @@ export const testNode = suite('command parser dispatch policy', [
         } ]);
         return scope.assert.collect();
     }),
+    table({
+        title: 'asks for expanded diagnostics only with the flag',
+        cases: [
+            { command: [ 'run' ], flags: [], volume: 'bounded' },
+            { command: [ 'run' ], flags: [ '--unbounded-diagnostics' ], volume: 'unbounded' },
+            { command: [ 'bench', 'run' ], flags: [ '--unbounded-diagnostics' ], volume: 'unbounded' },
+            { command: [ 'baseline', 'diff' ], flags: [ '--unbounded-diagnostics' ], volume: 'unbounded' }
+        ] as const,
+        caseTitle({ command, volume }) {
+            return `${command.join(' ')} ${volume}`;
+        },
+        async test(scope) {
+            const { command, flags, volume } = scope.parameters;
+            const fixture = commandParser(null);
+            await fixture.dispatch([ ...command, ...flags ]);
+            scope.assert.partialDeepEqual<unknown, unknown>(fixture.calls, [ {
+                request: { runRequest: { diagnosticVolume: volume } }
+            } ]);
+            return scope.assert.collect();
+        }
+    }),
+    test('forwards the unbounded diagnostics flag to replay', async function (scope) {
+        const fixture = commandParser(null);
+        await fixture.dispatch([ 'replay', 'selected', '--unbounded-diagnostics' ]);
+        scope.assert.partialDeepEqual<unknown, unknown>(fixture.calls, [ {
+            verb: 'replay',
+            request: { arguments: [ 'selected', '--unbounded-diagnostics' ] }
+        } ]);
+        return scope.assert.collect();
+    }),
     test('routes merge sources without invoking a native runner', async function (scope) {
         const fixture = commandParser(null);
         const result = await fixture.dispatch([ 'merge-results', 'first.json', 'second.json' ]);

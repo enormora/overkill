@@ -4,7 +4,7 @@ import { workerReplayRecord } from '../test-support/replay-record-fixture.ts';
 import { createCollectedPlan, fakeWorkerRuntime } from '../test-support/worker-pool-execution-state.ts';
 import { replayRecordSchema } from './replay-record-schema.ts';
 import { prepareRecordedReplay } from './replay-preparation.ts';
-import type { PreparedReplay } from './replay-types.ts';
+import type { PreparedReplay, ReplayRunCommand } from './replay-types.ts';
 import { readRecordedReplay } from './replay-record.ts';
 import type { ReplayRunRecord } from './replay-record-types.ts';
 
@@ -208,6 +208,7 @@ async function readContent(content: string | null, onRead: () => void, runId: st
         cwd: run.cwd,
         config: { ...run.config, runtimeStateDir: '.overkill' },
         signal: null,
+        diagnosticVolume: null,
         runId
     }, {
         ...runtime.dependencies,
@@ -220,7 +221,10 @@ async function readContent(content: string | null, onRead: () => void, runId: st
         }
     });
 }
-async function prepareRecord(record: ReplayRunRecord): Promise<PreparedReplay> {
+async function prepareRecord(
+    record: ReplayRunRecord,
+    diagnosticVolume: ReplayRunCommand['diagnosticVolume']
+): Promise<PreparedReplay> {
     const runtime = fakeWorkerRuntime(createCollectedPlan());
     const run = runtime.resolvedRun;
     return await prepareRecordedReplay({
@@ -228,6 +232,7 @@ async function prepareRecord(record: ReplayRunRecord): Promise<PreparedReplay> {
         cwd: run.cwd,
         config: run.config,
         signal: null,
+        diagnosticVolume,
         runId: record.id
     }, {
         ...runtime.dependencies,
@@ -246,10 +251,28 @@ export const testNode = suite('retained replay record validation', [
             const prepared = await prepareRecord({
                 ...record,
                 request: { ...record.request, baselineUpdateMode: mode }
-            });
+            }, null);
             scope.assert.equal(prepared.command.request.baselineUpdateMode, 'none');
         }
         return scope.assert.collect();
+    }),
+    table({
+        title: 'selects the diagnostic volume of a replay',
+        cases: [
+            { caseDescription: 'inherited', recorded: 'unbounded', requested: null, expected: 'unbounded' },
+            { caseDescription: 'expanded', recorded: 'bounded', requested: 'unbounded', expected: 'unbounded' },
+            { caseDescription: 'reduced', recorded: 'unbounded', requested: 'bounded', expected: 'bounded' }
+        ] as const,
+        async test(scope) {
+            const { recorded, requested, expected } = scope.parameters;
+            const record = retainedRecord();
+            const prepared = await prepareRecord({
+                ...record,
+                request: { ...record.request, diagnosticVolume: recorded }
+            }, requested);
+            scope.assert.equal(prepared.command.request.diagnosticVolume, expected);
+            return scope.assert.collect();
+        }
     }),
     test('rejects a saved profile that disagrees with execution facts', async function (scope) {
         const record = retainedRecord();
@@ -257,7 +280,7 @@ export const testNode = suite('retained replay record validation', [
             await prepareRecord({
                 ...record,
                 facts: { ...record.facts, execution: { ...record.facts.execution, testFamily: 'microtest' } }
-            });
+            }, null);
         }, { message: 'Recorded profile and execution facts are inconsistent.' });
         return scope.assert.collect();
     }),

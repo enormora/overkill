@@ -4,12 +4,8 @@ import type { FileStore } from '../file-store.ts';
 import { completedHistoryRecord, historyTimestamp } from '../test-support/history-record-fixture.ts';
 import { compactRunRecord } from './compact-run-record.ts';
 import { emptyCompactHistory } from './compact-history.ts';
-import {
-    createStorageLedger,
-    registerCompletedEvidence,
-    retainStorageOwner,
-    type StorageLedger
-} from './storage-ledger.ts';
+import { createStorageLedger, registerCompletedEvidence, type StorageLedger } from './storage-ledger.ts';
+import { retainStorageOwner } from './storage-run-owner.ts';
 import {
     acquireUnreferencedCorpusEntry,
     readReclamationCandidates,

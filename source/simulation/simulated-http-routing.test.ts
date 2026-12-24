@@ -2,6 +2,8 @@ import { suite, test } from '@overkill-dev/test';
 
 import { simulatedHttpRequest } from '../test-support/simulated-http-request.ts';
 
+import { httpTranscriptBodyByteLimit } from '../transcript/http-transcript.ts';
+import { observeTranscriptEntries } from '../transcript/transcript-store.ts';
 import { defineSimulatedHttpServer } from './simulation.ts';
 
 const simulation = defineSimulatedHttpServer({
@@ -42,6 +44,36 @@ export const testNode = suite('simulated HTTP request routing', [
         await fixture.serve();
         scope.assert.deepEqual(fixture.errors, [ failure, responseFailure ]);
         scope.assert.equal(fixture.response.status, null);
+        return scope.assert.collect();
+    }),
+    test('exposes a complete response body to evidence observers above the visible limit', async function (scope) {
+        const text = 'x'.repeat(httpTranscriptBodyByteLimit + 1);
+        const fixture = simulatedHttpRequest(
+            scope.cleanup,
+            defineSimulatedHttpServer({
+                name: 'large',
+                scenarios: { default: { title: 'large' } },
+                handle() {
+                    return new Response(text);
+                }
+            })
+        );
+        const evidence: unknown[] = [];
+        observeTranscriptEntries(fixture.transcript, function observeEntry(entry) {
+            evidence.push(entry);
+        });
+        await fixture.serve();
+        const encoder = new TextEncoder();
+        const bytes = encoder.encode(text);
+        scope.assert.partialDeepEqual(
+            { evidence, visible: fixture.transcript.entries },
+            {
+                evidence: [ [ 'http', { outcome: { response: { body: { kind: 'complete', bytes } } } } ] ],
+                visible: [ [ 'http', {
+                    outcome: { response: { body: { kind: 'truncated', originalByteLength: bytes.length } } }
+                } ] ]
+            }
+        );
         return scope.assert.collect();
     }),
     test('rejects an incoming request with no scenario prefix', async function (scope) {

@@ -7,6 +7,8 @@ import type {
     RunPolicyObserver
 } from './run-input-resolution.ts';
 import type { IsolatedRunOptions, RunIsolation } from './run-isolation-types.ts';
+import { prepareRun } from './run-preparation.ts';
+import { withDiagnosticVolumeMemory } from './run-evidence-memory.ts';
 import { runLocalCommand } from './run-local-command.ts';
 import { prepareSupervisedChild } from './prepared-supervised-child.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
@@ -31,31 +33,6 @@ export async function withPreparedRunInput<Result>(
     } finally {
         await preparation.close();
     }
-}
-
-function needsOrdinaryBaselines(input: ResolvedRunInput): boolean {
-    const { profile, request } = input;
-    if (typeof profile.testFamily !== 'string' || profile.testFamily === 'benchmark') {
-        return false;
-    }
-    return profile.baselines.snapshots || profile.baselines.adapters.length > 0 ||
-        request.baselineUpdateMode !== 'none';
-}
-
-async function prepareRun(
-    invocation: RunInvocation,
-    options: RunPreparationInput
-): Promise<PreparedRun | RunResult> {
-    if ([ 'test', 'baseline' ].includes(invocation.namespace)) {
-        const { profile } = options.input;
-        if (typeof profile.testFamily !== 'string' || !needsOrdinaryBaselines(options.input)) {
-            return { input: options.input, session: null };
-        }
-        const { prepareOrdinaryBaselineRun } = await import('./baseline-preparation.ts');
-        return await prepareOrdinaryBaselineRun(options);
-    }
-    const { prepareBenchmarkExecution } = await import('./benchmark-baseline-run.ts');
-    return await prepareBenchmarkExecution(options);
 }
 
 type PreparedExecution = {
@@ -105,9 +82,11 @@ function isRunResult(value: PreparedRun | RunResult): value is RunResult {
     return Object.hasOwn(value, 'summary');
 }
 
-export async function executePreparedInvocation(
+type PreparedInvocation = PreparedExecution & { readonly input: ResolvedRunInput; };
+
+async function executeInvocation(
     invocation: RunInvocation,
-    options: PreparedExecution & { readonly input: ResolvedRunInput; }
+    options: PreparedInvocation
 ): Promise<RunResult> {
     const prepared = await prepareRun(invocation, options);
     if (isRunResult(prepared)) {
@@ -120,5 +99,14 @@ export async function executePreparedInvocation(
     const { withSnapshotRun } = await import('./snapshot-preparation.ts');
     return await withSnapshotRun(prepared.input, async function executeSnapshots() {
         return await executePreparedRun(prepared, options);
+    });
+}
+
+export async function executePreparedInvocation(
+    invocation: RunInvocation,
+    options: PreparedInvocation
+): Promise<RunResult> {
+    return await withDiagnosticVolumeMemory(options.input.request.diagnosticVolume, async function executeRun() {
+        return await executeInvocation(invocation, options);
     });
 }

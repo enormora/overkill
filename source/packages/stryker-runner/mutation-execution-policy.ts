@@ -16,6 +16,7 @@ export function createMutationRunCommand(
             lastFailed: false,
             coverage: false,
             debug: { mode: 'off', selectors: [] },
+            diagnosticVolume: 'bounded',
             execution: { mode: 'serial' },
             measureProcessUsage: null,
             order: 'seeded',

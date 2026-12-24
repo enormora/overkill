@@ -12,7 +12,7 @@ import {
     string,
     subcommands
 } from 'cmd-ts';
-import { debugRequestArguments, parseDebugRequest } from '../../run/run-debug.ts';
+import { encodeReplayOptions } from '../../run/replay-options.ts';
 import type { CommandLineRunner, CommandLineRunnerResult } from '../run/command-line.entry-point.ts';
 import { createWitnessReplayCommand } from './witness-replay-command.ts';
 import { configPathArgument, configPathType } from './command-line-config-path.ts';
@@ -378,15 +378,16 @@ export async function dispatchOverkillCommand(
                     configPath: configPathArgument,
                     arguments: restPositionals({ type: string }),
                     debug: runExecutionArguments.debug,
-                    debugScope: runExecutionArguments.debugScope
+                    debugScope: runExecutionArguments.debugScope,
+                    unboundedDiagnostics: runExecutionArguments.unboundedDiagnostics
                 },
                 async handler(args) {
-                    const debug = parseDebugRequest(args.debug, args.debugScope);
+                    const options = encodeReplayOptions(args);
                     const runner = await loadRunner();
                     return await runner.replayRun({
                         cwd,
                         configPath: args.configPath,
-                        arguments: [ ...args.arguments, ...debugRequestArguments(debug) ]
+                        arguments: [ ...args.arguments, ...options ]
                     });
                 }
             }),

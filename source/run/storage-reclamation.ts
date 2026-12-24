@@ -7,6 +7,7 @@ import { currentEvidenceWriter } from './storage-identity.ts';
 import {
     claimStorageWrite,
     journalStorageClaim,
+    remainingBytes,
     type LedgerChange,
     type StorageLedger
 } from './storage-ledger.ts';
@@ -73,7 +74,7 @@ async function prepareReclaimWrite(
     }
     const content = await serializeCompactReplacement(
         target,
-        Math.min(previous.bytes - 1, ledger.maxStoreBytes - ledger.bytes),
+        Math.min(previous.bytes - 1, remainingBytes(ledger.maxStoreBytes, ledger.bytes)),
         context.runtime.read
     );
     return content === null ? null : { ...reclaimedArtifact(target), mutation: 'replace', content };

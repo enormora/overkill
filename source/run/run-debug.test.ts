@@ -4,7 +4,7 @@ import { defaultRunRequest, defaultMicrotestProfile } from '../test-support/run-
 import { createDefaultWorkId } from '../engine/identity.ts';
 
 import { parseDebugRequest, resolveDebugSelection } from './run-debug.ts';
-import { parseReplayDebugArguments } from './replay-debug-arguments.ts';
+import { parseReplayArguments, replayOptionArguments } from './replay-options.ts';
 import { copyRunRequest } from './request-snapshot.ts';
 import { resolveRunRecordPersistence } from './run-profile-facts.ts';
 
@@ -25,15 +25,28 @@ export const testNode = suite('debug requests', [
         }
     ),
     test('replay debug flags are explicit and leave operands intact', function (scope) {
-        scope.assert.deepEqual(parseReplayDebugArguments([ 'run-id' ]), {
+        scope.assert.deepEqual(parseReplayArguments([ 'run-id' ]), {
             debug: { mode: 'off', selectors: [] },
+            diagnosticVolume: null,
             operands: [ 'run-id' ]
         });
-        scope.assert.deepEqual(parseReplayDebugArguments([ 'run-id', '--debug' ]), {
+        scope.assert.deepEqual(parseReplayArguments([ 'run-id', '--debug' ]), {
             debug: { mode: 'all', selectors: [] },
+            diagnosticVolume: null,
             operands: [ 'run-id' ]
         });
         scope.assert.deepEqual(parseDebugRequest(false, []), { mode: 'off', selectors: [] });
+        return scope.assert.collect();
+    }),
+    test('replay options survive being passed on as arguments', function (scope) {
+        const args = [ 'run-id', '--debug-scope', 'title=case', '--unbounded-diagnostics' ];
+        const parsed = parseReplayArguments(args);
+        scope.assert.deepEqual(parsed, {
+            debug: { mode: 'selected', selectors: [ 'title=case' ] },
+            diagnosticVolume: 'unbounded',
+            operands: [ 'run-id' ]
+        });
+        scope.assert.deepEqual([ 'run-id', ...replayOptionArguments(parsed) ], args);
         return scope.assert.collect();
     }),
     test('a case matching multiple debug selectors is captured once', function (scope) {
@@ -52,7 +65,7 @@ export const testNode = suite('debug requests', [
     }),
     test('replay rejects conflicting debug options before reading history', function (scope) {
         scope.assert.throws(function parseConflictingOptions() {
-            parseReplayDebugArguments([ 'run-id', '--debug', '--debug-scope', 'title=case' ]);
+            parseReplayArguments([ 'run-id', '--debug', '--debug-scope', 'title=case' ]);
         }, { message: '--debug and --debug-scope are mutually exclusive.' });
         return scope.assert.collect();
     })

@@ -211,7 +211,7 @@ const assertDiagnosticFailuresAreContained = defineCompositeAssertion({
     name: 'diagnostic failures are contained',
     assert(check) {
         const baseUrl = 'http://127.0.0.1:12345';
-        const observer = observeLocalHttpServer({}, baseUrl, 'attempt');
+        const observer = observeLocalHttpServer({}, baseUrl, 'attempt', httpTranscriptBodyByteLimit);
         publishMalformedUndiciDiagnostics(baseUrl);
         publishMalformedNodeHttpDiagnostics();
         observer.dispose();

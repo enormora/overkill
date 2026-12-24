@@ -7,7 +7,9 @@ import {
 import { suite, test } from '@overkill-dev/test';
 
 import {
+    boundHttpBody,
     captureErrorHttpTranscript,
+    completeHttpBody,
     createHttpTranscriptRecorder,
     emptyTranscriptView,
     httpTranscriptBodyByteLimit,
@@ -16,7 +18,12 @@ import {
     type TranscriptCaptureErrorEntry,
     type TranscriptView
 } from './http-transcript.ts';
-import { createTranscriptStore, isTranscriptView, runWithTranscriptScope } from './transcript-store.ts';
+import {
+    createTranscriptStore,
+    isTranscriptView,
+    observeTranscriptEntries,
+    runWithTranscriptScope
+} from './transcript-store.ts';
 
 const textEncoder = new TextEncoder();
 const nonErrorCapture: TranscriptCaptureErrorEntry = [
@@ -87,6 +94,46 @@ export const testNode = suite('Transcript store', [
             scope.assert(assertTranscriptPrimitives);
         });
 
+        return scope.assert.collect();
+    }),
+    test('observers receive complete bodies while the transcript view stays bounded', async function (scope) {
+        const bytes = new Uint8Array(httpTranscriptBodyByteLimit + 1);
+        const interaction = {
+            context: null,
+            outcome: {
+                kind: 'response',
+                response: { body: completeHttpBody(bytes), headers: [], status: 200, statusText: 'OK' }
+            },
+            request: { body: completeHttpBody(bytes), headers: [], method: 'POST', url: 'https://service.test/' },
+            sequence: 0
+        } as const;
+        const observed: unknown[] = [];
+        const recorder = createHttpTranscriptRecorder<null>();
+        observeTranscriptEntries(recorder.transcript, function observe(entry) {
+            observed.push(entry);
+        });
+        await runWithTranscriptScope(null, async function recordInteraction() {
+            recorder.record(interaction, null);
+            scope.assert.deepEqual(
+                { observed, visible: recorder.transcript.entries },
+                {
+                    observed: [ [ 'http', interaction ] ],
+                    visible: [ [ 'http', {
+                        ...interaction,
+                        outcome: {
+                            kind: 'response',
+                            response: { ...interaction.outcome.response, body: recordedHttpBody(bytes) }
+                        },
+                        request: { ...interaction.request, body: recordedHttpBody(bytes) }
+                    } ] ]
+                }
+            );
+        });
+        return scope.assert.collect();
+    }),
+    test('bounding a truncated body again keeps its original length', function (scope) {
+        const truncated = { bytes: new Uint8Array(8), kind: 'truncated', originalByteLength: 32 } as const;
+        scope.assert.deepEqual(boundHttpBody(truncated, 4), { ...truncated, bytes: new Uint8Array(4) });
         return scope.assert.collect();
     }),
     test('transcript stores isolate entries by active scope', async function (scope) {

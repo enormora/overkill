@@ -7,6 +7,7 @@ import { testWorkspace } from '../../../test-support/test-workspace.ts';
 
 import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
+import { createNodeStorageAdmission } from '../../../run/storage-admission.ts';
 import type { HistoryStorage } from '../../../run/history-storage-types.ts';
 
 async function incrementCounter(store: HistoryStorage, filePath: string): Promise<void> {
@@ -75,17 +76,41 @@ export const testNode = suite('history locking', [
         const directory = scope.resources.workspace;
         const store = createNodeHistoryStorage(directory, defaultHistoryPolicy);
 
-        const release = await store.beginRun('initial');
+        const release = await store.beginRun('initial', 'bounded');
         await release(null);
         await mkdir(path.join(directory, 'active-runs', 'collision.json.lease'), { recursive: true });
         await scope.assert.rejects(async function () {
-            return store.beginRun('collision');
+            return store.beginRun('collision', 'bounded');
         }, { message: 'Lock file is already being held' });
         scope.assert.equal(await store.read(path.join(directory, 'active-runs', 'collision.json')), null);
 
         return scope.assert.collect();
     }),
 
+    test('an unbounded run stores evidence beyond the per-run limit until it is released', async function (scope) {
+        const directory = scope.resources.workspace;
+        const policy = { ...defaultHistoryPolicy, maxRunBytes: 1024 };
+        const evidence = createNodeStorageAdmission(directory, policy, 'expanded');
+        const content = 'x'.repeat(4096);
+        const release = await createNodeHistoryStorage(directory, policy).beginRun('expanded', 'unbounded');
+        await evidence.write(path.join(directory, 'runs', 'expanded.log'), content);
+        await release(null);
+        await scope.assert.rejects(async function writeAfterRelease() {
+            await evidence.write(path.join(directory, 'runs', 'late.log'), content);
+        }, { message: 'Storage budget exceeded for run: cannot reserve 4096 bytes.' });
+        return scope.assert.collect();
+    }),
+    test('an unbounded run still stops at the shared store limit', async function (scope) {
+        const directory = scope.resources.workspace;
+        const policy = { ...defaultHistoryPolicy, maxRunBytes: 1024, maxStoreBytes: 2048 };
+        const evidence = createNodeStorageAdmission(directory, policy, 'expanded');
+        const release = await createNodeHistoryStorage(directory, policy).beginRun('expanded', 'unbounded');
+        await scope.assert.rejects(async function writeBeyondStore() {
+            await evidence.write(path.join(directory, 'runs', 'expanded.log'), 'x'.repeat(4096));
+        }, { message: 'Storage budget exceeded for store: cannot reserve 4096 bytes.' });
+        await release(null);
+        return scope.assert.collect();
+    }),
     test('independent stores serialize read-modify-write operations', async function (scope) {
         const directory = scope.resources.workspace;
         const first = createNodeHistoryStorage(directory, defaultHistoryPolicy);

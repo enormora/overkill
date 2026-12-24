@@ -22,6 +22,7 @@ import {
 
 function replayInput(project: ReplayProject, runId: string): ReplayRunCommand {
     return {
+        diagnosticVolume: null,
         debug: { mode: 'off', selectors: [] },
         cwd: project.cwd,
         config: project.command.config,

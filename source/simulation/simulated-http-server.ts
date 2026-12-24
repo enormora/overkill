@@ -1,9 +1,9 @@
 import type { Server } from 'node:http';
 import { isIPv6 } from 'node:net';
 import {
+    completeHttpBody,
     createHttpTranscriptRecorder,
     httpHeadersSnapshot,
-    recordedHttpBody,
     recordedHttpError,
     type HttpRequestSnapshot,
     type HttpTranscript,
@@ -296,7 +296,7 @@ function disposableHandle<Handle extends ServerDisposal>(
 
 function requestSnapshot(request: Request, body: Uint8Array | null): HttpRequestSnapshot {
     return Object.freeze({
-        body: recordedHttpBody(body),
+        body: completeHttpBody(body),
         headers: httpHeadersSnapshot(request.headers),
         method: request.method,
         url: request.url
@@ -341,7 +341,7 @@ function recordSimulationResponse<Scenario extends string | null>(
         outcome: {
             kind: 'response',
             response: {
-                body: recordedHttpBody(result.body),
+                body: completeHttpBody(result.body),
                 headers: httpHeadersSnapshot(result.response.headers),
                 status: result.response.status,
                 statusText: result.response.statusText

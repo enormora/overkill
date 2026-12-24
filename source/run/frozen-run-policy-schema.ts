@@ -5,6 +5,7 @@ import {
     normalizedMicrotestProfileSchema,
     normalizedProcessBudgetsSchema
 } from '../config/normalized-microtest-schema.ts';
+import { diagnosticVolumeSchema } from '../engine/diagnostic-volume.ts';
 import { runDebugRequestSchema } from './run-debug.ts';
 import { portableRunEngineSchema } from './run-execution-descriptors-schema.ts';
 import { runSelectionSchema } from './run-selection-schema.ts';
@@ -36,6 +37,7 @@ const requestSchema = z.strictObject({
     capture: z.literal('buffered'),
     coverage: z.boolean(),
     debug: runDebugRequestSchema.default({ mode: 'off', selectors: [] }),
+    diagnosticVolume: diagnosticVolumeSchema.default('bounded'),
     execution: executionSchema,
     measureProcessUsage: z.boolean().nullable(),
     order: z.enum([ 'lexical', 'plan', 'seeded' ]),

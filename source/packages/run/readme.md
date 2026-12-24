@@ -347,12 +347,16 @@ attachments from their case attempt.
 
 Integration profiles accept `attachments` with these default limits:
 
-| Setting               | Default |
-| --------------------- | ------: |
-| `maxInlineBytes`      |   1 MiB |
-| `maxArtifactBytes`    |  10 MiB |
-| `maxScopeBytes`       |  10 MiB |
-| `maxScopeAttachments` |     100 |
+| Setting                  | Default |
+| ------------------------ | ------: |
+| `maxInlineBytes`         |   1 MiB |
+| `maxArtifactBytes`       |  10 MiB |
+| `maxScopeBytes`          |  10 MiB |
+| `maxScopeAttachments`    |     100 |
+| `maxTranscriptBodyBytes` |  16 KiB |
+
+`maxTranscriptBodyBytes` bounds each HTTP body in saved transcript evidence. It
+does not change the 16 KiB view that a resource transcript gives to tests.
 
 Scope budgets cover the full retry chain. Retry artifact policy also determines
 which attachment files remain. Cancelled or matching hedged peers are discarded;
@@ -365,14 +369,18 @@ of attachment storage:
 ```ts
 failureArtifacts: {
     capturedOutputBytes: 1_048_576,
+    debugRecordingBytes: 10_485_760,
     serialization: { stringBytes: 8192, operandBytes: 65_536 },
-    rendering: { diffLines: 100, valueBytes: 8192 },
+    rendering: { capturedOutputBytes: 1_048_576, diffLines: 100, valueBytes: 8192 },
 }
 ```
 
 Omitted fields retain their defaults. Limits must be positive safe integers.
 Serialization also supports `depth`, `visitedNodes`, `objectEntries`, and
-`arrayEntries`. Output shares its limit across stdout, stderr, and retries of
+`arrayEntries`. `debugRecordingBytes` bounds the debug recording of one attempt.
+`rendering.capturedOutputBytes` bounds the output that reporters print for one work
+item. It defaults to the profile's `capturedOutputBytes`.
+Output shares its limit across stdout, stderr, and retries of
 one work item. Once truncated, further writes in that attempt are drained
 without adding more artifacts. Later attempts that write output retain one
 truncation marker each. Traces and structured resource logs use existing transcript and
@@ -425,6 +433,9 @@ without creating `log-capture` artifacts. Non-microtest test controls may
 override capture per test. Microtest profiles reject live capture and per-test
 capture controls. There is no project config field for capture mode.
 
+`RunRequest.diagnosticVolume` is `bounded` for ordinary requests. Policies and
+records written before this field existed read as `bounded`.
+
 Runner profile names are project-owned. Names such as `microtest`,
 `backend-http`, `ui-browser`, `ui.browser`, and `unit_fast` select profile
 entries exactly. Behavior comes from the selected profile config, not from the
@@ -458,8 +469,8 @@ Results retain every attempt's outcome, verdict, and duration. `retried` is
 `null` for one attempt and otherwise records the actual attempt count and final
 verdict. Counts and duration history record one logical case, with durations
 summed across attempts. Case artifacts carry a zero-based `AttemptId`;
-run-scoped artifacts carry `null`. Captured output remains capped at 1 MiB per
-logical work item across all attempts.
+run-scoped artifacts carry `null`. Captured output remains capped at
+`failureArtifacts.capturedOutputBytes` per logical work item across all attempts.
 
 Microtest profile execution is modeled with two independent fields:
 `execution.processModel` is `in-process` or `supervised-process`, and
@@ -807,8 +818,12 @@ Top-level `history` config controls `observationsPerIdentity` (20),
 `staleLockMilliseconds` (120000). Summary count and age limits both apply.
 
 `history.maxRunBytes` defaults to 67,108,864 bytes and `history.maxStoreBytes`
-to 1,073,741,824 bytes. Positive safe integers configure these limits. Record
-and compact-history publication reserve space for atomic replacements, and
+to 1,073,741,824 bytes. Positive safe integers configure these limits, and `null`
+disables that byte ceiling. Count and age retention still apply without a byte
+ceiling. Worktrees that share a store need the same Overkill version, because older
+versions cannot read a store with a disabled ceiling or a run exempt from its budget.
+Merged records always follow `history.maxRunBytes`.
+Record and compact-history publication reserve space for atomic replacements, and
 managed binary attachments and local corpus writes share the same accounting.
 The coordination ledger lives under `storage-admission/` in the project store.
 A store with existing evidence and no ledger requires a fresh
@@ -1005,13 +1020,14 @@ decisions. Interrupted traces continue remaining unassigned work in saved lane
 order and emit a diagnostic. Replay writes a fresh record and preserves its
 source record. Node major differences produce a diagnostic.
 
-`orchestrator.replay({ cwd, config, signal, runId })` returns the current
-`RunnerResult`; `replayWithReporterDelivery(...)` also reports runner-error
-delivery. Pass `signal: null` when cancellation is unnecessary.
+`orchestrator.replay({ cwd, config, signal, diagnosticVolume, runId })` returns the
+current `RunnerResult`; `replayWithReporterDelivery(...)` also reports runner-error
+delivery. Pass `signal: null` when cancellation is unnecessary and
+`diagnosticVolume: null` to keep the recorded volume.
 
 `overkill replay-witness <path> --profile <name>` replays one property or
 simulation witness. The corresponding APIs are
-`orchestrator.replayWitness({ cwd, config, signal, path, profile })` and
+`orchestrator.replayWitness({ cwd, config, signal, diagnosticVolume, path, profile })` and
 `replayWitnessWithReporterDelivery(...)`. This convenience form requires a profile
 and uses a fresh module graph. The request-based form below preserves the selected
 profile's process boundaries and supports CLI execution controls.
@@ -1067,8 +1083,8 @@ through `@overkill-dev/property`.
 
 `orchestrator.replayWitness(command, { signal: null, timing: null })` accepts a
 `ReplayWitnessCommand`. Its `request` contains `path`, `profile` (a name or `null`
-for unique property-profile inference), `seed`, `capture`, `record`, and
-`timingCollection`. Configuration, working directory, and engine selection use
+for unique property-profile inference), `seed`, `capture`, `record`,
+`diagnosticVolume`, and `timingCollection`. Configuration, working directory, and engine selection use
 the same fields as `RunCommand`.
 
 `replayWitnessWithReporterDelivery` additionally reports delivered and undelivered
@@ -1138,6 +1154,30 @@ persists the run and per-attempt artifacts under
 Replay requires fresh explicit debug intent; it never inherits the source run's
 activation. Native measurements disclose scope and sampling limitations.
 Analysis-only type-test profiles reject runtime debug recording.
+
+### Expanded diagnostics
+
+`overkill run --unbounded-diagnostics` raises the diagnostic volume limits for one
+run. Programmatic requests use `diagnosticVolume: 'unbounded'`; ordinary requests use
+`'bounded'`. A profile limit that is already higher stays in place.
+
+| Evidence                                 | Limit with the flag               |
+| ---------------------------------------- | --------------------------------- |
+| Captured output per work item            | 64 MiB                            |
+| Debug recording per attempt              | 64 MiB                            |
+| Inline attachment or saved HTTP body     | 64 MiB                            |
+| Output and inline attachments of one run | 256 MiB of encoded record text    |
+| Attachment files                         | `history.maxStoreBytes`           |
+| Assertion values                         | The serialization safety ceilings |
+
+The run may exceed `history.maxRunBytes`, but never `history.maxStoreBytes`.
+Timeouts, `maxScopeAttachments`, `rendering` limits, and the HTTP bodies that a test
+sees stay the same. The flag does not turn on debug recording or persistence.
+Omitted evidence keeps its truncation marker.
+
+`RunFacts.diagnosticVolume` records the request. Replay inherits it, and
+`--unbounded-diagnostics` on `replay` raises it. Merged shards are `'unbounded'` if any
+shard was.
 
 ## Merge shard results
 

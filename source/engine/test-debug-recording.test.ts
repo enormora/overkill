@@ -1,4 +1,4 @@
-import { suite, test, testDouble } from '@overkill-dev/test';
+import { suite, table, test, testDouble } from '@overkill-dev/test';
 
 import type { EqualAssertionNode } from '../assertion-protocol/assertions/equality.ts';
 import { createDefaultWorkId } from './identity.ts';
@@ -11,6 +11,7 @@ import {
 } from './test-debug-recording.ts';
 
 const work = createDefaultWorkId({ file: 'case.test.ts', title: 'case', suite: [], params: null });
+const recordingBytes = 10_485_760;
 const nowNanoseconds = testDouble.returns(5000n);
 const assertion: EqualAssertionNode<'assert'> = {
     actual: 1,
@@ -29,7 +30,7 @@ const moduleObservation = {
 };
 
 function completedAttempt(): DebugAttempt {
-    const attempt = createDebugAttempt(work, nowNanoseconds);
+    const attempt = createDebugAttempt(work, recordingBytes, nowNanoseconds);
     attempt.record('body-start', null);
     attempt.completeBody({ kind: 'returned' });
     attempt.close();
@@ -38,7 +39,7 @@ function completedAttempt(): DebugAttempt {
 
 export const testNode = suite('debug recording boundaries', [
     test('drops oversized timeline labels while preserving body completion', function (scope) {
-        const attempt = createDebugAttempt(work, nowNanoseconds);
+        const attempt = createDebugAttempt(work, recordingBytes, nowNanoseconds);
         attempt.assertion({ ...assertion, message: 'x'.repeat(11 * 1024 * 1024) });
         attempt.completeBody({ kind: 'returned' });
         scope.assert.deepEqual(
@@ -52,8 +53,26 @@ export const testNode = suite('debug recording boundaries', [
         );
         return scope.assert.collect();
     }),
+    table({
+        title: 'applies the requested recording limit',
+        cases: [ { limit: 1024, dropped: 1 }, { limit: 1_048_576, dropped: 0 } ],
+        test(scope) {
+            const { limit, dropped } = scope.parameters;
+            const attempt = createDebugAttempt(work, limit, nowNanoseconds);
+            attempt.assertion({ ...assertion, message: 'x'.repeat(2048) });
+            scope.assert.equal(attempt.snapshot().dropped, dropped);
+            return scope.assert.collect();
+        }
+    }),
+    test('keeps space for the terminal rejection within a small limit', function (scope) {
+        const attempt = createDebugAttempt(work, 4096, nowNanoseconds);
+        attempt.completeBody({ kind: 'rejection', reason: 'x'.repeat(8192) });
+        const bytes = Buffer.byteLength(JSON.stringify(attempt.snapshot().timeline));
+        scope.assert.true(bytes <= 4096);
+        return scope.assert.collect();
+    }),
     test('limits recording providers and ignores registration after completion', function (scope) {
-        const attempt = createDebugAttempt(work, nowNanoseconds);
+        const attempt = createDebugAttempt(work, recordingBytes, nowNanoseconds);
         for (let index = 0; index < 101; index += 1) {
             attempt.includeRecording({
                 name: 'recording',
@@ -75,7 +94,7 @@ export const testNode = suite('debug recording boundaries', [
         return scope.assert.collect();
     }),
     test('rejects oversized provider metadata without exhausting later recordings', function (scope) {
-        const attempt = createDebugAttempt(work, nowNanoseconds);
+        const attempt = createDebugAttempt(work, recordingBytes, nowNanoseconds);
         attempt.includeRecording({
             name: 'x'.repeat(11 * 1024 * 1024),
             recorded() {
@@ -98,8 +117,12 @@ export const testNode = suite('debug recording boundaries', [
         return scope.assert.collect();
     }),
     test('ignores module observation belonging to a different active attempt', function (scope) {
-        const attempt = createDebugAttempt(work, nowNanoseconds);
-        const other = createDebugAttempt({ ...work, case: { ...work.case, title: 'other' } }, nowNanoseconds);
+        const attempt = createDebugAttempt(work, recordingBytes, nowNanoseconds);
+        const other = createDebugAttempt(
+            { ...work, case: { ...work.case, title: 'other' } },
+            recordingBytes,
+            nowNanoseconds
+        );
         attempt.record('body-start', null);
         debugAttempts.run(other, function () {
             captureDebugModule(attempt, { ...moduleObservation, start: 0n }, nowNanoseconds);
@@ -118,7 +141,7 @@ export const testNode = suite('debug recording boundaries', [
         return scope.assert.collect();
     }),
     test('oversized module and overlap observations leave space for later evidence', function (scope) {
-        const attempt = createDebugAttempt(work, nowNanoseconds);
+        const attempt = createDebugAttempt(work, recordingBytes, nowNanoseconds);
         attempt.module({ ...moduleObservation, specifier: 'x'.repeat(11 * 1024 * 1024) });
         attempt.overlap({ ...work, case: { ...work.case, title: 'x'.repeat(3 * 1024 * 1024) } });
         attempt.module(moduleObservation);
@@ -129,7 +152,7 @@ export const testNode = suite('debug recording boundaries', [
         return scope.assert.collect();
     }),
     test('records an interruption when assertion locations are unavailable', function (scope) {
-        const attempt = createDebugAttempt(work, nowNanoseconds);
+        const attempt = createDebugAttempt(work, recordingBytes, nowNanoseconds);
         debugAttempts.run(attempt, function capture() {
             captureDebugModule(attempt, { ...moduleObservation, start: 0n }, nowNanoseconds);
             attempt.record('body-start', null);

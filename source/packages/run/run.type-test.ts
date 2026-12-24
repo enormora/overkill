@@ -71,6 +71,7 @@ type RunRequestKeys = readonly [
     'capture',
     'coverage',
     'debug',
+    'diagnosticVolume',
     'execution',
     'measureProcessUsage',
     'order',

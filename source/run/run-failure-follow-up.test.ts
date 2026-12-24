@@ -223,6 +223,15 @@ export const testNode = suite('runner failure follow-up', [
             return scope.assert.collect();
         }
     }),
+    test('keeps the expanded diagnostic volume in both follow-up commands', async function (scope) {
+        const run = followUpRun([ followUpWork ], { diagnosticVolume: 'unbounded' });
+        scope.assert.partialDeepEqual(await resolveActions({ ...witnessEvidence, run }, 'test'), [ {
+            kind: 'replay-witness',
+            diagnosticVolume: 'unbounded',
+            fallback: { kind: 'rerun', diagnosticVolume: 'unbounded' }
+        } ]);
+        return scope.assert.collect();
+    }),
     test('prefers the compatible failing input and keeps an exact fallback', async function (scope) {
         scope.assert.deepEqual(await resolveActions(witnessEvidence, 'test'), [ replayFollowUp.action ]);
         scope.assert.partialDeepEqual(await resolveActions(witnessEvidence, 'baseline'), [ {

@@ -39,14 +39,18 @@ export type DebugAttempt = {
     readonly drop: (count: number) => void;
 };
 export const debugAttempts = new AsyncLocalStorage<DebugAttempt>();
-const debugArtifactByteLimit = 10_485_760;
-const terminalReserveBytes = 131_072;
-const captureByteLimit = debugArtifactByteLimit - terminalReserveBytes;
+const maximumTerminalReserveBytes = 131_072;
+const terminalReserveDivisor = 8;
 const checkpointEntryCount = 64;
 const providerMetadataBytes = 128;
 const measurementCount = 5;
 const nanosecondsPerMicrosecond = 1000;
 const bodyStartOffset = 0n;
+type RecordingBudget = { readonly captureBytes: number; readonly terminalBytes: number; };
+function divideRecordingBudget(recordingBytes: number): RecordingBudget {
+    const terminalBytes = Math.min(maximumTerminalReserveBytes, Math.floor(recordingBytes / terminalReserveDivisor));
+    return { captureBytes: recordingBytes - terminalBytes, terminalBytes };
+}
 function ignoreCheckpoint(): void {
     return undefined;
 }
@@ -76,7 +80,12 @@ function assertionLocations(assertion: AssertionNode): TimelineEntry['sourceLoca
         return [];
     }
 }
-export function createDebugAttempt(work: WorkId, nowNanoseconds: () => bigint): DebugAttempt {
+export function createDebugAttempt(
+    work: WorkId,
+    recordingBytes: number,
+    nowNanoseconds: () => bigint
+): DebugAttempt {
+    const budget = divideRecordingBudget(recordingBytes);
     const timeline: TimelineEntry[] = [];
     const moduleLoads: ModuleObservation[] = [];
     const providers: DebugRecordingProvider[] = [];
@@ -93,7 +102,7 @@ export function createDebugAttempt(work: WorkId, nowNanoseconds: () => bigint): 
         checkpoint: ignoreCheckpoint
     };
     function reserve(bytes: number): boolean {
-        if (state.bytes + bytes > captureByteLimit) {
+        if (state.bytes + bytes > budget.captureBytes) {
             return false;
         }
         state.bytes += bytes;
@@ -176,7 +185,7 @@ export function createDebugAttempt(work: WorkId, nowNanoseconds: () => bigint): 
                 ? entryAt('body-end', nowNanoseconds() - state.origin, null)
                 : {
                     ...entryAt('rejection', nowNanoseconds() - state.origin, null),
-                    reason: serializeValueWithin(completion.reason, terminalReserveBytes)
+                    reason: serializeValueWithin(completion.reason, budget.terminalBytes)
                 };
             state.bytes += Buffer.byteLength(JSON.stringify(entry));
             timeline.push(entry);
@@ -221,7 +230,7 @@ export function createDebugAttempt(work: WorkId, nowNanoseconds: () => bigint): 
             overlapping.set(key, other);
         },
         retainValue(value) {
-            const encoded = serializeValueWithin(value, captureByteLimit - state.bytes);
+            const encoded = serializeValueWithin(value, budget.captureBytes - state.bytes);
             return reserve(Buffer.byteLength(JSON.stringify(encoded))) ? encoded : null;
         },
         drop(dropped) {

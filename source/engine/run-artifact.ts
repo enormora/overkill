@@ -1,5 +1,6 @@
 import type { ReadonlyDeep, JsonValue, Except } from 'type-fest';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
+import type { DiagnosticVolume } from './diagnostic-volume.ts';
 import type { TestDebugPayload } from './test-debug.ts';
 import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
 import {
@@ -214,6 +215,7 @@ export function artifactReferenceKey(reference: unknown): string {
 type FollowUpCommandContext = {
     readonly cwd: string;
     readonly configPath: string;
+    readonly diagnosticVolume: DiagnosticVolume;
     readonly profile: string;
 };
 

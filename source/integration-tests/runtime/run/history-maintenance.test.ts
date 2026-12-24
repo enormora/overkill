@@ -110,7 +110,7 @@ export const testNode = suite('automatic history maintenance', [
             const next = normalizeConfig({ history: { ...config.history, detailedRunLimit: 2 } });
             await createHistory({ projectRoot, config: next }).prune({ dryRun: false });
             const store = createNodeHistoryStorage(path.join(projectRoot, '.overkill'), next.history);
-            const release = await store.beginRun('next');
+            const release = await store.beginRun('next', 'bounded');
             await release(null);
             const summaries = await createHistory({ projectRoot, config: next }).list('project');
             scope.assert.equal(summaries[0]?.id, 'example');
@@ -121,7 +121,7 @@ export const testNode = suite('automatic history maintenance', [
         await inProject(async function (projectRoot) {
             const config = normalizeConfig({});
             const store = createNodeHistoryStorage(path.join(projectRoot, '.overkill'), config.history);
-            const release = await store.beginRun('active');
+            const release = await store.beginRun('active', 'bounded');
             try {
                 scope.assert.deepEqual(
                     await maintainHistory({ projectRoot, config }, performance.now.bind(performance)),

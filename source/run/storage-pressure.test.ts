@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
 import pLimit from 'p-limit';
-import { defaultHistoryPolicy } from '../config/history-policy.ts';
+import { defaultHistoryPolicy, type HistoryPolicy } from '../config/history-policy.ts';
 import { completedHistoryRecord, historyTimestamp } from '../test-support/history-record-fixture.ts';
 import { withinHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import {
@@ -24,7 +24,7 @@ const artifact = path.join('runs', old, 'output.txt');
 const record = path.join('runs', `${old}.json`);
 const corpus = path.join('corpus', 'a'.repeat(64), 'inputs', `${'b'.repeat(64)}.json`);
 
-function retainedLedger(limits: Readonly<typeof policy>, files: Readonly<Record<string, string>>): StorageLedger {
+function retainedLedger(limits: HistoryPolicy, files: Readonly<Record<string, string>>): StorageLedger {
     let { ledger } = registerCompletedEvidence(createStorageLedger(limits), { id: old, startedAt: historyTimestamp });
     for (const [ file, content ] of Object.entries(files)) {
         const run = file === record ? null : old;
@@ -260,7 +260,11 @@ export const testNode = suite('storage pressure', [
     }),
     table({
         title: 'compacts completed records only when the replacement fits at peak',
-        cases: [ { limit: 5200, compacted: false }, { limit: 10_000, compacted: true } ],
+        cases: [
+            { limit: 5200, compacted: false },
+            { limit: 10_000, compacted: true },
+            { limit: null, compacted: true }
+        ],
         async test(scope) {
             const { limit, compacted } = scope.parameters;
             const limits = { ...policy, maxStoreBytes: limit };

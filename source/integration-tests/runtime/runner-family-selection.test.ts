@@ -28,6 +28,7 @@ const assertPreparation = defineCompositeAssertion({
             check.deepEqual(record.facts.cases, [])
         ]);
         const replay = await orchestrator.replay({
+            diagnosticVolume: null,
             cwd: project.cwd,
             config: project.command.config,
             runId: record.id,

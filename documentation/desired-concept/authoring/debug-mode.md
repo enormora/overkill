@@ -110,7 +110,8 @@ Body completion is distinct from completion of cleanup and resource disposal.
 The collector closes before test completion delivery, and late asynchronous work
 cannot append to a completed artifact.
 
-Diagnostic collection is bounded to 10 MiB per attempt. Limits apply before
+Diagnostic collection is bounded per attempt by `failureArtifacts.debugRecordingBytes`,
+which defaults to 10 MiB. `--unbounded-diagnostics` raises it. Limits apply before
 retaining event payloads or sending them over process boundaries. Truncation is
 explicit and retains counts and terminal metadata. Existing structured-value
 serialization limits also apply.

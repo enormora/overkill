@@ -219,7 +219,8 @@ query parameter.
 Each completed exchange appends one `http` entry. Entries append in completion
 order and retain a request-start `sequence` for concurrency assertions. Headers
 use lowercase names. Request and response bodies have independent 16 KiB limits
-and report their original size when truncated. A transport that cannot observe
+and report their original size when truncated. Saved failure evidence uses the separate
+`attachments.maxTranscriptBodyBytes` limit. A transport that cannot observe
 a body records why it is unavailable. Capture failures append `capture-error`
 entries and do not alter the HTTP operation.
 

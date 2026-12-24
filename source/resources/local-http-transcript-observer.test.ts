@@ -2,6 +2,7 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { httpObservationFixture, type HttpObservationFixture } from '../test-support/local-http-observation-fixture.ts';
 import { httpTranscriptBodyByteLimit, type HttpInteraction } from '../transcript/http-transcript.ts';
+import { observeTranscriptEntries } from '../transcript/transcript-store.ts';
 
 const encoder = new TextEncoder();
 function observedInteraction(fixture: HttpObservationFixture): HttpInteraction<null> {
@@ -144,6 +145,25 @@ export const testNode = suite('local HTTP transcript observations', [
                 }
             }
         });
+        return scope.assert.collect();
+    }),
+    test('exposes complete bodies to evidence observers above the visible limit', function (scope) {
+        const fixture = httpObservationFixture(scope.cleanup);
+        const bytes = new Uint8Array(httpTranscriptBodyByteLimit + 7);
+        bytes.fill(65);
+        const bodies: unknown[] = [];
+        observeTranscriptEntries(fixture.observer.transcript, function observeBodies(entry) {
+            if (entry[0] === 'http' && entry[1].outcome.kind === 'response') {
+                bodies.push(entry[1].request.body, entry[1].outcome.response.body);
+            }
+        });
+        startUndici(fixture);
+        fixture.incoming.emit('data', bytes);
+        completeUndici(fixture, { statusCode: 200, headers: [] }, bytes);
+        scope.assert.deepEqual(bodies, [
+            { kind: 'complete', bytes },
+            { kind: 'complete', bytes: bytes.slice() }
+        ]);
         return scope.assert.collect();
     }),
     table({

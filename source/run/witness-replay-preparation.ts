@@ -47,6 +47,7 @@ export async function resolveWitnessReplay(
                 capture: 'buffered',
                 coverage: false,
                 debug: input.debug,
+                diagnosticVolume: input.diagnosticVolume,
                 execution: { mode: 'profile-default' },
                 lastFailed: false,
                 measureProcessUsage: null,
@@ -99,6 +100,7 @@ export async function resolvePropertyReplay(
 ): Promise<PreparedReplay> {
     const prepared = await resolveWitnessReplay({
         debug: requestedDebug(command.request),
+        diagnosticVolume: command.request.diagnosticVolume,
         cwd: command.cwd,
         config: command.config,
         signal: null,

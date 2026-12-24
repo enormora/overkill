@@ -120,8 +120,8 @@ export const testNode = suite('run record policy', [
                 createHistoryStorage() {
                     return {
                         ...history,
-                        async beginRun(id) {
-                            const release = await history.beginRun(id);
+                        async beginRun(id, diagnosticVolume) {
+                            const release = await history.beginRun(id, diagnosticVolume);
                             return async function releaseRun(committedStartedAt) {
                                 released.push(committedStartedAt);
                                 await release(committedStartedAt);

@@ -346,7 +346,10 @@ cap, while preserving cycle detection, traversal-work limits, timeouts, and the
 shared-store ceiling. It does not enable debug, persistence, or unsupported
 capture, and it does not disable human rendering limits. The programmatic
 equivalent is `RunRequest.diagnosticVolume: 'unbounded'`; ordinary requests use
-`'bounded'`. See [Failure Artifacts](../authoring/failure-artifacts.md#serialization-storage-and-rendering-boundaries).
+`'bounded'`. Commands that execute tests accept the flag, including `replay` and
+`replay-witness`. Replay keeps the recorded volume unless the flag raises it. The
+printed rerun command repeats the flag when the failed run used it. See
+[Failure Artifacts](../authoring/failure-artifacts.md#serialization-storage-and-rendering-boundaries).
 
 | Flag           | Behavior                                                                 | Reference                                                                                               |
 | -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
@@ -403,7 +406,7 @@ budgets and baselines. See [Workload Profiling](../authoring/benchmarking.md#wor
 ### Witness replay options
 
 `overkill replay-witness <path>` accepts `--config`, `--profile`, `--seed`,
-`--record`, and `--timings`. Omit `--profile` only when exactly one property
+`--record`, `--timings`, and `--unbounded-diagnostics`. Omit `--profile` only when exactly one property
 profile is configured. Simulation replay requires an explicit profile. The
 selected profile supplies loaders,
 capability restrictions, and execution supervision. Property profiles require

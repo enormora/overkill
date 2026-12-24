@@ -137,7 +137,7 @@ export function createRunRecordSession(
         },
         async start(coverage) {
             const release = await withRunnerInfrastructure(async function beginRecordedRun() {
-                return await dependencies.history.beginRun(value.id);
+                return await dependencies.history.beginRun(value.id, input.request.diagnosticVolume);
             });
             ownership = { release, committedStartedAt: null };
             try {

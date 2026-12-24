@@ -62,6 +62,7 @@ export const testNode = suite('Run support', [
     }),
     test('copyRunRequest() copies resource overrides and debug selectors', function (scope) {
         const request = defaultRunRequest({
+            diagnosticVolume: 'unbounded',
             debug: {
                 mode: 'off',
                 selectors: []

@@ -1,7 +1,7 @@
 import { glob } from 'node:fs/promises';
 import { testDouble, suite, test, table, type TestScope } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentRetention } from '../../../test-support/default-attachment-retention.ts';
 import { attachmentRunFixture } from '../../../test-support/attachment-run-fixture.ts';
 import { runResultFactory } from '../../../test-support/run-result-factory.ts';
 import { createAttachmentRecord } from '../../../run/attachment-record.ts';
@@ -61,11 +61,11 @@ async function preparedEvidenceStore(cleanup: TestScope['cleanup']): Promise<{
         throw new Error('Expected fixture work.');
     }
     const store = createAttachmentStore({
+        ...defaultAttachmentRetention(),
         storage: null,
         witnessDirectory: `${runtimeStatePath(resolved.config.runtimeStateDir)}/witnesses`,
         projectRoot: resolved.cwd,
         directory: runtimeStatePath(resolved.config.runtimeStateDir),
-        limits: defaultAttachmentLimits,
         work: [ work ],
         captureTime() {
             return 0;
@@ -199,11 +199,11 @@ export const testNode = suite('Runtime attachment storage', [
             const { resolved } = await attachmentRunFixture(scope.cleanup);
             const directory = runtimeStatePath(resolved.config.runtimeStateDir);
             const store = createAttachmentStore({
+                ...defaultAttachmentRetention(),
                 storage: null,
                 witnessDirectory: `${directory}/witnesses`,
                 projectRoot: resolved.cwd,
                 directory,
-                limits: defaultAttachmentLimits,
                 work: [],
                 captureTime: testDouble.throws<() => number>(
                     kind === 'Error object' ? new Error('clock unavailable') : null

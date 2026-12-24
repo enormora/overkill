@@ -53,6 +53,7 @@ function directRunRequest(context: DirectRunContext): RunRequest {
         recordForMerge: false,
         lastFailed: false,
         debug: { mode: 'off', selectors: [] },
+        diagnosticVolume: 'bounded',
         execution: { mode: 'profile-default' },
         measureProcessUsage: null,
         order: 'seeded',

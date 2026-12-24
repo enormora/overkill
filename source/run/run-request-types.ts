@@ -1,5 +1,6 @@
 import type { WitnessFile } from '../engine/witness-file.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
+import type { DiagnosticVolume } from '../engine/diagnostic-volume.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { CaseId, WorkId } from '../engine/identity.ts';
 
@@ -110,6 +111,19 @@ export type RunSelection = {
     readonly kind: 'all';
 } | {
     readonly kind: 'none';
+};
+
+export type RunEvidenceRequest = {
+    readonly capture: 'buffered' | 'live';
+    readonly coverage: boolean;
+    readonly debug: {
+        readonly mode: 'all' | 'off';
+        readonly selectors: readonly [];
+    } | {
+        readonly mode: 'selected';
+        readonly selectors: NonEmptyReadonlyArray<string>;
+    };
+    readonly diagnosticVolume: DiagnosticVolume;
 };
 
 export type RunHistoryRequest = {

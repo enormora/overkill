@@ -1036,6 +1036,32 @@ type BenchmarkProfileConfig = {
     readonly timings: TimingProfilePolicy;
 };
 
+type AttachmentLimits = {
+    readonly maxInlineBytes: number;
+    readonly maxArtifactBytes: number;
+    readonly maxScopeBytes: number;
+    readonly maxScopeAttachments: number;
+    readonly maxTranscriptBodyBytes: number;
+};
+
+type FailureArtifactPolicy = {
+    readonly capturedOutputBytes: number;
+    readonly debugRecordingBytes: number;
+    readonly serialization: {
+        readonly depth: number;
+        readonly visitedNodes: number;
+        readonly objectEntries: number;
+        readonly arrayEntries: number;
+        readonly stringBytes: number;
+        readonly operandBytes: number;
+    };
+    readonly rendering: {
+        readonly capturedOutputBytes: number;
+        readonly diffLines: number;
+        readonly valueBytes: number;
+    };
+};
+
 type ProfileFiles = {
     readonly include: NonEmptyReadonlyArray<string>;
     readonly exclude: ReadonlyArray<string>;
@@ -1772,8 +1798,15 @@ type ReplayContext = {
     readonly config: NormalizedConfig;
     readonly signal: Readonly<AbortSignal> | null;
 };
-type ReplayRunCommand = ReplayContext & { readonly runId: string; };
-type ReplayWitnessInput = ReplayContext & { readonly path: string; readonly profile: string; };
+type ReplayRunCommand = ReplayContext & {
+    readonly diagnosticVolume: 'bounded' | 'unbounded' | null;
+    readonly runId: string;
+};
+type ReplayWitnessInput = ReplayContext & {
+    readonly diagnosticVolume: 'bounded' | 'unbounded';
+    readonly path: string;
+    readonly profile: string;
+};
 
 declare const orchestrator: {
     readonly replay: (command: ReplayRunCommand) => Promise<RunnerResult>;

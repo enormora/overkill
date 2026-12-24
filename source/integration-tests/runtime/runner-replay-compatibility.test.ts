@@ -33,6 +33,7 @@ async function recordedProject(cleanup: TestScope['cleanup'], workers: boolean):
 }
 function input(saved: RecordedProject): ReplayRunCommand {
     return {
+        diagnosticVolume: null,
         debug: { mode: 'off', selectors: [] },
         cwd: saved.project.cwd,
         config: saved.project.command.config,

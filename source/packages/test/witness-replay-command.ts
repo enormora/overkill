@@ -19,6 +19,7 @@ type ReplayArguments = {
     readonly record: ReturnType<typeof flag>;
     readonly noCapture: ReturnType<typeof flag>;
     readonly timings: ReturnType<typeof flag>;
+    readonly unboundedDiagnostics: typeof runExecutionArguments.unboundedDiagnostics;
 };
 type ReplayValues = {
     readonly debug: boolean;
@@ -30,6 +31,7 @@ type ReplayValues = {
     readonly record: boolean;
     readonly noCapture: boolean;
     readonly timings: boolean;
+    readonly unboundedDiagnostics: boolean;
 };
 type ReplayHandler = (args: ReplayValues) => ReturnType<CommandLineRunner['replayWitness']>;
 export function createWitnessReplayCommand(
@@ -60,7 +62,8 @@ export function createWitnessReplayCommand(
             }),
             record: flag({ long: 'record' }),
             noCapture: flag({ long: 'no-capture' }),
-            timings: flag({ long: 'timings' })
+            timings: flag({ long: 'timings' }),
+            unboundedDiagnostics: runExecutionArguments.unboundedDiagnostics
         },
         async handler(args) {
             const debug = parseDebugRequest(args.debug, args.debugScope);
@@ -70,6 +73,7 @@ export function createWitnessReplayCommand(
                 configPath: args.configPath,
                 replayRequest: {
                     debug,
+                    diagnosticVolume: args.unboundedDiagnostics ? 'unbounded' : 'bounded',
                     path: args.path,
                     profile: args.profile,
                     seed: args.seed,

@@ -110,6 +110,7 @@ export const testNode = suite('public replay execution', [
             const record = retainedRecord(files);
             replaying = true;
             const replayed = await orchestrator.replay({
+                diagnosticVolume: null,
                 cwd: command.cwd,
                 config: command.config,
                 signal: null,

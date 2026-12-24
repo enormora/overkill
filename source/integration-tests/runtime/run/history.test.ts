@@ -242,7 +242,7 @@ export const testNode = suite('history operations', [
             const service = history(root);
             await service.compact();
             const store = createNodeHistoryStorage(path.join(root, 'state'), historyPolicy);
-            const release = await store.beginRun('active');
+            const release = await store.beginRun('active', 'bounded');
             try {
                 await scope.assert.rejects(async function () {
                     return service.clear({ confirmed: true });

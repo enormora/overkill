@@ -7,7 +7,7 @@ import { matchesRunFilter, runtime, runtimeDimension, runtimeVariant } from './r
 import type { ResolvedRun, RunRequest } from './run-types.ts';
 import type { RunFilter } from './run-request-types.ts';
 
-export type InvocationContext = Pick<FailureRerun, 'configPath' | 'cwd' | 'profile'>;
+export type InvocationContext = Pick<FailureRerun, 'configPath' | 'cwd' | 'diagnosticVolume' | 'profile'>;
 export type InvocationNamespace = 'baseline' | 'bench' | 'bench-calibrate' | 'test';
 
 function quoteFilterValue(value: string): string {

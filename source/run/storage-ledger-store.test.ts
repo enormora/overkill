@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
-import { createStorageLedger, retainStorageOwner, type LedgerChange, type StorageLedger } from './storage-ledger.ts';
+import { createStorageLedger, type LedgerChange, type StorageLedger } from './storage-ledger.ts';
+import { retainStorageOwner } from './storage-run-owner.ts';
 import {
     createStorageLedgerStore,
     type StorageLedgerRuntime,
@@ -123,6 +124,14 @@ export const testNode = suite('storage ledger store', [
         await store.maintainStoragePolicy(maintenance('adopt-policy'), compact);
         const ledger = await store.withStorageLedger(root, requested, inspectLedger);
         scope.assert.deepEqual([ ledger.maxRunBytes, ledger.maxStoreBytes, ledger.maintenance ], [ 8, 32, null ]);
+        return scope.assert.collect();
+    }),
+    test('adopts a disabled store ceiling regardless of retained bytes', async function (scope) {
+        const store = ledgerStore(JSON.stringify({ ...initial, bytes: 48 }), null);
+        const unlimited = { ...policy, maxStoreBytes: null };
+        await store.maintainStoragePolicy({ ...maintenance('adopt-policy'), policy: unlimited }, compact);
+        const ledger = await store.withStorageLedger(root, unlimited, inspectLedger);
+        scope.assert.equal(ledger.maxStoreBytes, null);
         return scope.assert.collect();
     }),
     test('keeps the previous policy if the store remains over the requested limit', async function (scope) {

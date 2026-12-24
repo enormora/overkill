@@ -18,6 +18,7 @@ export type TranscriptView<Entry extends TranscriptEntry = TranscriptEntry> = {
 export type TranscriptStore<Entry extends TranscriptEntry> = {
     readonly record: (...entry: Entry) => void;
     readonly recordInScope: (scope: TranscriptScope | null, ...entry: Entry) => void;
+    readonly recordWithEvidence: (scope: TranscriptScope | null, entry: Entry, evidence: Entry) => void;
     readonly reset: () => void;
     readonly view: TranscriptView<Entry>;
 };
@@ -106,10 +107,10 @@ export function createTranscriptStore<Entry extends TranscriptEntry>(): Transcri
     const listeners = new Set<TranscriptObserver<Entry>>();
     let scopedEntries = new WeakMap<TranscriptScope, Entry[]>();
 
-    function recordInScope(scope: TranscriptScope | null, entry: Entry): void {
+    function recordWithEvidence(scope: TranscriptScope | null, entry: Entry, evidence: Entry): void {
         entries.push(entry);
         for (const observe of listeners) {
-            observe(entry, scope);
+            observe(evidence, scope);
         }
         if (scope !== null) {
             const scopeEntries = scopedEntries.get(scope) ?? [];
@@ -133,11 +134,12 @@ export function createTranscriptStore<Entry extends TranscriptEntry>(): Transcri
     const view = brandedView(currentEntries, listeners);
     return Object.freeze({
         record(...entry: Entry) {
-            recordInScope(currentTranscriptScope(), entry);
+            recordWithEvidence(currentTranscriptScope(), entry, entry);
         },
         recordInScope(scope, ...entry: Entry) {
-            recordInScope(scope, entry);
+            recordWithEvidence(scope, entry, entry);
         },
+        recordWithEvidence,
         reset() {
             entries.length = 0;
             scopedEntries = new WeakMap();

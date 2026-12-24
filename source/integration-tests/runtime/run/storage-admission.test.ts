@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 import { createAttachmentStore, type AttachmentStore } from '../../../run/attachment-store.ts';
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentRetention } from '../../../test-support/default-attachment-retention.ts';
 import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import { createNodeStorageAdmission } from '../../../run/storage-admission.ts';
 import { maintainStoredEvidence } from '../../../run/storage-maintenance.ts';
@@ -93,11 +93,11 @@ async function retainCompletedArtifact(root: string, id: string, timestamp: stri
 
 function createQuotaLimitedAttachments(root: string): AttachmentStore {
     return createAttachmentStore({
+        ...defaultAttachmentRetention(),
         storage: createNodeStorageAdmission(root, sharedPolicy, 'capture'),
         directory: path.join(root, 'runs', 'capture'),
         witnessDirectory: path.join(root, 'witnesses', 'capture'),
         projectRoot: root,
-        limits: defaultAttachmentLimits,
         work: [],
         captureTime() {
             return 0;
@@ -242,7 +242,7 @@ export const testNode = suite('storage admission', [
         await using workspace = await mkdtempDisposable(path.join(tmpdir(), 'overkill-admission-'));
         const store = createNodeStorageAdmission(workspace.path, sharedPolicy, 'run');
         const record = path.join(workspace.path, 'record.json');
-        await store.completionSpace('run', 3);
+        await store.beginRun('run', 3, 'policy');
         await store.write(path.join(workspace.path, 'artifact'), '12345');
         await store.writeRequired(record, 'abc');
         scope.assert.equal(await store.read(record), 'abc');

@@ -9,9 +9,9 @@ import {
     type HttpTranscriptRecorder,
     type RecordedHttpBody,
     type TranscriptScope,
+    completeHttpBody,
     createHttpTranscriptRecorder,
     httpTranscriptBodyByteLimit,
-    recordedHttpBody,
     recordedHttpError
 } from '../packages/simulation/transcript.entry-point.ts';
 import { createHttpRequestAttribution, type HttpRequestAttribution } from './http-request-attribution.ts';
@@ -63,6 +63,7 @@ type ObserverState = {
     readonly baseUrl: string;
     readonly expectedRequests: HttpRequestAttribution;
     readonly listeners: ValueMap<string, (message: unknown) => void>;
+    readonly maximumBodyBytes: number;
     readonly recorder: HttpTranscriptRecorder<null>;
     readonly requests: WeakMap<IncomingMessage, RequestObservation>;
     readonly server: unknown;
@@ -92,13 +93,13 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
 }
 
-function createBodyCapture(): BodyCapture {
+function createBodyCapture(maximumBytes: number): BodyCapture {
     let byteLength = 0;
     const chunks: Uint8Array[] = [];
 
     return Object.freeze({
         append(chunk: Uint8Array) {
-            const remaining = Math.max(0, httpTranscriptBodyByteLimit - byteLength);
+            const remaining = Math.max(0, maximumBytes - byteLength);
 
             byteLength += chunk.byteLength;
             if (remaining > 0) {
@@ -106,12 +107,11 @@ function createBodyCapture(): BodyCapture {
             }
         },
         body(): RecordedHttpBody {
-            const bytes = chunks.length === 0 ? null : Buffer.concat(chunks);
+            const bytes = Uint8Array.from(Buffer.concat(chunks));
 
-            const isByteLengthAboveLimit = byteLength > httpTranscriptBodyByteLimit;
-            return isByteLengthAboveLimit && bytes !== null
-                ? { bytes: Uint8Array.from(bytes), kind: 'truncated', originalByteLength: byteLength }
-                : recordedHttpBody(bytes);
+            return byteLength > maximumBytes
+                ? { bytes, kind: 'truncated', originalByteLength: byteLength }
+                : completeHttpBody(bytes);
         }
     });
 }
@@ -266,7 +266,8 @@ function responseSnapshot(response: UndiciResponse, body: RecordedHttpBody): Htt
 function createObserverState(
     server: unknown,
     baseUrl: string,
-    fallbackAttribution: 'attempt' | 'lifetime'
+    fallbackAttribution: 'attempt' | 'lifetime',
+    evidenceBodyBytes: number
 ): ObserverState {
     return {
         fallbackAttribution,
@@ -274,6 +275,7 @@ function createObserverState(
         baseUrl,
         expectedRequests: createHttpRequestAttribution(),
         listeners: new Map(),
+        maximumBodyBytes: Math.max(httpTranscriptBodyByteLimit, evidenceBodyBytes),
         recorder: createHttpTranscriptRecorder(),
         requests: new WeakMap(),
         server,
@@ -296,7 +298,7 @@ function observeUndiciCreate(state: ObserverState, message: unknown): void {
     }
 
     state.undici.set(diagnostic.request, {
-        responseBody: createBodyCapture(),
+        responseBody: createBodyCapture(state.maximumBodyBytes),
         serverRequest: null
     });
     state.undiciRequests.add(diagnostic.request);
@@ -358,7 +360,7 @@ function observeServerStart(state: ObserverState, message: unknown): void {
     }
 
     const url = requestUrl(diagnostic.request, state.baseUrl);
-    const body = createBodyCapture();
+    const body = createBodyCapture(state.maximumBodyBytes);
 
     const scope = pairUndiciRequest(state, url, diagnostic.request);
     state.requests.set(diagnostic.request, {
@@ -581,9 +583,10 @@ function disposeObservers(state: ObserverState): void {
 export function observeLocalHttpServer(
     server: unknown,
     baseUrl: string,
-    fallbackAttribution: 'attempt' | 'lifetime'
+    fallbackAttribution: 'attempt' | 'lifetime',
+    evidenceBodyBytes: number
 ): LocalHttpTranscriptObserver {
-    const state = createObserverState(server, baseUrl, fallbackAttribution);
+    const state = createObserverState(server, baseUrl, fallbackAttribution, evidenceBodyBytes);
 
     subscribeObservers(state);
 

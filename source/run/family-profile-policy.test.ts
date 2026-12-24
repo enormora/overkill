@@ -155,6 +155,11 @@ export const testNode = suite('family runner failure policy', [
                     value: 'fast',
                     message: 'Timing collection must be "profile-default" or "precise".'
                 },
+                {
+                    field: 'diagnosticVolume',
+                    value: 'everything',
+                    message: 'Diagnostic volume must be "bounded" or "unbounded".'
+                },
                 { field: 'recordForMerge', value: 'yes', message: 'Record for merge must be a boolean.' }
             ]
         ) {

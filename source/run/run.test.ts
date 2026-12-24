@@ -140,6 +140,7 @@ export const testNode = suite({
                     benchmarkNormalization: null,
                     benchmarkPlacement: null,
                     coveragePolicy: null,
+                    diagnosticVolume: 'bounded',
                     durationHistory: null,
                     environment: expectedRunEnvironment(),
                     execution: {
@@ -354,6 +355,7 @@ export const testNode = suite({
                         benchmarkNormalization: null,
                         benchmarkPlacement: null,
                         coveragePolicy: null,
+                        diagnosticVolume: 'bounded',
                         durationHistory: null,
                         environment: expectedRunEnvironment(),
                         execution: {

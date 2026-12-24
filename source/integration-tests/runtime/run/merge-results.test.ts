@@ -125,6 +125,21 @@ export const testNode = suite('merge results inputs and CLI', [
         );
         return scope.assert.collect();
     }),
+    test('records an unbounded merge when one shard asked for unbounded diagnostics', async function (scope) {
+        await using directory = await mkdtempDisposable(join(tmpdir(), 'overkill-merge-volume-'));
+        const bounded = mergeRecordFixture('bounded', 1, 1);
+        const { facts } = bounded;
+        const unbounded = { ...bounded, id: 'unbounded', facts: { ...facts, diagnosticVolume: 'unbounded' } };
+        await writeFile(join(directory.path, 'first.json'), JSON.stringify(bounded));
+        await writeFile(join(directory.path, 'second.json'), JSON.stringify(unbounded));
+        const merged = await mergeResults({
+            config: defaultRunConfig({ runtimeStateDir: isolatedRunStateDirectory() }),
+            cwd: directory.path,
+            inputs: [ { kind: 'directory', path: '.' } ]
+        });
+        scope.assert.equal(merged.facts.diagnosticVolume, 'unbounded');
+        return scope.assert.collect();
+    }),
     test('preserves invalid-request errors when an operand has the wrong kind', async function (scope) {
         await using directory = await mkdtempDisposable(join(tmpdir(), 'overkill-merge-kind-'));
         await writeFile(join(directory.path, 'record.json'), JSON.stringify(mergeRecordFixture('first', 1, 2)));

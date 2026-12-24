@@ -23,15 +23,24 @@ const leaf: FailedLeafCheck = {
 const context = createReportingContext({ projectRoot: null });
 const oneLine = createReportingContext({
     projectRoot: null,
-    failureArtifacts: { ...defaultFailureArtifactPolicy, rendering: { diffLines: 1, valueBytes: 120 } }
+    failureArtifacts: {
+        ...defaultFailureArtifactPolicy,
+        rendering: { capturedOutputBytes: 1, diffLines: 1, valueBytes: 120 }
+    }
 });
 const tiny = createReportingContext({
     projectRoot: null,
-    failureArtifacts: { ...defaultFailureArtifactPolicy, rendering: { diffLines: 1, valueBytes: 1 } }
+    failureArtifacts: {
+        ...defaultFailureArtifactPolicy,
+        rendering: { capturedOutputBytes: 1, diffLines: 1, valueBytes: 1 }
+    }
 });
 const clipsEachLine = createReportingContext({
     projectRoot: null,
-    failureArtifacts: { ...defaultFailureArtifactPolicy, rendering: { diffLines: 3, valueBytes: 30 } }
+    failureArtifacts: {
+        ...defaultFailureArtifactPolicy,
+        rendering: { capturedOutputBytes: 1, diffLines: 3, valueBytes: 30 }
+    }
 });
 
 type StringDiff = Extract<Diff, { readonly kind: 'string'; }>;

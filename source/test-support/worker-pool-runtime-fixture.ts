@@ -71,6 +71,7 @@ export function workerPoolResolvedRun(collectedPlan: CollectedRunPlan): Resolved
             benchmarkNormalization: null,
             benchmarkPlacement: null,
             coveragePolicy: null,
+            diagnosticVolume: 'bounded',
             durationHistory: null,
             cases: [],
             environment: {

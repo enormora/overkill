@@ -34,6 +34,15 @@ export const testNode = suite('failure follow-up rendering', [
         scope.assert.includes(run, "--seed '42' --config '/project/overkill.config.ts' --profile 'integration'");
         return scope.assert.collect();
     }),
+    test('repeats the unbounded diagnostics flag only for a run that used it', function (scope) {
+        const [ bounded = '', unbounded = '' ] = failureFollowUpLines([
+            { ...replayFollowUp, action: followUpRerun },
+            { ...replayFollowUp, action: { ...followUpRerun, diagnosticVolume: 'unbounded' } }
+        ]);
+        scope.assert.false(bounded.includes('--unbounded-diagnostics'));
+        scope.assert.includes(unbounded, "--profile 'integration' --unbounded-diagnostics");
+        return scope.assert.collect();
+    }),
     test('labels a broader scope without emitting a shell command', function (scope) {
         const lines = failureFollowUpLines([
             { ...replayFollowUp, action: { kind: 'unavailable', reason: 'missing-context', scope: null } },

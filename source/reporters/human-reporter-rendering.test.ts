@@ -206,6 +206,35 @@ export const testNode = suite('Human reporter rendering', [
         );
         return scope.assert.collect();
     }),
+    test('human problem output prints captured output only up to its rendering limit', function (scope) {
+        const output = caseOutputArtifact();
+        const artifacts = [ output, output, output ];
+        const result = runResultFactory.build({ artifacts, perTest: [] });
+        const lines = problemLines(
+            result,
+            {
+                failureArtifacts: {
+                    ...defaultFailureArtifactPolicy,
+                    rendering: { ...defaultFailureArtifactPolicy.rendering, capturedOutputBytes: 20 }
+                },
+                relativizeLocationPath(location) {
+                    return location.file;
+                }
+            },
+            { verbose: true }
+        );
+        scope.assert.deepEqual(lines, [
+            'Problems',
+            '  passes',
+            '    stdout:',
+            '    visible output',
+            '  passes',
+            '    stdout truncated:',
+            '    visible'
+        ]);
+        scope.assert.deepEqual(result.artifacts, artifacts);
+        return scope.assert.collect();
+    }),
     test('human timing output shows at most five spans strictly above 500 ms', function (scope) {
         const spans: readonly RunTimingSpan[] = [
             {

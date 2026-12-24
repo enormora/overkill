@@ -7,35 +7,46 @@ function quoteShellOperand(value: string): string {
     return `'${quotedOperand}'`;
 }
 
+type FollowUpCommand = Exclude<FailureFollowUp['action'], { readonly kind: 'unavailable'; }>;
+
+function followUpTarget(action: FollowUpCommand): readonly string[] {
+    if (action.kind === 'replay-witness') {
+        return [ 'replay-witness', quoteShellOperand(action.path) ];
+    }
+    return [
+        ...action.command === 'bench' ? [ 'bench', 'run' ] : [ 'run' ],
+        quoteShellOperand(action.file),
+        '--filter',
+        quoteShellOperand(action.filter),
+        ...action.runtimes.flatMap(function runtime(selector) {
+            return [ '--runtime', quoteShellOperand(selector) ];
+        }),
+        '--seed',
+        quoteShellOperand(action.seed)
+    ];
+}
+
+function followUpCommandLine(action: FollowUpCommand): string {
+    return [
+        'overkill',
+        ...followUpTarget(action),
+        '--config',
+        quoteShellOperand(action.configPath),
+        '--profile',
+        quoteShellOperand(action.profile),
+        ...action.diagnosticVolume === 'unbounded' ? [ '--unbounded-diagnostics' ] : []
+    ]
+        .join(' ');
+}
+
 export function failureFollowUpLines(entries: readonly FailureFollowUp[] | undefined): readonly string[] {
     return (entries ?? []).flatMap(function render({ workId, action }) {
         const label = workIdentityKey(workId);
         if (action.kind === 'unavailable') {
             return action.scope === null ? [] : `Rerun unavailable for ${label}: selector matches ${action.scope}`;
         }
-        const prefix = action.kind === 'replay-witness'
-            ? [ 'overkill', 'replay-witness', quoteShellOperand(action.path) ]
-            : [
-                'overkill',
-                ...action.command === 'bench' ? [ 'bench', 'run' ] : [ 'run' ],
-                quoteShellOperand(action.file),
-                '--filter',
-                quoteShellOperand(action.filter),
-                ...action.runtimes.flatMap(function runtime(selector) {
-                    return [ '--runtime', quoteShellOperand(selector) ];
-                }),
-                '--seed',
-                quoteShellOperand(action.seed)
-            ];
-        const args = [
-            ...prefix,
-            '--config',
-            quoteShellOperand(action.configPath),
-            '--profile',
-            quoteShellOperand(action.profile)
-        ];
         const kind = action.kind === 'replay-witness' ? 'Replay retained input' : 'Rerun work';
-        return `${kind} ${label} (POSIX sh): cd ${quoteShellOperand(action.cwd)} && ${args.join(' ')}`;
+        return `${kind} ${label} (POSIX sh): cd ${quoteShellOperand(action.cwd)} && ${followUpCommandLine(action)}`;
     });
 }
 

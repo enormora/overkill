@@ -5,6 +5,7 @@ import { openConfiguredStorage } from './project-store.ts';
 import { createAttachmentStore, type AttachmentStore } from './attachment-store.ts';
 import { createAttachmentServer, type AttachmentServer } from './attachment-server.ts';
 import type { AttachmentRecord } from './attachment-record.ts';
+import { currentRunEvidenceMemory } from './run-evidence-memory.ts';
 import type { ResolvedRun } from './run-types.ts';
 
 export type AttachmentStorageSession = {
@@ -18,6 +19,7 @@ export function createRunAttachmentStore(
     limits: AttachmentLimits
 ): AttachmentStore {
     return createAttachmentStore({
+        memory: currentRunEvidenceMemory(),
         storage: openConfiguredStorage(resolved.config, record.session.id),
         witnessDirectory: path.resolve(
             resolved.facts.environment.projectRoot,

@@ -156,7 +156,7 @@ export async function writeMutationDiagnostics(
         },
         write: storage.writeRequired
     });
-    await storage.completionSpace(document.id, 0);
+    await storage.beginRun(document.id, 0, 'policy');
     try {
         await write({
             ...context,

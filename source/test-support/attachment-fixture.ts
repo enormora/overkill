@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import type { TestScope } from '@overkill-dev/test';
 import { createDefaultWorkId, type WorkId } from '../engine/identity.ts';
 import type { AttachmentLimits } from '../engine/runtime-attachment.ts';
+import { createRunEvidenceMemory } from '../run/run-evidence-memory.ts';
 import { createAttachmentStore, type AttachmentStore } from '../run/attachment-store.ts';
 import { createAttachmentExecution, type AttachmentExecution } from '../run/attachment-execution.ts';
 
@@ -29,6 +30,7 @@ function createAttachmentFixture(
     work: readonly WorkId[]
 ): AttachmentFixture {
     const store = createAttachmentStore({
+        memory: createRunEvidenceMemory(268_435_456),
         storage: null,
         witnessDirectory: `${directory}/witnesses`,
         captureTime() {

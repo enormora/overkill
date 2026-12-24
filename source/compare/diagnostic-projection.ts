@@ -3,9 +3,14 @@ import type { SerializationBudget, SerializationTruncation, SerializedValue } fr
 
 export const maximumDiagnosticEntries = 4096;
 export const maximumDiagnosticDepth = 64;
-const maximumDiagnosticTextBytes = 65_536;
-const maximumDiagnosticSteps = 16_384;
-const maximumOperandBytes = 4_194_304;
+export const maximumSerializationBudget: SerializationBudget = Object.freeze({
+    arrayEntries: maximumDiagnosticEntries,
+    depth: maximumDiagnosticDepth,
+    objectEntries: maximumDiagnosticEntries,
+    operandBytes: 4_194_304,
+    stringBytes: 65_536,
+    visitedNodes: 16_384
+});
 const maximumEscapeWidth = 6;
 const quoteBytes = 2;
 
@@ -34,12 +39,12 @@ function boundedLimit(value: number, ceiling: number): number {
 
 function resolveBudget(budget: SerializationBudget): SerializationBudget {
     return {
-        arrayEntries: boundedLimit(budget.arrayEntries, maximumDiagnosticEntries),
-        depth: boundedLimit(budget.depth, maximumDiagnosticDepth),
-        objectEntries: boundedLimit(budget.objectEntries, maximumDiagnosticEntries),
-        operandBytes: boundedLimit(budget.operandBytes, maximumOperandBytes),
-        stringBytes: boundedLimit(budget.stringBytes, maximumDiagnosticTextBytes),
-        visitedNodes: boundedLimit(budget.visitedNodes, maximumDiagnosticSteps)
+        arrayEntries: boundedLimit(budget.arrayEntries, maximumSerializationBudget.arrayEntries),
+        depth: boundedLimit(budget.depth, maximumSerializationBudget.depth),
+        objectEntries: boundedLimit(budget.objectEntries, maximumSerializationBudget.objectEntries),
+        operandBytes: boundedLimit(budget.operandBytes, maximumSerializationBudget.operandBytes),
+        stringBytes: boundedLimit(budget.stringBytes, maximumSerializationBudget.stringBytes),
+        visitedNodes: boundedLimit(budget.visitedNodes, maximumSerializationBudget.visitedNodes)
     };
 }
 

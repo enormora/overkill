@@ -5,13 +5,12 @@ import { createNodeFileStore, type FileStore } from '../file-store.ts';
 import {
     admissionDirectory,
     adjustCaptureSpace,
-    assertStorageWriter,
     assignCompletionSpace,
     claimStorageWrite,
     journalStorageClaim,
     registerCompletedEvidence,
-    retainStorageOwner,
-    releaseRunSpace
+    releaseRunSpace,
+    type RunBudget
 } from './storage-ledger.ts';
 import type { withStorageLedger } from './storage-ledger-store.ts';
 import {
@@ -24,7 +23,7 @@ import {
     type StorageRootRuntime,
     type StorageWrite
 } from './storage-publication.ts';
-import { replaySource } from './replay-context.ts';
+import { assertStorageWriter, assignRunBudget, retainCurrentRun, retainStorageOwner } from './storage-run-owner.ts';
 import { admitStorage, nodeStoragePressure } from './storage-pressure.ts';
 import { currentEvidenceWriter } from './storage-identity.ts';
 
@@ -49,7 +48,7 @@ function evidencePath(root: string, target: string): string {
 export type StorageAdmission = Pick<FileStore, 'create' | 'read'> & {
     readonly directory: string;
     readonly write: (target: string, content: Uint8Array | string) => Promise<void>;
-    readonly completionSpace: (run: string, bytes: number) => Promise<void>;
+    readonly beginRun: (run: string, completionBytes: number, runBudget: RunBudget) => Promise<void>;
     readonly adjustCaptureSpace: (delta: number) => Promise<void>;
     readonly releaseRunSpace: (run: string) => Promise<void>;
     readonly completed: (id: string, startedAt: string) => Promise<void>;
@@ -106,14 +105,11 @@ export function createStorageAdmission(
     return {
         directory: root,
         read,
-        async completionSpace(owner, bytes) {
+        async beginRun(owner, completionBytes, runBudget) {
             const canonical = await prepareStore();
             await runtime.withLedger(canonical, lockPolicy, function holdCompletionBytes(ledger) {
-                return assignCompletionSpace(
-                    retainStorageOwner(ledger, owner, currentEvidenceWriter(), replaySource()),
-                    owner,
-                    bytes
-                );
+                const owned = assignRunBudget(retainCurrentRun(ledger, owner), owner, runBudget);
+                return assignCompletionSpace(owned, owner, completionBytes);
             });
         },
         async adjustCaptureSpace(delta) {
@@ -121,11 +117,7 @@ export function createStorageAdmission(
                 throw new Error('Provisional capture requires a run owner.');
             }
             await runtime.withLedger(await prepareStore(), lockPolicy, function reserveCapture(ledger) {
-                return adjustCaptureSpace(
-                    retainStorageOwner(ledger, run, currentEvidenceWriter(), replaySource()),
-                    run,
-                    delta
-                );
+                return adjustCaptureSpace(retainCurrentRun(ledger, run), run, delta);
             });
         },
         async releaseRunSpace(owner) {

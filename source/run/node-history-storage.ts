@@ -6,10 +6,17 @@ import type { HistoryPolicy } from '../config/history-policy.ts';
 import { checkHistoryMaintenanceBudget } from './history-maintenance-budget.ts';
 import { acquireHistoryLock, acquireHistoryRunLease } from './history-lock-acquisition.ts';
 import { createNodeStorageAdmission, writeSharedRunEvidence } from './storage-admission.ts';
+import { remainingBytes, type RunBudget } from './storage-ledger.ts';
 import type { HistoryStorage } from './history-storage-types.ts';
 
 const maximumCompletionReserve = 65_536;
 const completionReserveDivisor = 8;
+
+function completionReserve(policy: HistoryPolicy, runBudget: RunBudget): number {
+    const runBytes = remainingBytes(runBudget === 'exempt' ? null : policy.maxRunBytes, 0);
+    const available = Math.min(runBytes, remainingBytes(policy.maxStoreBytes, 0));
+    return Math.min(maximumCompletionReserve, Math.floor(available / completionReserveDivisor));
+}
 
 type HistoryRunOwner = { readonly pid: number; readonly host: string; };
 export type HistoryStorageRuntime = {
@@ -154,12 +161,11 @@ export function createNodeHistoryStorage(directory: string, policy: HistoryPolic
     });
     return {
         ...history,
-        async beginRun(id) {
-            const release = await history.beginRun(id);
-            const available = Math.min(policy.maxRunBytes, policy.maxStoreBytes);
-            const headroom = Math.min(maximumCompletionReserve, Math.floor(available / completionReserveDivisor));
+        async beginRun(id, diagnosticVolume) {
+            const release = await history.beginRun(id, diagnosticVolume);
+            const runBudget = diagnosticVolume === 'unbounded' ? 'exempt' : 'policy';
             try {
-                await files.completionSpace(id, headroom);
+                await files.beginRun(id, completionReserve(policy, runBudget), runBudget);
             } catch (error: unknown) {
                 await release(null);
                 throw error;

@@ -122,6 +122,7 @@ function createResolvedRun(testPlan: TestPlan): ResolvedRun {
             benchmarkNormalization: null,
             benchmarkPlacement: null,
             coveragePolicy: null,
+            diagnosticVolume: 'bounded',
             durationHistory: null,
             cases: testPlan.cases.map(function toCaseFacts(testCase) {
                 return {

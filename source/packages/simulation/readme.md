@@ -40,7 +40,8 @@ A fixed server uses its startup scenario for every request.
 
 Both handles expose a read-only `transcript`. A missing routed key produces
 HTTP 400 and a transcript entry with `scenario: null`. Request and response bodies
-are captured up to 16 KiB independently.
+are exposed up to 16 KiB independently. Saved failure evidence bounds each body by
+`attachments.maxTranscriptBodyBytes`.
 Protocol integrations can use `@overkill-dev/simulation/transcript` for the
 shared HTTP transcript recorder, snapshots, and types.
 `runWithTranscriptScope(scope, run)` shares attribution across package boundaries.

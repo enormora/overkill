@@ -54,6 +54,7 @@ const memoryReporter = defineReporter(function createMemoryReporter(): Reporter 
 
 function createRunRequest(paths: readonly string[]): RunRequest {
     return {
+        diagnosticVolume: 'bounded',
         baselineUpdateMode: 'none',
         capabilityRestrictions: { mode: 'enabled' },
         capture: 'buffered',
