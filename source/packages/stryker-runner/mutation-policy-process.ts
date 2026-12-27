@@ -8,7 +8,7 @@ import {
     mutationPolicyProcessUrl,
     readMutationPolicyEnvironment
 } from './mutation-policy-process.entry-point.ts';
-import { mutationPolicyResponseSchema } from './mutation-policy-protocol.ts';
+import { mutationPolicyResponseSchema, type MutationPolicyRequest } from './mutation-policy-protocol.ts';
 import type { OverkillRunnerOptions } from './runner-settings-schema.ts';
 import type { MutationSandbox } from './mutation-sandbox.ts';
 
@@ -35,8 +35,20 @@ function readPolicyResponse(message: unknown): FrozenMicrotestPolicy {
     throw new Error(response.message);
 }
 
-export async function initializeMutationPolicy(input: MutationPolicyInitialization): Promise<FrozenMicrotestPolicy> {
-    const child = fork(fileURLToPath(mutationPolicyProcessUrl), [ mutationPolicyProcessArgument ], {
+type PolicyResolverOnce = {
+    (event: 'error', listener: (error: Error) => void): unknown;
+    (event: 'close', listener: (code: number | null, termination: string | null) => void): unknown;
+    (event: 'message', listener: (message: unknown) => void): unknown;
+};
+type PolicyResolverProcess = {
+    readonly once: PolicyResolverOnce;
+    readonly send: (message: MutationPolicyRequest, callback: (error: Error | null) => void) => boolean;
+    readonly kill: (signal: 'SIGKILL') => boolean;
+};
+export type PolicyResolverFactory = (input: MutationPolicyInitialization) => PolicyResolverProcess;
+
+function startPolicyResolver(input: MutationPolicyInitialization): PolicyResolverProcess {
+    return fork(fileURLToPath(mutationPolicyProcessUrl), [ mutationPolicyProcessArgument ], {
         cwd: input.cwd,
         env: readMutationPolicyEnvironment(),
         execArgv: [],
@@ -44,20 +56,29 @@ export async function initializeMutationPolicy(input: MutationPolicyInitializati
         signal: input.signal,
         stdio: [ 'ignore', 'inherit', 'inherit', 'ipc' ]
     });
+}
+
+export async function requestMutationPolicy(
+    input: MutationPolicyInitialization,
+    start: PolicyResolverFactory
+): Promise<FrozenMicrotestPolicy> {
+    const resolver = start(input);
     const closed = new Promise<void>(function observeResolverClose(resolve) {
-        child.once('close', function resolverClosed() {
+        resolver.once('close', function resolverClosed() {
             resolve();
         });
     });
     try {
         return await new Promise<FrozenMicrotestPolicy>(function receivePolicy(resolve, reject) {
-            child.once('error', reject);
-            child.once('exit', function resolverExited(code, signal) {
+            resolver.once('error', reject);
+            resolver.once('close', function resolverClosedWithoutPolicy(code, termination) {
                 reject(
-                    new Error(`Mutation policy resolver exited without a result (${String(code)}, ${String(signal)}).`)
+                    new Error(
+                        `Mutation policy resolver exited without a result (${String(code)}, ${String(termination)}).`
+                    )
                 );
             });
-            child.once('message', function decodePolicy(message: unknown) {
+            resolver.once('message', function decodePolicy(message) {
                 try {
                     resolve(readPolicyResponse(message));
                 } catch (error: unknown) {
@@ -68,7 +89,7 @@ export async function initializeMutationPolicy(input: MutationPolicyInitializati
                     );
                 }
             });
-            child.send(
+            resolver.send(
                 { kind: 'resolve-policy', cwd: input.cwd, sandbox: input.sandbox, settings: input.settings },
                 function policyRequestSent(error) {
                     if (error !== null) {
@@ -78,7 +99,11 @@ export async function initializeMutationPolicy(input: MutationPolicyInitializati
             );
         });
     } finally {
-        child.kill('SIGKILL');
+        resolver.kill('SIGKILL');
         await closed;
     }
+}
+
+export async function initializeMutationPolicy(input: MutationPolicyInitialization): Promise<FrozenMicrotestPolicy> {
+    return await requestMutationPolicy(input, startPolicyResolver);
 }

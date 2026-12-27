@@ -1,6 +1,5 @@
-import { execFile } from 'node:child_process';
 import { suite } from '@overkill-dev/test';
-import { consumerEnvironment } from './support/consumer-environment.ts';
+import { evaluateInConsumer } from './support/evaluate-in-consumer.ts';
 import { packageConsumer } from './support/package-consumer.ts';
 
 const script = `
@@ -25,20 +24,7 @@ console.log('model package loaded');
 
 const { test } = packageConsumer('packaged model authoring', function consumerFixture(consumerDirectory) {
     async function execute(source: string): Promise<string> {
-        return new Promise(function executeConsumer(resolve, reject) {
-            execFile(
-                process.execPath,
-                [ '--disable-warning=PERM0004', '--input-type=module', '--eval', source ],
-                { timeout: 120_000, env: consumerEnvironment(consumerDirectory), cwd: consumerDirectory },
-                function completed(error, stdout) {
-                    if (error === null) {
-                        resolve(stdout);
-                    } else {
-                        reject(new Error('Model package consumer failed.', { cause: error }));
-                    }
-                }
-            );
-        });
+        return await evaluateInConsumer(consumerDirectory, source);
     }
     return { execute };
 });

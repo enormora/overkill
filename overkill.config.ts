@@ -121,6 +121,11 @@ const runtimeConfig = defineConfig({
             ...integrationPolicy,
             files: { include: [ 'source/integration-tests/native-process/**/*.test.ts' ] }
         },
+        browser: {
+            ...integrationPolicy,
+            execution: { ...integrationPolicy.execution, maxWorkers: 1 },
+            files: { include: [ 'source/integration-tests/browser/**/*.test.ts' ] }
+        },
         'package-smoke': {
             ...integrationPolicy,
             execution: {

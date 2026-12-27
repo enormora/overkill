@@ -31,6 +31,9 @@
         "../overkill.config.ts"
     ],
     "exclude": [
-        "./**/*.type-test.ts"
+        "./**/*.type-test.ts",
+        "./browser/**/*.test.ts",
+        "./integration-tests/browser/**/*.ts",
+        "./test-support/playwright-library.ts"
     ]
 }

@@ -53,9 +53,17 @@ function deliverHostMessage(message: unknown, delivery: HostMessageDelivery): vo
     }
 }
 
+function createMissingResultError(code: number | null, termination: string | null): Error {
+    return new Error(`Execution host exited without a result (${String(code)}, ${String(termination)}).`);
+}
+async function rejectAfterPendingDeliveries(delivery: HostMessageDelivery, error: Error): Promise<void> {
+    await Promise.all(delivery.pending);
+    delivery.reject(error);
+}
+
 type FreshHostOnce = {
     (event: 'error', listener: (error: Error) => void): unknown;
-    (event: 'exit', listener: (code: number | null, termination: string | null) => void): unknown;
+    (event: 'close', listener: (code: number | null, termination: string | null) => void): unknown;
 };
 type FreshExecutionChild = {
     readonly once: FreshHostOnce;
@@ -102,18 +110,14 @@ export async function executeFreshSession(
     const { child, closed, pending } = start(command, observation.signal);
     try {
         return await new Promise<RunExecutionReply>(function (resolve, reject) {
+            const delivery: HostMessageDelivery = { observation, pending, resolve, reject };
             child.once('error', reject);
-            child.once(
-                'exit',
-                function (code, termination) {
-                    reject(
-                        new Error(`Execution host exited without a result (${String(code)}, ${String(termination)}).`)
-                    );
-                }
-            );
+            child.once('close', function (code, termination) {
+                pending.add(rejectAfterPendingDeliveries(delivery, createMissingResultError(code, termination)));
+            });
             child.on('message', function (message) {
                 try {
-                    deliverHostMessage(message, { observation, pending, resolve, reject });
+                    deliverHostMessage(message, delivery);
                 } catch (error: unknown) {
                     reject(
                         error instanceof Error
