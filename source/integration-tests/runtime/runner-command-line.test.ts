@@ -18,7 +18,11 @@ import type {
     ProcessModel
 } from '../../config/types.ts';
 
-import { createQuietRunOutputRenderer, defaultIntegrationProfile, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
+import {
+    createQuietRunOutputRenderer,
+    defaultIntegrationProfile,
+    isolatedRunStateDirectory
+} from '../../test-support/run-command-factory.ts';
 import {
     type Reporter,
     defineReporter,
