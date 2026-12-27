@@ -34,19 +34,75 @@ const code = [
     "test('duplicate', ({ assert }) => { const value = load();",
     "    assert.equal(value, 3); assert.equal(value, 3); return assert.collect(); });"
 ].join('\n');
+const leak = '{ consume(scope.assert); return scope.assert.collect(); }';
+const caseBody = 'scope => ' + leak;
+const trialBody = '(input, scope) => ' + leak;
+const modelStep = '(state, system, scope) => { consume(scope.assert); }';
+const layerSetup = [
+    "import * as authoring from './barrel.js';",
+    "import { facade, related, benchTest } from './barrel.js';",
+    "import { createTestFacade } from '@overkill-dev/test';",
+    "import { table as benchTable } from '@overkill-dev/test/bench';",
+    "import { defineResource } from '@overkill-dev/test/resources';",
+    "import { differential } from '@overkill-dev/differential';",
+    "import { linearizability } from '@overkill-dev/linearizability';",
+    "import { model, modelScenario } from '@overkill-dev/model';",
+    "import { gen } from '@overkill-dev/property';",
+    "declare function consume(value: unknown): void;",
+    "declare const unrelated: typeof facade.test;",
+    "const mapped = createTestFacade({ mapScope: () => ({ account: 'one' }) });",
+    "const cache = defineResource({ name: 'cache', scope: 'per-case', requirements: [],",
+    "    acquire: () => new Map<string, string>(), dispose: null });",
+    "const connected = createTestFacade({ resources: { cache } });",
+    "const rows = { title: 'rows', cases: [1, 2], caseTitle: String };",
+    "const identity = (value: number) => value;",
+    "const implementations = [{ name: 'a', run: identity }, { name: 'b', run: identity }] as const;",
+    "const expected = { initial: () => 0, transition: (state: number) => ({ kind: 'enabled' as const, state }) };",
+    "const scenario = { ...expected, commands: () => gen.integer({ min: 1, max: 2 }),",
+    "    length: { minLength: 1, maxLength: 2 }, codec: null, examples: [], coverage: [],",
+    "    create: () => 0, run: () => undefined, check: () => undefined };"
+];
+const escapingLayers = [
+    "facade.test({ title: 'object', body: " + caseBody + " });",
+    "facade.table({ ...rows, test: " + caseBody + " });",
+    "facade.defineParameterizedTestBody<number>(" + caseBody + ");",
+    "authoring.facade.test('namespace', " + caseBody + ");",
+    "mapped.test('mapped scope', " + caseBody + ");",
+    "connected.test('resources', " + caseBody + ");",
+    "benchTest('benchmark', " + caseBody + ");",
+    "benchTable({ ...rows, test: " + caseBody + " });",
+    "related({ transform: identity, run: " + trialBody + ", check: (_, sample) => sample.assert.collect() });",
+    "related({ transform: identity, run: identity, check: " + trialBody + " });",
+    "differential({ implementations, check: " + trialBody + " });",
+    "model({ ...scenario, title: 'creation', settings: {}, create: " + caseBody + " });",
+    "modelScenario({ ...scenario, run: " + modelStep + " });",
+    "modelScenario({ ...scenario, check: " + modelStep + " });",
+    "linearizability({ create: " + caseBody + ", run: identity, model: expected, maxWork: 10 });"
+];
+const quietLayers = [
+    "let rebound = facade.test;",
+    "rebound = unrelated;",
+    "rebound('rebound', " + caseBody + ");",
+    "facade.test('data', scope => { consume('data'); return scope.assert.collect(); });"
+];
+const layers = [...layerSetup, ...escapingLayers, ...quietLayers].join('\n');
 writeFileSync('package.json', JSON.stringify({ type: 'module' }));
 writeFileSync('facade.d.ts', [
     "import { createTestFacade, type TestBody } from '@overkill-dev/test';",
+    "export declare const facade: ReturnType<typeof createTestFacade>;",
     "export declare const test: ReturnType<typeof createTestFacade>['test'];",
     "export declare function wrap(body: TestBody): ReturnType<typeof test>;"
 ].join('\n'));
 writeFileSync('barrel.ts', [
-    "export { test, wrap } from './facade.js';",
+    "export { facade, test, wrap } from './facade.js';",
+    "export { test as benchTest } from '@overkill-dev/bench';",
+    "export { relation as related } from '@overkill-dev/property';",
     "export { defineCompositeAssertion as composite } from '@overkill-dev/assert';",
     "import { defineCompositeAssertion } from '@overkill-dev/assert';",
     "export const wrapComposite: typeof defineCompositeAssertion = definition => defineCompositeAssertion(definition);"
 ].join('\n'));
 writeFileSync('consumer.ts', code);
+writeFileSync('layers.ts', layers);
 writeFileSync('config.ts', [
     "import { overkillPlugin } from '@overkill-dev/eslint-plugin';",
     "export const rule = overkillPlugin.rules['no-scope-escape'];",
@@ -70,7 +126,8 @@ const compiler = {
     types: []
 };
 const filename = resolve('consumer.ts');
-const program = ts.createProgram([filename, resolve('config.ts')], compiler);
+const layersFilename = resolve('layers.ts');
+const program = ts.createProgram([filename, layersFilename, resolve('config.ts')], compiler);
 const errors = ts.getPreEmitDiagnostics(program);
 if (errors.length !== 0) throw new Error(JSON.stringify(errors.map(error => error.messageText)));
 const linter = new Linter();
@@ -148,11 +205,11 @@ const syntaxComposite = linter.verify([
 if (syntaxComposite.length !== 1 || syntaxComposite[0].ruleId !== compositeRule || syntaxComposite[0].line !== 3) {
     throw new Error(JSON.stringify(syntaxComposite));
 }
-const diagnostics = linter.verify(code, [{
-    ...settings,
+const typedSettings = {
     files: ['**/*.ts'],
     languageOptions: { parser, parserOptions: { programs: [program] } }
-}], { filename });
+};
+const diagnostics = linter.verify(code, [{ ...settings, ...typedSettings }], { filename });
 if (diagnostics.length !== 8 || diagnostics[0].ruleId !== rule || diagnostics[0].line !== 2 ||
     diagnostics[1].ruleId !== compositeRule || diagnostics[1].line !== 6 ||
     diagnostics[2].ruleId !== selfComparisonRule || diagnostics[2].line !== 11 ||
@@ -165,6 +222,15 @@ if (diagnostics.length !== 8 || diagnostics[0].ruleId !== rule || diagnostics[0]
     diagnostics[7].ruleId !== duplicateRule || diagnostics[7].messageId !== 'duplicateAssertion' ||
     diagnostics[7].line !== 21) {
     throw new Error(JSON.stringify(diagnostics));
+}
+const layerDiagnostics = linter.verify(layers, [{
+    ...typedSettings,
+    plugins: { overkill: plugin },
+    rules: { [rule]: 'error' }
+}], { filename: layersFilename });
+const escapeLines = escapingLayers.map((_, index) => layerSetup.length + index + 1);
+if (JSON.stringify(layerDiagnostics.map(({ line }) => line)) !== JSON.stringify(escapeLines)) {
+    throw new Error(JSON.stringify(layerDiagnostics));
 }
 const reexportRule = 'overkill/no-reexported-test-node';
 const entrySettings = [{
