@@ -481,7 +481,8 @@ changes assertion boundaries, evaluation order, or `plan(n)`.
 operation on a reachable callback path. It covers statements and discarded
 comma operands. Calls composed into arguments or receivers of the operation
 under test are allowed. The same source policy applies to plain and async
-`rejects` thunks. The rule leaves moving setup to the author.
+`rejects` thunks. Awaiting a binding that holds the result of a call in the
+same callback belongs to that call. The rule leaves moving setup to the author.
 
 `no-duplicate-assertions` compares consecutive check statements and direct
 checks in a comma sequence. Within one explicit composite group, it compares
@@ -508,6 +509,11 @@ aliases do not change this policy. `scope.require` gates by throwing on
 failure, not by returning a boolean for a conditional branch. Ordinary
 straight-line assertions after a successful requirement are valid and are not
 conditional assertions.
+
+The rule covers `check` callbacks of trial helpers and the `run` callback of
+`relation(...)`. Model `run` callbacks and `create` callbacks are steps of a
+trial. They may branch on the operation or system because the model's `check`
+runs after every step.
 
 Custom assertion implementations are excluded from this rule. They may branch
 to inspect variants, select diagnostics, or implement a narrowing predicate.
@@ -578,10 +584,12 @@ remain proposals; the runtime contracts linked above are settled requirements.
 - **Default authoring.** Syntax-only linting recognizes canonical public
     imports. Case callbacks include `test(title, body)`, `test({ body, ... })`,
     `table({ test, ... })`, and `throwingTest` from
-    `@overkill-dev/test/compatibility`. Follow the body through recognized
-    `withRuntime`, `withResource`, and `withResources` wrappers. Lint locally
-    resolvable bodies at their declarations, including bodies authored inside
-    macros and callbacks passed to `defineParameterizedTestBody`.
+    `@overkill-dev/test/compatibility`. The same authors imported from
+    `@overkill-dev/bench` or `@overkill-dev/test/bench` count as canonical.
+    Follow the body through recognized `withRuntime`, `withResource`, and
+    `withResources` wrappers. Lint locally resolvable bodies at their
+    declarations, including bodies authored inside macros and callbacks passed
+    to `defineParameterizedTestBody`.
 - **Custom facades.** With TypeScript parser services, resolve imports,
     re-exports, and `createTestFacade` members by their canonical Overkill
     declarations, including declarations available only as `.d.ts` files.
@@ -596,6 +604,11 @@ remain proposals; the runtime contracts linked above are settled requirements.
     such as `scope.forall(...)` separately. Assertion rules require a proven
     assertion API in the body. Manually assembled assertion-protocol values
     remain under engine validation.
+- **Trial helpers.** Recognize the sample scope injected into `run` and
+    `check` of `relation(...)`, `check` of `differential(...)`, `create`,
+    `run`, and `check` of `model(...)` and `modelScenario(...)`, and `create`
+    of `linearizability(...)`. Resolve each helper by its canonical import.
+    Callbacks that receive only an abort signal have no scope to track.
 - **Assertion helpers.** Resolve `defineCompositeAssertion` and
     `defineNarrowingCompositeAssertion` from `@overkill-dev/assert` by binding
     identity. Use the injected check builder's declared position where present.

@@ -28,15 +28,16 @@ function caseLifetimes(owners: ReturnType<typeof scopeParameters>): ReadonlyMap<
     const propertyCases = new Set(
         owners
             .filter(function (owner) {
-                return owner.propertyCase;
+                return owner.role === 'propertyCase';
             })
             .map(function (owner) {
                 return owner.body;
             })
     );
-    return new Map(owners.map(function resolveLifetime({ body, index }) {
+    return new Map(owners.map(function resolveLifetime({ body, role }) {
         const parent = enclosingFunction(body);
-        return [ body, index === 1 && parent !== null && propertyCases.has(parent) ? parent : body ];
+        const belongsToTrial = role === 'trial' || role === 'trialStep';
+        return [ body, belongsToTrial && parent !== null && propertyCases.has(parent) ? parent : body ];
     }));
 }
 

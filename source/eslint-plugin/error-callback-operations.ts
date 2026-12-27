@@ -1,10 +1,13 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import { match } from 'ts-pattern';
+import type { BindingAnalysis } from './binding-analysis.ts';
+import { enclosingFunction } from './binding-origin.ts';
 import { collectReachableSegments } from './reachable-segments.ts';
 import type { Frame } from './reaching-bindings.ts';
 
 type Node = Readonly<Tree.Node>;
 type Segment = TSESLint.CodePathSegment;
+type OriginAnalysis = Pick<BindingAnalysis, 'originOf'>;
 type SegmentOperations = ReadonlyMap<Segment, readonly Node[]>;
 
 const directOperations: ReadonlySet<NodeType> = new Set([
@@ -47,12 +50,23 @@ function isComposedOperation(node: Node, boundary: Node): boolean {
     return false;
 }
 
-function readOperations(frame: Frame, segment: Segment): readonly Node[] {
+function awaitsEarlierCall(node: Node, callback: Node, analysis: OriginAnalysis): boolean {
+    if (node.type !== NodeType.AwaitExpression || node.argument.type !== NodeType.Identifier) {
+        return false;
+    }
+    const origin = analysis.originOf(node.argument);
+    return origin?.root.kind === 'call' && origin.path.length === 0 &&
+        Object.is(enclosingFunction(origin.root.node), callback);
+}
+
+function isSeparateOperation(node: Node, callback: Node, analysis: OriginAnalysis): boolean {
+    return isOperation(node) && !isComposedOperation(node, callback) && !awaitsEarlierCall(node, callback, analysis);
+}
+
+function readOperations(frame: Frame, segment: Segment, analysis: OriginAnalysis): readonly Node[] {
     return (frame.events.get(segment) ?? []).flatMap(function readOperation(event) {
         const { node } = event;
-        return event.kind === 'expression' && isOperation(node) && !isComposedOperation(node, frame.node)
-            ? [ node ]
-            : [];
+        return event.kind === 'expression' && isSeparateOperation(node, frame.node, analysis) ? [ node ] : [];
     });
 }
 
@@ -113,12 +127,12 @@ function findSetupBefore(operations: readonly Node[], following: readonly Node[]
     return earliest;
 }
 
-export function findSetupOperation(frame: Frame): Node | null {
+export function findSetupOperation(frame: Frame, analysis: OriginAnalysis): Node | null {
     const segments = collectReachableSegments([ frame.path.initialSegment ], function readEverySuccessor(segment) {
         return segment.nextSegments;
     });
     const operations = new Map(Array.from(segments, function readSegment(segment) {
-        return [ segment, readOperations(frame, segment) ] as const;
+        return [ segment, readOperations(frame, segment, analysis) ] as const;
     }));
     const reaching = reachingOperations(operations);
     let earliest: Node | null = null;

@@ -50,7 +50,9 @@ export function findCaseChecks(
     analysis: BindingAnalysis,
     calls: readonly Call[]
 ): CaseChecks {
-    const scopes = scopeParameters(source, analysis, calls);
+    const scopes = scopeParameters(source, analysis, calls).filter(function completesWithChecks({ role }) {
+        return role !== 'trialStep';
+    });
     const checks = calls.filter(function isCheck(call) {
         const origin = analysis.originOf(call.callee);
         if (origin === null || !belongsToScope(origin, scopes)) {

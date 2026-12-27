@@ -6,12 +6,16 @@ import type { BindingOrigin, FunctionNode } from './binding-origin.ts';
 
 type Call = Readonly<Tree.CallExpression>;
 type Node = Readonly<Tree.Node>;
-export type ScopeParameter = { readonly body: FunctionNode; readonly index: number; readonly propertyCase: boolean; };
+type ScopeRole = 'case' | 'propertyCase' | 'trial' | 'trialStep';
+type ScopePosition = { readonly index: number; readonly role: ScopeRole; };
+export type ScopeParameter = ScopePosition & { readonly body: FunctionNode; };
 const testPackage = '@overkill-dev/test';
 const enginePackage = '@overkill-dev/engine';
 const propertyPackage = '@overkill-dev/property';
-const testAuthors = [ 'test', 'suite', 'table', 'defineParameterizedTestBody', 'runIfMain' ] as const;
+const nodeAuthors = [ 'test', 'suite', 'table', 'defineParameterizedTestBody' ] as const;
+const testAuthors = [ ...nodeAuthors, 'runIfMain' ] as const;
 const wrappers = [ 'withRuntime', 'withResource', 'withResources' ] as const;
+const propertyAuthors = [ 'property', 'withProperties', 'relation' ] as const;
 const engineAuthors = [
     'createRoot',
     'createSuite',
@@ -28,11 +32,16 @@ const authoringExports = [
     [ '@overkill-dev/assert', [ compositeFactory ] ],
     [ '@overkill-dev/test/assert', [ compositeFactory ] ],
     [ testPackage, [ ...testAuthors, 'createTestFacade' ] ],
+    [ '@overkill-dev/bench', nodeAuthors ],
+    [ `${testPackage}/bench`, nodeAuthors ],
     [ '@overkill-dev/run', [ 'runIfMain' ] ],
     [ `${testPackage}/compatibility`, [ 'throwingTest' ] ],
     [ `${testPackage}/resources`, wrappers ],
-    [ `${testPackage}/property`, [ 'property', 'withProperties' ] ],
-    [ propertyPackage, [ 'property', 'withProperties' ] ],
+    [ `${testPackage}/property`, propertyAuthors ],
+    [ propertyPackage, propertyAuthors ],
+    [ '@overkill-dev/differential', [ 'differential' ] ],
+    [ '@overkill-dev/model', [ 'model', 'modelScenario' ] ],
+    [ '@overkill-dev/linearizability', [ 'linearizability' ] ],
     [ enginePackage, [ 'createEngine', ...engineAuthors ] ]
 ] as const;
 
@@ -225,7 +234,7 @@ function entries(node: Node | undefined): readonly Node[] {
 }
 
 export type AuthorOf = (call: Call) => Author | null;
-type RegisterBody = (node: Node | undefined, index: number, propertyCase: boolean) => void;
+type RegisterBody = (node: Node | undefined, position: ScopePosition) => void;
 
 export function authorResolver(
     source: Readonly<TSESLint.SourceCode>,
@@ -262,36 +271,53 @@ export function authorResolver(
     return authorOf;
 }
 
-type BodyPosition = Pick<ScopeParameter, 'index' | 'propertyCase'>;
+const caseScope: ScopePosition = { index: 0, role: 'case' };
+const propertyCaseScope: ScopePosition = { index: 0, role: 'propertyCase' };
+const trialScope: ScopePosition = { index: 1, role: 'trial' };
+
+type TrialHelper = 'differential' | 'linearizability' | 'model' | 'modelScenario' | 'relation';
+type TrialCallback = { readonly field: string; readonly position: ScopePosition; };
+const modelCallbacks: readonly TrialCallback[] = [
+    { field: 'create', position: { index: 0, role: 'trialStep' } },
+    { field: 'run', position: { index: 2, role: 'trialStep' } },
+    { field: 'check', position: { index: 2, role: 'trial' } }
+];
+const trialCallbacks: Readonly<Record<TrialHelper, readonly TrialCallback[]>> = {
+    relation: [ { field: 'run', position: trialScope }, { field: 'check', position: trialScope } ],
+    differential: [ { field: 'check', position: trialScope } ],
+    model: modelCallbacks,
+    modelScenario: modelCallbacks,
+    linearizability: [ { field: 'create', position: { index: 0, role: 'trialStep' } } ]
+};
 
 function bodyRegistrar(
     analysis: BindingAnalysis,
     authorOf: AuthorOf,
     addOwner: (owner: ScopeParameter) => void
 ): RegisterBody {
-    const seen = new Map<Node, BodyPosition[]>();
+    const seen = new Map<Node, ScopePosition[]>();
 
-    function firstVisit(node: Node, index: number, propertyCase: boolean): boolean {
+    function firstVisit(node: Node, position: ScopePosition): boolean {
         const positions = seen.get(node) ?? [];
-        const previous = positions.some(function (position) {
-            return position.index === index && position.propertyCase === propertyCase;
+        const previous = positions.some(function ({ index, role }) {
+            return index === position.index && role === position.role;
         });
-        positions.push({ index, propertyCase });
+        positions.push(position);
         seen.set(node, positions);
         return !previous;
     }
 
-    function registerWrapped(call: Call, position: BodyPosition, visit: RegisterBody): void {
+    function registerWrapped(call: Call, position: ScopePosition, visit: RegisterBody): void {
         const author = authorOf(call);
         if (author === 'withProperties') {
-            visit(call.arguments[0], position.index, true);
+            visit(call.arguments[0], { index: position.index, role: 'propertyCase' });
         } else if (listed(wrappers, author ?? undefined) !== null) {
-            visit(call.arguments[1], position.index, position.propertyCase);
+            visit(call.arguments[1], position);
         }
     }
 
-    function register(node: Node | undefined, index: number, propertyCase: boolean): void {
-        if (node === undefined || !firstVisit(node, index, propertyCase)) {
+    function register(node: Node | undefined, position: ScopePosition): void {
+        if (node === undefined || !firstVisit(node, position)) {
             return;
         }
         const origin = analysis.originOf(node);
@@ -300,10 +326,10 @@ function bodyRegistrar(
         }
         match(origin.root)
             .with({ kind: 'function' }, function ({ node: body }) {
-                addOwner({ body, index, propertyCase });
+                addOwner({ body, ...position });
             })
             .with({ kind: 'call' }, function ({ node: call }) {
-                registerWrapped(call, { index, propertyCase }, register);
+                registerWrapped(call, position, register);
             })
             .otherwise(function () {
                 return undefined;
@@ -314,32 +340,39 @@ function bodyRegistrar(
 }
 
 function registerTrial(register: RegisterBody, call: Call): void {
-    register(call.arguments[1] ?? authoringField(call.arguments[0], 'test'), 1, false);
+    register(call.arguments[1] ?? authoringField(call.arguments[0], 'test'), trialScope);
 }
 
 function registerAuthor(register: RegisterBody, call: Call, author: Author | null): void {
     const first = call.arguments[0];
     match(author)
         .with('test', 'facadeTest', 'throwingTest', function () {
-            register(call.arguments[1] ?? authoringField(first, 'body'), 0, false);
+            register(call.arguments[1] ?? authoringField(first, 'body'), caseScope);
         })
         .with('table', function () {
-            register(authoringField(first, 'test'), 0, false);
+            register(authoringField(first, 'test'), caseScope);
         })
         .with('defineParameterizedTestBody', 'withProperties', function (matched) {
-            register(first, 0, matched === 'withProperties');
+            register(first, matched === 'withProperties' ? propertyCaseScope : caseScope);
         })
         .with('createTable', 'createWorkloadTestCase', function (matched) {
             const definitions = entries(authoringField(first, matched === 'createTable' ? 'cases' : 'workloads'));
             for (const entry of definitions) {
-                register(authoringField(entry, 'body'), 0, false);
+                register(authoringField(entry, 'body'), caseScope);
             }
         })
         .with('createTestCase', 'createThrowingTestCase', 'createPropertyTestCase', function (matched) {
-            register(authoringField(first, 'body'), 0, matched === 'createPropertyTestCase');
+            const scope = matched === 'createPropertyTestCase' ? propertyCaseScope : caseScope;
+            register(authoringField(first, 'body'), scope);
         })
         .with('property', function () {
             registerTrial(register, call);
+        })
+        .with('relation', 'differential', 'model', 'modelScenario', 'linearizability', function (matched) {
+            const callbacks = trialCallbacks[matched];
+            for (const { field, position } of callbacks) {
+                register(authoringField(first, field), position);
+            }
         })
         .otherwise(function () {
             return undefined;
@@ -352,7 +385,7 @@ export function ownsNestedTrial(origin: BindingOrigin | null, owners: readonly S
     }
     const { owner, index } = origin.root;
     return owners.some(function (candidate) {
-        return candidate.body === owner && candidate.index === index && candidate.propertyCase;
+        return candidate.body === owner && candidate.index === index && candidate.role === 'propertyCase';
     });
 }
 
