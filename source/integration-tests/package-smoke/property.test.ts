@@ -23,7 +23,7 @@ async function runNode(argumentsList: readonly string[], cwd: string): Promise<S
         execFile(
             process.execPath,
             [ '--disable-warning=PERM0004', ...Array.from(argumentsList) ],
-            { env: consumerEnvironment(cwd), cwd, encoding: 'utf8' },
+            { timeout: 120_000, env: consumerEnvironment(cwd), cwd, encoding: 'utf8' },
             function (error, stdout, stderr) {
                 if (error === null) {
                     resolve({ code: 0, stdout, stderr });

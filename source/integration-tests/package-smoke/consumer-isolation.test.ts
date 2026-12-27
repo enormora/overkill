@@ -39,7 +39,7 @@ async function importConsumerDependency(
                 '--eval',
                 `await import(${JSON.stringify(specifier)})`
             ],
-            { cwd: directory, env: environment },
+            { timeout: 120_000, cwd: directory, env: environment },
             function completed(error: Error | null) {
                 if (error === null) {
                     resolve();

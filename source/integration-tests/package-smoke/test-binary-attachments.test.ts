@@ -121,6 +121,7 @@ const consumerFacade = packageConsumer('Installed attachment support', function 
     async function executeNode(nodeArguments: readonly string[], expectedExit: 0 | 1): Promise<string> {
         return new Promise(function runPackagedCli(resolve, reject) {
             execFile(process.execPath, [ '--disable-warning=PERM0004', ...nodeArguments ], {
+                timeout: 120_000,
                 env: consumerEnvironment(directory),
                 cwd: directory
             }, function cliCompleted(error, stdout, stderr) {

@@ -21,6 +21,7 @@ async function fetchFromExternalProcess(baseUrl: string): Promise<void> {
                 'fetch(process.argv[1]).then(response => response.text());',
                 baseUrl
             ],
+            { timeout: 120_000 },
             function fetched(error) {
                 if (error === null) {
                     resolve();

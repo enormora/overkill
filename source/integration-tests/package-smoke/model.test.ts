@@ -29,7 +29,7 @@ const { test } = packageConsumer('packaged model authoring', function consumerFi
             execFile(
                 process.execPath,
                 [ '--disable-warning=PERM0004', '--input-type=module', '--eval', source ],
-                { env: consumerEnvironment(consumerDirectory), cwd: consumerDirectory },
+                { timeout: 120_000, env: consumerEnvironment(consumerDirectory), cwd: consumerDirectory },
                 function completed(error, stdout) {
                     if (error === null) {
                         resolve(stdout);

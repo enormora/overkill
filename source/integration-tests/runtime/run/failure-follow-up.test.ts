@@ -24,6 +24,7 @@ async function replayShellCommand(command: string): Promise<{ readonly code: num
         execFile(
             '/bin/sh',
             [ '-c', script, 'test', process.execPath, integrationSdkCli ],
+            { timeout: 120_000 },
             function completed(error, stdout, stderr) {
                 if (error === null || typeof error.code === 'number') {
                     resolve({ code: typeof error?.code === 'number' ? error.code : 0, output: stdout + stderr });
