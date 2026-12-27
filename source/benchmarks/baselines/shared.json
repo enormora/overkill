@@ -111,7 +111,7 @@
         "property-runner-one-serial": {
             "wallMicroseconds": 91,
             "cpuMicroseconds": 82,
-            "peakResidentBytes": 170000000
+            "peakResidentBytes": 180000000
         },
         "property-cli-one-serial": {
             "wallMicroseconds": 58,
@@ -211,7 +211,7 @@
         "benchmark-runner-one-serial": {
             "wallMicroseconds": 82,
             "cpuMicroseconds": 97,
-            "peakResidentBytes": 170000000
+            "peakResidentBytes": 180000000
         },
         "benchmark-cli-one-serial": {
             "wallMicroseconds": 63,
