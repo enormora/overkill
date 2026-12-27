@@ -28,7 +28,7 @@ export type ProcessHelperChild = {
     };
 };
 export type ProcessHelperRuntime = {
-    readonly connect: () => ProcessHelperChild;
+    readonly connect: (startupSignal: AbortSignal) => ProcessHelperChild;
     readonly schedule: (callback: () => void, milliseconds: number) => () => void;
     readonly signalGroup: typeof signalProcessGroup;
     readonly deadline: typeof withinProcessDeadline;
@@ -247,11 +247,12 @@ async function closeHelper(connection: HelperConnection): Promise<void> {
 function helperConnection(
     instrumentation: ProcessInstrumentation,
     maximumBytes: number,
-    runtime: ProcessHelperRuntime
+    runtime: ProcessHelperRuntime,
+    child: ProcessHelperChild
 ): HelperConnection {
     return {
         runtime,
-        child: runtime.connect(),
+        child,
         ready: Promise.withResolvers<undefined>(),
         closed: Promise.withResolvers<undefined>(),
         instrumentation,
@@ -270,10 +271,12 @@ export function connectProcessHelper(
     maximumBytes: number,
     runtime: ProcessHelperRuntime
 ): ProcessHelper {
-    const connection = helperConnection(instrumentation, maximumBytes, runtime);
+    const startup = new AbortController();
+    const connection = helperConnection(instrumentation, maximumBytes, runtime, runtime.connect(startup.signal));
     connection.startup.write(runtime.schedule(function startupExpired() {
-        failHelper(connection, new Error('Process helper did not become ready within 5000 milliseconds.'));
-        connection.child.kill('SIGKILL');
+        const error = new Error('Process helper did not become ready within 5000 milliseconds.');
+        failHelper(connection, error);
+        startup.abort(error);
     }, helperStartupMilliseconds));
     observeHelper(connection);
     return {
@@ -291,10 +294,12 @@ export function connectProcessHelper(
 
 export function createProcessHelper(instrumentation: ProcessInstrumentation, maximumBytes: number): ProcessHelper {
     return connectProcessHelper(instrumentation, maximumBytes, {
-        connect() {
+        connect(startupSignal) {
             return fork(processHelperEntryPointUrl, [], {
                 detached: true,
                 execArgv: [],
+                killSignal: 'SIGKILL',
+                signal: startupSignal,
                 stdio: [ 'ignore', 'ignore', 'pipe', 'ipc' ]
             });
         },
