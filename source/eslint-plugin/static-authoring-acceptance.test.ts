@@ -9,6 +9,7 @@ import {
     checkLayers,
     reachingBindings,
     trialLayers,
+    trialStepLayers,
     unrelatedBindings
 } from '../test-support/authoring-layers.ts';
 import { overkillPlugin } from '../packages/eslint-plugin/eslint-plugin.entry-point.ts';
@@ -16,7 +17,7 @@ import { overkillPlugin } from '../packages/eslint-plugin/eslint-plugin.entry-po
 type RuleName = keyof typeof overkillPlugin.rules;
 type ModuleRule = 'consistent-run-if-main' | 'no-reexported-test-node' | 'prefer-table';
 type BodyRule = Exclude<RuleName, ModuleRule>;
-type Subject = 'check' | 'scope' | 'state';
+type Subject = 'check' | 'completion' | 'scope' | 'state';
 type Violation = { readonly subject: Subject; readonly statements: AuthoredStatements; };
 type AcceptanceCase = { readonly form: string; readonly violates: readonly string[]; readonly code: string; };
 type Sources = Readonly<Record<string, string>>;
@@ -24,7 +25,7 @@ type ModuleSources = { readonly reported: Sources; readonly quiet: Sources; };
 
 const violations: Readonly<Record<BodyRule, Violation>> = {
     'no-conditional-assertions': {
-        subject: 'scope',
+        subject: 'completion',
         statements(checks) {
             return `if (ready) { ${checks}.defined(load()); }`;
         }
@@ -182,7 +183,52 @@ export const testNode = test('visits trials', withProperties(async (scope) => {
     });
     scope.assert.equal(trials, expectedTrials());
     return scope.assert.collect();
-}));`
+}));`,
+    'model with branching steps': `import { test } from '@overkill-dev/test';
+import { withProperties } from '@overkill-dev/test/property';
+import { modelScenario } from '@overkill-dev/model';
+export const testNode = test('matches its model', withProperties(async (scope) => {
+    let operations = 0;
+    await scope.forall(modelScenario({
+        initial, commands, transition,
+        create(sample) {
+            const queue = open();
+            if (queue.persistent) { sample.assert.defined(queue.location); }
+            sample.cleanup(() => queue.close());
+            return queue;
+        },
+        run(operation, queue, sample) {
+            operations++;
+            if (operation.kind === 'take') { sample.assert.equal(queue.take(), operation.expected); }
+        },
+        check(state, queue, sample) { sample.assert.equal(queue.size, state.length); }
+    }));
+    scope.assert.greaterThan(operations, 0);
+    return scope.assert.collect();
+}));`,
+    'relation and differential properties': `import { property, relation } from '@overkill-dev/property';
+import { differential } from '@overkill-dev/differential';
+import { linearizability } from '@overkill-dev/linearizability';
+export const related = property({ title: 'ignores order', generator, test: relation({
+    transform: (values) => values.toReversed(),
+    run: (values) => sort(values),
+    check({ original, transformed }, sample) {
+        sample.assert.deepEqual(original.output, transformed.output);
+        return sample.assert.collect();
+    }
+}) });
+export const compared = property({ title: 'agrees', generator, test: differential({
+    implementations: [ { name: 'first', run(input, signal) { return first(input, signal); } }, second ],
+    check([ left, right ], sample) {
+        sample.assert.deepEqual(left.outcome, right.outcome);
+        return sample.assert.collect();
+    }
+}) });
+export const testNode = property({ title: 'is linearizable', generator, test: linearizability({
+    model,
+    create: () => new Map(),
+    run(operation, store, signal) { return apply(operation, store, signal); }
+}) });`
 };
 
 function repeatedCases(author: string): string {
@@ -339,17 +385,21 @@ const moduleSuites = Object.entries(moduleSources).map(function defineModuleSuit
     ]);
 });
 
-const unrelatedSources = applyLayers(unrelatedBindings, violationsOf([ 'check', 'scope' ]));
+const unrelatedSources = applyLayers(unrelatedBindings, violationsOf([ 'check', 'completion', 'scope' ]));
 
 export const testNode = suite('static authoring acceptance', [
     reportsExactly(
         'reports every violation in each case and trial layer',
-        reportedCases({ ...caseLayers, ...trialLayers }, [ 'check', 'scope', 'state' ])
+        reportedCases({ ...caseLayers, ...trialLayers }, [ 'check', 'completion', 'scope', 'state' ])
+    ),
+    reportsExactly(
+        'reports violations other than skipped checks in trial steps',
+        reportedCases(trialStepLayers, [ 'check', 'scope', 'state' ])
     ),
     reportsExactly('reports check violations in assertion definitions', reportedCases(checkLayers, [ 'check' ])),
     reportsExactly(
         'follows bindings that reach the injected scope',
-        reportedCases(reachingBindings, [ 'check', 'scope' ])
+        reportedCases(reachingBindings, [ 'check', 'completion', 'scope' ])
     ),
     reportsExactly(
         'ignores bindings that do not reach the injected scope',

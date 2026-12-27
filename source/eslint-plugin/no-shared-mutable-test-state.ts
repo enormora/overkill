@@ -36,7 +36,8 @@ function caseLifetimes(owners: ReturnType<typeof scopeParameters>): ReadonlyMap<
     );
     return new Map(owners.map(function resolveLifetime({ body, role }) {
         const parent = enclosingFunction(body);
-        return [ body, role === 'trial' && parent !== null && propertyCases.has(parent) ? parent : body ];
+        const belongsToTrial = role === 'trial' || role === 'trialStep';
+        return [ body, belongsToTrial && parent !== null && propertyCases.has(parent) ? parent : body ];
     }));
 }
 

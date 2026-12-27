@@ -6,7 +6,7 @@ import type { BindingOrigin, FunctionNode } from './binding-origin.ts';
 
 type Call = Readonly<Tree.CallExpression>;
 type Node = Readonly<Tree.Node>;
-type ScopeRole = 'case' | 'propertyCase' | 'trial';
+type ScopeRole = 'case' | 'propertyCase' | 'trial' | 'trialStep';
 type ScopePosition = { readonly index: number; readonly role: ScopeRole; };
 export type ScopeParameter = ScopePosition & { readonly body: FunctionNode; };
 const testPackage = '@overkill-dev/test';
@@ -15,6 +15,7 @@ const propertyPackage = '@overkill-dev/property';
 const nodeAuthors = [ 'test', 'suite', 'table', 'defineParameterizedTestBody' ] as const;
 const testAuthors = [ ...nodeAuthors, 'runIfMain' ] as const;
 const wrappers = [ 'withRuntime', 'withResource', 'withResources' ] as const;
+const propertyAuthors = [ 'property', 'withProperties', 'relation' ] as const;
 const engineAuthors = [
     'createRoot',
     'createSuite',
@@ -36,8 +37,11 @@ const authoringExports = [
     [ '@overkill-dev/run', [ 'runIfMain' ] ],
     [ `${testPackage}/compatibility`, [ 'throwingTest' ] ],
     [ `${testPackage}/resources`, wrappers ],
-    [ `${testPackage}/property`, [ 'property', 'withProperties' ] ],
-    [ propertyPackage, [ 'property', 'withProperties' ] ],
+    [ `${testPackage}/property`, propertyAuthors ],
+    [ propertyPackage, propertyAuthors ],
+    [ '@overkill-dev/differential', [ 'differential' ] ],
+    [ '@overkill-dev/model', [ 'model', 'modelScenario' ] ],
+    [ '@overkill-dev/linearizability', [ 'linearizability' ] ],
     [ enginePackage, [ 'createEngine', ...engineAuthors ] ]
 ] as const;
 
@@ -271,6 +275,21 @@ const caseScope: ScopePosition = { index: 0, role: 'case' };
 const propertyCaseScope: ScopePosition = { index: 0, role: 'propertyCase' };
 const trialScope: ScopePosition = { index: 1, role: 'trial' };
 
+type TrialHelper = 'differential' | 'linearizability' | 'model' | 'modelScenario' | 'relation';
+type TrialCallback = { readonly field: string; readonly position: ScopePosition; };
+const modelCallbacks: readonly TrialCallback[] = [
+    { field: 'create', position: { index: 0, role: 'trialStep' } },
+    { field: 'run', position: { index: 2, role: 'trialStep' } },
+    { field: 'check', position: { index: 2, role: 'trial' } }
+];
+const trialCallbacks: Readonly<Record<TrialHelper, readonly TrialCallback[]>> = {
+    relation: [ { field: 'run', position: trialScope }, { field: 'check', position: trialScope } ],
+    differential: [ { field: 'check', position: trialScope } ],
+    model: modelCallbacks,
+    modelScenario: modelCallbacks,
+    linearizability: [ { field: 'create', position: { index: 0, role: 'trialStep' } } ]
+};
+
 function bodyRegistrar(
     analysis: BindingAnalysis,
     authorOf: AuthorOf,
@@ -348,6 +367,12 @@ function registerAuthor(register: RegisterBody, call: Call, author: Author | nul
         })
         .with('property', function () {
             registerTrial(register, call);
+        })
+        .with('relation', 'differential', 'model', 'modelScenario', 'linearizability', function (matched) {
+            const callbacks = trialCallbacks[matched];
+            for (const { field, position } of callbacks) {
+                register(authoringField(first, field), position);
+            }
         })
         .otherwise(function () {
             return undefined;

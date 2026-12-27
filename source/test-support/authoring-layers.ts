@@ -150,6 +150,69 @@ import { withProperties } from '@overkill-dev/test/property';`,
     return outer.forall(generator, (input, scope) => ${caseBody(statements)});
 } });`;
         }
+    },
+    'relation run': {
+        imports: "import { relation } from '@overkill-dev/property';",
+        author(statements) {
+            return `relation({ transform, run(input, scope) ${caseBody(statements)}, check });`;
+        }
+    },
+    'relation check from the test package': {
+        imports: "import { relation } from '@overkill-dev/test/property';",
+        author(statements) {
+            return `relation({ transform, run, check(observations, scope) ${caseBody(statements)} });`;
+        }
+    },
+    'differential check': {
+        imports: "import { differential } from '@overkill-dev/differential';",
+        author(statements) {
+            return `differential({ implementations, check(observations, scope) ${caseBody(statements)} });`;
+        }
+    },
+    'model check': {
+        imports: "import { model } from '@overkill-dev/model';",
+        author(statements) {
+            return `model({ title: 'model', create, run, check(state, system, scope) ${caseBody(statements)} });`;
+        }
+    },
+    'model scenario check': {
+        imports: "import { modelScenario } from '@overkill-dev/model';",
+        author(statements) {
+            return `modelScenario({ create, run, check(state, system, scope) ${caseBody(statements)} });`;
+        }
+    }
+};
+
+export const trialStepLayers: AuthoringLayers = {
+    'model creation': {
+        imports: "import { model } from '@overkill-dev/model';",
+        author(statements) {
+            return `model({ title: 'model', create(scope) ${caseBody(statements)}, run, check });`;
+        }
+    },
+    'model operation': {
+        imports: "import { model } from '@overkill-dev/model';",
+        author(statements) {
+            return `model({ title: 'model', create, run(operation, system, scope) ${caseBody(statements)}, check });`;
+        }
+    },
+    'model scenario creation': {
+        imports: "import { modelScenario } from '@overkill-dev/model';",
+        author(statements) {
+            return `modelScenario({ create(scope) ${caseBody(statements)}, run, check });`;
+        }
+    },
+    'model scenario operation': {
+        imports: "import { modelScenario } from '@overkill-dev/model';",
+        author(statements) {
+            return `modelScenario({ create, run(operation, system, scope) ${caseBody(statements)}, check });`;
+        }
+    },
+    'linearizable system creation': {
+        imports: "import { linearizability } from '@overkill-dev/linearizability';",
+        author(statements) {
+            return `linearizability({ create(scope) ${caseBody(statements)}, run, model });`;
+        }
     }
 };
 

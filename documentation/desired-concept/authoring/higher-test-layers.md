@@ -510,6 +510,11 @@ failure, not by returning a boolean for a conditional branch. Ordinary
 straight-line assertions after a successful requirement are valid and are not
 conditional assertions.
 
+The rule covers `check` callbacks of trial helpers and the `run` callback of
+`relation(...)`. Model `run` callbacks and `create` callbacks are steps of a
+trial. They may branch on the operation or system because the model's `check`
+runs after every step.
+
 Custom assertion implementations are excluded from this rule. They may branch
 to inspect variants, select diagnostics, or implement a narrowing predicate.
 Their returned checks must still satisfy the runtime assertion contract.
@@ -599,6 +604,11 @@ remain proposals; the runtime contracts linked above are settled requirements.
     such as `scope.forall(...)` separately. Assertion rules require a proven
     assertion API in the body. Manually assembled assertion-protocol values
     remain under engine validation.
+- **Trial helpers.** Recognize the sample scope injected into `run` and
+    `check` of `relation(...)`, `check` of `differential(...)`, `create`,
+    `run`, and `check` of `model(...)` and `modelScenario(...)`, and `create`
+    of `linearizability(...)`. Resolve each helper by its canonical import.
+    Callbacks that receive only an abort signal have no scope to track.
 - **Assertion helpers.** Resolve `defineCompositeAssertion` and
     `defineNarrowingCompositeAssertion` from `@overkill-dev/assert` by binding
     identity. Use the injected check builder's declared position where present.

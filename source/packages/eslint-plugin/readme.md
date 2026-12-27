@@ -22,6 +22,9 @@ services for authoring APIs imported through custom facades. A diagnostic
 requires a proven Overkill origin. A closure passed to an opaque function
 requires additional evidence that it escapes.
 
+The rules also follow the sample scope into the callbacks of `relation`,
+`differential`, `model`, `modelScenario`, and `linearizability`.
+
 Enable `overkill/no-single-use-trivial-assertion` to flag local assertion
 references that forward a built-in check and are used once. For example, a local
 `defineCompositeAssertion` whose body is `(check, response) => check.equal(response.status, 200)`
@@ -94,8 +97,9 @@ array literal. For other collections, compare the mapped result with
 `deepEqual` or put the loop in a custom assertion. `forEach` and similar
 methods follow the same policy, and rejection handlers count as branches.
 These methods are recognized by name. Other callbacks are assumed to run.
-Custom assertion implementations may branch. The rule does not follow checks
-inside methods of a stored object, such as `checks.verify()`.
+Custom assertion implementations may branch, as may the `create` and `run`
+steps of a model. The rule does not follow checks inside methods of a stored
+object, such as `checks.verify()`.
 
 Enable `overkill/no-shared-mutable-test-state` to catch writes to shared state
 from test bodies. For example, `const alias = shared; alias.count++` reports a
