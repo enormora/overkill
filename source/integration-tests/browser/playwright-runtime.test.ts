@@ -75,9 +75,19 @@ function readBrowserProcesses(result: RunResult): readonly [readonly number[], .
 }
 
 async function readProcessState(processId: number): Promise<string> {
-    return await new Promise(function readState(resolve) {
-        execFile('/bin/ps', [ '-o', 'stat=', '-p', String(processId) ], function stateRead(error, state) {
-            resolve(error === null ? state.trim() : '');
+    return await new Promise(function readState(resolve, reject) {
+        execFile('/bin/ps', [ '-o', 'stat=', '-p', String(processId) ], { timeout: 5000 }, function stateRead(
+            error,
+            state,
+            standardError
+        ) {
+            if (error === null) {
+                resolve(state.trim());
+            } else if (error.code === 1 && state.trim() === '' && standardError.trim() === '') {
+                resolve('');
+            } else {
+                reject(new Error(`The process state for ${String(processId)} could not be read.`, { cause: error }));
+            }
         });
     });
 }

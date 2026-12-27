@@ -69,19 +69,24 @@ function parseProcess(line: string): ProcessIdentity {
 
 async function listChildProcesses(): Promise<readonly string[]> {
     return await new Promise(function readProcessTable(resolve, reject) {
-        const listing = execFile('/bin/ps', [ '-Ao', 'pid=,ppid=' ], function tableRead(error, table) {
-            if (error !== null) {
-                reject(new Error('The process table could not be read.', { cause: error }));
-                return;
+        const listing = execFile(
+            '/bin/ps',
+            [ '-Ao', 'pid=,ppid=' ],
+            { timeout: 5000 },
+            function tableRead(error, table) {
+                if (error !== null) {
+                    reject(new Error('The process table could not be read.', { cause: error }));
+                    return;
+                }
+                const processes = table.trim().split('\n').map(parseProcess);
+                const children = processes.filter(function isOtherChild({ processId, parentId }) {
+                    return parentId === String(process.pid) && processId !== String(listing.pid);
+                });
+                resolve(children.map(function readProcessId({ processId }) {
+                    return processId;
+                }));
             }
-            const processes = table.trim().split('\n').map(parseProcess);
-            const children = processes.filter(function isOtherChild({ processId, parentId }) {
-                return parentId === String(process.pid) && processId !== String(listing.pid);
-            });
-            resolve(children.map(function readProcessId({ processId }) {
-                return processId;
-            }));
-        });
+        );
     });
 }
 
