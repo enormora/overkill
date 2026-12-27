@@ -30,8 +30,10 @@ import { resolveTimingCollection } from '../run/run-profile-facts.ts';
 import {
     createPlainOutputRenderer,
     defaultFailureArtifactPolicy,
+    type DefinedOutputRenderer,
     type DefinedReporter
 } from '../packages/engine/engine.entry-point.ts';
+import { defineFixedOutputRenderer } from './reporter-definition.ts';
 
 type WorkerPoolExecutionOverrides = Partial<
     Extract<IntegrationExecution, { readonly processModel: 'worker-pool'; }>
@@ -330,6 +332,14 @@ export function defaultIntegrationProfile(
             ...overrides.timeouts
         })
     };
+}
+
+export function createQuietRunOutputRenderer(): DefinedOutputRenderer {
+    return defineFixedOutputRenderer({
+        render() {
+            return '';
+        }
+    });
 }
 
 export function defaultRunConfig(overrides: Partial<NormalizedConfig> = {}): NormalizedConfig {

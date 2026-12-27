@@ -1,9 +1,13 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createReportingContext } from '../engine/reporting-context.ts';
-import { defineFixedReporter, type FixedDefinedReporter } from '../test-support/reporter-definition.ts';
+import {
+    defineFixedOutputRenderer,
+    defineFixedReporter,
+    type FixedDefinedReporter
+} from '../test-support/reporter-definition.ts';
 import { configFixtureCwd, createSingleConfigModuleLoader } from '../test-support/run-config-module-loader.ts';
-import { defineOutputRenderer, type DefinedOutputRenderer } from '../packages/engine/engine.entry-point.ts';
+import type { DefinedOutputRenderer } from '../packages/engine/engine.entry-point.ts';
 import type { LoadedConfig } from './config-loader.ts';
 import { ConfigError } from './config-error.ts';
 
@@ -14,12 +18,10 @@ type UnbrandedOutputIntent = {
 };
 
 function outputRenderer(): DefinedOutputRenderer {
-    return defineOutputRenderer(function createOutputRenderer() {
-        return {
-            render(intent) {
-                return `rendered ${intent.text}`;
-            }
-        };
+    return defineFixedOutputRenderer({
+        render(intent) {
+            return `rendered ${intent.text}`;
+        }
     });
 }
 

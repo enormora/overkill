@@ -4,6 +4,7 @@ import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import type { DefinedReporter } from '../../../engine/reporter.ts';
 import type { RunArtifact } from '../../../engine/run-result.ts';
 import {
+    createQuietRunOutputRenderer,
     isolatedRunStateDirectory,
     defaultIntegrationProfile,
     defaultMicrotestProfile,
@@ -15,8 +16,6 @@ import { defaultRunEngine } from '../../../run/default-run-engine.ts';
 import { orchestrator } from '../../../run/run-orchestrator.entry-point.ts';
 import type { RunCommand } from '../../../run/run-types.ts';
 import {
-    defineOutputRenderer,
-    type DefinedOutputRenderer,
     defineReporter
 } from '../../../packages/engine/engine.entry-point.ts';
 
@@ -31,16 +30,6 @@ type ArtifactRecorder = {
     readonly reporter: DefinedReporter;
 };
 
-function createOutputRenderer(): DefinedOutputRenderer {
-    return defineOutputRenderer(function createEmptyOutputRenderer() {
-        return {
-            render() {
-                return '';
-            }
-        };
-    });
-}
-
 function createRunConfig(profileName: string, profile: NormalizedConfig['profiles'][string]): NormalizedConfig {
     return {
         history: defaultHistoryPolicy,
@@ -48,7 +37,7 @@ function createRunConfig(profileName: string, profile: NormalizedConfig['profile
             sourceMaps: false,
             stripMode: 'strip-only'
         },
-        outputRenderer: createOutputRenderer(),
+        outputRenderer: createQuietRunOutputRenderer(),
         profiles: {
             [profileName]: profile,
             microtest: defaultMicrotestProfile()

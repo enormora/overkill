@@ -8,13 +8,13 @@ import {
 import { selectTestProfile } from '../run/test-profile.ts';
 import type { LoadedConfig, ConfiguredRunCommand, ResolvedRun, RunCommand } from '../packages/run/run.entry-point.ts';
 import {
-    defineOutputRenderer,
     defineReporter,
     type DefinedReporter,
     type SinkDeclaration,
     type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 import { runtimeStatePath } from '../config/types.ts';
+import { defineFixedOutputRenderer } from './reporter-definition.ts';
 import {
     unexpectedBenchmarkOrchestrator,
     defaultMicrotestProfile,
@@ -24,12 +24,10 @@ import { createTestEngine } from './create-test-engine.ts';
 
 type ConfiguredRunOrchestrator = CommandLineRunnerDependencies['orchestrator'];
 
-const plainOutputRenderer = defineOutputRenderer(function createPlainRuntimeOutputRenderer() {
-    return {
-        render(intent): string {
-            return intent.text;
-        }
-    };
+const plainOutputRenderer = defineFixedOutputRenderer({
+    render(intent): string {
+        return intent.text;
+    }
 });
 
 export function passiveReporter(name: string, sinks: readonly SinkDeclaration[]): DefinedReporter {

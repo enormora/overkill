@@ -18,12 +18,11 @@ import type {
     ProcessModel
 } from '../../config/types.ts';
 
-import { defaultIntegrationProfile, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
+import { createQuietRunOutputRenderer, defaultIntegrationProfile, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
 import {
     type Reporter,
     defineReporter,
-    defaultFailureArtifactPolicy,
-    defineOutputRenderer
+    defaultFailureArtifactPolicy
 } from '../../packages/engine/engine.entry-point.ts';
 
 const emptySuiteFixturePath = 'source/integration-tests/runtime/fixtures/empty-suite.test.ts';
@@ -83,13 +82,7 @@ function createDefaultMicrotestProfile(): MicrotestProfileConfig {
 const defaultConfig: NormalizedConfig = {
     history: normalizeHistoryPolicy({}),
     loader: { sourceMaps: false, stripMode: 'strip-only' },
-    outputRenderer: defineOutputRenderer(function createOutputRenderer() {
-        return {
-            render() {
-                return '';
-            }
-        };
-    }),
+    outputRenderer: createQuietRunOutputRenderer(),
     profiles: {
         microtest: createDefaultMicrotestProfile()
     },
