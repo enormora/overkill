@@ -177,12 +177,11 @@ type ComposedRuntimeNames<Graph extends RuntimeGraph> = Graph extends ComposedRu
     ? RuntimeGraphName<Runtimes[number]>
     : never;
 type NamedRuntimeGraphName<Graph> = Graph extends { readonly name: infer Name extends string; } ? Name : never;
-type RuntimeMatrixRuntime<Matrix extends RuntimeMatrixDefinition> =
-    Matrix['variants'][keyof Matrix['variants']]['runtime'];
-type RuntimeGraphRuntime<Graph extends RuntimeGraphLeaf> = {
-    readonly runtime: Extract<Graph, RuntimeDefinition>;
-    readonly 'runtime-matrix': RuntimeMatrixRuntime<Extract<Graph, RuntimeMatrixDefinition>>;
-}[Graph['kind']];
+type RuntimeGraphRuntime<Graph extends RuntimeGraphLeaf> = Graph extends {
+    readonly kind: 'runtime-matrix';
+    readonly variants: infer Variants extends RuntimeMatrixVariantMap;
+} ? Variants[keyof Variants]['runtime']
+    : Extract<Graph, RuntimeDefinition>;
 type RuntimeGraphResources<Runtime extends RuntimeGraphLeaf> = RuntimeGraphRuntime<Runtime>['resources'];
 
 export type RuntimeContext<Runtime extends RuntimeGraphLeaf> = {

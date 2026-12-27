@@ -1,8 +1,18 @@
 import { EventEmitter } from 'node:events';
 import type { FreshExecutionRequest, FreshExecutionFactory } from '../run/execution-session-process.ts';
+import type { RunExecutionReply } from '../run/execution-session-types.ts';
 import { executionSessionRuntime } from './execution-session-runtime.ts';
 
-type FreshHostFault = 'checkpoint' | 'checkpoint-failure' | 'error' | 'exit' | 'invalid' | 'none' | 'send';
+type HostEvent = readonly [name: 'close' | 'error' | 'exit' | 'message', ...values: readonly unknown[]];
+type FreshHostFault =
+    'checkpoint' |
+    'checkpoint-failure' |
+    'error' |
+    'exit' |
+    'invalid' |
+    'late-reply' |
+    'none' |
+    'send';
 type FreshHostFixture = {
     readonly request: FreshExecutionRequest;
     readonly start: FreshExecutionFactory;
@@ -10,20 +20,24 @@ type FreshHostFixture = {
     readonly sent: readonly Readonly<Record<string, unknown>>[];
     readonly failure: Error;
 };
-function failFreshHost(emitter: EventEmitter, fault: FreshHostFault, failure: Error): boolean {
-    if (fault === 'exit') {
-        emitter.emit('exit', 1, null);
-        return true;
-    }
-    if (fault === 'error') {
-        emitter.emit('error', failure);
-        return true;
-    }
-    if (fault === 'invalid') {
-        emitter.emit('message', {});
-        return true;
-    }
-    return false;
+function describeHostEvents(
+    failure: Error,
+    reply: RunExecutionReply
+): Readonly<Record<FreshHostFault, readonly HostEvent[]>> {
+    const checkpoint: HostEvent = [ 'message', { kind: 'execution-checkpoint', data: { progress: 1 } } ];
+    const result: HostEvent = [ 'message', reply ];
+    const exit: HostEvent = [ 'exit', 0, null ];
+    const close: HostEvent = [ 'close', 0, null ];
+    return {
+        checkpoint: [ checkpoint, result, exit, close ],
+        'checkpoint-failure': [ checkpoint, result, exit, close ],
+        error: [ [ 'error', failure ] ],
+        exit: [ [ 'exit', 1, null ], [ 'close', 1, null ] ],
+        invalid: [ [ 'message', {} ] ],
+        'late-reply': [ exit, result, close ],
+        none: [ result, exit, close ],
+        send: []
+    };
 }
 export async function freshExecutionHost(fault: FreshHostFault): Promise<FreshHostFixture> {
     const fixture = await executionSessionRuntime();
@@ -32,6 +46,7 @@ export async function freshExecutionHost(fault: FreshHostFault): Promise<FreshHo
     const sent: Record<string, unknown>[] = [];
     const emitter = new EventEmitter();
     const failure = new Error('fresh host failed');
+    const hostEvents = describeHostEvents(failure, fixture.reply)[fault];
     return {
         events,
         sent,
@@ -63,12 +78,8 @@ export async function freshExecutionHost(fault: FreshHostFault): Promise<FreshHo
                         events.push('send');
                         sent.push(message);
                         callback(fault === 'send' ? failure : null);
-                        const doesNotPassesFailFreshHost = !failFreshHost(emitter, fault, failure);
-                        if (doesNotPassesFailFreshHost && fault !== 'send') {
-                            if ([ 'checkpoint', 'checkpoint-failure' ].includes(fault)) {
-                                emitter.emit('message', { kind: 'execution-checkpoint', data: { progress: 1 } });
-                            }
-                            emitter.emit('message', fixture.reply);
+                        for (const [ name, ...values ] of hostEvents) {
+                            emitter.emit(name, ...values);
                         }
                         return true;
                     },

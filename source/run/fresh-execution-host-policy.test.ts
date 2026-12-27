@@ -20,6 +20,12 @@ export const testNode = suite('fresh execution host transport and cleanup', [
             return scope.assert.collect();
         }
     ),
+    test('accepts a result delivered after the child exits', async function (scope) {
+        const fixture = await freshExecutionHost('late-reply');
+        const result = await executeFreshSession(fixture.request, fixture.start);
+        scope.assert.equal(result.kind, 'result');
+        return scope.assert.collect();
+    }),
     test(
         'delivers checkpoints and waits for their completion before returning',
         async function (scope) {

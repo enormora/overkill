@@ -64,6 +64,7 @@ export type {
     ResourceConsumerImplementation,
     AnyResourceDefinition,
     ComposedRuntimeGraph,
+    EmptyResourceDependencies,
     ExecutionRequirement,
     ResourceContext,
     ResourceCreationContext,

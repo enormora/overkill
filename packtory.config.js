@@ -69,6 +69,10 @@ function packageDefinition(packageSettings) {
     };
 }
 
+function defineEngineAdapterPackage(name, description) {
+    return { name, description, bundlePeerDependencies: [ '@overkill-dev/engine' ] };
+}
+
 export const configuration = {
     registrySettings: {
         authentication: {
@@ -107,11 +111,7 @@ export const configuration = {
             },
             defaultModuleRoot: 'main'
         },
-        {
-            name: 'assert',
-            description: 'Reusable Overkill assertion-extension helpers.',
-            bundlePeerDependencies: [ '@overkill-dev/engine' ]
-        },
+        defineEngineAdapterPackage('assert', 'Reusable Overkill assertion-extension helpers.'),
         {
             name: 'eslint-plugin',
             description: 'ESLint rules for Overkill test authoring.',
@@ -141,11 +141,7 @@ export const configuration = {
                 '@overkill-dev/run'
             ]
         },
-        {
-            name: 'doubles',
-            description: 'Explicit Overkill test doubles.',
-            bundlePeerDependencies: [ '@overkill-dev/engine' ]
-        },
+        defineEngineAdapterPackage('doubles', 'Explicit Overkill test doubles.'),
         {
             name: 'simulation',
             description: 'Finite simulation descriptors and simulated server launchers for Overkill.',
@@ -405,6 +401,16 @@ export const configuration = {
             bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/property' ]
         },
         {
+            name: 'browser',
+            description: 'Browser runtimes for Overkill integration tests.',
+            packageInterface: { modules: packageModules({ '.': 'main' }) },
+            mainPackageManifest: {
+                ...rootPackageJson,
+                peerDependencies: { 'playwright-core': '^1.66.0' }
+            },
+            bundlePeerDependencies: [ '@overkill-dev/resources' ]
+        },
+        {
             name: 'property',
             description: 'Generator-driven property test authoring for Overkill.',
             packageInterface: { modules: packageModules({ '.': 'main' }) },
@@ -470,21 +476,9 @@ export const configuration = {
                 privateRoots: [ 'resourceWrapperSession' ]
             }
         },
-        {
-            name: 'reporter-line',
-            description: 'Human-readable Overkill line reporter family.',
-            bundlePeerDependencies: [ '@overkill-dev/engine' ]
-        },
-        {
-            name: 'reporter-brief',
-            description: 'Token-conscious Overkill managed stdout reporter.',
-            bundlePeerDependencies: [ '@overkill-dev/engine' ]
-        },
-        {
-            name: 'reporter-dot',
-            description: 'Compact Overkill dot progress reporter.',
-            bundlePeerDependencies: [ '@overkill-dev/engine' ]
-        },
+        defineEngineAdapterPackage('reporter-line', 'Human-readable Overkill line reporter family.'),
+        defineEngineAdapterPackage('reporter-brief', 'Token-conscious Overkill managed stdout reporter.'),
+        defineEngineAdapterPackage('reporter-dot', 'Compact Overkill dot progress reporter.'),
         {
             name: 'reporter-benchmark-html',
             description: 'Interactive offline HTML reports for Overkill benchmarks.',
@@ -497,16 +491,11 @@ export const configuration = {
                 benchmarkHtmlClientAsset
             ]
         },
-        {
-            name: 'reporter-opentelemetry',
-            description: 'OTLP JSON file reporter for Overkill timing data.',
-            bundlePeerDependencies: [ '@overkill-dev/engine' ]
-        },
-        {
-            name: 'output-renderer-github-actions',
-            description: 'GitHub Actions renderer for Overkill managed output.',
-            bundlePeerDependencies: [ '@overkill-dev/engine' ]
-        }
+        defineEngineAdapterPackage('reporter-opentelemetry', 'OTLP JSON file reporter for Overkill timing data.'),
+        defineEngineAdapterPackage(
+            'output-renderer-github-actions',
+            'GitHub Actions renderer for Overkill managed output.'
+        )
     ]
         .map(packageDefinition))
 };

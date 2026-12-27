@@ -109,6 +109,15 @@ export default {
             to: { path: '^source/(linearizability|packages/linearizability)/' }
         },
         {
+            name: 'browser-stays-optional',
+            severity: 'error',
+            from: {
+                path: '^source/',
+                pathNot: [ '^source/(browser|packages/browser)/', ...testFiles, ...testSupportFiles ]
+            },
+            to: { path: [ '^source/(browser|packages/browser)/', '^node_modules/playwright-core/' ] }
+        },
+        {
             name: 'differential-stays-optional',
             severity: 'error',
             from: { path: '^source/(engine|property|packages/(engine|property|test))/', pathNot: testFiles },

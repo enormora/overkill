@@ -3014,6 +3014,7 @@ for the owning lifecycle and compatibility contracts.
 type ResourceScope = 'per-run' | 'per-file' | 'per-suite' | 'per-case' | 'shared-per-worker';
 
 type ResourceDependencies = Readonly<Record<string, ResourceDefinition<unknown>>>;
+type EmptyResourceDependencies = Readonly<Record<PropertyKey, never>>;
 
 type ResourceContext<Resources extends ResourceDependencies> = {
     readonly [Key in keyof Resources]: ResourceHandle<Resources[Key]>;
@@ -3568,6 +3569,16 @@ readonly array of readonly operation lanes. `LinearizabilityDefinition` supplies
 `model`, positive safe-integer `maxWork`, `create(sample)`, and
 `run(operation, system, signal)`. Property samples expose
 `inconclusive(reason: string): never` for trial-local inconclusive termination.
+
+## Browser Runtimes
+
+`@overkill-dev/browser` exports `definePlaywrightRuntime`, `BrowserEngine`,
+`PlaywrightRuntime`, and `PlaywrightRuntimeInput`. The factory returns a `RuntimeDefinition` whose
+resources are Playwright's native `context` and `page`, and adds an `engine`
+dimension. `appGuards` accepts only `'off'` until app guards exist.
+
+Canonical: [Browser Modes](../authoring/higher-test-layers.md#browser-modes).
+See [the browser package](../../../source/packages/browser/readme.md) for authoring and lifetimes.
 
 ## Content Snapshot Assertions
 

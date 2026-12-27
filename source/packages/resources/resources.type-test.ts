@@ -22,6 +22,7 @@ import {
     type ResourceSession,
     startRuntime,
     type RuntimeSession,
+    type EmptyResourceDependencies,
     type ExecutionRequirement,
     type ResourceContext,
     type ResourceCreationContext,
@@ -297,6 +298,7 @@ const infersResourceHandlesRuntimeContextCases = types.table({
             title: 'infers runtime and resource contexts',
             assertions: [
                 types.equal<IsEqual<RuntimeContext<typeof runtime>, ExpectedRuntimeContext>, true>(),
+                types.equal<IsEqual<RuntimeContext<typeof runtimeMatrix>, ExpectedRuntimeContext>, true>(),
                 types.equal<IsEqual<RuntimeContext<typeof runtime>['database'], Database>, true>(),
                 types.equal<IsEqual<RuntimeContext<typeof runtime>['server'], Server>, true>(),
                 types.equal<IsEqual<RuntimeScopeContext<typeof runtime>, ExpectedRuntimeScopeContext>, true>(),
@@ -471,6 +473,19 @@ export const testNode = suite('Resource descriptors, scenarios, and attachments'
             return scope.assert.collect();
         })
     ]),
+    test('names the dependencies of a resource that declares none', function (scope) {
+        const independentResource = defineResource({
+            name: 'independent',
+            scope: 'per-case',
+            requirements: [],
+            acquire() {
+                return 'independent';
+            },
+            dispose: null
+        });
+        scope.assert(types.equal<IsEqual<typeof independentResource.dependencies, EmptyResourceDependencies>, true>());
+        return scope.assert.collect();
+    }),
     suite('resource attachment contexts', [
         test('provides attachments across resource lifecycle contexts', function (scope) {
             scope.assert(types.equal<IsEqual<ResourceCreationContext['attachments'], RuntimeAttachments>, true>());

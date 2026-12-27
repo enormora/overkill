@@ -43,6 +43,15 @@ inconclusive rather than a consistency verdict.
 See the [package documentation](source/packages/linearizability/readme.md) for
 event logs, model transitions, and result semantics.
 
+## Browser testing
+
+Install `@overkill-dev/browser` and `playwright-core` to control real browsers
+from integration tests. `definePlaywrightRuntime(...)` gives each attempt a new
+Playwright context and page and reuses the browser process within a worker.
+
+See the [package documentation](source/packages/browser/readme.md) for
+installation, lifetimes, and browser matrices.
+
 ## Type testing
 
 Install `@overkill-dev/type-test` to assert type relationships in your original

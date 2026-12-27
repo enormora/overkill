@@ -66,6 +66,7 @@ export {
 export type {
     AnyResourceDefinition,
     ComposedRuntimeGraph,
+    EmptyResourceDependencies,
     ExecutionRequirement,
     ResourceContext,
     ResourceCreationContext,
