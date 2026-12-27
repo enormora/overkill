@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/extensions -- The diff package exports this subpath only with the .js extension.
 import { structuredPatch } from 'diff/lib/patch/create.js';
 import type { Hunk } from './diff-shape.ts';
 
