@@ -3014,6 +3014,7 @@ for the owning lifecycle and compatibility contracts.
 type ResourceScope = 'per-run' | 'per-file' | 'per-suite' | 'per-case' | 'shared-per-worker';
 
 type ResourceDependencies = Readonly<Record<string, ResourceDefinition<unknown>>>;
+type EmptyResourceDependencies = Readonly<Record<PropertyKey, never>>;
 
 type ResourceContext<Resources extends ResourceDependencies> = {
     readonly [Key in keyof Resources]: ResourceHandle<Resources[Key]>;
