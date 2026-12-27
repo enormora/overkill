@@ -481,7 +481,8 @@ changes assertion boundaries, evaluation order, or `plan(n)`.
 operation on a reachable callback path. It covers statements and discarded
 comma operands. Calls composed into arguments or receivers of the operation
 under test are allowed. The same source policy applies to plain and async
-`rejects` thunks. The rule leaves moving setup to the author.
+`rejects` thunks. Awaiting a binding that holds the result of a call in the
+same callback belongs to that call. The rule leaves moving setup to the author.
 
 `no-duplicate-assertions` compares consecutive check statements and direct
 checks in a comma sequence. Within one explicit composite group, it compares

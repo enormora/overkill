@@ -51,7 +51,7 @@ export const noSetupInErrorAssertion: TSESLint.RuleModule<'separateSetup'> = {
             }));
             for (const callback of callbacks) {
                 const frame = frames.get(callback);
-                const node = frame === undefined ? null : findSetupOperation(frame);
+                const node = frame === undefined ? null : findSetupOperation(frame, analysis);
                 if (node !== null) {
                     context.report({ node, messageId: 'separateSetup' });
                 }

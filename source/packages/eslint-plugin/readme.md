@@ -61,9 +61,9 @@ Enable `overkill/no-setup-in-error-assertion` to move separate setup out of
 `throws` and `rejects` callbacks. For example, with
 `assert.throws(() => { const input = load(); return parse(input); }, matcher)`,
 move `load()` before the assertion. A composed call such as
-`() => parse(load())` is allowed. The rule follows proven Overkill aliases
-and local callbacks, and applies the same source policy to plain and async
-thunks.
+`() => parse(load())` is allowed, and so is storing the result of one call and
+awaiting it later. The rule follows proven Overkill aliases and local callbacks,
+and applies the same source policy to plain and async thunks.
 
 Enable `overkill/no-duplicate-assertions` to flag repeated adjacent built-in
 checks with stable operands and equivalent messages. It covers check statements,

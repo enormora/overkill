@@ -27,6 +27,8 @@ const ruleTests = await defineTypeScriptRuleTests({
             `assert.throws(() => { return parse(); prepare(); }, ${matcher});`,
             `assert.throws(() => register(() => { prepare(); parse(); }), ${matcher});`,
             `assert.throws(() => { throw new Error('invalid input'); }, ${matcher});`,
+            `assert.rejects(async () => { const pending = parse(input); await pending; }, ${matcher});`,
+            `assert.rejects(async () => { const first = parse(); const last = first; await last; }, ${matcher});`,
             `assert.throws(importedCallback, ${matcher});`,
             `let check = assert.throws; check = other; check(() => { prepare(); parse(); }, ${matcher});`,
             `const check = assert.throws.bind(null, actual); check(() => { prepare(); parse(); }, ${matcher});`,
@@ -45,6 +47,11 @@ const ruleTests = await defineTypeScriptRuleTests({
             `assert.rejects(async () => { await prepare(); await load(); }, ${matcher});`,
             `assert.rejects(async () => (await preparation, await load()), ${matcher});`,
             `assert.rejects(() => { prepare(); return load(); }, ${matcher});`,
+            `assert.rejects(async () => { const input = open(); await parse(input); }, ${matcher});`,
+            `assert.rejects(async () => { const pending = parse(); prepare(); await pending; }, ${matcher});`,
+            `assert.rejects(async () => { prepare(); await (input, parse()); }, ${matcher});`,
+            `assert.rejects(async () => { const { pending } = parse(); await pending; }, ${matcher});`,
+            `const pending = prepare(); assert.rejects(async () => { await pending; await parse(); }, ${matcher});`,
             `const { throws: check } = assert.annotated('fixture');
     function operation() { prepare(); parse(); }
     const alias = operation;
