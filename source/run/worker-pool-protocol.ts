@@ -2,15 +2,6 @@ import {
     MessageChannel as NodeMessageChannel,
     type MessagePort as NodeMessagePort
 } from 'node:worker_threads';
-import type { BenchmarkProfilePass } from '../engine/benchmark-profiling.ts';
-import type {
-    BenchmarkProfileConfig,
-    HostProcess,
-    IntegrationProfileConfig,
-    MaxConcurrency,
-    ProcessBudgets,
-    Scheduling
-} from '../config/types.ts';
 import type {
     AttemptId,
     WorkId,
@@ -20,62 +11,19 @@ import type {
     RunTimingSpan
 } from '../packages/engine/engine.entry-point.ts';
 import type { ResourceCheckEndpoint } from './resource-check-channel.ts';
-import type { SnapshotRun } from './snapshot-wire.ts';
 import type { AttachmentEndpoint } from './attachment-protocol.ts';
-import type { DefinitionLocationCapture } from './definition-location-capture.ts';
 import type { PlacementAttemptId, PlacementWorkerId, TraceWorkUnitId } from './placement-trace.ts';
 import type {
-    FrozenFamilyDefinition,
-    ReplayWire,
     FrozenWorkloadInput,
-    RunFacts,
-    CollectedRunPlan,
-    RunCommand,
-    RunCollectionRoot,
-    RunTestFamily
+    CollectedRunPlan
 } from './run-types.ts';
 import type {
     ResourceBoundaryUseCount
 } from './resource-lifecycle-boundaries.ts';
-import type {
-    ResourceProjectionRecords
-    // eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
-} from './resource-lifecycle-projection.ts';
+import type { ResourceProjectionRecords } from './resource-lifecycle-projection.ts';
+import type { WorkerPoolCommand as WorkerPoolCommandDefinition } from './worker-pool-command-protocol.ts';
 
-type RunEngineSelection = RunCommand['engine'];
-
-export type WorkerPoolCommand = {
-    readonly implementations: RunFacts['implementations'];
-    readonly implementationContext: { readonly projectRoot: string; };
-    readonly propertyPolicy: RunFacts['execution']['propertyPolicy'];
-    readonly snapshots: SnapshotRun | null;
-    readonly capture: RunCommand['request']['capture'];
-    readonly replay: ReplayWire | null;
-    readonly seed: string;
-    readonly benchmarkProfilePass?: BenchmarkProfilePass | undefined;
-    readonly benchmarkNormalization: RunFacts['benchmarkNormalization'];
-    readonly benchmarkGarbageCollection: BenchmarkProfileConfig['garbageCollection'] | null;
-    readonly attachmentEndpoint: AttachmentEndpoint | null;
-    readonly debug: RunFacts['execution']['debug'];
-    readonly failureArtifacts: RunFacts['execution']['failureArtifacts'];
-    readonly retryPolicy: IntegrationProfileConfig['retries'];
-    readonly collectionTimeoutMilliseconds: number;
-    readonly cwd: string;
-    readonly definitionLocationCapture: DefinitionLocationCapture;
-    readonly engine: Exclude<RunEngineSelection, { readonly kind: 'instance'; }>;
-    readonly hardTimeoutMilliseconds: number;
-    readonly hostProcess: HostProcess;
-    readonly maxConcurrency: MaxConcurrency;
-    readonly paths: readonly string[];
-    readonly processBudgets: ProcessBudgets;
-    readonly processUsageSamplingIntervalMilliseconds: number;
-    readonly root: RunCollectionRoot;
-    readonly scheduling: Scheduling;
-    readonly family: FrozenFamilyDefinition | null;
-    readonly testFamily: RunTestFamily;
-    readonly timeoutMilliseconds: number;
-    readonly workerLifecycle: 'fresh-worker-per-unit' | 'reuse';
-};
+export type WorkerPoolCommand = WorkerPoolCommandDefinition;
 
 export const workerPoolRunResourceOwnerLane = 'run-resource-owner';
 
