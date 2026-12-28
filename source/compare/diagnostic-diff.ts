@@ -1,4 +1,5 @@
 import { types } from 'node:util';
+import { utf8ByteLength } from '../utf8-byte-length.ts';
 import { createBinaryDiff } from '../diff/binary-diff.ts';
 import type { CompleteDiff, Diff, DiffPathSegment, ObjectDiffOperation } from '../diff/diff-shape.ts';
 import { serializedValueDiff } from './comparison-result.ts';
@@ -68,7 +69,7 @@ function projectMismatchPath(path: MismatchPath, limit: number): readonly DiffPa
     const projected: DiffPathSegment[] = [];
     for (const segment of path) {
         const preview = previewDiagnosticText(segmentLabel(segment), Math.max(0, remaining - pathSegmentBytes));
-        remaining -= Buffer.byteLength(preview.text) + pathSegmentBytes;
+        remaining -= utf8ByteLength(preview.text) + pathSegmentBytes;
         if (preview.truncated || remaining < 0) {
             return null;
         }

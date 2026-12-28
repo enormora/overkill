@@ -1,3 +1,4 @@
+import { utf8ByteLength } from '../utf8-byte-length.ts';
 import {
     defaultSerializationBudget,
     type SerializationTruncation,
@@ -92,20 +93,21 @@ function objectDescriptors(value: SerializableObject): DescriptorResult {
 }
 
 function truncateString(value: string, state: SerializationState): SerializedValue {
-    if (Buffer.byteLength(value, 'utf8') <= state.budget.stringBytes) {
+    if (utf8ByteLength(value) <= state.budget.stringBytes) {
         return { kind: 'string', truncation: null, value };
     }
 
     let output = '';
+    let remaining = state.budget.stringBytes;
 
     for (const character of value) {
-        const nextOutput = `${output}${character}`;
+        remaining -= utf8ByteLength(character);
 
-        if (Buffer.byteLength(nextOutput, 'utf8') > state.budget.stringBytes) {
+        if (remaining < 0) {
             break;
         }
 
-        output = nextOutput;
+        output += character;
     }
 
     return {

@@ -1,3 +1,4 @@
+import { utf8ByteLength } from '../utf8-byte-length.ts';
 import type {
     SerializationBudget,
     SerializationTruncation,
@@ -41,7 +42,7 @@ export function createState(budget: SerializationBudget): SerializationState {
 }
 
 function estimatedBytes(value: SerializedValue): number {
-    return Buffer.byteLength(JSON.stringify(value), 'utf8');
+    return utf8ByteLength(JSON.stringify(value));
 }
 
 export function accountValue(state: SerializationState, value: SerializedValue): SerializedValue {
