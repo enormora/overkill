@@ -1,4 +1,3 @@
-import { AssertionError } from 'node:assert';
 import { argumentsMatch, type ArgumentComparison } from './argument-comparison.ts';
 import { isArgumentMatcher } from './argument-matcher.ts';
 import type { AssertionCheck, AssertionResult } from './double-usage-contract.ts';
@@ -13,6 +12,13 @@ type PatternAssertionInput = {
     readonly label: string;
 };
 
+class AssertionError extends Error {
+    public constructor(message: string, options: Readonly<ErrorOptions> | undefined) {
+        super(message, options);
+        this.name = 'AssertionError';
+    }
+}
+
 export function patternArgumentAssertion(input: PatternAssertionInput): AssertionResult {
     const { check, records, expected, comparison, negative, label } = input;
     return check.fromThrowable(label, function assertPatternArguments() {
@@ -21,16 +27,22 @@ export function patternArgumentAssertion(input: PatternAssertionInput): Assertio
         });
 
         if (matched === negative) {
-            throw new AssertionError({
-                actual: records.map(function recordArguments(record) {
-                    return record.arguments;
-                }),
-                expected: expected.map(function expectedPattern(value) {
-                    return isArgumentMatcher(value) ? value.pattern : value;
-                }),
-                message: `Expected ${label} ${negative ? 'not ' : ''}to match ${comparison} argument patterns.`,
-                operator: negative ? 'notMatchesArguments' : 'matchesArguments'
-            });
+            throw Object.assign(
+                new AssertionError(
+                    `Expected ${label} ${negative ? 'not ' : ''}to match ${comparison} argument patterns.`,
+                    undefined
+                ),
+                {
+                    code: 'ERR_ASSERTION',
+                    actual: records.map(function recordArguments(record) {
+                        return record.arguments;
+                    }),
+                    expected: expected.map(function expectedPattern(value) {
+                        return isArgumentMatcher(value) ? value.pattern : value;
+                    }),
+                    operator: negative ? 'notMatchesArguments' : 'matchesArguments'
+                }
+            );
         }
     });
 }

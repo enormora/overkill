@@ -14,7 +14,7 @@ const domMessage = Object.getOwnPropertyDescriptor(DOMException.prototype, 'mess
 
 const errorBrand: unknown = Reflect.get(Error, 'isError');
 
-function isNativeDiagnosticError(value: unknown): value is Error {
+export function isNativeDiagnosticError(value: unknown): value is Error {
     return typeof errorBrand === 'function' && Reflect.apply(errorBrand, Error, [ value ]) === true;
 }
 

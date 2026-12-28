@@ -1,5 +1,4 @@
-import { AssertionError } from 'node:assert';
-import { readDiagnosticError } from '../compare/diagnostic-error.ts';
+import { isNativeDiagnosticError, readDiagnosticError } from '../compare/diagnostic-error.ts';
 import type {
     CompositeAssertionNode,
     ForeignAssertionNode
@@ -26,15 +25,12 @@ function assertionErrorSourceLocation(error: unknown, fallback: SourceLocation):
 }
 
 export function isNodeAssertionError(error: unknown): boolean {
-    if (error instanceof AssertionError) {
-        return true;
-    }
-
     if (typeof error !== 'object' || error === null || Array.isArray(error)) {
         return false;
     }
 
-    return Reflect.get(error, 'name') === 'AssertionError' && Reflect.get(error, 'code') === 'ERR_ASSERTION';
+    return Reflect.get(error, 'code') === 'ERR_ASSERTION' &&
+        (Reflect.get(error, 'name') === 'AssertionError' || isNativeDiagnosticError(error));
 }
 
 export function nodeAssertionErrorFailure(

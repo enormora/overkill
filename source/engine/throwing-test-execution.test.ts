@@ -251,6 +251,11 @@ export const testNode = suite('Throwing test execution', [
             return scope.assert.collect();
         }
     ),
+    test('recognizes a Node AssertionError with another name', function (scope) {
+        const renamed = Object.assign(new AssertionError({ message: 'renamed' }), { name: 'RenamedAssertionError' });
+        scope.assert.true(isNodeAssertionError(renamed));
+        return scope.assert.collect();
+    }),
     test('isNodeAssertionError() detects native and structural assertion errors only', function (scope) {
         scope.assert.equal(
             isNodeAssertionError(
