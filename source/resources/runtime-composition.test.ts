@@ -65,13 +65,12 @@ const serverRuntime = defineRuntime({
     requirements: []
 });
 const { composeRuntimeContext } = createResourcesModule({
-    async createTemporaryDirectory(pathPrefix) {
-        return `${pathPrefix}created`;
+    async createTemporaryDirectory() {
+        return '/virtual/overkill-temporary-directory-created';
     },
     async removeDirectory() {
         return undefined;
-    },
-    temporaryDirectoryPathPrefix: '/virtual/overkill-temporary-directory-'
+    }
 });
 
 const brandedDescriptorChecks = function (

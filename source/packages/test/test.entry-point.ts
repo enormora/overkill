@@ -18,7 +18,7 @@ export {
     table,
     test
 } from '../../authoring/test-node-authoring.ts';
-export { createTestFacade, runIfMain } from './test-authoring.ts';
+export { createTestFacade, runIfMain } from './host-test-facade.ts';
 export type { TestFacade } from './test-authoring.ts';
 export type {
     RunIfMain,

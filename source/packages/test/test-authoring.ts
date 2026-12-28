@@ -14,8 +14,7 @@ import type {
     TestControlsInput,
     BodyImplementation,
     TestBody,
-    TestScope,
-    TestNode
+    TestScope
 } from '../engine/test-backbone.entry-point.ts';
 import type { ResourceMap, RuntimeGraph } from '../resources/resource-composition.entry-point.ts';
 import type {
@@ -23,7 +22,6 @@ import type {
     FacadeScope,
     ReadTestFacadeDefinitionResult,
     RunIfMain,
-    RunIfMainOptions,
     TestFacadeDefinition
 } from './authoring-test-data.ts';
 import { readTestFacadeDefinition } from './authoring-facade-data.ts';
@@ -51,20 +49,6 @@ export type TestFacade<
     readonly table: TableAuthor<ControlsType, Scope>;
     readonly test: TestAuthor<ControlsType, Scope>;
 };
-
-export async function runIfMain(
-    meta: Readonly<ImportMeta>,
-    testNode: TestNode,
-    options?: RunIfMainOptions
-): Promise<void> {
-    if (!meta.main) {
-        return;
-    }
-
-    const runModule = await import('../run/run.entry-point.ts');
-
-    await runModule.runIfMain(meta, testNode, options);
-}
 
 type ResolvedTestFacadeDefinition = {
     readonly annotations: TestAnnotationsInput;
@@ -94,7 +78,7 @@ function createFacadeActions(
 
 function createTestFacadeFromDefinition<
     Scope extends TestScope
->(facadeDefinition: ResolvedTestFacadeDefinition): TestFacade<AuthoringControls, Scope> {
+>(facadeDefinition: ResolvedTestFacadeDefinition, runIfMain: RunIfMain): TestFacade<AuthoringControls, Scope> {
     return {
         defineMacro,
         defineParameterizedTestBody,
@@ -138,21 +122,26 @@ function createTestFacadeFromDefinition<
     };
 }
 
-export function createTestFacade(
-    definition?: TestFacadeDefinition<null, Readonly<Record<string, never>>, Readonly<Record<string, never>>>
-): TestFacade;
-export function createTestFacade<
-    Runtime extends RuntimeGraph | null = null,
-    Resources extends ResourceMap = Readonly<Record<string, never>>,
-    MappedScope extends Readonly<Record<string, unknown>> = Readonly<Record<string, never>>
->(
-    definition: TestFacadeDefinition<Runtime, Resources, MappedScope>
-): TestFacade<AuthoringControls, FacadeScope<Runtime, Resources, MappedScope>>;
-export function createTestFacade(definition?: TestFacadeDefinition): TestFacade {
-    const facadeDefinition = readTestFacadeDefinition(definition);
+export type CreateTestFacade = {
+    (
+        definition?: TestFacadeDefinition<null, Readonly<Record<string, never>>, Readonly<Record<string, never>>>
+    ): TestFacade;
+    <
+        Runtime extends RuntimeGraph | null = null,
+        Resources extends ResourceMap = Readonly<Record<string, never>>,
+        MappedScope extends Readonly<Record<string, unknown>> = Readonly<Record<string, never>>
+    >(
+        definition: TestFacadeDefinition<Runtime, Resources, MappedScope>
+    ): TestFacade<AuthoringControls, FacadeScope<Runtime, Resources, MappedScope>>;
+};
 
-    return createTestFacadeFromDefinition({
-        ...facadeDefinition,
-        actions: createFacadeActions(facadeDefinition)
-    });
+export function testFacadeFactory(runIfMain: RunIfMain): CreateTestFacade {
+    return function createTestFacade(definition?: TestFacadeDefinition): TestFacade {
+        const facadeDefinition = readTestFacadeDefinition(definition);
+
+        return createTestFacadeFromDefinition({
+            ...facadeDefinition,
+            actions: createFacadeActions(facadeDefinition)
+        }, runIfMain);
+    };
 }

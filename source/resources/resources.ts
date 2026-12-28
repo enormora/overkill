@@ -249,9 +249,8 @@ export type TemporaryDirectoryHandle = {
 };
 
 export type ResourcesModuleDependencies = {
-    readonly createTemporaryDirectory: (pathPrefix: string) => Awaitable<string>;
+    readonly createTemporaryDirectory: (resource: string) => Awaitable<string>;
     readonly removeDirectory: (path: string) => Awaitable<void>;
-    readonly temporaryDirectoryPathPrefix: string;
 };
 
 type CreateTemporaryDirectoryResource = <const Name extends string>(
@@ -279,7 +278,7 @@ function createTemporaryDirectoryResource<const Name extends string>(
             context.signal.throwIfAborted();
 
             return Object.freeze({
-                path: await dependencies.createTemporaryDirectory(dependencies.temporaryDirectoryPathPrefix),
+                path: await dependencies.createTemporaryDirectory(name),
                 transcript: emptyTranscriptView()
             });
         },

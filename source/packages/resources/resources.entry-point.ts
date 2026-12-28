@@ -25,9 +25,8 @@ export {
 } from '../../resources/local-process-service-resource.ts';
 
 const resourcesModule = createResourcesModule({
-    temporaryDirectoryPathPrefix: join(tmpdir(), 'overkill-temporary-directory-'),
-    async createTemporaryDirectory(pathPrefix) {
-        return await mkdtemp(pathPrefix);
+    async createTemporaryDirectory() {
+        return await mkdtemp(join(tmpdir(), 'overkill-temporary-directory-'));
     },
     async removeDirectory(path) {
         await rm(path, { force: true, recursive: true });
