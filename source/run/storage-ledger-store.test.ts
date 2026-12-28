@@ -5,6 +5,7 @@ import { createStorageLedger, type LedgerChange, type StorageLedger } from './st
 import { retainStorageOwner } from './storage-run-owner.ts';
 import {
     createStorageLedgerStore,
+    type StorageMaintenanceIntent,
     type StorageLedgerRuntime,
     type StorageLedgerStore
 } from './storage-ledger-store.ts';
@@ -63,7 +64,7 @@ function inspectLedger(ledger: StorageLedger): LedgerChange<StorageLedger> {
 }
 
 function maintenance(
-    intent: 'adopt-policy' | 'preserve-policy'
+    intent: StorageMaintenanceIntent
 ): Parameters<StorageLedgerStore['maintainStoragePolicy']>[0] {
     return {
         root,
@@ -150,12 +151,25 @@ export const testNode = suite('storage ledger store', [
         scope.assert.deepEqual([ adoption.status, ledger.maintenance ], [ 'rejected', null ]);
         return scope.assert.collect();
     }),
-    test('can maintain evidence without adopting a new policy', async function (scope) {
+    table({
+        title: 'maintains evidence without adopting a new policy',
+        cases: [ 'preserve-policy', 'rebuild-index' ] as const,
+        caseTitle(intent) {
+            return intent;
+        },
+        async test(scope) {
+            const store = ledgerStore(JSON.stringify(initial), null);
+            await store.maintainStoragePolicy({ ...maintenance(scope.parameters), policy }, compact);
+            const ledger = await store.withStorageLedger(root, policy, inspectLedger);
+            scope.assert.deepEqual(ledger, initial);
+            return scope.assert.collect();
+        }
+    }),
+    test('rejects an index rebuild under a conflicting policy', async function (scope) {
         const store = ledgerStore(JSON.stringify(initial), null);
-        const request = { ...maintenance('preserve-policy'), policy };
-        await store.maintainStoragePolicy(request, compact);
-        const ledger = await store.withStorageLedger(root, policy, inspectLedger);
-        scope.assert.equal(ledger.maintenance, null);
+        await scope.assert.rejects(async function maintain() {
+            await store.maintainStoragePolicy(maintenance('rebuild-index'), compact);
+        }, { message: /history prune/u });
         return scope.assert.collect();
     }),
     test('rejects ordinary admission during exclusive maintenance', async function (scope) {

@@ -129,7 +129,7 @@ async function settleStorageLedger<Value>(
     });
 }
 
-export type StorageMaintenanceIntent = 'adopt-policy' | 'preserve-policy';
+export type StorageMaintenanceIntent = 'adopt-policy' | 'preserve-policy' | 'rebuild-index';
 
 type StorageMaintenance = {
     readonly root: string;
@@ -173,7 +173,7 @@ async function acquireMaintenance(
 
 function publishPolicy(maintenance: StorageMaintenance, ledger: StorageLedger): LedgerChange<void> {
     const { policy, intent } = maintenance;
-    if (intent === 'preserve-policy') {
+    if (intent !== 'adopt-policy') {
         return { ledger: { ...ledger, maintenance: null }, value: undefined };
     }
     if (excessBytes(policy.maxStoreBytes, ledger.bytes) > 0) {

@@ -50,7 +50,7 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
                         return await runtime.maintain(
                             directory,
                             policy,
-                            'preserve-policy',
+                            'rebuild-index',
                             async function repairLedger() {
                                 const repaired = await operation();
                                 await removeAbandonedOwners(runtime.remove);

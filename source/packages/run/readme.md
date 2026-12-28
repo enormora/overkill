@@ -1000,8 +1000,8 @@ they produced no artifacts and their detailed records and summaries expire.
 
 Pruning preserves detailed records needed to repair incomplete history commits.
 Run `overkill history compact` before retrying when pruning reports a repair
-requirement. Repair preserves known case outcomes even when a run summary
-cannot be recovered.
+requirement, or when the history index was removed or damaged. Repair preserves
+known case outcomes even when a run summary cannot be recovered.
 
 ## Replay
 

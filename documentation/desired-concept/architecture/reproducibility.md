@@ -567,6 +567,9 @@ Explicit maintenance commands use the same lock. `overkill history prune`
 fails when it cannot apply retention. `overkill history compact` fails when it
 cannot rebuild the compact index. It repairs under the store's recorded policy,
 so a checkout with a changed policy can repair before pruning adopts that policy.
+The index is derived from retained records, so compact also corrects the
+accounting of an index that was removed or changed outside the store. Other
+evidence that differs from the ledger still blocks persistence.
 `overkill history clear` deletes all history state under `runtimeStateDir`,
 excluding baselines, witnesses, and corpus. It rejects a conflicting policy.
 

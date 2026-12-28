@@ -449,6 +449,22 @@ function retainedPruning(ledger: StorageLedger, key: string, publication: Public
     return owner === null ? forgetPrunedRun(ledger, publication.claim.file) : { ...ledger.pruned, [key]: owner };
 }
 
+export const historyIndexFile = path.join('history', 'index.json');
+
+export function reconcileHistoryIndex(ledger: StorageLedger, actualBytes: number | null): StorageLedger {
+    const key = `file:${historyIndexFile}`;
+    const { bytes, run } = ledger.files[key] ?? { bytes: 0, run: null };
+    const delta = (actualBytes ?? 0) - bytes;
+    return {
+        ...ledger,
+        bytes: bytesSchema.parse(ledger.bytes + delta),
+        runs: adjustAccount(ledger.runs, run, delta),
+        files: actualBytes === null
+            ? removeEntry(ledger.files, key)
+            : { ...ledger.files, [key]: { bytes: actualBytes, run } }
+    };
+}
+
 export function settleStorageWrite(
     ledger: StorageLedger,
     publication: Publication,
