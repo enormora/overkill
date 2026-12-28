@@ -26,21 +26,19 @@ jobs:
             NODE_OPTIONS: --max-old-space-size-percentage=75
         name: Evaluate GitHub release gate
         permissions:
+            actions: read # required by the release gate to inspect CI runs
             contents: read # required for actions/checkout to read the workflow source
             issues: read # required by the release gate to inspect open issue activity
             pull-requests: read # required by the release gate to inspect open PR activity
         outputs:
             should_publish: ${{ steps.force-publish.outputs.should_publish || steps.release-gate.outputs.should_publish }}
             reason: ${{ steps.force-publish.outputs.reason || steps.release-gate.outputs.reason }}
-            main_head_sha: ${{ steps.main-head.outputs.main_head_sha }}
+            approved_commit: ${{ steps.release-gate.outputs.main_head_sha || steps.force-publish.outputs.main_head_sha }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   ref: main
                   persist-credentials: false
-            - name: Resolve main commit
-              id: main-head
-              run: echo "main_head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             - name: Confirm manual publish override
               id: force-publish
               if: inputs.publish_now
@@ -51,8 +49,9 @@ jobs:
                     echo "::error::Manual publish override requires confirmation: publish @overkill-dev packages"
                     exit 1
                   fi
-                  echo "should_publish=true" >> "$GITHUB_OUTPUT"
-                  echo "reason=manual publish override confirmed" >> "$GITHUB_OUTPUT"
+                  approved_commit=$(git rev-parse --verify HEAD)
+                  printf '%s\n' "main_head_sha=${approved_commit}" "should_publish=true" \
+                    "reason=manual publish override confirmed" >> "$GITHUB_OUTPUT"
             - name: Use Node.js from package metadata
               if: ${{ !inputs.publish_now }}
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -81,7 +80,10 @@ jobs:
             - name: Evaluate GitHub release gate
               id: release-gate
               if: ${{ !inputs.publish_now }}
-              run: npx github-release-gate
+              run: |
+                  CHECKED_OUT_HEAD_HASH=$(git rev-parse --verify HEAD)
+                  export CHECKED_OUT_HEAD_HASH
+                  npx github-release-gate
               env:
                   CI_WORKFLOW_FILE: continuous-integration.yml
                   DEFAULT_BRANCH: main
@@ -108,8 +110,17 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  ref: ${{ needs.evaluate-gate.outputs.main_head_sha }}
+                  ref: ${{ needs.evaluate-gate.outputs.approved_commit }}
                   persist-credentials: false
+            - name: Verify the approved commit
+              env:
+                  APPROVED_COMMIT: ${{ needs.evaluate-gate.outputs.approved_commit }}
+              run: |
+                  checked_out_commit=$(git rev-parse --verify HEAD)
+                  if [ "${checked_out_commit}" != "${APPROVED_COMMIT}" ]; then
+                    echo "::error::Publication requires checkout of approved commit '${APPROVED_COMMIT}', found '${checked_out_commit}'."
+                    exit 1
+                  fi
             - name: Use Node.js from package metadata
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
