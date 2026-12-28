@@ -10,7 +10,7 @@ import {
 import { createVirtualRunDiscovery } from '../test-support/virtual-run-discovery.ts';
 
 import type { ReporterEvent } from '../packages/engine/engine.entry-point.ts';
-import { runSupervisedChild, type SupervisedChildHost } from './supervised-child.ts';
+import { runSupervisedChild, type SupervisedChildHost } from './supervised-child/supervised-child.ts';
 import { supervisedChildMessageSchema } from './supervised-child-message-schema.ts';
 
 const file = 'tests/authored.test.ts';

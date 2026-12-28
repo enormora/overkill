@@ -3,7 +3,7 @@ import { test } from '@overkill-dev/test';
 import { settleAsyncWork } from '../engine/async-control.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { delayedOutbox, type OutboxFixture } from '../test-support/child-process-outbox-fixture.ts';
-import { createSupervisedChildReporter } from './supervised-child-execution.ts';
+import { createSupervisedChildReporter } from './supervised-child/supervised-child-execution.ts';
 
 async function drainQueuedMessages(fixture: OutboxFixture): Promise<boolean> {
     const closed = fixture.outbox.disconnect();

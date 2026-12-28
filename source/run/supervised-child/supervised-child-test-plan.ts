@@ -1,28 +1,28 @@
 import {
     createExecutionGlobalErrorObserver,
     type ExecutionGlobalErrorObserver
-} from '../engine/execution-global-error-observer.ts';
-import { withAnalysisDeadline, withAnalysisOwnership, withAnalysisSignal } from './analysis-deadline.ts';
+} from '../../engine/execution-global-error-observer.ts';
+import { withAnalysisDeadline, withAnalysisOwnership, withAnalysisSignal } from '../analysis-deadline.ts';
 import {
     collectHostAnalysis,
     createHostTestPlan,
     resolveHostEngine,
     type HostEngineLoading
-} from './host-test-plan.ts';
-import { runExecutionFailure } from './execution-failure.ts';
-import type { RunnerError, TestPlan } from './run-engine-primitives.ts';
-import { RunCollectionError } from './run-errors.ts';
+} from '../host-test-plan.ts';
+import { runExecutionFailure } from '../execution-failure.ts';
+import type { RunnerError, TestPlan } from '../run-engine-primitives.ts';
+import { RunCollectionError } from '../run-errors.ts';
 import {
     createRunTestPlan,
     createRunTestPlanFromFiles,
     type RunTestPlanInput
-} from './run-test-plan.ts';
-import { withFileModuleBoundary } from './file-module-boundary.ts';
+} from '../run-test-plan.ts';
+import { withFileModuleBoundary } from '../file-module-boundary.ts';
 import {
     frozenSupervisedPolicy,
     type SupervisedChildCommand,
     type CollectSupervisedAnalysis
-} from './supervised-protocol.ts';
+} from '../supervised-protocol.ts';
 
 export type SupervisedChildTestPlanDependencies = HostEngineLoading & {
     readonly discoverRunFiles: RunTestPlanInput['discoverRunFiles'];
@@ -162,7 +162,7 @@ export async function validateSupervisedPolicy(
 ): Promise<void> {
     const policy = frozenSupervisedPolicy(command);
     if (policy !== null && policy.source.kind !== 'memory') {
-        const { validateFrozenPolicySource } = await import('./frozen-policy-validation.ts');
+        const { validateFrozenPolicySource } = await import('../frozen-policy-validation.ts');
         await validateFrozenPolicySource(policy, {
             async discoverRunFilesWithProjectRoot(request) {
                 return { files: await dependencies.discoverRunFiles(request), projectRoot: policy.projectRoot };

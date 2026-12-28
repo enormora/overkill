@@ -15,7 +15,7 @@ async function runSupervisedRole(): Promise<void> {
     if (process.argv.includes(analysisProcessGroupArgument)) {
         await startAnalysisOwnerMonitor();
     }
-    const { runNodeSupervisedChild } = await import('./supervised-child.entry-point.ts');
+    const { runNodeSupervisedChild } = await import('./supervised-child/supervised-child.entry-point.ts');
     await runNodeSupervisedChild();
 }
 

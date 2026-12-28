@@ -1,6 +1,6 @@
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 import { defaultFailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
-import type { SupervisedChildDependencies, SupervisedChildHost } from '../run/supervised-child.ts';
+import type { SupervisedChildDependencies, SupervisedChildHost } from '../run/supervised-child/supervised-child.ts';
 import type {
     SupervisedAssignmentCommand,
     SupervisedChildCommand,

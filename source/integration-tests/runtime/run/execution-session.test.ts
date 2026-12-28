@@ -9,7 +9,7 @@ import {
 } from '../support/execution-session.ts';
 
 import { nativeChildDependencies } from '../../../test-support/supervised-child-fixture.ts';
-import { runSupervisedChild } from '../../../run/supervised-child.ts';
+import { runSupervisedChild } from '../../../run/supervised-child/supervised-child.ts';
 import {
     orchestrator,
     type RunExecutionSession,
