@@ -5,7 +5,10 @@ import { resourceCheckOwnerSession, completeObservation } from '../test-support/
 import { withResourceCheckCancellation } from '../resource-check-cancellation.ts';
 import type { WorkId } from '../engine/identity.ts';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import type { ResourceCheckSession } from './resource-checks.ts';
+
+installNodePlatform();
 
 const work: WorkId = {
     case: { file: null, suite: [], title: 'consumer', params: null },

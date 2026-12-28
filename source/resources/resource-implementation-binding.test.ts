@@ -2,9 +2,12 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { resourceImplementationBinding } from '../test-support/resource-implementation-binding.ts';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { defineResourceReference } from './resource-reference.ts';
 import { resourceImplementationParticipants } from './resource-implementation-participants.ts';
 import { resourceReferenceCallbacks } from './resource-reference-binding.ts';
+
+installNodePlatform();
 
 const resourceDeclaration = {
     name: 'registry',

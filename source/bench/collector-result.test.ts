@@ -1,10 +1,13 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import type { CollectorCompleteness } from '../engine/measurement-evidence.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import type { MetricCollector, MetricReadings } from './measurement-types.ts';
 import { createMeasurementSample } from './measurement-region.ts';
 import { measurementStrategy } from './measurement-strategy.ts';
 import { availableMetric } from './metric-reading.ts';
+
+installNodePlatform();
 
 const metric = { name: 'count', collector: 'custom', scope: 'custom' as const, unit: 'count' };
 function collectorReturning(readings: MetricReadings, completeness: CollectorCompleteness): MetricCollector {

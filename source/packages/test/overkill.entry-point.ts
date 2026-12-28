@@ -1,6 +1,9 @@
 #!/usr/bin/env -S node --permission-audit --allow-inspector --disable-warning=PERM0004
 import type { CommandLineRunner } from '../run/command-line.entry-point.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
 import { runOverkillCommandLine } from './command-line-runner.ts';
+
+installNodePlatform();
 
 const commandArgumentStartIndex = 2;
 

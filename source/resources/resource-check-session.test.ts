@@ -1,6 +1,9 @@
 import { table, suite, test } from '@overkill-dev/test';
 
 import { resourceCheckSession, completeObservation } from '../test-support/resource-check-session.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 const lifetime = { kind: 'lifetime' } as const;
 const signal = AbortSignal.any([]);

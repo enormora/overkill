@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { ambientValue } from '../platform/platform.ts';
 import type {
     AnyResourceDefinition,
     ResourceConsumerBinding,
@@ -9,11 +9,17 @@ import { withWorkloadCallbacks } from './resource-workload-callbacks.ts';
 type OwnerCallbacks = ReturnType<ResourceOwnerBinding['bind']>;
 type ConsumerCallbacks = ReturnType<ResourceConsumerBinding['bind']>;
 type AdmittedResource = AnyResourceDefinition & { readonly acquire: (context: never) => unknown; };
-const owners = new AsyncLocalStorage<ReadonlyMap<ResourceOwnerBinding, OwnerCallbacks>>();
-const consumers = new AsyncLocalStorage<ReadonlyMap<ResourceConsumerBinding, ConsumerCallbacks>>();
+const owners = ambientValue<ReadonlyMap<ResourceOwnerBinding, OwnerCallbacks>>(
+    Symbol('admitted resource owners'),
+    'attempt'
+);
+const consumers = ambientValue<ReadonlyMap<ResourceConsumerBinding, ConsumerCallbacks>>(
+    Symbol('admitted resource consumers'),
+    'attempt'
+);
 
 function admittedOwner(owner: ResourceOwnerBinding, name: string): OwnerCallbacks {
-    const callbacks = owners.getStore()?.get(owner);
+    const callbacks = owners.read()?.get(owner);
     if (callbacks === undefined) {
         throw new TypeError(`Resource "${name}" requires prepared implementation admission.`);
     }
@@ -24,7 +30,7 @@ function admittedConsumer(consumer: ResourceConsumerBinding | null, name: string
     if (consumer === null) {
         return null;
     }
-    const callbacks = consumers.getStore()?.get(consumer);
+    const callbacks = consumers.read()?.get(consumer);
     if (callbacks === undefined) {
         throw new TypeError(`Resource "${name}" requires prepared implementation admission.`);
     }
@@ -36,7 +42,7 @@ export function resourceReferenceCallbacks(resource: AnyResourceDefinition): Adm
         return resource;
     }
     const { implementation } = resource;
-    const owner = owners.getStore()?.get(implementation.owner);
+    const owner = owners.read()?.get(implementation.owner);
     const { serializeHandle, ...callbacks } = owner ??
         {
             serializeHandle: null,
@@ -60,9 +66,9 @@ export async function withResourceOwner<Value>(
     callbacks: OwnerCallbacks,
     operation: () => Promise<Value>
 ): Promise<Value> {
-    const bindings = new Map(owners.getStore());
+    const bindings = new Map(owners.read());
     bindings.set(owner, callbacks);
-    return await owners.run(bindings, operation);
+    return await owners.runWith(bindings, operation);
 }
 
 export async function withResourceConsumer<Value>(
@@ -70,7 +76,7 @@ export async function withResourceConsumer<Value>(
     callbacks: ConsumerCallbacks,
     operation: () => Promise<Value>
 ): Promise<Value> {
-    const bindings = new Map(consumers.getStore());
+    const bindings = new Map(consumers.read());
     bindings.set(consumer, callbacks);
-    return await consumers.run(bindings, operation);
+    return await consumers.runWith(bindings, operation);
 }

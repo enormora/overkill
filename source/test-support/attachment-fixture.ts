@@ -5,6 +5,9 @@ import type { AttachmentLimits } from '../engine/runtime-attachment.ts';
 import { createRunEvidenceMemory } from '../run/run-evidence-memory.ts';
 import { createAttachmentStore, type AttachmentStore } from '../run/attachment-store.ts';
 import { createAttachmentExecution, type AttachmentExecution } from '../run/attachment-execution.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 export const attachmentWork = createDefaultWorkId({
     file: 'attachments.test.ts',

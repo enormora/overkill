@@ -2,6 +2,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     createReportingContext,
     createRunReportingContext,
@@ -9,6 +10,8 @@ import {
     formatSourceLocation,
     relativizeSourceLocationPath
 } from './reporting-context.ts';
+
+installNodePlatform();
 
 export const testNode = suite('Reporting context', [
     test('run reports accept absent and partial preparation facts', async function (scope) {

@@ -1,3 +1,4 @@
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     enableNodeCompileCache,
     flushNodeCompileCache,
@@ -9,6 +10,8 @@ import type { WorkerStartupModules } from './worker-startup-modules.ts';
 import type { WorkerCompileCacheAccess } from './worker-compile-cache.ts';
 import type { WorkerPoolCollection, WorkerPoolCommand, WorkerTask } from './worker-pool-protocol.ts';
 import type { runTask as executeWorkerTask } from './worker-pool-worker.ts';
+
+installNodePlatform();
 
 export const workerPoolEntryPointUrl = import.meta.url;
 

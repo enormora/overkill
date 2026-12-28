@@ -1,5 +1,5 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
+import { ambientValue, requirePlatform } from '../platform/platform.ts';
 import type { RunnerError } from './run-result.ts';
 
 type LateAssertionSink = (error: RunnerError) => void;
@@ -9,41 +9,29 @@ export type LateAssertionDelivery = {
     readonly seal: () => readonly RunnerError[];
 };
 
-const delivery = new AsyncLocalStorage<LateAssertionSink>();
-const fallbackKey = Symbol.for('@overkill-dev/late-assertion-fallback/v1');
-
-function isFallbackStorage(value: unknown): value is AsyncLocalStorage<LateAssertionSink> {
-    return value instanceof AsyncLocalStorage;
-}
-
-function sharedFallbackDelivery(): AsyncLocalStorage<LateAssertionSink> {
-    const existing: unknown = Reflect.get(globalThis, fallbackKey);
-    if (isFallbackStorage(existing)) {
-        return existing;
-    }
-    const created = new AsyncLocalStorage<LateAssertionSink>();
-    Object.defineProperty(globalThis, fallbackKey, { value: created });
-    return created;
-}
-
-const fallbackDelivery = sharedFallbackDelivery();
+const delivery = ambientValue<LateAssertionSink>(Symbol('late assertion delivery'), 'attempt');
+const fallbackDelivery = ambientValue<LateAssertionSink>(
+    Symbol.for('@overkill-dev/late-assertion-fallback/v1'),
+    'attempt'
+);
 
 function warnLateAssertion(error: RunnerError): void {
     withRunnerInfrastructure(function warn() {
-        process.emitWarning(`${error.message} ${error.diagnostics[0]?.value ?? ''}`, {
-            code: 'OVERKILL_LATE_ASSERTION_ACTIVITY'
-        });
+        requirePlatform().warn(
+            'OVERKILL_LATE_ASSERTION_ACTIVITY',
+            `${error.message} ${error.diagnostics[0]?.value ?? ''}`
+        );
     });
 }
 
 export function currentLateAssertionSink(): LateAssertionSink {
-    return delivery.getStore() ?? warnLateAssertion;
+    return delivery.read() ?? warnLateAssertion;
 }
 
 export async function withLateAssertionDelivery<Value>(
     run: (events: LateAssertionDelivery) => Promise<Value>
 ): Promise<Value> {
-    const fallback = fallbackDelivery.getStore() ?? warnLateAssertion;
+    const fallback = fallbackDelivery.read() ?? warnLateAssertion;
     let pending: RunnerError[] = [];
     let open = true;
     function take(): readonly RunnerError[] {
@@ -51,7 +39,7 @@ export async function withLateAssertionDelivery<Value>(
         pending = [];
         return events;
     }
-    return await delivery.run(function receive(error) {
+    return await delivery.runWith(function receive(error) {
         if (open) {
             pending.push(error);
         } else {
@@ -77,5 +65,5 @@ export async function withLateAssertionFallback<Value>(
     sink: LateAssertionSink,
     run: () => Promise<Value>
 ): Promise<Value> {
-    return await fallbackDelivery.run(sink, run);
+    return await fallbackDelivery.runWith(sink, run);
 }

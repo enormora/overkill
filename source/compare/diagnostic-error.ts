@@ -1,4 +1,4 @@
-import { types } from 'node:util';
+import { isProxy } from '../platform/platform.ts';
 import { boundDiagnosticText } from './diagnostic-text.ts';
 import { maximumDiagnosticDepth, readOwnDiagnosticValue } from './diagnostic-projection.ts';
 
@@ -19,7 +19,7 @@ export function isNativeDiagnosticError(value: unknown): value is Error {
 }
 
 function hasSafePrototype(value: unknown): value is Readonly<Record<string, unknown>> {
-    return value !== null && typeof value === 'object' && !types.isProxy(value);
+    return value !== null && typeof value === 'object' && !isProxy(value);
 }
 
 function safeErrorName(value: Readonly<Error>): string {
@@ -57,7 +57,7 @@ function readDomException(value: Readonly<Error>): DiagnosticError | null {
 }
 
 export function readDiagnosticError(value: unknown): DiagnosticError | null {
-    if (!isNativeDiagnosticError(value) || types.isProxy(value)) {
+    if (!isNativeDiagnosticError(value) || isProxy(value)) {
         return null;
     }
     const dom = readDomException(value);

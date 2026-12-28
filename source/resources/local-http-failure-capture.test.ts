@@ -7,7 +7,10 @@ import { inlineAttachmentFixture, attachmentWork as work } from '../test-support
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
 import { runWithResourceFailureContext } from '../attachments/resource-failure-context.ts';
 import { completeHttpBody, createHttpTranscriptRecorder, type HttpInteraction } from '../transcript/http-transcript.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { observeHttpFailureArtifacts } from './local-http-failure-capture.ts';
+
+installNodePlatform();
 
 const context = { name: 'service', condition: { kind: 'attempt', work, attempt: { index: 0 } } } as const;
 function invalidInteraction(): HttpInteraction<null> {

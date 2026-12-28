@@ -3,10 +3,13 @@ import { createDeterministicClock } from '@enormora/clock';
 import type { EngineCaseBody } from '../test-support/create-test-engine.ts';
 
 import { createInMemoryRealTimeReporter, type InMemoryRealTimeReporter } from '../reporters/in-memory-reporter.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createEngine, type Engine } from './engine.ts';
 import { createExecute } from './execution.ts';
 import { createReporterDispatcher } from './reporter-dispatcher.ts';
 import type { RunResult } from './run-result.ts';
+
+installNodePlatform();
 
 function ignoreOutputLine(): void {
     return undefined;

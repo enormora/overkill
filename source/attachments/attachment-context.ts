@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { ambientValue } from '../platform/platform.ts';
 import type {
     AttachmentProducer,
     AttachmentLimits,
@@ -17,22 +17,10 @@ export type AttachmentContext = {
     readonly forProducer: (producer: AttachmentProducer) => RuntimeAttachments;
 };
 
-type AttachmentContextStorage = Readonly<AsyncLocalStorage<AttachmentContext | null>>;
-const attachmentContextKey = Symbol.for('@overkill-dev/runtime-attachment-context/v1');
-
-function isAttachmentContextStorage(value: unknown): value is AttachmentContextStorage {
-    return value instanceof AsyncLocalStorage;
-}
-function sharedAttachmentContext(): AttachmentContextStorage {
-    const existing: unknown = Reflect.get(globalThis, attachmentContextKey);
-    if (isAttachmentContextStorage(existing)) {
-        return existing;
-    }
-    const created = new AsyncLocalStorage<AttachmentContext | null>();
-    Object.defineProperty(globalThis, attachmentContextKey, { value: created });
-    return created;
-}
-const attachmentContext = sharedAttachmentContext();
+const attachmentContext = ambientValue<AttachmentContext | null>(
+    Symbol.for('@overkill-dev/runtime-attachment-context/v1'),
+    'attempt'
+);
 
 async function rejectUnmanagedAttachment(): Promise<never> {
     throw new TypeError('Runtime attachments require runner-managed integration execution.');
@@ -45,7 +33,7 @@ function unavailableAttachments(): RuntimeAttachments {
 }
 
 export function attachmentsForProducer(producer: AttachmentProducer): RuntimeAttachments {
-    return attachmentContext.getStore()?.forProducer(producer) ?? unavailableAttachments();
+    return attachmentContext.read()?.forProducer(producer) ?? unavailableAttachments();
 }
 
 export function resourceAttachments(name: string): RuntimeAttachments {
@@ -56,7 +44,7 @@ export async function runWithAttachmentContext<Value>(
     context: AttachmentContext | null,
     run: () => Promise<Value>
 ): Promise<Value> {
-    return await attachmentContext.run(context, run);
+    return await attachmentContext.runWith(context, run);
 }
 
 export function preparedResourceAttachments(
@@ -65,14 +53,14 @@ export function preparedResourceAttachments(
     source: 'boundary-captured' | 'instrumented' | 'native',
     subtype: 'attachment' | 'witness'
 ): RuntimeAttachments | null {
-    return attachmentContext.getStore()?.prepareForProducer({ kind: 'resource', name }, condition, source, subtype) ??
+    return attachmentContext.read()?.prepareForProducer({ kind: 'resource', name }, condition, source, subtype) ??
         null;
 }
 
 export function currentAttachmentLimits(): AttachmentLimits | null {
-    return attachmentContext.getStore()?.limits ?? null;
+    return attachmentContext.read()?.limits ?? null;
 }
 
 export function currentAttachmentContext(): AttachmentContext | null {
-    return attachmentContext.getStore() ?? null;
+    return attachmentContext.read() ?? null;
 }

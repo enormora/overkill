@@ -1,11 +1,14 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import type { MeasurementInvocationEvidence } from '../engine/measurement-evidence.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import type { AsyncMetricCollector, MetricCollector } from './measurement-types.ts';
 import { createAsyncMeasurementSample, createMeasurementSample } from './measurement-region.ts';
 import { asyncMeasurementStrategy, measurementStrategy } from './measurement-strategy.ts';
 import { availableMetric } from './metric-reading.ts';
 import { measurementContext, currentMeasurementContext } from './measurement-context.ts';
+
+installNodePlatform();
 
 export const testNode = suite('collector lifecycle ownership', [
     test('releases allocations registered by preparation before it throws', function (scope) {

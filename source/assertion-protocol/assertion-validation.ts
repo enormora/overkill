@@ -1,4 +1,4 @@
-import { types } from 'node:util';
+import { isProxy } from '../platform/platform.ts';
 import { isRegExp } from '../compare/value-brand.ts';
 import { projectDiagnosticLocation, resolveSourceLocation, unknownSourceLocation } from './source-location.ts';
 import type {
@@ -138,7 +138,7 @@ export function invalidAssertionProtocol(path: string, reason: string): InvalidA
 }
 
 export function protocolObject(value: unknown): value is ProtocolRecord {
-    return typeof value === 'object' && value !== null && !types.isProxy(value);
+    return typeof value === 'object' && value !== null && !isProxy(value);
 }
 
 export function dataField(record: ProtocolRecord, key: PropertyKey, path: string): unknown {

@@ -1,4 +1,4 @@
-import { types } from 'node:util';
+import { isProxy } from '../platform/platform.ts';
 import { projectBinary } from './diagnostic-binary.ts';
 import { projectBuiltIn, projectFunction } from './diagnostic-built-in.ts';
 import {
@@ -87,7 +87,7 @@ function projectObject(
     container: DiagnosticContainer,
     references: ReferenceTable
 ): SerializedValue {
-    if (types.isProxy(value)) {
+    if (isProxy(value)) {
         return omitDiagnosticValue('proxy');
     }
     const previous = references.get(value);

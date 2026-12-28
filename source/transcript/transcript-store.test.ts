@@ -6,6 +6,7 @@ import {
 
 import { suite, test } from '@overkill-dev/test';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     boundHttpBody,
     captureErrorHttpTranscript,
@@ -24,6 +25,8 @@ import {
     observeTranscriptEntries,
     runWithTranscriptScope
 } from './transcript-store.ts';
+
+installNodePlatform();
 
 const textEncoder = new TextEncoder();
 const nonErrorCapture: TranscriptCaptureErrorEntry = [

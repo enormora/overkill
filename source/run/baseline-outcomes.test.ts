@@ -2,12 +2,15 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { workIdentityKey } from '../engine/identity.ts';
 import { baselineCaseEvent, baselineCaseResult, storedBaseline } from '../test-support/baseline-case-fixture.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     baselineFailedCheck,
     baselineRunnerError,
     withBaselineChecks,
     withBaselineVerdicts
 } from './baseline-outcomes.ts';
+
+installNodePlatform();
 
 const failed = withBaselineChecks(baselineCaseEvent, [ baselineFailedCheck(baselineCaseEvent, 'changed', {
     actual: 43,

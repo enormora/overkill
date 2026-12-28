@@ -1,9 +1,12 @@
 import { suite, test } from '@overkill-dev/test';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
 import {
     createCompilerAnalysisStore,
     type CompilerAnalysisEntry,
     type CompilerAnalysisStore
 } from './compiler-analysis-store.ts';
+
+installNodePlatform();
 
 const cachePath = '/cache/project';
 const projectConfigPath = '/project/tsconfig.json';

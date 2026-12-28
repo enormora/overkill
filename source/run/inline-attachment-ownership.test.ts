@@ -16,7 +16,10 @@ import {
     attachmentWork as work
 } from '../test-support/attachment-fixture.ts';
 import { attachmentsForProducer, preparedResourceAttachments } from '../attachments/attachment-context.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { runWithAttachmentExecution } from './resource-lifecycle-state.ts';
+
+installNodePlatform();
 
 const metadata = { mediaType: 'application/json', name: 'evidence' };
 

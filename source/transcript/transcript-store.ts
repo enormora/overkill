@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { ambientValue } from '../platform/platform.ts';
 
 const transcriptObservationKey = Symbol.for('@overkill-dev/transcript-observation/v1');
 const transcriptIdentity = Symbol.for('@overkill-dev/transcript');
@@ -23,21 +23,10 @@ export type TranscriptStore<Entry extends TranscriptEntry> = {
     readonly view: TranscriptView<Entry>;
 };
 
-type TranscriptScopeStorage = Readonly<AsyncLocalStorage<TranscriptScope | null>>;
-const scopeStorageKey = Symbol.for('@overkill-dev/transcript-scope/v1');
-function isTranscriptScopeStorage(value: unknown): value is TranscriptScopeStorage {
-    return value instanceof AsyncLocalStorage;
-}
-function sharedTranscriptScope(): TranscriptScopeStorage {
-    const existing: unknown = Reflect.get(globalThis, scopeStorageKey);
-    if (isTranscriptScopeStorage(existing)) {
-        return existing;
-    }
-    const created = new AsyncLocalStorage<TranscriptScope | null>();
-    Object.defineProperty(globalThis, scopeStorageKey, { value: created });
-    return created;
-}
-const activeTranscriptScope = sharedTranscriptScope();
+const activeTranscriptScope = ambientValue<TranscriptScope | null>(
+    Symbol.for('@overkill-dev/transcript-scope/v1'),
+    'attempt'
+);
 
 type RuntimeTranscriptView = TranscriptView & {
     readonly [transcriptIdentity]: true;
@@ -57,14 +46,14 @@ export function brandTranscriptView<Subject extends TranscriptView>(subject: Sub
 }
 
 export function currentTranscriptScope(): TranscriptScope | null {
-    return activeTranscriptScope.getStore() ?? null;
+    return activeTranscriptScope.read() ?? null;
 }
 
 export async function runWithTranscriptScope<Value>(
     scope: TranscriptScope | null,
     run: () => Promise<Value>
 ): Promise<Value> {
-    return await activeTranscriptScope.run(scope, run);
+    return await activeTranscriptScope.runWith(scope, run);
 }
 
 type TranscriptObservers<Entry extends TranscriptEntry> = {

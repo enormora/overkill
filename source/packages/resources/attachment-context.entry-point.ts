@@ -1,4 +1,7 @@
 import { createJsonFrameCheck } from '../../json-frame-check.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 export {
     attachmentsForProducer,

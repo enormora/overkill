@@ -1,6 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     captureSourceLocation,
     resolveSourceLocation,
@@ -9,6 +10,8 @@ import {
 } from './source-location.ts';
 import { forwardAssertionSourceLocations, sourceLocationsWithCurrentForwarding } from './source-location-forwarding.ts';
 import type { SourceLocation } from './assertion-node-shape.ts';
+
+installNodePlatform();
 
 const capturedSourceLocation = defineCompositeAssertion({
     name: 'captured source location',

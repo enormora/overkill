@@ -1,7 +1,10 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { memoryCoverageAccess, coverageSourceMap } from '../test-support/coverage-source-memory.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { prepareCoverageSources, type CoverageSourceScope } from './coverage-source-selection.ts';
+
+installNodePlatform();
 
 const source = 'export const value = 42;';
 const scriptUrl = 'file:///project/source/value.js';

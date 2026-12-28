@@ -4,9 +4,12 @@ import { createDeterministicClock } from '@enormora/clock';
 
 import { defineFixedReporter } from '../test-support/reporter-definition.ts';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createReporterDispatcher } from './reporter-dispatcher.ts';
 import { createPlainOutputRenderer } from './reporter-output.ts';
 import { recordReporterConsoleDiagnostic } from './reporter-output-scope.ts';
+
+installNodePlatform();
 
 export const testNode = suite(
     'reporter output violation classification',

@@ -13,7 +13,10 @@ import { createPlainOutputRenderer, type OutputLineIntent } from '../engine/repo
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createBriefFinalResultReporter } from '../packages/reporter-brief/reporter-brief.entry-point.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createBriefReporter } from './brief-reporter.ts';
+
+installNodePlatform();
 
 const context = createReportingContext({ projectRoot: '/project' });
 

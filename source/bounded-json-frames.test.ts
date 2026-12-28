@@ -4,6 +4,9 @@ import { defineMacro, suite, test } from '@overkill-dev/test';
 
 import { boundedJsonFrames } from './packages/resources/attachment-context.entry-point.ts';
 import { createJsonFrameLimiter } from './json-frame-limiter.ts';
+import { installNodePlatform } from './platform/install-node-platform.ts';
+
+installNodePlatform();
 
 const assertRejectedWebFrame = defineMacro(function (title: string, chunks: readonly unknown[], message: string) {
     return test(title, async function (scope) {

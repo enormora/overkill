@@ -1,8 +1,11 @@
 import { createClock } from '@enormora/clock';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createEngineWithOwner, type Engine, type EngineDependencies } from './engine.ts';
 import { createExecute } from './execution.ts';
 import { createReporterDispatcher } from './reporter-dispatcher.ts';
 import { createTestNodeOwner, defaultTestNodeOwner } from './test-node.ts';
+
+installNodePlatform();
 
 function writeStdoutLine(line: string): void {
     process.stdout.write(`${line}\n`);

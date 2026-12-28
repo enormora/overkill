@@ -1,8 +1,7 @@
-import { types } from 'node:util';
-import { promiseHooks } from 'node:v8';
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import { createStoredValue } from '../stored-value.ts';
-import { attachAssertionBodyExecutor, sharedExecutionStorage } from '../execution-ownership.ts';
+import { attachAssertionBodyExecutor } from '../execution-ownership.ts';
+import { ambientValue, isPromise, requirePlatform } from '../platform/platform.ts';
 import { TestContractSignalError } from './assertion-control-error.ts';
 import { currentLateAssertionSink } from './late-assertion-delivery.ts';
 import type { AttemptId, CaseId, WorkId } from './identity.ts';
@@ -40,7 +39,7 @@ function observeSettlement(): SettlementObservation {
     const pending = new WeakMap<Promise<unknown>, Set<() => void>>();
     let users = 0;
     let invoking = 0;
-    const stop = promiseHooks.onSettled(function closeSettledBody(promise: Promise<unknown>) {
+    const stop = requirePlatform().observeSettlement(function closeSettledBody(promise: Promise<unknown>) {
         const closers = pending.get(promise);
         if (invoking > 0) {
             settled.add(promise);
@@ -79,7 +78,7 @@ function observeSettlement(): SettlementObservation {
         release() {
             users -= 1;
             if (users === 0) {
-                Reflect.apply(stop, undefined, []);
+                stop();
                 settlement.write(null);
             }
         }
@@ -122,7 +121,7 @@ async function settleAssertionPromise<Value>(value: Promise<Value>, close: () =>
 
 export function observeAssertionBody<Value>(body: AssertionBody<Value>, close: () => void): Promise<Value> | Value {
     const value = invokeAssertionBody(body, close);
-    if (types.isPromise(value)) {
+    if (isPromise(value)) {
         return settleAssertionPromise(value, close);
     }
     close();
@@ -217,8 +216,9 @@ type ActiveAssertionContext = {
     readonly fail: AssertionRecordingContext['fail'];
 };
 
-const activeAssertions = sharedExecutionStorage<ActiveAssertionContext>(
-    Symbol.for('@overkill-dev/engine/active-assertions/v1')
+const activeAssertions = ambientValue<ActiveAssertionContext>(
+    Symbol.for('@overkill-dev/engine/active-assertions/v1'),
+    'caller'
 );
 
 export type AssertionContext = AssertionRecordingContext & {
@@ -277,11 +277,11 @@ export function createAssertionContext(
         return {
             origin,
             run(operation) {
-                return activeAssertions.run(context, operation);
+                return activeAssertions.runWith(context, operation);
             },
             assertRecording(operation) {
                 assertContextOpen(operation);
-                const active = activeAssertions.getStore();
+                const active = activeAssertions.read();
                 if (active !== undefined && active !== context) {
                     active.assertOpen(operation);
                     active.fail({

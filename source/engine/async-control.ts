@@ -1,5 +1,5 @@
-import { setImmediate as waitForImmediate } from 'node:timers/promises';
 import type { CheckedThrownMatcher, ThrownMatcher } from '../assertion-protocol/thrown-matcher.ts';
+import { requirePlatform } from '../platform/platform.ts';
 import type { AssertAssertionFacade } from './assertion-facade.ts';
 import type { TestContractFailure } from './run-result.ts';
 
@@ -35,7 +35,7 @@ export async function drainMicrotasks(): Promise<void> {
 }
 
 export async function yieldToNextTurn(): Promise<void> {
-    await waitForImmediate();
+    await requirePlatform().waitForTurn();
 }
 
 export async function settleAsyncWork(): Promise<void> {

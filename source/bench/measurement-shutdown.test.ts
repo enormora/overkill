@@ -2,7 +2,10 @@ import { suite, test } from '@overkill-dev/test';
 
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createMeasurementDeadline, type MeasurementShutdown } from './measurement-shutdown.ts';
+
+installNodePlatform();
 
 type ShutdownFixture = {
     readonly clock: DeterministicClock;

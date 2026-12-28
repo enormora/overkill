@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     childRole,
     benchmarkCalibrationRole,
@@ -10,6 +11,8 @@ import {
     analysisProcessGroupArgument,
     startAnalysisOwnerMonitor
 } from './supervised-process-group.ts';
+
+installNodePlatform();
 
 async function runSupervisedRole(): Promise<void> {
     if (process.argv.includes(analysisProcessGroupArgument)) {

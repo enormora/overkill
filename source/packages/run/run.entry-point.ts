@@ -6,7 +6,10 @@ import { runDirectEntrypoint } from '../../run/run-orchestrator.entry-point.ts';
 import type { CaseHistoryInspection, InspectCaseHistoryRequest } from '../../run/case-history-inspection-types.ts';
 import type { CompareRunsRequest, RunComparison } from '../../run/run-comparison-types.ts';
 import type { InspectRunRequest, RunInspection } from '../../run/run-inspection-types.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
 import { loadConfig } from './config.entry-point.ts';
+
+installNodePlatform();
 
 export { parseRunnerResult } from '../../run/runner-result.ts';
 export type { RunOrigin } from '../../run-record-header.ts';

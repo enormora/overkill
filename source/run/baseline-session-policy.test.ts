@@ -4,9 +4,12 @@ import { ordinaryBaselineSessionFixture } from '../test-support/ordinary-baselin
 import { baselineCaseEvent, baselineCaseResult, storedBaseline } from '../test-support/baseline-case-fixture.ts';
 import { createPlainOutputRenderer } from '../engine/reporter-output.ts';
 import { appendRunnerErrors } from '../engine/execution-result.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createOrdinaryBaselineSession } from './baseline-session.ts';
 import { baselineRunnerError } from './baseline-outcomes.ts';
 import { readOrdinaryBaselineReport } from './baseline-report.ts';
+
+installNodePlatform();
 
 const maxBytes = 65_536;
 export const testNode = suite('ordinary baseline session policy', [

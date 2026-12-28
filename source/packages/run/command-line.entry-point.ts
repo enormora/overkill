@@ -1,7 +1,10 @@
 import type { CommandLineRunner } from '../../run/command-line-runner.ts';
 import type { NodeCommandLineRunnerOptions } from '../../run/node-command-line-runner.entry-point.ts';
 import { createCommandLineCommandNamespace } from '../../run/command-line-native-loaders.entry-point.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
 import { loadConfig } from './config.entry-point.ts';
+
+installNodePlatform();
 
 export {
     commandLineExitCodes

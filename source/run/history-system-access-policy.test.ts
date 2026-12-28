@@ -1,6 +1,9 @@
 import { table, suite, test } from '@overkill-dev/test';
 
 import { historySystemAccess, historySystemScenario } from '../test-support/history-system-access.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 export const testNode = suite('history system access adaptation', [
     table({

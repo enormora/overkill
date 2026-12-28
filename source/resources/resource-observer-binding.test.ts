@@ -1,9 +1,12 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { resourceObserverBinding } from '../test-support/resource-observer-binding.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { defineResource } from './resources.ts';
 import { withResourceChecks } from './resource-checks.ts';
 import { resourceImplementationParticipants } from './resource-implementation-participants.ts';
+
+installNodePlatform();
 
 export const testNode = suite('resource observer reference admission', [
     test('admits the observer and forwards its prepared input', async function (scope) {

@@ -2,6 +2,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createResourcesModule, type ResourcesModule } from '../../resources/resources.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 export type {
     AttachmentMetadata,

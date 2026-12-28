@@ -4,6 +4,7 @@ import { table, suite, test } from '@overkill-dev/test';
 import { createExecutionObservation, withExecutionObservation } from '../engine/execution-observation.ts';
 
 import type { RunnerError } from '../packages/engine/engine.entry-point.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     createPermissionDenialRuntimePolicy,
     createPermissionDiagnosticsSubscriptions,
@@ -11,6 +12,8 @@ import {
     type PermissionDiagnosticsOptions
 } from './permission-denial-runtime-policy.ts';
 import { RunCollectionError } from './run-errors.ts';
+
+installNodePlatform();
 
 type PermissionDiagnosticChannel = { readonly publish: (message: unknown) => void; };
 

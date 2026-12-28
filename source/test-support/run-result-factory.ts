@@ -22,6 +22,9 @@ import {
 } from '../engine/run-result.ts';
 import type { RunProcessUsage } from '../engine/process-usage.ts';
 import { summaryRunTimings, type RunTimings } from '../engine/run-timings.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 type FailedCheckOverrides = {
     readonly actual?: unknown;

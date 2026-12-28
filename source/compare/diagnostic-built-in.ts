@@ -1,4 +1,4 @@
-import { types } from 'node:util';
+import { isPromise } from '../platform/platform.ts';
 import { readDiagnosticError } from './diagnostic-error.ts';
 import { projectErrorLinks, type DiagnosticContainer } from './diagnostic-collection.ts';
 import {
@@ -41,7 +41,7 @@ function projectRegExp(value: RegExp, ledger: DiagnosticLedger): SerializedValue
 }
 
 function opaqueKind(value: unknown): 'promise' | 'weak-map' | 'weak-set' | null {
-    if (types.isPromise(value)) {
+    if (isPromise(value)) {
         return 'promise';
     }
     if (isWeakMap(value)) {

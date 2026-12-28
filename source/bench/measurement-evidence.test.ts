@@ -1,5 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { currentMeasurementContext } from './measurement-context.ts';
 import { createMeasurementRecording, type MeasurementRecording } from './measurement-evidence.ts';
 import { resolveMeasurementTarget } from './measurement-target.ts';
@@ -7,6 +8,8 @@ import { processMeasurement } from './process-measurement.ts';
 import { moduleMeasurement } from './module-measurement.ts';
 import { wallClockMeasurement } from './measurement-strategy.ts';
 import type { UncalibratedMeasurement } from './measurement-definition.ts';
+
+installNodePlatform();
 
 function recordingFor(strategy: UncalibratedMeasurement): MeasurementRecording {
     const context = currentMeasurementContext();

@@ -4,6 +4,9 @@ import { createProgressReporter as createProgressReporterInstance } from '../../
 import type { TerminalOutput } from '../../reporters/terminal.ts';
 import { createTreeReporter as createTreeReporterInstance } from '../../reporters/tree-reporter.ts';
 import type { DefinedReporter, FinalResultReporter, RealTimeReporter } from '../engine/engine.entry-point.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 const defaultColumns = 80;
 

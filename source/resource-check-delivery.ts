@@ -1,8 +1,8 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-import { randomUUID } from 'node:crypto';
+import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import { currentExecutionOwner, withRunnerInfrastructure, type RunOwner } from './execution-ownership.ts';
 import type { ResourceCheckInterval, ResourceCheckOwner, ResourceCheckSnapshot } from './resource-check-protocol.ts';
 import type { WorkId } from './engine/identity.ts';
+import { ambientValue } from './platform/platform.ts';
 
 export type ResourceCheckDelivery = {
     readonly kind: 'execution' | 'transport';
@@ -21,71 +21,67 @@ export type ResourceCheckDelivery = {
         cancel: (cause: unknown) => void
     ) => () => void;
 };
-type ResourceCheckExecutionContext = {
-    readonly deliveries: AsyncLocalStorage<ResourceCheckDelivery | null>;
-    readonly runs: AsyncLocalStorage<string>;
-    readonly identities: WeakMap<RunOwner, string>;
-};
-const contextKey = Symbol.for('@overkill-dev/resource-checks/execution-context/v1');
-function isExecutionContext(value: unknown): value is ResourceCheckExecutionContext {
-    if (typeof value !== 'object' || value === null) {
-        return false;
-    }
-    const deliveryContext: unknown = Reflect.get(value, 'deliveries');
-    const runContext: unknown = Reflect.get(value, 'runs');
-    const identities: unknown = Reflect.get(value, 'identities');
-    return deliveryContext instanceof AsyncLocalStorage && runContext instanceof AsyncLocalStorage &&
-        identities instanceof WeakMap;
-}
-function sharedExecutionContext(): ResourceCheckExecutionContext {
-    const existing: unknown = Reflect.get(globalThis, contextKey);
-    if (isExecutionContext(existing)) {
-        return existing;
-    }
-    const context: ResourceCheckExecutionContext = {
-        deliveries: new AsyncLocalStorage(),
-        runs: new AsyncLocalStorage(),
-        identities: new WeakMap()
-    };
-    Object.defineProperty(globalThis, contextKey, { value: context });
-    return context;
-}
-const context = sharedExecutionContext();
-const { deliveries } = context;
-export function currentResourceCheckDelivery(): ResourceCheckDelivery | null {
-    return deliveries.getStore() ?? null;
-}
-export function withResourceCheckDelivery<Value>(delivery: ResourceCheckDelivery, operation: () => Value): Value {
-    return deliveries.run(delivery, operation);
+const deliveries = ambientValue<ResourceCheckDelivery | null>(
+    Symbol.for('@overkill-dev/resource-checks/deliveries/v2'),
+    'attempt'
+);
+const runs = ambientValue<string>(Symbol.for('@overkill-dev/resource-checks/runs/v2'), 'attempt');
+const executionRunsKey = Symbol.for('@overkill-dev/resource-checks/execution-runs/v2');
+
+type ExecutionRuns = WeakMap<RunOwner, string>;
+
+function isExecutionRuns(value: unknown): value is ExecutionRuns {
+    return value instanceof WeakMap;
 }
 
-const { runs } = context;
-const executionRuns = context.identities;
+function sharedExecutionRuns(): ExecutionRuns {
+    const existing: unknown = Reflect.get(globalThis, executionRunsKey);
+    if (isExecutionRuns(existing)) {
+        return existing;
+    }
+    const created: ExecutionRuns = new WeakMap();
+    Object.defineProperty(globalThis, executionRunsKey, { value: created });
+    return created;
+}
+
+const executionRuns = sharedExecutionRuns();
+const checkIdBytes = 16;
+
+function createCheckId(): string {
+    return bytesToHex(randomBytes(checkIdBytes));
+}
+
+export function currentResourceCheckDelivery(): ResourceCheckDelivery | null {
+    return deliveries.read() ?? null;
+}
+export function withResourceCheckDelivery<Value>(delivery: ResourceCheckDelivery, operation: () => Value): Value {
+    return deliveries.runWith(delivery, operation);
+}
 
 export function resourceCheckExecutionRunId(): string {
     const run = currentExecutionOwner()?.run;
     if (run === null || run === undefined) {
-        return withRunnerInfrastructure(randomUUID);
+        return withRunnerInfrastructure(createCheckId);
     }
     const existing = executionRuns.get(run);
     if (existing !== undefined) {
         return existing;
     }
-    const id = withRunnerInfrastructure(randomUUID);
+    const id = withRunnerInfrastructure(createCheckId);
     executionRuns.set(run, id);
     return id;
 }
 
 function resourceCheckRunId(): string {
-    return currentResourceCheckDelivery()?.run ?? runs.getStore() ?? resourceCheckExecutionRunId();
+    return currentResourceCheckDelivery()?.run ?? runs.read() ?? resourceCheckExecutionRunId();
 }
 
 export function createResourceCheckOwner(scope: ResourceCheckOwner['scope']): ResourceCheckOwner {
-    return Object.freeze({ run: resourceCheckRunId(), id: withRunnerInfrastructure(randomUUID), scope });
+    return Object.freeze({ run: resourceCheckRunId(), id: withRunnerInfrastructure(createCheckId), scope });
 }
 
 export function withStandaloneResourceChecks<Value>(operation: () => Value): Value {
-    return runs.run(withRunnerInfrastructure(randomUUID), function standaloneRun() {
-        return deliveries.run(null, operation);
+    return runs.runWith(withRunnerInfrastructure(createCheckId), function standaloneRun() {
+        return deliveries.runWith(null, operation);
     });
 }

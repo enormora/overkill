@@ -6,11 +6,14 @@ import { inlineAttachmentFixture, attachmentWork as work } from '../test-support
 import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
 import { createAttachmentExecution } from '../run/attachment-execution.ts';
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     createFailureArtifactStream,
     closeAttemptFailureStreams,
     type FailureArtifactStream
 } from './failure-artifact-stream.ts';
+
+installNodePlatform();
 
 function attemptStream(): FailureArtifactStream {
     const stream = createFailureArtifactStream(

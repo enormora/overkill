@@ -20,6 +20,18 @@ const entryPointFiles = [
     '^source/reporters/',
     String.raw`^source/run/(child-process|supervised-child)\.entry-point\.ts$`
 ];
+const platformNeutralEntryPoints = [
+    String.raw`^source/packages/(assert/assert|doubles/doubles|engine/assertion-protocol|test/assert)\.entry-point\.ts$`
+];
+const entryPointsWithoutTestExecution = [
+    String.raw`^source/packages/baselines/execution-context\.entry-point\.ts$`,
+    String.raw`^source/packages/bench/module-import\.entry-point\.ts$`,
+    '^source/packages/(eslint-plugin|output-renderer-github-actions|reporter-benchmark-html)/',
+    String.raw`^source/packages/run/(benchmark-calibration|config|filters)\.entry-point\.ts$`,
+    String.raw`^source/packages/simulation/simulation\.entry-point\.ts$`,
+    String.raw`^source/packages/test/(config|simulation)\.entry-point\.ts$`,
+    String.raw`^source/packages/type-test/compiler-process\.entry-point\.ts$`
+];
 const testSupportFiles = [ '^source/test-support/', '^source/integration-tests/[^/]+/support/' ];
 const testFiles = [ String.raw`\.(test|type-test)\.ts$` ];
 const testFixtureFiles = [ '^source/integration-tests/runtime/fixtures/' ];
@@ -260,6 +272,20 @@ export default {
                 dynamic: false,
                 path: testRootLazyModuleBoundaries
             }
+        }
+    ],
+    required: [
+        {
+            name: 'host-entry-points-install-the-node-platform',
+            severity: 'error',
+            module: {
+                path: [
+                    String.raw`^source/packages/.+\.entry-point\.ts$`,
+                    String.raw`^source/run/(child-process|worker-pool-bootstrap)\.entry-point\.ts$`
+                ],
+                pathNot: [ ...platformNeutralEntryPoints, ...entryPointsWithoutTestExecution ]
+            },
+            to: { path: String.raw`^source/platform/install-node-platform\.ts$`, reachable: true }
         }
     ],
     options: {

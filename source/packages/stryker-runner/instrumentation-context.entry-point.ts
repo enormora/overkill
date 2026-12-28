@@ -1,6 +1,9 @@
 import { z } from 'zod/v4';
 import { INSTRUMENTER_CONSTANTS, type InstrumenterContext } from '@stryker-mutator/api/core';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
 import { mutantCoverageSchema } from './mutation-catalog.ts';
+
+installNodePlatform();
 
 const contextSchema = z.object({
     activeMutant: z.string().optional(),

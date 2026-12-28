@@ -1,3 +1,7 @@
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
+
 export {
     activeManagedLifecycle
 } from '../../run/resource-lifecycle-state.ts';
