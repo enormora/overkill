@@ -248,8 +248,8 @@ Replay accepts only `kind: 'single'` records. A merged record is reportable
 lineage, not a single execution that can be replayed. Detailed record
 persistence and compact history are part of the same persistence contract. If
 a workflow requests or requires persistence, failure to write the detailed
-record or update compact history is a runner error and the command fails. The
-retained record should include that persistence error in
+record or update compact history is a runner error that states the reason, and
+the command fails. The retained record should include that persistence error in
 `RunRecord.result.runnerErrors` when enough of the record could be written.
 This is a repairable state, not a transactional promise: `overkill history
 compact` can rebuild the compact index from retained records.
@@ -565,9 +565,13 @@ entire budget without deleting anything; explicit prune completes such backlogs.
 
 Explicit maintenance commands use the same lock. `overkill history prune`
 fails when it cannot apply retention. `overkill history compact` fails when it
-cannot rebuild the compact index. `overkill history clear` deletes all
-history state under `runtimeStateDir`, excluding baselines, witnesses, and
-corpus.
+cannot rebuild the compact index. It repairs under the store's recorded policy,
+so a checkout with a changed policy can repair before pruning adopts that policy.
+The index is derived from retained records, so compact also corrects the
+accounting of an index that was removed or changed outside the store. Other
+evidence that differs from the ledger still blocks persistence.
+`overkill history clear` deletes all history state under `runtimeStateDir`,
+excluding baselines, witnesses, and corpus. It rejects a conflicting policy.
 
 History lock acquisition waits up to 5 seconds by default. A lock older than
 2 minutes may be treated as stale, broken, and reported as a diagnostic.

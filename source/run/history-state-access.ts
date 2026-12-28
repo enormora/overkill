@@ -11,7 +11,7 @@ import {
     HistoryMaintenanceDeferredError
 } from './history-maintenance-budget.ts';
 import type { HistoryStorageFactory, HistoryStorage } from './history-storage-types.ts';
-import { RunCollectionError } from './run-errors.ts';
+import { historyOperationError } from './history-state-error.ts';
 
 import type { HistoryOptions } from './history-types.ts';
 
@@ -86,14 +86,7 @@ export function openHistoryAccess(
         try {
             return await store.withLock(operation);
         } catch (error: unknown) {
-            if (error instanceof RunCollectionError || error instanceof HistoryMaintenanceDeferredError) {
-                throw error;
-            }
-            throw new RunCollectionError(
-                `History operation failed: ${error instanceof Error ? error.message : String(error)}`,
-                { cause: error },
-                'runtime-state'
-            );
+            throw error instanceof HistoryMaintenanceDeferredError ? error : historyOperationError(error);
         }
     }
     async function assertIdle(): Promise<void> {

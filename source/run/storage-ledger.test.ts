@@ -3,7 +3,9 @@ import {
     assignCompletionSpace,
     claimStorageWrite,
     createStorageLedger,
+    historyIndexFile,
     openStorageLedger,
+    reconcileHistoryIndex,
     releaseRunSpace,
     settleStorageWrite,
     type WriteClaim
@@ -240,6 +242,41 @@ export const testNode = suite('storage ledger', [
             .ledger;
         const next = { ...claim, file: 'runs/second.json', bytes: 8 };
         scope.assert.equal(claimStorageWrite(replaced, next, null).value, true);
+        return scope.assert.collect();
+    }),
+    table({
+        title: 'corrects the accounted history index to its stored size',
+        cases: [
+            { caseDescription: 'missing', tracked: 4, actual: null, bytes: 6 },
+            { caseDescription: 'smaller', tracked: 4, actual: 1, bytes: 7 },
+            { caseDescription: 'larger', tracked: 4, actual: 6, bytes: 12 },
+            { caseDescription: 'untracked', tracked: null, actual: 3, bytes: 9 }
+        ],
+        test(scope) {
+            const { tracked, actual, bytes } = scope.parameters;
+            const { files, ...published } = publish(createStorageLedger(limits));
+            const index = `file:${historyIndexFile}`;
+            const initial = {
+                ...published,
+                bytes: published.bytes + (tracked ?? 0),
+                files: tracked === null ? files : { ...files, [index]: { bytes: tracked, run: null } }
+            };
+            scope.assert.deepEqual(reconcileHistoryIndex(initial, actual), {
+                ...published,
+                bytes,
+                files: actual === null ? files : { ...files, [index]: { bytes: actual, run: null } }
+            });
+            return scope.assert.collect();
+        }
+    }),
+    test('corrects the run that owns the history index', function (scope) {
+        const index = { ...claim, file: historyIndexFile };
+        const { ledger } = settleStorageWrite(
+            claimStorageWrite(createStorageLedger(limits), index, null).ledger,
+            { claim: index, outcome: 'published', retainedBy: run },
+            { actual: index.bytes, temporary: null }
+        );
+        scope.assert.deepEqual(reconcileHistoryIndex(ledger, 2).runs, { [`run:${run}`]: 2 });
         return scope.assert.collect();
     }),
     test('clears unused completion space when the owner completes', function (scope) {

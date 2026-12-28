@@ -150,7 +150,10 @@ export const testNode = suite('Runtime attachment storage', [
         writable = false;
         await scope.assert.rejects(async function rejectCheckpoint() {
             await record.checkpoint([]);
-        }, { message: `Failed to persist run record during checkpoint: ${record.session.path}.` });
+        }, {
+            message:
+                `Failed to persist run record during checkpoint: ${record.session.path}. record storage unavailable`
+        });
 
         return scope.assert.collect();
     }),

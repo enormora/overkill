@@ -6,10 +6,9 @@ import { nodeStoragePressure } from './storage-pressure.ts';
 import { reclaimCompletedEvidence } from './storage-reclamation.ts';
 import { nodeStoragePublication, prepareStorageRoot } from './storage-publication.ts';
 import {
-    admissionDirectory,
-    assertCompatiblePolicy,
-    decodeStorageLedger,
     excessBytes,
+    historyIndexFile,
+    reconcileHistoryIndex,
     type StorageLedger
 } from './storage-ledger.ts';
 import {
@@ -31,6 +30,9 @@ async function reconcileMaintenance(
         Object.keys(recovered.claims).length > 0 || Object.keys(recovered.owners).length > 0
     ) {
         return recovered;
+    }
+    if (intent === 'rebuild-index') {
+        return reconcileHistoryIndex(recovered, await nodeStorageRecovery.bytes(path.join(root, historyIndexFile)));
     }
     await assertStorageInventory({ root, runtime: nodeStorageRecovery }, recovered);
     const { recoverCompletedEvidence } = await import('./storage-retention.ts');
@@ -72,22 +74,4 @@ export async function maintainStoredEvidence<Value>(
         }
         return result;
     });
-}
-
-export async function previewStoragePolicy(root: string, policy: HistoryPolicy): Promise<readonly string[]> {
-    const content = await nodeStoragePublication.read(path.join(root, admissionDirectory, 'ledger.json'));
-    if (content === null) {
-        return [];
-    }
-    const ledger = decodeStorageLedger(policy, { kind: 'stored', content });
-    try {
-        assertCompatiblePolicy(ledger, policy);
-        return [];
-    } catch {
-        const excess = excessBytes(policy.maxStoreBytes, ledger.bytes);
-        return [
-            'A successful history prune will adopt the configured shared-store policy.',
-            ...excess === 0 ? [] : [ `At least ${excess} accounted bytes must be released before adoption.` ]
-        ];
-    }
 }

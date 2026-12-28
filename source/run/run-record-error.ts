@@ -6,12 +6,15 @@ import { RunCollectionError } from './run-errors.ts';
 
 export type RunRecordPhase = 'checkpoint' | 'complete' | 'facts' | 'interrupt' | 'start';
 
+type RecordFailure = { readonly filePath: string; readonly phase: RunRecordPhase; readonly reason: string; };
+
 export class RunRecordError extends RunCollectionError {
     private readonly recordPath: string;
     private readonly recordPhase: RunRecordPhase;
 
-    public constructor(filePath: string, options: Readonly<ErrorOptions>, phase: RunRecordPhase) {
-        super(`Failed to persist run record during ${phase}: ${filePath}.`, options, 'runtime-state');
+    public constructor(failure: RecordFailure, options: Readonly<ErrorOptions>) {
+        const { filePath, phase, reason } = failure;
+        super(`Failed to persist run record during ${phase}: ${filePath}. ${reason}`, options, 'runtime-state');
         this.name = 'RunRecordError';
         this.recordPath = filePath;
         this.recordPhase = phase;
@@ -29,9 +32,14 @@ export class RunRecordError extends RunCollectionError {
 }
 
 export function runRecordPersistenceError(filePath: string, phase: RunRecordPhase, error: unknown): RunRecordError {
-    return new RunRecordError(filePath, {
-        cause: { error, kind: 'run-record-persistence', path: filePath, phase }
-    }, phase);
+    if (error instanceof RunRecordError) {
+        return error;
+    }
+    const reason = error instanceof Error ? error.message : String(error);
+    return new RunRecordError(
+        { filePath, phase, reason },
+        { cause: { error, kind: 'run-record-persistence', path: filePath, phase } }
+    );
 }
 
 export function interruptedRunResult(error: unknown): RunResult {

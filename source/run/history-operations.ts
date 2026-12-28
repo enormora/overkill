@@ -1,5 +1,6 @@
 import path from 'node:path';
-import type { maintainStoredEvidence, previewStoragePolicy } from './storage-maintenance.ts';
+import type { previewStoragePolicy } from './recorded-storage-policy.ts';
+import type { maintainStoredEvidence } from './storage-maintenance.ts';
 import { historyMaintenanceDeadline } from './history-maintenance-budget.ts';
 import type { HistoryAccess } from './history-state-access.ts';
 import type { readNodeHistorySummaries } from './history-run-summaries.ts';
@@ -49,7 +50,7 @@ export function openHistory(access: HistoryAccess, runtime: HistoryRuntime): His
                         return await runtime.maintain(
                             directory,
                             policy,
-                            'preserve-policy',
+                            'rebuild-index',
                             async function repairLedger() {
                                 const repaired = await operation();
                                 await removeAbandonedOwners(runtime.remove);
