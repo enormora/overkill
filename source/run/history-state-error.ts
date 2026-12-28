@@ -35,6 +35,17 @@ export function historyStateError(cause: unknown): RunCollectionError {
     );
 }
 
+export function historyOperationError(cause: unknown): RunCollectionError {
+    if (cause instanceof RunCollectionError) {
+        return cause;
+    }
+    return new RunCollectionError(
+        `History operation failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+        { cause },
+        'runtime-state'
+    );
+}
+
 class UnsupportedHistoryVersionError extends RunCollectionError {
     public constructor(version: number, options: Readonly<ErrorOptions>) {
         super(

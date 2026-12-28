@@ -198,7 +198,8 @@ policy. A successful explicit `overkill history prune` reconciles accounting,
 applies retention, and adopts the configured storage and retention policy.
 It requires an idle store. Ordinary runs and automatic maintenance reject
 conflicting policy. Use `overkill history compact` to repair incomplete history
-commits before retrying prune.
+commits before retrying prune. Compact repairs under the store's recorded policy
+and never adopts the configured one. `history clear` rejects a conflicting policy.
 
 `history clear` deletes detailed run records, per-run artifacts, compact run
 summaries, and compact case/work history. It does not delete baselines,

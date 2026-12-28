@@ -954,7 +954,9 @@ preserved.
 Worktrees sharing a store must agree on byte limits and retention policy.
 An explicit `history prune` reconciles abandoned reservations and adopts the
 configured policy after successful maintenance. Use `history prune --dry-run`
-to preview retention first. A store with legacy files and no accounting needs a
+to preview retention first. `history compact` repairs under the store's recorded
+policy without adopting the configured one, and `history clear` rejects a
+conflicting policy. A store with legacy files and no accounting needs a
 fresh `runtimeStateDir` for new writes.
 
 Older detailed records become compact records. Comparison summaries retain write
@@ -984,6 +986,10 @@ await history.prune({ dryRun: true });
 await history.compact();
 await history.clear({ confirmed: true });
 ```
+
+In a Git project, `projectRoot` selects the checkout and the store of its
+worktree root. For a nested project, pass the result of `loadConfig` or set
+`storageProjectRoot` in the config.
 
 Prune, compact, and clear reject active persisted runs. Ownership is registered
 before persistence and released after completion or interruption. Do not run

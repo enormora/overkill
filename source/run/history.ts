@@ -37,7 +37,7 @@ function createLocalHistory(options: HistoryOptions): History {
             return await maintainStoredEvidence(directory, policy, intent, operation);
         },
         async previewPolicy(directory, policy) {
-            const { previewStoragePolicy } = await import('./storage-maintenance.ts');
+            const { previewStoragePolicy } = await import('./recorded-storage-policy.ts');
             return await previewStoragePolicy(directory, policy);
         },
         remove: createHistoryRemover(access.directory, access.policy)
@@ -56,8 +56,10 @@ export function createHistory(options: HistoryOptions): History {
             return await history.list(parsed);
         },
         async compact() {
-            const history = await open('write');
-            return await history.compact();
+            const config = await resolveStoredConfig(options.projectRoot, options.config, 'write');
+            const { readStorePolicy } = await import('./recorded-storage-policy.ts');
+            const history = await readStorePolicy(config.runtimeStateDir, config.history);
+            return await createLocalHistory({ ...options, config: { ...config, history } }).compact();
         },
         async clear(request) {
             assertHistoryClearConfirmed(request.confirmed);

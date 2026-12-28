@@ -1,10 +1,12 @@
 import { execFile } from 'node:child_process';
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { ProjectHistoryPolicy } from '../config/history-policy.ts';
 import { readProcessEnvironment } from '../run/node-host-readers.ts';
 import { resolveGitExecutable } from '../run/project-store-location.ts';
+import { inHistoryProject } from './history-cli-fixture.ts';
 import { writeFailingTest } from './history-show-fixture.ts';
-import { executeOverkillCommand } from './overkill-command-fixture.ts';
+import { executeOverkillCommand, type CommandOutput } from './overkill-command-fixture.ts';
 
 export async function executeGit(args: readonly string[], cwd: string): Promise<void> {
     const executable = await resolveGitExecutable(readProcessEnvironment(process).PATH ?? '');
@@ -81,4 +83,30 @@ export async function readRecordedCheckout(cwd: string, id: string): Promise<str
         throw new Error('Expected a recorded checkout.');
     }
     return checkout;
+}
+
+type LinkedWorktrees = { readonly repository: string; readonly linked: string; };
+
+export async function inLinkedWorktrees<Result>(
+    operation: (worktrees: LinkedWorktrees) => Promise<Result>
+): Promise<Result> {
+    return await inHistoryProject(async function (workspace) {
+        const worktrees = { repository: join(workspace, 'repository'), linked: join(workspace, 'linked') };
+        await createLinkedWorktree(worktrees.repository, worktrees.linked);
+        return await operation(worktrees);
+    });
+}
+
+export async function writeProjectWithPolicy(cwd: string, history: ProjectHistoryPolicy): Promise<void> {
+    await writeFailingTest(cwd, [ 'shared evidence' ], 'complete');
+    await appendFile(
+        join(cwd, 'overkill.config.js'),
+        `\nconfig.profiles.unit.timeouts = { collectionMilliseconds: 10000 };\nconfig.history = ${
+            JSON.stringify(history)
+        };\n`
+    );
+}
+
+export async function executeRecordedTests(cwd: string): Promise<CommandOutput> {
+    return await executeOverkillCommand([ 'run', '--profile', 'unit', '--record', 'example.ts' ], { cwd });
 }
