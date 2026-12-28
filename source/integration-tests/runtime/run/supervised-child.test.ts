@@ -8,12 +8,12 @@ import {
 } from '../../../test-support/supervised-child-fixture.ts';
 import { loadDeterministicRunTestModules } from '../../../test-support/deterministic-run-fixtures.ts';
 import { createVirtualRunDiscovery } from '../../../test-support/virtual-run-discovery.ts';
-import { runSupervisedChild, type SupervisedChildHost } from '../../../run/supervised-child.ts';
+import { runSupervisedChild, type SupervisedChildHost } from '../../../run/supervised-child/supervised-child.ts';
 import {
     createSupervisedChildTestPlan,
     runnerErrorFromSupervisedChildFailure,
     runObservedSupervisedChildCommand
-} from '../../../run/supervised-child-test-plan.ts';
+} from '../../../run/supervised-child/supervised-child-test-plan.ts';
 import type { SupervisedAssignmentCommand, SupervisedChildMessage } from '../../../run/supervised-protocol.ts';
 import type { RunnerError, TestPlan } from '../../../packages/engine/engine.entry-point.ts';
 

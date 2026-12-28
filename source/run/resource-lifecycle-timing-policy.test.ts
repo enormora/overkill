@@ -3,7 +3,7 @@ import { suite, test } from '@overkill-dev/test';
 import { createDeterministicClock, type DeterministicClock, type Clock } from '@enormora/clock';
 
 import type { RunTimingSpan } from '../engine/run-timings.ts';
-import { createSupervisedResourceLifecycleTiming } from './supervised-child-execution.ts';
+import { createSupervisedResourceLifecycleTiming } from './supervised-child/supervised-child-execution.ts';
 import {
     createResourceLifecycleTiming,
     type ResourceLifecycleTiming,

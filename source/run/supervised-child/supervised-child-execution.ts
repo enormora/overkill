@@ -1,19 +1,19 @@
 import type { Clock } from '@enormora/clock';
-import type { RuntimeExecute } from '../engine/execution.ts';
-import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
-import { defineSynchronousEventReporter, type DefinedReporter } from '../engine/reporter.ts';
-import { withAnalysisCollection } from './analysis-deadline.ts';
-import { createHostExecutionDriver, type HostExecutionInput } from './host-family-execution.ts';
-import { prepareSnapshotExecution, snapshotRuntimePolicy } from './snapshot-runtime.ts';
-import { withReplayWire } from './replay-wire.ts';
+import type { RuntimeExecute } from '../../engine/execution.ts';
+import { createReporterDispatcher } from '../../engine/reporter-dispatcher.ts';
+import { defineSynchronousEventReporter, type DefinedReporter } from '../../engine/reporter.ts';
+import { withAnalysisCollection } from '../analysis-deadline.ts';
+import { createHostExecutionDriver, type HostExecutionInput } from '../host-family-execution.ts';
+import { prepareSnapshotExecution, snapshotRuntimePolicy } from '../snapshot-runtime.ts';
+import { withReplayWire } from '../replay-wire.ts';
 import {
     assignedAnalysisCollection,
     supervisedEventMessage,
     type SupervisedAssignmentCommand,
     type SupervisedChildMessage,
     type SupervisedRunCommand
-} from './supervised-protocol.ts';
-import { createResourceLifecycleTiming, type ResourceLifecycleTiming } from './resource-lifecycle-timing.ts';
+} from '../supervised-protocol.ts';
+import { createResourceLifecycleTiming, type ResourceLifecycleTiming } from '../resource-lifecycle-timing.ts';
 
 export function createSupervisedResourceLifecycleTiming(
     clock: Clock,

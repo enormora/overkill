@@ -8,7 +8,7 @@ import { familyValueSchema } from './family-transport-schema.ts';
 import { childProcessEnvelope, envelopeMessage } from './child-process-protocol.ts';
 import { supervisedChildMessageSchema } from './supervised-child-message-schema.ts';
 
-import { encodeCollectedPreparation } from './supervised-child-ipc.ts';
+import { encodeCollectedPreparation } from './supervised-child/supervised-child-ipc.ts';
 import type { SupervisedChildMessage } from './supervised-protocol.ts';
 
 const definitionLocations = [ { kind: 'unknown' } ] as const;

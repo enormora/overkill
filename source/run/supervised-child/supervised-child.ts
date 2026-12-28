@@ -1,26 +1,38 @@
 import type { Clock } from '@enormora/clock';
-import { resolveDebugSelection } from './run-debug.ts';
-import type { ExecutionSessionPlanSelection } from './execution-session-child.ts';
+import { resolveDebugSelection } from '../run-debug.ts';
+import type { ExecutionSessionPlanSelection } from '../execution-session-child.ts';
 import type {
     RunResult,
     RunnerError,
     RunProcessUsageTracker,
     TestPlan
-} from './run-engine-primitives.ts';
+} from '../run-engine-primitives.ts';
 import {
     resolvedTestPlanDefinitionLocations,
     collectedRunPlanFromTestPlan,
     collectedRunPlanFromTestPlanCases,
     createRunResultFromCollectedPlan
-} from './collected-run-plan.ts';
-import { withCapabilityRestrictions, type RuntimeCapabilityPolicyDependencies } from './run-runtime-policy.ts';
+} from '../collected-run-plan.ts';
+import { withCapabilityRestrictions, type RuntimeCapabilityPolicyDependencies } from '../run-runtime-policy.ts';
 import {
     createRunResourceRuntimePolicy,
     engineExecution,
     type RunRuntimePolicy,
     runWithWorkerAttachments,
     withSupervisedLateAssertionDelivery
-} from './run-support.ts';
+} from '../run-support.ts';
+import {
+    supervisedAssignedPlan,
+    supervisedResultMessage,
+    assignedPropertyCorpus,
+    supervisedPropertyReplay,
+    supervisedAssignedWork,
+    type CollectSupervisedAnalysis,
+    type SupervisedAssignmentCommand,
+    type SupervisedChildCommand,
+    type SupervisedChildMessage,
+    type SupervisedRunCommand
+} from '../supervised-protocol.ts';
 import {
     collectChildAnalysis,
     createSupervisedChildTestPlan,
@@ -35,18 +47,6 @@ import {
     createSupervisedResourceLifecycleTiming,
     createSupervisedChildReporter
 } from './supervised-child-execution.ts';
-import {
-    supervisedAssignedPlan,
-    supervisedResultMessage,
-    assignedPropertyCorpus,
-    supervisedPropertyReplay,
-    supervisedAssignedWork,
-    type CollectSupervisedAnalysis,
-    type SupervisedAssignmentCommand,
-    type SupervisedChildCommand,
-    type SupervisedChildMessage,
-    type SupervisedRunCommand
-} from './supervised-protocol.ts';
 
 type SupervisedRuntimePolicy = RunRuntimePolicy;
 
@@ -364,7 +364,7 @@ async function runSupervisedSession(
     dependencies: SupervisedChildDependencies,
     stopObserving: () => unknown
 ): Promise<void> {
-    const { completeSupervisedExecutionSession } = await import('./execution-session-child.ts');
+    const { completeSupervisedExecutionSession } = await import('../execution-session-child.ts');
     const result = await completeSupervisedExecutionSession(command, async function sendSessionData(data, kind) {
         if (kind === 'execution-data') {
             stopObserving();

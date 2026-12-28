@@ -1,12 +1,12 @@
-import { createStoredValue } from '../stored-value.ts';
-import { flushNodeCompileCache } from './node-compile-cache.ts';
-import { parseSupervisedParentMessage, supervisedCancellationSchema } from './supervised-parent-message-schema.ts';
-import { createChildProcessOutbox } from './child-process-outbox.ts';
+import { createStoredValue } from '../../stored-value.ts';
+import { flushNodeCompileCache } from '../node-compile-cache.ts';
+import { parseSupervisedParentMessage, supervisedCancellationSchema } from '../supervised-parent-message-schema.ts';
+import { createChildProcessOutbox } from '../child-process-outbox.ts';
 import {
     encodedAnalysisCollectionFingerprint,
     envelopeMessage,
     readChildProcessEnvelope
-} from './child-process-protocol.ts';
+} from '../child-process-protocol.ts';
 import {
     assignedAnalysisCollection,
     supervisedChildCorrelationId,
@@ -16,10 +16,10 @@ import {
     type SupervisedWorkCommand,
     type SupervisedParentMessage,
     type CollectSupervisedAnalysis
-} from './supervised-protocol.ts';
+} from '../supervised-protocol.ts';
+import type { CollectedFamilyMetadata } from '../family-catalog.ts';
+import { analysisProcessGroupArgument } from '../supervised-process-group.ts';
 import type { SupervisedChildHost } from './supervised-child.ts';
-import type { CollectedFamilyMetadata } from './family-catalog.ts';
-import { analysisProcessGroupArgument } from './supervised-process-group.ts';
 
 const cancellation = new AbortController();
 export const cancellationSignal: AbortSignal = cancellation.signal;

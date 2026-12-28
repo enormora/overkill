@@ -1,16 +1,22 @@
-import type { SupervisedChildCommand, SupervisedRunCommand } from './supervised-protocol.ts';
+import { createClock } from '@enormora/clock';
+import { withAnalysisSignal } from '../analysis-deadline.ts';
+import { createNodeProcessUsageTracker } from '../process-usage.ts';
+
+import type { SupervisedChildCommand, SupervisedRunCommand } from '../supervised-protocol.ts';
+import { readWebStorage } from '../node-host-readers.ts';
+import { loadRunEngineModule, loadRunTestModules, runDiscovery } from '../node-run-dependencies.entry-point.ts';
+import { observeProcessIpcListeners } from '../node-process-policy-observation.ts';
 import {
+    cancellationSignal,
     disconnect,
     flushSupervisedMessages,
+    observeAnalysisCancellation,
     ownedMessageListeners,
     receiveAssignment,
     receiveCommand,
     send
 } from './supervised-child-ipc.ts';
-import { readWebStorage } from './node-host-readers.ts';
-import { loadRunEngineModule, loadRunTestModules, runDiscovery } from './node-run-dependencies.entry-point.ts';
-import { observeProcessIpcListeners } from './node-process-policy-observation.ts';
-import type { SupervisedChildHost } from './supervised-child.ts';
+import { runSupervisedChild, type SupervisedChildHost } from './supervised-child.ts';
 
 function validatePermissionHost(command: SupervisedChildCommand): void {
     if (command.capabilityRestrictions.mode === 'disabled') {
@@ -40,7 +46,7 @@ function stopObservingChildExit(): void {
     return undefined;
 }
 
-export function composeNodeSupervisedChildHost(): SupervisedChildHost {
+function createNodeSupervisedChildHost(): SupervisedChildHost {
     return {
         disconnect,
         flush: flushSupervisedMessages,
@@ -69,4 +75,22 @@ export function composeNodeSupervisedChildHost(): SupervisedChildHost {
         },
         validatePermissionHost
     };
+}
+
+export async function runNodeSupervisedChild(): Promise<void> {
+    const stopObservingCancellation = observeAnalysisCancellation();
+    try {
+        await withAnalysisSignal(cancellationSignal, async function runChild() {
+            await runSupervisedChild(
+                createNodeSupervisedChildHost(),
+                {
+                    createProcessUsageTracker: createNodeProcessUsageTracker,
+                    createClock,
+                    readActiveResourceTypes: process.getActiveResourcesInfo
+                }
+            );
+        });
+    } finally {
+        stopObservingCancellation();
+    }
 }

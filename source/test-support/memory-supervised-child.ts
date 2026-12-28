@@ -1,4 +1,4 @@
-import { runSupervisedChild } from '../run/supervised-child.ts';
+import { runSupervisedChild } from '../run/supervised-child/supervised-child.ts';
 import {
     createChildRun,
     supervisedChildCommand,
