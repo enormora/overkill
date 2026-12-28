@@ -1,6 +1,6 @@
 import { types } from 'node:util';
 import { promiseHooks } from 'node:v8';
-import { threadId } from 'node:worker_threads';
+import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import { createStoredValue } from '../stored-value.ts';
 import { attachAssertionBodyExecutor, sharedExecutionStorage } from '../execution-ownership.ts';
 import { TestContractSignalError } from './assertion-control-error.ts';
@@ -159,15 +159,10 @@ function lateAssertionFailure(activity: LateAssertionActivity): TestContractFail
     });
 }
 
-const diagnosticSequenceKey = Symbol.for('@overkill-dev/late-assertion-sequence/v1');
-const firstDiagnosticSequence = 0n;
-const diagnosticSequenceIncrement = 1n;
+const diagnosticIdBytes = 16;
 
-function nextDiagnosticId(): string {
-    const previous: unknown = Reflect.get(globalThis, diagnosticSequenceKey);
-    const sequence = typeof previous === 'bigint' ? previous + diagnosticSequenceIncrement : firstDiagnosticSequence;
-    Reflect.set(globalThis, diagnosticSequenceKey, sequence);
-    return `${process.pid}:${threadId}:${sequence}`;
+function createDiagnosticId(): string {
+    return bytesToHex(randomBytes(diagnosticIdBytes));
 }
 
 export function lateAssertionDiagnostic(activity: LateAssertionActivity, message: string): RunnerError {
@@ -175,7 +170,7 @@ export function lateAssertionDiagnostic(activity: LateAssertionActivity, message
         attributedTo: null,
         attributedToAttempt: null,
         attributedToWork: null,
-        cause: { ...activity, id: nextDiagnosticId() },
+        cause: { ...activity, id: createDiagnosticId() },
         diagnostics: [ { label: 'assertion origin', value: JSON.stringify(activity.origin) } ],
         message,
         subtype: 'attribution-drift'
