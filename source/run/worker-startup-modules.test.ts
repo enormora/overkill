@@ -151,6 +151,33 @@ export const testNode = suite('worker startup sources', [
         });
         return scope.assert.collect();
     }),
+    table({
+        title: 'restores the modules every authored test needs',
+        cases: [ 'authoring', 'engine', 'platform', 'test-backbone' ],
+        caseTitle(folder) {
+            return folder;
+        },
+        async test(scope) {
+            const { startup, importModule } = createModulePort();
+            const module = new URL(`../${scope.parameters}/dependency.ts`, import.meta.url);
+            const capture = await startup.collectStartupModules(async function loadRuntime() {
+                return importModule('./main.mjs', moduleUrl, undefined, 'runtime');
+            });
+            if (capture.startup === null) {
+                throw new Error('Expected to record runtime modules.');
+            }
+            const collected = await startup.collectSdkStartupModules(capture.startup, async function loadSdk() {
+                return importModule('./dependency.ts', module.href, sdkParent.href, 'collected');
+            });
+            const restored = await startup.withSdkStartupModules(collected.startup, async function useSdk() {
+                return await startup.loadSdkStartupModules(async function loadChangedModule() {
+                    return importModule('./dependency.ts', module.href, sdkParent.href, 'changed');
+                });
+            });
+            scope.assert.equal(restored.source, 'collected');
+            return scope.assert.collect();
+        }
+    }),
     test('restores SDK dependencies while leaving test and consumer modules live', async function (scope) {
         const { startup, importModule } = createModulePort();
         const capture = await startup.collectStartupModules(async function loadRuntime() {
