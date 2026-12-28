@@ -255,6 +255,7 @@ export const configuration = {
                 main: moduleRoot('packages/resources/resources.entry-point'),
                 attachmentContext: moduleRoot('packages/resources/attachment-context.entry-point'),
                 composition: moduleRoot('packages/resources/resource-composition.entry-point'),
+                inPage: moduleRoot('packages/resources/in-page.entry-point'),
                 jsonFrameLimiter: moduleRoot('json-frame-limiter'),
                 packageVersion: moduleRoot('package-version')
             },
@@ -263,6 +264,7 @@ export const configuration = {
                     '.': 'main',
                     './attachment-context': 'attachmentContext',
                     './composition': 'composition',
+                    './in-page': 'inPage',
                     './json-frame-limiter': 'jsonFrameLimiter',
                     './package-version': 'packageVersion'
                 })
@@ -372,12 +374,16 @@ export const configuration = {
         {
             name: 'browser',
             description: 'Browser runtimes for Overkill integration tests.',
-            packageInterface: { modules: packageModules({ '.': 'main' }) },
+            roots: {
+                inPage: moduleRoot('packages/browser/in-page.entry-point'),
+                main: moduleRoot('packages/browser/browser.entry-point')
+            },
+            packageInterface: { modules: packageModules({ '.': 'main', './in-page': 'inPage' }) },
             mainPackageManifest: {
                 ...rootPackageJson,
                 peerDependencies: { 'playwright-core': '^1.66.0' }
             },
-            bundlePeerDependencies: [ '@overkill-dev/resources' ]
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/resources' ]
         },
         {
             name: 'property',
@@ -415,11 +421,13 @@ export const configuration = {
                 bench: moduleRoot('packages/test/bench.entry-point'),
                 compatibility: moduleRoot('packages/test/compatibility.entry-point'),
                 config: moduleRoot('packages/test/config.entry-point'),
+                inPage: moduleRoot('packages/test/in-page.entry-point'),
                 main: moduleRoot('packages/test/test.entry-point'),
                 overkill: { javaScript: 'packages/test/overkill.entry-point.js' },
                 property: moduleRoot('packages/test/property.entry-point'),
                 reporters: moduleRoot('packages/test/reporters.entry-point'),
                 resources: moduleRoot('packages/test/resources.entry-point'),
+                resourcesInPage: moduleRoot('packages/test/resources-in-page.entry-point'),
                 resourceWrapperSession: { javaScript: 'packages/test/resource-wrapper-session.js' },
                 simulation: moduleRoot('packages/test/simulation.entry-point')
             },
@@ -431,9 +439,11 @@ export const configuration = {
                     './bench': 'bench',
                     './compatibility': 'compatibility',
                     './config': 'config',
+                    './in-page': 'inPage',
                     './property': 'property',
                     './reporters': 'reporters',
                     './resources': 'resources',
+                    './resources/in-page': 'resourcesInPage',
                     './simulation': 'simulation'
                 }),
                 executables: [

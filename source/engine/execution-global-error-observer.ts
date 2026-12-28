@@ -1,5 +1,5 @@
 import { observingInfrastructure } from '../execution-ownership.ts';
-import { isTestContractSignalError } from '../test-backbone/assertion-control-error.ts';
+import { isLateAssertionSignal } from '../test-backbone/assertion-control-error.ts';
 import type { AttemptId, CaseId, WorkId } from '../test-backbone/identity.ts';
 import {
     isPermissionDeniedRunnerError,
@@ -401,7 +401,7 @@ export function createOwnedGlobalErrorObserver(
         },
         async runBoundary(run) {
             processHookListeners.install(function receive(hook, reason) {
-                if (!isTestContractSignalError(reason) || reason.failure().code !== 'late-assertion-activity') {
+                if (!isLateAssertionSignal(reason)) {
                     receiveHookFailure(ownership, hook, reason);
                 }
             });

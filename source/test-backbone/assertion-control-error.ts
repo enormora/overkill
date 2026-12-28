@@ -12,6 +12,10 @@ export function isTestContractSignalError(value: unknown): value is TestContract
         typeof Reflect.get(value, 'failure') === 'function';
 }
 
+export function isLateAssertionSignal(value: unknown): boolean {
+    return isTestContractSignalError(value) && value.failure().code === 'late-assertion-activity';
+}
+
 export class RequireFailedSignalError extends Error {
     public constructor() {
         super('Requirement failed.');

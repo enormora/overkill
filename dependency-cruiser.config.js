@@ -20,6 +20,9 @@ const entryPointFiles = [
     '^source/reporters/',
     String.raw`^source/run/(child-process|supervised-child)\.entry-point\.ts$`
 ];
+const inPageEntryPoints = [
+    String.raw`^source/packages/(browser|resources|test)/(resources-)?in-page\.entry-point\.ts$`
+];
 const platformNeutralEntryPoints = [
     String.raw`^source/packages/(assert/assert|doubles/doubles|test/assert)\.entry-point\.ts$`,
     String.raw`^source/packages/engine/(assertion-protocol|test-backbone)\.entry-point\.ts$`,
@@ -287,7 +290,7 @@ export default {
                     String.raw`^source/packages/.+\.entry-point\.ts$`,
                     String.raw`^source/run/(child-process|worker-pool-bootstrap)\.entry-point\.ts$`
                 ],
-                pathNot: [ ...platformNeutralEntryPoints, ...entryPointsWithoutTestExecution ]
+                pathNot: [ ...inPageEntryPoints, ...platformNeutralEntryPoints, ...entryPointsWithoutTestExecution ]
             },
             to: { path: String.raw`^source/platform/install-node-platform\.ts$`, reachable: true }
         },

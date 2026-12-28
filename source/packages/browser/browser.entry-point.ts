@@ -14,3 +14,5 @@ export type {
     PlaywrightRuntime,
     PlaywrightRuntimeInput
 } from '../../browser/playwright-runtime.ts';
+
+export { inPageModules } from '../../browser/in-page-modules.ts';

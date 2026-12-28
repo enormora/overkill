@@ -1,4 +1,4 @@
-type AmbientReach = 'attempt' | 'caller';
+export type AmbientReach = 'attempt' | 'caller';
 
 export type AmbientValue<Value> = {
     readonly read: () => Value | undefined;
