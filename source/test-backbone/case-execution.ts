@@ -11,7 +11,6 @@ import {
     verdictFromOutcome,
     type PerTestResult,
     type TestContractFailure,
-    type TestFailure,
     type TestOutcome
 } from './test-result.ts';
 import { createCaseInterruption } from './case-interruption.ts';
@@ -40,14 +39,6 @@ function defaultRunTestCaseOptions(): RunTestCaseOptions {
         runtimePolicy: null,
         interruption: null,
         assertionRecorder: null
-    };
-}
-
-export function timeoutFailure(deadlineMilliseconds: number, elapsedMilliseconds: number): TestFailure {
-    return {
-        deadlineMilliseconds,
-        elapsedMilliseconds,
-        kind: 'timeout'
     };
 }
 
