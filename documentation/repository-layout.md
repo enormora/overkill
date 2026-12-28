@@ -6,6 +6,12 @@ Register dynamically loaded runner modules as private roots in `packtory.config.
 Package entry points and the engine run-result model remain import boundaries.
 Use direct source imports for other internal re-exports. Name individual type
 imports and use module type queries for whole export surfaces.
+Everything one test needs to run lives in `source/test-backbone`, which the engine
+and the in-page edition share. `source/in-page` holds page-only code and
+`source/platform` the Node and page implementations of the platform adapter.
+`just lint-in-page-dependencies` rejects Node modules, the engine, the runner, and
+reporters in anything a page loads. Microtests that need a platform install the
+Node one.
 Keep the complete codec exports on the run package's `property-codec` subpath.
 Packtory uses those exports to link codec types shared by the run and property packages.
 

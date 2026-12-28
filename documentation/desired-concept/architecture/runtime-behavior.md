@@ -107,6 +107,21 @@ runs; cleanup within the destroyed document cannot be promised. Host-driven
 bodies handle app navigation/reload journeys. Stale document events cannot
 complete another attempt or authorize replay of input commands.
 
+### One Test At A Time In A Page
+
+A page runs one test at a time. Starting a second one while a test is running
+is rejected before its body starts.
+
+Browsers do not reveal which test caused an uncaught error. It belongs to the
+running test only when no other attempt ever ran in that document. The error then
+ends the test as crashed, and the document accepts no further tests. In a
+document that already ran an attempt, the error is reported without an owner
+and leaves the running test's verdict unchanged.
+
+Host-only resources, such as a local HTTP service or a temporary directory, can
+be defined in a page. Acquiring one there fails with an error that names the
+resource and the host realm.
+
 ### Browser Channels And Remote Evidence
 
 Validate three independent routes before affected work: controller commands,
@@ -556,6 +571,12 @@ A case-attributed leak gives that case verdict `runtime-policy`; a run-level
 leak remains attached to the run. This is the leak-vs-hang split named in
 [Microtests And Capabilities](../authoring/microtests-and-capabilities.md):
 leaks complete and are diagnosable, while hangs require timeout policy.
+
+`RunResult.leakDiagnostics` states for pending promises and active resources
+whether the run checked them, or why it could not. A run without leak errors is
+leak-free only where the check is `observed`. A merged run is `observed` only if
+every part that ran tests observed it. Browser pages can check neither. A process
+that ended early did not report its checks, so they are unavailable too.
 
 ## Timeouts
 

@@ -169,6 +169,14 @@ Architectural implication:
 
 - if Overkill needs per-test async context, it should strongly consider exposing concepts that can map naturally onto `AsyncLocalStorage` rather than inventing a parallel async context model
 
+Browsers have no equivalent yet. The platform adapter offers one interface for
+both and names how far a value reaches:
+
+- `attempt` values are the same for the whole test. A page keeps them until the
+    test settles, which works because it runs one test at a time.
+- `caller` values depend on the calling code. A page provides them only until the
+    first `await`. After that they are missing rather than wrong.
+
 Source:
 
 - <https://nodejs.org/api/async_context.html>

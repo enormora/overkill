@@ -128,6 +128,9 @@ overlapping executions keep separate ownership, and observations stop when
 execution completes or fails. Runner watchdogs and reporter callbacks do not
 become test-policy effects. Native runtime methods remain unchanged.
 
+`RunResult.leakDiagnostics` says whether pending promises and active resources
+were checked, or why not. Code that builds a `RunResult` itself must provide it.
+
 `ExecuteOptions.retryPolicy` is `null` by default. Set `{ maxAttempts: 3 }`
 to allow up to three completed attempts, including the first. Explicit
 non-integration test families reject this policy; family-neutral plans can

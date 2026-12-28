@@ -6,7 +6,8 @@ Browser runtimes for Overkill integration tests.
 | ------------------------------ | ------------------------- | ----------------- | --------------------------------- |
 | Control a page as a user would | `definePlaywrightRuntime` | Node              | Playwright's `page` and `context` |
 
-Running the test body inside the browser page is not supported yet.
+The runner cannot run test bodies inside the browser page yet. The building blocks
+for a harness that does are described in [In-page building blocks](#in-page-building-blocks).
 
 ## Install
 
@@ -108,3 +109,44 @@ export const browser = defineRuntimeMatrix({
 ```
 
 Run one variant with `overkill run --runtime browser:mobile`.
+
+## In-page building blocks
+
+These exports are for authors of browser harnesses, not for test files.
+
+`inPageModules` maps each public module name to the edition that runs in a page:
+
+```ts
+import { inPageModules } from '@overkill-dev/browser';
+
+inPageModules['@overkill-dev/test']; // '@overkill-dev/test/in-page'
+```
+
+Turn it into an import map or bundler aliases, so test files keep their normal
+imports. Then run one planned test inside the page:
+
+```ts
+import { createTestPlanFromTestFiles, runPageTest } from '@overkill-dev/browser/in-page';
+import { testNode } from './price.test.js';
+
+const plan = createTestPlanFromTestFiles({
+    files: [ { file: 'tests/price.test.ts', testNode } ],
+    root: { annotations: {}, controls: {}, title: 'page' }
+});
+
+const { executed, leakDiagnostics } = await runPageTest({
+    plan,
+    work: plan.cases[0].workId,
+    attempt: { index: 0 },
+    seed: 0n,
+    signal: new AbortController().signal,
+    timeoutMilliseconds: 5000
+});
+```
+
+- Use the same project-relative `file` as on the server. It is part of the test's
+    identity and seed.
+- A page runs one test at a time. A second call while a test runs is rejected.
+- An uncaught error is blamed on the running test only if that test is the first
+    in the document. After such a crash, load a new page.
+- A page cannot check for leaked promises or resources. `leakDiagnostics` says so.

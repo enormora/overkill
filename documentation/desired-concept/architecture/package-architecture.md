@@ -1099,6 +1099,29 @@ Subpaths may re-export standard-stack packages for user ergonomics. They do
 not transfer semantic ownership away from those packages.
 Subpaths expose the public APIs of their owning packages.
 
+### In-Page Entry Points
+
+A browser page loads a separate, smaller edition of the authoring packages.
+The engine, runner, and reporters stay on the server. Both sides share the test
+backbone: everything one test needs to define itself, run its body, clean up,
+and produce a result.
+
+Authored files keep their usual imports. A browser harness maps each public
+name to its in-page name with an import map or a bundler alias, using the
+`inPageModules` table from `@overkill-dev/browser`. `./in-page` subpaths are for
+harnesses, not for authored imports. The in-page entries of `@overkill-dev/test`
+and its `resources` subpath export the same names as their Node entries.
+
+`@overkill-dev/browser/in-page` is the harness API inside the page. Its
+`runPageTest` runs one planned test. Page behavior is specified in
+[One Test At A Time In A Page](./runtime-behavior.md#one-test-at-a-time-in-a-page).
+
+A platform adapter supplies what Node and a page do differently: values that
+follow a running test, call sites, proxy and promise checks, turn waiting, and
+warnings. Every entry point that can run tests installs its own platform.
+Installing both kinds in one realm throws. Modules reachable from an in-page
+entry may import neither Node modules nor the engine, runner, or reporters.
+
 ### Load Boundaries
 
 Installed package set is not the loaded module graph.
