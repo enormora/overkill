@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
 import { workIdentityKey } from '../../../engine/identity.ts';
-import { defineOutputRenderer } from '../../../packages/engine/engine.entry-point.ts';
+import { defineFixedOutputRenderer } from '../../../test-support/reporter-definition.ts';
 import { createBriefReporter } from '../../../packages/reporter-brief/reporter-brief.entry-point.ts';
 import {
     inspectRun,
@@ -99,13 +99,11 @@ function configurePartialRun(invocation: RunCommand, cwd: string, writeLine: (li
             ...invocation.config,
             reporters: [ ...invocation.config.reporters ?? [], createBriefReporter() ],
             runtimeStateDir: join(cwd, '.overkill'),
-            outputRenderer: defineOutputRenderer(function captureBriefOutput() {
-                return {
-                    render(intent) {
-                        writeLine(intent.text);
-                        return '';
-                    }
-                };
+            outputRenderer: defineFixedOutputRenderer({
+                render(intent) {
+                    writeLine(intent.text);
+                    return '';
+                }
             })
         },
         request: { ...invocation.request, record: true }

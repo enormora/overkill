@@ -4,6 +4,7 @@ import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import type { DefinedReporter } from '../../../engine/reporter.ts';
 import { createDeterministicRunOrchestrator } from '../../../test-support/create-deterministic-run-orchestrator.ts';
 import {
+    createQuietRunOutputRenderer,
     isolatedRunStateDirectory,
     defaultMicrotestProfile,
     defaultRunRequest
@@ -12,7 +13,7 @@ import type { RunnerError } from '../../../engine/run-result.ts';
 import type { NormalizedConfig, MicrotestProfileConfig } from '../../../config/types.ts';
 import type { RunCommand, RunRequest } from '../../../run/run-types.ts';
 import type { RunOrchestrator } from '../../../run/run-orchestrator-types.ts';
-import { defineOutputRenderer, defineReporter } from '../../../packages/engine/engine.entry-point.ts';
+import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
 
 const delayedPassFixturePath = 'source/integration-tests/runtime/fixtures/delayed-pass.test.ts';
 const endlessLoopFixturePath = 'source/integration-tests/runtime/fixtures/endless-loop.test.ts';
@@ -79,13 +80,7 @@ function createRunConfig(profile: MicrotestProfileConfig): NormalizedConfig {
             sourceMaps: false,
             stripMode: 'strip-only'
         },
-        outputRenderer: defineOutputRenderer(function createEmptyOutputRenderer() {
-            return {
-                render() {
-                    return '';
-                }
-            };
-        }),
+        outputRenderer: createQuietRunOutputRenderer(),
         profiles: {
             microtest: profile
         },

@@ -34,7 +34,10 @@ export function memoryProcessHelper(
     const groups: { readonly pid: number | null; readonly signal: string; }[] = [];
     const deadlines: number[] = [];
     const helper = connectProcessHelper('off', maximumOutputBytes, {
-        connect() {
+        connect(startupSignal) {
+            startupSignal.addEventListener('abort', function stopTimedOutHelper() {
+                channel.child.kill('SIGKILL');
+            }, { once: true });
             return channel.child;
         },
         schedule(callback, milliseconds) {

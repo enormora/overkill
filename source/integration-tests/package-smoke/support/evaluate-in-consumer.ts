@@ -6,7 +6,7 @@ export async function evaluateInConsumer(consumerDirectory: string, script: stri
         execFile(
             process.execPath,
             [ '--disable-warning=PERM0004', '--input-type=module', '--eval', script ],
-            { env: consumerEnvironment(consumerDirectory), cwd: consumerDirectory },
+            { timeout: 120_000, env: consumerEnvironment(consumerDirectory), cwd: consumerDirectory },
             function completed(error, stdout, stderr) {
                 if (error === null) {
                     resolve(stdout);

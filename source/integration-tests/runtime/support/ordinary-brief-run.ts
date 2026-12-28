@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { inHistoryProject } from '../../../test-support/history-cli-fixture.ts';
-import { defineOutputRenderer } from '../../../packages/engine/engine.entry-point.ts';
+import { defineFixedOutputRenderer } from '../../../test-support/reporter-definition.ts';
 import { createBriefReporter } from '../../../packages/reporter-brief/reporter-brief.entry-point.ts';
 import {
     inspectRun,
@@ -32,13 +32,11 @@ async function runOrdinaryBrief(
             runtimeStateDir,
             profiles: { microtest: { testFamily: 'microtest', timeouts: { collectionMilliseconds: 60_000 } } },
             reporters: [ createBriefReporter() ],
-            outputRenderer: defineOutputRenderer(function captureBriefOutput() {
-                return {
-                    render(intent) {
-                        writeLine(intent.text);
-                        return '';
-                    }
-                };
+            outputRenderer: defineFixedOutputRenderer({
+                render(intent) {
+                    writeLine(intent.text);
+                    return '';
+                }
             })
         }),
         engine: { kind: 'default' },

@@ -8,6 +8,7 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import type { DefinedReporter, Reporter } from '../../engine/reporter.ts';
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
 import {
+    createQuietRunOutputRenderer,
     isolatedRunStateDirectory,
     defaultMicrotestProfile,
     defaultRunConfig,
@@ -20,7 +21,7 @@ import type {
     MicrotestExecution,
     Scheduling
 } from '../../packages/run/run.entry-point.ts';
-import { defineOutputRenderer, defineReporter } from '../../packages/engine/engine.entry-point.ts';
+import { defineReporter } from '../../packages/engine/engine.entry-point.ts';
 
 const passingFixturePath = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const skippedFixturePath = 'source/integration-tests/runtime/fixtures/skipped.test.ts';
@@ -53,13 +54,7 @@ const memoryReporter = defineReporter(function createMemoryReporter(): Reporter 
 
 const defaultConfig = defaultRunConfig({
     runtimeStateDir: isolatedRunStateDirectory(),
-    outputRenderer: defineOutputRenderer(function createOutputRenderer() {
-        return {
-            render() {
-                return '';
-            }
-        };
-    }),
+    outputRenderer: createQuietRunOutputRenderer(),
     profiles: {
         microtest: defaultMicrotestProfile({ timeouts: collectionTimeout })
     },

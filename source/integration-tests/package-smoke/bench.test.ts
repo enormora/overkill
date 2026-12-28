@@ -33,6 +33,7 @@ type ScriptOutput = {
 async function executeNode(nodeArguments: readonly string[], cwd: string): Promise<ScriptOutput> {
     return await new Promise(function executeScript(resolve, reject) {
         execFile(process.execPath, [ '--disable-warning=PERM0004', ...Array.from(nodeArguments) ], {
+            timeout: 120_000,
             env: consumerEnvironment(cwd),
             cwd,
             encoding: 'utf8'

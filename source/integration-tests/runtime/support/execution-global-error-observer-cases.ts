@@ -161,7 +161,8 @@ async function collectStream(stream: Readable): Promise<string> {
 export async function runObserverScript(script: string): Promise<SpawnOutput> {
     const child = spawn(process.execPath, [ '--disable-warning=PERM0004', '--input-type=module', '--eval', script ], {
         cwd: process.cwd(),
-        stdio: [ 'ignore', 'pipe', 'pipe' ]
+        stdio: [ 'ignore', 'pipe', 'pipe' ],
+        timeout: 120_000
     });
     const stdout = collectStream(child.stdout);
     const stderr = collectStream(child.stderr);

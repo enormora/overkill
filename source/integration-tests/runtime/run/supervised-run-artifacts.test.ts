@@ -9,6 +9,7 @@ import { suite, test } from '@overkill-dev/test';
 import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import { startFakeIntegrationOutputChild } from '../../../test-support/supervised-output-fixture.ts';
 import {
+    createQuietRunOutputRenderer,
     isolatedRunStateDirectory,
     defaultIntegrationProfile,
     defaultMicrotestProfile,
@@ -17,7 +18,6 @@ import {
 import { defaultRunEngine } from '../../../run/default-run-engine.ts';
 import { createNodeRunOrchestrator } from '../../../run/run-orchestrator.ts';
 import {
-    defineOutputRenderer,
     defineReporter,
     type DefinedReporter,
     type RunArtifact
@@ -50,13 +50,7 @@ function createRunConfig(profileName: string, profile: NormalizedConfig['profile
             sourceMaps: false,
             stripMode: 'strip-only'
         },
-        outputRenderer: defineOutputRenderer(function createEmptyOutputRenderer() {
-            return {
-                render() {
-                    return '';
-                }
-            };
-        }),
+        outputRenderer: createQuietRunOutputRenderer(),
         profiles: {
             [profileName]: profile,
             microtest: microtestProfile
@@ -126,10 +120,12 @@ function createCapturedOutput(): CapturedProcessOutput {
     };
 }
 
+function restoreNoPolicyRestriction(): void {
+    return undefined;
+}
+
 function installNoPolicyRestriction(): () => void {
-    return function restoreNoPolicyRestriction(): void {
-        return undefined;
-    };
+    return restoreNoPolicyRestriction;
 }
 
 function createTestOrchestrator(output: CapturedProcessOutput): RunOrchestrator {

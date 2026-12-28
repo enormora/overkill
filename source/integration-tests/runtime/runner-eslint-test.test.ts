@@ -67,23 +67,28 @@ export const testNode = test(
     'ESLint passing and failing examples need no filesystem capability',
     async function (scope) {
         const output = await new Promise<string>(function restrictedChild(resolve, reject) {
-            execFile(process.execPath, [
-                '--disable-warning=PERM0004',
-                '--permission',
-                '--no-permission-audit',
-                '--allow-fs-read=*',
-                '--input-type=module',
-                '--eval',
-                script,
-                adapterUrl,
-                engineUrl
-            ], function completed(error, stdout, stderr) {
-                if (error === null) {
-                    resolve(stdout);
-                } else {
-                    reject(new Error(stderr, { cause: error }));
+            execFile(
+                process.execPath,
+                [
+                    '--disable-warning=PERM0004',
+                    '--permission',
+                    '--no-permission-audit',
+                    '--allow-fs-read=*',
+                    '--input-type=module',
+                    '--eval',
+                    script,
+                    adapterUrl,
+                    engineUrl
+                ],
+                { timeout: 120_000 },
+                function completed(error, stdout, stderr) {
+                    if (error === null) {
+                        resolve(stdout);
+                    } else {
+                        reject(new Error(stderr, { cause: error }));
+                    }
                 }
-            });
+            );
         });
         scope.assert.equal(output.trim(), 'restricted ESLint examples passed');
         return scope.assert.collect();

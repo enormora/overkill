@@ -29,7 +29,7 @@ async function runNode(args: readonly string[]): Promise<{ readonly stdout: stri
         execFile(
             process.execPath,
             [ '--disable-warning=PERM0004', integrationSdkCli, ...args ],
-            { env: probeEnvironment() },
+            { timeout: 120_000, env: probeEnvironment() },
             function probeCompleted(error, stdout, stderr) {
                 if (error !== null) {
                     reject(new Error(`${error.message}\n${stdout}\n${stderr}`, { cause: error }));

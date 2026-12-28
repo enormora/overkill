@@ -53,7 +53,8 @@ function startProcessOwner(file: string): ProcessOwner {
     const owner = fork(new URL('../runtime/fixtures/process-owner.test.ts', import.meta.url), [ file ], {
         detached: true,
         execArgv: [],
-        stdio: [ 'ignore', 'ignore', 'ignore', 'ipc' ]
+        stdio: [ 'ignore', 'ignore', 'ignore', 'ipc' ],
+        timeout: 120_000
     });
     const identity = owner.pid;
     if (identity === undefined) {

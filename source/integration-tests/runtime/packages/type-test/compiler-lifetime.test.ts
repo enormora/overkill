@@ -14,7 +14,8 @@ const waitsForClose = test(
         const lifetime = ownership.use(createCompilerLifetime());
         const child = lifetime.run(function startCompiler() {
             return spawn(process.execPath, [ '--disable-warning=PERM0004', '--eval', 'process.stdin.resume();' ], {
-                stdio: [ 'pipe', 'ignore', 'ignore' ]
+                stdio: [ 'pipe', 'ignore', 'ignore' ],
+                timeout: 120_000
             });
         });
         let closed = false;
@@ -39,7 +40,8 @@ const waitsForClose = test(
 
 async function observeUntilClose(started: PromiseWithResolvers<undefined>): Promise<void> {
     const compiler = spawn(process.execPath, [ '--eval', 'process.stdin.resume();' ], {
-        stdio: [ 'pipe', 'ignore', 'ignore' ]
+        stdio: [ 'pipe', 'ignore', 'ignore' ],
+        timeout: 120_000
     });
     const closed = Promise.withResolvers<undefined>();
     compiler.once('close', function confirmClose() {

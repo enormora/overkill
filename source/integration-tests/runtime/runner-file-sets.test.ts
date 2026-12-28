@@ -8,10 +8,9 @@ import { defaultCoveragePolicy } from '../../config/defaults.ts';
 import type { RunCommand, RunRequest } from '../../run/run-types.ts';
 import type { NormalizedConfig } from '../../config/types.ts';
 
-import { isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
+import { createQuietRunOutputRenderer, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
 import {
     defaultFailureArtifactPolicy,
-    defineOutputRenderer,
     defineReporter
 } from '../../packages/engine/engine.entry-point.ts';
 
@@ -95,13 +94,7 @@ function createRunConfig(): NormalizedConfig {
     return {
         history: defaultHistoryPolicy,
         loader: { sourceMaps: false, stripMode: 'strip-only' },
-        outputRenderer: defineOutputRenderer(function createOutputRenderer() {
-            return {
-                render() {
-                    return '';
-                }
-            };
-        }),
+        outputRenderer: createQuietRunOutputRenderer(),
         profiles: {
             microtest: {
                 ...createDefaultMicrotestProfile(),

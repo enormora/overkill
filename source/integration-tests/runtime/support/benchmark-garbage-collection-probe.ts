@@ -6,7 +6,7 @@ export async function runExposedGarbageCollectionProbe(): Promise<string> {
         execFile(
             process.execPath,
             [ '--disable-warning=PERM0004', '--expose-gc', fixture ],
-            { encoding: 'utf8' },
+            { timeout: 120_000, encoding: 'utf8' },
             function completed(error: Error | null, stdout: string) {
                 if (error !== null) {
                     reject(error);

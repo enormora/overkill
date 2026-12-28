@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-type-assertion, @typescript-eslint/no-use-before-define, functional/prefer-tacit, max-lines, restricted-syntax-typescript/no-inline-signature-type-literal, sonarjs/no-identical-functions -- TypeScript cannot model the Iterator.from and sync-or-async source bridge precisely. */
+/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-type-assertion, functional/prefer-tacit, max-lines, restricted-syntax-typescript/no-inline-signature-type-literal, sonarjs/no-identical-functions -- TypeScript cannot model the Iterator.from and sync-or-async source bridge precisely. */
 import type { DoubleIteratorEvent } from './double-history-record.ts';
 import type { UnknownFunction } from './double-behavior.ts';
 import { disposeSymbol } from './disposal-symbol.ts';
@@ -547,40 +547,6 @@ export function createConfiguredAsyncMethods<YieldValue, ReturnValue>(
     };
 }
 
-export function createYieldingSyncMethods<YieldValue, ReturnValue>(
-    values: readonly YieldValue[],
-    returnValue: ReturnValue
-) {
-    const iterator = values[Symbol.iterator]();
-
-    return createDelegatingSyncMethods<YieldValue, ReturnValue>(function source() {
-        return {
-            next() {
-                const next = iterator.next();
-
-                return next.done === true ? returnedResult(returnValue) : next;
-            }
-        };
-    });
-}
-
-export function createYieldingAsyncMethods<YieldValue, ReturnValue>(
-    values: readonly YieldValue[],
-    returnValue: ReturnValue
-) {
-    const iterator = values[Symbol.iterator]();
-
-    return createDelegatingAsyncMethods<YieldValue, ReturnValue>(function source() {
-        return {
-            async next() {
-                const next = iterator.next();
-
-                return next.done === true ? returnedResult(returnValue) : next;
-            }
-        };
-    });
-}
-
 function isSyncIterable<YieldValue>(value: unknown): value is Iterable<YieldValue> {
     return value !== null && typeof value === 'object' &&
         typeof Reflect.get(value, Symbol.iterator) === 'function';
@@ -624,10 +590,10 @@ function cachedSource<Value>(source: () => Value): () => Value {
 }
 
 export function createDelegatingSyncMethods<YieldValue, ReturnValue>(
-    sourceFactory: () => SyncIteratorSource<YieldValue, ReturnValue>
+    source: SyncIteratorSource<YieldValue, ReturnValue> | (() => SyncIteratorSource<YieldValue, ReturnValue>)
 ) {
     const current = cachedSource(function createSource() {
-        return syncIteratorFrom(sourceFactory());
+        return syncIteratorFrom(typeof source === 'function' ? source() : source);
     });
 
     return {
@@ -660,10 +626,10 @@ export function createDelegatingSyncMethods<YieldValue, ReturnValue>(
 }
 
 export function createDelegatingAsyncMethods<YieldValue, ReturnValue>(
-    sourceFactory: () => AsyncIteratorSource<YieldValue, ReturnValue>
+    source: AsyncIteratorSource<YieldValue, ReturnValue> | (() => AsyncIteratorSource<YieldValue, ReturnValue>)
 ): AsyncIteratorMethods<YieldValue, ReturnValue> {
     const current = cachedSource(function createSource() {
-        return asyncIteratorFrom(sourceFactory());
+        return asyncIteratorFrom(typeof source === 'function' ? source() : source);
     });
 
     return {
@@ -703,6 +669,36 @@ export function createDelegatingAsyncMethods<YieldValue, ReturnValue>(
     };
 }
 
+export function createYieldingSyncMethods<YieldValue, ReturnValue>(
+    values: readonly YieldValue[],
+    returnValue: ReturnValue
+) {
+    const iterator = values[Symbol.iterator]();
+
+    return createDelegatingSyncMethods<YieldValue, ReturnValue>({
+        next() {
+            const next = iterator.next();
+
+            return next.done === true ? returnedResult(returnValue) : next;
+        }
+    });
+}
+
+export function createYieldingAsyncMethods<YieldValue, ReturnValue>(
+    values: readonly YieldValue[],
+    returnValue: ReturnValue
+) {
+    const iterator = values[Symbol.iterator]();
+
+    return createDelegatingAsyncMethods<YieldValue, ReturnValue>({
+        async next() {
+            const next = iterator.next();
+
+            return next.done === true ? returnedResult(returnValue) : next;
+        }
+    });
+}
+
 function iteratorEventsFor(call: {
     readonly result: {
         readonly status: string;
@@ -730,16 +726,6 @@ export function createAsyncIteratorFromMethods<YieldValue, ReturnValue, NextValu
     return createAsyncIterator(methods, createIteratorEventRecorder(), 0);
 }
 
-export function createSyncIterableFromFactory<YieldValue, ReturnValue, NextValue>(
-    createIterator: () => TestIterator<YieldValue, ReturnValue, NextValue>
-): TestIterable<YieldValue, ReturnValue, NextValue> {
-    const iterator = testDouble<() => TestIterator<YieldValue, ReturnValue, NextValue>>({
-        answer: createIterator
-    });
-
-    return createSyncIterableFromMethod(iterator);
-}
-
 export function createSyncIterableFromMethod<YieldValue, ReturnValue, NextValue>(
     iterator: TestDouble<() => TestIterator<YieldValue, ReturnValue, NextValue>>
 ): TestIterable<YieldValue, ReturnValue, NextValue> {
@@ -760,14 +746,14 @@ export function createSyncIterableFromMethod<YieldValue, ReturnValue, NextValue>
     return iterable;
 }
 
-export function createAsyncIterableFromFactory<YieldValue, ReturnValue, NextValue>(
-    createIterator: () => TestAsyncIterator<YieldValue, ReturnValue, NextValue>
-): TestAsyncIterable<YieldValue, ReturnValue, NextValue> {
-    const asyncIterator = testDouble<() => TestAsyncIterator<YieldValue, ReturnValue, NextValue>>({
+export function createSyncIterableFromFactory<YieldValue, ReturnValue, NextValue>(
+    createIterator: () => TestIterator<YieldValue, ReturnValue, NextValue>
+): TestIterable<YieldValue, ReturnValue, NextValue> {
+    const iterator = testDouble<() => TestIterator<YieldValue, ReturnValue, NextValue>>({
         answer: createIterator
     });
 
-    return createAsyncIterableFromMethod(asyncIterator);
+    return createSyncIterableFromMethod(iterator);
 }
 
 export function createAsyncIterableFromMethod<YieldValue, ReturnValue, NextValue>(
@@ -788,4 +774,14 @@ export function createAsyncIterableFromMethod<YieldValue, ReturnValue, NextValue
     });
 
     return iterable;
+}
+
+export function createAsyncIterableFromFactory<YieldValue, ReturnValue, NextValue>(
+    createIterator: () => TestAsyncIterator<YieldValue, ReturnValue, NextValue>
+): TestAsyncIterable<YieldValue, ReturnValue, NextValue> {
+    const asyncIterator = testDouble<() => TestAsyncIterator<YieldValue, ReturnValue, NextValue>>({
+        answer: createIterator
+    });
+
+    return createAsyncIterableFromMethod(asyncIterator);
 }

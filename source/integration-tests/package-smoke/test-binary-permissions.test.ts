@@ -53,7 +53,8 @@ const { test } = packageConsumer('Shipped CLI permissions', function consumerFix
         const child = spawn(binary, [ 'run', '--profile', 'microtest', file ], {
             cwd: directory,
             env: consumerEnvironment(directory),
-            stdio: [ 'ignore', 'pipe', 'pipe' ]
+            stdio: [ 'ignore', 'pipe', 'pipe' ],
+            timeout: 120_000
         });
         const stdout = text(child.stdout);
         const stderr = text(child.stderr);

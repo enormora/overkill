@@ -71,6 +71,7 @@ export async function collectCoverageScript(fixture: CoverageSourceFixture, file
 
     await new Promise<void>(function executeScript(resolve, reject) {
         execFile(process.execPath, [ '--disable-warning=PERM0004', '--allow-inspector', file ], {
+            timeout: 120_000,
             cwd: fixture.projectRoot,
             env: { ...environment, NODE_DISABLE_COMPILE_CACHE: '1', NODE_V8_COVERAGE: fixture.rawDataDirectory }
         }, function completedScript(error) {

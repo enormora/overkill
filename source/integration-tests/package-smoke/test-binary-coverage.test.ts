@@ -21,7 +21,7 @@ async function runPackagedCoverage(directory: string): Promise<string> {
         execFile(
             binary,
             [ 'run', '--coverage', '--config', 'coverage-overkill.config.js', 'coverage-smoke.test.mjs' ],
-            { env: consumerEnvironment(directory), cwd: directory },
+            { timeout: 120_000, env: consumerEnvironment(directory), cwd: directory },
             function collectResult(error, stdout, stderr) {
                 if (error instanceof Error) {
                     reject(new Error(`Packaged coverage failed:\n${stdout}${stderr}`, { cause: error }));

@@ -10,13 +10,12 @@ import { defaultCoveragePolicy, normalizeHistoryPolicy } from '../../config/defa
 import type { RunCommand, RunRequest } from '../../run/run-types.ts';
 import type { NormalizedConfig, MicrotestProcessModel, Scheduling } from '../../config/types.ts';
 
-import { isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
+import { createQuietRunOutputRenderer, isolatedRunStateDirectory } from '../../test-support/run-command-factory.ts';
 import {
     type DefinedReporter,
     type Reporter,
     defineReporter,
-    defaultFailureArtifactPolicy,
-    defineOutputRenderer
+    defaultFailureArtifactPolicy
 } from '../../packages/engine/engine.entry-point.ts';
 
 const fixtureTimeouts = { collectionMilliseconds: 15_000, hardMilliseconds: 1000, softMilliseconds: 500 };
@@ -94,13 +93,7 @@ function createRunConfig(
     return {
         history: normalizeHistoryPolicy({}),
         loader: { sourceMaps: false, stripMode: 'strip-only' },
-        outputRenderer: defineOutputRenderer(function createOutputRenderer() {
-            return {
-                render() {
-                    return '';
-                }
-            };
-        }),
+        outputRenderer: createQuietRunOutputRenderer(),
         profiles: {
             microtest: {
                 failureArtifacts: defaultFailureArtifactPolicy,
@@ -134,13 +127,7 @@ function createIntegrationRunConfig(reporter: DefinedReporter): NormalizedConfig
     return {
         history: normalizeHistoryPolicy({}),
         loader: { sourceMaps: false, stripMode: 'strip-only' },
-        outputRenderer: defineOutputRenderer(function createOutputRenderer() {
-            return {
-                render() {
-                    return '';
-                }
-            };
-        }),
+        outputRenderer: createQuietRunOutputRenderer(),
         profiles: {
             integration: {
                 property: null,
