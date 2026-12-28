@@ -1,7 +1,12 @@
 import { createClock } from '@enormora/clock';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
-import { createTestNodeOwner, defaultTestNodeOwner } from '../test-backbone/test-node.ts';
-import { createEngineWithOwner, type Engine, type EngineDependencies } from './engine.ts';
+import { defaultTestNodes } from '../test-backbone/test-node-registry.ts';
+import {
+    createEngine as createEngineFromDependencies,
+    createEngineForNodes,
+    type Engine,
+    type EngineDependencies
+} from './engine.ts';
 import { createExecute } from './execution.ts';
 import { createReporterDispatcher } from './reporter-dispatcher.ts';
 
@@ -39,10 +44,10 @@ function createEngineDependencies(): EngineDependencies {
 }
 
 export function createEngine(): Engine {
-    return createEngineWithOwner(createEngineDependencies(), createTestNodeOwner());
+    return createEngineFromDependencies(createEngineDependencies());
 }
 
-const defaultEngineKey = Symbol.for('@overkill-dev/engine/defaultEngine/v2');
+const defaultEngineKey = Symbol.for('@overkill-dev/engine/defaultEngine/v3');
 const engineMethods: readonly (keyof Engine)[] = [
     'createPropertyTestCase',
     'createBenchmarkTestCase',
@@ -74,7 +79,7 @@ function sharedDefaultEngine(): Engine {
         return existing;
     }
 
-    const engine = createEngineWithOwner(createEngineDependencies(), defaultTestNodeOwner());
+    const engine = createEngineForNodes(createEngineDependencies(), defaultTestNodes());
     Reflect.set(globalThis, defaultEngineKey, engine);
 
     return engine;
