@@ -1,4 +1,3 @@
-import { isAbsolute } from 'node:path';
 import type { Except } from 'type-fest';
 import { z } from 'zod/v4';
 import { snapshotPortableValue, type PortableValue } from './portable-value.ts';
@@ -60,22 +59,6 @@ export function defineImplementationReference<Input extends PortableValue>(
         })),
         input: snapshotPortableValue(reference.input),
         parseInput: reference.parseInput
-    });
-}
-
-export function implementationFacts<Input extends PortableValue>(
-    reference: ImplementationReference<Input>,
-    context: ImplementationInputContext
-): ImplementationFacts {
-    if (!isAbsolute(context.projectRoot)) {
-        throw new TypeError('Implementation preparation requires an absolute project root.');
-    }
-    return Object.freeze({
-        module: reference.module,
-        realm: reference.realm,
-        version: reference.version,
-        input: snapshotPortableValue(reference.parseInput(reference.input, context)),
-        dynamicModules: reference.dynamicModules
     });
 }
 

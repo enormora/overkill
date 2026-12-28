@@ -4,9 +4,9 @@ import { z } from 'zod/v4';
 
 import { implementationFingerprint } from './implementation-fingerprint.ts';
 
+import { implementationFacts } from './implementation-facts.ts';
 import {
     defineImplementationReference,
-    implementationFacts,
     readImplementationExport,
     type ImplementationReference
 } from './implementation-reference.ts';

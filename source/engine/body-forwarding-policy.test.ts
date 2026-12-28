@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { implementationFacts } from '../implementation-reference.ts';
+import { implementationFacts } from '../implementation-facts.ts';
 
 import { defineBodyReference, type BodyReference } from './body-reference.ts';
 import {

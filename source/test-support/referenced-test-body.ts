@@ -1,8 +1,8 @@
 import { defineBodyReference, type BodyReference } from '../engine/body-reference.ts';
-import {
-    implementationFacts,
-    type ImplementationFacts,
-    type ImplementationInputContext
+import { implementationFacts } from '../implementation-facts.ts';
+import type {
+    ImplementationFacts,
+    ImplementationInputContext
 } from '../implementation-reference.ts';
 
 type ReferencedTestBodyFixture = {

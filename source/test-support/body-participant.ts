@@ -1,6 +1,6 @@
 import { defineBodyReference, type BodyReference } from '../engine/body-reference.ts';
 
-import { implementationFacts } from '../implementation-reference.ts';
+import { implementationFacts } from '../implementation-facts.ts';
 import { caseParticipants } from '../engine/body-reference-participants.ts';
 import type { TestPlanCaseExecution } from '../engine/test-plan.ts';
 import { readImplementationParticipants, type ImplementationParticipant } from '../implementation-participant.ts';
