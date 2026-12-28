@@ -1,15 +1,16 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { defineHarness, doubleUsage, suite, test, testDouble } from '@overkill-dev/test';
 import { resourceAttachments } from '../attachments/attachment-context.ts';
-import { createResourcesModule, type ResourcesModuleDependencies } from './resources.ts';
+import { createResourcesModule } from './resources.ts';
+import type { TemporaryDirectoryStorage } from './temporary-directory-resource.ts';
 
 const directoryAuthoring = defineHarness({}, function directoryFixture() {
-    const create = testDouble<ResourcesModuleDependencies['createTemporaryDirectory']>({
+    const create = testDouble<TemporaryDirectoryStorage['createTemporaryDirectory']>({
         answer({ arguments: args }) {
             return `/virtual/${args[0]}`;
         }
     });
-    const remove = testDouble<ResourcesModuleDependencies['removeDirectory']>({
+    const remove = testDouble<TemporaryDirectoryStorage['removeDirectory']>({
         answer() {
             return undefined;
         }

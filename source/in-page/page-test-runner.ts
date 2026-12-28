@@ -1,6 +1,7 @@
 import type { Clock } from '@enormora/clock';
+import { workIdentityKey } from '../packages/engine/test-backbone.entry-point.ts';
 import { createStoredValue } from '../stored-value.ts';
-import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import type { LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
 import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { ExecutedCase } from '../test-backbone/test-result.ts';

@@ -1,6 +1,6 @@
 import type { WorkloadId } from '../test-backbone/identity.ts';
-import { snapshotWorkloadInput, type WorkloadInput, type WorkloadParameters } from '../test-backbone/workload-input.ts';
-import { snapshotWorkloadParameters } from '../test-backbone/workload-parameters.ts';
+import type { WorkloadInput, WorkloadParameters } from '../test-backbone/workload-input.ts';
+import { snapshotWorkloadInput, snapshotWorkloadParameters } from '../packages/engine/resource-binding.entry-point.ts';
 import { ResourceLifecycleError, resourceLifecycleError } from './resource-lifecycle-error.ts';
 import { hasWorkloadInput, type ResourceWorkload } from './resource-workload-types.ts';
 import { withWorkloadCallbacks } from './resource-workload-callbacks.ts';

@@ -27,6 +27,7 @@ export { forwardAssertionSourceLocations } from '../../assertion-protocol/source
 export type { InFlightTask } from '../../test-backbone/async-control.ts';
 export { defineBodyReference } from '../../test-backbone/body-reference.ts';
 export type { BodyReference } from '../../test-backbone/body-reference.ts';
+export { workIdentityKey } from '../../test-backbone/identity.ts';
 export type { TestFamilyId } from '../../test-backbone/identity.ts';
 export type {
     AttachmentLimits,

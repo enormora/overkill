@@ -191,6 +191,7 @@ export const configuration = {
                 assertionProtocol: moduleRoot('packages/engine/assertion-protocol.entry-point'),
                 main: moduleRoot('packages/engine/engine.entry-point'),
                 rawComparison: moduleRoot('compare/raw-comparison'),
+                resourceBinding: moduleRoot('packages/engine/resource-binding.entry-point'),
                 testBackbone: moduleRoot('packages/engine/test-backbone.entry-point')
             },
             defaultModuleRoot: 'main'

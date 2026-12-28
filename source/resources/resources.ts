@@ -1,5 +1,4 @@
 import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
-import { type TranscriptView, emptyTranscriptView } from '../packages/simulation/transcript.entry-point.ts';
 import type {
     ResourceWorkload as ResourceWorkloadShape,
     ResourceWorkloadParser as ResourceWorkloadParserShape
@@ -56,6 +55,12 @@ import type {
     ScenarioTiming as ScenarioTimingShape
 } from './resource-scenario.ts';
 import { resolvedResourceScenarioBindings as readResourceScenarioBindings } from './resource-scenario-binding.ts';
+import {
+    createTemporaryDirectoryResource,
+    type CreateTemporaryDirectoryResource,
+    type TemporaryDirectoryHandle as TemporaryDirectoryHandleShape,
+    type TemporaryDirectoryStorage
+} from './temporary-directory-resource.ts';
 
 const composeRuntimeGraphs = runtimeMatrixDefinitionApi.composeRuntimes;
 const createRuntimeMatrixDefinition = runtimeMatrixDefinitionApi.defineRuntimeMatrix;
@@ -243,19 +248,7 @@ function runtimeContextHandles(
         : { [runtime.name]: resourceHandles };
 }
 
-export type TemporaryDirectoryHandle = {
-    readonly path: string;
-    readonly transcript: TranscriptView<never>;
-};
-
-export type ResourcesModuleDependencies = {
-    readonly createTemporaryDirectory: (resource: string) => Awaitable<string>;
-    readonly removeDirectory: (path: string) => Awaitable<void>;
-};
-
-type CreateTemporaryDirectoryResource = <const Name extends string>(
-    name: Name
-) => ResourceDefinition<Name, TemporaryDirectoryHandle, EmptyResourceDependencies>;
+export type TemporaryDirectoryHandle = TemporaryDirectoryHandleShape;
 
 export type ResourcesModule = {
     readonly composeRuntimeContext: typeof composeRuntimeContext;
@@ -265,28 +258,6 @@ export type ResourcesModule = {
     readonly defineRuntimeMatrix: typeof createRuntimeMatrixDefinition;
     readonly composeRuntimes: typeof composeRuntimeGraphs;
 };
-
-function createTemporaryDirectoryResource<const Name extends string>(
-    dependencies: ResourcesModuleDependencies,
-    name: Name
-): ResourceDefinition<Name, TemporaryDirectoryHandle, EmptyResourceDependencies> {
-    return defineResource({
-        name,
-        scope: 'per-case',
-        requirements: [],
-        async acquire(context) {
-            context.signal.throwIfAborted();
-
-            return Object.freeze({
-                path: await dependencies.createTemporaryDirectory(name),
-                transcript: emptyTranscriptView()
-            });
-        },
-        async dispose(handle) {
-            await dependencies.removeDirectory(handle.path);
-        }
-    });
-}
 
 function composeRuntimeContext<
     BaseContext extends Readonly<Record<string, unknown>>,
@@ -327,7 +298,7 @@ function composeRuntimeContext(
     });
 }
 
-export function createResourcesModule(dependencies: ResourcesModuleDependencies): ResourcesModule {
+export function createResourcesModule(dependencies: TemporaryDirectoryStorage): ResourcesModule {
     return Object.freeze({
         composeRuntimeContext,
         createTemporaryDirectoryResource(name) {

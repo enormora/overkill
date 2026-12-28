@@ -1,4 +1,4 @@
-import { CaseRunnerError } from '../test-backbone/runner-error.ts';
+import { CaseRunnerError } from '../packages/engine/resource-binding.entry-point.ts';
 import { ResourceLifecycleError } from './resource-lifecycle-error.ts';
 
 export function resourceWrapperLifecycleError(message: string, cause: unknown): CaseRunnerError {

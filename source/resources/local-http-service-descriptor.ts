@@ -1,4 +1,5 @@
-import { type HttpTranscript, emptyTranscriptView } from '../packages/simulation/transcript.entry-point.ts';
+import type { HttpTranscript } from '../packages/simulation/transcript.entry-point.ts';
+import { emptyTranscriptView } from '../transcript/http-transcript.ts';
 import type {
     Awaitable,
     ExecutionRequirement,
