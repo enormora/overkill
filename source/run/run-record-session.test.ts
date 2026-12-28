@@ -217,12 +217,18 @@ export const testNode = suite('Run record session', [
         const startFailure = recordFixture([ 1 ]);
         await scope.assert.rejects(async function startRecord() {
             await startFailure.session.start(null);
-        }, { message: `Failed to persist run record during start: ${startFailure.session.path}.` });
+        }, {
+            message: `Failed to persist run record during start: ${startFailure.session.path}. ` +
+                `Cannot write ${startFailure.session.path}`
+        });
         const factsFailure = recordFixture([ 2 ]);
         await factsFailure.session.start(null);
         await scope.assert.rejects(async function recordFacts() {
             await factsFailure.session.recordFacts(facts, null);
-        }, { message: `Failed to persist run record during facts: ${factsFailure.session.path}.` });
+        }, {
+            message: `Failed to persist run record during facts: ${factsFailure.session.path}. ` +
+                `Cannot write ${factsFailure.session.path}`
+        });
         scope.assert.equal(factsFailure.writes[0]?.facts, null);
         return scope.assert.collect();
     }),
@@ -243,6 +249,18 @@ export const testNode = suite('Run record session', [
             return scope.assert.collect();
         }
     ),
+    test('checkpoint failure names its reason once', async function (scope) {
+        const { session } = recordFixture([ 2 ]);
+        await session.start(null);
+        const result = await session.checkpointResult(runResultFactory.build());
+        const messages = result.runnerErrors.map(function readMessage(error) {
+            return error.message;
+        });
+        scope.assert.deepEqual(messages, [
+            `Failed to persist run record during checkpoint: ${session.path}. Cannot write ${session.path}`
+        ]);
+        return scope.assert.collect();
+    }),
     test(
         'terminal write failures remain visible to CLI fallback when preservation also fails',
         async function (scope) {

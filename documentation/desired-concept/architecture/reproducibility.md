@@ -248,8 +248,8 @@ Replay accepts only `kind: 'single'` records. A merged record is reportable
 lineage, not a single execution that can be replayed. Detailed record
 persistence and compact history are part of the same persistence contract. If
 a workflow requests or requires persistence, failure to write the detailed
-record or update compact history is a runner error and the command fails. The
-retained record should include that persistence error in
+record or update compact history is a runner error that states the reason, and
+the command fails. The retained record should include that persistence error in
 `RunRecord.result.runnerErrors` when enough of the record could be written.
 This is a repairable state, not a transactional promise: `overkill history
 compact` can rebuild the compact index from retained records.

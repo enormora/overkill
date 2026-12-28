@@ -47,6 +47,17 @@ export const testNode = suite('shared store policy', [
         scope.assert.deepEqual(observed, [ 2, false ]);
         return scope.assert.collect();
     }),
+    test('tells a conflicting run how to adopt its policy', async function (scope) {
+        const refused = await inLinkedWorktrees(async function ({ repository, linked }) {
+            await recordThenChangePolicy(repository, linked);
+            return await executeRecordedTestsInChildProcess(linked);
+        });
+        scope.assert.match(
+            refused.stderr,
+            /persist run record during start: .+ retention policy differs .+ Run overkill history prune\.$/mu
+        );
+        return scope.assert.collect();
+    }),
     test('announces the adoption of a changed policy in a preview', async function (scope) {
         const output = await inLinkedWorktrees(async function ({ repository, linked }) {
             await recordThenChangePolicy(repository, linked);
