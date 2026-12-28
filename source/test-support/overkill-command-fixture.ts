@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { runOverkillCommandLine, type OverkillCommandLineRunRequest } from '../packages/test/command-line-runner.ts';
 import { createLazyNodeCommandLineRunner } from '../packages/run/command-line.entry-point.ts';
 import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk.ts';
@@ -28,6 +28,13 @@ export async function executeCheckoutOverkillBinary(
                 }
             }
         );
+    });
+}
+
+export function startCheckoutOverkillBinary(args: readonly string[], options: CommandOptions): ChildProcess {
+    return spawn(process.execPath, [ '--disable-warning=PERM0004', integrationSdkCli, ...args ], {
+        cwd: options.cwd,
+        stdio: 'ignore'
     });
 }
 
