@@ -164,6 +164,7 @@ export const configuration = {
             roots: {
                 main: moduleRoot('packages/resources/resources.entry-point'),
                 attachmentContext: moduleRoot('packages/resources/attachment-context.entry-point'),
+                composition: moduleRoot('packages/resources/resource-composition.entry-point'),
                 jsonFrameLimiter: moduleRoot('json-frame-limiter'),
                 packageVersion: moduleRoot('package-version')
             },
@@ -171,6 +172,7 @@ export const configuration = {
                 modules: packageModules({
                     '.': 'main',
                     './attachment-context': 'attachmentContext',
+                    './composition': 'composition',
                     './json-frame-limiter': 'jsonFrameLimiter',
                     './package-version': 'packageVersion'
                 })

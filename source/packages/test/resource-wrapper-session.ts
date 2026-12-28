@@ -4,7 +4,7 @@ import {
     type AnyResourceDefinition,
     type ResourceMap,
     type RuntimeGraph
-} from '../resources/resources.entry-point.ts';
+} from '../resources/resource-composition.entry-point.ts';
 import {
     combinedResourceEntries,
     composedResourceSession,

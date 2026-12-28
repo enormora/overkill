@@ -7,7 +7,7 @@ import {
     resourceImplementationParticipants,
     type AnyResourceDefinition,
     type ResourceMap
-} from '../resources/resources.entry-point.ts';
+} from '../resources/resource-composition.entry-point.ts';
 import { directResourceEntries, stepRuntimeGraphs, type ResourceWrapperAction } from './resource-wrapper-data.ts';
 
 function actionResourceMaps(actions: readonly ResourceWrapperAction[]): readonly ResourceMap[] {

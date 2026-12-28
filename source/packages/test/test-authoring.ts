@@ -17,7 +17,7 @@ import type {
     TestScope,
     TestNode
 } from '../engine/test-backbone.entry-point.ts';
-import type { ResourceMap, RuntimeGraph } from '../resources/resources.entry-point.ts';
+import type { ResourceMap, RuntimeGraph } from '../resources/resource-composition.entry-point.ts';
 import type {
     AuthoringControls,
     FacadeScope,

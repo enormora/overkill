@@ -16,7 +16,7 @@ import type {
     ResourceMap,
     RuntimeGraph,
     RuntimeScopeContext
-} from '../resources/resources.entry-point.ts';
+} from '../resources/resource-composition.entry-point.ts';
 
 export type AuthoringAnnotations = {
     readonly ownership?: readonly string[];

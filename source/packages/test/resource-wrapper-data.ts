@@ -8,7 +8,7 @@ import {
     type RuntimeGraph,
     createWorkloadResourceBinding,
     bindRuntimeWorkload
-} from '../resources/resources.entry-point.ts';
+} from '../resources/resource-composition.entry-point.ts';
 import type {
     TestBody,
     TestScope

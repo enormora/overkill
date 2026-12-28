@@ -11,7 +11,7 @@ import {
     type RuntimeGraph,
     type RuntimeGraphLeaf,
     type RuntimeMatrixDefinition
-} from '../resources/resources.entry-point.ts';
+} from '../resources/resource-composition.entry-point.ts';
 import {
     directResourceEntries,
     ensureResourceDescriptor,

@@ -21,11 +21,15 @@ const entryPointFiles = [
     String.raw`^source/run/(child-process|supervised-child)\.entry-point\.ts$`
 ];
 const platformNeutralEntryPoints = [
-    String.raw`^source/packages/(assert/assert|doubles/doubles|engine/assertion-protocol|test/assert)\.entry-point\.ts$`
+    String.raw`^source/packages/(assert/assert|doubles/doubles|test/assert)\.entry-point\.ts$`,
+    String.raw`^source/packages/engine/(assertion-protocol|test-backbone)\.entry-point\.ts$`,
+    String.raw`^source/packages/resources/(attachment-context|resource-composition)\.entry-point\.ts$`,
+    String.raw`^source/packages/run/(resource-lifecycle|transcript-store)\.entry-point\.ts$`,
+    String.raw`^source/packages/simulation/transcript\.entry-point\.ts$`
 ];
 const entryPointsWithoutTestExecution = [
     String.raw`^source/packages/baselines/execution-context\.entry-point\.ts$`,
-    String.raw`^source/packages/bench/module-import\.entry-point\.ts$`,
+    String.raw`^source/packages/bench/(module-import|process-node-probe)\.entry-point\.ts$`,
     '^source/packages/(eslint-plugin|output-renderer-github-actions|reporter-benchmark-html)/',
     String.raw`^source/packages/run/(benchmark-calibration|config|filters)\.entry-point\.ts$`,
     String.raw`^source/packages/simulation/simulation\.entry-point\.ts$`,
@@ -286,6 +290,12 @@ export default {
                 pathNot: [ ...platformNeutralEntryPoints, ...entryPointsWithoutTestExecution ]
             },
             to: { path: String.raw`^source/platform/install-node-platform\.ts$`, reachable: true }
+        },
+        {
+            name: 'authoring-entry-points-install-the-node-platform-before-any-lazy-import',
+            severity: 'error',
+            module: { path: String.raw`^source/packages/test/(compatibility|test)\.entry-point\.ts$` },
+            to: { path: String.raw`^source/platform/install-node-platform\.ts$` }
         }
     ],
     options: {

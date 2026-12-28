@@ -14,9 +14,6 @@ import type {
     TranscriptScope as CoreTranscriptScope,
     TranscriptView as CoreTranscriptView
 } from '../../transcript/http-transcript.ts';
-import { installNodePlatform } from '../../platform/install-node-platform.ts';
-
-installNodePlatform();
 
 export {
     boundHttpInteraction,

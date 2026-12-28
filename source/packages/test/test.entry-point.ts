@@ -1,3 +1,7 @@
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
+
 export {
     defineBodyReference
 } from '../engine/test-backbone.entry-point.ts';
