@@ -31,10 +31,15 @@ export async function executeCheckoutOverkillBinary(
     });
 }
 
-export function startCheckoutOverkillBinary(args: readonly string[], options: CommandOptions): ChildProcess {
+export function startCheckoutOverkillBinary(
+    args: readonly string[],
+    options: CommandOptions,
+    timeoutMilliseconds: number
+): ChildProcess {
     return spawn(process.execPath, [ '--disable-warning=PERM0004', integrationSdkCli, ...args ], {
         cwd: options.cwd,
-        stdio: 'ignore'
+        stdio: 'ignore',
+        timeout: timeoutMilliseconds
     });
 }
 
