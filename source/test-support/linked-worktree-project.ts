@@ -1,12 +1,17 @@
 import { execFile } from 'node:child_process';
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ProjectHistoryPolicy } from '../config/history-policy.ts';
 import { readProcessEnvironment } from '../run/node-host-readers.ts';
 import { resolveGitExecutable } from '../run/project-store-location.ts';
+import { createProjectStoreAccess } from '../run/project-store.ts';
 import { inHistoryProject } from './history-cli-fixture.ts';
 import { writeFailingTest } from './history-show-fixture.ts';
-import { executeOverkillCommand, type CommandOutput } from './overkill-command-fixture.ts';
+import {
+    executeCheckoutOverkillBinary,
+    executeOverkillCommand,
+    type CommandOutput
+} from './overkill-command-fixture.ts';
 
 export async function executeGit(args: readonly string[], cwd: string): Promise<void> {
     const executable = await resolveGitExecutable(readProcessEnvironment(process).PATH ?? '');
@@ -85,6 +90,8 @@ export async function readRecordedCheckout(cwd: string, id: string): Promise<str
     return checkout;
 }
 
+const processTimeoutMilliseconds = 60_000;
+
 type LinkedWorktrees = { readonly repository: string; readonly linked: string; };
 
 export async function inLinkedWorktrees<Result>(
@@ -97,8 +104,12 @@ export async function inLinkedWorktrees<Result>(
     });
 }
 
-export async function writeProjectWithPolicy(cwd: string, history: ProjectHistoryPolicy): Promise<void> {
-    await writeFailingTest(cwd, [ 'shared evidence' ], 'complete');
+export async function writeFailingProject(
+    cwd: string,
+    titles: readonly string[],
+    history: ProjectHistoryPolicy
+): Promise<void> {
+    await writeFailingTest(cwd, titles, 'complete');
     await appendFile(
         join(cwd, 'overkill.config.js'),
         `\nconfig.profiles.unit.timeouts = { collectionMilliseconds: 10000 };\nconfig.history = ${
@@ -107,6 +118,43 @@ export async function writeProjectWithPolicy(cwd: string, history: ProjectHistor
     );
 }
 
+export async function writeProjectWithPolicy(cwd: string, history: ProjectHistoryPolicy): Promise<void> {
+    await writeFailingProject(cwd, [ 'shared evidence' ], history);
+}
+
+export async function writePassingProject(cwd: string): Promise<void> {
+    await writeProjectWithPolicy(cwd, {});
+    const testFile = join(cwd, 'example.ts');
+    const failing = await readFile(testFile, 'utf8');
+    await writeFile(testFile, failing.replace('"actual"', '"expected"'));
+}
+
+export const recordedTests = [ 'run', '--profile', 'unit', '--record', 'example.ts' ] as const;
+
 export async function executeRecordedTests(cwd: string): Promise<CommandOutput> {
-    return await executeOverkillCommand([ 'run', '--profile', 'unit', '--record', 'example.ts' ], { cwd });
+    return await executeOverkillCommand(recordedTests, { cwd });
+}
+
+export async function executeRecordedTestsInChildProcess(cwd: string): Promise<CommandOutput> {
+    return await executeCheckoutOverkillBinary(recordedTests, { cwd }, processTimeoutMilliseconds);
+}
+
+export async function sharedStoreDirectory(cwd: string): Promise<string> {
+    return await createProjectStoreAccess(cwd, { runtimeStateDir: null }).readDirectory();
+}
+
+type ListedRun = { readonly id: string; readonly status: string; readonly replay: string; };
+
+const listedColumnCount = 8;
+
+function parseListedRun(line: string): ListedRun {
+    const columns = line.split('\t', listedColumnCount);
+    const [ id = '' ] = columns;
+    const [ status = '', , replay = '' ] = columns.slice(4);
+    return { id, status, replay };
+}
+
+export async function listRecordedRuns(cwd: string, scope: 'checkout' | 'project'): Promise<readonly ListedRun[]> {
+    const listed = await executeOverkillCommand([ 'history', 'list', '--scope', scope ], { cwd });
+    return listed.stdout.trim().split('\n').slice(1).map(parseListedRun);
 }
