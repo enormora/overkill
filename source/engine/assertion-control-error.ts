@@ -1,4 +1,4 @@
-import type { TestContractFailure } from './run-result.ts';
+import type { TestContractFailure } from './test-result.ts';
 
 const requireFailedSignal = Symbol.for('@overkill-dev/engine/RequireFailedSignal/v1');
 const testContractSignal = Symbol.for('@overkill-dev/engine/TestContractSignal/v1');

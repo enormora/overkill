@@ -24,7 +24,7 @@ import { createPropertyEvidenceRecorder } from './property-evidence.ts';
 import type { PropertyInvocationEvidence } from './property-failure-evidence.ts';
 
 import { createAssertionContext, type AssertionContext, type AssertionOrigin } from './assertion-lifetime.ts';
-import type { TestContractFailure } from './run-result.ts';
+import type { TestContractFailure } from './test-result.ts';
 
 type RecordedAssertion = {
     readonly assertion: AssertionNode | null;

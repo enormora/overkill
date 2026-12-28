@@ -6,7 +6,8 @@ import { TestContractSignalError } from './assertion-control-error.ts';
 import { currentLateAssertionSink } from './late-assertion-delivery.ts';
 import type { AttemptId, CaseId, WorkId } from './identity.ts';
 import type { PropertyTrialPosition } from './property-failure-evidence.ts';
-import type { RunnerError, TestContractFailure } from './run-result.ts';
+import type { RunnerError } from './runner-error.ts';
+import type { TestContractFailure } from './test-result.ts';
 
 type PropertyTrialIdentity = {
     readonly kind: 'property';

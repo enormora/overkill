@@ -13,7 +13,7 @@ import { transferAssertionObservation } from '../assertion-protocol/evaluation.t
 import type { AssertAssertionNode, AssertionNode } from '../assertion-protocol/assertion-node.ts';
 import { assertionProtocolFailure } from './assertion-protocol-failure.ts';
 import type { AssertionOrigin, AssertionRecordingContext } from './assertion-lifetime.ts';
-import type { TestContractFailure } from './run-result.ts';
+import type { TestContractFailure } from './test-result.ts';
 
 type BuilderOwnership = {
     readonly assertion: AssertAssertionNode;

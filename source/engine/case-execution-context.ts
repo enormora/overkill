@@ -2,7 +2,8 @@ import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import type { PropertyRunContext } from './property-execution-host.ts';
 import type { BenchmarkAttempt } from './benchmark-attempt.ts';
 import type { AttemptId } from './identity.ts';
-import type { RunnerError, PropertyCaseEvidence } from './run-result.ts';
+import type { RunnerError } from './runner-error.ts';
+import type { PropertyCaseEvidence } from './test-result.ts';
 import type { TestPlanCase } from './test-plan.ts';
 
 export type CaseExecutionOptions = {

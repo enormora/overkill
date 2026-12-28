@@ -1,16 +1,12 @@
 import { createThrownErrorRecord, type ThrownErrorRecord } from '../assertion-protocol/thrown-error-record.ts';
-import { isPropertyInconclusiveSignalError } from './property-inconclusive.ts';
+import { isPropertyInconclusiveSignalError, isPropertyTermination } from './property-control-error.ts';
 import { isRequireFailedSignalError, isTestContractSignalError } from './assertion-control-error.ts';
 import { isTestContractFailure, type AssertionRecorder } from './assertion-recorder.ts';
 import { isNodeAssertionError, nodeAssertionErrorFailure } from './node-assertion-error.ts';
-import {
-    isCaseRunnerError,
-    type RunnerError,
-    type TestContractFailure
-} from './run-result.ts';
+import { isCaseRunnerError, type RunnerError } from './runner-error.ts';
+import type { TestContractFailure } from './test-result.ts';
 import { permissionDeniedRunnerErrorFromThrown } from './permission-denied-runner-error.ts';
 import { bodyImplementationLoadError, type ExecutedBody } from './body-result.ts';
-import { isPropertyTermination } from './property-control-error.ts';
 import type { TestPlanCase } from './test-plan.ts';
 
 type FinishedCaseCleanup = {

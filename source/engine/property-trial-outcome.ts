@@ -1,7 +1,8 @@
 import { assertionPasses, propertyAssertionBoundary } from '../assertion-protocol/evaluation.ts';
 import { assertionFailure } from './recorded-assertion-failure.ts';
 import type { ExecutedBody } from './body-result.ts';
-import type { RunnerError, TestContractFailure, TestFailure } from './run-result.ts';
+import type { RunnerError } from './runner-error.ts';
+import type { TestContractFailure, TestFailure } from './test-result.ts';
 import type { PropertyTrialResult } from './property-execution-host.ts';
 
 function hasNativeFailure(result: ExecutedBody): boolean {

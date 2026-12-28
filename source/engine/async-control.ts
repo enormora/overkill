@@ -1,7 +1,7 @@
 import type { CheckedThrownMatcher, ThrownMatcher } from '../assertion-protocol/thrown-matcher.ts';
 import { requirePlatform } from '../platform/platform.ts';
 import type { AssertAssertionFacade } from './assertion-facade.ts';
-import type { TestContractFailure } from './run-result.ts';
+import type { TestContractFailure } from './test-result.ts';
 
 type CleanupCallback = () => Promise<void> | void;
 

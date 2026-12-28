@@ -1,5 +1,5 @@
 import type { PropertyInvocationEvidence } from './property-failure-evidence.ts';
-import type { PropertyCaseEvidence } from './run-result.ts';
+import type { PropertyCaseEvidence } from './test-result.ts';
 
 type PropertyEvidenceRecorder = {
     readonly recordPropertyEvidence: (evidence: PropertyInvocationEvidence) => void;

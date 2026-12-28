@@ -1,6 +1,6 @@
 import type { JsonValue, ReadonlyDeep } from 'type-fest';
 import type { AttemptId, WorkId } from './identity.ts';
-import type { RunArtifactId } from './run-artifact.ts';
+import type { RunArtifactId } from './run-artifact-id.ts';
 
 export type AttachmentMetadata = {
     readonly name: string;

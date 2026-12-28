@@ -5,7 +5,8 @@ import type {
     NonEmptyReadonlyArray,
     ResolvableSourceLocation
 } from '../assertion-protocol/assertion-node-shape.ts';
-import type { RunArtifactId } from './run-artifact.ts';
+import type { RunArtifactId } from './run-artifact-id.ts';
+import type { RunnerError } from './runner-error.ts';
 import type { PropertyInvocationEvidence } from './property-failure-evidence.ts';
 import type { TestContractFailureCode } from './test-contract-failure-code.ts';
 import type { AttemptId, CaseId, WorkId } from './identity.ts';
@@ -124,3 +125,52 @@ export type InconclusiveOutcome = {
 
 export type TestOutcome = FailOutcome | InconclusiveOutcome | PassOutcome | SkipOutcome;
 export type TestVerdict = TestOutcome['kind'] | 'crashed' | 'process-exhausted' | 'runtime-policy';
+
+type SingleResultKeys = Exclude<keyof PerTestResult, 'attempts' | 'benchmark' | 'property' | 'retried'>;
+type SingleTestResult = Pick<PerTestResult, SingleResultKeys>;
+type SingleBenchmarkResult = Pick<PerTestResult, 'benchmark'> & SingleTestResult;
+type SinglePropertyResult = Pick<PerTestResult, 'property'> & (SingleBenchmarkResult | SingleTestResult);
+type SingleAttemptInput = SingleBenchmarkResult | SinglePropertyResult | SingleTestResult;
+
+function hasResultEvidence<Key extends 'benchmark' | 'property'>(
+    result: SingleAttemptInput,
+    key: Key
+): result is Pick<PerTestResult, Key> & SingleAttemptInput {
+    return Object.hasOwn(result, key);
+}
+
+export function singleAttemptResult(result: SingleAttemptInput, attempt: AttemptId): PerTestResult {
+    const benchmark = hasResultEvidence(result, 'benchmark') ? result.benchmark : null;
+    const property: PerTestResult['property'] = hasResultEvidence(result, 'property') ? result.property : null;
+    return {
+        ...result,
+        property,
+        benchmark,
+        attempts: [ {
+            property,
+            benchmark,
+            attempt,
+            durationMicroseconds: result.durationMicroseconds,
+            outcome: result.outcome,
+            verdict: result.verdict
+        } ],
+        retried: null
+    };
+}
+
+export function verdictFromOutcome(outcome: TestOutcome): TestVerdict {
+    return outcome.kind;
+}
+
+export type ExecutedCase = {
+    readonly result: PerTestResult;
+    readonly runnerErrors: readonly RunnerError[];
+    readonly durationMicroseconds: number;
+};
+
+export type OrphanedNode = {
+    readonly definitionLocations: NonEmptyReadonlyArray<ResolvableSourceLocation>;
+    readonly file: string | null;
+    readonly kind: 'suite' | 'table' | 'test';
+    readonly title: string;
+};

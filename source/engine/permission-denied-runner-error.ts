@@ -4,7 +4,7 @@ import {
     type SerializedPermissionDeniedError
 } from '../compare/diagnostic-error.ts';
 import type { CaseId, WorkId } from './identity.ts';
-import type { RunnerError } from './run-result.ts';
+import type { RunnerError } from './runner-error.ts';
 
 type PermissionDeniedRunnerErrorBoundaryByName = {
     readonly inProcess: 'in-process';

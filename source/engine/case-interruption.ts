@@ -1,7 +1,7 @@
 import { createStoredValue } from '../stored-value.ts';
 import { debugBodyStarted, debugBodyCompleted } from './debug-attempt.ts';
 import type { AssertionRecorder } from './assertion-recorder.ts';
-import type { ExecutedCase } from './run-result.ts';
+import type { ExecutedCase } from './test-result.ts';
 
 type CaseBodyCompletion<Value> = {
     readonly kind: 'interrupted';

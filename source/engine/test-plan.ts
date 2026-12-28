@@ -4,6 +4,7 @@ import type {
     ResolvableSourceLocation
 } from '../assertion-protocol/assertion-node-shape.ts';
 import { encodeTableParameters } from '../compare/table-parameter-encoding.ts';
+import type { OrphanedNode } from './test-result.ts';
 import type { WorkloadInput, WorkloadParameters } from './workload-input.ts';
 import {
     isBodyReference,
@@ -34,7 +35,6 @@ import {
     type TestControls,
     type TestControlsInput
 } from './test-data.ts';
-import type { OrphanedNode } from './run-result.ts';
 import {
     ensureOwnedTestRoot,
     isOwnedTestNode,

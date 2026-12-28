@@ -1,8 +1,7 @@
 import type { ThrownAssertionObservation } from '../assertion-protocol/thrown-matcher.ts';
-import { isPropertyInconclusiveSignalError } from './property-inconclusive.ts';
+import { isPropertyInconclusiveSignalError, isPropertyTermination } from './property-control-error.ts';
 import { isRequireFailedSignalError, isTestContractSignalError } from './assertion-control-error.ts';
-import { isPropertyTermination } from './property-control-error.ts';
-import { isCaseRunnerError } from './run-result.ts';
+import { isCaseRunnerError } from './runner-error.ts';
 import { isAccessDeniedError } from './permission-denied-runner-error.ts';
 
 function matchesTestControlError(error: unknown): boolean {

@@ -1,6 +1,6 @@
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { ambientValue, requirePlatform } from '../platform/platform.ts';
-import type { RunnerError } from './run-result.ts';
+import type { RunnerError } from './runner-error.ts';
 
 type LateAssertionSink = (error: RunnerError) => void;
 

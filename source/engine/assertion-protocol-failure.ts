@@ -1,5 +1,5 @@
 import type { InvalidAssertionProtocolError } from '../assertion-protocol/assertion-validation.ts';
-import type { TestContractFailure } from './run-result.ts';
+import type { TestContractFailure } from './test-result.ts';
 
 export function assertionProtocolFailure(error: InvalidAssertionProtocolError): TestContractFailure {
     return {

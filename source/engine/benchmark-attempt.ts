@@ -2,7 +2,7 @@ import type { AttemptId } from './identity.ts';
 import { executableBody } from './test-body.ts';
 import type { BenchmarkExecutionEnvironment } from './benchmark-environment.ts';
 import type { BenchmarkExecutionResult } from './benchmark-result.ts';
-import type { CaseRunnerError, RunnerError } from './run-result.ts';
+import type { CaseRunnerError, RunnerError } from './runner-error.ts';
 import type { TestBody } from './test-scope.ts';
 import type { TestPlanCase } from './test-plan.ts';
 

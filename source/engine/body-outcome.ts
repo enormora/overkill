@@ -1,7 +1,7 @@
 import type { ExecutedBody } from './body-result.ts';
 import { assertionFailure } from './recorded-assertion-failure.ts';
 import { assertNonEmptyItems, type AssertionRecorder } from './assertion-recorder.ts';
-import type { TestFailure, TestOutcome } from './run-result.ts';
+import type { TestFailure, TestOutcome } from './test-result.ts';
 
 function bodyFailures(executedBody: ExecutedBody): readonly TestFailure[] {
     const failures: TestFailure[] = Array.from(executedBody.contractFailures);

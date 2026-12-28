@@ -2,7 +2,8 @@ import { isImplementationLoadError } from '../implementation-load-error.ts';
 import type { AssertionNode } from '../assertion-protocol/assertion-node.ts';
 import type { ThrownErrorRecord } from '../assertion-protocol/thrown-error-record.ts';
 import type { CaseId, WorkId } from './identity.ts';
-import { CaseRunnerError, type RunnerError, type TestContractFailure } from './run-result.ts';
+import { CaseRunnerError, type RunnerError } from './runner-error.ts';
+import type { TestContractFailure } from './test-result.ts';
 
 export type ExecutedBody = {
     readonly bodyError: ThrownErrorRecord | null;

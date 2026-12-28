@@ -7,7 +7,7 @@ import {
 import type { AssertionNode } from '../assertion-protocol/assertion-node.ts';
 import { assertionProtocolFailure } from './assertion-protocol-failure.ts';
 import { assertNonEmptyItems } from './assertion-recorder.ts';
-import type { TestFailure, TestContractFailure } from './run-result.ts';
+import type { TestFailure, TestContractFailure } from './test-result.ts';
 
 function invalidDeepAssertionOperandFailure(actual: InvalidDeepAssertionOperand): TestContractFailure {
     return {

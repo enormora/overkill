@@ -13,7 +13,7 @@ import {
     type TestContractFailure,
     type TestFailure,
     type TestOutcome
-} from './run-result.ts';
+} from './test-result.ts';
 import { createCaseInterruption } from './case-interruption.ts';
 import type { TestPlanCase, TestPlanCaseExecution } from './test-plan.ts';
 

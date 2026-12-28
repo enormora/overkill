@@ -311,14 +311,13 @@ export type { ProcessUsageSnapshot, RunProcessUsage, RunProcessUsageTracker } fr
 export type {
     CapturedOutputArtifact,
     CapturedOutputArtifactPayload,
-    RunArtifactId,
-    RunArtifactScope,
     AdapterArtifact,
     WorkerCrashArtifact,
     ProcessExhaustionArtifact,
     BoundaryFailureArtifact,
     TestDebugArtifact
 } from '../../engine/run-artifact.ts';
+export type { RunArtifactId, RunArtifactScope } from '../../engine/run-artifact-id.ts';
 
 export type { TestRetryPolicy } from '../../engine/retry-policy.ts';
 export type {
@@ -492,7 +491,7 @@ export type {
     FamilyAnalysisContext
 } from '../../engine/test-family.ts';
 
-export { inconclusivePropertyTrial } from '../../engine/property-inconclusive.ts';
+export { inconclusivePropertyTrial } from '../../engine/property-control-error.ts';
 
 export { defaultFailureArtifactPolicy, type FailureArtifactPolicy } from '../../engine/failure-artifact-policy.ts';
 

@@ -6,7 +6,7 @@ import {
     runtimeIdSchema,
     workloadIdSchema
 } from './identity-schema.ts';
-import { runArtifactSubtypes } from './run-artifact.ts';
+import { runArtifactSubtypes } from './run-artifact-id.ts';
 
 export const artifactIdentityFields = {
     familyVariant: familyVariantSchema.default(null),

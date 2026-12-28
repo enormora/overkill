@@ -29,7 +29,7 @@ import type {
 import { observeAssertionBody, type AssertionRecordingContext } from './assertion-lifetime.ts';
 import { foreignAssertionDiagnostic, foreignDiagnostic, ownAssertionDiagnostic } from './assertion-ownership.ts';
 import { assertionProtocolFailure } from './assertion-protocol-failure.ts';
-import type { TestContractFailure } from './run-result.ts';
+import type { TestContractFailure } from './test-result.ts';
 
 type CompositeDiagnosticInput = {
     readonly parameters: readonly unknown[];
