@@ -16,7 +16,7 @@ const frameworkRoot = new URL('../', import.meta.url);
 type StripSourceTypes = (source: string, url: string) => string;
 type TransformStartup = (startup: WorkerStartupModules) => Promise<WorkerStartupModules>;
 
-function stripSourceTypes(source: string, sourceUrl: string): string {
+export function stripSourceTypes(source: string, sourceUrl: string): string {
     return stripTypeScriptTypes(source, { mode: 'strip', sourceUrl });
 }
 
