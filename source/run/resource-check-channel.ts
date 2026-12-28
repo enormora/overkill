@@ -4,7 +4,7 @@ import type { Socket } from 'node:net';
 import type { ReadonlyDeep } from 'type-fest';
 import { z } from 'zod/v4';
 import { createJsonFrameLimiter } from '../json-frame-limiter.ts';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import {
     resourceCheckIntervalSchema,
     resourceCheckOwnerSchema,

@@ -1,4 +1,7 @@
 import { isAbsolute } from 'node:path';
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import { hasAttachedResourceDescriptors } from '../test-backbone/test-body-resource-attachment.ts';
+import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import {
     prepareBodyReferences,
     declareImplementations,
@@ -9,8 +12,6 @@ import { familyRunnerError } from './family-completion.ts';
 import type { RunnerError } from './run-result.ts';
 import { createFamilyLifetime, rejectWithFamilyCleanup, type FamilyLifetime } from './family-lifetime.ts';
 import type { ExecuteOptions } from './execution-options.ts';
-import { workIdentityKey } from './identity.ts';
-import { hasAttachedResourceDescriptors } from './test-body-resource-attachment.ts';
 import {
     isDefinedTestFamily,
     isBoundFamilySettings,
@@ -25,7 +26,6 @@ import {
     type FamilyValue,
     type TestFamily
 } from './test-family.ts';
-import type { TestPlan, TestPlanCase } from './test-plan.ts';
 
 const disposalSymbols: typeof Symbol & { readonly asyncDispose: typeof Symbol.asyncDispose; } = Symbol;
 const asyncDispose: typeof Symbol.asyncDispose = disposalSymbols.asyncDispose;

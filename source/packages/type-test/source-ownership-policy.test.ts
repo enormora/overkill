@@ -7,7 +7,7 @@ import {
     SyntaxKind,
     NodeFlags
 } from 'typescript-compiler/ast';
-import type { TestPlan } from '../../engine/test-plan.ts';
+import type { TestPlan } from '../../test-backbone/test-plan.ts';
 
 import { ownedCallback, callbackOrigin as origin } from '../../test-support/callback-source.ts';
 

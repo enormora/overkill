@@ -1,4 +1,4 @@
-import { createDefaultWorkId, type CaseId, type WorkId } from '../engine/identity.ts';
+import { createDefaultWorkId, type CaseId, type WorkId } from '../test-backbone/identity.ts';
 import type {
     FailedCheck,
     FailedLeafCheck,

@@ -1,7 +1,7 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import type { RunArtifact } from '../engine/run-result.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 
 import { snapshotWorkflow, snapshotEvent, snapshotUpdateFixture } from '../test-support/snapshot-workflow.ts';
 import { baselineCaseResult } from '../test-support/baseline-case-fixture.ts';

@@ -10,11 +10,11 @@ import {
     type InMemoryRealTimeReporter
 } from '../reporters/in-memory-reporter.ts';
 import { createTestExecution, createTimedTestEngine } from '../test-support/create-test-engine.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { Engine } from './engine.ts';
 import type { ReporterDispatcher } from './reporter-dispatcher.ts';
 import { defineReporter, type DefinedReporter, type FinalResultReporter, type RealTimeReporter } from './reporter.ts';
 import type { RunResult } from './run-result.ts';
-import type { TestPlan } from './test-plan.ts';
 
 function createPassingPlan(engine: Engine): TestPlan {
     return engine.createTestPlan(

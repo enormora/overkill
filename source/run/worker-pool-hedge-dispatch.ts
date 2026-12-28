@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import type { PlacementLane, WorkUnit } from './run-types.ts';
 import type { WorkerPoolUnitLease } from './worker-pool-dispatch-state.ts';

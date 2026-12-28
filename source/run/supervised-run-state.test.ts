@@ -2,7 +2,13 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 import type { ReporterEvent } from '../engine/reporter.ts';
 
-import { caseIdentityKey, createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
+import {
+    caseIdentityKey,
+    createDefaultWorkId,
+    workIdentityKey,
+    type CaseId,
+    type WorkId
+} from '../test-backbone/identity.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import {
     serializeValue,

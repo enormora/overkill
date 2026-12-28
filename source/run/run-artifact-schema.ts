@@ -1,9 +1,9 @@
 import { z } from 'zod/v4';
 import type { RunArtifact } from '../engine/run-result.ts';
-import { attemptIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { attemptIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import { testOutcomeSchema } from '../engine/assertion-result-schema.ts';
 import { adapterArtifactSchema, artifactIdentityFields, runArtifactIdSchema } from '../engine/artifact-schema.ts';
-import { testDebugPayloadSchema } from '../engine/test-debug.ts';
+import { testDebugPayloadSchema } from '../test-backbone/test-debug.ts';
 import { boundaryFailureArtifactSchema } from './boundary-failure-artifact-schema.ts';
 import { propertyEvidenceSchema } from './property-evidence-schema.ts';
 import { runtimeAttachmentArtifactSchema } from './attachment-wire-schema.ts';

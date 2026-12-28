@@ -4,10 +4,10 @@ import {
     type ImplementationParticipant
 } from '../implementation-participant.ts';
 import type { ImplementationInputContext, ImplementationFacts } from '../implementation-reference.ts';
-import { isBodyReference } from './test-body.ts';
-import type { BodyReference } from './body-reference.ts';
-import type { TestPlanCase, TestPlanCaseExecution } from './test-plan.ts';
-import { workIdentityKey } from './identity.ts';
+import { isBodyReference } from '../test-backbone/test-body.ts';
+import type { BodyReference } from '../test-backbone/body-reference.ts';
+import type { TestPlanCase, TestPlanCaseExecution } from '../test-backbone/test-plan.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 
 export type RecordExecution = (key: string, execution: TestPlanCaseExecution) => void;
 type BodyAdmission = {

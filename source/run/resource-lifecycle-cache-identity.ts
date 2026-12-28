@@ -1,6 +1,6 @@
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import { resourceWorkloadIdentity } from '../resources/resource-workload-binding.ts';
-import { runtimeIdentityKey, type WorkloadId, type RuntimeId } from '../engine/identity.ts';
+import { runtimeIdentityKey, type WorkloadId, type RuntimeId } from '../test-backbone/identity.ts';
 import {
     resolvedResourceScenarioBindings,
     type AnyResourceDefinition

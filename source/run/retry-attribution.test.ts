@@ -1,7 +1,7 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
-import { createDefaultWorkId, workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { createDefaultWorkId, workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import { singleAttemptResult, type TestVerdict } from '../engine/run-result.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
 import { createSupervisedRunState, type SupervisedRunState } from './supervised-run-state.ts';

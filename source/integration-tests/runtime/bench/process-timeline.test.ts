@@ -1,7 +1,7 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { attachmentFixture, attachmentWork, type AttachmentFixture } from '../../../test-support/attachment-fixture.ts';
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { runWithAttachmentExecution } from '../../../run/resource-lifecycle-state.ts';
 import { timelineMeasurement } from '../../../bench/timeline-measurement.ts';
 import { withBenchmarkTimeline } from '../../../bench/timeline-execution.ts';

@@ -8,7 +8,7 @@ import {
     type ManagedResourceAcquirer,
     type ManagedResourceRecord
 } from '../../../run/resource-lifecycle-session-acquirer.ts';
-import type { WorkId } from '../../../engine/identity.ts';
+import type { WorkId } from '../../../test-backbone/identity.ts';
 import {
     resourceCheckRunIdentity,
     stopResourceCheckAttempt,

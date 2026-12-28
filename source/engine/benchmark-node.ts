@@ -1,11 +1,11 @@
 import type { AssertionResult } from '../assertion-protocol/assertion-node.ts';
 import type { NonEmptyReadonlyArray, ResolvableSourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
-import type { BodyImplementation } from './test-body.ts';
-import type { BenchmarkExecutionEnvironment } from './benchmark-environment.ts';
+import type { BodyImplementation } from '../test-backbone/test-body.ts';
+import type { WorkId, WorkloadId, AttemptId } from '../test-backbone/identity.ts';
+import type { CaseRunnerError } from '../test-backbone/runner-error.ts';
+import type { TestAnnotationsInput, TestControlsInput } from '../test-backbone/test-data.ts';
 import type { BenchmarkDefinitionSummary, BenchmarkExecutionResult } from './benchmark-result.ts';
-import type { WorkId, WorkloadId, AttemptId } from './identity.ts';
-import type { CaseRunnerError } from './runner-error.ts';
-import type { TestAnnotationsInput, TestControlsInput } from './test-data.ts';
+import type { BenchmarkExecutionEnvironment } from './benchmark-environment.ts';
 
 export type BenchmarkScope = {
     readonly workId: WorkId;

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { WitnessFile } from '../engine/witness-file.ts';
+import type { WitnessFile } from '../test-backbone/witness-file.ts';
 import type { ReplayRunRecord } from './replay-record-types.ts';
 
 export type ReplayExecution = {

@@ -1,4 +1,6 @@
-import { executeDebugSelectionSchema, type ExecuteDebugSelection } from './test-debug.ts';
+import { executeDebugSelectionSchema, type ExecuteDebugSelection } from '../test-backbone/test-debug.ts';
+import type { PropertyRunContext } from '../test-backbone/property-execution-host.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import {
     executionArtifactPolicySchema,
     defaultFailureArtifactPolicy,
@@ -13,8 +15,6 @@ import type {
     ExecutionSupervisionDependencies
 } from './execution-supervision.ts';
 import { assertRetryPolicy, assertRetryFamily, type TestRetryPolicy } from './retry-policy.ts';
-import type { PropertyRunContext } from './property-execution-host.ts';
-import type { TestPlan } from './test-plan.ts';
 
 export type ExecuteExecution = {
     readonly maxConcurrency: number | 'unlimited';

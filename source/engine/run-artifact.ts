@@ -1,14 +1,14 @@
 import type { ReadonlyDeep, JsonValue, Except } from 'type-fest';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
-import type { CaseArtifactId, RunArtifactId } from './run-artifact-id.ts';
-import type { DiagnosticVolume } from './diagnostic-volume.ts';
-import type { TestDebugPayload } from './test-debug.ts';
-import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
+import type { CaseArtifactId, RunArtifactId } from '../test-backbone/run-artifact-id.ts';
+import type { TestDebugPayload } from '../test-backbone/test-debug.ts';
 import {
     workIdentityKey,
     type AttemptId,
     type WorkId
-} from './identity.ts';
+} from '../test-backbone/identity.ts';
+import type { DiagnosticVolume } from './diagnostic-volume.ts';
+import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
 
 export type CapturedOutputArtifactPayload = {
     readonly byteLength: number;

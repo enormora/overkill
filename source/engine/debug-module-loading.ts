@@ -1,5 +1,5 @@
 import { withModuleLoadingScope } from '../module-loading-scope.ts';
-import { currentDebugAttempt, type DebugAttempt, withDebugRecording } from './debug-attempt.ts';
+import { currentDebugAttempt, type DebugAttempt, withDebugRecording } from '../test-backbone/debug-attempt.ts';
 
 const nanosecondsPerMicrosecond = 1000;
 

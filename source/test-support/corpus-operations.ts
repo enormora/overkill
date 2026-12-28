@@ -1,4 +1,4 @@
-import { propertyWitnessSchema } from '../engine/witness-file.ts';
+import { propertyWitnessSchema } from '../test-backbone/witness-file.ts';
 import { createCorpusOperations, type CorpusOperations } from '../run/corpus.ts';
 import { corpusIndexSchema } from '../run/property-corpus-storage.ts';
 import { loadCorpusEntries, type CorpusSourceAccess } from '../run/corpus-source.ts';

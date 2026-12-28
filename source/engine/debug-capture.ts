@@ -1,5 +1,5 @@
+import type { DebugAttempt } from '../test-backbone/debug-attempt.ts';
 import type { ExecuteCaseInput } from './case-attempt-context.ts';
-import type { DebugAttempt } from './debug-attempt.ts';
 import { startDebugCheckpoints } from './debug-checkpoints.ts';
 import { observeActiveCaseWork } from './execution-global-error-observer.ts';
 import { currentFailureArtifactPolicy } from './execution-observation.ts';

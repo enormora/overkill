@@ -1,6 +1,12 @@
 import { implementationDeclarations, implementationPlan } from '../engine/body-reference-plan.ts';
 import { resolveSourceLocations } from '../assertion-protocol/source-location.ts';
-import { createCaseId, createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
+import {
+    createCaseId,
+    createDefaultWorkId,
+    workIdentityKey,
+    type CaseId,
+    type WorkId
+} from '../test-backbone/identity.ts';
 import {
     runStatusFromPlan,
     type RunPlanStatus,

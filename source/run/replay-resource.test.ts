@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import type { SimulationWitnessFile } from '../engine/witness-file.ts';
+import type { SimulationWitnessFile } from '../test-backbone/witness-file.ts';
 import { defineResource } from '../resources/resources.ts';
 import { acquisitionResourceScenarioBindings } from '../resources/resource-scenario-binding.ts';
 import { withWitnessReplay } from '../resources/witness-replay.ts';

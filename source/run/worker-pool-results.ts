@@ -1,6 +1,9 @@
-import { retainUniqueLateAssertionDiagnostics, lateAssertionDiagnosticId } from '../engine/assertion-lifetime.ts';
+import {
+    retainUniqueLateAssertionDiagnostics,
+    lateAssertionDiagnosticId
+} from '../test-backbone/assertion-lifetime.ts';
 import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { currentResourceCheckBroker } from './resource-check-broker.ts';
 import type {
     PerTestResult,

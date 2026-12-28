@@ -2,7 +2,7 @@ import {
     MessageChannel as NodeMessageChannel,
     type MessagePort as NodeMessagePort
 } from 'node:worker_threads';
-import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { collectedWorkloadInputs } from './collected-run-plan.ts';
 import {

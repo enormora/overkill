@@ -2,7 +2,7 @@ import type { Clock } from '@enormora/clock';
 import { implementationPlan, withImplementationPlan } from '../engine/body-reference-plan.ts';
 import type { ImplementationCatalog } from '../implementation-catalog.ts';
 import type { CollectedFamilyRun, FamilyRunFacts, PreparedFamilyRun } from '../engine/family-run.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { BoundFamilySettings } from '../engine/test-family.ts';
 import type { Engine, TestPlan } from '../packages/engine/engine.entry-point.ts';
 import { familyWorkCatalog } from './family-work-catalog.ts';

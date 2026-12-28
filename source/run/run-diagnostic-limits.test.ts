@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 import { defaultFailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { planningInput } from '../test-support/benchmark-plan-input.ts';
 import { defaultIntegrationProfile, defaultMicrotestProfile } from '../test-support/run-command-factory.ts';
 import { resolveDiagnosticLimits } from './run-profile-facts.ts';

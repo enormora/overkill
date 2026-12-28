@@ -1,6 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { attachmentFixture } from '../../../test-support/attachment-fixture.ts';
 import { defaultMicrotestProfile, defaultRunRequest } from '../../../test-support/run-command-factory.ts';
 import { storedSnapshot } from '../../../test-support/snapshot-fixture.ts';

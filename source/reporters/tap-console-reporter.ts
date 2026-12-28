@@ -1,4 +1,4 @@
-import { formatCaseId } from '../engine/identity.ts';
+import { formatCaseId } from '../test-backbone/identity.ts';
 import type { RunResult, RunnerError, PerTestResult } from '../engine/run-result.ts';
 import {
     defineReporter,

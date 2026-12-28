@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { openPerformanceBaselineStore, type PerformanceStoreAccess } from '../baselines/performance-store.ts';
-import { createDefaultWorkId, createCaseId } from '../engine/identity.ts';
+import { createDefaultWorkId, createCaseId } from '../test-backbone/identity.ts';
 import type { StoredPerformanceBaseline } from '../baselines/performance-baseline.ts';
 
 export const storedPerformanceFixture: StoredPerformanceBaseline = {

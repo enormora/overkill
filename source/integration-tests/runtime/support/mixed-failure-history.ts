@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
-import { workIdentityKey } from '../../../engine/identity.ts';
+import { workIdentityKey } from '../../../test-backbone/identity.ts';
 import {
     inspectRun,
     type RunInspection,

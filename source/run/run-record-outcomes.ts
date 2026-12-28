@@ -9,7 +9,7 @@ import type {
 import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { HedgedConflictArtifact, TestAttemptResult, TestFailure, TestOutcome } from '../engine/run-result.ts';
 import type { CoverageArtifact } from '../engine/coverage-artifact.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 
 type RecordedThrownError = {
     readonly kind: 'body-error' | 'cleanup-error';

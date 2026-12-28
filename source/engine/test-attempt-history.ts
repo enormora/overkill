@@ -1,4 +1,4 @@
-import { assertNonEmptyItems } from './assertion-recorder.ts';
+import { assertNonEmptyItems } from '../test-backbone/assertion-recorder.ts';
 import type { PerTestResult, TestAttemptResult } from './run-result.ts';
 
 export function resultWithAttemptHistory(

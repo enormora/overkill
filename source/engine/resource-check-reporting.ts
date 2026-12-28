@@ -7,11 +7,11 @@ import {
 import { resourceCheckSnapshotKey, mergeResourceCheckSnapshots } from '../resource-check-snapshot.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { createStoredValue } from '../stored-value.ts';
-import { workIdentityKey } from './identity.ts';
-import type { TestPlan } from './test-plan.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import type { RunResult, RunnerError } from './run-result.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
-import type { TestRuntimePolicy } from './case-execution-context.ts';
 
 type ResourceCheckReporting = {
     readonly delivery: ResourceCheckDelivery;

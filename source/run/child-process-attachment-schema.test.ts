@@ -3,7 +3,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { attachmentWork } from '../test-support/attachment-fixture.ts';
-import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import type { HedgedConflictArtifact } from '../packages/engine/engine.entry-point.ts';
 import { childProcessEnvelope, envelopeMessage } from './child-process-protocol.ts';
 import { ordinarySupervisedParentMessageSchema } from './supervised-parent-message-schema.ts';

@@ -4,7 +4,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import { withRunnerInfrastructure } from '../../../execution-ownership.ts';
-import type { TestPlanCase } from '../../../engine/test-plan.ts';
+import type { TestPlanCase } from '../../../test-backbone/test-plan.ts';
 import { createExecutionGlobalErrorObserver } from '../../../engine/execution-global-error-observer.ts';
 
 function guardCase(): TestPlanCase {

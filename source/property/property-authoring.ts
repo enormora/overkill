@@ -5,8 +5,8 @@ import {
     mapBodyReference,
     executableBody,
     withReferencedBodyFamily
-} from '../engine/test-body.ts';
-import type { BodyReference } from '../engine/body-reference.ts';
+} from '../test-backbone/test-body.ts';
+import type { BodyReference } from '../test-backbone/body-reference.ts';
 import {
     createPropertyTestCase,
     attachTestBodyFamily,
@@ -26,7 +26,7 @@ import {
     definitionLocationsForAuthoringCall
 } from '../packages/test/authoring-source-locations.ts';
 import { mapComposedResourceBody } from '../packages/test/resource-wrapper-composition.ts';
-import { isPropertyBodyDefinition } from '../engine/property-node.ts';
+import { isPropertyBodyDefinition } from '../test-backbone/property-node.ts';
 import {
     normalizePropertyInvocation,
     runPropertyInvocation,

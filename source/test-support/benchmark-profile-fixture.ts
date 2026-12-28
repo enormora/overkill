@@ -1,5 +1,5 @@
 import { defaultSamplingPolicy } from '../bench/sampling-policy.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { BenchmarkExecutionResult } from '../engine/benchmark-result.ts';
 import type {
     BenchmarkProfileTarget,

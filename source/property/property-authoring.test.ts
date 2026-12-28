@@ -19,7 +19,7 @@ import {
 } from '../packages/test/property.entry-point.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { unexecutedGenerator } from '../test-support/property-generator.ts';
-import { stampTestNodeFamily } from '../engine/test-node.ts';
+import { stampTestNodeFamily } from '../test-backbone/test-node.ts';
 import { assertTestPlanMatchesTestFamily } from '../run/run-selection.ts';
 import {
     suite as subjectSuite,

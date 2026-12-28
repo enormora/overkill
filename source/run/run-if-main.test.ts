@@ -7,7 +7,7 @@ import {
     type TestNode as DirectTestNode
 } from '../packages/engine/engine.entry-point.ts';
 
-import { attachTestBodyResourceAttachments } from '../engine/test-body-resource-attachment.ts';
+import { attachTestBodyResourceAttachments } from '../test-backbone/test-body-resource-attachment.ts';
 import type { DefinedReporter, ReporterEvent } from '../engine/reporter.ts';
 import { createDirectRunFixture, type DirectRunFixture } from '../test-support/direct-run-fixture.ts';
 import { defineFixedReporter } from '../test-support/reporter-definition.ts';

@@ -2,7 +2,7 @@ import { defineResource } from '../resources/resources.ts';
 import { createResourceLifecycleSession, type ResourceLifecycleSession } from '../run/resource-lifecycle.ts';
 import { acquireComposedResources } from '../packages/test/resource-wrapper-composition.ts';
 import { boundaryFor } from '../run/resource-lifecycle-boundaries.ts';
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { managedCase } from './managed-resource-acquisition.ts';
 
 type ProjectedLifecycleFixture = {

@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import type { TestPlan, TestPlanCase } from '../engine/test-plan.ts';
+import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import { suite as subjectSuite, test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { defaultRunEngine } from './default-run-engine.ts';
 import { collectedRunPlanFromTestPlanCases } from './collected-run-plan.ts';

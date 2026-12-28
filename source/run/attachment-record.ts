@@ -1,4 +1,4 @@
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import {
     collectedRunPlanFromTestPlan,
     createRunResultFromCollectedPlan

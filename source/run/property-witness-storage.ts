@@ -1,5 +1,5 @@
 import type { RunResult, RunnerError } from '../engine/run-result.ts';
-import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import { createAttachmentRecord, type AttachmentRecord } from './attachment-record.ts';
 import { createRunAttachmentStore, type AttachmentStorageSession } from './attachment-storage-session.ts';
 import { createAttachmentExecution, type AttachmentExecution } from './attachment-execution.ts';

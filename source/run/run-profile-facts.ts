@@ -1,8 +1,8 @@
 import { maximumSerializationBudget } from '../compare/diagnostic-projection.ts';
 import type { DiagnosticVolume } from '../engine/diagnostic-volume.ts';
 import type { FailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
-import type { PropertyPolicy } from '../engine/property-node.ts';
-import type { AttachmentLimits } from '../engine/runtime-attachment.ts';
+import type { PropertyPolicy } from '../test-backbone/property-node.ts';
+import type { AttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { copyProcessBudgets } from '../config/snapshot.ts';
 import type {
     ProcessBudgets,

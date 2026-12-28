@@ -1,4 +1,4 @@
-import { formatCaseId } from '../engine/identity.ts';
+import { formatCaseId } from '../test-backbone/identity.ts';
 import type { BaselineChange, BaselineEntry } from '../baselines/performance-baseline.ts';
 import { selectBenchmarkCommandProfile, type BenchmarkCommandDependencies } from './benchmark-command-policy.ts';
 import { createCommandLineConfig } from './command-line-config.ts';

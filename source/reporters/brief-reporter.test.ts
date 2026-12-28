@@ -1,7 +1,7 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { resolveRootTestAnnotations } from '../engine/test-data.ts';
+import { resolveRootTestAnnotations } from '../test-backbone/test-data.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import type { OutputLineIntent, ReporterOutput } from '../engine/reporter-output.ts';
 import type { RealTimeReporter, ReporterEvent, RunFacts } from '../engine/reporter.ts';

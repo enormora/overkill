@@ -1,5 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { CapturedOutputArtifact } from '../engine/run-artifact.ts';
 import { comparisonWork, recordsWithRetry } from '../test-support/run-comparison-fixture.ts';
 import { detailedInspectionRecordSchema } from './merge-results-schema.ts';

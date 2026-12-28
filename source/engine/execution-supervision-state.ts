@@ -2,6 +2,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Clock } from '@enormora/clock';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import { createBoundaryFailureArtifact, type BoundaryFailure } from './run-artifact.ts';
 import {
     boundaryArtifacts,
@@ -17,8 +19,6 @@ import {
     type PerTestResult,
     type TestFailure
 } from './run-result.ts';
-import type { TestPlanCase } from './test-plan.ts';
-import type { AttemptId, WorkId } from './identity.ts';
 
 export function scheduleSupervisionTimeout(
     wallClock: Clock,

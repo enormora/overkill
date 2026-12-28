@@ -1,7 +1,7 @@
 import type { Except } from 'type-fest';
 import { z } from 'zod/v4';
 import { compareExactly } from '../compare/raw-comparison.ts';
-import type { WorkloadParameters } from '../engine/workload-input.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
 import {
     type ImplementationReference,
     readImplementationExport

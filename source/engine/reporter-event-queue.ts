@@ -1,7 +1,7 @@
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import type { ReporterEvent } from './reporter.ts';
 import type { RunnerError } from './run-result.ts';
-import type { TestPlanCase } from './test-plan.ts';
 
 export type ReporterEventQueue = {
     readonly reportEvent: (event: ReporterEvent) => Promise<readonly RunnerError[]>;

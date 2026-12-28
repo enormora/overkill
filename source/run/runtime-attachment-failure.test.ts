@@ -3,7 +3,7 @@ import { testDouble, table, suite, test, type TestScope } from '@overkill-dev/te
 
 import { captureRejectedError } from '../test-support/captured-error.ts';
 import { inlineAttachmentFixture, attachmentWork as work } from '../test-support/attachment-fixture.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createAttachmentExecution } from './attachment-execution.ts';
 import {

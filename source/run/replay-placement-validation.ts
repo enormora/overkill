@@ -1,4 +1,4 @@
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import { traceUnitKey } from './placement-trace.ts';
 import type { PlacementPlan } from './run-types.ts';
 

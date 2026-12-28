@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import { runArtifactIdSchema } from '../engine/artifact-schema.ts';
-import { attemptIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { attemptIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import type { FailureFollowUp } from '../engine/run-result.ts';
 import { recordedDiagnosticVolumeSchema } from './recorded-evidence-schema.ts';
 

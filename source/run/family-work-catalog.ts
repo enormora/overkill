@@ -1,4 +1,4 @@
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { FamilyValue } from '../engine/test-family.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
 import type { CollectedRunPlan } from './run-types.ts';

@@ -1,7 +1,7 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { snapshotExecution, snapshotWire } from '../test-support/snapshot-fixture.ts';
 import type { AttemptId, WorkId, RunnerError, TestPlanCase } from '../packages/engine/engine.entry-point.ts';

@@ -2,8 +2,8 @@ import { suite, table, test, testDouble } from '@overkill-dev/test';
 
 import type { EqualAssertionNode } from '../assertion-protocol/assertions/equality.ts';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
-import { createDefaultWorkId } from './identity.ts';
-import { type DebugAttempt, debugBodyCompleted, withDebugRecording } from './debug-attempt.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
+import { type DebugAttempt, debugBodyCompleted, withDebugRecording } from '../test-backbone/debug-attempt.ts';
 import { captureDebugModule } from './debug-module-loading.ts';
 import { createDebugAttempt } from './test-debug-recording.ts';
 

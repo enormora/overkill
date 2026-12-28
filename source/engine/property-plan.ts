@@ -1,7 +1,7 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
+import type { PropertyPolicy } from '../test-backbone/property-node.ts';
+import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import { resolvePropertyPolicy } from './property-policy.ts';
-import type { PropertyPolicy } from './property-node.ts';
-import type { TestPlan, TestPlanCase } from './test-plan.ts';
 
 export class PropertyPlanError extends TypeError {
     public constructor(message: string, options: Readonly<ErrorOptions>) {

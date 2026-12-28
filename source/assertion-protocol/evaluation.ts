@@ -1,6 +1,6 @@
 import type { Except } from 'type-fest';
 import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
-import { isTestControlError } from '../engine/test-control-error.ts';
+import { isTestControlError } from '../test-backbone/test-control-error.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
 import { isRegExp } from '../compare/value-brand.ts';
 import type { AssertionOutcome } from './assertion-evaluation.ts';

@@ -1,6 +1,6 @@
 import { createPlainOutputRenderer } from '../engine/reporter-output.ts';
 import { createExecute, type ExecuteDependencies, type RuntimeExecute } from '../engine/execution.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { SupervisedRunCommand } from './supervised-protocol.ts';
 import { executeHostFamily } from './host-family-plan.ts';
 

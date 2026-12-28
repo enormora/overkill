@@ -68,4 +68,4 @@ export {
     ensureValidSourceLocation,
     unknownSourceLocation
 } from '../../assertion-protocol/source-location.ts';
-export { isTestControlError, observeRejection, observeThrow } from '../../engine/test-control-error.ts';
+export { isTestControlError, observeRejection, observeThrow } from '../../test-backbone/test-control-error.ts';

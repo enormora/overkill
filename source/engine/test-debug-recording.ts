@@ -3,10 +3,10 @@ import type { AssertionNode } from '../assertion-protocol/assertion-node.ts';
 import type { SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import { serializeValueWithin } from '../compare/serialized-value.ts';
 import { createStoredValue } from '../stored-value.ts';
-import { workIdentityKey, type WorkId } from './identity.ts';
-import type { DebugRecordingProvider, TimelineEntry } from './test-debug.ts';
-import type { DebugAttempt, DebugModuleObservation } from './debug-attempt.ts';
-import { defaultAttachmentLimits } from './runtime-attachment.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
+import type { DebugRecordingProvider, TimelineEntry } from '../test-backbone/test-debug.ts';
+import type { DebugAttempt, DebugModuleObservation } from '../test-backbone/debug-attempt.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 
 const maximumTerminalReserveBytes = 131_072;
 const terminalReserveDivisor = 8;

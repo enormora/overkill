@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { resourceAttachments } from '../../../attachments/attachment-context.ts';
-import type { RuntimeAttachments } from '../../../engine/runtime-attachment.ts';
+import type { RuntimeAttachments } from '../../../test-backbone/runtime-attachment.ts';
 
 import { defineResource, type AnyResourceDefinition, type ExecutionRequirement } from '../../../resources/resources.ts';
 import { acquireResourceWithStartupBudget } from '../../../run/resource-lifecycle-startup-budget.ts';

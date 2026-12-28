@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { TestContractSignalError } from '../engine/assertion-control-error.ts';
+import { TestContractSignalError } from '../test-backbone/assertion-control-error.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { property, withProperties } from './property-authoring.ts';

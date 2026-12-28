@@ -1,4 +1,4 @@
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 import type { BaselineCaseEnd } from '../run/baseline-outcomes.ts';
 import type { StoredOrdinaryBaseline } from '../run/baseline-record.ts';
 import { runResultFactory } from './run-result-factory.ts';

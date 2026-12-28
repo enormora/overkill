@@ -1,5 +1,5 @@
 import type { ImplementationInputContext } from '../implementation-reference.ts';
-import type { WorkloadInput } from '../engine/workload-input.ts';
+import type { WorkloadInput } from '../test-backbone/workload-input.ts';
 import { startResourceReferenceSession } from './resource-reference-session.ts';
 import { hasWorkloadInput } from './resource-workload-types.ts';
 import {

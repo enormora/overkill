@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../test-backbone/runtime-attachment.ts';
 
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
 import { defaultCoveragePolicy, normalizeHistoryPolicy } from '../../config/defaults.ts';

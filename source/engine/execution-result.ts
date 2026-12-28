@@ -1,5 +1,6 @@
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { executionArtifacts } from './execution-observation.ts';
-import { workIdentityKey } from './identity.ts';
 import {
     runStatusFromPlan,
     runStatusFromSummary,
@@ -10,7 +11,6 @@ import {
 } from './run-result.ts';
 import type { RunProcessUsage } from './process-usage.ts';
 import { summaryRunTimings } from './run-timings.ts';
-import type { TestPlan } from './test-plan.ts';
 
 type RunResultTiming = {
     readonly planStatus: RunPlanStatus;

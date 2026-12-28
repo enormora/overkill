@@ -1,6 +1,6 @@
 import { suite, table, test } from '@overkill-dev/test';
 import type { CapturedOutputArtifact } from '../engine/run-artifact.ts';
-import type { AttachmentContent } from '../engine/runtime-attachment.ts';
+import type { AttachmentContent } from '../test-backbone/runtime-attachment.ts';
 import { exchangedAttachment } from '../test-support/attachment-exchange.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { omitOptionalRunEvidence } from './run-storage-omissions.ts';

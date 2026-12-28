@@ -1,6 +1,6 @@
 import { withImplementationActivations, type ImplementationActivation } from '../implementation-participant.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { withBodyPlanAdmission } from './body-reference-plan.ts';
-import type { TestPlan } from './test-plan.ts';
 
 export type BodyPlanLease = {
     readonly plan: TestPlan;

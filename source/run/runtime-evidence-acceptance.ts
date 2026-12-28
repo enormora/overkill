@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { ReporterEvent } from '../engine/reporter.ts';
-import { caseIdentityKey, workIdentityKey, type AttemptId } from '../engine/identity.ts';
+import { caseIdentityKey, workIdentityKey, type AttemptId } from '../test-backbone/identity.ts';
 import { artifactsForAttempt } from '../engine/run-artifact.ts';
 import type { PerTestResult } from '../engine/run-result.ts';
 

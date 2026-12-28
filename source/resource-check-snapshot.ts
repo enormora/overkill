@@ -1,4 +1,4 @@
-import { workIdentityKey } from './engine/identity.ts';
+import { workIdentityKey } from './test-backbone/identity.ts';
 import type { ResourceCheckSnapshot } from './resource-check-protocol.ts';
 
 export function resourceCheckSnapshotKey(snapshot: Pick<ResourceCheckSnapshot, 'interval' | 'owner'>): string {

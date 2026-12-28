@@ -1,5 +1,5 @@
 import type { JsonValue, ReadonlyDeep } from 'type-fest';
-import type { CaseId, WorkId } from '../engine/identity.ts';
+import type { CaseId, WorkId } from '../test-backbone/identity.ts';
 
 export type BaselineJson = ReadonlyDeep<JsonValue>;
 export type BaselineSubtype = 'content-snapshot' | 'performance-baseline' | 'terminal-snapshot' | 'visual-snapshot';

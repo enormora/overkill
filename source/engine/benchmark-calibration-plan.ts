@@ -1,5 +1,5 @@
-import type { TestPlan } from './test-plan.ts';
-import { readTestBodyResourceAttachments } from './test-body-resource-attachment.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
+import { readTestBodyResourceAttachments } from '../test-backbone/test-body-resource-attachment.ts';
 import { readBenchmarkCalibrationBody } from './benchmark-node.ts';
 
 export class BenchmarkCalibrationPlanError extends TypeError {

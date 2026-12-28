@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { caseIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { caseIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
 import { loaderSchema, integrationExecutionSchema, workGroupSchema } from '../config/schema.ts';
 import { normalizedMicrotestProfileSchema } from '../config/normalized-microtest-schema.ts';

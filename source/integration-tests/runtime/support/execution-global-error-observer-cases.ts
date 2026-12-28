@@ -10,7 +10,7 @@ import {
     type ExecutionGlobalErrorObserver
 } from '../../../engine/execution-global-error-observer.ts';
 import type { RunnerError } from '../../../engine/run-result.ts';
-import type { TestPlanCase } from '../../../engine/test-plan.ts';
+import type { TestPlanCase } from '../../../test-backbone/test-plan.ts';
 
 export const testCaseMetadata = {
     annotations: {},

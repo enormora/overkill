@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { attachmentListener, attachmentListenerScenario } from '../test-support/attachment-listener.ts';
 import { listenForAttachments } from './attachment-server.ts';
 import { attachmentMaxFrameBytes, attachmentMaxPendingRequests } from './attachment-protocol.ts';

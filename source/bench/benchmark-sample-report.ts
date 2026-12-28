@@ -1,7 +1,7 @@
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import { artifactReferenceKey } from '../engine/run-artifact.ts';
 import type { RunArtifact, RunResult, PerTestResult } from '../engine/run-result.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { ReadingAttribution } from '../engine/measurement-evidence.ts';
 import { readRawBenchmarkSamples } from './benchmark-sample-data.ts';
 

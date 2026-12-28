@@ -1,16 +1,16 @@
 import { z } from 'zod/v4';
 import { implementationCatalogSchema, implementationDeclarationSchema } from '../implementation-catalog.ts';
 import { propertyPolicySchema, propertySettingsDeclarationSchema } from '../engine/property-policy.ts';
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import {
     annotationsSchema,
     controlsSchema,
     sourceLocationsSchema,
     suitePathSchema,
     workIdSchema
-} from '../engine/identity-schema.ts';
-import type { WorkloadParameters } from '../engine/workload-input.ts';
-import { snapshotWorkloadParameters } from '../engine/workload-parameters.ts';
+} from '../test-backbone/identity-schema.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
+import { snapshotWorkloadParameters } from '../test-backbone/workload-parameters.ts';
 import { collectedFamilyMetadataSchema } from './family-transport-schema.ts';
 import { benchmarkDefinitionSchema } from './benchmark-definition-schema.ts';
 import type { CollectedRunPlan, FrozenWorkloadInput } from './run-types.ts';

@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { createDefaultWorkId, workIdentityKey } from '../engine/identity.ts';
+import { createDefaultWorkId, workIdentityKey } from '../test-backbone/identity.ts';
 import { createBoundaryFailureArtifact, type BoundaryFailure } from '../engine/run-artifact.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createCollectedPlan } from '../test-support/worker-pool-execution-state.ts';

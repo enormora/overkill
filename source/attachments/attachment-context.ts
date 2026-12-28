@@ -4,7 +4,7 @@ import type {
     AttachmentLimits,
     FailureArtifactCondition,
     RuntimeAttachments
-} from '../engine/runtime-attachment.ts';
+} from '../test-backbone/runtime-attachment.ts';
 
 export type AttachmentContext = {
     readonly limits: AttachmentLimits;

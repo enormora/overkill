@@ -6,7 +6,7 @@ import {
     type ReportingContext
 } from '../engine/reporting-context.ts';
 import type { OrphanedNode } from '../engine/run-result.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { workloadLabel } from '../engine/workload-label.ts';
 import {
     collectedRunCaseEntries,

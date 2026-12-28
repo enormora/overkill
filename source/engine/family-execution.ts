@@ -1,3 +1,4 @@
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { completeFamilyResults } from './family-evidence-state.ts';
 import { executeFamilyAnalysis } from './family-evidence.ts';
 import type { FamilyExecutionRequest } from './family-run.ts';
@@ -6,7 +7,6 @@ import type { PreparedExecution } from './execution-preparation.ts';
 import { executeTestPlanCasesAndMeasureProcessUsage } from './execution-test-plan-process-usage.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import type { RunArtifact } from './run-result.ts';
-import type { TestPlan } from './test-plan.ts';
 
 type ExecutionWorkInput = {
     readonly family: FamilyExecutionRequest | null;

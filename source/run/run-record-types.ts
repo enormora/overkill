@@ -1,7 +1,7 @@
 import type { Except } from 'type-fest';
 import type { OutcomeSources, RunOrigin, RunRecordHeader } from '../run-record-header.ts';
-import type { WitnessFile } from '../engine/witness-file.ts';
-import type { RuntimeId, WorkId } from '../engine/identity.ts';
+import type { WitnessFile } from '../test-backbone/witness-file.ts';
+import type { RuntimeId, WorkId } from '../test-backbone/identity.ts';
 import type { RunnerError, RunResult, FailureFollowUp, BaselineReportSummary } from '../engine/run-result.ts';
 import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { CoveragePolicy, LoaderConfig, ProfileConfig } from '../config/types.ts';

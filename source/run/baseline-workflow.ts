@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { baselineIdentityKey } from '../baselines/baseline-planning.ts';
 import type { RunResult, RunnerError } from '../engine/run-result.ts';
 import type { BaselineWorkflowInput } from './baseline-types.ts';

@@ -1,6 +1,6 @@
-import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId, type AttemptId } from '../test-backbone/identity.ts';
 import type { RunResult, TestVerdict } from '../engine/run-result.ts';
-import type { RuntimeAttachmentArtifact, FailureArtifactCondition } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact, FailureArtifactCondition } from '../test-backbone/runtime-attachment.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 
 type FailureCapture = {

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { z } from 'zod/v4';
-import { workIdSchema } from '../engine/identity-schema.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import {
     decodeInspectionCursor,
     identifyInspectionQuery,

@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import type { TestPlanCase } from '../engine/test-plan.ts';
-import type { ExecuteDebugSelection } from '../engine/test-debug.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
+import type { ExecuteDebugSelection } from '../test-backbone/test-debug.ts';
 import type { DebugRequestInput, RunCommand, RunCommandInput, RunDebugRequest } from './run-types.ts';
 import { matchesRunFilter } from './run-selection-filters.ts';
 import { parseRunFilterExpression } from './run-filter-grammar.ts';

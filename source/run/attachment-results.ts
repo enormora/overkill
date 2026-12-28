@@ -1,7 +1,7 @@
 import { appendRunnerErrors } from '../engine/execution-result.ts';
-import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId, type AttemptId } from '../test-backbone/identity.ts';
 import { runStatusFromPlan, type RunResult, type RunnerError, type RunArtifact } from '../engine/run-result.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
 import { attachmentFailureIdentity, attachmentFailureBranch } from './attachment-failure.ts';
 import type { AttachmentOwner } from './attachment-protocol.ts';

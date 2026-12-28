@@ -7,7 +7,7 @@ import {
     prepareBodyReferences,
     type BodyPlanAdmissionRuntime
 } from '../engine/body-reference-plan.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { bodyReferencePlan } from './body-reference-plan.ts';
 import { memoryImplementationGraph, memoryImplementationModule } from './memory-implementation-graph.ts';
 import { moduleLoadingRuntime } from './module-loading-runtime.ts';

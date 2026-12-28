@@ -1,4 +1,4 @@
-import type { TestPlan } from './test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { TestFailure, TestOutcome } from './run-result.ts';
 
 export type TestRetryPolicy = {

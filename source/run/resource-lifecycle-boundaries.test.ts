@@ -1,7 +1,7 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { createCaseId } from '../engine/identity.ts';
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import { createCaseId } from '../test-backbone/identity.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { defineResource } from '../resources/resources.ts';
 import { bindResourceScenarios } from '../resources/resource-scenario-binding.ts';
 

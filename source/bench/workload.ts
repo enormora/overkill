@@ -1,7 +1,7 @@
 import type { ReadonlyDeep } from 'type-fest';
-import type { WorkloadId } from '../engine/identity.ts';
-import { workloadParameterIdentity } from '../engine/workload-input.ts';
-import { snapshotWorkloadParameters, type WorkloadParameters } from '../engine/workload-parameters.ts';
+import type { WorkloadId } from '../test-backbone/identity.ts';
+import { workloadParameterIdentity } from '../test-backbone/workload-input.ts';
+import { snapshotWorkloadParameters, type WorkloadParameters } from '../test-backbone/workload-parameters.ts';
 
 const workloadBrand = Symbol.for('@overkill-dev/bench/Workload');
 

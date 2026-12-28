@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { artifactsForAttempt } from '../engine/run-artifact.ts';
-import { caseIdentityKey, workIdentityKey } from '../engine/identity.ts';
+import { caseIdentityKey, workIdentityKey } from '../test-backbone/identity.ts';
 import type { FailureFollowUp, FailureFollowUpAction, FailureRerun } from '../engine/run-result.ts';
 import { nodeFollowUpFiles, readFollowUpWitness, type FollowUpFiles } from './follow-up-files.ts';
 import type { RunRecordResult } from './run-record-types.ts';

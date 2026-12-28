@@ -2,7 +2,7 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { createDeterministicClock } from '@enormora/clock';
 
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import { normalizeConfig } from '../config/config.ts';
 import {
     completedHistoryRecord,

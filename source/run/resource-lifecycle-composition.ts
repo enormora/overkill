@@ -17,7 +17,7 @@ import {
     type ResolvedResourceScenarioBindings
 } from '../resources/resource-scenario-binding.ts';
 import { defaultScenarioBindings } from '../resources/resource-scenario.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { ResourceSession } from '../resources/resource-session.ts';
 import { resourceWrapperLifecycleError } from './resource-lifecycle-error.ts';
 import {

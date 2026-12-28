@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { caseIdentityKey } from '../engine/identity.ts';
+import { caseIdentityKey } from '../test-backbone/identity.ts';
 import type { WorkDistribution, WorkGroup } from '../config/types.ts';
 import { invalidWorkDistributionConfigMessage } from '../config/work-distribution.ts';
 import type { CaseId } from '../packages/engine/engine.entry-point.ts';

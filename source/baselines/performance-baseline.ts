@@ -4,7 +4,7 @@ import type { BenchmarkNormalizationEvidence, BenchmarkExecutionResult } from '.
 import type {
     BenchmarkCalibrationResult as BenchmarkCalibrationResultDefinition
 } from '../bench/host-calibration-result.ts';
-import type { CaseId, WorkId } from '../engine/identity.ts';
+import type { CaseId, WorkId } from '../test-backbone/identity.ts';
 import type { BenchmarkBaseline } from './baseline-values.ts';
 import { findStaleBaselines } from './baseline-planning.ts';
 import type {

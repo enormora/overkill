@@ -1,5 +1,5 @@
 import type { BenchmarkProfileKind, BenchmarkProfileOutcome } from '../engine/benchmark-profiling.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { FailedCheck, SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import type { FailureFollowUp } from '../engine/run-result.ts';
 import type { CompletionReceipt } from '../engine/completion-receipt.ts';

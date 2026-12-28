@@ -1,8 +1,8 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 
-import type { AttachmentContent, RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { AttachmentContent, RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { problemLines } from './human-reporter-rendering.ts';

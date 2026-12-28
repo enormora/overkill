@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { RunArtifact, PerTestResult } from '../engine/run-result.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
 

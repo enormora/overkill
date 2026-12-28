@@ -1,7 +1,7 @@
 import { withImplementationPlan } from '../engine/body-reference-plan.ts';
 import { startBodyPlanLease } from '../engine/body-reference-lifetime.ts';
-import { workIdentityKey } from '../engine/identity.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { createWorkerImplementationLifetime } from './worker-implementation-lifetime.ts';
 import { caseResourceOwnershipBoundaries } from './resource-lifecycle-boundaries.ts';
 import type {

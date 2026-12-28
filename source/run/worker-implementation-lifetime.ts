@@ -1,6 +1,6 @@
 import { hasBodyImplementations } from '../engine/body-reference-plan.ts';
 import type { BodyPlanLease, startBodyPlanLease } from '../engine/body-reference-lifetime.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 
 export type WorkerImplementationLifetime = {
     readonly run: <Value>(key: string, operation: () => Promise<Value>) => Promise<Value>;

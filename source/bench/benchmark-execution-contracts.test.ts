@@ -10,7 +10,7 @@ import {
     createBenchmarkTestCase,
     type TestPlanCase
 } from '../packages/engine/engine.entry-point.ts';
-import { builderBodyForAttempt, createBenchmarkAttempt } from '../engine/benchmark-attempt.ts';
+import { builderBodyForAttempt, createBenchmarkAttempt } from '../test-backbone/benchmark-attempt.ts';
 import { processMeasurement } from '../packages/bench/bench.entry-point.ts';
 import { benchmark } from './benchmark-authoring.ts';
 import { wallClockMeasurement } from './measurement-strategy.ts';

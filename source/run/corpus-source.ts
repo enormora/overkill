@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { propertyWitnessSchema, type PropertyWitnessFile } from '../engine/witness-file.ts';
+import { propertyWitnessSchema, type PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import type { CorpusCache } from './property-corpus-cache.ts';
 import { corpusIndexSchema, readCorpusCache } from './property-corpus-storage.ts';
 import { CorpusOperationError, type CorpusRequest } from './corpus-types.ts';

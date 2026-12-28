@@ -5,7 +5,7 @@ import { createDeterministicClock, type DeterministicClock } from '@enormora/clo
 
 import { createStoredValue } from '../stored-value.ts';
 
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import type { ResourceCheckOwner, ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
 import type { ResourceCheckFrame } from './resource-check-channel.ts';

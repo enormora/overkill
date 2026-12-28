@@ -3,11 +3,11 @@ import { suite, test } from '@overkill-dev/test';
 
 import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
 import { defineFixedReporter } from '../test-support/reporter-definition.ts';
+import type { TestCase } from '../test-backbone/test-node.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { Engine } from './engine.ts';
 import type { RealTimeReporter, ReporterEvent } from './reporter.ts';
 import type { RunResult } from './run-result.ts';
-import type { TestCase } from './test-node.ts';
-import type { TestPlan } from './test-plan.ts';
 
 type ReporterSignal = {
     readonly notify: () => void;

@@ -1,6 +1,6 @@
 import { createTestPlanFromTestFiles } from '../packages/engine/engine.entry-point.ts';
 import type { ConfigTests, ConfigDefinition, ConfigInventory } from '../eslint-test/config-definition.ts';
-import type { Suite } from '../engine/test-node.ts';
+import type { Suite } from '../test-backbone/test-node.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { createConfigTests, type ConfigTestOperations } from '../eslint-test/config-tests.ts';
 import { configDefinition } from './eslint-config.ts';

@@ -1,5 +1,5 @@
-import { workIdentityKey } from '../engine/identity.ts';
-import type { TestPlan, TestPlanCase } from '../engine/test-plan.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import {
     collectedRunCaseEntries,
     collectedRunPlanFromTestPlanCases

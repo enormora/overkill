@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { PropertyWitnessFile } from '../engine/witness-file.ts';
+import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import { corpusEntryIdentity } from '../run/property-corpus-cache.ts';
 
 export async function writeCorpusIndex(file: string, entries: readonly PropertyWitnessFile[]): Promise<

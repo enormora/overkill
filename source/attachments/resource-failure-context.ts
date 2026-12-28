@@ -1,6 +1,6 @@
 import { ambientValue } from '../platform/platform.ts';
-import type { AttemptId, WorkId } from '../engine/identity.ts';
-import type { FailureArtifactCondition, RuntimeAttachments } from '../engine/runtime-attachment.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
+import type { FailureArtifactCondition, RuntimeAttachments } from '../test-backbone/runtime-attachment.ts';
 import { preparedResourceAttachments, resourceAttachments } from './attachment-context.ts';
 
 export type ResourceFailureContext = {

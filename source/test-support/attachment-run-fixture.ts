@@ -1,5 +1,5 @@
 import type { TestScope } from '@overkill-dev/test';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import type { RunOrchestratorDependencies } from '../run/run-orchestrator-dependencies.ts';
 import { orchestrator } from '../run/run-orchestrator.entry-point.ts';
 import type { ResolvedRun } from '../run/run-types.ts';

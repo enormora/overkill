@@ -3,7 +3,7 @@ import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts'
 import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { CompletionEvidence, EvidenceOmission } from '../engine/completion-receipt.ts';
 import { profileArtifactStorageLimitReason, type RunResult } from '../engine/run-result.ts';
-import { hasAttachmentStorageOmission } from '../engine/runtime-attachment.ts';
+import { hasAttachmentStorageOmission } from '../test-backbone/runtime-attachment.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 
 type ArtifactPayload = RunResult['artifacts'][number]['payload'];

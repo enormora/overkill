@@ -5,7 +5,7 @@ import type {
     CalibrationSnapshot
 } from '../engine/benchmark-result.ts';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
-import type { BenchmarkScope } from '../engine/test-node.ts';
+import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import { CaseRunnerError, isCaseRunnerError } from '../engine/run-result.ts';
 import { retainCalibrationFailure } from './calibration-failure.ts';
 import type { CalibrationSession, MetricNormalization } from './calibration-definition.ts';

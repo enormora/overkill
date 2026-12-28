@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { CaseId } from '../engine/identity.ts';
+import type { CaseId } from '../test-backbone/identity.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { deduplicatedChildRuntimePolicyErrors, deduplicatedRuntimePolicyErrors } from './supervised-run-state.ts';
 

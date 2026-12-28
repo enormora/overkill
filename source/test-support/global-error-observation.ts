@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { type ExecutionErrorOwnership, createExecutionErrorOwnership } from '../engine/execution-error-ownership.ts';
 import {
     type ExecutionGlobalErrorObserver,

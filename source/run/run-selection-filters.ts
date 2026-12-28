@@ -1,8 +1,8 @@
 import { posix as path } from 'node:path';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import { caseIdentityKey, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
-import { familyVariantSchema, workIdSchema } from '../engine/identity-schema.ts';
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import { caseIdentityKey, workIdentityKey, type CaseId, type WorkId } from '../test-backbone/identity.ts';
+import { familyVariantSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { RunFilter, RunSelection, RunStringFilterField } from './run-request-types.ts';
 
 type RunFilterCandidate = {

@@ -7,10 +7,10 @@ import {
     defineRuntime,
     startRuntime
 } from '../../../packages/test/resources.entry-point.ts';
-import type { TestPlan } from '../../../engine/test-plan.ts';
+import type { TestPlan } from '../../../test-backbone/test-plan.ts';
 import type { Engine } from '../../../engine/engine.ts';
 
-import type { WorkloadInput, WorkloadParameters } from '../../../engine/workload-input.ts';
+import type { WorkloadInput, WorkloadParameters } from '../../../test-backbone/workload-input.ts';
 import { workload } from '../../../packages/bench/bench.entry-point.ts';
 import { startResources as startResourceSession } from '../../../packages/resources/resources.entry-point.ts';
 

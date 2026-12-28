@@ -3,7 +3,7 @@ import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { createChildTransportFixture } from '../test-support/child-transport-fixture.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { createSupervisedRunState } from './supervised-run-state.ts';
 import { childProcessEnvelope } from './child-process-protocol.ts';
 

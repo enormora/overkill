@@ -1,5 +1,5 @@
-import { stopPropertyExecution } from '../engine/property-control-error.ts';
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import { stopPropertyExecution } from '../test-backbone/property-control-error.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { CollectedRunCaseEntry } from './collected-run-plan.ts';
 
 export function unavailableRuntimeCase(template: TestPlanCase, saved: CollectedRunCaseEntry): TestPlanCase {

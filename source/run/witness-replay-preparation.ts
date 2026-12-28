@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { parseWitnessFile, type WitnessFile, type PropertyWitnessFile } from '../engine/witness-file.ts';
+import { parseWitnessFile, type WitnessFile, type PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import { runtimeStatePath } from '../config/types.ts';
 import { requestedDebug } from './run-debug.ts';
 import type { ReplayWitnessCommand } from './witness-replay-request.ts';

@@ -7,7 +7,7 @@ import {
     sourceLocationsSchema,
     suitePathSchema,
     executableWorkIdSchema
-} from '../engine/identity-schema.ts';
+} from '../test-backbone/identity-schema.ts';
 import { resourceCheckSnapshotSchema, testOutcomeSchema } from '../engine/assertion-result-schema.ts';
 import { propertyEvidenceSchema } from './property-evidence-schema.ts';
 import { runResultSchema } from './run-result-schema.ts';

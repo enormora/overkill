@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 import { attachmentWork as work } from '../test-support/attachment-fixture.ts';
 import { openAttachmentWriter } from '../test-support/inline-attachment-writer.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { attachmentChunkBytes } from './attachment-protocol.ts';
 import { createAttachmentStore } from './attachment-store.ts';

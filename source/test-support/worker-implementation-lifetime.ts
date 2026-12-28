@@ -2,7 +2,7 @@ import {
     createWorkerImplementationLifetime,
     type WorkerImplementationLifetime
 } from '../run/worker-implementation-lifetime.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { createTestEngine } from './create-test-engine.ts';
 import { referencedTestBody } from './referenced-test-body.ts';
 

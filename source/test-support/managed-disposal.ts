@@ -1,4 +1,4 @@
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { defineResource } from '../resources/resources.ts';
 import type { ResourceCheckSession } from '../resources/resource-checks.ts';
 import {

@@ -1,7 +1,7 @@
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { emptyPropertyCorpus } from '../engine/property-corpus.ts';
-import type { WitnessFile } from '../engine/witness-file.ts';
+import { emptyPropertyCorpus } from '../test-backbone/property-corpus.ts';
+import type { WitnessFile } from '../test-backbone/witness-file.ts';
 import { propertyCorpusEntry } from '../test-support/property-corpus.ts';
 import { workerReplayRecord } from '../test-support/replay-record-fixture.ts';
 import { createCollectedPlan, fakeWorkerRuntime } from '../test-support/worker-pool-execution-state.ts';

@@ -8,7 +8,7 @@ import {
     type BoundaryMetadata,
     type WorkerCrashArtifact
 } from '../engine/run-artifact.ts';
-import type { AttemptId, WorkId } from '../engine/identity.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import { isTestDebugArtifact, type RunArtifact } from '../engine/run-result.ts';
 import { mergeDebugArtifacts } from './debug-artifact-results.ts';
 

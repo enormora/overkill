@@ -1,6 +1,6 @@
 import type { Merge } from 'type-fest';
-import type { WorkloadParameters } from '../engine/workload-input.ts';
-import type { RuntimeAttachments } from '../engine/runtime-attachment.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
+import type { RuntimeAttachments } from '../test-backbone/runtime-attachment.ts';
 import { normalizeResourceDefinition } from './resource-definition.ts';
 import type { ResourceWorkload } from './resource-workload-types.ts';
 import type {

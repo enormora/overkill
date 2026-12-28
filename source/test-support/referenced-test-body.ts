@@ -1,4 +1,4 @@
-import { defineBodyReference, type BodyReference } from '../engine/body-reference.ts';
+import { defineBodyReference, type BodyReference } from '../test-backbone/body-reference.ts';
 import { implementationFacts } from '../implementation-facts.ts';
 import type {
     ImplementationFacts,

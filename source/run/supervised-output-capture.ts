@@ -1,7 +1,7 @@
 import type { Except } from 'type-fest';
-import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import type { CapturedOutputArtifact } from '../engine/run-artifact.ts';
-import type { RunArtifactScope } from '../engine/run-artifact-id.ts';
+import type { RunArtifactScope } from '../test-backbone/run-artifact-id.ts';
 import { currentRunEvidenceMemory, type RunEvidenceMemory } from './run-evidence-memory.ts';
 
 export const capturedOutputLimitBytes = 1_048_576;

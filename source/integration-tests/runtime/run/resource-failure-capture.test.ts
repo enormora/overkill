@@ -8,7 +8,7 @@ import {
     withFailureArtifacts,
     type FailureArtifactAttachments
 } from '../../../packages/test/resources.entry-point.ts';
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { executeInlineEvidence } from '../../../test-support/failure-evidence-fixture.ts';
 import { currentAttachmentLimits } from '../../../packages/resources/attachment-context.entry-point.ts';
 

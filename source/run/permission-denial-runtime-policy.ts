@@ -1,13 +1,13 @@
 import diagnosticsChannel from 'node:diagnostics_channel';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import {
     permissionDeniedRunnerErrorFromDiagnostic,
     type PermissionDeniedRunnerError,
     type PermissionDeniedRunnerErrorPhase
-} from '../engine/permission-denied-runner-error.ts';
+} from '../test-backbone/permission-denied-runner-error.ts';
 import { createExecutionObservation, type ExecutionObservation } from '../engine/execution-observation.ts';
-import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import { readProcessEnvironment } from './node-host-readers.ts';
 
 const permissionDiagnosticsCapabilities: Readonly<Record<string, string>> = {

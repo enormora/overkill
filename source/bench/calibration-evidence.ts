@@ -8,7 +8,7 @@ import type {
     BenchmarkNormalizationEvidence
 } from '../engine/benchmark-result.ts';
 import { maximumRetainedSamples, minimumInferentialSamples } from '../engine/benchmark-limits.ts';
-import { workloadIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { workloadIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import { samplingPolicySchema, benchmarkLifecyclePolicySchema } from '../run/benchmark-policy-schema.ts';
 import { metricSummarySchema, benchmarkBudgetResultSchema } from './benchmark-statistics-schema.ts';
 

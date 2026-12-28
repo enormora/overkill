@@ -1,4 +1,4 @@
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { defaultRunEngine } from '../run/default-run-engine.ts';
 import { collectedRunPlanFromTestPlan } from '../run/collected-run-plan.ts';
 import { supervisedAssignedWork } from '../run/supervised-protocol.ts';

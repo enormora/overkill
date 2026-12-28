@@ -1,4 +1,4 @@
-import { executableBody, type BodyImplementation } from '../engine/test-body.ts';
+import { executableBody, type BodyImplementation } from '../test-backbone/test-body.ts';
 import {
     attachBenchmarkCalibrationBody,
     type BenchmarkBody,

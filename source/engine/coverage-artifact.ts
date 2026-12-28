@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import type { RuntimeId, WorkloadId, WorkId } from './identity.ts';
+import type { RuntimeId, WorkloadId, WorkId } from '../test-backbone/identity.ts';
 
 export type CoverageMetric = {
     readonly covered: number;

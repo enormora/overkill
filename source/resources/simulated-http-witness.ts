@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import type { SimulationWitnessFile } from '../engine/witness-file.ts';
+import type { SimulationWitnessFile } from '../test-backbone/witness-file.ts';
 import { packageVersion } from '../package-version.ts';
 import { type HttpTranscript, httpTranscriptArtifactEntry } from '../packages/simulation/transcript.entry-point.ts';
 import { withFailureArtifacts, type FailureArtifactAttachments } from './failure-artifacts.ts';

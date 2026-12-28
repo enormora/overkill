@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import type { FailedCheck, RunResult, TestOutcome } from '../packages/engine/engine.entry-point.ts';

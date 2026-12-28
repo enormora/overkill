@@ -9,7 +9,7 @@ import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createEngine, type Engine } from '../engine/engine.ts';
 import { createExecute, type ExecutionDriver } from '../engine/execution.ts';
 import { createReporterDispatcher, type ReporterDispatcher } from '../engine/reporter-dispatcher.ts';
-import { isTestNode, type TestNode } from '../engine/test-node.ts';
+import { isTestNode, type TestNode } from '../test-backbone/test-node.ts';
 import type { RunResult } from '../engine/run-result.ts';
 
 installNodePlatform();

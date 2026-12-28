@@ -1,5 +1,5 @@
 import { suite, test } from '@overkill-dev/test';
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { workerPoolHostCommandSchema } from './worker-pool-host-command-schema.ts';
 import { workerPoolHostMessageSchema } from './worker-pool-host-protocol-schema.ts';
 

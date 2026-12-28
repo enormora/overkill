@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree as Tree } from '@typescript-eslint/utils';
-import type { AssertAssertionFacade } from '../engine/assertion-facade.ts';
+import type { AssertAssertionFacade } from '../test-backbone/assertion-facade.ts';
 import { ownsNestedTrial, type ScopeParameter, scopeParameters } from './authoring-contracts.ts';
 import type { BindingAnalysis } from './binding-analysis.ts';
 import type { BindingOrigin, FunctionNode } from './binding-origin.ts';

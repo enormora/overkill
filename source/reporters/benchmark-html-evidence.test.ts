@@ -8,7 +8,7 @@ import {
 import { runResultSchema } from '../run/run-result-schema.ts';
 import { readBenchmarkSamples } from '../bench/benchmark-sample-report.ts';
 import { createProcessEvidenceReader, processEvidenceMediaType } from '../bench/process-evidence-query.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import { unavailableMetric, availableMetric } from '../bench/metric-reading.ts';
 import type { RunResult, PerTestResult } from '../engine/run-result.ts';
 import { createBenchmarkHtmlReport } from './benchmark-html-model.ts';

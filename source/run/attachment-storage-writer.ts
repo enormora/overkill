@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import path from 'node:path';
 import type { ProfileAttachment as ProfileAttachmentDefinition } from '../engine/benchmark-profiling.ts';
 import { profileArtifactStorageLimitReason } from '../engine/run-result.ts';
-import type { AttachmentLimits, RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { AttachmentLimits, RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import {
     attachmentScopeKey,
     type AttachmentOperation,

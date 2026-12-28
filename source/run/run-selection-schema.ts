@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { caseIdSchema, familyVariantSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { caseIdSchema, familyVariantSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import type { RunFilter, RunSelection } from './run-request-types.ts';
 import { invalidRunSelectionMessage } from './run-selection-filters.ts';
 

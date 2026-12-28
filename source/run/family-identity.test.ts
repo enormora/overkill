@@ -1,14 +1,14 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 
-import { createDefaultWorkId, workIdentityKey } from '../engine/identity.ts';
+import { createDefaultWorkId, workIdentityKey } from '../test-backbone/identity.ts';
 import {
     artifactIdentityProjection,
     artifactsForAttempt,
     createBoundaryFailureArtifact
 } from '../engine/run-artifact.ts';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { replayWorkUnitIdSchema } from './replay-placement-schema.ts';
 import { attachmentMatchesAttempt } from './attachment-results.ts';
 import { caseWorkUnitId, groupedExecutionBuckets, workUnitIdentityProjection } from './work-unit-identity.ts';

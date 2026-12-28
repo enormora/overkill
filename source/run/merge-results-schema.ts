@@ -5,7 +5,7 @@ import {
     runOriginSchema,
     supportedRunRecordVersionSchema
 } from '../run-record-header.ts';
-import { workIdSchema, runtimeIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema, runtimeIdSchema } from '../test-backbone/identity-schema.ts';
 import { loaderSchema } from '../config/schema.ts';
 import { decodeRecordEvidence } from './record-evidence-wire.ts';
 import { recordedRunResultSchema } from './recorded-run-result-schema.ts';

@@ -1,4 +1,4 @@
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts';
 import { runStatusFromPlan, type RunResult, type RunnerError, type PerTestResult } from '../engine/run-result.ts';
 import type { ComparableCalibration } from '../bench/host-calibration-result.ts';

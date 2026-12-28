@@ -3,9 +3,9 @@ import { calibrationCapturePlan as captureCalibrationPlan } from '../engine/benc
 import type { BenchmarkNormalizationContext } from '../engine/benchmark-result.ts';
 import { createEngineWithOwner, type Engine, type EngineDependencies } from '../engine/engine.ts';
 import { createExecute } from '../engine/execution.ts';
-import { formatCaseId } from '../engine/identity.ts';
+import { formatCaseId } from '../test-backbone/identity.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
-import { defaultTestNodeOwner } from '../engine/test-node.ts';
+import { defaultTestNodeOwner } from '../test-backbone/test-node.ts';
 import { RunCollectionError } from './run-errors.ts';
 
 type TestPlan = ReturnType<Engine['createTestPlan']>;

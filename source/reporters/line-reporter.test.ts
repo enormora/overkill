@@ -5,7 +5,7 @@ import colors from 'yoctocolors';
 
 import { defaultSerializationBudget } from '../compare/serialized-value-shape.ts';
 import { serializeValueWithBudget } from '../compare/serialized-value.ts';
-import { resolveRootTestAnnotations } from '../engine/test-data.ts';
+import { resolveRootTestAnnotations } from '../test-backbone/test-data.ts';
 import type { RealTimeReporter } from '../engine/reporter.ts';
 import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { createLineReporter, type LineReporterDependencies } from './line-reporter.ts';

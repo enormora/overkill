@@ -1,4 +1,4 @@
-import { caseIdentityKey, workIdentityKey, type CaseId } from '../engine/identity.ts';
+import { caseIdentityKey, workIdentityKey, type CaseId } from '../test-backbone/identity.ts';
 import type { CaseHistoryStatus, DurationContribution, FamilyVerdictContribution } from './duration-history-storage.ts';
 import type { HistoryRecord } from './history-record.ts';
 import type { HistoryRunSummary } from './compact-history-schema.ts';

@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
-import { familyVariantSchema } from '../engine/identity-schema.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import { familyVariantSchema } from '../test-backbone/identity-schema.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import {
     attachmentChunkBytes,
     attachmentMetadataBytes,

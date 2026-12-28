@@ -1,4 +1,4 @@
-import type { WorkloadParameters } from '../engine/workload-parameters.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-parameters.ts';
 import type { BenchmarkDefinitionSummary, BenchmarkLifecyclePolicy } from '../engine/benchmark-result.ts';
 import { summarizeMeasurement, type UncalibratedMeasurement } from './measurement-definition.ts';
 import {

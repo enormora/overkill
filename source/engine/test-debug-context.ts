@@ -1,4 +1,4 @@
-import { workIdentityKey } from './identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { startDebugCapture } from './debug-capture.ts';
 import { withDebugModuleRecording } from './debug-module-loading.ts';
 import { recordExecutionArtifact } from './execution-observation.ts';

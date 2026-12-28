@@ -2,7 +2,7 @@ import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { runWithTranscriptScope } from '../transcript/transcript-store.ts';
 
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { inlineAttachmentFixture, attachmentWork as work } from '../test-support/attachment-fixture.ts';
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
 import { runWithResourceFailureContext } from '../attachments/resource-failure-context.ts';

@@ -1,4 +1,4 @@
-import type { WorkloadParameters } from '../engine/workload-input.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
 import { type TranscriptView, emptyTranscriptView } from '../packages/simulation/transcript.entry-point.ts';
 import type {
     ResourceWorkload as ResourceWorkloadShape,

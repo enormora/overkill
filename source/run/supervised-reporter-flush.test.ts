@@ -1,6 +1,6 @@
 import { test } from '@overkill-dev/test';
 
-import { settleAsyncWork } from '../engine/async-control.ts';
+import { settleAsyncWork } from '../test-backbone/async-control.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { delayedOutbox, type OutboxFixture } from '../test-support/child-process-outbox-fixture.ts';
 import { createSupervisedChildReporter } from './supervised-child/supervised-child-execution.ts';

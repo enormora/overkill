@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { z } from 'zod/v4';
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import type { BenchmarkProfileKind, BenchmarkProfilePass } from '../engine/benchmark-profiling.ts';
 
 const maximumReasonLength = 512;

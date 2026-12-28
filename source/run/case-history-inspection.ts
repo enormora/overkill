@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { caseIdentityKey, type CaseId } from '../engine/identity.ts';
+import { caseIdentityKey, type CaseId } from '../test-backbone/identity.ts';
 import type {
     CaseHistoryInspection,
     CaseHistoryObservation,

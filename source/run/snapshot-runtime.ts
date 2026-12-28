@@ -1,5 +1,5 @@
-import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import type { RunnerError } from './run-engine-primitives.ts';
 import type { SnapshotRun } from './snapshot-wire.ts';

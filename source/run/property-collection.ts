@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { resolvePropertyPolicy } from '../engine/property-policy.ts';
-import type { PropertyPolicy, PropertyBodyDefinition } from '../engine/property-node.ts';
-import { workIdentityKey } from '../engine/identity.ts';
-import type { TestPlan, TestPlanCase } from '../engine/test-plan.ts';
+import type { PropertyPolicy, PropertyBodyDefinition } from '../test-backbone/property-node.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import {
     resolveTestPlanPropertyPolicy as resolveEnginePropertyPolicy,
     validatePropertyControls,

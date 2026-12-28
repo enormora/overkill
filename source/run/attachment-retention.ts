@@ -1,6 +1,6 @@
 import { mkdir, open } from 'node:fs/promises';
 import path from 'node:path';
-import type { AttachmentCompletion, AttachmentContent } from '../engine/runtime-attachment.ts';
+import type { AttachmentCompletion, AttachmentContent } from '../test-backbone/runtime-attachment.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
 import type { StorageAdmission } from './storage-admission.ts';
 import { StorageBudgetError } from './storage-ledger.ts';

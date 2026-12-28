@@ -1,4 +1,4 @@
-import type { WorkId, AttemptId } from './identity.ts';
+import type { WorkId, AttemptId } from '../test-backbone/identity.ts';
 
 import type { MetricReading, MetricProvenance } from './benchmark-metrics.ts';
 

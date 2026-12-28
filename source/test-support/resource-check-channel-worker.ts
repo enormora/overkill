@@ -1,7 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { once } from 'node:events';
 import { z } from 'zod/v4';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { resourceCheckEndpointSchema } from '../run/resource-check-channel.ts';
 import { resourceCheckClient, withWorkerResourceChecks } from '../run/resource-check-client.ts';
 import {

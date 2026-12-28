@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { suite, test, type TestScope } from '@overkill-dev/test';
-import { workIdentityKey } from '../../../engine/identity.ts';
+import { workIdentityKey } from '../../../test-backbone/identity.ts';
 import {
     inspectRun,
     type RunInspection,

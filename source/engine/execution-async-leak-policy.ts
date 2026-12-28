@@ -1,3 +1,5 @@
+import { settleAsyncWork } from '../test-backbone/async-control.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { observeCaseResourceOwners } from './resource-owner-observation.ts';
 import {
     activeResourceLeakError,
@@ -5,10 +7,8 @@ import {
     createDisabledAsyncLeakMonitor,
     type AsyncLeakMonitor
 } from './async-leak-diagnostics.ts';
-import { settleAsyncWork } from './async-control.ts';
 import type { ConcurrentCase } from './execution-supervision.ts';
 import type { RunnerError, TestContractFailure } from './run-result.ts';
-import type { TestPlanCase } from './test-plan.ts';
 
 export type AsyncLeakDiagnostics = 'disabled' | 'enabled';
 

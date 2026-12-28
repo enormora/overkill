@@ -1,4 +1,4 @@
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import { workUnitIdentityProjection } from './work-unit-identity.ts';
 import type { PlacementLane, WorkUnitId } from './run-types.ts';

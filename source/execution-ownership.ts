@@ -1,4 +1,4 @@
-import type { AttemptId, CaseId, WorkId } from './engine/identity.ts';
+import type { AttemptId, CaseId, WorkId } from './test-backbone/identity.ts';
 import { ambientValue } from './platform/platform.ts';
 
 export type ObservationLifetime = {

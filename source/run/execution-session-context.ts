@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { JsonValue } from 'type-fest';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { SnapshotRun } from './snapshot-wire.ts';
 import type { RunExecutionLifecycleReference } from './run-request-types.ts';
 

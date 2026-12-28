@@ -3,7 +3,7 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import type { BenchmarkExecutionResult } from '../engine/benchmark-result.ts';
 
 import { inlineAttachmentFixture, attachmentWork } from '../test-support/attachment-fixture.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
 import { workload } from './workload.ts';
 import { recordRawSamples, generatedBudgetAssertions } from './benchmark-sampling-evidence.ts';

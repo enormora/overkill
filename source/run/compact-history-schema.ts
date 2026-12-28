@@ -1,7 +1,7 @@
 import type { ReadonlyDeep } from 'type-fest';
 import { z } from 'zod';
 import { runOriginSchema } from '../run-record-header.ts';
-import { caseIdSchema as caseId } from '../engine/identity-schema.ts';
+import { caseIdSchema as caseId } from '../test-backbone/identity-schema.ts';
 import { caseHistoryStatusSchema, durationHistoryStateSchema } from './duration-history-storage.ts';
 
 const timestamp = z.iso.datetime({ offset: true });

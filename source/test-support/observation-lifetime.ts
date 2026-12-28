@@ -1,4 +1,4 @@
-import type { TestPlanCase, TestPlan } from '../engine/test-plan.ts';
+import type { TestPlanCase, TestPlan } from '../test-backbone/test-plan.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { createTestEngine } from './create-test-engine.ts';
 import { runResultFactory } from './run-result-factory.ts';

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { mergeImplementationCatalogs } from '../implementation-catalog.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { MergeSource } from './merge-results-input.ts';
 
 type MergeIdentityField = 'family' | 'implementations' | 'profile' | 'selected-identities';

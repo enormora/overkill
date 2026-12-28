@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { defaultRunRequest, defaultMicrotestProfile } from '../test-support/run-command-factory.ts';
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 
 import { parseDebugRequest, resolveDebugSelection } from './run-debug.ts';
 import { parseReplayArguments, replayOptionArguments } from './replay-options.ts';

@@ -72,7 +72,7 @@ export {
 export { parseRunArtifacts } from '../../run/run-artifact-schema.ts';
 export type { RunnerResult } from '../../run/run-types.ts';
 export { parseRunResult, parseRunnerError } from '../../run/run-result-schema.ts';
-export { workIdentityKey } from '../../engine/identity.ts';
+export { workIdentityKey } from '../../test-backbone/identity.ts';
 export type { PerTestResult, RunnerError } from '../../run/run-engine-primitives.ts';
 export { withFileModuleBoundary } from '../../run/file-module-boundary.ts';
 export type { FileModuleBoundary } from '../../run/run-types.ts';
@@ -151,7 +151,7 @@ export type {
     RuntimeScenarioBindings,
     WorkId,
     WorkloadId
-} from '../../engine/identity.ts';
+} from '../../test-backbone/identity.ts';
 export type {
     DynamicWorkUnitId,
     PlacementAttemptId,

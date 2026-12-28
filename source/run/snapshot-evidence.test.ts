@@ -1,6 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import type { AttachmentContent } from '../engine/runtime-attachment.ts';
+import type { AttachmentContent } from '../test-backbone/runtime-attachment.ts';
 import { evaluateSnapshot } from '../baselines/snapshot-context.ts';
 import { baselineIdentityKey } from '../baselines/baseline-planning.ts';
 import { attachmentWork } from '../test-support/attachment-fixture.ts';

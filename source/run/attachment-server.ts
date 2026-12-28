@@ -2,7 +2,7 @@ import { Transform, type Duplex } from 'node:stream';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { createInterface, type Interface } from 'node:readline';
-import type { AttachmentLimits } from '../engine/runtime-attachment.ts';
+import type { AttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { createJsonFrameLimiter } from '../json-frame-limiter.ts';
 import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 import type { AttachmentStore } from './attachment-store.ts';

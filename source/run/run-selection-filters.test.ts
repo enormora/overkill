@@ -1,8 +1,8 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
-import { resolveRootTestAnnotations } from '../engine/test-data.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
+import { resolveRootTestAnnotations } from '../test-backbone/test-data.ts';
 import {
     all,
     any,

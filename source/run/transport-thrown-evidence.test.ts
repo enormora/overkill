@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 import { defaultFailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
 import type { RunResult } from '../engine/run-result.ts';
-import type { BodyErrorTestFailure } from '../engine/test-result.ts';
+import type { BodyErrorTestFailure } from '../test-backbone/test-result.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { recordedRunResult } from './run-record-result.ts';

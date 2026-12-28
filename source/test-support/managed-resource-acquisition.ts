@@ -9,7 +9,7 @@ import {
 import { boundaryFor } from '../run/resource-lifecycle-boundaries.ts';
 import { withResources } from '../packages/test/resources.entry-point.ts';
 import type { Engine } from '../engine/engine.ts';
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { ResourceProjectionRecords } from '../run/resource-lifecycle-projection.ts';
 import { createTestEngine } from './create-test-engine.ts';
 

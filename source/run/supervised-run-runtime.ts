@@ -1,6 +1,6 @@
 import { markRunStop } from '../engine/run-result.ts';
 import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { completeAnalysisResults, reportInterruptedAnalysis } from './supervised-analysis-result.ts';
 import type {
     ReporterEvent,

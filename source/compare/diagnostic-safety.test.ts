@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 import { createThrownErrorRecord } from '../assertion-protocol/thrown-error-record.ts';
-import { diffSchema } from '../engine/diff-schema.ts';
+import { diffSchema } from '../test-backbone/diff-schema.ts';
 import { currentRunRecordVersion, supportedRunRecordVersionSchema } from '../run-record-header.ts';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { compareDeepValues, compareStringEquality } from './comparison.ts';

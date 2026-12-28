@@ -1,5 +1,5 @@
 import { canonicalIdentityJson } from '../canonical-identity.ts';
-import { createCaseId, createDefaultWorkId, workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId, workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import type { Scheduling } from '../config/types.ts';
 import {
     emptyWorkUnitResourceConstraints,

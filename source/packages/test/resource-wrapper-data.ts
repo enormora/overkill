@@ -1,4 +1,4 @@
-import type { WorkloadInput } from '../../engine/workload-input.ts';
+import type { WorkloadInput } from '../../test-backbone/workload-input.ts';
 import {
     isDefinedResource,
     isDefinedRuntimeGraph,

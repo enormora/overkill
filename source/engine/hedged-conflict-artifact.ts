@@ -1,8 +1,8 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import type { WorkId } from './identity.ts';
-import type { RunArtifactId } from './run-artifact-id.ts';
-import type { RuntimeAttachmentArtifact } from './runtime-attachment.ts';
-import type { TestAttemptResult, TestOutcome, TestVerdict } from './test-result.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
+import type { RunArtifactId } from '../test-backbone/run-artifact-id.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
+import type { TestAttemptResult, TestOutcome, TestVerdict } from '../test-backbone/test-result.ts';
 
 export type HedgedConflictEvidence = {
     readonly attachments: readonly RuntimeAttachmentArtifact[];

@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 import type { MeasurementComparisonIdentity } from '../engine/measurement-evidence.ts';
 import { performanceBaselineIdentity, type StoredPerformanceBaseline } from './performance-baseline.ts';
 import { performanceBaselineKey } from './performance-store.ts';

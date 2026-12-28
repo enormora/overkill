@@ -2,7 +2,7 @@ import { createDeterministicClock } from '@enormora/clock';
 import { testDouble } from '@overkill-dev/test';
 import type { MeasurementContext } from '../bench/measurement-context.ts';
 import { createMeasurementDeadline } from '../bench/measurement-shutdown.ts';
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
 
 installNodePlatform();

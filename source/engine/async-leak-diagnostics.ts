@@ -1,10 +1,10 @@
 import asyncHooks, { AsyncLocalStorage } from 'node:async_hooks';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
+import type { CaseId, WorkId } from '../test-backbone/identity.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { observeResourceOwnerAllocations } from './resource-owner-observation.ts';
 import { createExecutionObservation, type ExecutionObservation } from './execution-observation.ts';
-import type { CaseId, WorkId } from './identity.ts';
 import type { RunnerError } from './run-result.ts';
-import type { TestPlanCase } from './test-plan.ts';
 
 type ActiveCase = {
     readonly testCase: TestPlanCase;

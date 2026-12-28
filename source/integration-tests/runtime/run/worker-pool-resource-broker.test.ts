@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createServer, type Server, type Socket } from 'node:net';
 import { test, type TestScope } from '@overkill-dev/test';
 
-import { runCaseBodyWithCancellation } from '../../../engine/case-policy.ts';
+import { runCaseBodyWithCancellation } from '../../../test-backbone/case-policy.ts';
 import {
     resourceCheckClient,
     withWorkerResourceChecks,

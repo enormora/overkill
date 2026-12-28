@@ -3,12 +3,12 @@ import { suite, test } from '@overkill-dev/test';
 import { defineResource, defineRuntime, defineRuntimeMatrix } from '../resources/resources.entry-point.ts';
 import { referencedTestBody } from '../../test-support/referenced-test-body.ts';
 import { executeSingleBody } from '../../test-support/execute-assertion-case.ts';
-import { resolveTestBodyWorkload } from '../../engine/test-body.ts';
+import { resolveTestBodyWorkload } from '../../test-backbone/test-body.ts';
 import {
     attachTestBodyResourceAttachments,
     readTestBodyResourceAttachments,
     hasAttachedResourceDescriptors
-} from '../../engine/test-body-resource-attachment.ts';
+} from '../../test-backbone/test-body-resource-attachment.ts';
 
 import {
     attachComposedResourceActions,

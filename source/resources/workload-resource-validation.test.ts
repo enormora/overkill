@@ -1,6 +1,6 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { snapshotWorkloadInput } from '../engine/workload-input.ts';
+import { snapshotWorkloadInput } from '../test-backbone/workload-input.ts';
 
 import { defineResource, startResources, ResourceLifecycleError } from '../packages/resources/resources.entry-point.ts';
 import { workload } from '../packages/bench/bench.entry-point.ts';

@@ -3,7 +3,7 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { resourceCheckOwnerSession, completeObservation } from '../test-support/resource-check-session.ts';
 import { withResourceCheckCancellation } from '../resource-check-cancellation.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 
 import { installNodePlatform } from '../platform/install-node-platform.ts';
 import type { ResourceCheckSession } from './resource-checks.ts';

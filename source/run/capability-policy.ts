@@ -1,14 +1,14 @@
 import asyncHooks from 'node:async_hooks';
 import diagnosticsChannel from 'node:diagnostics_channel';
 import { isDeliveredModuleImport } from '../module-loading-scope.ts';
-import { workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type CaseId, type WorkId } from '../test-backbone/identity.ts';
 import {
     createExecutionObservation,
     type ExecutionObservation
 } from '../engine/execution-observation.ts';
 import { recordReporterConsoleDiagnostic } from '../engine/reporter-output-scope.ts';
 import type { RunnerError } from '../engine/run-result.ts';
-import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import {
     createPermissionDiagnosticsSubscriptions,
     createRunPermissionRuntimePolicy,

@@ -1,7 +1,7 @@
 import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
 import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { RunnerError } from '../engine/run-result.ts';
-import type { TestAttemptResult, TestFailure, TestOutcome } from '../engine/test-result.ts';
+import type { TestAttemptResult, TestFailure, TestOutcome } from '../test-backbone/test-result.ts';
 import type { RunRecordTestAttempt, RunRecordTestFailure, RunRecordTestOutcome } from './run-record-outcomes.ts';
 import type { RunRecordResult } from './run-record-types.ts';
 import { serializeFailedCheck } from './resource-check-serialization.ts';

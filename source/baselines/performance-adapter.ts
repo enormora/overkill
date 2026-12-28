@@ -1,4 +1,4 @@
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { RunArtifact } from '../engine/run-result.ts';
 import type {
     ComparableCalibration as ComparableCalibrationDefinition

@@ -1,5 +1,5 @@
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
-import { permissionDeniedRunnerErrorFromThrown } from '../engine/permission-denied-runner-error.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
+import { permissionDeniedRunnerErrorFromThrown } from '../test-backbone/permission-denied-runner-error.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import { applyEvent } from './supervised-run-runtime.ts';
 import {

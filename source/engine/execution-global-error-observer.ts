@@ -1,4 +1,13 @@
 import { observingInfrastructure } from '../execution-ownership.ts';
+import { isTestContractSignalError } from '../test-backbone/assertion-control-error.ts';
+import type { AttemptId, CaseId, WorkId } from '../test-backbone/identity.ts';
+import {
+    isPermissionDeniedRunnerError,
+    permissionDeniedRunnerErrorFromThrown
+} from '../test-backbone/permission-denied-runner-error.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
+import type { RunnerError } from './run-result.ts';
+import { createExecutionObservation } from './execution-observation.ts';
 import {
     executionErrorOwnership,
     type ExecutionErrorOwnership,
@@ -10,15 +19,6 @@ import {
     type ActiveCaseContext,
     type RunErrorScope
 } from './execution-error-ownership.ts';
-import { createExecutionObservation } from './execution-observation.ts';
-import { isTestContractSignalError } from './assertion-control-error.ts';
-import type { AttemptId, CaseId, WorkId } from './identity.ts';
-import type { RunnerError } from './run-result.ts';
-import {
-    isPermissionDeniedRunnerError,
-    permissionDeniedRunnerErrorFromThrown
-} from './permission-denied-runner-error.ts';
-import type { TestPlanCase } from './test-plan.ts';
 
 type HookSubtype = 'uncaught-exception' | 'unhandled-rejection';
 

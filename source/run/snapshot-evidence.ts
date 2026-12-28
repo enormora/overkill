@@ -4,8 +4,8 @@ import { z } from 'zod/v4';
 import { baselineIdentityKey, planBaselineChange } from '../baselines/baseline-planning.ts';
 import type { BaselineIdentity, BaselineUpdateMode } from '../baselines/baseline-model.ts';
 import type { RunArtifact } from '../engine/run-result.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import { snapshotIdentity, snapshotMediaType } from './snapshot-identity.ts';
 import {
     storedOrdinaryBaselineSchema,

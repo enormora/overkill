@@ -1,5 +1,5 @@
 import { resolveSourceLocations } from '../assertion-protocol/source-location.ts';
-import type { TestPlan, TestPlanCase } from './test-plan.ts';
+import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 
 function resolvedCase(testCase: TestPlanCase): TestPlanCase {
     return {

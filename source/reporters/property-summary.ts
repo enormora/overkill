@@ -1,4 +1,7 @@
-import type { PropertyInvocationEvidence, PropertyInvocationSummary } from '../engine/property-failure-evidence.ts';
+import type {
+    PropertyInvocationEvidence,
+    PropertyInvocationSummary
+} from '../test-backbone/property-failure-evidence.ts';
 import { formatSerializedValue } from './serialized-value-rendering.ts';
 
 const percentScale = 100;

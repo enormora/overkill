@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CaseRunnerError, type RunnerError } from '../engine/run-result.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { AttachmentOwner } from './attachment-protocol.ts';
 
 type AttachmentFailureOptions = {

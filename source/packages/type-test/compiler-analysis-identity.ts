@@ -1,7 +1,7 @@
 import { createHash, hash } from 'node:crypto';
 import type { Dirent } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
-import { isTableBodyOrigin } from '../../engine/test-body.ts';
+import { isTableBodyOrigin } from '../../test-backbone/test-body.ts';
 import { packageMetadata } from '../../package-version.ts';
 import {
     resolveSourceLocation,

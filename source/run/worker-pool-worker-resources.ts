@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { resourceCheckSnapshotKey } from '../resource-check-snapshot.ts';
-import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import { appendRunnerErrors } from '../engine/execution-result.ts';
-import { hasAttachedResourceDescriptors, hasOnlyCaseLocalResources } from '../engine/test-body-resource-attachment.ts';
+import {
+    hasAttachedResourceDescriptors,
+    hasOnlyCaseLocalResources
+} from '../test-backbone/test-body-resource-attachment.ts';
 import { resourceCheckClient, finalizeRemoteResourceChecks } from './resource-check-client.ts';
 import {
     workerImplementationPlan,

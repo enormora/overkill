@@ -8,7 +8,7 @@ import {
     type MeasurementSample,
     type MetricReading
 } from '@overkill-dev/test/bench';
-import { createCaseId, createDefaultWorkId, type WorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId, type WorkId } from '../test-backbone/identity.ts';
 import type { CollectedRunPlan } from '../run/run-types.ts';
 import { workResourceConstraints } from '../run/work-unit-resource-constraints.ts';
 import { createConstrainedPlan } from '../test-support/worker-pool-placement.ts';

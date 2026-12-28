@@ -2,7 +2,7 @@ import path from 'node:path';
 import { suite, table, test } from '@overkill-dev/test';
 import { completedHistoryRecord } from '../test-support/history-record-fixture.ts';
 import { comparisonWork, recordsWithRetry } from '../test-support/run-comparison-fixture.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { reportRunComparison } from './history-compare-command.ts';
 import { compareRetainedRuns } from './run-comparison.ts';
 import type { RetainedRecordStore } from './run-inspection-record.ts';

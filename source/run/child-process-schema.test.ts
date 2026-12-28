@@ -1,7 +1,7 @@
 import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { reporterEventSchema } from './reporter-event-schema.ts';
 import { executionCommandFields } from './run-command-schema.ts';
 import { familyValueSchema } from './family-transport-schema.ts';

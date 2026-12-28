@@ -1,6 +1,6 @@
 import type { RunArtifact, RunResult } from '../engine/run-result.ts';
 import type { CapturedOutputArtifact } from '../engine/run-artifact.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 
 function isCapturedOutput(artifact: RunArtifact): artifact is CapturedOutputArtifact {
     return artifact.payload.kind === 'captured-output';

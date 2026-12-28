@@ -21,7 +21,7 @@ import {
     type WorkerPoolHedgingPolicy,
     type WorkerLifecycle
 } from '../config/types.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { defaultHistoryPolicy } from '../config/history-policy.ts';
 import type { BenchmarkOrchestrator, RunCommand, RunExecutionFacts, RunRequest } from '../run/run-types.ts';
 

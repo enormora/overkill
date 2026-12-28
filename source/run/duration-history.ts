@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { runtimeStatePath, type NormalizedConfig } from '../config/types.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { ResolveStoredCheckout } from './history-storage-types.ts';
 import { currentReplay } from './replay-context.ts';
 import { readDurationProjection } from './history-reader.ts';

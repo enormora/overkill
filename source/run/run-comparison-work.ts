@@ -1,5 +1,5 @@
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
-import type { TestVerdict } from '../engine/test-result.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
+import type { TestVerdict } from '../test-backbone/test-result.ts';
 import type { RunComparisonWork, RunVerdictTransition, UnfinishedRunWork } from './run-comparison-types.ts';
 import type { RunRecordResult } from './run-record-types.ts';
 import { HistoryReadError } from './history-state-error.ts';

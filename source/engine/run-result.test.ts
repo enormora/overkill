@@ -4,17 +4,17 @@ import { suite, test } from '@overkill-dev/test';
 import type { FailedCheck, SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
 import {
+    isPermissionDeniedRunnerError,
+    permissionDeniedRunnerErrorFromDiagnostic,
+    permissionDeniedRunnerErrorFromThrown,
+    type PermissionDeniedRunnerErrorContext
+} from '../test-backbone/permission-denied-runner-error.ts';
+import {
     CaseRunnerError,
     isCaseRunnerError,
     verdictFromOutcome,
     type TestOutcome
 } from './run-result.ts';
-import {
-    isPermissionDeniedRunnerError,
-    permissionDeniedRunnerErrorFromDiagnostic,
-    permissionDeniedRunnerErrorFromThrown,
-    type PermissionDeniedRunnerErrorContext
-} from './permission-denied-runner-error.ts';
 import {
     defaultRunTimingSlowestSpanLimit,
     defaultRunTimingSpanLimit,

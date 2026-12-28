@@ -1,6 +1,6 @@
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 import { calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import { selectCalibrationReference } from './calibration-references.ts';
 import { benchmarkNormalizationContextSchema } from './calibration-evidence.ts';

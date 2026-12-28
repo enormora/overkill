@@ -2,8 +2,8 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
 import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { Engine } from './engine.ts';
-import type { TestPlan } from './test-plan.ts';
 
 function createSkippedPlan(engine: Engine): TestPlan {
     const root = engine.createRoot({

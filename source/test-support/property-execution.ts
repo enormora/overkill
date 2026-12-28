@@ -1,5 +1,5 @@
-import type { PropertyWitnessFile } from '../engine/witness-file.ts';
-import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../engine/property-corpus.ts';
+import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
+import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../test-backbone/property-corpus.ts';
 import {
     createRoot,
     createTestPlan,

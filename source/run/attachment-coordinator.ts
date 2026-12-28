@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import type { AttemptId, WorkId } from '../engine/identity.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import type { RunResult } from '../engine/run-result.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import { createStoredRunValue, type StoredRunValue } from './supervised-run-state.ts';
 import {
     attachmentArtifacts,

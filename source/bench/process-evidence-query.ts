@@ -1,5 +1,5 @@
 import type { RunArtifact, RunResult } from '../engine/run-result.ts';
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 
 export const processEvidenceMediaType = 'application/vnd.overkill.benchmark-processes+json';
 

@@ -2,7 +2,7 @@ import { setImmediate as waitForCleanup } from 'node:timers/promises';
 import { suite, test } from '@overkill-dev/test';
 
 import type { FailedCheck } from '../../../assertion-protocol/assertion-node-shape.ts';
-import type { WorkId } from '../../../engine/identity.ts';
+import type { WorkId } from '../../../test-backbone/identity.ts';
 import { stopResourceCheckWork, withResourceCheckCancellation } from '../../../resource-check-cancellation.ts';
 import {
     createResourceCheckSession,

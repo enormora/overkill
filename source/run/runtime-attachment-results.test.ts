@@ -7,7 +7,7 @@ import {
     type AttachmentFixture,
     attachmentWork as work
 } from '../test-support/attachment-fixture.ts';
-import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import type { HedgedConflictArtifact, RunArtifact } from '../packages/engine/engine.entry-point.ts';
 import { attachmentArtifacts, attachmentMatchesAttempt, resultWithRuntimeAttachments } from './attachment-results.ts';
 import { createAttachmentFailure } from './attachment-failure.ts';

@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import { runnerErrorSchema } from '../engine/runner-error-schema.ts';
-import { workIdSchema, attemptIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema, attemptIdSchema } from '../test-backbone/identity-schema.ts';
 import type {
     WorkerPoolHostMessage,
     SerializedWorkerPoolMessage

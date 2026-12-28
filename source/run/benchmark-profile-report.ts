@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
-import { formatCaseId } from '../engine/identity.ts';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { formatCaseId } from '../test-backbone/identity.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import type { BenchmarkProfileOutcome, BenchmarkProfileReport } from '../engine/benchmark-profiling.ts';
 import type { RunResult } from '../engine/run-result.ts';
 

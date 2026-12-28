@@ -1,6 +1,6 @@
-import type { BodyImplementation } from '../engine/test-body.ts';
-import type { WorkloadParameters } from '../engine/workload-parameters.ts';
-import type { BenchmarkScope } from '../engine/test-node.ts';
+import type { BodyImplementation } from '../test-backbone/test-body.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-parameters.ts';
+import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import type { BenchmarkLifecyclePolicy, SamplingPolicy } from '../engine/benchmark-result.ts';
 import type { MetricReading } from '../engine/benchmark-metrics.ts';
 import type { AuthoringAnnotations, AuthoringControls } from '../packages/test/authoring-test-data.ts';

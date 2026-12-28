@@ -1,5 +1,5 @@
 import { appendRunnerErrors } from '../engine/execution-result.ts';
-import { lateAssertionDiagnosticId } from '../engine/assertion-lifetime.ts';
+import { lateAssertionDiagnosticId } from '../test-backbone/assertion-lifetime.ts';
 import { observeWorkerLateAssertions } from './worker-pool-late-assertions.ts';
 import type { RunnerError } from './run-engine-primitives.ts';
 import { currentResourceCheckBroker, withResourceCheckBroker } from './resource-check-broker.ts';

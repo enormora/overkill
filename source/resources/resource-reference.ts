@@ -1,4 +1,4 @@
-import type { WorkloadParameters } from '../engine/workload-input.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
 import type { ResourceWorkload } from './resource-workload-types.ts';
 import type {
     ExecutionRequirement,

@@ -1,7 +1,7 @@
 import { isAbsolute } from 'node:path';
 import { isProxy } from 'node:util/types';
 import { z } from 'zod/v4';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { maxJsonDepth, snapshotPortableJsonValue } from '../attachments/json-snapshot.ts';
 import { isPortableValueSnapshot, validatePortableValue } from '../portable-value.ts';
 import type { FamilyValue } from '../engine/test-family.ts';

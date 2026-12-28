@@ -6,14 +6,14 @@ import type {
     BenchmarkProfileReport as BenchmarkProfileReportDefinition
 } from '../engine/benchmark-profiling.ts';
 
-import type { AttachmentLimits as AttachmentLimitsDefinition } from '../engine/runtime-attachment.ts';
+import type { AttachmentLimits as AttachmentLimitsDefinition } from '../test-backbone/runtime-attachment.ts';
 import type {
     TestFamilyId as TestFamilyIdDefinition,
     AttemptId as AttemptIdDefinition,
     WorkId as WorkIdDefinition,
     RuntimeId as RuntimeIdDefinition,
     WorkloadId as WorkloadIdDefinition
-} from '../engine/identity.ts';
+} from '../test-backbone/identity.ts';
 import type {
     ExecutionDriver as ExecuteDefinition,
     ExecuteDependencies as ExecuteDependenciesDefinition
@@ -40,7 +40,7 @@ import type {
     TestPlanRootOptions as TestPlanRootOptionsDefinition,
     TestPlan as TestPlanDefinition,
     TestPlanCase as TestPlanCaseDefinition
-} from '../engine/test-plan.ts';
+} from '../test-backbone/test-plan.ts';
 import type {
     PropertyCorpusSnapshot as PropertyCorpusSnapshotDefinition,
     ImplementationCatalog as ImplementationCatalogDefinition,

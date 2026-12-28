@@ -8,11 +8,11 @@ import {
     type InMemoryRealTimeReporter
 } from '../reporters/in-memory-reporter.ts';
 import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
+import { resolveRootTestAnnotations, resolveRootTestControls } from '../test-backbone/test-data.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { Engine } from './engine.ts';
-import { resolveRootTestAnnotations, resolveRootTestControls } from './test-data.ts';
 import { defineReporter, type DefinedReporter, type RealTimeReporter, type ReporterEvent } from './reporter.ts';
 import type { RunResult, BodyErrorTestFailure, FailOutcome, TestFailure, TestOutcome } from './run-result.ts';
-import type { TestPlan } from './test-plan.ts';
 
 function recordedEvents(reporter: InMemoryRealTimeReporter): readonly ReporterEvent[] {
     return reporter.getRecordedEntries().flatMap(function toEvent(entry) {

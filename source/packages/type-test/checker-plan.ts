@@ -1,5 +1,5 @@
 import type { ReadonlyDeep, JsonValue } from 'type-fest';
-import type { TestPlan } from '../../engine/test-plan.ts';
+import type { TestPlan } from '../../test-backbone/test-plan.ts';
 import type { RunResult } from '../../engine/run-result.ts';
 
 export type CheckerExecution = {

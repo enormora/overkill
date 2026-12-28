@@ -3,7 +3,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
 import { defineReporter, type DefinedReporter, type ReporterEvent } from '../packages/engine/engine.entry-point.ts';
-import type { TestRuntimePolicy } from './case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import type { Engine } from './engine.ts';
 import type { RunResult } from './run-result.ts';
 

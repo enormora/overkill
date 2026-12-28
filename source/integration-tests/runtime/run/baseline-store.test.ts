@@ -3,7 +3,7 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import properLockfile from 'proper-lockfile';
-import { createCaseId, createDefaultWorkId } from '../../../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../../../test-backbone/identity.ts';
 import { createOrdinaryBaselineStore, type OrdinaryBaselineStore } from '../../../run/baseline-store.ts';
 import type { OrdinaryBaselineChange } from '../../../run/baseline-record.ts';
 

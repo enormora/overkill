@@ -3,14 +3,14 @@ import type {
     ResolvableSourceLocation
 } from '../assertion-protocol/assertion-node-shape.ts';
 import { captureSourceLocation, ensureDefinitionLocations } from '../assertion-protocol/source-location.ts';
-import type { TestFamilyId } from './identity.ts';
-import type { TestBody, TestScope, ThrowingTestBody, ThrowingTestScope } from './test-scope.ts';
 import type {
     BenchmarkScope as MeasurementScope,
     BenchmarkBody as MeasurementBody,
     BenchmarkTestCaseExecution as MeasurementExecution,
     BenchmarkTestCaseOptions as MeasurementOptions
-} from './benchmark-node.ts';
+} from '../engine/benchmark-node.ts';
+import type { TestFamilyId } from './identity.ts';
+import type { TestBody, TestScope, ThrowingTestBody, ThrowingTestScope } from './test-scope.ts';
 import { readWorkloadTestCaseVariants, type WorkloadVariant } from './workload-test-case.ts';
 import {
     isBodyReference,

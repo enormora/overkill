@@ -1,8 +1,8 @@
-import { defineBodyReference, type BodyReference } from '../engine/body-reference.ts';
+import { defineBodyReference, type BodyReference } from '../test-backbone/body-reference.ts';
 
 import { implementationFacts } from '../implementation-facts.ts';
 import { caseParticipants } from '../engine/body-reference-participants.ts';
-import type { TestPlanCaseExecution } from '../engine/test-plan.ts';
+import type { TestPlanCaseExecution } from '../test-backbone/test-plan.ts';
 import { readImplementationParticipants, type ImplementationParticipant } from '../implementation-participant.ts';
 import type { AssertionResult } from '../packages/engine/engine.entry-point.ts';
 import { observationCase } from './observation-lifetime.ts';

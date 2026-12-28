@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { attemptIdSchema, caseIdSchema, workIdSchema } from './identity-schema.ts';
+import { attemptIdSchema, caseIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import type { RunnerError } from './run-result.ts';
 
 const diagnosticsSchema = z.array(z.strictObject({ label: z.string(), value: z.string() }));

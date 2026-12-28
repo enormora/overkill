@@ -1,5 +1,5 @@
 import { baselineIdentityKey } from '../baselines/baseline-planning.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import {
     runWithSnapshotContext,
     type SnapshotInput,

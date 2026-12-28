@@ -1,5 +1,5 @@
-import type { PropertyPolicy } from './property-node.ts';
-import type { TestPlan } from './test-plan.ts';
+import type { PropertyPolicy } from '../test-backbone/property-node.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { resolveTestPlanPropertyPolicy } from './property-plan.ts';
 import { expandRuntimeMatrices } from './runtime-matrix-expansion.ts';
 import { calibrationCapturePlan } from './benchmark-calibration-plan.ts';

@@ -10,10 +10,9 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import { createPermissionDenialRuntimePolicy } from '../run/capability-policy.ts';
 
 import { createTestEngine as createEngine, type EngineThrowingCaseBody } from '../test-support/create-test-engine.ts';
-import type { TestRuntimePolicy } from './case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
+import { isNodeAssertionError, nodeAssertionErrorFailure } from '../test-backbone/node-assertion-error.ts';
 import type { RunResult, AssertionTestFailure, FailOutcome } from './run-result.ts';
-
-import { isNodeAssertionError, nodeAssertionErrorFailure } from './node-assertion-error.ts';
 
 async function executeSingleThrowingBody(
     body: EngineThrowingCaseBody,

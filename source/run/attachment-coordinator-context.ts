@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { AttemptId, WorkId } from '../engine/identity.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import type { RunResult } from '../engine/run-result.ts';
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import type { RetainBenchmarkProfile } from '../engine/benchmark-profiling.ts';
 import type { AttachmentEndpoint } from './attachment-protocol.ts';
 import { currentExecutionSession } from './execution-session-context.ts';

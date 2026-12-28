@@ -12,7 +12,7 @@ export type {
     AttachmentLimits,
     RuntimeAttachments,
     RuntimeAttachmentArtifact
-} from '../../engine/runtime-attachment.ts';
+} from '../../test-backbone/runtime-attachment.ts';
 
 export {
     defineLocalServiceResource
@@ -181,7 +181,7 @@ export type {
 } from '../../resources/failure-artifacts.ts';
 
 export type { ResourceWorkload, ResourceWorkloadParser } from '../../resources/resources.ts';
-export type { WorkloadInput, WorkloadParameters } from '../../engine/workload-input.ts';
+export type { WorkloadInput, WorkloadParameters } from '../../test-backbone/workload-input.ts';
 
 export { createWorkloadResourceBinding, resourceWorkloadIdentity } from '../../resources/resource-workload-binding.ts';
 export type { WorkloadResourceBinding } from '../../resources/resource-workload-binding.ts';

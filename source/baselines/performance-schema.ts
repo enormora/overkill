@@ -2,7 +2,7 @@ import { z } from 'zod/v4';
 import { normalizationEvidenceSchema } from '../bench/calibration-evidence.ts';
 import { comparableCalibrationSchema } from '../bench/calibration-schema.ts';
 import { measurementComparisonIdentitySchema } from '../bench/measurement-evidence-schema.ts';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { inputDocumentFields } from '../stored-input.ts';
 import type { StoredPerformanceBaseline } from './performance-baseline.ts';
 

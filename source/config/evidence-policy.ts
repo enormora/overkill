@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { defaultAttachmentLimits, type AttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits, type AttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import {
     defaultFailureArtifactPolicy,
     resolvedFailureArtifactPolicySchema,

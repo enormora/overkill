@@ -1,4 +1,4 @@
-import { defaultAttachmentLimits, type AttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits, type AttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { createRunEvidenceMemory, type RunEvidenceMemory } from '../run/run-evidence-memory.ts';
 
 const attachmentMemoryBytes = 268_435_456;

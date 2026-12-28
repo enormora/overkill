@@ -1,6 +1,6 @@
 import { inspect, isDeepStrictEqual } from 'node:util';
 import { executionTermination } from '../../execution-termination.ts';
-import { workIdentityKey } from '../../engine/identity.ts';
+import { workIdentityKey } from '../../test-backbone/identity.ts';
 import type { PerTestResult, RunnerError } from '../../engine/run-result.ts';
 import { canonicalWork } from './mutation-catalog.ts';
 import { hitLimitGuardMessage, isHitLimitGuard } from './mutation-hit-limit.ts';

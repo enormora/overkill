@@ -2,7 +2,7 @@ import { type TestScope, table, suite, test, testDouble } from '@overkill-dev/te
 
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { createStoredValue } from '../stored-value.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { installNodePlatform } from '../platform/install-node-platform.ts';

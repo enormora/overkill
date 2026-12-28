@@ -1,4 +1,4 @@
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { createSupervisedRunState, type SupervisedRunState } from '../run/supervised-run-state.ts';
 import { captureCrashEvidence, captureProcessExhaustionEvidence } from '../run/supervised-run-process-policy.ts';
 import { workIdentityKey } from '../packages/engine/engine.entry-point.ts';

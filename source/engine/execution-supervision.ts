@@ -1,13 +1,14 @@
 import type { Clock } from '@enormora/clock';
-import type { BenchmarkExecutionEnvironment } from './benchmark-environment.ts';
 import {
     invalidTimeoutControlFailure,
     runTestCase,
     timeoutFailure,
     withCaseAssertionRecorder,
     type RunTestCaseOptions
-} from './case-execution.ts';
-import { workIdentityKey, type AttemptId, type WorkId } from './identity.ts';
+} from '../test-backbone/case-execution.ts';
+import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
+import type { BenchmarkExecutionEnvironment } from './benchmark-environment.ts';
 import {
     singleAttemptResult,
     verdictFromOutcome,
@@ -16,7 +17,6 @@ import {
     type TestFailure
 } from './run-result.ts';
 import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
-import type { TestPlanCase } from './test-plan.ts';
 import {
     findProcessBudgetBreach,
     processExhaustionError,

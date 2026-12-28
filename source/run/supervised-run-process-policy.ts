@@ -1,4 +1,4 @@
-import type { AttemptId, CaseId, WorkId } from '../engine/identity.ts';
+import type { AttemptId, CaseId, WorkId } from '../test-backbone/identity.ts';
 import { observedGrowthBytesPerSecond } from '../engine/process-usage-growth.ts';
 import { markRunStop, type RunnerError } from '../engine/run-result.ts';
 import type { ProcessUsageSnapshot } from '../engine/process-usage.ts';

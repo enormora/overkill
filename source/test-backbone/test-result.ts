@@ -5,12 +5,12 @@ import type {
     NonEmptyReadonlyArray,
     ResolvableSourceLocation
 } from '../assertion-protocol/assertion-node-shape.ts';
+import type { BenchmarkExecutionResult } from '../engine/benchmark-result.ts';
 import type { RunArtifactId } from './run-artifact-id.ts';
 import type { RunnerError } from './runner-error.ts';
 import type { PropertyInvocationEvidence } from './property-failure-evidence.ts';
 import type { TestContractFailureCode } from './test-contract-failure-code.ts';
 import type { AttemptId, CaseId, WorkId } from './identity.ts';
-import type { BenchmarkExecutionResult } from './benchmark-result.ts';
 
 export type PropertyCaseEvidence = {
     readonly invocations: readonly PropertyInvocationEvidence[];

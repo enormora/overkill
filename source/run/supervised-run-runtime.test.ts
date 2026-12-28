@@ -1,7 +1,7 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
-import type { CaseId } from '../engine/identity.ts';
-import { resolveRootTestAnnotations } from '../engine/test-data.ts';
+import type { CaseId } from '../test-backbone/identity.ts';
+import { resolveRootTestAnnotations } from '../test-backbone/test-data.ts';
 import type { ProcessUsageSnapshot } from '../engine/process-usage.ts';
 import {
     childProcess,

@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 
 import { mergeRecordFixture } from '../test-support/merge-record-fixture.ts';
 import { mergeRecordSchema, type MergeRecord } from './merge-results-schema.ts';

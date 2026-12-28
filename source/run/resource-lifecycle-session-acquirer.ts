@@ -3,7 +3,7 @@ import {
     createResourceCheckSession,
     type ResourceCheckSession
 } from '../resources/resource-checks.ts';
-import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import type {
     AnyResourceDefinition,
     ResourceContext,

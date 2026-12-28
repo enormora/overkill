@@ -1,4 +1,4 @@
-import type { SimulationWitnessFile } from '../engine/witness-file.ts';
+import type { SimulationWitnessFile } from '../test-backbone/witness-file.ts';
 import type { AnyResourceDefinition } from '../resources/resources.ts';
 import { bindResourceScenarios, resolvedResourceScenarioBindings } from '../resources/resource-scenario-binding.ts';
 import { assertWitnessReplaySupported, restoreResourceWitness } from '../resources/witness-replay.ts';

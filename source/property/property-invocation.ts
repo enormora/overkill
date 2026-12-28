@@ -1,4 +1,4 @@
-import { assertPropertyInvocationOwner, propertyReplayWitness } from '../engine/property-execution-host.ts';
+import { assertPropertyInvocationOwner, propertyReplayWitness } from '../test-backbone/property-execution-host.ts';
 import {
     readPropertyExecutionHost,
     stopPropertyExecution,

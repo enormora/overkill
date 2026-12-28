@@ -1,5 +1,5 @@
 import { validateProcessUsagePolicy } from '../config/validation.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { finalizeRunResult } from './run-result-finalization.ts';
 import type { LocalRunOptions } from './local-run-collection.ts';
 import type { RunRuntimePolicy } from './run-support.ts';

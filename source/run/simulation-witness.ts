@@ -1,5 +1,5 @@
-import type { AttemptId, WorkId } from '../engine/identity.ts';
-import type { RuntimeAttachments } from '../engine/runtime-attachment.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
+import type { RuntimeAttachments } from '../test-backbone/runtime-attachment.ts';
 import type { FailureArtifactAttachments } from '../resources/failure-artifacts.ts';
 import {
     preparedResourceAttachments,

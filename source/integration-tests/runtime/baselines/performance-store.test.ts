@@ -4,7 +4,7 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { createCaseId, createDefaultWorkId } from '../../../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../../../test-backbone/identity.ts';
 import { createPerformanceBaselineStore, performanceBaselineKey } from '../../../baselines/performance-store.ts';
 import {
     performanceBaselineIdentity,

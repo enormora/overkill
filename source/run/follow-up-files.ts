@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises';
-import { parseWitnessFile, type WitnessFile } from '../engine/witness-file.ts';
+import { parseWitnessFile, type WitnessFile } from '../test-backbone/witness-file.ts';
 import { readWitnessReplayFile } from './replay-input.ts';
 
 type FollowUpFileInfo = {

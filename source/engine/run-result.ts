@@ -1,4 +1,7 @@
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
+import type { RunnerError } from '../test-backbone/runner-error.ts';
+import type { OrphanedNode, PerTestResult } from '../test-backbone/test-result.ts';
 import type { BaselineRunReport } from './baseline-report.ts';
 import type {
     TestDebugArtifact,
@@ -11,11 +14,8 @@ import type {
 import type { RunTimings } from './run-timings.ts';
 import type { RunProcessUsage } from './process-usage.ts';
 import type { CoverageArtifact, CoverageRunnerErrorCause } from './coverage-artifact.ts';
-import type { RuntimeAttachmentArtifact } from './runtime-attachment.ts';
 
 import type { HedgedConflictArtifact } from './hedged-conflict-artifact.ts';
-import type { RunnerError } from './runner-error.ts';
-import type { OrphanedNode, PerTestResult } from './test-result.ts';
 
 /* eslint-disable no-barrel-files/no-barrel-files -- This result model preserves its public type surface. */
 export type {
@@ -34,9 +34,19 @@ export type {
     InconclusiveOutcome,
     TestOutcome,
     TestVerdict
-} from './test-result.ts';
-export { singleAttemptResult, verdictFromOutcome, type ExecutedCase, type OrphanedNode } from './test-result.ts';
-export { CaseRunnerError, isCaseRunnerError, type CaseRunnerErrorOptions, type RunnerError } from './runner-error.ts';
+} from '../test-backbone/test-result.ts';
+export {
+    singleAttemptResult,
+    verdictFromOutcome,
+    type ExecutedCase,
+    type OrphanedNode
+} from '../test-backbone/test-result.ts';
+export {
+    CaseRunnerError,
+    isCaseRunnerError,
+    type CaseRunnerErrorOptions,
+    type RunnerError
+} from '../test-backbone/runner-error.ts';
 export type {
     HedgedConflictArtifact,
     HedgedConflictArtifactPayload,

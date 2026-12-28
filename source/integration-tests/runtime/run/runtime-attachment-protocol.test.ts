@@ -8,8 +8,8 @@ import {
 
 import { test, suite, type TestScope } from '@overkill-dev/test';
 
-import { createDefaultWorkId } from '../../../engine/identity.ts';
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { createDefaultWorkId } from '../../../test-backbone/identity.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { attachmentFixture, type AttachmentFixture } from '../../../test-support/attachment-fixture.ts';
 import { createAttachmentServer, type AttachmentServer } from '../../../run/attachment-server.ts';
 import { createAttachmentConnection, type AttachmentConnection } from '../../../run/attachment-connection.ts';

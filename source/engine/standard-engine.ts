@@ -1,9 +1,9 @@
 import { createClock } from '@enormora/clock';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
+import { createTestNodeOwner, defaultTestNodeOwner } from '../test-backbone/test-node.ts';
 import { createEngineWithOwner, type Engine, type EngineDependencies } from './engine.ts';
 import { createExecute } from './execution.ts';
 import { createReporterDispatcher } from './reporter-dispatcher.ts';
-import { createTestNodeOwner, defaultTestNodeOwner } from './test-node.ts';
 
 installNodePlatform();
 

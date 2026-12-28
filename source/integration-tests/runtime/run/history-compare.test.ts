@@ -1,7 +1,7 @@
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { suite, test, type TestScope } from '@overkill-dev/test';
-import { workIdentityKey } from '../../../engine/identity.ts';
+import { workIdentityKey } from '../../../test-backbone/identity.ts';
 import { compareRuns, inspectRun } from '../../../packages/run/run.entry-point.ts';
 import { compactRunRecord } from '../../../run/compact-run-record.ts';
 import {

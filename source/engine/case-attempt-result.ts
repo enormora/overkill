@@ -1,11 +1,11 @@
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { currentResourceCheckDelivery } from '../resource-check-delivery.ts';
+import { hasAttachedResourceDescriptors } from '../test-backbone/test-body-resource-attachment.ts';
 import { resourceCheckedOutcome } from './resource-check-outcome.ts';
 import { caseAttemptHistory, resultWithAttemptHistory } from './test-attempt-history.ts';
 import { hasCasePolicyErrors } from './execution-async-leak-policy.ts';
 import type { RunnerError, PerTestResult } from './run-result.ts';
 import type { ExecuteCaseInput, ReportedCase } from './case-attempt-context.ts';
-import { hasAttachedResourceDescriptors } from './test-body-resource-attachment.ts';
 
 function resourceCheckSnapshots(input: ExecuteCaseInput): readonly ResourceCheckSnapshot[] {
     return input.context.dependencies.runtimePolicy?.resourceChecks() ?? [];

@@ -1,6 +1,7 @@
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { defaultFailureArtifactPolicy, type RunnerError } from '../packages/engine/engine.entry-point.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import {
     boundaryArtifacts,
     caseBoundaryArtifacts,
@@ -8,7 +9,6 @@ import {
     recordBoundaryArtifact,
     withFailureArtifactContext
 } from './execution-observation.ts';
-import { createDefaultWorkId } from './identity.ts';
 import { crashError as executionCrashError, type CrashCause } from './execution-supervision-state.ts';
 import { throwWithCleanupErrors } from './execution-result.ts';
 import {

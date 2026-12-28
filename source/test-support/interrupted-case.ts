@@ -2,7 +2,7 @@ import { createDeterministicClock, type DeterministicClock } from '@enormora/clo
 
 import { createExecutionSupervision, executeCaseBody, type ConcurrentCase } from '../engine/execution-supervision.ts';
 import { createExecutionGlobalErrorObserver } from '../engine/execution-global-error-observer.ts';
-import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import { type EngineCaseBody, createTestEngine } from './create-test-engine.ts';
 
 export type InterruptedCase = {

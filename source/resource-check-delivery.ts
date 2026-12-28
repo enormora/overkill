@@ -1,7 +1,7 @@
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import { currentExecutionOwner, withRunnerInfrastructure, type RunOwner } from './execution-ownership.ts';
 import type { ResourceCheckInterval, ResourceCheckOwner, ResourceCheckSnapshot } from './resource-check-protocol.ts';
-import type { WorkId } from './engine/identity.ts';
+import type { WorkId } from './test-backbone/identity.ts';
 import { ambientValue } from './platform/platform.ts';
 
 export type ResourceCheckDelivery = {

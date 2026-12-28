@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import type { RuntimeId, WorkId, WorkloadId } from '../engine/identity.ts';
+import type { RuntimeId, WorkId, WorkloadId } from '../test-backbone/identity.ts';
 
 type ResourceOwnerWorkUnitId = {
     readonly key: string;

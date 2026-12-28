@@ -1,13 +1,13 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { RunnerError } from '../engine/run-result.ts';
-import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import type {
     AttachmentLimits,
     AttachmentMetadata,
     AttachmentProducer,
     FailureArtifactCondition,
     RuntimeAttachments
-} from '../engine/runtime-attachment.ts';
+} from '../test-backbone/runtime-attachment.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import type { AttachmentContext } from '../packages/resources/attachment-context.entry-point.ts';

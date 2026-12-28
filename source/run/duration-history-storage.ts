@@ -1,7 +1,7 @@
 import type { ReadonlyDeep } from 'type-fest';
 import { z } from 'zod';
-import { workIdSchema } from '../engine/identity-schema.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { HistoryPolicy } from '../config/history-policy.ts';
 import {
     durationObservationSchema

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Clock } from '@enormora/clock';
 import { match } from 'ts-pattern';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { ResourceCheckDelivery } from '../resource-check-delivery.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import type { ResourceCheckInterval, ResourceCheckSnapshot } from '../resource-check-protocol.ts';

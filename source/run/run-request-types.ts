@@ -1,8 +1,8 @@
-import type { WitnessFile } from '../engine/witness-file.ts';
+import type { WitnessFile } from '../test-backbone/witness-file.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import type { DiagnosticVolume } from '../engine/diagnostic-volume.ts';
 import type { Engine } from '../engine/engine.ts';
-import type { CaseId, WorkId } from '../engine/identity.ts';
+import type { CaseId, WorkId } from '../test-backbone/identity.ts';
 
 export type RunExecutionLifecycleReference = {
     readonly moduleUrl: string;

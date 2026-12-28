@@ -2,7 +2,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import { implementationFacts } from '../implementation-facts.ts';
 
-import { defineBodyReference, type BodyReference } from './body-reference.ts';
+import { defineBodyReference, type BodyReference } from '../test-backbone/body-reference.ts';
 import {
     executableBody,
     attachTestBodyFamily,
@@ -11,7 +11,7 @@ import {
     resolveTestBodyWorkload,
     readTestBodyFamily,
     testBodyLocation
-} from './test-body.ts';
+} from '../test-backbone/test-body.ts';
 
 function referencedBody(): BodyReference<number, number> {
     return defineBodyReference<null, number, number>({

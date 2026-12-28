@@ -2,7 +2,7 @@ import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node
 import {
     workIdentityKey,
     type WorkId
-} from '../engine/identity.ts';
+} from '../test-backbone/identity.ts';
 import type { RunOrder, Scheduling, WorkDistribution, WorkGroup, WorkerLifecycle } from '../config/types.ts';
 import {
     collectedRunCaseEntries

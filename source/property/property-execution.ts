@@ -1,5 +1,5 @@
-import type { PropertyInvocationEvidence } from '../engine/property-failure-evidence.ts';
-import { propertyCorpusSnapshot } from '../engine/property-execution-host.ts';
+import type { PropertyInvocationEvidence } from '../test-backbone/property-failure-evidence.ts';
+import { propertyCorpusSnapshot } from '../test-backbone/property-execution-host.ts';
 import { createPropertyReporting } from './property-reporting.ts';
 import { propertyRegressionInputs } from './property-regressions.ts';
 import { executePhases, type PropertyExecution } from './property-trial-phases.ts';

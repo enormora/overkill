@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import type { RunResult, RunnerError } from '../engine/run-result.ts';
-import { sourceLocationsSchema, caseIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { sourceLocationsSchema, caseIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import { resourceCheckSnapshotSchema, testOutcomeSchema } from '../engine/assertion-result-schema.ts';
 import { runnerErrorSchema } from '../engine/runner-error-schema.ts';
 import { baselineReportsSchema } from './baseline-report-schema.ts';
