@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
+import { installNodePlatform } from '../../../platform/install-node-platform.ts';
 import { createDefaultWorkId } from '../../../test-backbone/identity.ts';
 import type { ResourceCheckSnapshot } from '../../../resource-check-protocol.ts';
 import { withResourceCheckCancellation } from '../../../resource-check-cancellation.ts';
@@ -16,6 +17,8 @@ import {
     resourceCheckClient,
     withWorkerResourceChecks
 } from '../../../run/resource-check-client.ts';
+
+installNodePlatform();
 
 const work = createDefaultWorkId({ file: null, suite: [], title: 'remote consumer', params: null });
 async function withObservedWorker(
