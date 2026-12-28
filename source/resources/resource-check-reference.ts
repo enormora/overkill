@@ -1,6 +1,6 @@
-import { isDeepStrictEqual } from 'node:util';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { z } from 'zod/v4';
+import { compareExactly } from '../compare/raw-comparison.ts';
 import { attachImplementationParticipants } from '../implementation-participant.ts';
 import { readImplementationExport, type ImplementationReference } from '../implementation-reference.ts';
 import type { PortableValue } from '../portable-value.ts';
@@ -51,7 +51,7 @@ export function defineResourceCheckObserverReference<
                         .parse
                 );
                 const input = reference.parseInput(reference.input, context);
-                if (!isDeepStrictEqual(input, facts.input)) {
+                if (!compareExactly(input, facts.input)) {
                     throw new TypeError('Observer inputs changed; prepare and collect a new run.');
                 }
                 return {

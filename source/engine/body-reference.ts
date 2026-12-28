@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util';
 import type { Except } from 'type-fest';
 import { z } from 'zod/v4';
 import {
@@ -8,6 +7,7 @@ import {
     type ImplementationInputContext,
     type ImplementationFacts
 } from '../implementation-reference.ts';
+import { compareExactly } from '../compare/raw-comparison.ts';
 import { snapshotPortableValue, type PortableValue } from '../portable-value.ts';
 import type { TestBody, TestScope } from './test-scope.ts';
 
@@ -43,7 +43,7 @@ export function defineBodyReference<Input extends PortableValue, Scope = TestSco
             });
             const body = readImplementationExport(namespace, facts, parse.parse);
             const input = snapshotPortableValue(reference.parseInput(reference.input, context));
-            if (!isDeepStrictEqual(input, facts.input)) {
+            if (!compareExactly(input, facts.input)) {
                 throw new TypeError('Implementation inputs changed; prepare and collect a new run.');
             }
             return function executeReferencedBody(scope) {
