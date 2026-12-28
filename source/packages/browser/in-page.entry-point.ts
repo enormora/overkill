@@ -12,12 +12,10 @@ installPagePlatform();
 
 function requirePage(realm: unknown): EventTarget {
     if (!(realm instanceof EventTarget)) {
-        throw new TypeError('Load the in-page edition of Overkill in a browser page.');
+        throw new TypeError('Run in-page tests in a browser page.');
     }
     return realm;
 }
-
-const events = requirePage(globalThis);
 
 function leaveUnhandled(reason: unknown): void {
     Promise.withResolvers<never>().reject(reason);
@@ -32,7 +30,7 @@ export const createTestPlanFromTestFiles: TestPlanFromTestFilesFactory = createT
 
 export const runPageTest: RunPageTest = createPageTestRunner({
     observeUncaughtErrors(receive) {
-        return observePageErrors({ events, leaveUnhandled }, receive);
+        return observePageErrors({ events: requirePage(globalThis), leaveUnhandled }, receive);
     },
     wallClock: createClock()
 });
