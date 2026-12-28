@@ -122,19 +122,19 @@ export type {
     LocalHttpServiceHandle,
     LocalHttpServiceResourceInput,
     LocalHttpTranscriptPolicy
-} from '../../resources/local-http-service-resource.ts';
+} from '../../resources/local-http-service-descriptor.ts';
 export type {
     LocalProcessCommand,
     LocalProcessOwner,
     LocalProcessServiceResourceInput,
     LocalProcessShutdown,
     LocalProcessSignal
-} from '../../resources/local-process-service-resource.ts';
+} from '../../resources/local-process-service-descriptor.ts';
 export type {
     SimulatedHttpServerResource,
     SimulatedHttpServerResourceHandle,
     SimulatedHttpServerResourceOptions
-} from '../../resources/simulated-http-server-resource.ts';
+} from '../../resources/simulated-http-server-descriptor.ts';
 export type {
     HttpHeadersSnapshot,
     HttpInteraction,

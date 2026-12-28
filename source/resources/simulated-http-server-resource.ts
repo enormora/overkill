@@ -9,61 +9,18 @@ import type {
     SimulationScenarioCatalog
 } from '../packages/simulation/simulation.entry-point.ts';
 import { withHttpSimulationWitness } from './simulated-http-witness.ts';
+import { createLocalHttpServiceResource } from './local-http-service-resource.ts';
+import type { LocalHttpServer, LocalHttpServiceHandle } from './local-http-service-descriptor.ts';
 import {
-    defineResource,
-    type EmptyResourceDependencies,
-    type ResourceDefinition
-} from './resources.ts';
-import type { ResourceScenarioSlot, ResourceScenarioSlotInput } from './resource-scenario.ts';
-import {
-    createLocalHttpServiceResource,
-    type LocalHttpServer,
-    type LocalHttpServiceHandle
-} from './local-http-service-resource.ts';
-import type {
-    LocalServiceAddressRequest
-} from './local-service-resource.ts';
-
-export type SimulatedHttpServerResourceOptions<
-    Name extends string,
-    Scenarios extends SimulationScenarioCatalog
-> = {
-    readonly address: LocalServiceAddressRequest;
-    readonly simulation: SimulatedHttpServerDefinition<Name, Scenarios>;
-};
-
-export type SimulatedHttpServerResourceHandle<
-    Simulation extends {
-        readonly scenarios: SimulationScenarioCatalog;
-    }
-> = {
-    readonly baseUrl: string;
-    readonly endpoint: LocalHttpServiceHandle['endpoint'];
-    readonly scenarioUrl: (scenario: string & keyof Simulation['scenarios'], path: string) => string;
-    readonly transcript: HttpTranscript<{ readonly scenario: string | null; }>;
-};
+    describeSimulatedHttpServer,
+    type SimulatedHttpServerResource,
+    type SimulatedHttpServerResourceHandle,
+    type SimulatedHttpServerResourceOptions
+} from './simulated-http-server-descriptor.ts';
 
 type SimulatedHttpLocalService = LocalHttpServiceHandle & {
     readonly transcript: HttpTranscript<{ readonly scenario: string | null; }>;
 };
-
-export type SimulatedHttpServerResource<
-    Simulation extends {
-        readonly name: string;
-        readonly scenarios: SimulationScenarioCatalog;
-    }
-> = ResourceDefinition<
-    Simulation['name'],
-    SimulatedHttpServerResourceHandle<Simulation>,
-    EmptyResourceDependencies,
-    SimulatedHttpServerResourceHandle<Simulation>,
-    Readonly<
-        Record<
-            Simulation['name'],
-            ResourceScenarioSlot<string & keyof Simulation['scenarios'], 'request-routed'>
-        >
-    >
->;
 
 function simulatedHttpServerResourceHandle<
     Simulation extends {
@@ -93,32 +50,6 @@ function selectedScenario(context: Readonly<Record<string, unknown>>, name: stri
     const selected: unknown = Reflect.get(scenarios, name);
 
     return typeof selected === 'string' ? selected : 'default';
-}
-
-function simulatedHttpScenarioSlots<
-    Name extends string,
-    Scenarios extends SimulationScenarioCatalog
->(
-    name: Name,
-    simulationScenarios: Scenarios
-): Readonly<Record<Name, ResourceScenarioSlotInput<string & keyof Scenarios, 'request-routed'>>> {
-    const values: [string & keyof Scenarios, ...(string & keyof Scenarios)[]] = [ 'default' ];
-
-    for (const scenarioName in simulationScenarios) {
-        if (scenarioName !== 'default') {
-            values.push(scenarioName);
-        }
-    }
-
-    const slots: Record<string, ResourceScenarioSlotInput<string & keyof Scenarios, 'request-routed'>> = {
-        [name]: {
-            default: 'default',
-            timing: 'request-routed',
-            values
-        }
-    };
-
-    return Object.freeze(slots);
 }
 
 export function defineSimulatedHttpService<
@@ -176,14 +107,9 @@ export function defineSimulatedHttpService<
             return transcript;
         }
     });
-    const scenarios = simulatedHttpScenarioSlots(options.simulation.name, options.simulation.scenarios);
 
     return withHttpSimulationWitness(
-        defineResource({
-            name: options.simulation.name,
-            scope: 'per-case',
-            requirements: service.requirements,
-            scenarios,
+        describeSimulatedHttpServer(options.simulation, {
             async acquire(context) {
                 const localService = await service.acquire({
                     attachments: context.attachments,

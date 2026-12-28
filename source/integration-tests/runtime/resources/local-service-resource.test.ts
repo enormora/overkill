@@ -8,20 +8,17 @@ import { resourceAttachments } from '../../../attachments/attachment-context.ts'
 
 import {
     createLocalHttpServiceResource,
-    type LocalHttpResourceHandle,
-    type LocalHttpServiceHandle
-} from '../../../resources/local-http-service-resource.ts';
-import {
     createLocalProcessServiceResource,
-    type LocalProcessOwner
-} from '../../../resources/local-process-service-resource.ts';
-import { defineLocalServiceResource } from '../../../resources/local-service-resource.ts';
-import {
+    defineLocalServiceResource,
     defineResource,
+    ResourceLifecycleError,
+    startResources,
     type EmptyResourceDependencies,
+    type LocalHttpResourceHandle,
+    type LocalHttpServiceHandle,
+    type LocalProcessOwner,
     type ResourceDefinition
-} from '../../../resources/resources.ts';
-import { ResourceLifecycleError, startResources } from '../../../packages/resources/resources.entry-point.ts';
+} from '../../../packages/resources/resources.entry-point.ts';
 
 type Database = {
     readonly query: (sql: string) => string;

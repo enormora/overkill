@@ -11,13 +11,13 @@ import {
 
 import { resourceAttachments } from '../attachments/attachment-context.ts';
 import { emptyTranscriptView } from '../transcript/http-transcript.ts';
-import {
-    type LocalHttpServiceResourceInput,
-    type LocalHttpResourceHandle,
-    type LocalHttpServiceHandle,
-    createLocalHttpServiceResource,
-    type LocalHttpTranscriptPolicy
-} from './local-http-service-resource.ts';
+import { createLocalHttpServiceResource } from './local-http-service-resource.ts';
+import type {
+    LocalHttpServiceResourceInput,
+    LocalHttpResourceHandle,
+    LocalHttpServiceHandle,
+    LocalHttpTranscriptPolicy
+} from './local-http-service-descriptor.ts';
 import type { EmptyResourceDependencies } from './resource-definition-shape.ts';
 import type { ResourceCreationContext, ResourceDefinition } from './resource-definition-types.ts';
 

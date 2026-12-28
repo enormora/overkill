@@ -5,12 +5,12 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import { httpTranscriptBodyByteLimit, type HttpTranscript } from '../../../transcript/http-transcript.ts';
-import {
-    createLocalHttpServiceResource,
-    type LocalHttpResourceHandle,
-    type LocalHttpServiceHandle,
-    type LocalHttpTranscriptPolicy
-} from '../../../resources/local-http-service-resource.ts';
+import { createLocalHttpServiceResource } from '../../../resources/local-http-service-resource.ts';
+import type {
+    LocalHttpResourceHandle,
+    LocalHttpServiceHandle,
+    LocalHttpTranscriptPolicy
+} from '../../../resources/local-http-service-descriptor.ts';
 import {
     startResources,
     type EmptyResourceDependencies,
