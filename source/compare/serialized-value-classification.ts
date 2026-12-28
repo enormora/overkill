@@ -28,14 +28,6 @@ export function prototypeIs(value: unknown, prototype: unknown): boolean {
     }
 }
 
-export function isBufferValue(value: unknown): value is Uint8Array {
-    try {
-        return Buffer.isBuffer(value);
-    } catch {
-        return false;
-    }
-}
-
 export function isArrayBufferView(value: unknown): value is ArrayBufferView {
     try {
         return ArrayBuffer.isView(value);

@@ -1,6 +1,6 @@
-import { type DiagnosticLedger, omitDiagnosticValue, readOwnDiagnosticValue } from './diagnostic-projection.ts';
+import { type DiagnosticLedger, omitDiagnosticValue } from './diagnostic-projection.ts';
 import type { SerializationTruncation, SerializedBytes, SerializedValue } from './serialized-value-shape.ts';
-import { isAnyArrayBuffer, isDataView, isSharedArrayBuffer } from './value-brand.ts';
+import { isAnyArrayBuffer, isDataView, isNodeBuffer, isSharedArrayBuffer } from './value-brand.ts';
 
 const maximumEncodedByteWidth = 4;
 const typedArrayPrototype: unknown = Object.getPrototypeOf(Uint8Array.prototype);
@@ -57,19 +57,8 @@ function projectBytes(view: ByteView, ledger: DiagnosticLedger): SerializedBytes
     };
 }
 
-function extendsBuffer(value: ArrayBufferView): boolean {
-    let prototype: unknown = Object.getPrototypeOf(value);
-    while (prototype !== typedArrayPrototype && prototype !== null) {
-        if (readOwnDiagnosticValue(readOwnDiagnosticValue(prototype, 'constructor'), 'name') === 'Buffer') {
-            return true;
-        }
-        prototype = Object.getPrototypeOf(prototype);
-    }
-    return false;
-}
-
 function typedArrayName(value: ArrayBufferView, prototype: unknown): string {
-    if (extendsBuffer(value)) {
+    if (isNodeBuffer(value)) {
         return 'Buffer';
     }
     const name = readIntrinsic(prototype, Symbol.toStringTag, value);

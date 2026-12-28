@@ -54,6 +54,29 @@ function acceptsMethod<Value>(prototype: Value, name: string, parameters: readon
     };
 }
 
+const typedArrayPrototype: unknown = Object.getPrototypeOf(Uint8Array.prototype);
+
+function constructsBuffers(prototype: unknown): boolean {
+    const constructorValue: unknown = Object.getOwnPropertyDescriptor(prototype, 'constructor')?.value;
+    return typeof constructorValue === 'function' &&
+        Object.getOwnPropertyDescriptor(constructorValue, 'name')?.value === 'Buffer';
+}
+
+function extendsBuffer(value: ArrayBufferView): boolean {
+    let prototype: unknown = Object.getPrototypeOf(value);
+    while (prototype !== typedArrayPrototype && prototype !== null) {
+        if (constructsBuffers(prototype)) {
+            return true;
+        }
+        prototype = Object.getPrototypeOf(prototype);
+    }
+    return false;
+}
+
+export function isNodeBuffer(value: unknown): value is Uint8Array {
+    return ArrayBuffer.isView(value) && extendsBuffer(value);
+}
+
 const absentKey = {};
 const isArrayBuffer = brandCheck(hasTag('ArrayBuffer'), readsGetter(ArrayBuffer.prototype, 'byteLength'));
 

@@ -11,7 +11,6 @@ import {
     constructorName,
     isArrayBufferValue,
     isArrayBufferView,
-    isBufferValue,
     isDateValue,
     isErrorValue,
     isPromiseValue,
@@ -28,6 +27,7 @@ import {
     truncation,
     type SerializationState
 } from './serialized-value-state.ts';
+import { isNodeBuffer } from './value-brand.ts';
 
 type ByteSource = ArrayBuffer | ArrayBufferView;
 
@@ -418,7 +418,7 @@ function serializeBufferObject(
     value: SerializableObject,
     context: ObjectSerializerContext
 ): SerializedValue | null {
-    return isBufferValue(value)
+    return isNodeBuffer(value)
         ? {
             constructorName: 'Buffer',
             kind: 'typed-array',

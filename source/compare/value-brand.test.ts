@@ -5,6 +5,7 @@ import {
     isDataView,
     isDate,
     isMap,
+    isNodeBuffer,
     isRegExp,
     isSet,
     isSharedArrayBuffer,
@@ -24,7 +25,23 @@ const brands = [
     { name: 'WeakSet', matches: isWeakSet, expression: 'new WeakSet()' }
 ] as const;
 
+function extendedBuffer(): unknown {
+    return Object.setPrototypeOf(Buffer.from([ 1 ]), Buffer.from([]));
+}
+
 export const testNode = suite('Value brands', [
+    test('accepts a Node buffer', function (scope) {
+        scope.assert.true(isNodeBuffer(Buffer.from([ 1 ])));
+        return scope.assert.collect();
+    }),
+    test('accepts a buffer with a prototype derived from the Node buffer', function (scope) {
+        scope.assert.true(isNodeBuffer(extendedBuffer()));
+        return scope.assert.collect();
+    }),
+    test('rejects a byte array that is not a Node buffer', function (scope) {
+        scope.assert.false(isNodeBuffer(Uint8Array.of(1)));
+        return scope.assert.collect();
+    }),
     table({
         title: 'accepts a value from another realm',
         cases: brands,
