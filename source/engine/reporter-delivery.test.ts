@@ -6,7 +6,7 @@ import {
 
 import { suite, test } from '@overkill-dev/test';
 
-import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
+import { createDeterministicClock } from '@enormora/clock';
 
 import {
     createInMemoryFinalResultReporter,
@@ -14,9 +14,8 @@ import {
     type InMemoryFinalResultReporter,
     type InMemoryRealTimeReporter
 } from '../reporters/in-memory-reporter.ts';
-import { createEngine, type Engine } from './engine.ts';
-import { createExecute } from './execution.ts';
-import { createReporterDispatcher } from './reporter-dispatcher.ts';
+import { createTimedTestEngine } from '../test-support/create-test-engine.ts';
+import type { Engine } from './engine.ts';
 import { defineReporter, type DefinedReporter, type FinalResultReporter, type RealTimeReporter } from './reporter.ts';
 import type { RunResult, RunnerError } from './run-result.ts';
 import type { TestPlan } from './test-plan.ts';
@@ -200,33 +199,8 @@ const assertFinalPhaseErrorsReturnedAndNotified = defineCompositeAssertion({
     }
 });
 
-function ignoreOutputLine(): void {
-    return undefined;
-}
-
-function readNoActiveResourceTypes(): readonly string[] {
-    return [];
-}
-
-function createReporterDeliveryEngine(wallClock: DeterministicClock): Engine {
-    return createEngine({
-        execute: createExecute({
-            benchmarkEnvironment: null,
-            asyncLeakDiagnostics: 'enabled',
-            readActiveResourceTypes: readNoActiveResourceTypes,
-            reporterDispatcher: createReporterDispatcher({
-                stderr: { writeLine: ignoreOutputLine },
-                stdout: { writeLine: ignoreOutputLine },
-                wallClock
-            }),
-            wallClock
-        }),
-        wallClock
-    });
-}
-
 function createDefaultReporterDeliveryEngine(): Engine {
-    return createReporterDeliveryEngine(createDeterministicClock({ initialUnixEpochMicroseconds: 0n }));
+    return createTimedTestEngine(createDeterministicClock({ initialUnixEpochMicroseconds: 0n }));
 }
 
 export const testNode = suite('Reporter delivery', [
@@ -329,7 +303,7 @@ export const testNode = suite('Reporter delivery', [
     test('isolates reporter callback timeouts', async function body(scope) {
         const testStartSignal = createReporterSignal();
         const wallClock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
-        const engine = createReporterDeliveryEngine(wallClock);
+        const engine = createTimedTestEngine(wallClock);
         const hangingReporter: RealTimeReporter = {
             dispose: null,
             kind: 'real-time',
