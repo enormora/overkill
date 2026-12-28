@@ -6,4 +6,4 @@ export type {
 export type {
     ThrowingTestBody,
     ThrowingTestScope
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';

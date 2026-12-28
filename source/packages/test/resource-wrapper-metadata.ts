@@ -4,7 +4,7 @@ import type {
     TestBodyResourceAttachments,
     TestBodyResourceSummary,
     TestBodyRuntimeSummary
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 import {
     resolvedRuntimeScenarioOwners,
     type AnyResourceDefinition,

@@ -6,7 +6,7 @@ import {
     type BodyReference,
     type ThrowingTestScope,
     type ThrowingTestBody
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 import {
     createAuthoringAnnotations,
     createAuthoringControls,

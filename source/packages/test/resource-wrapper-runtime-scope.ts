@@ -1,4 +1,7 @@
-import type { RuntimeAttachments, TestScope } from '../engine/engine.entry-point.ts';
+import type {
+    RuntimeAttachments,
+    TestScope
+} from '../engine/test-backbone.entry-point.ts';
 import type { RuntimeGraph, RuntimeGraphContext, RuntimeScopeContext } from '../resources/resources.entry-point.ts';
 import { resourceWrapperLifecycleError } from '../run/resource-lifecycle.entry-point.ts';
 

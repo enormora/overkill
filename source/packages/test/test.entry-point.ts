@@ -1,5 +1,9 @@
-export { defineBodyReference } from '../engine/engine.entry-point.ts';
-export type { BodyReference } from '../engine/engine.entry-point.ts';
+export {
+    defineBodyReference
+} from '../engine/test-backbone.entry-point.ts';
+export type {
+    BodyReference
+} from '../engine/test-backbone.entry-point.ts';
 export { matches } from '../doubles/doubles.entry-point.ts';
 export type { ArgumentMatcher } from '../doubles/doubles.entry-point.ts';
 export {
@@ -106,16 +110,18 @@ export type {
 
 export type {
     InFlightTask,
-    OutputRenderer,
-    Reporter,
     Suite,
     Table,
     TestBody,
     TestCase,
-    TestFamily,
     TestFamilyId,
     TestNode,
     TestRandom,
     TestScope,
     TestScopeAssertContext
+} from '../engine/test-backbone.entry-point.ts';
+export type {
+    OutputRenderer,
+    Reporter,
+    TestFamily
 } from '../engine/engine.entry-point.ts';

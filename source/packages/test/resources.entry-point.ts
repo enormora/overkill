@@ -5,7 +5,7 @@ import type {
     ResourceAttachedTestBody,
     TestBody,
     TestScope
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 import {
     isDefinedResource,
     isDefinedRuntimeGraph,
@@ -30,7 +30,7 @@ export type {
     AttachmentLimits,
     RuntimeAttachments,
     RuntimeAttachmentArtifact
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 
 export {
     composeRuntimeContext,
@@ -152,7 +152,7 @@ export type {
     TestBodyResourceAttachments,
     TestBodyResourceSummary,
     TestBodyRuntimeSummary
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 
 type ResourceLifecycleScope = Pick<TestScope, 'cleanup' | 'signal'>;
 

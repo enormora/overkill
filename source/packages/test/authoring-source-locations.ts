@@ -12,7 +12,7 @@ import {
     type TestScope,
     type ThrowingTestScope,
     type ThrowingTestBody
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 
 type DefinitionLocationCapture = 'disabled' | 'enabled';
 

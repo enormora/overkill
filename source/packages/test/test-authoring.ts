@@ -16,7 +16,7 @@ import type {
     TestBody,
     TestScope,
     TestNode
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 import type { ResourceMap, RuntimeGraph } from '../resources/resources.entry-point.ts';
 import type {
     AuthoringControls,

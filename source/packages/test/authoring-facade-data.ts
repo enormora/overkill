@@ -1,4 +1,8 @@
-import type { TestAnnotationsInput, TestControlsInput, TestScope } from '../engine/engine.entry-point.ts';
+import type {
+    TestAnnotationsInput,
+    TestControlsInput,
+    TestScope
+} from '../engine/test-backbone.entry-point.ts';
 import type { ResourceMap, RuntimeGraph } from '../resources/resources.entry-point.ts';
 import { readAuthoringRecord } from './authoring-input.ts';
 import {

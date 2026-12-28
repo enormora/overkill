@@ -9,7 +9,7 @@ import {
     type TestBody,
     type TestScope,
     forwardTestBodyResources
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 import {
     createAuthoringAnnotations,
     createAuthoringControls,
