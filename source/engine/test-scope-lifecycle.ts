@@ -1,6 +1,6 @@
 import type { AssertionResult } from '../assertion-protocol/assertion-node.ts';
 import { runAssertionBody, scopeWithAssertionSettlement } from './assertion-lifetime.ts';
-import { currentTestDebugScope } from './test-debug-recording.ts';
+import { currentTestDebugScope } from './debug-attempt.ts';
 import type { AssertionRecorder } from './assertion-recorder.ts';
 import {
     createAsyncControlState,

@@ -1,50 +1,18 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { resolveAssertionLocations } from '../assertion-protocol/assertion-validation.ts';
 import type { AssertionNode } from '../assertion-protocol/assertion-node.ts';
 import type { SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import { serializeValueWithin } from '../compare/serialized-value.ts';
-import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import { createStoredValue } from '../stored-value.ts';
 import { workIdentityKey, type WorkId } from './identity.ts';
-import type { DebugRecordingProvider, TestDebugPayload, TestDebugScope, TimelineEntry } from './test-debug.ts';
+import type { DebugRecordingProvider, TimelineEntry } from './test-debug.ts';
+import type { DebugAttempt, DebugModuleObservation } from './debug-attempt.ts';
 import { defaultAttachmentLimits } from './runtime-attachment.ts';
 
-type ModuleObservation = TestDebugPayload['moduleLoads'][number];
-type DebugBodyCompletion = { readonly kind: 'rejection'; readonly reason: unknown; } | { readonly kind: 'returned'; };
-export type DebugTraceSnapshot = {
-    readonly origin: bigint;
-    readonly timeline: readonly TimelineEntry[];
-    readonly moduleLoads: readonly ModuleObservation[];
-    readonly overlappingWork: readonly WorkId[];
-    readonly asserts: number;
-    readonly requires: number;
-    readonly declared: number | null;
-    readonly dropped: number;
-};
-export type DebugAttempt = {
-    readonly work: WorkId;
-    readonly isOpen: () => boolean;
-    readonly bodyOrigin: () => bigint | null;
-    readonly close: () => void;
-    readonly onCheckpoint: (notify: () => void) => void;
-    readonly snapshot: () => DebugTraceSnapshot;
-    readonly record: (kind: TimelineEntry['kind'], declared: number | null) => void;
-    readonly assertion: (assertion: AssertionNode) => void;
-    readonly completeBody: (completion: DebugBodyCompletion) => void;
-    readonly module: (observation: ModuleObservation) => void;
-    readonly includeRecording: (provider: DebugRecordingProvider) => void;
-    readonly recordingProviders: () => readonly DebugRecordingProvider[];
-    readonly overlap: (work: WorkId) => void;
-    readonly retainValue: (value: unknown) => SerializedValue | null;
-    readonly drop: (count: number) => void;
-};
-export const debugAttempts = new AsyncLocalStorage<DebugAttempt>();
 const maximumTerminalReserveBytes = 131_072;
 const terminalReserveDivisor = 8;
 const checkpointEntryCount = 64;
 const providerMetadataBytes = 128;
 const measurementCount = 5;
-const nanosecondsPerMicrosecond = 1000;
 const bodyStartOffset = 0n;
 type RecordingBudget = { readonly captureBytes: number; readonly terminalBytes: number; };
 function divideRecordingBudget(recordingBytes: number): RecordingBudget {
@@ -87,7 +55,7 @@ export function createDebugAttempt(
 ): DebugAttempt {
     const budget = divideRecordingBudget(recordingBytes);
     const timeline: TimelineEntry[] = [];
-    const moduleLoads: ModuleObservation[] = [];
+    const moduleLoads: DebugModuleObservation[] = [];
     const providers: DebugRecordingProvider[] = [];
     const overlapping = new Map<string, WorkId>();
     const state = {
@@ -237,62 +205,4 @@ export function createDebugAttempt(
             state.dropped += dropped;
         }
     };
-}
-export function recordDebugEntry(kind: TimelineEntry['kind'], declared: number | null): void {
-    debugAttempts.getStore()?.record(kind, declared);
-}
-const inactiveScope: TestDebugScope = {
-    includeRecording() {
-        return undefined;
-    }
-};
-export function currentTestDebugScope(): TestDebugScope {
-    const attempt = debugAttempts.getStore();
-    return attempt === undefined ? inactiveScope : { includeRecording: attempt.includeRecording };
-}
-export function debugBodyStarted(): void {
-    recordDebugEntry('body-start', null);
-}
-type ObservedBodyCompletion = { readonly kind: 'interrupted' | 'returned'; } | {
-    readonly kind: 'threw';
-    readonly error: unknown;
-};
-export function debugBodyCompleted(completion: ObservedBodyCompletion): void {
-    if (completion.kind === 'returned') {
-        debugAttempts.getStore()?.completeBody({ kind: 'returned' });
-        return;
-    }
-    const reason = completion.kind === 'threw'
-        ? completion.error
-        : new Error('Test body interrupted before completion.');
-    debugAttempts.getStore()?.completeBody({ kind: 'rejection', reason });
-}
-export function recordDebugAssertion(assertion: AssertionNode): void {
-    debugAttempts.getStore()?.assertion(assertion);
-}
-type DebugModuleOperation = {
-    readonly phase: 'load' | 'resolve';
-    readonly specifier: string;
-    readonly resolvedUrl: string;
-    readonly start: bigint;
-};
-export function captureDebugModule(
-    attempt: DebugAttempt,
-    operation: DebugModuleOperation,
-    nowNanoseconds: () => bigint
-): void {
-    if (debugAttempts.getStore() !== attempt || !attempt.isOpen()) {
-        return;
-    }
-    const origin = attempt.bodyOrigin();
-    if (origin === null) {
-        return;
-    }
-    attempt.module({
-        phase: operation.phase,
-        specifier: operation.specifier,
-        resolvedUrl: operation.resolvedUrl,
-        atNanoseconds: (operation.start - origin).toString(),
-        durationMicroseconds: Number(nowNanoseconds() - operation.start) / nanosecondsPerMicrosecond
-    });
 }

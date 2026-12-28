@@ -2,7 +2,7 @@ import { serializeValue } from '../compare/serialized-value.ts';
 import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { ExecuteCaseInput } from './case-attempt-context.ts';
 import type { RunnerError } from './run-result.ts';
-import type { DebugAttempt } from './test-debug-recording.ts';
+import type { DebugAttempt } from './debug-attempt.ts';
 import type { DebugRecordingProvider, TestDebugPayload } from './test-debug.ts';
 
 type Recording = TestDebugPayload['recordings'][number];

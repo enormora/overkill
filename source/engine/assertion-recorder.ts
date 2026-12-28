@@ -19,7 +19,7 @@ import {
     type ReturnedAssertion
 } from './assertion-ownership.ts';
 import { RequireFailedSignalError } from './assertion-control-error.ts';
-import { recordDebugEntry, recordDebugAssertion } from './test-debug-recording.ts';
+import { recordDebugEntry, recordDebugAssertion } from './debug-attempt.ts';
 import { createPropertyEvidenceRecorder } from './property-evidence.ts';
 import type { PropertyInvocationEvidence } from './property-failure-evidence.ts';
 

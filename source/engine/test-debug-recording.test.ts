@@ -1,14 +1,13 @@
 import { suite, table, test, testDouble } from '@overkill-dev/test';
 
 import type { EqualAssertionNode } from '../assertion-protocol/assertions/equality.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createDefaultWorkId } from './identity.ts';
-import {
-    captureDebugModule,
-    createDebugAttempt,
-    debugAttempts,
-    debugBodyCompleted,
-    type DebugAttempt
-} from './test-debug-recording.ts';
+import { type DebugAttempt, debugBodyCompleted, withDebugRecording } from './debug-attempt.ts';
+import { captureDebugModule } from './debug-module-loading.ts';
+import { createDebugAttempt } from './test-debug-recording.ts';
+
+installNodePlatform();
 
 const work = createDefaultWorkId({ file: 'case.test.ts', title: 'case', suite: [], params: null });
 const recordingBytes = 10_485_760;
@@ -124,7 +123,7 @@ export const testNode = suite('debug recording boundaries', [
             nowNanoseconds
         );
         attempt.record('body-start', null);
-        debugAttempts.run(other, function () {
+        withDebugRecording(other, function () {
             captureDebugModule(attempt, { ...moduleObservation, start: 0n }, nowNanoseconds);
         });
         scope.assert.deepEqual(attempt.snapshot().moduleLoads, []);
@@ -153,7 +152,7 @@ export const testNode = suite('debug recording boundaries', [
     }),
     test('records an interruption when assertion locations are unavailable', function (scope) {
         const attempt = createDebugAttempt(work, recordingBytes, nowNanoseconds);
-        debugAttempts.run(attempt, function capture() {
+        withDebugRecording(attempt, function capture() {
             captureDebugModule(attempt, { ...moduleObservation, start: 0n }, nowNanoseconds);
             attempt.record('body-start', null);
             attempt.assertion(assertion);
