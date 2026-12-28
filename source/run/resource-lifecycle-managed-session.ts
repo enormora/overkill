@@ -6,7 +6,7 @@ import type {
     RuntimeResourceMap as ResourceMap
 } from '../resources/resources.ts';
 import type { ResourceSession } from '../resources/resource-session.ts';
-import { resourceWrapperLifecycleError } from './resource-lifecycle-error.ts';
+import { resourceWrapperLifecycleError } from '../resources/resource-wrapper-error.ts';
 
 function mutableDependencyContext(): Record<string, unknown> {
     return {};

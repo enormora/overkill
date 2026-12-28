@@ -2,31 +2,14 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createTranscriptAttemptScope } from '../attachments/resource-failure-context.ts';
 import { runWithTranscriptScope } from '../transcript/transcript-store.ts';
 import { workIdentityKey, type WorkId, type AttemptId } from '../test-backbone/identity.ts';
-import { observeResourceOwnerAcquisition, releaseResourceOwner } from '../engine/resource-owner-observation.ts';
 import { runWithAttachmentContext } from '../packages/resources/attachment-context.entry-point.ts';
+import type { ManagedResourceLifecycle } from '../resources/managed-resource-lifecycle.ts';
+import type { ResourceWrapperStep } from '../resources/resource-lifecycle-composition.ts';
 import type { RunnerError, TestPlanCase, TestRuntimePolicy } from './run-engine-primitives.ts';
 import { runSnapshotAttempt } from './execution-session-context.ts';
 import type { AttachmentExecution } from './attachment-execution.ts';
-import type {
-    ComposedResourceSession,
-    LifecycleMessages,
-    ResourceWrapperStep
-} from './resource-lifecycle-composition.ts';
 
 export type ManagedRunnerError = RunnerError;
-
-export async function acquireOwnedResource<Value>(acquire: () => Promise<Value>): Promise<{
-    readonly value: Value;
-    readonly releaseOwner: () => void;
-}> {
-    const acquisition = await observeResourceOwnerAcquisition(acquire);
-    return {
-        value: acquisition.value,
-        releaseOwner() {
-            releaseResourceOwner(acquisition.owner);
-        }
-    };
-}
 
 type ManagedResourceScopeAcquisition = {
     readonly boundaryKeys: ReadonlySet<string>;
@@ -36,15 +19,10 @@ type ManagedResourceScopeAcquisition = {
     readonly testCase: TestPlanCase;
 };
 
-export type ManagedLifecycleState = {
+export type ManagedLifecycleState = ManagedResourceLifecycle & {
     readonly resourceChecks: TestRuntimePolicy['resourceChecks'];
     readonly prepareAttempt: (testCase: TestPlanCase, attempt: AttemptId) => Promise<void>;
     readonly completeCase: (testCase: TestPlanCase, attempt: AttemptId) => Promise<void>;
-    readonly acquireComposedResources: (
-        steps: readonly ResourceWrapperStep[],
-        signal: AbortSignal,
-        messages: LifecycleMessages
-    ) => Promise<ComposedResourceSession>;
     readonly acquireResourceScopes: (request: ManagedResourceScopeAcquisition) => Promise<void>;
     readonly disposeAll: (signal: AbortSignal) => Promise<readonly ManagedRunnerError[]>;
     readonly runAttempt: <Value>(
@@ -57,19 +35,7 @@ export type ManagedLifecycleState = {
     readonly takeRunErrors: () => readonly ManagedRunnerError[];
 };
 
-const activeLifecycle = new AsyncLocalStorage<ManagedLifecycleState | null>();
 const runningCase = new AsyncLocalStorage<{ readonly testCase: TestPlanCase; readonly attempt: AttemptId; }>();
-
-export function activeManagedLifecycle(): ManagedLifecycleState | null {
-    return activeLifecycle.getStore() ?? null;
-}
-
-export async function runWithManagedLifecycle<Value>(
-    lifecycle: ManagedLifecycleState | null,
-    run: () => Promise<Value>
-): Promise<Value> {
-    return await activeLifecycle.run(lifecycle, run);
-}
 
 export function currentLifecycleCase(): TestPlanCase | null {
     return runningCase.getStore()?.testCase ?? null;

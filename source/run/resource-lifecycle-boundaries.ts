@@ -13,7 +13,7 @@ import {
     resourceDescriptorCacheIdentityNode,
     runtimeResourceScopeIdentity,
     type ResourceCacheIdentityNode
-} from './resource-lifecycle-cache-identity.ts';
+} from '../resources/resource-lifecycle-cache-identity.ts';
 
 export type LifecycleBoundary = {
     readonly key: string;

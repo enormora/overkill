@@ -15,10 +15,16 @@ import {
     exposeResourceHandle,
     sourceResourceDefinition
 } from '../resources/resource-scenario-binding.ts';
-import { acquireManagedResourceHandle, type ResourceHandleRequest } from './resource-handle-acquisition.ts';
+import { resourceWrapperLifecycleError, resourceWrapperErrorFromUnknown } from '../resources/resource-wrapper-error.ts';
+import {
+    acquireManagedResourceHandle,
+    acquireOwnedResource,
+    type ResourceHandleRequest
+} from './resource-handle-acquisition.ts';
 import {
     replayAcquiredResource,
     replayOwnerDefinition,
+    resourceReplayError,
     resourceReplayWitness
 } from './replay-resource.ts';
 import {
@@ -28,18 +34,12 @@ import {
     type LifecycleBoundary
 } from './resource-lifecycle-boundaries.ts';
 import {
-    resourceReplayErrorMessage,
-    resourceWrapperLifecycleError,
-    resourceWrapperErrorFromUnknown
-} from './resource-lifecycle-error.ts';
-import {
     deserializeProjectedHandle,
     projectedHandle,
     serializeProjectedHandle,
     type ResourceProjectionRecords
 } from './resource-lifecycle-projection.ts';
 import {
-    acquireOwnedResource,
     currentLifecycleAttempt,
     currentAttachmentExecution,
     type ManagedLifecycleState,
@@ -90,7 +90,7 @@ export type ManagedResourceAcquirer = {
     ) => Promise<ManagedResourceRecord>;
 };
 
-type ResourceLifecycleStoreOptions = {
+export type ResourceLifecycleStoreOptions = {
     readonly testCases: readonly TestPlanCase[];
     readonly boundaryUseCounts: readonly {
         readonly boundaryKey: string;
@@ -368,10 +368,7 @@ export function createManagedResourceAcquirer(
         try {
             await replayAcquiredResource(record.descriptor, record.ownerHandle, signal, witness);
         } catch (error: unknown) {
-            throw resourceWrapperLifecycleError(
-                resourceReplayErrorMessage('Simulation witness restore failed', error),
-                error
-            );
+            throw resourceReplayError('Simulation witness restore failed', error);
         }
         const exposed = {
             ...record,

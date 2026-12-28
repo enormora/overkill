@@ -1,4 +1,5 @@
-import { resourceWorkloadIdentity } from '../resources/resource-workload-binding.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
+import { resourceWorkloadIdentity } from './resource-workload-binding.ts';
 import {
     runtimeGraphLeaves,
     type RuntimeGraph,
@@ -9,17 +10,16 @@ import {
     type RuntimeDefinition,
     type RuntimeGraphLeaf,
     type RuntimeResourceMap as ResourceMap
-} from '../resources/resources.ts';
-import { resolvedRuntimeScenarioOwners } from '../resources/runtime-definition.ts';
+} from './resources.ts';
+import { resolvedRuntimeScenarioOwners } from './runtime-definition.ts';
 import {
     acquisitionResourceScenarioBindings,
     bindResourceScenarios,
     type ResolvedResourceScenarioBindings
-} from '../resources/resource-scenario-binding.ts';
-import { defaultScenarioBindings } from '../resources/resource-scenario.ts';
-import type { WorkId } from '../test-backbone/identity.ts';
-import type { ResourceSession } from '../resources/resource-session.ts';
-import { resourceWrapperLifecycleError } from './resource-lifecycle-error.ts';
+} from './resource-scenario-binding.ts';
+import { defaultScenarioBindings } from './resource-scenario.ts';
+import type { ResourceSession } from './resource-session.ts';
+import { resourceWrapperLifecycleError } from './resource-wrapper-error.ts';
 import {
     resourceHandleCacheIdentity,
     runtimeResourceScopeIdentity,

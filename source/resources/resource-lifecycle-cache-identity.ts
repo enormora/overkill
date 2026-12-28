@@ -1,11 +1,11 @@
 import { canonicalIdentityJson } from '../canonical-identity.ts';
-import { resourceWorkloadIdentity } from '../resources/resource-workload-binding.ts';
 import { runtimeIdentityKey, type WorkloadId, type RuntimeId } from '../test-backbone/identity.ts';
+import { resourceWorkloadIdentity } from './resource-workload-binding.ts';
 import {
     resolvedResourceScenarioBindings,
     type AnyResourceDefinition
-} from '../resources/resources.ts';
-import { sourceResourceDefinition } from '../resources/resource-scenario-binding.ts';
+} from './resources.ts';
+import { sourceResourceDefinition } from './resource-scenario-binding.ts';
 
 type ResourceCacheScenarioBinding = {
     readonly name: string;

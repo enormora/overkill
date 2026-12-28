@@ -4,13 +4,13 @@ import { captureThrownError } from '../test-support/captured-error.ts';
 import { defineResource, defineRuntime } from '../resources/resources.ts';
 import { runtimeMatrixDefinitionApi } from '../resources/runtime-matrix-definition.ts';
 import { createCaseId, createDefaultWorkId, type WorkId } from '../test-backbone/identity.ts';
-import { managedResourceSession } from './resource-lifecycle-managed-session.ts';
 import {
     combinedResourceEntries,
     composedResourceSession,
     runtimeContextForStep,
     lifecycleScenarioBindings
-} from './resource-lifecycle-composition.ts';
+} from '../resources/resource-lifecycle-composition.ts';
+import { managedResourceSession } from './resource-lifecycle-managed-session.ts';
 
 const connection = defineResource({
     name: 'connection',

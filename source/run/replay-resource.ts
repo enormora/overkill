@@ -1,10 +1,16 @@
+import type { CaseRunnerError } from '../test-backbone/runner-error.ts';
 import type { SimulationWitnessFile } from '../test-backbone/witness-file.ts';
 import type { AnyResourceDefinition } from '../resources/resources.ts';
 import { bindResourceScenarios, resolvedResourceScenarioBindings } from '../resources/resource-scenario-binding.ts';
 import { assertWitnessReplaySupported, restoreResourceWitness } from '../resources/witness-replay.ts';
+import { resourceWrapperLifecycleError } from '../resources/resource-wrapper-error.ts';
 import { simulationWitnessOwners, type ResourceBoundaryCase } from './resource-lifecycle-boundaries.ts';
-import { resourceReplayErrorMessage, resourceWrapperLifecycleError } from './resource-lifecycle-error.ts';
+import { resourceReplayErrorMessage } from './managed-resource-error.ts';
 import { currentReplayWitness } from './replay-context.ts';
+
+export function resourceReplayError(message: string, cause: unknown): CaseRunnerError {
+    return resourceWrapperLifecycleError(resourceReplayErrorMessage(message, cause), cause);
+}
 
 function selectedSimulationWitness(): SimulationWitnessFile | null {
     const witness = currentReplayWitness();
@@ -50,10 +56,7 @@ export function replayOwnerDefinition(
         assertWitnessReplaySupported(resource);
         return replayResourceDefinition(resource, witness);
     } catch (error: unknown) {
-        throw resourceWrapperLifecycleError(
-            resourceReplayErrorMessage('Incompatible simulation witness', error),
-            error
-        );
+        throw resourceReplayError('Incompatible simulation witness', error);
     }
 }
 

@@ -1,13 +1,13 @@
 import { closeAttemptFailureStreams } from '../attachments/failure-artifact-stream.ts';
 import { callableResourceDefinition } from '../resources/resource-graph.ts';
 import { resourceAttachments } from '../packages/resources/attachment-context.entry-point.ts';
+import { lifecycleScenarioBindings } from '../resources/resource-lifecycle-composition.ts';
 import { resourceDisposalErrors, resourceDisposalCauses } from './resource-disposal-error.ts';
 import {
     prepareLifetimeResource,
     prepareAttemptResource,
     resourcePreparationError
 } from './resource-failure-preparation.ts';
-import { lifecycleScenarioBindings } from './resource-lifecycle-composition.ts';
 import {
     currentAttachmentExecution,
     type ManagedRunnerError,

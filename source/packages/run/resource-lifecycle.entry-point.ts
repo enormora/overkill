@@ -1,10 +1,4 @@
-import { installNodePlatform } from '../../platform/install-node-platform.ts';
-
-installNodePlatform();
-
-export {
-    activeManagedLifecycle
-} from '../../run/resource-lifecycle-state.ts';
+export { activeManagedLifecycle } from '../../resources/managed-resource-lifecycle.ts';
 export {
     combinedResourceEntries,
     composedResourceSession,
@@ -13,13 +7,13 @@ export {
     resourceContextForStep,
     runtimeContextForStep,
     stepRuntimeGraphs
-} from '../../run/resource-lifecycle-composition.ts';
+} from '../../resources/resource-lifecycle-composition.ts';
 export {
     resourceWrapperErrorFromUnknown,
     resourceWrapperLifecycleError
-} from '../../run/resource-lifecycle-error.ts';
+} from '../../resources/resource-wrapper-error.ts';
 export type {
     ComposedResourceSession,
     LifecycleMessages,
     ResourceWrapperStep
-} from '../../run/resource-lifecycle-composition.ts';
+} from '../../resources/resource-lifecycle-composition.ts';

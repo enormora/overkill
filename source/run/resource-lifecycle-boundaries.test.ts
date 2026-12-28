@@ -5,13 +5,13 @@ import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { defineResource } from '../resources/resources.ts';
 import { bindResourceScenarios } from '../resources/resource-scenario-binding.ts';
 
-import { caseResourceBoundaryKeys, resourceLifecycleBoundaryUseCounts } from './resource-lifecycle-boundaries.ts';
 import {
     resourceAcquisitionCacheIdentity,
     resourceDescriptorCacheIdentityNode,
     resourceHandleCacheIdentity,
     type ResourceCacheIdentityNode
-} from './resource-lifecycle-cache-identity.ts';
+} from '../resources/resource-lifecycle-cache-identity.ts';
+import { caseResourceBoundaryKeys, resourceLifecycleBoundaryUseCounts } from './resource-lifecycle-boundaries.ts';
 
 type ScenarioCaseOptions = {
     readonly dependent?: boolean;

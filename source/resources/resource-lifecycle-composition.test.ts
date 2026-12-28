@@ -1,16 +1,15 @@
 import { suite, test } from '@overkill-dev/test';
 import { captureThrownError } from '../test-support/captured-error.ts';
+import { CaseRunnerError } from '../test-backbone/runner-error.ts';
 
-import { CaseRunnerError } from '../engine/run-result.ts';
-
-import { resourceLifecycleError } from '../resources/resource-lifecycle-error.ts';
-import { runtimeAsyncDisposeSymbol, type ResourceSession } from '../resources/resource-session.ts';
+import { managedResourceSession } from '../run/resource-lifecycle-managed-session.ts';
+import { runtimeAsyncDisposeSymbol, type ResourceSession } from './resource-session.ts';
 import {
     defineResource,
     defineRuntime,
     type ResourceContext,
     type RuntimeResourceMap
-} from '../resources/resources.ts';
+} from './resources.ts';
 import {
     combinedResourceEntries,
     composedResourceSession,
@@ -22,9 +21,6 @@ import {
     stepRuntimeGraphs,
     type ComposedResourceSession
 } from './resource-lifecycle-composition.ts';
-import { resourceWrapperErrorFromUnknown, resourceWrapperLifecycleError } from './resource-lifecycle-error.ts';
-import { activeManagedLifecycle, currentLifecycleCase } from './resource-lifecycle-state.ts';
-import { managedResourceSession } from './resource-lifecycle-managed-session.ts';
 
 const databaseResource = defineResource({
     name: 'database',
@@ -278,37 +274,6 @@ export const testNode = suite('Resource lifecycle composition', [
             throw new TypeError('Managed session is missing async disposal.');
         }
         await Reflect.apply(dispose, session, []);
-
-        return scope.assert.collect();
-    }),
-    test('resource wrapper lifecycle context defaults to inactive', function (scope) {
-        scope.assert.equal(activeManagedLifecycle(), null);
-        scope.assert.equal(currentLifecycleCase(), null);
-
-        return scope.assert.collect();
-    }),
-    test('resource wrapper lifecycle errors preserve causes', function (scope) {
-        const lifecycleCause = new Error('root cause');
-        const lifecycleError = resourceLifecycleError('Lifecycle failed.', [
-            { cause: lifecycleCause, phase: 'acquire', resourceName: 'database' }
-        ], lifecycleCause);
-        const wrappedLifecycleError = resourceWrapperLifecycleError('Fixture failed.', lifecycleError);
-        const runnerError = new CaseRunnerError('Already wrapped.', {
-            cause: lifecycleCause,
-            subtype: 'fixture'
-        });
-        const ordinaryCause = new Error('ordinary cause');
-
-        scope.assert.equal(wrappedLifecycleError.cause, lifecycleCause);
-        scope.assert.equal(resourceWrapperErrorFromUnknown('Fixture failed.', runnerError), runnerError);
-        scope.assert.equal(
-            resourceWrapperErrorFromUnknown('Fixture failed.', lifecycleError).cause,
-            lifecycleCause
-        );
-        scope.assert.equal(
-            resourceWrapperErrorFromUnknown('Fixture failed.', ordinaryCause).cause,
-            ordinaryCause
-        );
 
         return scope.assert.collect();
     })

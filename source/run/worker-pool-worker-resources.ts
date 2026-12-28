@@ -7,6 +7,7 @@ import {
     hasAttachedResourceDescriptors,
     hasOnlyCaseLocalResources
 } from '../test-backbone/test-body-resource-attachment.ts';
+import type { ResourceWrapperStep } from '../resources/resource-lifecycle-composition.ts';
 import { resourceCheckClient, finalizeRemoteResourceChecks } from './resource-check-client.ts';
 import {
     workerImplementationPlan,
@@ -24,12 +25,11 @@ import { resourcePreparationError } from './resource-failure-preparation.ts';
 import {
     acquireResourceLifecycleScopes,
     createResourceLifecycleSession,
-    resourceOwnerAcquisitionErrorMessage,
     type ManagedResourceLifecycleTiming,
     type ResourceLifecycleSession
 } from './resource-lifecycle.ts';
+import { resourceOwnerAcquisitionErrorMessage } from './managed-resource-error.ts';
 import { caseResourceBoundaryKeys, resourceLifecycleBoundaryUseCounts } from './resource-lifecycle-boundaries.ts';
-import type { ResourceWrapperStep } from './resource-lifecycle-composition.ts';
 import type {
     WorkerResourceTask as WorkerPoolAcquireRunResourcesTask,
     WorkerCompleteResourcesTask as WorkerPoolCompleteResourceOwnerWorkTask,
