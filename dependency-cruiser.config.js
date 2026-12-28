@@ -8,7 +8,7 @@ for (const name of [ '@overkill-dev/test', '@overkill-dev/type-test' ]) {
 }
 
 const configFiles = [
-    String.raw`^dependency-cruiser\.config\.js$`,
+    String.raw`^dependency-cruiser\.(in-page\.)?config\.js$`,
     String.raw`^eslint\.config\.js$`,
     String.raw`^overkill\.config\.ts$`,
     String.raw`^packtory\.config\.js$`

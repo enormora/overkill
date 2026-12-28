@@ -25,8 +25,22 @@ lint-filename:
 lint-unused-code:
     knip
 
-lint-dependencies:
-    depcruise source eslint.config.js overkill.config.ts --config dependency-cruiser.config.js
+lint-dependencies: lint-in-page-dependencies
+    depcruise source eslint.config.js overkill.config.ts dependency-cruiser.in-page.config.js --config dependency-cruiser.config.js
+
+lint-in-page-dependencies:
+    depcruise \
+        source/in-page \
+        source/test-backbone \
+        source/packages/assert/assert.entry-point.ts \
+        source/packages/browser/in-page.entry-point.ts \
+        source/packages/doubles/doubles.entry-point.ts \
+        source/packages/resources/in-page.entry-point.ts \
+        source/packages/test/assert.entry-point.ts \
+        source/packages/test/in-page.entry-point.ts \
+        source/packages/test/resources-in-page.entry-point.ts \
+        --exclude '\.(test|type-test)\.ts$' \
+        --config dependency-cruiser.in-page.config.js
 
 lint-duplication *OPTIONS:
     jscpd source --config jscpd.json {{OPTIONS}}
