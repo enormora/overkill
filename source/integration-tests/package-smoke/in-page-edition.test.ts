@@ -11,13 +11,18 @@ const messagesSchema = z.array(z.string()).readonly();
 
 async function bundleForPage(directory: string, specifier: string): Promise<readonly string[]> {
     const output = Promise.withResolvers<string>();
-    execFile(process.execPath, [ bundleScript, directory, specifier ], function finishBundle(error, stdout) {
-        if (error === null) {
-            output.resolve(stdout);
-            return;
+    execFile(
+        process.execPath,
+        [ bundleScript, directory, specifier ],
+        { timeout: 120_000 },
+        function finishBundle(error, stdout) {
+            if (error === null) {
+                output.resolve(stdout);
+                return;
+            }
+            output.reject(error);
         }
-        output.reject(error);
-    });
+    );
     return messagesSchema.parse(JSON.parse(await output.promise));
 }
 
