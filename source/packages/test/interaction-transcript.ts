@@ -12,7 +12,7 @@ import {
     isTranscriptView,
     type TranscriptEntry as SharedTranscriptEntry,
     type TranscriptView as SharedTranscriptView
-} from '../run/transcript-store.entry-point.ts';
+} from '../run/transcript-recording.entry-point.ts';
 
 const symbolWithDisposal: SymbolConstructorWithDisposal = Symbol;
 const disposeSymbol: typeof Symbol.dispose = symbolWithDisposal.dispose;

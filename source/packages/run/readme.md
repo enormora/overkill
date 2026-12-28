@@ -273,6 +273,8 @@ runner-managed resource scopes with test-body authoring wrappers.
 Scoped transcript storage is exposed through
 `@overkill-dev/run/transcript-store` for runner and test integrations. Test
 authors should use the higher-level transcript API from `@overkill-dev/test`.
+`@overkill-dev/run/transcript-recording` creates transcripts without running a
+scope and also loads in a browser page.
 
 The current runner accepts explicit file paths through `RunRequest.paths` and
 profile file discovery through `profiles.<name>.files`. Profile files may use

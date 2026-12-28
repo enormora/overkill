@@ -139,6 +139,7 @@ const runRoots = {
     recordedRun: { javaScript: 'run/recorded-run.js' },
     resourceLifecycle: moduleRoot('packages/run/resource-lifecycle.entry-point'),
     snapshotPreparation: { javaScript: 'run/snapshot-preparation.js' },
+    transcriptRecording: moduleRoot('packages/run/transcript-recording.entry-point'),
     transcriptStore: moduleRoot('packages/run/transcript-store.entry-point'),
     workerPoolWorker: { javaScript: 'run/worker-pool-bootstrap.entry-point.js' }
 };
@@ -153,6 +154,7 @@ const runExports = {
     './project-store': 'projectStore',
     './property-codec': 'propertyCodec',
     './resource-lifecycle': 'resourceLifecycle',
+    './transcript-recording': 'transcriptRecording',
     './transcript-store': 'transcriptStore'
 };
 

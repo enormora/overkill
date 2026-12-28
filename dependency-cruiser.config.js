@@ -27,7 +27,7 @@ const platformNeutralEntryPoints = [
     String.raw`^source/packages/(assert/assert|doubles/doubles|test/assert)\.entry-point\.ts$`,
     String.raw`^source/packages/engine/(assertion-protocol|resource-binding|test-backbone)\.entry-point\.ts$`,
     String.raw`^source/packages/resources/(attachment-context|resource-composition)\.entry-point\.ts$`,
-    String.raw`^source/packages/run/(resource-lifecycle|transcript-store)\.entry-point\.ts$`,
+    String.raw`^source/packages/run/(resource-lifecycle|transcript-recording)\.entry-point\.ts$`,
     String.raw`^source/packages/simulation/transcript\.entry-point\.ts$`
 ];
 const entryPointsWithoutTestExecution = [

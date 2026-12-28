@@ -61,6 +61,7 @@ const sdkEntryFiles = new Set([
     'implementation-preparation.ts',
     'package-version.ts',
     'packages/run/resource-lifecycle.entry-point.ts',
+    'packages/run/transcript-recording.entry-point.ts',
     'packages/run/transcript-store.entry-point.ts'
 ]
     .map(function sdkEntry(path) {
