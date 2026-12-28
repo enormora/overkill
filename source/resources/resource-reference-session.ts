@@ -5,36 +5,24 @@ import {
     type ImplementationAssignmentRequest,
     type PreparedImplementationAssignments
 } from '../implementation-assignment.ts';
-import type { ImplementationInputContext } from '../implementation-reference.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { resourceImplementationParticipants } from './resource-implementation-participants.ts';
-import type { ResourceDependencies } from './resource-definition-shape.ts';
+import type { ResourceSessionStart } from './resource-session-start.ts';
 import type {
     ResourceSessionContract,
     ResourceSessionDisposalContext
 } from './resource-definition-types.ts';
 
-type ResourceSession<Context> = ResourceSessionContract<Context>;
-
-type ReferenceSessionRequest<Context extends Readonly<Record<string, unknown>>> = {
-    readonly finish: (
-        session: Pick<ResourceSession<Context>, 'context' | 'disposeOnce' | 'resourceChecks'>
-    ) => ResourceSession<Context>;
-    readonly resources: ResourceDependencies;
-    readonly context: ImplementationInputContext;
-    readonly signal: AbortSignal;
-    readonly start: () => Promise<ResourceSession<Context>>;
-};
 type SessionLifetime = { readonly kind: 'closed'; } | { readonly kind: 'failed'; readonly cause: unknown; };
 type SessionReadiness<Context extends Readonly<Record<string, unknown>>> = {
     readonly checks: StoredValue<() => readonly ResourceCheckSnapshot[]>;
-    readonly ready: PromiseWithResolvers<ResourceSession<Context>['context']>;
+    readonly ready: PromiseWithResolvers<ResourceSessionContract<Context>['context']>;
     readonly close: PromiseWithResolvers<ResourceSessionDisposalContext>;
 };
 type SessionAdmission = ImplementationAssignmentRequest & { readonly prepared: PreparedImplementationAssignments; };
 
 async function observeSessionLifetime<Context extends Readonly<Record<string, unknown>>>(
-    request: ReferenceSessionRequest<Context>,
+    request: ResourceSessionStart<Context>,
     admission: SessionAdmission,
     readiness: SessionReadiness<Context>
 ): Promise<SessionLifetime> {
@@ -55,8 +43,8 @@ async function observeSessionLifetime<Context extends Readonly<Record<string, un
 }
 
 export async function startResourceReferenceSession<Context extends Readonly<Record<string, unknown>>>(
-    request: ReferenceSessionRequest<Context>
-): Promise<ResourceSession<Context>> {
+    request: ResourceSessionStart<Context>
+): Promise<ResourceSessionContract<Context>> {
     const participants = resourceImplementationParticipants(request.resources);
     if (participants.length === 0) {
         return await request.start();
@@ -67,7 +55,7 @@ export async function startResourceReferenceSession<Context extends Readonly<Rec
         checks: createStoredValue<() => readonly ResourceCheckSnapshot[]>(function emptyChecks() {
             return [];
         }),
-        ready: Promise.withResolvers<ResourceSession<Context>['context']>(),
+        ready: Promise.withResolvers<ResourceSessionContract<Context>['context']>(),
         close: Promise.withResolvers<ResourceSessionDisposalContext>()
     };
     const lifetime = observeSessionLifetime(request, admission, readiness);

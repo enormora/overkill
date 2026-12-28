@@ -1,9 +1,10 @@
 import type { ImplementationInputContext } from '../implementation-reference.ts';
 import type { WorkloadInput } from '../test-backbone/workload-input.ts';
-import { startResourceReferenceSession } from './resource-reference-session.ts';
+import type { StartProjectSession } from './resource-session-start.ts';
 import { hasWorkloadInput } from './resource-workload-types.ts';
 import {
     isDefinedRuntime,
+    resolvedRuntimeScenarioOwners,
     type AnyResourceDefinition,
     type ResourceContext,
     type ResourceSessionContract,
@@ -11,7 +12,6 @@ import {
     type RuntimeDefinition,
     type RuntimeResourceMap
 } from './resources.ts';
-import { resolvedRuntimeScenarioOwners } from './runtime-definition.ts';
 import {
     bindResourceScenarios,
     type ResolvedResourceScenarioBindings
@@ -21,11 +21,8 @@ import {
     resourceLifecycleError
 } from './resource-lifecycle-error.ts';
 
-import {
-    acquireResourceGraph,
-    disposeResources,
-    runtimeAsyncDisposeSymbol
-} from './resource-session.ts';
+import { runtimeAsyncDisposeSymbol } from './resource-session.ts';
+import { acquireResourceGraph, disposeResources } from './resource-acquisition.ts';
 
 type RuntimeSessionBase<Runtime extends RuntimeDefinition> = {
     readonly resourceChecks: ResourceSessionContract<RuntimeContext<Runtime>>['resourceChecks'];
@@ -228,26 +225,11 @@ function hasRuntimeProjectRoot<Runtime extends RuntimeDefinition>(
 ): request is ImplementationInputContext & StartRuntimeRequest<Runtime> {
     return Object.hasOwn(request, 'projectRoot');
 }
-export async function startRuntime<Runtime extends RuntimeDefinition>(
-    request: StartRuntimeRequest<Runtime>
+
+async function startUnpreparedRuntime<Runtime extends RuntimeDefinition>(
+    request: StartRuntimeRequest<Runtime>,
+    resources: RuntimeResourceMap
 ): Promise<RuntimeSession<Runtime>> {
-    assertRuntimeDefinition(request.runtime);
-    const resources = boundRuntimeResources(request.runtime);
-    if (hasRuntimeProjectRoot(request)) {
-        return await startResourceReferenceSession({
-            resources,
-            context: { projectRoot: request.projectRoot },
-            signal: request.signal,
-            async start() {
-                return await startRuntime<Runtime>(
-                    hasWorkloadInput(request)
-                        ? { runtime: request.runtime, signal: request.signal, workload: request.workload }
-                        : { runtime: request.runtime, signal: request.signal }
-                );
-            },
-            finish: disposableRuntimeSession<Runtime>
-        });
-    }
     const acquisition = await acquireResourceGraph({
         resources,
         signal: request.signal,
@@ -258,4 +240,29 @@ export async function startRuntime<Runtime extends RuntimeDefinition>(
     const context = runtimeContext<Runtime['resources']>(request.runtime.resources, acquisition.context);
 
     return runtimeSession<Runtime>(context, acquisition);
+}
+
+export type StartRuntime = <Runtime extends RuntimeDefinition>(
+    request: StartRuntimeRequest<Runtime>
+) => Promise<RuntimeSession<Runtime>>;
+
+export function createStartRuntime(startProjectSession: StartProjectSession): StartRuntime {
+    return async function startRuntime<Runtime extends RuntimeDefinition>(
+        request: StartRuntimeRequest<Runtime>
+    ): Promise<RuntimeSession<Runtime>> {
+        assertRuntimeDefinition(request.runtime);
+        const resources = boundRuntimeResources(request.runtime);
+        if (!hasRuntimeProjectRoot(request)) {
+            return await startUnpreparedRuntime<Runtime>(request, resources);
+        }
+        return await startProjectSession({
+            resources,
+            context: { projectRoot: request.projectRoot },
+            signal: request.signal,
+            async start() {
+                return await startUnpreparedRuntime<Runtime>(request, resources);
+            },
+            finish: disposableRuntimeSession<Runtime>
+        });
+    };
 }

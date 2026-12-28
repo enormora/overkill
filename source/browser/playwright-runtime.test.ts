@@ -1,6 +1,6 @@
 import { suite, table, test } from '@overkill-dev/test';
 import { defineRuntimeMatrix } from '../packages/resources/resources.entry-point.ts';
-import { startRuntime } from '../resources/runtime-lifecycle.ts';
+import { startRuntime } from '../resources/host-resource-sessions.ts';
 import { createPlaywrightLibrary, type PlaywrightLibraryFixture } from '../test-support/playwright-library.ts';
 import { createPlaywrightRuntimeFactory, type DefinePlaywrightRuntime } from './playwright-runtime.ts';
 

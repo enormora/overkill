@@ -11,8 +11,12 @@ import {
     type LocalHttpServiceHandle,
     type LocalHttpTranscriptPolicy
 } from '../../../resources/local-http-service-resource.ts';
-import { startResources, type ResourceSession } from '../../../resources/resource-session.ts';
-import type { EmptyResourceDependencies, ResourceDefinition } from '../../../resources/resources.ts';
+import {
+    startResources,
+    type EmptyResourceDependencies,
+    type ResourceDefinition,
+    type ResourceSession
+} from '../../../packages/resources/resources.entry-point.ts';
 import { observeLocalHttpServer } from '../../../resources/local-http-transcript-observer.ts';
 
 type LocalHttpTestResource = ResourceDefinition<

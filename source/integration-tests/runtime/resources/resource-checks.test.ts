@@ -8,7 +8,7 @@ import { defineImplementationReference } from '../../../implementation-reference
 import { superviseResourceObservation } from '../../../resources/resource-check-supervision.ts';
 import { defineResourceCheckObserverReference } from '../../../resources/resource-check-reference.ts';
 import { defineResource } from '../../../resources/resources.ts';
-import { startResources } from '../../../resources/resource-session.ts';
+import { startResources } from '../../../resources/host-resource-sessions.ts';
 import { withResourceChecks } from '../../../resources/resource-checks.ts';
 
 export const testNode = suite('resource checks', [

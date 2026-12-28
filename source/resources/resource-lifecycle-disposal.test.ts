@@ -15,7 +15,8 @@ import {
     type RuntimeDefinition
 } from './resources.ts';
 import { ResourceLifecycleError } from './resource-lifecycle-error.ts';
-import { startRuntime, type StartRuntimeRequest } from './runtime-lifecycle.ts';
+import type { StartRuntimeRequest } from './runtime-lifecycle.ts';
+import { startRuntime } from './host-resource-sessions.ts';
 
 type EventLog = {
     readonly add: (...events: readonly string[]) => void;

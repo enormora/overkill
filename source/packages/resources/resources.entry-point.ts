@@ -57,15 +57,11 @@ export {
     assertPerCaseResourceGraph,
     assertResourceDependencyScopes
 } from '../../resources/resource-graph.ts';
-export {
-    startResources
-} from '../../resources/resource-session.ts';
+export { startResources } from '../../resources/host-resource-sessions.ts';
 export {
     ResourceLifecycleError
 } from '../../resources/resource-lifecycle-error.ts';
-export {
-    startRuntime
-} from '../../resources/runtime-lifecycle.ts';
+export { startRuntime } from '../../resources/host-resource-sessions.ts';
 export type {
     AnyResourceDefinition,
     ComposedRuntimeGraph,

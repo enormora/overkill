@@ -14,7 +14,8 @@ import {
     type ResourceScope,
     type ResourceDefinition
 } from './resources.ts';
-import { runtimeAsyncDisposeSymbol, startResources, type ResourceSessionDisposalContext } from './resource-session.ts';
+import { runtimeAsyncDisposeSymbol, type ResourceSessionDisposalContext } from './resource-session.ts';
+import { startResources } from './host-resource-sessions.ts';
 import { assertPerCaseResourceGraph } from './resource-graph.ts';
 import { ResourceLifecycleError } from './resource-lifecycle-error.ts';
 

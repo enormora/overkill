@@ -15,7 +15,7 @@ import {
     type ComposedRuntimeGraph,
     type RuntimeDefinition
 } from './resources.ts';
-import { startRuntime } from './runtime-lifecycle.ts';
+import { startRuntime } from './host-resource-sessions.ts';
 
 type Database = {
     readonly query: (sql: string) => readonly string[];
