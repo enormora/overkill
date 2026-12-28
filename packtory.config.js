@@ -107,7 +107,8 @@ export const configuration = {
             roots: {
                 assertionProtocol: moduleRoot('packages/engine/assertion-protocol.entry-point'),
                 main: moduleRoot('packages/engine/engine.entry-point'),
-                rawComparison: moduleRoot('compare/raw-comparison')
+                rawComparison: moduleRoot('compare/raw-comparison'),
+                testBackbone: moduleRoot('packages/engine/test-backbone.entry-point')
             },
             defaultModuleRoot: 'main'
         },
@@ -148,13 +149,19 @@ export const configuration = {
             roots: {
                 http: moduleRoot('packages/simulation/http.entry-point'),
                 main: moduleRoot('packages/simulation/simulation.entry-point'),
-                transcript: moduleRoot('packages/simulation/transcript.entry-point')
+                nodePlatform: moduleRoot('platform/install-node-platform'),
+                platform: moduleRoot('platform/platform'),
+                transcript: moduleRoot('packages/simulation/transcript.entry-point'),
+                utf8ByteLength: moduleRoot('utf8-byte-length')
             },
             packageInterface: {
                 modules: packageModules({
                     '.': 'main',
                     './http': 'http',
-                    './transcript': 'transcript'
+                    './node-platform': 'nodePlatform',
+                    './platform': 'platform',
+                    './transcript': 'transcript',
+                    './utf8-byte-length': 'utf8ByteLength'
                 })
             }
         },
