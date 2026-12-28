@@ -1,4 +1,4 @@
-import { markRunStop } from '../engine/run-result.ts';
+import { markRunStop, mergeLeakDiagnostics, unreportedLeakDiagnostics } from '../engine/run-result.ts';
 import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
 import { workIdentityKey } from '../test-backbone/identity.ts';
 import { completeAnalysisResults, reportInterruptedAnalysis } from './supervised-analysis-result.ts';
@@ -221,14 +221,16 @@ function partialRunPlanStatus(input: PartialRunResultInput): RunResult['planStat
 }
 
 function createPartialRunResult(input: PartialRunResultInput): RunResult {
+    const perTest = isSupervisedAnalysis(input.resolvedRun)
+        ? completeAnalysisResults(input.collectedPlan, input.state.perTestResults())
+        : input.state.perTestResults();
     return createRunResultFromCollectedPlan(
         input.collectedPlan,
-        isSupervisedAnalysis(input.resolvedRun)
-            ? completeAnalysisResults(input.collectedPlan, input.state.perTestResults())
-            : input.state.perTestResults(),
+        perTest,
         input.state.runnerErrors(),
         {
             completedAtMicroseconds: Number(input.dependencies.wallClock.currentMonotonicMicroseconds),
+            leakDiagnostics: mergeLeakDiagnostics([ { leakDiagnostics: unreportedLeakDiagnostics, perTest } ]),
             planStatus: partialRunPlanStatus(input),
             processUsage: null,
             startedAtMicroseconds: input.startedAtMicroseconds,
@@ -483,6 +485,7 @@ function selectRunResult(runtime: SupervisedRunRuntime, startedAtMicroseconds: n
 
     return {
         ...parentResult,
+        leakDiagnostics: completedResult.leakDiagnostics,
         processUsage: completedResult.processUsage,
         runnerErrors,
         status: runnerErrors.length === 0 ? parentResult.status : 'failed'

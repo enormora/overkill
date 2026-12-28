@@ -286,9 +286,9 @@ function createDeterministicRunCoordinatorWithDependencies(
             };
         },
         createExecution(dispatcher) {
-            return createTestExecution(wallClock, dispatcher);
+            return createTestExecution(wallClock, dispatcher, 'enabled');
         },
-        execute: createTestExecution(wallClock, reporterDispatcher),
+        execute: createTestExecution(wallClock, reporterDispatcher, 'enabled'),
         async loadRunEngineModule() {
             throw new Error('Deterministic test engine module loading is not configured.');
         },

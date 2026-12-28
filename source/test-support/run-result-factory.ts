@@ -108,6 +108,7 @@ type RunnerErrorOverrides = Partial<RunnerError>;
 export type RunResultOverrides = {
     readonly artifacts?: RunResult['artifacts'];
     readonly bySuite?: Readonly<Record<string, SuiteRunCounts>>;
+    readonly leakDiagnostics?: RunResult['leakDiagnostics'];
     readonly orphans?: readonly OrphanedNodeOverrides[];
     readonly perTest?: readonly PerTestResultOverrides[];
     readonly planStatus?: RunResult['planStatus'];
@@ -119,7 +120,10 @@ export type RunResultOverrides = {
     readonly totalWallTimeMicroseconds?: number;
 };
 
-type RunResultDefaultValues = Pick<RunResult, 'artifacts' | 'bySuite' | 'planStatus' | 'processUsage' | 'timings'>;
+type RunResultDefaultValues = Pick<
+    RunResult,
+    'artifacts' | 'bySuite' | 'leakDiagnostics' | 'planStatus' | 'processUsage' | 'timings'
+>;
 
 const defaultLocation: KnownSourceLocation = {
     column: null,
@@ -144,6 +148,7 @@ const defaultSummary: RunSummary = {
 const defaultRunResultValues: RunResultDefaultValues = {
     artifacts: [],
     bySuite: {},
+    leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
     planStatus: 'planned',
     processUsage: null,
     timings: summaryRunTimings({
@@ -442,6 +447,7 @@ function buildRunResult(overrides: RunResultOverrides = {}): RunResult {
         resourceChecks: [],
         artifacts: values.artifacts,
         bySuite: values.bySuite,
+        leakDiagnostics: values.leakDiagnostics,
         orphans: buildOrphanedNodes(overrides.orphans),
         perTest: buildPerTestResults(overrides.perTest),
         planStatus: values.planStatus,

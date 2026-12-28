@@ -270,6 +270,7 @@ export type {
     InstanceOfAssertionNode,
     TypeAssertionNode
 } from '../../assertion-protocol/assertions/type-shape.ts';
+export type { LeakCheck, LeakDiagnostics } from '../../test-backbone/leak-diagnostics.ts';
 export {
     type AssertionTestFailure,
     type BodyErrorTestFailure,

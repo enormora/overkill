@@ -1,4 +1,5 @@
 import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
 import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { executionArtifacts } from './execution-observation.ts';
 import {
@@ -13,6 +14,7 @@ import type { RunProcessUsage } from './process-usage.ts';
 import { summaryRunTimings } from './run-timings.ts';
 
 type RunResultTiming = {
+    readonly leakDiagnostics: LeakDiagnostics;
     readonly planStatus: RunPlanStatus;
     readonly processUsage: RunProcessUsage | null;
     readonly startedAtMicroseconds: number;
@@ -174,6 +176,7 @@ export function createRunResult(
         resourceChecks: [],
         artifacts: executionArtifacts(),
         bySuite: countSuites(testPlan, perTest),
+        leakDiagnostics: timing.leakDiagnostics,
         orphans: testPlan.orphans,
         perTest,
         planStatus: timing.planStatus,

@@ -4,7 +4,7 @@ import { parseRunSelection } from './run-selection-schema.ts';
 import { selectedTestPlan, orderedTestPlan } from './run-selection.ts';
 import { shardedLocalCases } from './run-local-sharding.ts';
 import { validateRunShard, validateRunSeed } from './run-validation.ts';
-import { collectedRunPlanFromTestPlanCases, createRunResultFromCollectedPlan } from './collected-run-plan.ts';
+import { collectedRunPlanFromTestPlanCases, createRunResultWithoutTests } from './collected-run-plan.ts';
 
 export type TestPlanSelectionOptions = Pick<RunRequest, 'order' | 'seed' | 'selection' | 'shard'>;
 export type TestPlanSelection = {
@@ -40,12 +40,11 @@ export async function planTestSelection(plan: TestPlan, options: TestPlanSelecti
     if (first === undefined) {
         return {
             kind: 'empty-shard',
-            result: createRunResultFromCollectedPlan(collectedRunPlanFromTestPlanCases(plan, []), [], [], {
+            result: createRunResultWithoutTests(collectedRunPlanFromTestPlanCases(plan, []), {
                 startedAtMicroseconds: 0,
                 completedAtMicroseconds: 0,
-                testExecutionWallTimeMicroseconds: 0,
-                processUsage: null,
-                planStatus: 'empty-shard'
+                planStatus: 'empty-shard',
+                runnerErrors: []
             })
         };
     }

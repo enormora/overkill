@@ -232,7 +232,7 @@ export function createDirectRunFixture(input: DirectRunFixtureInput): DirectRunF
         const { profile } = directProfile;
         const startedAt = new Date(0);
 
-        const execute = createDeterministicTestExecution();
+        const execute = createDeterministicTestExecution('enabled');
         const result = await execute(seeded.testPlan, {
             debug: { mode: 'off' },
             retryPolicy: null,

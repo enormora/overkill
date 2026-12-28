@@ -368,7 +368,7 @@ export const testNode = suite('Reporter cleanup after execution', [
                 };
             }
         };
-        const execute = createTestExecution(wallClock, reporterDispatcher);
+        const execute = createTestExecution(wallClock, reporterDispatcher, 'enabled');
 
         await scope.assert.rejects(async function executeWithThrowingDisposal() {
             await execute(createPassingPlan(engine), {

@@ -1,5 +1,5 @@
 import {
-    createRunResultFromCollectedPlan,
+    createRunResultWithoutTests,
     emptyRunPlanStatus
 } from './collected-run-plan.ts';
 import {
@@ -45,18 +45,16 @@ export async function executeEmptyShardRun(
     });
     const timedResult = await finalizeResult(
         resolvedRun,
-        createRunResultFromCollectedPlan(
-            collectedPlan,
-            [],
-            [ ...resolvedRun.collectionRunnerErrors, ...runStartErrors, ...runtimePolicy?.takeRunErrors() ?? [] ],
-            {
-                completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
-                planStatus: emptyRunPlanStatus(resolvedRun, collectedPlan),
-                processUsage: null,
-                startedAtMicroseconds,
-                testExecutionWallTimeMicroseconds: 0
-            }
-        )
+        createRunResultWithoutTests(collectedPlan, {
+            completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
+            planStatus: emptyRunPlanStatus(resolvedRun, collectedPlan),
+            runnerErrors: [
+                ...resolvedRun.collectionRunnerErrors,
+                ...runStartErrors,
+                ...runtimePolicy?.takeRunErrors() ?? []
+            ],
+            startedAtMicroseconds
+        })
     );
     const runEndErrors = await reporterDelivery.reportEvent({ kind: 'run-end', result: timedResult });
     const resultForFinalReporting = {

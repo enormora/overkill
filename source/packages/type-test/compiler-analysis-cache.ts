@@ -12,7 +12,12 @@ import {
     verifyCachedCompilerProject,
     type CachedCompilerProject
 } from './cached-compiler-project.ts';
-import type { CheckerExecution, CheckerPreparation, CollectedCheckerRun } from './checker-plan.ts';
+import {
+    typeTestLeakDiagnostics,
+    type CheckerExecution,
+    type CheckerPreparation,
+    type CollectedCheckerRun
+} from './checker-plan.ts';
 import {
     compilerAnalysisPath,
     readCompilerAnalysis,
@@ -121,6 +126,7 @@ function createRestoredRunResult(
         startedAtMicroseconds: started * microsecondsPerMillisecond,
         completedAtMicroseconds: completed * microsecondsPerMillisecond,
         testExecutionWallTimeMicroseconds: (completed - started) * microsecondsPerMillisecond,
+        leakDiagnostics: typeTestLeakDiagnostics,
         processUsage: null,
         planStatus: 'planned'
     });

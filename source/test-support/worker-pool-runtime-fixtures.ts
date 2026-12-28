@@ -90,9 +90,9 @@ export function fakeWorkerPoolRuntimeDependencies(): WorkerPoolRunRuntime['depen
         },
         discoverRunFilesWithProjectRoot: testOnlyDependency,
         createExecution(dispatcher) {
-            return createTestExecution(wallClock, dispatcher);
+            return createTestExecution(wallClock, dispatcher, 'enabled');
         },
-        execute: createTestExecution(wallClock, reporterDispatcher),
+        execute: createTestExecution(wallClock, reporterDispatcher, 'enabled'),
         liveOutput: {
             stderr: {
                 write: doNothing

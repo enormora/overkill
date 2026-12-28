@@ -1,15 +1,9 @@
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
-import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
+import type { LeakCheck, LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
 import type { RunnerError } from '../test-backbone/runner-error.ts';
 import type { OrphanedNode, PerTestResult } from '../test-backbone/test-result.ts';
 import type { BaselineRunReport } from './baseline-report.ts';
-import type {
-    TestDebugArtifact,
-    AdapterArtifact,
-    BoundaryFailureArtifact,
-    CapturedOutputArtifact,
-    FailureFollowUp
-} from './run-artifact.ts';
+import type { AdapterArtifact, DiagnosticArtifact, FailureFollowUp, TestDebugArtifact } from './run-artifact.ts';
 
 import type { RunTimings } from './run-timings.ts';
 import type { RunProcessUsage } from './process-usage.ts';
@@ -106,8 +100,6 @@ export function runStatusFromPlan(
         : runStatusFromSummary(summary, runnerErrors);
 }
 
-type BoundaryDiagnosticArtifact = BoundaryFailureArtifact | CapturedOutputArtifact;
-type DiagnosticArtifact = BoundaryDiagnosticArtifact | RuntimeAttachmentArtifact | TestDebugArtifact;
 export type RunArtifact = AdapterArtifact | CoverageArtifact | DiagnosticArtifact | HedgedConflictArtifact;
 
 export function isTestDebugArtifact(artifact: RunArtifact): artifact is TestDebugArtifact {
@@ -126,6 +118,7 @@ export type RunResult = {
     readonly resourceChecks: readonly ResourceCheckSnapshot[];
     readonly artifacts: readonly RunArtifact[];
     readonly bySuite: Readonly<Record<string, SuiteRunCounts>>;
+    readonly leakDiagnostics: LeakDiagnostics;
     readonly orphans: readonly OrphanedNode[];
     readonly perTest: readonly PerTestResult[];
     readonly planStatus: RunPlanStatus;
@@ -135,6 +128,48 @@ export type RunResult = {
     readonly summary: RunSummary;
     readonly timings: RunTimings;
 };
+
+export function leaksNotChecked(reason: string): LeakDiagnostics {
+    return {
+        activeResources: { kind: 'unavailable', reason },
+        promises: { kind: 'unavailable', reason }
+    };
+}
+
+export const unreportedLeakDiagnostics: LeakDiagnostics = Object.freeze(
+    leaksNotChecked('The process that ran the tests ended before it reported its leak checks.')
+);
+
+export const noTestLeakDiagnostics: LeakDiagnostics = Object.freeze(leaksNotChecked('No test ran.'));
+
+function mergeChecks(checks: readonly LeakCheck[]): LeakCheck {
+    const reasons = new Set<string>();
+    for (const check of checks) {
+        if (check.kind === 'unavailable') {
+            reasons.add(check.reason);
+        }
+    }
+    return reasons.size === 0
+        ? { kind: 'observed' }
+        : { kind: 'unavailable', reason: Array.from(reasons).join(' ') };
+}
+
+export function mergeLeakDiagnostics(runs: readonly Pick<RunResult, 'leakDiagnostics' | 'perTest'>[]): LeakDiagnostics {
+    const diagnostics = runs.flatMap(function readDiagnostics(run) {
+        return run.perTest.length === 0 ? [] : [ run.leakDiagnostics ];
+    });
+    if (diagnostics.length === 0) {
+        return noTestLeakDiagnostics;
+    }
+    return {
+        activeResources: mergeChecks(diagnostics.map(function readCheck(entry) {
+            return entry.activeResources;
+        })),
+        promises: mergeChecks(diagnostics.map(function readCheck(entry) {
+            return entry.promises;
+        }))
+    };
+}
 
 export type RunCompletionState = 'completed' | 'interrupted' | 'not-started' | 'started' | 'unknown';
 type StopState = Extract<RunCompletionState, 'interrupted' | 'not-started'>;

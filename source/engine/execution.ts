@@ -107,6 +107,10 @@ async function createRunResultBeforeRunEnd(input: ExecuteRunInput): Promise<RunR
         describeExecutionErrors(reporterErrors, executedTestPlan, input.family),
         {
             completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
+            leakDiagnostics: {
+                activeResources: { kind: 'observed' },
+                promises: dependencies.asyncLeakMonitor.promiseCheck
+            },
             planStatus: 'planned',
             processUsage,
             startedAtMicroseconds,

@@ -1,6 +1,7 @@
 import type { ReadonlyDeep, JsonValue, Except } from 'type-fest';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import type { CaseArtifactId, RunArtifactId } from '../test-backbone/run-artifact-id.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import type { TestDebugPayload } from '../test-backbone/test-debug.ts';
 import {
     workIdentityKey,
@@ -205,3 +206,9 @@ export type FailureFollowUp = {
     readonly attempt: AttemptId;
     readonly action: FailureFollowUpAction;
 };
+
+export type DiagnosticArtifact =
+    BoundaryFailureArtifact |
+    CapturedOutputArtifact |
+    RuntimeAttachmentArtifact |
+    TestDebugArtifact;

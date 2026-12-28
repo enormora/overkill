@@ -18,3 +18,12 @@ export type CheckerPreparation = {
     readonly testPlan: TestPlan;
     readonly collect: (plan: TestPlan, signal: AbortSignal) => Promise<CollectedCheckerRun>;
 };
+
+const uncheckedLeaks = {
+    kind: 'unavailable',
+    reason: 'Type tests are compiled, not run.'
+} as const;
+export const typeTestLeakDiagnostics: RunResult['leakDiagnostics'] = {
+    activeResources: { ...uncheckedLeaks },
+    promises: { ...uncheckedLeaks }
+};

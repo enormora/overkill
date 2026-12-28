@@ -114,6 +114,7 @@ function emptyRunResult(perTest: readonly PerTestResult[]): RunResult {
         resourceChecks: [],
         artifacts: [],
         bySuite: {},
+        leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
         orphans: [],
         perTest,
         planStatus: 'planned',
