@@ -1,19 +1,25 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { xoroshiro128plusFromState } from 'pure-rand/generator/xoroshiro128plus';
 import type { RandomGenerator } from 'pure-rand/types/RandomGenerator';
 
 const stateWordCount = 4;
 
-function seededGenerator(identity: readonly unknown[]): RandomGenerator {
-    const digest = createHash('sha256').update(JSON.stringify(identity)).digest();
+export function generatorFromDigest(digest: Uint8Array): RandomGenerator {
+    const words = new DataView(digest.buffer, digest.byteOffset, digest.byteLength);
     const state = Array.from({ length: stateWordCount }, function stateWord(_value, index) {
-        return digest.readInt32BE(index * Int32Array.BYTES_PER_ELEMENT);
+        return words.getInt32(index * Int32Array.BYTES_PER_ELEMENT);
     });
     const allZero = state.every(function zeroWord(word) {
         return word === 0;
     });
     const initializedState = allZero ? [ 1, 0, 0, 0 ] : state;
     return xoroshiro128plusFromState(initializedState);
+}
+
+function seededGenerator(identity: readonly unknown[]): RandomGenerator {
+    const encodedIdentity = utf8ToBytes(JSON.stringify(identity));
+    return generatorFromDigest(sha256(encodedIdentity));
 }
 
 export function createRandomStream(seed: bigint): RandomGenerator {

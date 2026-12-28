@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { uniformInt } from 'pure-rand/distribution/uniformInt';
 import type { RandomGenerator } from 'pure-rand/types/RandomGenerator';
 import { workIdentityKey, type WorkId } from './identity.ts';
@@ -28,7 +29,9 @@ const uuidSegments = [
 
 export function deriveCaseSeed(seed: bigint, work: WorkId): bigint {
     const identity = JSON.stringify([ 'case-seed-v1', seed.toString(), workIdentityKey(work) ]);
-    return createHash('sha256').update(identity).digest().readBigUInt64BE();
+    const digest = sha256(utf8ToBytes(identity));
+    const view = new DataView(digest.buffer, digest.byteOffset, digest.byteLength);
+    return view.getBigUint64(0);
 }
 
 function randomHandle(source: RandomGenerator | bigint): TestRandom {
@@ -68,10 +71,11 @@ function randomHandle(source: RandomGenerator | bigint): TestRandom {
             return choice.value;
         },
         uuid() {
-            const value = Buffer.from(bytes(uuidBytes));
-            value.writeUInt8(value.readUInt8(uuidVersionIndex) % uuidVersionRange + uuidVersion, uuidVersionIndex);
-            value.writeUInt8(value.readUInt8(uuidVariantIndex) % uuidVariantRange + uuidVariant, uuidVariantIndex);
-            const hex = value.toString('hex');
+            const value = bytes(uuidBytes);
+            const view = new DataView(value.buffer, value.byteOffset, value.byteLength);
+            view.setUint8(uuidVersionIndex, view.getUint8(uuidVersionIndex) % uuidVersionRange + uuidVersion);
+            view.setUint8(uuidVariantIndex, view.getUint8(uuidVariantIndex) % uuidVariantRange + uuidVariant);
+            const hex = bytesToHex(value);
             let offset = 0;
             return uuidSegments
                 .map(function uuidSegment(length) {

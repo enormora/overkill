@@ -1,10 +1,11 @@
-import { Hash } from 'node:crypto';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
-import { suite, test, testDouble, type TestRandom } from '@overkill-dev/test';
+import { suite, test, type TestRandom } from '@overkill-dev/test';
 
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import type { ExecuteExecution, RunResult } from '../packages/engine/engine.entry-point.ts';
-import { createTestRandom } from './case-random.ts';
+import { createTestRandom, deriveCaseSeed } from './case-random.ts';
+import { createCaseId, createDefaultWorkId } from './identity.ts';
+import { generatorFromDigest } from './random-stream.ts';
 
 type RandomCaseRun = { readonly records: ReadonlyMap<string, RandomEvidence>; readonly result: RunResult; };
 
@@ -64,16 +65,6 @@ async function executeRandomCases(
     return { records: evidence, result };
 }
 
-function randomFromZeroDigest(): TestRandom {
-    const originalDigest = Object.getOwnPropertyDescriptors(Hash.prototype).digest;
-    Object.defineProperty(Hash.prototype, 'digest', { ...originalDigest, value: testDouble.returns(Buffer.alloc(32)) });
-    try {
-        return createTestRandom(0n);
-    } finally {
-        Object.defineProperty(Hash.prototype, 'digest', originalDigest);
-    }
-}
-
 const passedRandomCases = defineCompositeAssertion({
     name: 'random cases complete successfully',
     assert(check, first: RandomCaseRun, ...remaining: readonly RandomCaseRun[]) {
@@ -99,8 +90,8 @@ const stableCaseStreams = defineCompositeAssertion({
 
 export const testNode = suite('case random streams', [
     test('recovers from an all-zero hashed generator state', function (scope) {
-        const random = randomFromZeroDigest();
-        scope.assert.notDeepEqual(draw(random), draw(random));
+        const generator = generatorFromDigest(new Uint8Array(32));
+        scope.assert.notEqual(generator.next(), generator.next());
         return scope.assert.collect();
     }),
     test('replays the version-one seed-zero stream', function (scope) {
@@ -111,6 +102,23 @@ export const testNode = suite('case random streams', [
             0x44_CD_E6_99,
             0x83_82_4E_28
         ]);
+        return scope.assert.collect();
+    }),
+    test('derives the version-one case seed', function (scope) {
+        const work = createDefaultWorkId(createCaseId('source/example.test.ts', [ 'suite 💥' ], 'case', null));
+        scope.assert.equal(deriveCaseSeed(42n, work), 18_035_053_112_656_503_762n);
+        return scope.assert.collect();
+    }),
+    test('replays the version-one split streams', function (scope) {
+        const [ first, second ] = createTestRandom(42n).split();
+        scope.assert.deepEqual(
+            [ first.integer(0, 0xFF_FF_FF_FF), second.integer(0, 0xFF_FF_FF_FF) ],
+            [ 0x1_BD_BB_D1, 0x91_D3_B1_C1 ]
+        );
+        return scope.assert.collect();
+    }),
+    test('replays the version-one UUID', function (scope) {
+        scope.assert.equal(createTestRandom(42n).uuid(), '5e4fc6de-6d1e-406d-9464-07e1205892ea');
         return scope.assert.collect();
     }),
     test('splits reproducibly without sharing mutable state', function (scope) {
