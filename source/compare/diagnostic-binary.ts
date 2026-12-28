@@ -1,6 +1,6 @@
-import { types } from 'node:util';
-import { type DiagnosticLedger, omitDiagnosticValue } from './diagnostic-projection.ts';
+import { type DiagnosticLedger, omitDiagnosticValue, readOwnDiagnosticValue } from './diagnostic-projection.ts';
 import type { SerializationTruncation, SerializedBytes, SerializedValue } from './serialized-value-shape.ts';
+import { isAnyArrayBuffer, isDataView, isSharedArrayBuffer } from './value-brand.ts';
 
 const maximumEncodedByteWidth = 4;
 const typedArrayPrototype: unknown = Object.getPrototypeOf(Uint8Array.prototype);
@@ -19,7 +19,7 @@ function readIntrinsic(prototype: unknown, key: PropertyKey, value: unknown): un
 }
 
 function bufferView(value: ArrayBufferLike): ByteView | null {
-    const prototype = types.isSharedArrayBuffer(value) ? SharedArrayBuffer.prototype : ArrayBuffer.prototype;
+    const prototype = isSharedArrayBuffer(value) ? SharedArrayBuffer.prototype : ArrayBuffer.prototype;
     const length = readIntrinsic(prototype, 'byteLength', value);
     return typeof length === 'number' ? { buffer: value, offset: 0, length } : null;
 }
@@ -28,7 +28,7 @@ function viewFields(value: ArrayBufferView, prototype: unknown): ByteView | null
     const buffer = readIntrinsic(prototype, 'buffer', value);
     const offset = readIntrinsic(prototype, 'byteOffset', value);
     const length = readIntrinsic(prototype, 'byteLength', value);
-    return typeof offset === 'number' && typeof length === 'number' && types.isAnyArrayBuffer(buffer)
+    return typeof offset === 'number' && typeof length === 'number' && isAnyArrayBuffer(buffer)
         ? { buffer, offset, length }
         : null;
 }
@@ -57,8 +57,19 @@ function projectBytes(view: ByteView, ledger: DiagnosticLedger): SerializedBytes
     };
 }
 
+function extendsBuffer(value: ArrayBufferView): boolean {
+    let prototype: unknown = Object.getPrototypeOf(value);
+    while (prototype !== typedArrayPrototype && prototype !== null) {
+        if (readOwnDiagnosticValue(readOwnDiagnosticValue(prototype, 'constructor'), 'name') === 'Buffer') {
+            return true;
+        }
+        prototype = Object.getPrototypeOf(prototype);
+    }
+    return false;
+}
+
 function typedArrayName(value: ArrayBufferView, prototype: unknown): string {
-    if (Buffer.isBuffer(value)) {
+    if (extendsBuffer(value)) {
         return 'Buffer';
     }
     const name = readIntrinsic(prototype, Symbol.toStringTag, value);
@@ -80,7 +91,7 @@ function projectTypedArray(value: Readonly<ArrayBufferView>, ledger: DiagnosticL
 }
 
 function projectView(value: Readonly<ArrayBufferView>, ledger: DiagnosticLedger): SerializedValue {
-    if (!types.isDataView(value)) {
+    if (!isDataView(value)) {
         return projectTypedArray(value, ledger);
     }
     const view = viewFields(value, DataView.prototype);
@@ -90,7 +101,7 @@ function projectView(value: Readonly<ArrayBufferView>, ledger: DiagnosticLedger)
 }
 
 export function projectBinary(value: unknown, ledger: DiagnosticLedger): SerializedValue | null {
-    if (types.isAnyArrayBuffer(value)) {
+    if (isAnyArrayBuffer(value)) {
         const view = bufferView(value);
         return view === null
             ? omitDiagnosticValue('byte view unavailable')

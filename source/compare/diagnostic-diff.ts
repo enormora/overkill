@@ -1,4 +1,3 @@
-import { types } from 'node:util';
 import { utf8ByteLength } from '../utf8-byte-length.ts';
 import { createBinaryDiff } from '../diff/binary-diff.ts';
 import type { CompleteDiff, Diff, DiffPathSegment, ObjectDiffOperation } from '../diff/diff-shape.ts';
@@ -8,13 +7,14 @@ import { diagnosticTextLimit, previewDiagnosticText } from './diagnostic-text.ts
 import { indexSegment, propertySegment } from './diff-path.ts';
 import { serializeValue } from './serialized-value.ts';
 import type { SerializedBytes, SerializedValue } from './serialized-value-shape.ts';
+import { isAnyArrayBuffer } from './value-brand.ts';
 
 const pathSegmentBytes = 16;
 type LocatedMismatch = Extract<ComparisonMismatch, { readonly path: unknown; }>;
 type MismatchPath = NonNullable<LocatedMismatch['path']>;
 
 function isBinary(value: unknown): boolean {
-    return ArrayBuffer.isView(value) || types.isAnyArrayBuffer(value);
+    return ArrayBuffer.isView(value) || isAnyArrayBuffer(value);
 }
 
 function isBytePreview(value: SerializedValue): value is Extract<SerializedValue, SerializedBytes> {

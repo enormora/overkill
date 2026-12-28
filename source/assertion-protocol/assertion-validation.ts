@@ -1,4 +1,5 @@
 import { types } from 'node:util';
+import { isRegExp } from '../compare/value-brand.ts';
 import { projectDiagnosticLocation, resolveSourceLocation, unknownSourceLocation } from './source-location.ts';
 import type {
     AssertionNode,
@@ -50,7 +51,7 @@ function constructible(value: unknown): boolean {
 
 const actualFields = { actual: operand };
 const comparisonFields = { ...actualFields, expected: operand };
-const patternFields = { ...actualFields, pattern: types.isRegExp };
+const patternFields = { ...actualFields, pattern: isRegExp };
 
 type FieldsByCheck = {
     [Check in keyof AssertionNodeByCheck]: Readonly<
