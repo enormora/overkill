@@ -75,7 +75,7 @@ export type RuntimeDefinition<
     readonly [runtimeDefinitionBrand]: true;
 };
 
-export type TestDocumentResource = AnyResourceDefinition & {
+type TestDocumentResource = AnyResourceDefinition & {
     readonly acquire: (context: never) => Awaitable<TestDocument>;
 };
 
