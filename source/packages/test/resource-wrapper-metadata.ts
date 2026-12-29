@@ -6,6 +6,7 @@ import type {
     TestBodyRuntimeSummary
 } from '../engine/test-backbone.entry-point.ts';
 import {
+    provisionedResources,
     resolvedRuntimeScenarioOwners,
     type AnyResourceDefinition,
     type RuntimeGraph,
@@ -149,12 +150,14 @@ function leafRuntimeSummary(
         requirements: runtimeGraph.requirements.map(function (requirement) {
             return { ...requirement };
         }),
-        resources: Object.entries(runtimeGraph.resources).map(function runtimeResourceSummary([ key, resource ]) {
-            return {
-                key,
-                resourceName: resource.name
-            };
-        }),
+        resources: Object.entries(provisionedResources(runtimeGraph)).map(
+            function runtimeResourceSummary([ key, resource ]) {
+                return {
+                    key,
+                    resourceName: resource.name
+                };
+            }
+        ),
         scenarioBindings: Array.from(resolvedRuntimeScenarioOwners(runtimeGraph), function scenarioBinding([
             name,
             owner
@@ -202,26 +205,28 @@ function runtimeSummary(runtimeGraph: RuntimeGraph): TestBodyRuntimeSummary {
     return leafRuntimeSummary(runtimeGraph);
 }
 
+function attachedRuntimeResources(runtimeGraph: RuntimeGraph): readonly AnyResourceDefinition[] {
+    if (runtimeGraph.kind === 'composed-runtimes') {
+        throw new TypeError('Composed runtime graphs must be flattened before resource graph collection.');
+    }
+    return runtimeVariantEntries(runtimeGraph).flatMap(function variantResources(variant) {
+        return Object.values(provisionedResources(variant.runtime));
+    });
+}
+
 function buildAttachments(
     directResources: readonly ResourceEntry[],
     runtimeGraphEntries: readonly RuntimeGraph[]
 ): TestBodyResourceAttachments {
     const graphCollector = createResourceGraphCollector();
-
-    for (const entry of directResources) {
-        graphCollector.visit(entry.resource, [ entry.resource.name ]);
-    }
-
-    for (const runtimeGraph of runtimeGraphEntries) {
-        if (runtimeGraph.kind === 'composed-runtimes') {
-            throw new TypeError('Composed runtime graphs must be flattened before resource graph collection.');
-        }
-
-        for (const variant of runtimeVariantEntries(runtimeGraph)) {
-            for (const resource of Object.values(variant.runtime.resources)) {
-                graphCollector.visit(resource, [ resource.name ]);
-            }
-        }
+    const attachedResources = [
+        ...directResources.map(function directResource(entry) {
+            return entry.resource;
+        }),
+        ...runtimeGraphEntries.flatMap(attachedRuntimeResources)
+    ];
+    for (const resource of attachedResources) {
+        graphCollector.visit(resource, [ resource.name ]);
     }
 
     return {
