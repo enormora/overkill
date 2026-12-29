@@ -13,7 +13,12 @@ import {
     type RunResult
 } from '../packages/engine/engine.entry-point.ts';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures,
+    retainedAssertionSummaries
+} from '../test-support/property-execution.ts';
 import { resolveTestPlanCollectionPolicy } from '../run/run-selection.ts';
 import { property } from './property-authoring.ts';
 import { gen } from './generators.ts';
@@ -73,7 +78,7 @@ const assertDeadlineEvidence = defineCompositeAssertion({
         const checks = [
             check.equal(evidence.shrinkStatus, 'interrupted'),
             check.equal(JSON.stringify(evidence.original?.input), JSON.stringify(serializeValue(100))),
-            check.includes(JSON.stringify(evidence.retained?.failure), 'original failure before deadline')
+            check.deepEqual(retainedAssertionSummaries(result), [ 'original failure before deadline' ])
         ] as const;
         return check.group(checks);
     }
@@ -88,15 +93,22 @@ export const testNode = suite('shrink lifecycle', [
             JSON.stringify(result.perTest[0]?.property?.invocations[0]?.retained?.input),
             JSON.stringify(serializeValue(100))
         );
-        scope.assert.includes(JSON.stringify(result.runnerErrors), 'hard-timeout');
-        scope.assert.false(JSON.stringify(result.runnerErrors).includes('late-assertion-activity'));
+        scope.assert.deepEqual(
+            result.runnerErrors.map(function describeError(error) {
+                return [ error.subtype, error.message ];
+            }),
+            [ [ 'crash', 'Test execution exceeded hard timeout.' ] ]
+        );
         return scope.assert.collect();
     }),
     test('retains matching evidence alongside the native soft timeout', async function (scope) {
         const result = await executeShrinkDeadline({ timeoutMilliseconds: 10, hardTimeoutMilliseconds: 100 });
         scope.assert.equal(result.summary.failed, 1);
         scope.assert(assertDeadlineEvidence, result);
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.outcome), 'timeout');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'body-error: This operation was aborted',
+            'timeout: 10 ms'
+        ]);
         return scope.assert.collect();
     }),
     test(
@@ -184,7 +196,10 @@ export const testNode = suite('shrink lifecycle', [
             propertyExecutionDefaults
         );
         scope.assert.deepEqual(seen, [ 100, 100, 0 ]);
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.outcome), 'cleanup-error');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'assertion: original failure',
+            'cleanup-error: candidate cleanup failed'
+        ]);
         scope.assert.equal(
             JSON.stringify(result.perTest[0]?.property?.invocations[0]?.retained?.input),
             JSON.stringify(serializeValue(100))

@@ -1,7 +1,11 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures
+} from '../test-support/property-execution.ts';
 
 import {
     serializeValue,
@@ -200,7 +204,9 @@ export const testNode = suite('first failure shrinking', [
             propertyExecutionDefaults
         );
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.outcome), 'property-observation');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'property-observation: A trial cannot declare conflicting failure keys.'
+        ]);
         return scope.assert.collect();
     }),
     test('retains the target while recording unrelated failures', async function (scope) {

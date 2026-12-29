@@ -264,10 +264,15 @@ export const testNode = suite('property authoring', [
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.equal(result.summary.passed, 0);
         scope.assert.equal(result.perTest[0]?.outcome?.kind, 'fail');
-        scope.assert.includes(
-            JSON.stringify(result.perTest[0]?.outcome),
-            'Property execution requires resolved collection policy.'
-        );
+        scope.assert.partialDeepEqual(result.perTest, [ {
+            outcome: {
+                kind: 'fail',
+                failures: [ {
+                    kind: 'body-error',
+                    error: { message: 'Property execution requires resolved collection policy.' }
+                } ]
+            }
+        } ]);
         scope.assert.equal(result.runnerErrors.length, 0);
         return scope.assert.collect();
     }),

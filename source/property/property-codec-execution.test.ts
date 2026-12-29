@@ -1,6 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    diagnosticReasons,
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures
+} from '../test-support/property-execution.ts';
 import { property } from './property-authoring.ts';
 import { defineCodec } from './property-codec.ts';
 import { gen } from './generators.ts';
@@ -31,7 +36,15 @@ export const testNode = suite('Property decoder errors', [
         const result = await executePropertyNode(node, propertyExecutionDefaults);
         scope.assert.equal(bodies, 0);
         scope.assert.equal(result.summary.passed, 0);
-        scope.assert.includes(JSON.stringify(result), 'PropertyCodecError');
+        scope.assert.partialDeepEqual(result.perTest, [ {
+            outcome: {
+                kind: 'fail',
+                failures: [ {
+                    kind: 'body-error',
+                    error: { name: 'PropertyCodecError', message: 'Property input codec capture failed.' }
+                } ]
+            }
+        } ]);
         return scope.assert.collect();
     }),
     test(
@@ -63,8 +76,10 @@ export const testNode = suite('Property decoder errors', [
             });
             const result = await executePropertyNode(node, propertyExecutionDefaults);
             scope.assert.equal(result.summary.failed, 1);
-            scope.assert.includes(JSON.stringify(result), 'codec-error');
-            scope.assert.includes(JSON.stringify(result), 'Expected values to be equal');
+            scope.assert.deepEqual(diagnosticReasons(result), [ 'codec-error' ]);
+            scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+                'assertion: Expected values to be equal.'
+            ]);
             return scope.assert.collect();
         }
     )

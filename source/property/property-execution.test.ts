@@ -2,7 +2,11 @@ import { suite, test } from '@overkill-dev/test';
 
 import { propertyErrorInputCodec } from '../test-support/property-error-input.ts';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures
+} from '../test-support/property-execution.ts';
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { readPropertyExecutionHost } from '../packages/engine/engine.entry-point.ts';
 import { property, withProperties } from './property-authoring.ts';
@@ -189,7 +193,10 @@ export const testNode = suite('property trial execution', [
         const result = await executePropertyNode(node, propertyExecutionDefaults);
         scope.assert.equal(result.summary.inconclusive, 1);
         scope.assert.deepEqual(seen, [ 1 ]);
-        scope.assert.includes(JSON.stringify(result.perTest), 'work budget exhausted');
+        scope.assert.equal(
+            result.perTest[0]?.outcome?.reason,
+            'Property total work budget exhausted before required checks completed.'
+        );
         return scope.assert.collect();
     }),
     test('bounds impossible filters without treating rejection as a pass', async function (scope) {
@@ -249,7 +256,10 @@ export const testNode = suite('property trial execution', [
         const result = await executePropertyNode(node, propertyExecutionDefaults);
         scope.assert.equal(result.summary.inconclusive, 1);
         scope.assert.equal(evaluations, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'generation exhausted');
+        scope.assert.equal(
+            result.perTest[0]?.outcome?.reason,
+            'Property generation exhausted before required exploration completed.'
+        );
         return scope.assert.collect();
     }),
     test('keeps generator callback exceptions as errors instead of rejections', async function (scope) {
@@ -265,8 +275,7 @@ export const testNode = suite('property trial execution', [
         });
         const result = await executePropertyNode(node, propertyExecutionDefaults);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'body-error');
-        scope.assert.includes(JSON.stringify(result.perTest), 'mapping failed');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [ 'body-error: mapping failed' ]);
         return scope.assert.collect();
     }),
     test('counts repeated values as accepted exploration', async function (scope) {

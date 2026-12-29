@@ -1,6 +1,10 @@
 import { test } from '@overkill-dev/test';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    executePropertyNode,
+    propertyExecutionDefaults,
+    retainedAssertionSummaries
+} from '../test-support/property-execution.ts';
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { defineReporter, readPropertyExecutionHost } from '../packages/engine/engine.entry-point.ts';
 import { withProperties } from './property-authoring.ts';
@@ -63,7 +67,7 @@ export const testNode = test(
         scope.assert.equal(result.summary.passed, 1);
         scope.assert.equal(calls, 1);
         scope.assert.equal(result.perTest[0]?.property?.invocations[0]?.shrinkStatus, 'interrupted');
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.property), 'retained before cancellation');
+        scope.assert.deepEqual(retainedAssertionSummaries(result), [ 'retained before cancellation' ]);
         return scope.assert.collect();
     }
 );

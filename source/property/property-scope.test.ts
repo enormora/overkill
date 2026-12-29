@@ -2,7 +2,12 @@ import { once } from 'node:events';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '../assert/assertion-extension.ts';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures,
+    retainedAssertionSummaries
+} from '../test-support/property-execution.ts';
 
 import { test as subjectTest, suite as subjectSuite } from '../packages/test/test.entry-point.ts';
 import type { AssertionResult } from '../packages/engine/engine.entry-point.ts';
@@ -21,6 +26,22 @@ async function closedInvocationFailure(forall: PropertyForall): Promise<unknown>
     }
     throw new Error('Expected the closed property scope to reject.');
 }
+
+const rejectedScore = 'Property target scores must be finite numbers.';
+const rejectedCondition = JSON.stringify(
+    [ {
+        expected: 'boolean',
+        code: 'invalid_type',
+        path: [],
+        message: 'Invalid input: expected boolean, received number'
+    } ],
+    null,
+    2
+);
+const rejectedObservations = [
+    { observation: 'target', observed: Number.NaN, summary: rejectedScore },
+    { observation: 'cover', observed: 1, summary: rejectedCondition }
+] as const;
 
 export const testNode = suite('property trial scopes', [
     test('projects the assertion-time counterexample after a trial mutates its operand', async function (scope) {
@@ -87,7 +108,9 @@ export const testNode = suite('property trial scopes', [
         });
         const result = await executePropertyNode(node, propertyExecutionDefaults);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'plan-mismatch');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'plan-mismatch: Assertion plan count did not match.'
+        ]);
         scope.assert.deepEqual(values, [ 1 ]);
         return scope.assert.collect();
     }),
@@ -173,28 +196,29 @@ export const testNode = suite('property trial scopes', [
             );
             const result = await executePropertyNode(node, propertyExecutionDefaults);
             scope.assert.equal(result.summary.failed, 1);
-            scope.assert.includes(JSON.stringify(result.perTest), 'Property invocation requires a test body.');
+            scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+                'body-error: Property invocation requires a test body.'
+            ]);
         }
         return scope.assert.collect();
     }),
     test('rejects invalid targeting and coverage before the next input', async function (scope) {
-        for (const observation of [ 'target', 'cover' ] as const) {
+        for (const { observation, observed, summary } of rejectedObservations) {
             const values: number[] = [];
             const node = property({
                 title: observation,
                 generator: gen.constant(1),
                 test(value, sample) {
                     values.push(value);
-                    Reflect.apply(sample[observation], sample, [ 'label', observation === 'target' ? Number.NaN : 1 ]);
+                    Reflect.apply(sample[observation], sample, [ 'label', observed ]);
                     return sample.assert.collect();
                 }
             });
             const result = await executePropertyNode(node, propertyExecutionDefaults);
             scope.assert.equal(result.summary.failed, 1);
-            scope.assert.includes(
-                JSON.stringify(result.perTest),
-                observation === 'target' ? 'Property target scores must be finite numbers.' : 'expected boolean'
-            );
+            scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+                `property-observation: ${summary}`
+            ]);
             scope.assert.deepEqual(values, [ 1 ]);
         }
         return scope.assert.collect();
@@ -253,9 +277,10 @@ export const testNode = suite('property trial scopes', [
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.deepEqual(values, [ 1, 1, 1 ]);
         scope.assert.equal(result.perTest[0]?.property?.invocations[0]?.shrinkStatus, 'search-exhausted');
-        scope.assert.equal(result.perTest[0]?.outcome?.kind, 'fail');
-        scope.assert.equal(JSON.stringify(result.perTest).includes('body-error'), false);
-        scope.assert.equal(JSON.stringify(result.perTest).includes('plan-mismatch'), false);
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'assertion: Expected value to be a string.'
+        ]);
+        scope.assert.deepEqual(retainedAssertionSummaries(result), [ 'Expected value to be a string.' ]);
         return scope.assert.collect();
     }),
     test('preserves deep-assertion operand contracts inside trials', async function (scope) {
@@ -270,7 +295,10 @@ export const testNode = suite('property trial scopes', [
         });
         const result = await executePropertyNode(node, propertyExecutionDefaults);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'invalid-deep-assertion-operand');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'invalid-deep-assertion-operand: Deep assertions require non-primitive operands.',
+            'invalid-deep-assertion-operand: Deep assertions require non-primitive operands.'
+        ]);
         return scope.assert.collect();
     }),
     test('rejects invocations retained after their case scope closes', async function (scope: TestScope) {
@@ -348,7 +376,10 @@ export const testNode = suite('property trial scopes', [
         );
         const result = await executePropertyNode(node, propertyExecutionDefaults);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'property-scope');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'late-assertion-activity: Cannot discard an asynchronous assertion after the assertion context settled.',
+            'property-scope: Property scope completed with an unfinished invocation.'
+        ]);
         scope.assert.deepEqual(events, [ 'cleanup' ]);
         return scope.assert.collect();
     }),
@@ -375,7 +406,11 @@ export const testNode = suite('property trial scopes', [
         );
         const result = await executePropertyNode(node, propertyExecutionDefaults);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'unfinished invocation');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'pending-async-assertion: Async assertion must be awaited before scope.assert.collect().',
+            'late-assertion-activity: Cannot discard an asynchronous assertion after the assertion context settled.',
+            'property-scope: Property scope completed with an unfinished invocation.'
+        ]);
         scope.assert.deepEqual(events, [ 'cleanup' ]);
         scope.assert.equal(pending.length, 1);
         return scope.assert.collect();
@@ -404,8 +439,8 @@ export const testNode = suite('property trial scopes', [
             propertyExecutionDefaults
         );
         scope.assert.equal(result.summary.failed, 2);
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.outcome), 'body-error');
-        scope.assert.includes(JSON.stringify(result.perTest[1]?.outcome), 'cleanup-error');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [ 'body-error: body failed' ]);
+        scope.assert.deepEqual(reportedFailures(result.perTest[1]?.outcome), [ 'cleanup-error: cleanup failed' ]);
         return scope.assert.collect();
     }),
     test('allows property cases to overlap while each case keeps sequential trials', async function (scope) {
