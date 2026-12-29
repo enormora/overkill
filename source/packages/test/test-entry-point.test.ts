@@ -321,10 +321,7 @@ const sourceLocationInThisFileChecks = function (
         const initialChecks = check.equal(location.kind, 'known');
         return initialChecks;
     }
-    return check.match(
-        location.file.replaceAll('\\', '/'),
-        /source\/packages\/test\/test-entry-point\.test\.[cm]?[jt]s$/u
-    );
+    return check.equal(location.file, import.meta.filename);
 };
 
 const firstSourceLocationInThisFileChecks = function (

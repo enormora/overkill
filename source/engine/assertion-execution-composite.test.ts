@@ -111,10 +111,7 @@ const capturedTestLocation = definePublishedCompositeAssertion({
         }
 
         return check.group([
-            check.match(
-                location.file.replaceAll('\\', '/'),
-                /source\/engine\/assertion-execution-composite\.test\.ts$/u
-            ),
+            check.equal(location.file, import.meta.filename),
             check.equal(typeof location.line, 'number'),
             check.equal(typeof location.column, 'number')
         ]);
