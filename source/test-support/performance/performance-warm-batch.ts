@@ -1,9 +1,24 @@
 import { writeFile } from 'node:fs/promises';
+import { getHeapSpaceStatistics, type HeapSpaceInfo } from 'node:v8';
 import { processCpuCollector, measurementStrategy, type Measured } from '../../packages/test/bench.entry-point.ts';
 import { createMeasurementSample } from '../../bench/measurement-region.ts';
 
 const batchSize = 24;
 const strategy = measurementStrategy([ processCpuCollector() ]);
+const compiledCodeSpaces = new Set([
+    'code_space',
+    'code_large_object_space',
+    'trusted_space',
+    'trusted_large_object_space'
+]);
+
+export function countObjectBytes(
+    spaces: readonly Pick<HeapSpaceInfo, 'space_name' | 'space_used_size'>[]
+): number {
+    return spaces.reduce(function addObjectSpace(total, space) {
+        return compiledCodeSpaces.has(space.space_name) ? total : total + space.space_used_size;
+    }, 0);
+}
 
 async function executeBatch<Result>(run: () => Promise<Result>, verify: (result: Result) => void): Promise<Result> {
     let result = await run();
@@ -35,7 +50,7 @@ async function measureBatch<Result>(
 async function writeWarmReadings(
     path: string,
     metrics: Measured<unknown>['metrics'],
-    retainedHeapBytes: number
+    retainedObjectBytes: number
 ): Promise<void> {
     const wall = metrics.durationMicroseconds;
     const cpu = metrics.processCpuTotalMicroseconds;
@@ -45,7 +60,7 @@ async function writeWarmReadings(
     const readings = {
         wallMicroseconds: Math.floor(wall.value),
         cpuMicroseconds: cpu.value,
-        retainedHeapBytes
+        retainedObjectBytes
     };
     await writeFile(path, JSON.stringify(readings), { flag: 'wx' });
 }
@@ -60,9 +75,10 @@ export async function measureWarmBatch<Result>(
         throw new Error('Warm batch measurement requires exposed garbage collection.');
     }
     globalThis.gc();
-    const initialHeap = process.memoryUsage().heapUsed;
+    const initialObjectBytes = countObjectBytes(getHeapSpaceStatistics());
     const measured = await measureBatch(run, verify, signal);
     globalThis.gc();
-    await writeWarmReadings(evidencePath, measured.metrics, Math.max(0, process.memoryUsage().heapUsed - initialHeap));
+    const retainedObjectBytes = countObjectBytes(getHeapSpaceStatistics()) - initialObjectBytes;
+    await writeWarmReadings(evidencePath, measured.metrics, Math.max(0, retainedObjectBytes));
     return measured.value;
 }
