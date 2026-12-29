@@ -4,9 +4,9 @@ import {
     createSupervisedRunState,
     type SupervisedRunState
 } from '../run/supervised-run-state.ts';
-import { createReporterEventBuffer } from '../run/worker-pool-execution.ts';
 
 import {
+    createReporterEventBuffer,
     createWorkerPoolPlacementTraceRecorder,
     type WorkerPoolRunRuntime,
     type WorkerPoolTaskRun

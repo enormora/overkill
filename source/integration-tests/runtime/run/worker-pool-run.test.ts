@@ -23,6 +23,7 @@ const integrationOutputFixturePath = 'source/integration-tests/runtime/fixtures/
 const hostProcessNodeArgumentsFixturePath =
     'source/integration-tests/runtime/fixtures/host-process-node-arguments.test.ts';
 const passingFixturePath = 'source/integration-tests/runtime/fixtures/passing.test.ts';
+const stalledDisposalFixturePath = 'source/integration-tests/runtime/fixtures/stalled-disposal.test.ts';
 const workerPoolCrashFixturePath = 'source/integration-tests/runtime/fixtures/worker-pool-crash.test.ts';
 
 type ArtifactRecorder = {
@@ -292,6 +293,26 @@ export const testNode = suite('Worker pool execution', [
             scope.assert.equal(result.status, 'failed');
             scope.assert.partialDeepEqual<unknown, unknown>(exhaustion, { cause: { metric } });
         }
+
+        return scope.assert.collect();
+    }),
+    test('ends the run when a run resource never finishes its disposal', async function (scope) {
+        const result = await orchestrator.run(integrationCommand(
+            defaultIntegrationProfile({
+                files: { exclude: [], include: [ stalledDisposalFixturePath ] },
+                timeouts: { collectionMilliseconds: 10_000 }
+            }),
+            stalledDisposalFixturePath
+        ));
+
+        scope.assert.equal(result.status, 'failed');
+        scope.assert.equal(result.summary.passed, 1);
+        scope.assert.deepEqual(
+            result.runnerErrors.map(function toMessage(error) {
+                return error.message;
+            }),
+            [ 'Worker-pool run resource disposal failed.' ]
+        );
 
         return scope.assert.collect();
     }),

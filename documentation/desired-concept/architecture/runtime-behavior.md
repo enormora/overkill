@@ -642,7 +642,16 @@ Hard-timeout mechanics:
     benchmark execution, or resource-backed simulation runs)
 - the boundary watchdog tracks the earliest deadline among active cases and
     is rescheduled as cases start and finish
-- the watchdog terminates the worker when that deadline is reached; active
+- while no case is active, the collection timeout applies instead: before the
+    first case, between cases, and after the last case until the result arrives.
+    This work grows with the number of selected cases, so a limit meant for one
+    case does not fit
+- both limits apply to every test family, in supervised processes and worker
+    pools. Supervised analysis keeps its single hard deadline from assignment
+- a separate pool task that disposes shared resources is limited by the
+    collection timeout. One that sets them up also loads the test files, so it
+    gets the collection timeout plus the hard timeout
+- the watchdog terminates the worker when a deadline is reached; active
     tests are recorded as `crashed`
 - crash-budget rules (`Process Crash Handling`) apply
 
