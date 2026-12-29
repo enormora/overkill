@@ -69,7 +69,7 @@ export const testNode = suite('imported family transport', [
                     settings: null,
                     files,
                     execution: { processModel: 'supervised-process', scheduling: 'serial' },
-                    timeouts: { ...timeouts, softMilliseconds: 100, hardMilliseconds: 200 }
+                    timeouts: { collectionMilliseconds: 10_000, softMilliseconds: 100, hardMilliseconds: 200 }
                 }
             }
         });
@@ -81,8 +81,8 @@ export const testNode = suite('imported family transport', [
         });
         scope.assert.equal(result.status, 'failed');
         scope.assert.equal(
-            result.runnerErrors.some(function hardTimeout(error) {
-                return error.message === 'Supervised child exceeded hard timeout.';
+            result.runnerErrors.some(function collectionTimeout(error) {
+                return error.message === 'Supervised child exceeded collection timeout.';
             }),
             true
         );

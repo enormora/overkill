@@ -5,9 +5,10 @@ import { startChildShutdown } from './child-process-shutdown.ts';
 import type { RuntimeCapabilityPolicyEnvironment } from './capability-policy-snapshots.ts';
 import { childRoleArgument, supervisedChildRole } from './child-process-roles.ts';
 import type { ResolvedRun, RunRequest, RunTestFamily } from './run-types.ts';
-import { hardTimeoutError } from './supervised-run-process-policy.ts';
+import { executionTimeoutError } from './supervised-run-process-policy.ts';
 import {
-    remainingHardTimeoutMilliseconds,
+    executionTimeLimit,
+    type ExecutionTimeLimit,
     type StoredRunValue,
     type SupervisedRunState
 } from './supervised-run-state.ts';
@@ -65,12 +66,12 @@ export function kill(child: SupervisedChildProcess): void {
     }
 }
 
-export type SupervisedChildHardTimeout = {
+export type SupervisedChildExecutionTimeout = {
     readonly clear: () => void;
     readonly start: () => void;
 };
 
-type SupervisedHardTimeoutRuntime = {
+type SupervisedExecutionTimeoutRuntime = {
     readonly analysis: boolean;
     readonly child: SupervisedChildProcess;
     readonly dependencies: { readonly wallClock: Clock; };
@@ -88,53 +89,47 @@ export function isSupervisedAnalysis(run: ResolvedRun): boolean {
         profile.testFamily.features.execution === 'analysis';
 }
 
-function preparationHardTimeout(run: ResolvedRun): number | null {
-    return run.plan.kind === 'local' || run.plan.collectedPlan.family === null
-        ? null
-        : run.facts.execution.timeoutPolicy.hardMilliseconds;
+function analysisTimeLimit(run: ResolvedRun): ExecutionTimeLimit {
+    const { hardMilliseconds } = run.facts.execution.timeoutPolicy;
+
+    return { remainingMilliseconds: hardMilliseconds, timeout: 'hard', timeoutMilliseconds: hardMilliseconds };
 }
-export function createSupervisedHardTimeout(
-    runtime: SupervisedHardTimeoutRuntime
-): SupervisedChildHardTimeout {
-    let hardTimeout: ReturnType<Clock['setTimeout']> | null = null;
+
+export function createSupervisedExecutionTimeout(
+    runtime: SupervisedExecutionTimeoutRuntime
+): SupervisedChildExecutionTimeout {
+    let executionTimeout: ReturnType<Clock['setTimeout']> | null = null;
     const { analysis } = runtime;
 
     function clear(): void {
-        if (hardTimeout !== null) {
-            runtime.dependencies.wallClock.clearTimeout(hardTimeout);
-            hardTimeout = null;
+        if (executionTimeout !== null) {
+            runtime.dependencies.wallClock.clearTimeout(executionTimeout);
+            executionTimeout = null;
         }
     }
 
     return {
         clear,
         start() {
-            if (replayUsesLocalProcessPolicy(runtime.resolvedRun) || analysis && hardTimeout !== null) {
+            if (replayUsesLocalProcessPolicy(runtime.resolvedRun) || analysis && executionTimeout !== null) {
                 return;
             }
             clear();
-            const remainingMilliseconds = remainingHardTimeoutMilliseconds(
+            const limit = analysis ? analysisTimeLimit(runtime.resolvedRun) : executionTimeLimit(
                 runtime.state.activeCases.values(),
                 Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds),
-                runtime.resolvedRun.facts.execution.timeoutPolicy.hardMilliseconds
-            ) ?? preparationHardTimeout(runtime.resolvedRun);
+                runtime.resolvedRun.facts.execution.timeoutPolicy
+            );
 
-            if (remainingMilliseconds === null) {
-                return;
-            }
-
-            hardTimeout = runtime.dependencies.wallClock.setTimeout(function killHardTimedOutChild() {
+            executionTimeout = runtime.dependencies.wallClock.setTimeout(function killTimedOutChild() {
                 runtime.terminalFailure.write(true);
-                runtime.state.recordRunnerError(hardTimeoutError(
-                    runtime.state,
-                    runtime.resolvedRun.facts.execution.timeoutPolicy.hardMilliseconds
-                ));
+                runtime.state.recordRunnerError(executionTimeoutError(runtime.state, limit));
                 runtime.state.recordTerminalActiveCases(
                     'crashed',
                     Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds)
                 );
                 kill(runtime.child);
-            }, remainingMilliseconds);
+            }, limit.remainingMilliseconds);
         }
     };
 }

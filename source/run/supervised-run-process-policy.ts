@@ -3,7 +3,7 @@ import { observedGrowthBytesPerSecond } from '../engine/process-usage-growth.ts'
 import { markRunStop, type RunnerError } from '../engine/run-result.ts';
 import type { ProcessUsageSnapshot } from '../engine/process-usage.ts';
 import type { ProcessBudgets } from '../config/types.ts';
-import type { SupervisedRunState } from './supervised-run-state.ts';
+import type { ExecutionTimeLimit, SupervisedRunState } from './supervised-run-state.ts';
 
 type ProcessBudgetMetric = keyof ProcessBudgets;
 
@@ -174,14 +174,17 @@ export function captureCrashEvidence(
     return crashError(state, reason);
 }
 
-export function hardTimeoutError(state: SupervisedRunState, timeoutMilliseconds: number): RunnerError {
-    const error = captureCrashEvidence(state, 'Supervised child exceeded hard timeout.');
+export function executionTimeoutError(
+    state: SupervisedRunState,
+    limit: Pick<ExecutionTimeLimit, 'timeout' | 'timeoutMilliseconds'>
+): RunnerError {
+    const error = captureCrashEvidence(state, `Supervised child exceeded ${limit.timeout} timeout.`);
     return markRunStop({
         ...error,
         cause: {
             ...error.cause,
             termination: 'hard-timeout',
-            timeoutMilliseconds
+            timeoutMilliseconds: limit.timeoutMilliseconds
         }
     }, 'interrupted');
 }

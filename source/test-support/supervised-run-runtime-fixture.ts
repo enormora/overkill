@@ -102,7 +102,7 @@ export function timeoutRuntime(child: SupervisedChildProcess): TimeoutRuntimeRec
                                 residentSetGrowthBytesPerSecond: null
                             }
                         },
-                        timeoutPolicy: { hardMilliseconds: 1000 }
+                        timeoutPolicy: { collectionMilliseconds: 3000, hardMilliseconds: 1000 }
                     }
                 }
             },
