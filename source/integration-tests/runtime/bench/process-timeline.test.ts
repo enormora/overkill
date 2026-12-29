@@ -310,7 +310,7 @@ export const testNode = suite('process timeline checkpoints', [
                         io: { kind: 'pipes' },
                         completion: { kind: 'exit', readiness: null, steps: [], expectedExitCodes: [ 0 ] }
                     });
-                }, { message: /ENOENT/u });
+                }, { message: 'spawn /overkill-missing-benchmark-executable ENOENT' });
                 scope.assert.throws(sample.ensureMeasured, {
                     message: 'Each process sample must await exactly one complete process region.'
                 });

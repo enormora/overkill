@@ -114,14 +114,32 @@ export const testNode = suite('mutation invocation transport', [
                 return executionReplySchema.parse(message);
             }, { type: z.ZodError });
         }
-        scope.assert.throws(function rejectMalformedRequest() {
-            return executionHostRequestSchema.parse({
-                kind: 'run',
-                policy: {},
-                seed: { value: -1n },
-                selection: { kind: 'all' }
-            });
-        }, { message: /"path":\s*\[\s*"policy",\s*"source"\s*\]/u });
+        const malformedRequest = executionHostRequestSchema.safeParse({
+            kind: 'run',
+            policy: {},
+            seed: { value: -1n },
+            selection: { kind: 'all' }
+        });
+        scope.assert.deepEqual(
+            (malformedRequest.error?.issues ?? []).map(function issuePath(issue) {
+                return issue.path.join('.');
+            }),
+            [
+                'policy.source',
+                'policy.cwd',
+                'policy.projectRoot',
+                'policy.files',
+                'policy.loader',
+                'policy.profile',
+                'policy.request',
+                'policy.engine',
+                'policy.runtimeStateDir',
+                'seed.value',
+                'transport',
+                'timeoutMilliseconds',
+                ''
+            ]
+        );
         scope.assert.throws(function rejectMalformedSelection() {
             return parseRunSelection({ kind: 'filter', filter: { kind: 'case-id', id: {} } });
         }, { message: 'Run filter case id file must be a string or null.' });

@@ -51,7 +51,9 @@ export const testNode = suite('history operations and replay availability', [
     }),
     test('requires explicit repair for unsupported history indexes', async function (scope) {
         const fixture = await historyPolicy(idleHistoryScenario, 'pruned', 'legacy');
-        await scope.assert.rejects(fixture.history.list, { message: /overkill history compact/u });
+        await scope.assert.rejects(fixture.history.list, {
+            message: 'Unsupported history schema version 0. Run overkill history compact to rebuild it.'
+        });
         await fixture.history.compact();
         scope.assert.deepEqual(await fixture.history.list('project'), []);
         return scope.assert.collect();

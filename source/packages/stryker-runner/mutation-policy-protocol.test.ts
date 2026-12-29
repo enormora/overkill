@@ -1,5 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../../test-support/schema-issue-message.ts';
 import { frozenMicrotestPolicy } from '../../test-support/frozen-microtest-policy.ts';
 import { mutationPolicyRequestSchema, mutationPolicyResponseSchema } from './mutation-policy-protocol.ts';
 
@@ -16,13 +17,27 @@ export const testNode = suite('mutation policy protocol validation', [
         const policy = await frozenMicrotestPolicy();
         scope.assert.throws(function () {
             mutationPolicyResponseSchema.parse({ kind: 'policy', policy: { ...policy, files: [] } });
-        }, { message: /"path":\s*\[\s*"files",\s*0\s*\]/u });
+        }, {
+            message: schemaIssueMessage([ {
+                expected: 'object',
+                code: 'invalid_type',
+                path: [ 'files', 0 ],
+                message: 'Invalid input: expected object, received undefined'
+            } ])
+        });
         scope.assert.throws(function () {
             mutationPolicyResponseSchema.parse({
                 kind: 'policy',
                 policy: { ...policy, profile: { ...policy.profile, testFamily: 'integration' } }
             });
-        }, { message: /"path":\s*\[\s*"profile",\s*"testFamily"\s*\]/u });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'invalid_value',
+                values: [ 'microtest' ],
+                path: [ 'profile', 'testFamily' ],
+                message: 'Invalid input: expected "microtest"'
+            } ])
+        });
         return scope.assert.collect();
     }),
     test('preserves typed failure classifications across serialization', function (scope) {
@@ -45,13 +60,34 @@ export const testNode = suite('mutation policy protocol validation', [
         scope.assert.deepEqual(mutationPolicyRequestSchema.parse(input), input);
         scope.assert.throws(function () {
             mutationPolicyRequestSchema.parse({ ...input, cwd: 42 });
-        }, { message: /"path":\s*\[\s*"cwd"\s*\]/u });
+        }, {
+            message: schemaIssueMessage([ {
+                expected: 'string',
+                code: 'invalid_type',
+                path: [ 'cwd' ],
+                message: 'Invalid input: expected string, received number'
+            } ])
+        });
         scope.assert.throws(function () {
             mutationPolicyRequestSchema.parse({ ...input, unexpected: true });
-        }, { message: /Unrecognized key: \\"unexpected\\"/u });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'unrecognized_keys',
+                keys: [ 'unexpected' ],
+                path: [],
+                message: 'Unrecognized key: "unexpected"'
+            } ])
+        });
         scope.assert.throws(function () {
             mutationPolicyResponseSchema.parse({ kind: 'resolution-error', message: 'Failure.', code: 'unknown' });
-        }, { message: /"path":\s*\[\s*"code"\s*\]/u });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'invalid_value',
+                values: [ 'invalid-request', 'no-tests-collected', 'unsupported-request' ],
+                path: [ 'code' ],
+                message: 'Invalid option: expected one of "invalid-request"|"no-tests-collected"|"unsupported-request"'
+            } ])
+        });
         return scope.assert.collect();
     })
 ]);

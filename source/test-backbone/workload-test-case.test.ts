@@ -143,20 +143,32 @@ export const testNode = suite('workload test cases', [
     test('rejects empty, duplicate, or malformed workloads', function (scope) {
         const engine = createTestEngine();
         const id = { name: 'small', params: { count: '5' } };
-        const invalidWorkloads = {
-            empty: [],
-            missingBody: [ { id, body: null } ],
-            blankName: [ { id: { name: ' ', params: {} }, body: passingBody } ],
-            numericParameter: [ { id: { name: 'small', params: { count: 5 } }, body: passingBody } ],
-            duplicateNames: [
-                { id: { name: '\u{E9}', params: {} }, body: passingBody },
-                { id: { name: 'e\u{301}', params: {} }, body: passingBody }
-            ]
-        };
-        for (const workloads of Object.values(invalidWorkloads)) {
+        const invalidWorkloads = [
+            { workloads: [], message: 'Workload test cases require at least one workload.' },
+            {
+                workloads: [ { id, body: null } ],
+                message: 'Workload test cases require workload identities and body functions.'
+            },
+            {
+                workloads: [ { id: { name: ' ', params: {} }, body: passingBody } ],
+                message: 'Workload identities require non-empty names without control characters.'
+            },
+            {
+                workloads: [ { id: { name: 'small', params: { count: 5 } }, body: passingBody } ],
+                message: 'Workload identity parameters must be strings with distinct canonical keys.'
+            },
+            {
+                workloads: [
+                    { id: { name: '\u{E9}', params: {} }, body: passingBody },
+                    { id: { name: 'e\u{301}', params: {} }, body: passingBody }
+                ],
+                message: 'Duplicate workload name: e\u{301}.'
+            }
+        ];
+        for (const { workloads, message } of invalidWorkloads) {
             scope.assert.throws(function () {
                 Reflect.apply(engine.createWorkloadTestCase, undefined, [ { ...metadata, workloads } ]);
-            }, { message: /(?:Workload|Duplicate)/v });
+            }, { message });
         }
         return scope.assert.collect();
     })

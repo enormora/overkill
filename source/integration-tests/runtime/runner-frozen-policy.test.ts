@@ -72,7 +72,7 @@ const assertResolverReaped = defineCompositeAssertion({
             check.notEqual(pid, process.pid),
             check.throws(function probeReapedResolver() {
                 process.kill(pid, 0);
-            }, { message: /ESRCH/u })
+            }, { code: 'ESRCH' })
         ]);
     }
 });
@@ -205,7 +205,7 @@ export const testNode = suite(
                 if (processModel === 'in-process') {
                     await scope.assert.rejects(async function runChangedPolicy() {
                         await orchestrator.run(invocation(policy));
-                    }, { message: new RegExp(`Frozen policy changed: .*${change.domain}`, 'u') });
+                    }, { message: `Frozen policy changed: ${change.domain}.` });
                 } else {
                     const result = await orchestrator.run(invocation(policy));
                     scope.assert(rejectsDrift, result, change.domain);

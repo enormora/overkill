@@ -1,19 +1,42 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { runtimeFamily } from '../test-support/runtime-family-fixture.ts';
 import { normalizeConfig } from './config.ts';
 import { copyConfig } from './snapshot.ts';
 import { validateNormalizedConfig } from './validation.ts';
 
+const missingCount = {
+    expected: 'number',
+    code: 'invalid_type',
+    path: [ 'count' ],
+    message: 'Invalid input: expected number, received undefined'
+};
+
 export const testNode = suite('runtime family profiles', [
     table({
         title: 'rejects untyped settings before loading',
-        cases: [ {}, { count: 'three' }, { project: './tsconfig.json' } ],
-        caseTitle(settings) {
+        cases: [
+            { settings: {}, issues: [ missingCount ] },
+            {
+                settings: { count: 'three' },
+                issues: [ { ...missingCount, message: 'Invalid input: expected number, received string' } ]
+            },
+            {
+                settings: { project: './tsconfig.json' },
+                issues: [ missingCount, {
+                    code: 'unrecognized_keys',
+                    keys: [ 'project' ],
+                    path: [],
+                    message: 'Unrecognized key: "project"'
+                } ]
+            }
+        ],
+        caseTitle({ settings }) {
             return JSON.stringify(settings);
         },
         test(scope) {
-            const settings = scope.parameters;
+            const { settings, issues } = scope.parameters;
 
             const events: string[] = [];
             const family = runtimeFamily(function (event) {
@@ -30,7 +53,7 @@ export const testNode = suite('runtime family profiles', [
                         }
                     }
                 });
-            }, { message: /"path":\s*\[\s*"count"\s*\]/u });
+            }, { message: schemaIssueMessage(issues) });
             scope.assert.deepEqual(events, []);
             return scope.assert.collect();
         }

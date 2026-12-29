@@ -91,18 +91,18 @@ export const testNode = suite('exhaustive input coverage', [
         const coverage = createCoverage([], propertyLabels(1));
         const trial = coverage.trial('exploration');
         trial.cover('first', true);
-        scope.assert.match(
+        scope.assert.equal(
             coverageControlMessage(function () {
                 trial.cover('second', true);
             }),
-            /label limit/u
+            'Property observation label limit exceeded.'
         );
         trial.finish(true);
-        scope.assert.match(
+        scope.assert.equal(
             coverageControlMessage(function () {
                 trial.cover('first', true);
             }),
-            /outlived/u
+            'Property coverage observation outlived its trial.'
         );
         return scope.assert.collect();
     }),

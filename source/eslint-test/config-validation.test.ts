@@ -71,17 +71,17 @@ export const testNode = suite('config definition validation', [
                     ...configDefinition([]),
                     files: [ { title: 'file', configs: input, filename: 'file.js', expect: { kind: 'ignored' } } ]
                 } ]);
-            }, { message: /unique known/u });
+            }, { message: 'Select unique known configuration names.' });
             return scope.assert.collect();
         }
     }),
     test('rejects empty configuration maps and relative existing roots', function (scope) {
         scope.assert.throws(function noConfigs() {
             validateConfigDefinition({ ...configDefinition([]), configs: {} });
-        }, { message: /at least one/u });
+        }, { message: 'Declare at least one named configuration.' });
         scope.assert.throws(function relativeRoot() {
             validateConfigDefinition({ ...configDefinition([]), project: { kind: 'existing', root: 'relative' } });
-        }, { message: /absolute/u });
+        }, { message: 'Existing project roots must be absolute.' });
         return scope.assert.collect();
     }),
     test('rejects fake generators and empty or repeated contracts', function (scope) {
@@ -91,7 +91,7 @@ export const testNode = suite('config definition validation', [
                 ...configDefinition([]),
                 generation: [ { ...base, generator: { kind: 'custom', input: {} } } ]
             } ]);
-        }, { message: /Overkill generator/u });
+        }, { message: 'Config input must be an Overkill generator.' });
         for (const contracts of [ [], [ { kind: 'crash-freedom' }, { kind: 'crash-freedom' } ] ]) {
             scope.assert.throws(function invalidContracts() {
                 Reflect.apply(validateConfigDefinition, undefined, [ {
@@ -102,7 +102,7 @@ export const testNode = suite('config definition validation', [
                         contracts
                     } ]
                 } ]);
-            }, { message: /unique property contracts/u });
+            }, { message: 'Select unique property contracts.' });
         }
         return scope.assert.collect();
     })

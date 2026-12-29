@@ -18,7 +18,7 @@ export const testNode = suite('Configuration load error', [
             await loadConfig({ configPath: 'missing.config.js', cwd: '/project' });
         }, {
             type: ConfigError,
-            message: /Failed to load config file/u
+            message: 'Failed to load config file "/project/missing.config.js".'
         });
 
         return scope.assert.collect();

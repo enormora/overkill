@@ -135,7 +135,7 @@ export const testNode = suite('replay public execution boundaries', [
         );
         await scope.assert.rejects(async function inconsistentSeed() {
             await orchestrator.replay(replayInput(project, original.id));
-        }, { message: /seed is inconsistent/u });
+        }, { message: 'Run record identity or seed is inconsistent.' });
 
         return scope.assert.collect();
     })

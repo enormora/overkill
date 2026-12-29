@@ -115,7 +115,7 @@ export const testNode = suite('config project capabilities', [
             for (const root of roots) {
                 await scope.assert.rejects(async function removed() {
                     await access(root);
-                }, { message: /ENOENT/u });
+                }, { code: 'ENOENT' });
             }
             return scope.assert.collect();
         }
@@ -203,7 +203,7 @@ export const testNode = suite('config project capabilities', [
                 ...configDefinition([]),
                 project: { ...emptyConfigProject, dependencies: { kind: 'from-project', root: 'relative' } }
             });
-        }, { message: /absolute/u });
+        }, { message: 'Dependency project roots must be absolute.' });
         scope.assert.throws(function exclusion() {
             defineConfigTests({
                 ...configDefinition([]),
@@ -217,7 +217,7 @@ export const testNode = suite('config project capabilities', [
                     catalog: { kind: 'rules', rules: [ { ruleId: 'no-debugger', deprecated: false } ] }
                 } ]
             });
-        }, { message: /catalog rules/u });
+        }, { message: 'Inventory exclusions must name catalog rules.' });
         return scope.assert.collect();
     })
 ]);

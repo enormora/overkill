@@ -278,10 +278,10 @@ export const testNode = suite({
 
                 scope.assert.throws(function constructCallableDouble() {
                     scope.assert.equal(new LoadValue(), undefined);
-                }, { message: /not a constructor/u });
+                }, { message: 'test double is not a constructor.' });
                 scope.assert.throws(function callConstructorDouble() {
                     (Client as unknown as () => unknown)();
-                }, { message: /Class constructor/u });
+                }, { message: 'Class constructor TestDouble cannot be invoked without new.' });
 
                 return scope.assert.collect();
             }
@@ -294,7 +294,7 @@ export const testNode = suite({
 
                 scope.assert.throws(function constructPrimitive() {
                     createConstructorDouble(1);
-                }, { message: /requires an object instance/u });
+                }, { message: 'testDouble.constructs() requires an object instance.' });
 
                 return scope.assert.collect();
             }
@@ -504,10 +504,10 @@ export const testNode = suite({
             body: function body(scope) {
                 scope.assert.throws(function createNegativeCallRule() {
                     rule.onCall(-1);
-                }, { message: /non-negative integer/u });
+                }, { message: 'ordered double rules require a non-negative integer index.' });
                 scope.assert.throws(function createFractionalConstructionRule() {
                     rule.onConstruction(1.5);
-                }, { message: /non-negative integer/u });
+                }, { message: 'ordered double rules require a non-negative integer index.' });
 
                 return scope.assert.collect();
             }
@@ -524,7 +524,7 @@ export const testNode = suite({
 
                 scope.assert.throws(function loadUnknownValue() {
                     loadValue('unknown');
-                }, { message: /no configured behavior/u });
+                }, { message: 'test double has no configured behavior for this call.' });
 
                 return scope.assert.collect();
             }

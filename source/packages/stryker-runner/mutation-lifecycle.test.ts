@@ -55,10 +55,10 @@ export const testNode = suite('mutation case admission', [
         scope.cleanup(lifecycle.dispose);
         await scope.assert.rejects(async function () {
             await lifecycle.enterCase(result.workId);
-        }, { message: /unselected or repeated/u });
+        }, { message: 'Mutation execution admitted an unselected or repeated test.' });
         await scope.assert.rejects(async function () {
             await lifecycle.completeCase(result, []);
-        }, { message: /active admission/u });
+        }, { message: 'Mutation case completion does not match its active admission.' });
         scope.assert.partialDeepEqual<unknown, unknown>(lifecycle.snapshot(), {
             catalog: [],
             selected: [],
@@ -123,15 +123,15 @@ export const testNode = suite('mutation case admission', [
         await lifecycle.select(collectedMutationPlan([ first.workId, second.workId ]));
         await scope.assert.rejects(async function unselectedAdmission() {
             await lifecycle.enterCase(second.workId);
-        }, { message: /unselected or repeated/u });
+        }, { message: 'Mutation execution admitted an unselected or repeated test.' });
         await lifecycle.enterCase(first.workId);
         await scope.assert.rejects(async function overlappingAdmission() {
             await lifecycle.enterCase(first.workId);
-        }, { message: /exclusive serial/u });
+        }, { message: 'Mutation execution requires exclusive serial case admission.' });
         await lifecycle.completeCase(first, []);
         await scope.assert.rejects(async function repeatedAdmission() {
             await lifecycle.enterCase(first.workId);
-        }, { message: /unselected or repeated/u });
+        }, { message: 'Mutation execution admitted an unselected or repeated test.' });
         return scope.assert.collect();
     }),
     test('rejects repeated completions', async function (scope) {
@@ -143,7 +143,7 @@ export const testNode = suite('mutation case admission', [
         await lifecycle.completeCase(result, []);
         await scope.assert.rejects(async function repeatedCompletion() {
             await lifecycle.completeCase(result, []);
-        }, { message: /active admission/u });
+        }, { message: 'Mutation case completion does not match its active admission.' });
         return scope.assert.collect();
     }),
     test(
@@ -171,11 +171,11 @@ export const testNode = suite('mutation case admission', [
             });
             await scope.assert.rejects(async function missingAdmission() {
                 await lifecycle.completeCase(result, []);
-            }, { message: /active admission/u });
+            }, { message: 'Mutation case completion does not match its active admission.' });
             await lifecycle.enterCase(result.workId);
             await scope.assert.rejects(async function changedSkip() {
                 await lifecycle.completeCase({ ...result, outcome: { kind: 'skip', reason: 'changed' } }, []);
-            }, { message: /intentional skip state/u });
+            }, { message: 'Mutant execution changed intentional skip state or test identity.' });
             return scope.assert.collect();
         }
     ),

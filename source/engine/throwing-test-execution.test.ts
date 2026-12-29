@@ -157,7 +157,7 @@ export const testNode = suite('Throwing test execution', [
             }),
             [ 'assertion', 'cleanup-error' ]
         );
-        scope.assert.match(JSON.stringify(outcome), /preparation sentinel/u);
+        scope.assert.includes(JSON.stringify(outcome), 'preparation sentinel');
         return scope.assert.collect();
     }),
     test('lets throwing test cases pass with no recorded assertions', async function (scope) {

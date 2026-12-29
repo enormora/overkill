@@ -66,22 +66,24 @@ export const testNode = suite('replay compatibility and cancellation', [
         const saved = await recordedProject(scope.cleanup, false);
         scope.assert.equal(saved.original.status, 'passed', { message: JSON.stringify(saved.original.runnerErrors) });
         await writeReplayCase(saved.project, "throw new Error('Imported incompatible replay.');");
+        const incompatibleInput = 'Replay input is incompatible or incomplete.';
         const invalid = [
-            { ...saved.record, version: 0 },
-            { ...saved.record, version: 99 },
-            { ...saved.record, kind: 'merged' },
-            { ...saved.record, replayPlan: null },
-            { ...saved.record, replayProfile: {} },
-            { ...saved.record, engine: { kind: 'instance' } },
-            { ...saved.record, identities: [ ...saved.record.identities, ...saved.record.identities ] }
+            { change: { version: 0 }, message: incompatibleInput },
+            { change: { version: 99 }, message: incompatibleInput },
+            { change: { kind: 'merged' }, message: incompatibleInput },
+            { change: { replayPlan: null }, message: incompatibleInput },
+            { change: { replayProfile: {} }, message: incompatibleInput },
+            { change: { engine: { kind: 'instance' } }, message: incompatibleInput },
+            {
+                change: { identities: [ ...saved.record.identities, ...saved.record.identities ] },
+                message: 'Run record contains inconsistent or duplicate work identities.'
+            }
         ];
-        for (const value of invalid) {
-            await replaceRecord(saved, value);
+        for (const { change, message } of invalid) {
+            await replaceRecord(saved, { ...saved.record, ...change });
             await scope.assert.rejects(async function rejectBeforeImport() {
                 await orchestrator.replay(input(saved));
-            }, {
-                message: /incompatible|inconsistent/u
-            });
+            }, { message });
         }
 
         return scope.assert.collect();

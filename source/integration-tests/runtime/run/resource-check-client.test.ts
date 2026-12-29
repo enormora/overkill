@@ -136,7 +136,7 @@ const rejectLostRequest = defineCompositeAssertion({
     async assert(check, pending: Promise<unknown>) {
         return await check.rejects(async function receivePendingResult() {
             await pending;
-        }, { message: /Resource observation channel closed/u });
+        }, { message: 'Resource observation channel closed.' });
     }
 });
 const assertCopiedDelivery = defineCompositeAssertion({
@@ -166,7 +166,7 @@ export const testNode = suite('resource check transport client', [
         const peer = await ownerChannel(scope.cleanup);
         await scope.assert.rejects(async function waitForMissingOwner() {
             await peer.client.exchange({ kind: 'finalize', request: 'missing', interval });
-        }, { message: /acknowledgement timed out/u });
+        }, { message: 'Resource observation acknowledgement timed out.' });
         const next = await peer.client.exchange({ kind: 'flush', request: 'next' });
         scope.assert.deepEqual(next.errors, []);
         return scope.assert.collect();

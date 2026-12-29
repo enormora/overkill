@@ -335,7 +335,10 @@ export const testNode = suite('Configuration loading', [
     test('rejects unknown config keys', async function (scope) {
         await scope.assert.rejects(async function loadInvalidConfig() {
             await loadConfigValue({ include: [ 'source' ] });
-        }, { message: /unexpected additional property: "include"/u });
+        }, {
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: unexpected additional property: "include"'
+        });
 
         return scope.assert.collect();
     }),
@@ -344,7 +347,10 @@ export const testNode = suite('Configuration loading', [
             await loadConfigValue({
                 profiles: { microtest: {} }
             });
-        }, { message: /testFamily/u });
+        }, {
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at profiles.microtest.testFamily: missing property'
+        });
 
         return scope.assert.collect();
     }),
@@ -355,7 +361,10 @@ export const testNode = suite('Configuration loading', [
                     backend: { testFamily: 'unknown-family' }
                 }
             });
-        }, { message: /testFamily/u });
+        }, {
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at profiles.backend.testFamily: invalid value doesn’t match expected union'
+        });
 
         return scope.assert.collect();
     }),
@@ -371,7 +380,10 @@ export const testNode = suite('Configuration loading', [
                     }
                 }
             });
-        }, { message: /Invalid config file/u });
+        }, {
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at profiles.microtest.processUsage: unexpected additional property: "budgets"'
+        });
 
         return scope.assert.collect();
     }),
@@ -388,7 +400,10 @@ export const testNode = suite('Configuration loading', [
                     }
                 }
             });
-        }, { message: /positive safe integer/u });
+        }, {
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at profiles.microtest.processUsage.samplingIntervalMilliseconds: must be a positive safe integer'
+        });
 
         return scope.assert.collect();
     }),
@@ -406,7 +421,10 @@ export const testNode = suite('Configuration loading', [
                     }
                 }
             });
-        }, { message: /unexpected additional property/u });
+        }, {
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at profiles.microtest: unexpected additional property: "unknownPolicy"'
+        });
 
         return scope.assert.collect();
     }),
@@ -417,7 +435,10 @@ export const testNode = suite('Configuration loading', [
                     'backend/http': { testFamily: 'microtest' }
                 }
             });
-        }, { message: /Invalid profile name "backend\/http"/u });
+        }, {
+            message:
+                'Invalid profile name "backend/http". Profile names may only contain letters, numbers, dots, underscores, and hyphens.'
+        });
 
         return scope.assert.collect();
     })

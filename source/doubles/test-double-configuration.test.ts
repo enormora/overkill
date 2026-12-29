@@ -19,10 +19,10 @@ export const testNode = suite('Test double configuration', [
 
         scope.assert.throws(function createDoubleFromPrimitiveConfiguration() {
             createDoubleFromUnknowns(1);
-        }, { message: /requires a configuration object/u });
+        }, { message: 'testDouble() requires a configuration object.' });
         scope.assert.throws(function createDoubleFromTooManyConfigurations() {
             createDoubleFromUnknowns({}, {});
-        }, { message: /requires a configuration object/u });
+        }, { message: 'testDouble() requires a configuration object.' });
 
         return scope.assert.collect();
     }),
@@ -39,7 +39,7 @@ export const testNode = suite('Test double configuration', [
 
         scope.assert.throws(function loadWithoutValidBehavior() {
             loadValue();
-        }, { message: /no configured behavior/u });
+        }, { message: 'test double has no configured behavior for this call.' });
 
         return scope.assert.collect();
     }),
@@ -56,7 +56,7 @@ export const testNode = suite('Test double configuration', [
         scope.assert.equal(clientFactory('https://api.example.test'), calledClient);
         scope.assert.throws(function constructWithoutFallbackBehavior() {
             Reflect.construct(clientFactory, [ 'https://api.example.test' ]);
-        }, { message: /not a constructor/u });
+        }, { message: 'test double is not a constructor.' });
 
         return scope.assert.collect();
     }),
@@ -73,7 +73,7 @@ export const testNode = suite('Test double configuration', [
         scope.assert.equal(Reflect.construct(clientFactory, [ 'https://api.example.test' ]), constructedClient);
         scope.assert.throws(function callWithoutFallbackBehavior() {
             clientFactory('https://api.example.test');
-        }, { message: /Class constructor/u });
+        }, { message: 'Class constructor TestDouble cannot be invoked without new.' });
 
         return scope.assert.collect();
     }),
@@ -87,7 +87,7 @@ export const testNode = suite('Test double configuration', [
         scope.assert.equal(Reflect.construct(clientFactory, [ 'https://api.example.test' ]), constructedClient);
         scope.assert.throws(function constructWithoutMatchingBehavior() {
             Reflect.construct(clientFactory, [ 'https://api.example.test' ]);
-        }, { message: /no configured behavior/u });
+        }, { message: 'test double has no configured behavior for this construction.' });
 
         return scope.assert.collect();
     }),
@@ -107,7 +107,7 @@ export const testNode = suite('Test double configuration', [
 
         scope.assert.throws(function constructWithCallSequenceEntry() {
             Reflect.construct(Client, []);
-        }, { message: /no configured behavior/u });
+        }, { message: 'test double has no configured behavior for this construction.' });
         scope.assert.equal(Reflect.construct(Client, []).id, 'constructed');
 
         return scope.assert.collect();

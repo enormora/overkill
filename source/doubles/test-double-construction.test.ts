@@ -65,7 +65,7 @@ export const testNode = suite('Test double construction', [
 
         scope.assert.throws(function constructUnknownClient() {
             Reflect.construct(Client, [ 'unknown' ]);
-        }, { message: /no configured behavior/u });
+        }, { message: 'test double has no configured behavior for this construction.' });
 
         return scope.assert.collect();
     }),
@@ -80,7 +80,7 @@ export const testNode = suite('Test double construction', [
 
         scope.assert.throws(function constructPrimitiveAnswer() {
             Reflect.construct(Client, []);
-        }, { message: /constructor behavior must return an object instance/u });
+        }, { message: 'test double constructor behavior must return an object instance.' });
         scope.assert.equal(Client.firstConstruction?.instance, null);
         scope.assert.equal(Client.firstResult?.status, 'threw');
 

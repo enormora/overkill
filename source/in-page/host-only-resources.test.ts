@@ -110,7 +110,7 @@ export const testNode = suite('Host-only resources in a page', [
                 ready: runUserCode,
                 shutdown: { forceSignal: 'SIGKILL', graceMilliseconds: 1, gracefulSignal: 'SIGTERM' }
             });
-        }, { message: /outputBufferBytes must be a non-negative integer/u });
+        }, { message: 'Local process service outputBufferBytes must be a non-negative integer.' });
         return scope.assert.collect();
     })
 ]);

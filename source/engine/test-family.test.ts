@@ -1,5 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { maxJsonDepth } from '../attachments/json-snapshot.ts';
 import { snapshotReusablePortableValue } from '../portable-value.ts';
 import {
@@ -65,11 +66,14 @@ const invalidSettings = [
     }
 ];
 
+function invalidField(field: string): Record<string, unknown> {
+    return { code: 'custom', path: [ field ], message: 'Invalid input' };
+}
 const invalidDefinitions = [
-    { name: 'empty IDs', field: 'id', value: '' },
-    { name: 'empty versions', field: 'version', value: '' },
-    { name: 'non-callable parsers', field: 'parseSettings', value: null },
-    { name: 'non-callable loaders', field: 'load', value: null },
+    { name: 'empty IDs', field: 'id', value: '', issue: invalidField('id') },
+    { name: 'empty versions', field: 'version', value: '', issue: invalidField('version') },
+    { name: 'non-callable parsers', field: 'parseSettings', value: null, issue: invalidField('parseSettings') },
+    { name: 'non-callable loaders', field: 'load', value: null, issue: invalidField('load') },
     {
         name: 'empty process models',
         field: 'features',
@@ -77,6 +81,12 @@ const invalidDefinitions = [
             execution: 'runtime',
             processModels: [],
             profileOptions: []
+        },
+        issue: {
+            code: 'invalid_value',
+            values: [ 'in-process', 'supervised-process', 'worker-pool' ],
+            path: [ 'features', 'processModels', 0 ],
+            message: 'Invalid option: expected one of "in-process"|"supervised-process"|"worker-pool"'
         }
     }
 ];
@@ -174,7 +184,7 @@ export const testNode = suite('executable family definitions', [
             scope.assert.throws(function invalidDefinition() {
                 defineTestFamily(definition);
             }, {
-                message: new RegExp(entry.field, 'v')
+                message: schemaIssueMessage([ entry.issue ])
             });
             return scope.assert.collect();
         }
@@ -242,7 +252,14 @@ export const testNode = suite('executable family definitions', [
                 }),
                 module: { moduleUrl: './family.ts', exportName: 'family' }
             });
-        }, { message: /Invalid URL/v });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'invalid_format',
+                format: 'url',
+                path: [ 'module', 'moduleUrl' ],
+                message: 'Invalid URL'
+            } ])
+        });
         return scope.assert.collect();
     }),
     test('rejects incompatible analysis features', function (scope) {

@@ -194,14 +194,14 @@ export const testNode = suite('storage pressure', [
         const { runtime } = pressure({}, ledger);
         await scope.assert.rejects(async function admit() {
             await admitStorage({ root, policy, runtime }, reserve(20));
-        }, { message: /budget exceeded for store/u });
+        }, { message: 'Storage budget exceeded for store: cannot reserve 20 bytes.' });
         return scope.assert.collect();
     }),
     test('does not open a recovery budget for sealed accounting', async function (scope) {
         const { runtime } = pressure({}, { ...createStorageLedger(policy), sealed: true });
         await scope.assert.rejects(async function admit() {
             await admitStorage({ root, policy, runtime }, reserve(20));
-        }, { message: /could not reconcile an abandoned write/u });
+        }, { message: 'Project store accounting could not reconcile an abandoned write.' });
         return scope.assert.collect();
     }),
     test('leaves completed evidence intact after a per-run rejection', async function (scope) {
@@ -236,7 +236,7 @@ export const testNode = suite('storage pressure', [
         });
         await scope.assert.rejects(async function admit() {
             await admitStorage({ root, policy, runtime }, reserve(20));
-        }, { message: /budget exceeded for store/u });
+        }, { message: 'Storage budget exceeded for store: cannot reserve 20 bytes.' });
         return scope.assert.collect();
     }),
     table({

@@ -14,7 +14,7 @@ type TraceFixture = {
 type InvalidTrace = {
     readonly title: string;
     readonly entries: (fixture: TraceFixture) => readonly PlacementTraceEntry[];
-    readonly message: RegExp;
+    readonly message: string;
 };
 function traceFixture(): TraceFixture {
     const plan = placementPlan();
@@ -42,28 +42,28 @@ function invalidTraces(): readonly InvalidTrace[] {
             entries({ assignment }) {
                 return [ { ...assignment, lane: 'missing' } ];
             },
-            message: /unknown unit or lane/u
+            message: 'Replay assignment has an unknown unit or lane.'
         },
         {
             title: 'unknown assignment unit',
             entries({ assignment, unit }) {
                 return [ { ...assignment, unit: { ...unit.id, key: 'missing' } } ];
             },
-            message: /unknown unit or lane/u
+            message: 'Replay assignment has an unknown unit or lane.'
         },
         {
             title: 'unknown split child',
             entries({ assignment, unit }) {
                 return [ { ...assignment, unit: { parent: unit.id, child: 'missing' } } ];
             },
-            message: /unknown split child/u
+            message: 'Replay assignment has an unknown split child.'
         },
         {
             title: 'duplicate assignment work',
             entries({ assignment }) {
                 return [ { ...assignment, work: [ assignment.work[0], assignment.work[0] ] } ];
             },
-            message: /duplicate or unrelated work/u
+            message: 'Replay assignment contains duplicate or unrelated work.'
         },
         {
             title: 'unrelated assignment work',
@@ -73,21 +73,21 @@ function invalidTraces(): readonly InvalidTrace[] {
                     work: [ { ...assignment.work[0], case: { ...assignment.work[0].case, title: 'missing' } } ]
                 } ];
             },
-            message: /duplicate or unrelated work/u
+            message: 'Replay assignment contains duplicate or unrelated work.'
         },
         {
             title: 'overlapping initial assignments',
             entries({ assignment }) {
                 return [ assignment, { ...assignment, attempt: 'attempt-2' } ];
             },
-            message: /initial assignments overlap/u
+            message: 'Replay initial assignments overlap.'
         },
         {
             title: 'unknown recovery predecessor',
             entries({ assignment }) {
                 return [ { ...assignment, reason: { kind: 'recovery', previousAttempt: 'attempt-99' } } ];
             },
-            message: /unknown or unrelated predecessor/u
+            message: 'Replay assignment has an unknown or unrelated predecessor.'
         },
         {
             title: 'unsafe duplicate execution',
@@ -98,14 +98,14 @@ function invalidTraces(): readonly InvalidTrace[] {
                     reason: { kind: 'hedge', primaryAttempt: 'attempt-1' }
                 } ];
             },
-            message: /duplication constraints/u
+            message: 'Replay hedge violates saved duplication constraints.'
         },
         {
             title: 'inconsistent attempt sequence',
             entries({ assignment }) {
                 return [ { ...assignment, attempt: 'attempt-2' } ];
             },
-            message: /attempt identities are inconsistent/u
+            message: 'Replay attempt identities are inconsistent.'
         },
         {
             title: 'unknown split parent',
@@ -113,7 +113,7 @@ function invalidTraces(): readonly InvalidTrace[] {
                 const parent = { ...unit.id, key: 'missing' };
                 return [ { kind: 'unit-split', parent, children: [ { parent, child: 'left' } ] } ];
             },
-            message: /split has an unknown parent/u
+            message: 'Replay split has an unknown parent.'
         },
         {
             title: 'unrelated split child',
@@ -125,7 +125,7 @@ function invalidTraces(): readonly InvalidTrace[] {
                     children: [ { parent: { ...parent, key: 'missing' }, child: 'left' } ]
                 } ];
             },
-            message: /unrelated or duplicate child/u
+            message: 'Replay split has an unrelated or duplicate child.'
         },
         {
             title: 'duplicate split children',
@@ -134,14 +134,14 @@ function invalidTraces(): readonly InvalidTrace[] {
                 const child = { parent, child: 'left' };
                 return [ { kind: 'unit-split', parent, children: [ child, child ] } ];
             },
-            message: /unrelated or duplicate child/u
+            message: 'Replay split has an unrelated or duplicate child.'
         },
         {
             title: 'unknown batch attempt',
             entries() {
                 return [ { kind: 'batch-started', lane: 'worker-1', envelopeId: 'batch', attempts: [ 'attempt-99' ] } ];
             },
-            message: /incompatible or duplicate members/u
+            message: 'Replay batch has incompatible or duplicate members.'
         },
         {
             title: 'duplicate batch members',
@@ -153,7 +153,7 @@ function invalidTraces(): readonly InvalidTrace[] {
                     attempts: [ 'attempt-1', 'attempt-1' ]
                 } ];
             },
-            message: /incompatible or duplicate members/u
+            message: 'Replay batch has incompatible or duplicate members.'
         },
         {
             title: 'batch completion without a start',
@@ -165,7 +165,7 @@ function invalidTraces(): readonly InvalidTrace[] {
                     attempts: [ 'attempt-1' ]
                 } ];
             },
-            message: /no matching batch/u
+            message: 'Replay batch completion has no matching batch.'
         },
         {
             title: 'unrelated hedge authority',
@@ -176,21 +176,21 @@ function invalidTraces(): readonly InvalidTrace[] {
                     conflictingAttempt: 'attempt-99'
                 } ];
             },
-            message: /unrelated attempts/u
+            message: 'Replay hedge decision refers to unrelated attempts.'
         },
         {
             title: 'unknown crash lane',
             entries() {
                 return [ { kind: 'worker-crashed', lane: 'missing', activeAttempt: null, workerId: null } ];
             },
-            message: /unknown lane/u
+            message: 'Replay crash refers to an unknown lane.'
         },
         {
             title: 'unrelated crashed attempt',
             entries() {
                 return [ { kind: 'worker-crashed', lane: 'worker-1', activeAttempt: 'attempt-99', workerId: null } ];
             },
-            message: /unrelated attempt/u
+            message: 'Replay crash refers to an unrelated attempt.'
         },
         {
             title: 'unknown warm lane',
@@ -206,7 +206,7 @@ function invalidTraces(): readonly InvalidTrace[] {
                     score: 1
                 } ];
             },
-            message: /unknown lane/u
+            message: 'Replay warm affinity refers to an unknown lane.'
         },
         {
             title: 'unknown warm candidate',
@@ -222,14 +222,14 @@ function invalidTraces(): readonly InvalidTrace[] {
                     score: 1
                 } ];
             },
-            message: /unknown work/u
+            message: 'Replay warm affinity refers to unknown work.'
         }
     ];
 }
 type InvalidPlacement = {
     readonly title: string;
     readonly change: (fixture: TraceFixture) => PlacementPlan;
-    readonly message: RegExp;
+    readonly message: string;
 };
 type ResourceOwner = PlacementPlan['resourceOwnership']['owners'][number];
 function ownedPlacement(
@@ -255,14 +255,14 @@ function invalidPlacements(): readonly InvalidPlacement[] {
                     case: { ...work.case, title: 'missing' }
                 } ]);
             },
-            message: /owner refers to unknown work/u
+            message: 'Replay resource owner refers to unknown work.'
         },
         {
             title: 'resource owner with unknown lane',
             change(fixture) {
                 return ownedPlacement(fixture, { kind: 'executor-lane', lane: 'missing' }, fixture.assignment.work);
             },
-            message: /owner refers to an unknown lane/u
+            message: 'Replay resource owner refers to an unknown lane.'
         },
         {
             title: 'resource owner with unknown unit',
@@ -273,28 +273,28 @@ function invalidPlacements(): readonly InvalidPlacement[] {
                     fixture.assignment.work
                 );
             },
-            message: /owner refers to an unknown unit/u
+            message: 'Replay resource owner refers to an unknown unit.'
         },
         {
             title: 'duplicate placement lanes',
             change({ plan }) {
                 return { ...plan, lanes: [ ...plan.lanes, ...plan.lanes ] };
             },
-            message: /duplicate identities/u
+            message: 'Replay placement contains duplicate identities.'
         },
         {
             title: 'duplicate placement units',
             change({ plan }) {
                 return { ...plan, units: [ ...plan.units, ...plan.units ] };
             },
-            message: /duplicate identities/u
+            message: 'Replay placement contains duplicate identities.'
         },
         {
             title: 'duplicate placement assignments',
             change({ plan }) {
                 return { ...plan, assignments: [ ...plan.assignments, ...plan.assignments ] };
             },
-            message: /duplicate identities/u
+            message: 'Replay placement contains duplicate identities.'
         },
         {
             title: 'unknown placement lane',
@@ -306,14 +306,14 @@ function invalidPlacements(): readonly InvalidPlacement[] {
                     })
                 };
             },
-            message: /unknown assignments/u
+            message: 'Replay placement has missing or unknown assignments.'
         },
         {
             title: 'missing selected work',
             change({ plan }) {
                 return { ...plan, units: [], assignments: [] };
             },
-            message: /does not cover/u
+            message: 'Replay placement does not cover the recorded work.'
         }
     ];
 }

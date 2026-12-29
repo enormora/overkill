@@ -200,7 +200,22 @@ export const testNode = suite('loaded coverage source selection', [
                     sourceMaps: { [compiledUrl]: { data: { version: 3, sources: [], mappings: '?' } } }
                 } ]
             });
-        }, { message: /Coverage source map failed for file:\/\/\/project\/compiled.js/u });
+        }, {
+            message: `Coverage source map failed for file:///project/compiled.js: ${
+                JSON.stringify(
+                    [ {
+                        origin: 'string',
+                        code: 'invalid_format',
+                        format: 'regex',
+                        pattern: '/^[A-Za-z0-9+/;,]*$/u',
+                        path: [ 'mappings' ],
+                        message: 'Invalid string: must match pattern /^[A-Za-z0-9+/;,]*$/u'
+                    } ],
+                    null,
+                    2
+                )
+            }`
+        });
         return scope.assert.collect();
     })
 ]);

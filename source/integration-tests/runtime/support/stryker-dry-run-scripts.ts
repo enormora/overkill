@@ -98,7 +98,8 @@ function verifyMixedDryRun(result,file) {
         assert.equal(Number.isFinite(test.timeSpentMs),true);
         assert.ok(test.timeSpentMs >= 0);
     }
-    assert.match(result.tests.find(test => test.status === TestStatus.Failed).failureMessage,/assertion/);
+    const {failureMessage} = result.tests.find(test => test.status === TestStatus.Failed);
+    assert.ok(failureMessage.includes('assertion'),failureMessage);
 }
 
 async function verifyFailedDryRun(runner,result,scenario,file) {
@@ -106,8 +107,8 @@ async function verifyFailedDryRun(runner,result,scenario,file) {
     assert.equal(Object.hasOwn(result,'tests'),false);
     assert.equal(Object.hasOwn(result,'mutantCoverage'),false);
     if (scenario === 'cleanup') {
-        assert.match(result.errorMessage,/cleanup sentinel/);
-        assert.match(result.errorMessage,/assertion/);
+        assert.ok(result.errorMessage.includes('cleanup sentinel'),result.errorMessage);
+        assert.ok(result.errorMessage.includes('assertion'),result.errorMessage);
         assert.ok(result.errorMessage.includes(JSON.stringify([file,['dry suite'],'affected case',null])));
     } else {
         assert.equal(result.reason,'Dry run exceeded its deadline or test timeout.');
@@ -118,6 +119,6 @@ async function verifyFailedDryRun(runner,result,scenario,file) {
         reloadEnvironment:false,sandboxFileName:process.cwd()+'/subject.mjs',
         timeout:30000,disableBail:true});
     assert.equal(mutant.status,'error',JSON.stringify(mutant));
-    assert.match(mutant.errorMessage,/baseline is unavailable/);
+    assert.ok(mutant.errorMessage.includes('baseline is unavailable'),mutant.errorMessage);
 }
 `;

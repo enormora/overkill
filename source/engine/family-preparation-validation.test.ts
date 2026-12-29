@@ -133,9 +133,9 @@ export const testNode = suite('family preparation validation', [
     table({
         title: 'rejects unsupported policies',
         cases: [
-            { policy: 'capture', message: /does not support capture/u },
-            { policy: 'foreign', message: /requires test family/u },
-            { policy: 'resources', message: /does not support resources/u }
+            { policy: 'capture', message: 'The selected family does not support capture.' },
+            { policy: 'foreign', message: 'Case requires test family "@example/foreign", not "@example/validation".' },
+            { policy: 'resources', message: 'The selected family does not support resources.' }
         ] as const,
         caseTitle(parameters) {
             return parameters.policy;
@@ -164,7 +164,7 @@ export const testNode = suite('family preparation validation', [
         };
         await scope.assert.rejects(async function forgedBinding() {
             await Reflect.apply(engine.prepareFamily, engine, [ request ]);
-        }, { message: /engine-issued family settings/u });
+        }, { message: 'Preparation requires engine-issued family settings for the selected definition.' });
         return scope.assert.collect();
     }),
     test('rejects a plan from a different engine', async function (scope) {
@@ -178,7 +178,7 @@ export const testNode = suite('family preparation validation', [
                 projectRoot,
                 signal
             });
-        }, { message: /engine-created plan/u });
+        }, { message: 'Preparation requires a defined family, absolute project root, and engine-created plan.' });
         return scope.assert.collect();
     }),
     test('rejects families requiring process supervision', async function (scope) {
@@ -195,7 +195,7 @@ export const testNode = suite('family preparation validation', [
                 projectRoot,
                 signal
             });
-        }, { message: /direct in-process/u });
+        }, { message: 'The selected family does not support direct in-process execution.' });
         return scope.assert.collect();
     }),
     test('rejects duplicate variant keys during expansion', async function (scope) {
@@ -214,7 +214,7 @@ export const testNode = suite('family preparation validation', [
                 projectRoot,
                 signal
             });
-        }, { message: /unique nonempty keys/u });
+        }, { message: 'Family variants require unique nonempty keys.' });
         return scope.assert.collect();
     }),
     test('rejects backend replacement plans and disposes the rejected preparation', async function (scope) {
@@ -237,7 +237,7 @@ export const testNode = suite('family preparation validation', [
                 projectRoot,
                 signal
             });
-        }, { message: /engine did not issue/u });
+        }, { message: 'Backend preparation returned a plan the engine did not issue.' });
         scope.assert.deepEqual(disposed, [ 'disposed' ]);
         return scope.assert.collect();
     }),
@@ -270,10 +270,10 @@ export const testNode = suite('family preparation validation', [
         const collected = await prepared.collect({ workIds: [ testPlan.cases[0].workId ], signal });
         await scope.assert.rejects(async function () {
             await createTestEngine().execute(collected, options);
-        }, { message: /from this engine/u });
+        }, { message: 'Expected a collected family run from this engine.' });
         await scope.assert.rejects(async function () {
             await engine.execute(collected, { ...options, retryPolicy: { maxAttempts: 2 } });
-        }, { message: /does not support retries/u });
+        }, { message: 'The selected family does not support retries.' });
         return scope.assert.collect();
     }),
     test('rejects a JavaScript call that omits collected execution options', async function (scope) {
@@ -289,14 +289,14 @@ export const testNode = suite('family preparation validation', [
         const collected = await prepared.collect({ workIds: [ testPlan.cases[0].workId ], signal });
         await scope.assert.rejects(async function () {
             await Reflect.apply(engine.execute, engine, [ collected ]);
-        }, { message: /requires an AbortSignal/u });
+        }, { message: 'Collected family execution requires an AbortSignal.' });
         return scope.assert.collect();
     }),
     test('rejects a runtime plan with an explicit optional family requirement', async function (scope) {
         const engine = createTestEngine();
         await scope.assert.rejects(async function () {
             await engine.execute(plan(engine, 'foreign'));
-        }, { message: /explicit preparation/u });
+        }, { message: 'Case requires explicit preparation for family "@example/foreign".' });
         return scope.assert.collect();
     })
 ]);

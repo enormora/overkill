@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import { z } from 'zod/v4';
+import { schemaIssueMessage } from '../../../test-support/schema-issue-message.ts';
 import {
     createTemporaryDirectoryResource,
     defineRuntime,
@@ -212,7 +213,9 @@ export const testNode = suite('referenced resource sessions', [
             });
             await scope.assert.rejects(async function invalidConsumer() {
                 await startResources({ projectRoot: directory, resources: { resource }, signal: scope.signal });
-            }, { message: /Invalid input/u });
+            }, {
+                message: schemaIssueMessage([ { code: 'custom', path: [ 'exposeHandle' ], message: 'Invalid input' } ])
+            });
             scope.assert.equal(await readFile(join(directory, 'events.txt'), 'utf8'), '');
         });
         return scope.assert.collect();

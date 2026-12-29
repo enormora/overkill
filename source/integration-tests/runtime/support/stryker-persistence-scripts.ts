@@ -47,7 +47,7 @@ function assertTimeoutEvidence(artifacts) {
     assert.equal(artifact.id.scope.case.title,'second admitted case');
     assert.deepEqual(artifact.id.attempt,{index:0});
     assert.equal(artifact.payload.kind,'worker-crash');
-    assert.match(artifact.payload.reason,/hard timeout/);
+    assert.ok(artifact.payload.reason.includes('hard timeout'),artifact.payload.reason);
     assert.equal(artifact.payload.capture,'automatic');
     assert.equal(artifact.payload.completeness,'best-effort');
     assert.deepEqual(artifact.payload.activeWork,[{
@@ -69,10 +69,11 @@ const input={activeMutant:mutant,mutantActivation:'runtime',reloadEnvironment:fa
 const dryInput={coverageAnalysis:'off',timeout:30000,disableBail:false};
 async function assertDryPersistenceRecovery(first,dry) {
     assert.equal(dry.status,'error',JSON.stringify(dry));
-    assert.match(dry.errorMessage,/Mutation diagnostic persistence failed/);
+    assert.ok(dry.errorMessage.includes('Mutation diagnostic persistence failed'),dry.errorMessage);
     const withoutBaseline=await first.mutantRun(input);
     assert.equal(withoutBaseline.status,'error',JSON.stringify(withoutBaseline));
-    assert.match(withoutBaseline.errorMessage,/Campaign dry-run baseline is unavailable/);
+    assert.ok(withoutBaseline.errorMessage.includes('Campaign dry-run baseline is unavailable'),
+        withoutBaseline.errorMessage);
     assert.equal(await readFile(state,'utf8'),'blocked');
     await rm(state);
 
@@ -103,8 +104,8 @@ try {
         if(blockedMutation) {
             const rejected=await first.mutantRun(input);
             assert.equal(rejected.status,'error',JSON.stringify(rejected));
-            assert.match(rejected.errorMessage,/Mutation diagnostic persistence failed/);
-            assert.match(rejected.errorMessage,/assertion/);
+            assert.ok(rejected.errorMessage.includes('Mutation diagnostic persistence failed'),rejected.errorMessage);
+            assert.ok(rejected.errorMessage.includes('assertion'),rejected.errorMessage);
             assert.equal(await readFile(state,'utf8'),'blocked');
             await rm(state);
         }
@@ -138,7 +139,7 @@ try {
                 } else {
                     assert.equal(document.diagnostics.perTest[0].id.file,'case.test.mjs');
                     assert.equal(document.diagnostics.perTest[0].outcome.kind,'fail');
-                    assert.match(JSON.stringify(document),/assertion/);
+                    assert.ok(JSON.stringify(document).includes('assertion'),JSON.stringify(document));
                 }
             }
             assert.deepEqual((await readdir(state)).toSorted(),['mutation','storage-admission']);

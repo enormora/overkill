@@ -106,8 +106,8 @@ const simulationOutcome = defineCompositeAssertion({
             })
             .join('\n');
         return check.group([
-            check.match(diagnostics, outcome === 'fail' ? /restore marker/u : /restore cancelled marker/u),
-            ...outcome === 'fail' ? [ check.match(diagnostics, /disposal marker/u) ] : [],
+            check.includes(diagnostics, outcome === 'fail' ? 'restore marker' : 'restore cancelled marker'),
+            ...outcome === 'fail' ? [ check.includes(diagnostics, 'disposal marker') ] : [],
             check.false(diagnostics.includes('Dependency used before restore')),
             check.false(diagnostics.includes('Serialized before restore')),
             check.equal(result.summary.passed, 0),

@@ -92,7 +92,7 @@ export const testNode = suite('frozen compiler inputs', [
         await writeFile(path, 'export type Value = number;');
         observed.fs.readFile(path);
         await writeFile(path, 'export type Value = string;');
-        scope.assert.throws(observed.snapshot, { message: /input changed/u });
+        scope.assert.throws(observed.snapshot, { message: `Type-test input changed after collection: ${path}` });
         return scope.assert.collect();
     }),
     test('verifies the compiler text when invalid UTF-8 bytes decode identically', async function (scope) {
@@ -121,7 +121,7 @@ export const testNode = suite('frozen compiler inputs', [
         await symlink(join(directory, 'copy.ts'), path, 'file');
         scope.assert.throws(function rejectChangedLink() {
             verifyInputs(scope.signal);
-        }, { message: /input changed.*case\.ts/u });
+        }, { message: `Type-test input changed after collection: ${path}` });
         return scope.assert.collect();
     }),
     test('rechecks every observed input when cached project verification runs again', async function (scope) {
@@ -138,7 +138,7 @@ export const testNode = suite('frozen compiler inputs', [
         await writeFile(second, `${sourcePadding}export type Value = number;`);
         await scope.assert.rejects(async function detectChangedBytes() {
             return await verification.verify(scope.signal);
-        }, { message: /input changed.*source-1\.ts/u });
+        }, { message: `Type-test input changed after collection: ${second}` });
         return scope.assert.collect();
     }),
     test('matches canonical callback paths and detects changed project links', async function (scope) {
@@ -153,7 +153,7 @@ export const testNode = suite('frozen compiler inputs', [
         await symlink(join(directory, 'replacement'), alias, 'dir');
         scope.assert.throws(function () {
             verifyProjectInputs(frozen.inputs, scope.signal);
-        }, { message: /input changed/u });
+        }, { message: `Type-test input changed after collection: ${join(alias, 'case.ts')}` });
         return scope.assert.collect();
     }),
     table({
@@ -185,7 +185,7 @@ export const testNode = suite('frozen compiler inputs', [
             await writeFile(join(directory, scope.parameters), `${projectFiles[scope.parameters]}\n`);
             await scope.assert.rejects(async function verifyChangedInputs() {
                 await verifyProjectEvidenceWith(evidence, scope.signal, verify);
-            }, { message: /input changed/u });
+            }, { message: `Type-test input changed after collection: ${join(directory, scope.parameters)}` });
             return scope.assert.collect();
         }
     }),
@@ -212,7 +212,7 @@ export const testNode = suite('frozen compiler inputs', [
         await writeFile(join(types, 'added', 'index.d.ts'), 'declare const added: string;');
         scope.assert.throws(function () {
             verifyProjectInputs(frozen.inputs, scope.signal);
-        }, { message: /input changed/u });
+        }, { message: `Type-test input changed after collection: ${types}` });
         return scope.assert.collect();
     }),
     test('preserves the source location of compiler option diagnostics', async function (scope) {
@@ -254,7 +254,7 @@ export const testNode = suite('frozen compiler inputs', [
         await writeFile(join(directory, 'missing.ts'), 'export type Value = string;');
         scope.assert.throws(function () {
             verifyProjectInputs(frozen.inputs, scope.signal);
-        }, { message: /input changed/u });
+        }, { message: `Type-test input changed after collection: ${join(directory, 'missing.ts')}` });
         return scope.assert.collect();
     })
 ]);

@@ -152,7 +152,7 @@ export const testNode = suite('legacy compact history upgrade', [
         test(scope) {
             scope.assert.throws(function () {
                 decodeHistoryIndex(JSON.stringify(scope.parameters.index));
-            }, { message: /Compact history index is corrupt/u });
+            }, { message: 'Compact history index is corrupt. Run overkill history compact to repair it.' });
             return scope.assert.collect();
         }
     })

@@ -87,7 +87,7 @@ export const testNode = suite('callback storage ownership', [
         const fixture = storageUse(true);
         await scope.assert.rejects(async function () {
             await validateCallbackStorage(fixture.analysis, fixture.reference);
-        }, { message: /Exported callback options/u });
+        }, { message: 'Exported callback options escape static source ownership.' });
         return scope.assert.collect();
     }),
     test('rejects option storage passed to foreign declarations', async function (scope) {
@@ -95,7 +95,7 @@ export const testNode = suite('callback storage ownership', [
         bindAuthoring(fixture, fixture.call, '/project/application.ts');
         await scope.assert.rejects(async function () {
             await validateCallbackStorage(fixture.analysis, fixture.reference);
-        }, { message: /may be mutated or escape/u });
+        }, { message: 'Callback options may be mutated or escape static source ownership.' });
         scope.assert.false(await supportedCall(fixture.analysis, fixture.call));
         return scope.assert.collect();
     }),
@@ -119,7 +119,7 @@ export const testNode = suite('callback storage ownership', [
         bindStorage(fixture, statement);
         await scope.assert.rejects(async function () {
             await validateCallbackStorage(fixture.analysis, reference);
-        }, { message: /may be mutated or escape/u });
+        }, { message: 'Callback options may be mutated or escape static source ownership.' });
         return scope.assert.collect();
     }),
     test('tracks immutable aliases without treating their declarations as escapes', async function (scope) {

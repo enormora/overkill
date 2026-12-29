@@ -85,7 +85,7 @@ export const testNode = suite('recorded scheduling replay', [
                     ]
                 }
             });
-        }, { message: /not started/u });
+        }, { message: 'Placement attempt attempt-99 is not started.' });
         scope.assert.throws(function missingAssignment() {
             validateReplayPlacement(
                 { ...plan, assignments: [] },
@@ -93,7 +93,7 @@ export const testNode = suite('recorded scheduling replay', [
                     return unit.work;
                 })
             );
-        }, { message: /missing or unknown/u });
+        }, { message: 'Replay placement has missing or unknown assignments.' });
         return scope.assert.collect();
     })
 ]);

@@ -163,14 +163,29 @@ const rejectedCollectionChecks = function (
     );
 };
 
+type EscapingConfiguration = {
+    readonly original: string;
+    readonly configFile: string;
+};
+
+function escapingConfiguration(paths: ProjectDirectories): EscapingConfiguration {
+    return { original: join(paths.originalRoot, 'subject.mjs'), configFile: join(paths.cwd, 'policy.mjs') };
+}
+
+function revalidationFailure(configFile: string, escapedFile: string): string {
+    return `Frozen policy revalidation failed: ConfigError: Failed to load config file "${configFile}".: ` +
+        `RunResolutionError: Module import escapes its boundary: ${escapedFile}`;
+}
+
 const assertRejectedImport = defineCompositeAssertion({
     name: 'rejected import',
     async assert(check, policy: FrozenMicrotestPolicy, diagnostic: string, protectedFile: string) {
         const { processModel } = policy.profile.execution;
         if (processModel === 'in-process' && diagnostic === 'Frozen policy revalidation failed') {
+            const configFile = join(policy.projectRoot, 'policy.mjs');
             const initialChecksBeforeNextAction = await check.rejects(async function runEscapingImport() {
                 await orchestrator.run(invocation(policy));
-            }, { message: new RegExp(diagnostic, 'u') });
+            }, { message: revalidationFailure(configFile, protectedFile) });
             return initialChecksBeforeNextAction;
         }
         const result = await orchestrator.run(invocation(policy));
@@ -198,13 +213,13 @@ export const testNode = createTestCase({
         );
         const result = await execution.run({ kind: 'all' });
         const initialChecks = check.equal(result.status, 'passed');
-        const original = JSON.stringify(join(paths.originalRoot, 'subject.mjs'));
-        await writeFile(join(paths.cwd, 'case.test.mjs'), `import ${original};`);
+        const original = join(paths.originalRoot, 'subject.mjs');
+        await writeFile(join(paths.cwd, 'case.test.mjs'), `import ${JSON.stringify(original)};`);
         return check.group([
             initialChecks,
             await check.rejects(async function rejectFreshTestEscape() {
                 await execution.run({ kind: 'all' });
-            }, { cause: { message: /Module import escapes/u } })
+            }, { cause: { message: `Module import escapes its boundary: ${original}` } })
         ]);
     }
 });
@@ -219,11 +234,11 @@ export const testNode = suite('mutation boundaries through the public runner', [
                 await execution.dispose();
             });
             await scope.assert(assertFreshImports, paths, execution);
-            const original = JSON.stringify(join(paths.originalRoot, 'subject.mjs'));
-            await writeFile(join(paths.cwd, 'policy.mjs'), `import ${original}; export const config = {};`);
+            const { original, configFile } = escapingConfiguration(paths);
+            await writeFile(configFile, `import ${JSON.stringify(original)}; export const config = {};`);
             await scope.assert.rejects(async function rejectFreshConfigEscape() {
                 await execution.run({ kind: 'all' });
-            }, { message: /Frozen policy revalidation failed/u });
+            }, { message: revalidationFailure(configFile, original) });
             const files = await readdir(paths.originalRoot);
             scope.assert.false(files.includes('original-evaluated'));
         });
@@ -234,10 +249,14 @@ export const testNode = suite('mutation boundaries through the public runner', [
         async function (scope) {
             await withProject(async function assertProtectedTargets(paths) {
                 await writePolicy(paths.cwd, 'in-process');
-                for (const file of [ 'policy.mjs', 'case.test.mjs' ]) {
+                const protectedTargets = [
+                    { file: 'policy.mjs', role: 'configuration' },
+                    { file: 'case.test.mjs', role: 'test definitions' }
+                ];
+                for (const { file, role } of protectedTargets) {
                     await scope.assert.rejects(async function initializeProtectedTarget() {
                         await policyFor(paths, [ file ]);
-                    }, { type: ConfigError, message: /Exclude .* from Stryker mutate/u });
+                    }, { type: ConfigError, message: `Exclude ${role} from Stryker mutate: ${file}` });
                 }
                 const policy = await policyFor(paths, [ 'subject.mjs' ]);
                 scope.assert.equal(policy.projectRoot, paths.cwd);
@@ -283,27 +302,25 @@ export const testNode = suite('mutation boundaries through the public runner', [
         async function (scope) {
             await withProject(async function assertConfigurationEscapes(paths) {
                 await writePolicy(paths.cwd, 'in-process');
-                const original = join(paths.originalRoot, 'subject.mjs');
+                const { original, configFile } = escapingConfiguration(paths);
+                const loadFailure = `Failed to load config file "${configFile}".`;
                 for (const dependency of [ original, './linked.mjs' ]) {
                     if (dependency === './linked.mjs') {
                         await symlink(original, join(paths.cwd, 'linked.mjs'));
                     }
-                    await writeFile(
-                        join(paths.cwd, 'policy.mjs'),
-                        `import ${JSON.stringify(dependency)}; export const config = {};`
-                    );
+                    await writeFile(configFile, `import ${JSON.stringify(dependency)}; export const config = {};`);
                     await scope.assert.rejects(async function loadEscapingConfiguration() {
                         await policyFor(paths, []);
                     }, {
                         type: ConfigError,
-                        message: /Failed to load config file/u,
-                        cause: { message: /Module import escapes/u }
+                        message: loadFailure,
+                        cause: { message: `Module import escapes its boundary: ${original}` }
                     });
                 }
-                await rm(join(paths.cwd, 'policy.mjs'));
+                await rm(configFile);
                 await scope.assert.rejects(async function loadMissingCopy() {
                     await policyFor(paths, []);
-                }, { type: ConfigError, message: /Failed to load config file/u });
+                }, { type: ConfigError, message: loadFailure });
             });
             return scope.assert.collect();
         }

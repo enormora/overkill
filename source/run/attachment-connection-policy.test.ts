@@ -137,7 +137,7 @@ export const testNode = suite('attachment connection policy', [
         const pending = fixture.connection.exchange(operation);
         const failed = scope.assert.rejects(async function () {
             return pending;
-        }, { message: /Attachment.*limit/v });
+        }, { message: 'Attachment message exceeded its frame limit.' });
         await fixture.connection.ready;
         fixture.deliver('x'.repeat(fixture.endpoint.limits.maxInlineBytes * 6 + 131_073));
         await failed;

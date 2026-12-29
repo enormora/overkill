@@ -110,7 +110,7 @@ export const testNode = suite('storage ledger store', [
         const store = ledgerStore(JSON.stringify(initial), null);
         await scope.assert.rejects(async function admit() {
             return await store.withStorageLedger(root, requested, inspectLedger);
-        }, { message: /history prune/u });
+        }, { message: 'Project store byte limits differ from the requested policy. Run overkill history prune.' });
         return scope.assert.collect();
     }),
     test('reports a compromised ledger lock before publishing', async function (scope) {
@@ -139,7 +139,7 @@ export const testNode = suite('storage ledger store', [
         const store = ledgerStore(JSON.stringify({ ...initial, bytes: 48 }), null);
         await scope.assert.rejects(async function maintain() {
             await store.maintainStoragePolicy(maintenance('adopt-policy'), compact);
-        }, { message: /remaining evidence exceeds/u });
+        }, { message: 'The remaining evidence exceeds the requested project store limit.' });
         return scope.assert.collect();
     }),
     test('lets ordinary admission resume after a failed adoption', async function (scope) {
@@ -169,21 +169,21 @@ export const testNode = suite('storage ledger store', [
         const store = ledgerStore(JSON.stringify(initial), null);
         await scope.assert.rejects(async function maintain() {
             await store.maintainStoragePolicy(maintenance('rebuild-index'), compact);
-        }, { message: /history prune/u });
+        }, { message: 'Project store byte limits differ from the requested policy. Run overkill history prune.' });
         return scope.assert.collect();
     }),
     test('rejects ordinary admission during exclusive maintenance', async function (scope) {
         const store = ledgerStore(JSON.stringify({ ...initial, maintenance: writer }), null);
         await scope.assert.rejects(async function admit() {
             return await store.withStorageLedger(root, policy, inspectLedger);
-        }, { message: /exclusive maintenance owner/u });
+        }, { message: 'Project store has an exclusive maintenance owner. Finish it or rerun overkill history prune.' });
         return scope.assert.collect();
     }),
     test('rejects takeover from a live maintenance owner', async function (scope) {
         const store = ledgerStore(JSON.stringify({ ...initial, maintenance: writer }), null);
         await scope.assert.rejects(async function maintain() {
             await store.maintainStoragePolicy(maintenance('adopt-policy'), compact);
-        }, { message: /maintenance is active/u });
+        }, { message: 'Project store maintenance is active.' });
         return scope.assert.collect();
     }),
     test('rejects policy adoption while a run holds ownership', async function (scope) {
@@ -191,7 +191,7 @@ export const testNode = suite('storage ledger store', [
         const store = ledgerStore(JSON.stringify(owned), null);
         await scope.assert.rejects(async function maintain() {
             await store.maintainStoragePolicy(maintenance('adopt-policy'), compact);
-        }, { message: /writers are active/u });
+        }, { message: 'Project store accounting could not be reconciled or writers are active.' });
         return scope.assert.collect();
     }),
     table({

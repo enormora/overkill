@@ -227,7 +227,7 @@ export const testNode = suite('native implementation admission boundaries', [
         await writeFile(join(directory.path, 'body.mjs'), 'export const body={version:"1",implementation:42};');
         await scope.assert.rejects(async function unreadablePackage() {
             await prepareImplementation(preparation(directory.path, 'body.mjs', 'host'));
-        }, { message: /EISDIR/u });
+        }, { code: 'EISDIR' });
         return scope.assert.collect();
     }),
     test('admits native JSON exports without losing their value', async function (scope) {

@@ -1,6 +1,7 @@
 import { channel } from 'node:diagnostics_channel';
 import { suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../../../test-support/schema-issue-message.ts';
 import { collectedRunCommand, collectLifecycleRun } from '../../../test-support/collected-run-fixtures.ts';
 import { equals } from '../../../run/run-selection-filters.ts';
 import { defineReporter } from '../../../packages/engine/engine.entry-point.ts';
@@ -173,11 +174,18 @@ export const testNode = suite('collected runner policy and delivery', [
             await collected.run({
                 selection: { kind: 'filter', filter: { kind: 'equals', field: 'title', value: '' } }
             });
-        }, { message: /non-empty string/u });
+        }, { message: 'Run filter value must be a non-empty string.' });
         const selection = { kind: 'all' as const, assertion: 1 };
         await scope.assert.rejects(async function runNestedSelection() {
             await collected.run({ selection });
-        }, { message: /Unrecognized key/u });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'unrecognized_keys',
+                keys: [ 'assertion' ],
+                path: [],
+                message: 'Unrecognized key: "assertion"'
+            } ])
+        });
         const result = await collected.run(firstCase);
         scope.assert.deepEqual([ result.status, result.summary.planned ], [ 'passed', 1 ]);
         return scope.assert.collect();

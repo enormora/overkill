@@ -79,7 +79,11 @@ export const testNode = suite('history maintenance boundaries', [
             await history.compact();
             await scope.assert.rejects(async function () {
                 return history.prune({ dryRun: false });
-            }, { message: /Artifact identity does not match path/u });
+            }, {
+                message: `History operation failed: Artifact identity does not match path: ${
+                    path.join(directory, 'runs/example')
+                }`
+            });
             scope.assert.equal(await store.read(recordPath), JSON.stringify(record));
         });
         return scope.assert.collect();
@@ -91,7 +95,7 @@ export const testNode = suite('history maintenance boundaries', [
             await store.write(recordPath, source);
             await scope.assert.rejects(async function () {
                 return history.prune({ dryRun: false });
-            }, { message: /Record identity does not match path/u });
+            }, { message: `History operation failed: Record identity does not match path: ${recordPath}` });
             scope.assert.equal(await store.read(recordPath), source);
         });
         return scope.assert.collect();
@@ -141,7 +145,9 @@ export const testNode = suite('history maintenance boundaries', [
         await withProject(async function olderIndex(project) {
             await storeOlderIndex(project);
             const source = await project.store.read(path.join(project.directory, 'history/index.json'));
-            await scope.assert.rejects(project.history.list, { message: /overkill history compact/u });
+            await scope.assert.rejects(project.history.list, {
+                message: 'Unsupported history schema version 0. Run overkill history compact to rebuild it.'
+            });
             scope.assert.equal(await project.store.read(path.join(project.directory, 'history/index.json')), source);
         });
         return scope.assert.collect();
@@ -190,10 +196,10 @@ export const testNode = suite('history maintenance boundaries', [
             await rm(path.join(directory, 'history/index.json'));
             await scope.assert.rejects(async function () {
                 await history.list('project');
-            }, { message: /history compact/u });
+            }, { message: 'Compact history index is missing. Run overkill history compact to repair it.' });
             await scope.assert.rejects(async function () {
                 return history.prune({ dryRun: true });
-            }, { message: /history compact/u });
+            }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
         });
         return scope.assert.collect();
     }),
@@ -215,10 +221,10 @@ export const testNode = suite('history maintenance boundaries', [
                 );
                 await scope.assert.rejects(async function () {
                     await history.list('project');
-                }, { message: /Invalid history run identity/u });
+                }, { message: 'Invalid history run identity.' });
                 await scope.assert.rejects(async function () {
                     return history.prune({ dryRun: false });
-                }, { message: /Invalid history run identity/u });
+                }, { message: 'History operation failed: Invalid history run identity.' });
             }
         });
         return scope.assert.collect();
@@ -247,7 +253,7 @@ export const testNode = suite('history maintenance boundaries', [
                 );
                 await scope.assert.rejects(async function () {
                     return history.clear({ confirmed: true });
-                }, { message: /owned by a run on another host/u });
+                }, { message: 'History operation failed: History is owned by a run on another host.' });
             } finally {
                 await release(null);
             }
@@ -264,10 +270,14 @@ export const testNode = suite('history maintenance boundaries', [
     }),
     test('malformed ownership directories fail before deleting history', async function (scope) {
         await withProject(async function invalidOwners({ directory, history, store }) {
-            await store.write(path.join(directory, 'active-runs'), 'invalid');
+            const ownersPath = path.join(directory, 'active-runs');
+            await store.write(ownersPath, 'invalid');
             await scope.assert.rejects(async function () {
                 return history.clear({ confirmed: true });
-            }, { message: /History operation failed/u });
+            }, {
+                message: `History operation failed: ENOTDIR: not a directory, scandir '${ownersPath}'`,
+                cause: { code: 'ENOTDIR' }
+            });
             const listed = await history.list('project');
             scope.assert.equal(listed.length, 0);
         });

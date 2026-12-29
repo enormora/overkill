@@ -39,7 +39,7 @@ assert.equal(readTestBodyFamily(plan.cases[0].execution.body).definition.generat
 const result = await execute(plan);
 assert.equal(result.summary.failed, 3);
 assert.equal(result.summary.passed, 0);
-assert.match(JSON.stringify(result.perTest), /Property execution requires resolved collection policy/);
+assert.ok(JSON.stringify(result.perTest).includes('Property execution requires resolved collection policy'));
 const observed = [];
 const executable = createTestPlan(createRoot({
     title: 'executed properties', annotations: {}, controls: {}, children: [

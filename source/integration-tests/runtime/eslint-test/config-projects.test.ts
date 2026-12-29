@@ -28,6 +28,10 @@ const typedRule = ESLintUtils.RuleCreator.withoutDocs({
     }
 });
 
+const malformedFilename = 'Project filenames must be nonempty relative paths using forward slashes.';
+const escapingFilename = 'Project filenames must stay inside the project root.';
+const reservedFilename = 'Project file paths must be unique and must not declare node_modules.';
+
 export const testNode = suite('config project contexts', [
     test('uses generated source and companion files in a real TypeScript project', async function (scope) {
         const roots: string[] = [];
@@ -82,7 +86,7 @@ export const testNode = suite('config project contexts', [
         for (const root of roots) {
             await scope.assert.rejects(async function removed() {
                 await access(root);
-            }, { message: /ENOENT/u });
+            }, { code: 'ENOENT' });
         }
         return scope.assert.collect();
     }),
@@ -119,42 +123,48 @@ export const testNode = suite('config project contexts', [
     }),
     table({
         title: 'rejects unsafe project filenames',
-        cases: [ '/absolute.js', '../escape.js', 'a/../../escape.js', String.raw`a\b.js`, '' ],
-        caseTitle(value) {
+        cases: [
+            { value: '/absolute.js', message: malformedFilename },
+            { value: '../escape.js', message: escapingFilename },
+            { value: 'a/../../escape.js', message: escapingFilename },
+            { value: String.raw`a\b.js`, message: malformedFilename },
+            { value: '', message: malformedFilename }
+        ],
+        caseTitle({ value }) {
             return JSON.stringify(value);
         },
         test(scope) {
-            const value = scope.parameters;
+            const { value, message } = scope.parameters;
 
             scope.assert.throws(function invalid() {
                 defineConfigTests({
                     ...configDefinition([]),
                     project: { ...emptyConfigProject, files: { [value]: '' } }
                 });
-            }, { message: /Project filenames/u });
+            }, { message });
             return scope.assert.collect();
         }
     }),
     table({
         title: 'rejects conflicting project files',
         cases: [
-            { a: '', 'a/b.js': '' },
-            { 'same.js': '', './same.js': '' },
-            { 'node_modules/file.js': '' },
-            { 'NODE_MODULES/file.js': '' }
+            { files: { a: '', 'a/b.js': '' }, message: 'Project files must not conflict with directories.' },
+            { files: { 'same.js': '', './same.js': '' }, message: reservedFilename },
+            { files: { 'node_modules/file.js': '' }, message: reservedFilename },
+            { files: { 'NODE_MODULES/file.js': '' }, message: reservedFilename }
         ],
-        caseTitle(value) {
-            return JSON.stringify(value);
+        caseTitle({ files }) {
+            return JSON.stringify(files);
         },
         test(scope) {
-            const value = scope.parameters;
+            const { files, message } = scope.parameters;
 
             scope.assert.throws(function invalid() {
                 defineConfigTests({
                     ...configDefinition([]),
-                    project: { ...emptyConfigProject, files: value }
+                    project: { ...emptyConfigProject, files }
                 });
-            }, { message: /Project file/u });
+            }, { message });
             return scope.assert.collect();
         }
     })

@@ -59,7 +59,7 @@ export const testNode = suite('ESLint generated properties', [
                     return {};
                 }
             });
-        }, { message: /Error while processing options validation schema/u });
+        }, { code: 'ESLINT_INVALID_RULE_OPTIONS_SCHEMA' });
         return scope.assert.collect();
     }),
     test('reports invalid custom options as failures before the rule executes', async function (scope) {
@@ -180,7 +180,9 @@ export const testNode = suite('ESLint generated properties', [
             }
         };
         const rules = defineRuleTests({ name: 'unsupported', rule, configs: {}, valid: [ 'bar()' ], invalid: [] });
-        scope.assert.throws(rules.properties, { message: /Unsupported option schema keyword patternProperties/u });
+        scope.assert.throws(rules.properties, {
+            message: 'Unsupported option schema keyword patternProperties; supply generation.input.'
+        });
         const overridden = defineRuleTests({ name: 'override', rule, configs: {}, valid: [], invalid: [], generation });
         const result = await executePropertyNode(overridden.properties(), propertyExecutionDefaults);
         scope.assert.equal(result.summary.passed, 1);

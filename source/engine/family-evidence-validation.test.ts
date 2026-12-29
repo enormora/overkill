@@ -433,7 +433,7 @@ export const testNode = suite('family evidence validation', [
             await analyze(async function () {
                 throw new Error('Analysis should not begin with invalid options.');
             }, { ...options, propertyRun: { projectRoot: null, seed: 0n } });
-        }, { message: /does not support runtime execution policy/u });
+        }, { message: 'Analysis execution does not support runtime execution policy.' });
         return scope.assert.collect();
     }),
     test('rejects late evidence and retains incomplete results', async function (scope) {
@@ -454,7 +454,7 @@ export const testNode = suite('family evidence validation', [
                     message: 'late'
                 }
             });
-        }, { message: /already settled/u });
+        }, { message: 'Family execution has already settled.' });
         scope.assert.deepEqual(
             [ result.status, result.summary.inconclusive, result.runnerErrors.length ],
             [ 'failed', 1, 1 ]

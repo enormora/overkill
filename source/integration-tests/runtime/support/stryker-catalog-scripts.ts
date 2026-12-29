@@ -59,14 +59,15 @@ async function verifyCatalog(restriction) {
             assert.ok(dry.tests.every(test => test.status === TestStatus.Skipped));
             const result = await runner.mutantRun(options);
             assert.equal(result.status,'error',JSON.stringify(result));
-            assert.match(result.errorMessage,/no runnable tests/);
+            assert.ok(result.errorMessage.includes('no runnable tests'),result.errorMessage);
         } else {
             assert.equal((await runner.dryRun(dryOptions)).status,'complete');
             for (const changed of [{...dryOptions,testFiles:[listed ? 'other.test.mjs' : 'case.test.mjs']},
                 {...dryOptions,coverageAnalysis:'off'}]) {
                 const result = await runner.dryRun(changed);
                 assert.equal(result.status,'error',JSON.stringify(result));
-                assert.match(result.errorMessage,/original campaign selection or coverage mode/);
+                assert.ok(result.errorMessage.includes('original campaign selection or coverage mode'),
+                    result.errorMessage);
             }
             const added = other.replace('children:[',
                 'children:[createTestCase({' + metadata + ",title:'added',body:" + body + '}),');
@@ -87,7 +88,7 @@ async function verifyCatalog(restriction) {
         await writeFile('case.test.mjs',ordinary.replace("title:'original'","title:'renamed'"));
         const changed = await runner.mutantRun(options);
         assert.equal(changed.status,recollects ? 'error' : 'survived',JSON.stringify(changed));
-        if (recollects) assert.match(changed.errorMessage,/catalog changed/);
+        if (recollects) assert.ok(changed.errorMessage.includes('catalog changed'),changed.errorMessage);
         await writeFile('case.test.mjs',ordinary);
         const restored = await runner.mutantRun(options);
         assert.equal(restored.status,'survived',JSON.stringify(restored));
@@ -97,10 +98,10 @@ async function verifyCatalog(restriction) {
     async function verifyFullCatalog() {
         const grown = await runner.mutantRun(options);
         assert.equal(grown.status,recollects ? 'error' : 'survived',JSON.stringify(grown));
-        if (recollects) assert.match(grown.errorMessage,/catalog changed/);
+        if (recollects) assert.ok(grown.errorMessage.includes('catalog changed'),grown.errorMessage);
         const repeated = await runner.dryRun(dryOptions);
         assert.equal(repeated.status,recollects ? 'error' : 'complete',JSON.stringify(repeated));
-        if (recollects) assert.match(repeated.errorMessage,/catalog changed/);
+        if (recollects) assert.ok(repeated.errorMessage.includes('catalog changed'),repeated.errorMessage);
         await writeFile('other.test.mjs',other);
         for (const changed of [ordinary.replace("title:'original'","title:'renamed'"),
             ordinary.replace('annotations:{}',"annotations:{tags:['changed']}"),
@@ -110,7 +111,7 @@ async function verifyCatalog(restriction) {
             await writeFile('case.test.mjs',changed);
             const result = await runner.mutantRun(options);
             assert.equal(result.status,recollects ? 'error' : 'survived',JSON.stringify(result));
-            if (recollects) assert.match(result.errorMessage,/catalog changed/);
+            if (recollects) assert.ok(result.errorMessage.includes('catalog changed'),result.errorMessage);
         }
         await writeFile('case.test.mjs', prelude + 'throw new Error("collection failed");');
         const failedCollection = await runner.mutantRun(options);

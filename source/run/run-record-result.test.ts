@@ -214,7 +214,10 @@ export const testNode = suite('Run record result', [
         const encoded = JSON.stringify(diagnostics);
         const restored = parseSerializedRunDiagnostics(JSON.parse(encoded));
         scope.assert.equal(JSON.stringify(restored), encoded);
-        scope.assert.match(encoded, /return\[0\]\.children\[0\].*"code":"invalid-assertion-protocol"/u);
+        scope.assert.includes(
+            encoded.slice(encoded.indexOf('return[0].children[0]')),
+            '"code":"invalid-assertion-protocol"'
+        );
         scope.assert.includes(encoded, '"file":"case.test.ts"');
         scope.assert.equal(typeof live.perTest[0]?.definitionLocations[0], 'function');
         scope.assert.throws(function rejectRawCause() {

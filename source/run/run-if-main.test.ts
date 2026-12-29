@@ -367,7 +367,7 @@ export const testNode = suite('Direct module execution', [
         await scope.assert.rejects(async function runWrongCaseFamily() {
             await fixture.runIfMain(fixture.project.meta, integrationCase(), { reporters: [] });
         }, {
-            message: /authored for "integration"/u,
+            message: 'Run profile "microtest" cannot run test case authored for "integration".',
             name: 'RunCollectionError'
         });
 
@@ -413,7 +413,8 @@ export const testNode = suite('Direct module execution', [
                 { reporters: [] }
             );
         }, {
-            message: /timeoutMilliseconds 999999/u,
+            message:
+                'Run profile "microtest" cannot run test case timeoutMilliseconds 999999; expected positive safe integer <= 500.',
             name: 'RunCollectionError'
         });
 
@@ -452,7 +453,7 @@ export const testNode = suite('Direct module execution', [
         ]);
         await fixture.runIfMain(fixture.project.meta, passingCase(), { reporters: [] });
 
-        scope.assert.match(fixture.stderr(), /Direct collection failed\./u);
+        scope.assert.includes(fixture.stderr(), 'Direct collection failed.');
 
         return scope.assert.collect();
     })

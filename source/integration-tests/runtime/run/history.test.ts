@@ -1,4 +1,4 @@
-import { mkdtemp, rm, mkdir, writeFile, readFile, symlink } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile, readFile, realpath, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
@@ -20,6 +20,32 @@ async function inProject(operation: (root: string) => Promise<void>): Promise<vo
 }
 const historyPolicy = { ...defaultHistoryPolicy, detailedRunLimit: 0 };
 const shortHistoryPolicy = { ...historyPolicy, runSummaryLimit: 1, successfulArtifactRunLimit: 2 };
+
+const unsupportedManifest = JSON.stringify(
+    [
+        { code: 'invalid_value', values: [ 1 ], path: [ 'version' ], message: 'Invalid input: expected 1' },
+        {
+            expected: 'string',
+            code: 'invalid_type',
+            path: [ 'id' ],
+            message: 'Invalid input: expected string, received undefined'
+        },
+        {
+            expected: 'string',
+            code: 'invalid_type',
+            path: [ 'startedAt' ],
+            message: 'Invalid input: expected string, received undefined'
+        },
+        {
+            code: 'invalid_value',
+            values: [ 'passed', 'failed', 'runner-error', 'interrupted', 'inconclusive' ],
+            path: [ 'status' ],
+            message: 'Invalid option: expected one of "passed"|"failed"|"runner-error"|"interrupted"|"inconclusive"'
+        }
+    ],
+    null,
+    2
+);
 
 function history(root: string): History {
     return createHistory({
@@ -214,7 +240,7 @@ export const testNode = suite('history operations', [
                 await scope.assert.rejects(async function () {
                     return service.prune({ dryRun: false });
                 }, {
-                    message: /History operation failed/u
+                    message: `History operation failed: ${unsupportedManifest}`
                 });
                 scope.assert.equal(await readFile(fixture.recordPath, 'utf8'), fixture.recordSource);
             });
@@ -247,16 +273,21 @@ export const testNode = suite('history operations', [
                 await scope.assert.rejects(async function () {
                     return service.clear({ confirmed: true });
                 }, {
-                    message: /History operation failed/u
+                    message:
+                        'History operation failed: Persisted runs are active. Finish them before history maintenance.'
                 });
                 await scope.assert.rejects(async function () {
                     return service.prune({ dryRun: false });
                 }, {
-                    message: /History operation failed/u
+                    message:
+                        'History operation failed: Persisted runs are active. Finish them before history maintenance.'
                 });
                 await scope.assert.rejects(async function () {
                     return service.compact();
-                }, { message: /History operation failed/u });
+                }, {
+                    message:
+                        'History operation failed: Persisted runs are active. Finish them before history maintenance.'
+                });
             } finally {
                 await release(null);
             }
@@ -273,7 +304,10 @@ export const testNode = suite('history operations', [
             await writeFile(path.join(directory, 'evidence'), 'keep');
             await scope.assert.rejects(async function () {
                 return service.prune({ dryRun: false });
-            }, { message: /History operation failed/u });
+            }, {
+                message:
+                    'History operation failed: Project store accounting differs from stored evidence: runs/unknown/evidence'
+            });
             scope.assert.equal(await readFile(path.join(directory, 'evidence'), 'utf8'), 'keep');
         });
         return scope.assert.collect();
@@ -291,7 +325,7 @@ export const testNode = suite('history operations', [
             await scope.assert.rejects(async function () {
                 return service.clear({ confirmed: true });
             }, {
-                message: /History operation failed/u
+                message: 'History operation failed: History state must have its own directory.'
             });
             scope.assert.equal(await readFile(path.join(root, 'runs/keep'), 'utf8'), 'evidence');
         });
@@ -305,10 +339,11 @@ export const testNode = suite('history operations', [
             await mkdir(external);
             await writeFile(path.join(external, 'keep'), 'evidence');
             await symlink(external, path.join(root, 'state/runs'));
+            const runsDirectory = path.join(await realpath(root), 'state/runs');
             await scope.assert.rejects(async function () {
                 return service.clear({ confirmed: true });
             }, {
-                message: /History operation failed/u
+                message: `History operation failed: History directory is a symbolic link: ${runsDirectory}`
             });
             scope.assert.equal(await readFile(path.join(external, 'keep'), 'utf8'), 'evidence');
         });

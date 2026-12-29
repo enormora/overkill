@@ -16,7 +16,7 @@ export const testNode = suite('native type assertion references', [
                 source: 'assert',
                 sourceLocations: [ unknownSourceLocation ]
             });
-        }, { message: /requires the type-test family/u });
+        }, { message: 'Type assertion "equal" requires the type-test family; ordinary execution cannot check it.' });
         return scope.assert.collect();
     }),
     test('keeps negation and key checks checker-only', function (scope) {
@@ -27,7 +27,7 @@ export const testNode = suite('native type assertion references', [
                 source: 'assert',
                 sourceLocations: [ unknownSourceLocation ]
             });
-        }, { message: /notEqual/u });
+        }, { message: 'Type assertion "notEqual" requires the type-test family; ordinary execution cannot check it.' });
         scope.assert.throws(function () {
             return getCompositeAssertionReferenceRecord(types.of<{ readonly value: number; }>().hasKey<'value'>()).run({
                 message: null,
@@ -35,7 +35,7 @@ export const testNode = suite('native type assertion references', [
                 source: 'assert',
                 sourceLocations: [ unknownSourceLocation ]
             });
-        }, { message: /requires the type-test family/u });
+        }, { message: 'Type assertion "hasKey" requires the type-test family; ordinary execution cannot check it.' });
         return scope.assert.collect();
     })
 ]);

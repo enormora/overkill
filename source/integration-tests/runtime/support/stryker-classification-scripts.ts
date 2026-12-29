@@ -111,10 +111,10 @@ async function verifyMutant({scenario,titles,mutant},dry) {
     if(timedOut){
         const message=error ? result.errorMessage : result.reason;
         for(const selected of tests){assert.ok(message.includes(selected.id),JSON.stringify(result));}
-        assert.match(message,/assertion/);
-        assert.match(message,/timeout/);
+        assert.ok(message.includes('assertion'),message);
+        assert.ok(message.includes('timeout'),message);
         assert.ok(message.includes('deadlineMilliseconds: '+caseTimeoutMilliseconds),JSON.stringify(result));
-        if(error){assert.match(message,/cleanup sentinel/);}
+        if(error){assert.ok(message.includes('cleanup sentinel'),message);}
     }
     if(error){
         if(scenario === 'pre-case'){
@@ -122,7 +122,7 @@ async function verifyMutant({scenario,titles,mutant},dry) {
                 ? 'Eligible test catalog changed under mutation.\nFailed to load test module: case.test.mjs'
                 : 'Failed to load test module: case.test.mjs';
             assert.equal(result.errorMessage,message);
-        } else {assert.match(result.errorMessage,/cleanup sentinel/);}
+        } else {assert.ok(result.errorMessage.includes('cleanup sentinel'),result.errorMessage);}
     } else if(!timedOut) {
         assert.deepEqual(result.killedBy,[test.id]);
         assert.equal(result.nrOfTests,1);

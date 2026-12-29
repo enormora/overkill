@@ -128,7 +128,7 @@ export const testNode = suite('mutation result precedence', [
             }, expectation);
             scope.assert.equal(result.status, cancelled ? 'error' : 'timeout');
             if (cancelled) {
-                scope.assert.match(diagnostic(result), /independent cancellation sentinel/u);
+                scope.assert.includes(diagnostic(result), 'independent cancellation sentinel');
             }
             return scope.assert.collect();
         }
@@ -148,7 +148,7 @@ export const testNode = suite('mutation result precedence', [
             const result = mutantExecutionResult(root, reply, expectation);
             scope.assert.equal(result.status, scope.parameters ? 'error' : 'timeout');
             const message = diagnostic(result);
-            scope.assert.match(message, /earlier body sentinel[\s\S]*timeout/u);
+            scope.assert.includes(message.slice(message.indexOf('earlier body sentinel')), 'timeout');
             for (const testCase of reply.result.perTest.slice(0, 2)) {
                 scope.assert.true(message.includes(workIdentityKey(testCase.workId)));
             }
@@ -190,8 +190,8 @@ export const testNode = suite('mutation result precedence', [
         });
         const result = mutantExecutionResult(root, { ...reply, result: { ...reply.result, perTest } }, expectation);
         scope.assert.equal(result.status, 'error');
-        scope.assert.match(diagnostic(result), /earlier body sentinel/u);
-        scope.assert.match(diagnostic(result), /Test identity escapes the mutation sandbox/u);
+        scope.assert.includes(diagnostic(result), 'earlier body sentinel');
+        scope.assert.includes(diagnostic(result), 'Test identity escapes the mutation sandbox');
         scope.assert.true(diagnostic(result).includes(expectation.selected[0] ?? 'missing identity'));
         return scope.assert.collect();
     }),

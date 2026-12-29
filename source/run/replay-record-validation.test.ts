@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { workerReplayRecord } from '../test-support/replay-record-fixture.ts';
@@ -8,7 +9,14 @@ import type { PreparedReplay, ReplayRunCommand } from './replay-types.ts';
 import { readRecordedReplay } from './replay-record.ts';
 import type { ReplayRunRecord } from './replay-record-types.ts';
 
-type InvalidRecord = { readonly title: string; readonly change: (record: ReplayRunRecord) => unknown; };
+const incompatibleInput = 'Replay input is incompatible or incomplete.';
+const inconsistentRun = 'Run record identity or seed is inconsistent.';
+const inconsistentWork = 'Run record contains inconsistent or duplicate work identities.';
+type InvalidRecord = {
+    readonly title: string;
+    readonly message: string;
+    readonly change: (record: ReplayRunRecord) => unknown;
+};
 type Placement = NonNullable<ReplayRunRecord['facts']['execution']['placementPlan']>;
 function retainedRecord(): ReplayRunRecord {
     return workerReplayRecord(fakeWorkerRuntime(createCollectedPlan()), null);
@@ -27,6 +35,7 @@ function invalidRecords(): readonly InvalidRecord[] {
     return [
         {
             title: 'selected work without admitted workers',
+            message: incompatibleInput,
             change(record) {
                 const { workerCount } = record.facts.execution;
                 if (workerCount === null) {
@@ -43,24 +52,28 @@ function invalidRecords(): readonly InvalidRecord[] {
         },
         {
             title: 'different retained run identity',
+            message: inconsistentRun,
             change(record) {
                 return { ...record, id: 'different' };
             }
         },
         {
             title: 'seed that differs from its request',
+            message: inconsistentRun,
             change(record) {
                 return { ...record, seed: '13' };
             }
         },
         {
             title: 'request seed that differs from its facts',
+            message: inconsistentRun,
             change(record) {
                 return { ...record, request: { ...record.request, seed: { value: '13' } } };
             }
         },
         {
             title: 'facts seed that differs from its record',
+            message: inconsistentRun,
             change(record) {
                 return {
                     ...record,
@@ -70,18 +83,21 @@ function invalidRecords(): readonly InvalidRecord[] {
         },
         {
             title: 'selection missing its collected metadata',
+            message: inconsistentWork,
             change(record) {
                 return { ...record, identities: [] };
             }
         },
         {
             title: 'selection missing its case facts',
+            message: inconsistentWork,
             change(record) {
                 return { ...record, facts: { ...record.facts, cases: [] } };
             }
         },
         {
             title: 'facts belonging to different selected work',
+            message: inconsistentWork,
             change(record) {
                 return {
                     ...record,
@@ -102,6 +118,7 @@ function invalidRecords(): readonly InvalidRecord[] {
         },
         {
             title: 'collected metadata belonging to different work',
+            message: inconsistentWork,
             change(record) {
                 return {
                     ...record,
@@ -124,6 +141,7 @@ function invalidRecords(): readonly InvalidRecord[] {
         },
         {
             title: 'duplicate collected case metadata',
+            message: inconsistentWork,
             change(record) {
                 return {
                     ...record,
@@ -141,6 +159,7 @@ function invalidRecords(): readonly InvalidRecord[] {
         },
         {
             title: 'placement with duplicate selected work',
+            message: incompatibleInput,
             change(record) {
                 const plan = placementOf(record);
                 return placedRecord(record, {
@@ -153,6 +172,7 @@ function invalidRecords(): readonly InvalidRecord[] {
         },
         {
             title: 'placement of unrelated work',
+            message: incompatibleInput,
             change(record) {
                 const plan = placementOf(record);
                 return placedRecord(record, {
@@ -168,12 +188,14 @@ function invalidRecords(): readonly InvalidRecord[] {
         },
         {
             title: 'completed dynamic run without scheduling decisions',
+            message: incompatibleInput,
             change(record) {
                 return { ...record, status: 'completed', result: { planStatus: 'planned', perTest: [] } };
             }
         },
         {
             title: 'scheduling decisions without placement',
+            message: incompatibleInput,
             change(record) {
                 const plan = placementOf(record);
                 const unit = plan.units[0];
@@ -301,7 +323,7 @@ export const testNode = suite('retained replay record validation', [
             const record = retainedRecord();
             await scope.assert.rejects(async function rejectInconsistentRecord() {
                 await readContent(JSON.stringify(entry.change(record)), ignoreRead, record.id);
-            }, { message: /inconsistent|incompatible|scheduling decisions|no placement plan/u });
+            }, { message: entry.message });
             return scope.assert.collect();
         }
     }),
@@ -323,7 +345,7 @@ export const testNode = suite('retained replay record validation', [
 
             await scope.assert.rejects(async function rejectUnreadableRecord() {
                 await readContent(content, ignoreRead, 'retained-worker-run');
-            }, { message: /Cannot read replay input/u });
+            }, { message: `Cannot read replay input: ${path.resolve('.overkill/runs/retained-worker-run.json')}` });
             return scope.assert.collect();
         }
     }),
@@ -333,7 +355,7 @@ export const testNode = suite('retained replay record validation', [
             await readContent('{}', function observeRead() {
                 reads += 1;
             }, '../outside');
-        }, { message: /retained run id/u });
+        }, { message: 'Replay requires a retained run id.' });
         scope.assert.equal(reads, 0);
         return scope.assert.collect();
     })

@@ -1,5 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { normalizeConfig } from '../config/config.ts';
 import { createUnitRunCoordinator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultRunRequest } from '../test-support/run-command-factory.ts';
@@ -10,7 +11,7 @@ export const testNode = suite('single shard plan selection', [
     test('rejects unresolved seeded order', async function (scope) {
         await scope.assert.rejects(async function () {
             return planTestSelection(discoveredSelectionPlan(), { ...seededSelectionOptions, seed: { value: null } });
-        }, { message: /resolved run seed/u });
+        }, { message: 'Seeded ordering requires a resolved run seed.' });
         return scope.assert.collect();
     }),
     test('rejects nested selection before configured collection', async function (scope) {
@@ -23,7 +24,14 @@ export const testNode = suite('single shard plan selection', [
                 engine: { kind: 'default' },
                 request: defaultRunRequest({ selection })
             });
-        }, { message: /Unrecognized key/u });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'unrecognized_keys',
+                keys: [ 'assertion' ],
+                path: [],
+                message: 'Unrecognized key: "assertion"'
+            } ])
+        });
         return scope.assert.collect();
     }),
     test('reproduces seeded plan order', async function (scope) {

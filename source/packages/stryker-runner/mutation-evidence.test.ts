@@ -51,10 +51,11 @@ export const testNode = suite('mutation failure evidence', [
             );
             scope.assert.equal(translated.status, scope.parameters === 'timeout' ? 'timeout' : 'error');
             scope.assert.true(diagnostic(translated).includes(workIdentityKey(fixture.first.workId)));
-            scope.assert.match(diagnostic(translated), /body-error sentinel/u);
-            scope.assert.match(
-                diagnostic(translated),
-                scope.parameters === 'failure' ? /^disposal sentinel/u : /^Mutant invocation/u
+            scope.assert.includes(diagnostic(translated), 'body-error sentinel');
+            scope.assert.true(
+                diagnostic(translated).startsWith(
+                    scope.parameters === 'failure' ? 'disposal sentinel' : 'Mutant invocation'
+                )
             );
             return scope.assert.collect();
         }
@@ -124,9 +125,9 @@ export const testNode = suite('mutation failure evidence', [
                 fixture.expectation
             );
             scope.assert.equal(translated.status, 'error');
-            scope.assert.match(
+            scope.assert.includes(
                 diagnostic(translated),
-                kind === 'infrastructure' ? /delivery sentinel/u : /cleanup-error sentinel/u
+                kind === 'infrastructure' ? 'delivery sentinel' : 'cleanup-error sentinel'
             );
             return scope.assert.collect();
         }

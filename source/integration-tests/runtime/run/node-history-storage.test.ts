@@ -81,7 +81,7 @@ export const testNode = suite('history locking', [
         await mkdir(path.join(directory, 'active-runs', 'collision.json.lease'), { recursive: true });
         await scope.assert.rejects(async function () {
             return store.beginRun('collision', 'bounded');
-        }, { message: 'Lock file is already being held' });
+        }, { code: 'ELOCKED' });
         scope.assert.equal(await store.read(path.join(directory, 'active-runs', 'collision.json')), null);
 
         return scope.assert.collect();
@@ -143,7 +143,7 @@ export const testNode = suite('history locking', [
                 await store.withLock(async function () {
                     return undefined;
                 });
-            }, { message: /already being held/u });
+            }, { code: 'ELOCKED' });
         } finally {
             await release();
         }

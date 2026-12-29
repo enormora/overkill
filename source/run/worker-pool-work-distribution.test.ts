@@ -305,7 +305,10 @@ export const testNode = suite('Worker pool work distribution', [
                 },
                 fileSetForFile
             ));
-        }, { message: /no group for file set "slow"/u });
+        }, {
+            message:
+                'Execution plan is incompatible: Grouped work distribution has no group for file set "slow" selected by "source/integration-tests/runtime/fixtures/delayed-pass.test.ts".'
+        });
 
         return scope.assert.collect();
     }),
@@ -392,7 +395,10 @@ export const testNode = suite('Worker pool work distribution', [
                     return null;
                 }
             ));
-        }, { message: /requires a file set/u });
+        }, {
+            message:
+                'Execution plan is incompatible: Grouped work distribution requires a file set for "source/integration-tests/runtime/fixtures/passing.test.ts".'
+        });
         const actual6 = workUnitsFromCollectedPlan(planningInput(
             collectedPlanWithEmptyFile(),
             {

@@ -1,5 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { resourceObserverBinding } from '../test-support/resource-observer-binding.ts';
 import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { defineResource } from './resources.ts';
@@ -61,7 +62,7 @@ export const testNode = suite('resource observer reference admission', [
                 fixture.admission.facts,
                 fixture.admission.context
             );
-        }, { message: /Invalid input/u });
+        }, { message: schemaIssueMessage([ { code: 'custom', path: [], message: 'Invalid input' } ]) });
         return scope.assert.collect();
     }),
     test('attaches observer admission to inline resource participants', async function (scope: TestScope) {

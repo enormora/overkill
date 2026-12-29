@@ -75,7 +75,7 @@ export const testNode = suite('Profile file selection', [
                 }
             });
         }, {
-            message: /negated glob patterns are not supported/u
+            message: 'Invalid profile files.exclude negated glob patterns are not supported.'
         });
 
         return scope.assert.collect();
@@ -133,7 +133,10 @@ export const testNode = suite('Profile file selection', [
                     }
                 }
             });
-        }, { message: /invalid value: expected never/u });
+        }, {
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at profiles.microtest.files: invalid value: expected never, but got object'
+        });
         await scope.assert.rejects(async function loadEmptyFileSets() {
             await loadConfigValue({
                 profiles: {
@@ -157,7 +160,10 @@ export const testNode = suite('Profile file selection', [
                     }
                 }
             });
-        }, { message: /Invalid profile file set name "unit tests"/u });
+        }, {
+            message:
+                'Invalid profile file set name "unit tests". Profile file set names may only contain letters, numbers, dots, underscores, and hyphens.'
+        });
         await scope.assert.rejects(async function loadInvalidFileSetGlob() {
             await loadConfigValue({
                 profiles: {
@@ -174,7 +180,7 @@ export const testNode = suite('Profile file selection', [
                     }
                 }
             });
-        }, { message: /files\.sets\.unit\.exclude negated glob patterns are not supported/u });
+        }, { message: 'Invalid profile files.sets.unit.exclude negated glob patterns are not supported.' });
 
         return scope.assert.collect();
     })

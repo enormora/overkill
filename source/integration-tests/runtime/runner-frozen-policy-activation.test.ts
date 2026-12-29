@@ -60,7 +60,7 @@ const assertStaticPolicy = defineCompositeAssertion({
                     invocation: { seed: { value: 1n }, selection: { kind: 'all' } },
                     reporting: { reporters: [], outputRenderer: createPlainOutputRenderer() }
                 });
-            }, { message: /Frozen policy changed: execution/u }),
+            }, { message: 'Frozen policy changed: execution.' }),
             check.equal(staticCoverage['0'], 1)
         ]);
     }

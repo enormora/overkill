@@ -117,7 +117,7 @@ export const testNode = suite('public supervised cancellation', [
             },
             { status: 'failed', subtype: 'crash', attribution: null, executed: 0 }
         );
-        scope.assert.match(result.runnerErrors[0]?.message ?? '', /cancelled/u);
+        scope.assert.equal(result.runnerErrors[0]?.message, 'Supervised run was cancelled.');
         return scope.assert.collect();
     }),
     test('abort racing with child startup kills and reaps the new child', async function (scope) {
@@ -133,7 +133,7 @@ export const testNode = suite('public supervised cancellation', [
         });
         scope.assert(assertReaped, processIds);
         scope.assert.equal(result.status, 'failed');
-        scope.assert.match(result.runnerErrors[0]?.message ?? '', /cancelled/u);
+        scope.assert.equal(result.runnerErrors[0]?.message, 'Supervised run was cancelled.');
         scope.assert.equal(result.summary.passed, 0);
         return scope.assert.collect();
     }),
@@ -163,7 +163,7 @@ export const testNode = suite('public supervised cancellation', [
                     timing: null,
                     signal: controller.signal
                 });
-            }, { message: /cancellation requires a supervised-process/u });
+            }, { message: 'Invocation cancellation requires a supervised-process test profile.' });
             const passed = await orchestrator.run(command(passing, 'supervised-process', []), {
                 timing: null,
                 signal: controller.signal

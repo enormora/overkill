@@ -171,13 +171,14 @@ const cases2 = [
             {
                 name: 'unsupported version',
                 raw: '{"version":99}',
-                message: /^Cannot read run detailed: Unsupported run record schema version 99/u
+                message:
+                    'Cannot read run detailed: Unsupported run record schema version 99. Use a compatible Overkill version.'
             },
-            { name: 'invalid JSON', raw: '{', message: /^Cannot read run detailed:/u },
+            { name: 'invalid JSON', raw: '{', message: 'Cannot read run detailed: Corrupt run record.' },
             {
                 name: 'mismatched identity',
                 raw: JSON.stringify({ ...completedHistoryRecord('different'), detail: 'compact' }),
-                message: /^Cannot read run detailed: Run record identity does not match the requested ID/u
+                message: 'Cannot read run detailed: Run record identity does not match the requested ID.'
             }
         ],
         caseTitle(example) {

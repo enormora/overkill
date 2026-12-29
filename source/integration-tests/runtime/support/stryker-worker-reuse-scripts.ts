@@ -118,7 +118,7 @@ try {
     for(const interruption of ['timeout','rejection','exception']) {
         state.gate=Promise.withResolvers();state.lateDone=Promise.withResolvers();
         const failed=await invoke(interruption+'-cleanup-error','error');
-        assert.match(failed.errorMessage,/cleanup sentinel/);
+        assert.ok(failed.errorMessage.includes('cleanup sentinel'),failed.errorMessage);
         state.gate.resolve();await state.lateDone.promise;
         state.late.emitDestroy();state.late=null;
         await invoke('pass','survived');

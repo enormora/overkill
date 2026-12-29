@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { table, suite } from '@overkill-dev/test';
 
 import { fromObject } from 'convert-source-map';
@@ -93,13 +94,16 @@ export const testNode = suite('Coverage map content', [
                     source: `${compiled.code}\n${fromObject(map).toComment()}\n`
                 }
             ], async function verifyInvalidIndex(fixture) {
+                const url = pathToFileURL(path.join(fixture.projectRoot, 'compiled.mjs')).href;
                 await scope.assert.rejects(async function reportInvalidMapping() {
                     await generateCoverageReports({
                         ...fixture,
                         outputs: [],
                         sourceScope: { exclude: [], excludedFiles: new Set(), mode: 'loaded' }
                     });
-                }, { message: /Source map has no usable original mappings/u });
+                }, {
+                    message: `Coverage source map failed for ${url}: Error: Source map has no usable original mappings.`
+                });
             });
             return scope.assert.collect();
         }

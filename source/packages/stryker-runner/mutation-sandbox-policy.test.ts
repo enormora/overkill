@@ -43,14 +43,14 @@ export const testNode = suite('mutation sandbox origin policy', [
                     { ...sandboxInput, fileDescriptions: { [file]: { mutate: true } } },
                     sandboxPaths([], new Map(), null)
                 );
-            }, { message: /Invalid Stryker project file origin/u });
+            }, { message: `Invalid Stryker project file origin: ${file}` });
         }
         return scope.assert.collect();
     }),
     test('rejects shared module roots containing the original project', async function (scope) {
         await scope.assert.rejects(async function () {
             return await prepareMutationSandbox(sandboxInput, sandboxPaths([ '/' ], new Map(), null));
-        }, { message: /contains the original project/u });
+        }, { message: 'Shared module root contains the original project: /' });
         return scope.assert.collect();
     }),
     test('ignores missing optional module search roots', async function (scope) {
@@ -89,7 +89,7 @@ export const testNode = suite('mutation sandbox origin policy', [
         for (const path of [ '../outside.ts', '/other/outside.ts' ]) {
             scope.assert.throws(function () {
                 return sandboxRunnerOptions(sandboxFixture, { ...sandboxSettings, paths: [ path ] });
-            }, { message: /escapes the Stryker sandbox/u });
+            }, { message: `Overkill path escapes the Stryker sandbox: ${path}` });
         }
         return scope.assert.collect();
     }),
@@ -105,7 +105,7 @@ export const testNode = suite('mutation sandbox origin policy', [
         await validateProtectedMutationFiles(sandboxFixture, [ '/sandbox/test.ts' ], 'tests', paths.canonical);
         scope.assert.throws(function () {
             return sandboxRunnerOptions(sandboxFixture, { ...sandboxSettings, configPath: '/outside/config.ts' });
-        }, { message: /escapes the Stryker sandbox/u });
+        }, { message: 'Overkill path escapes the Stryker sandbox: /outside/config.ts' });
         return scope.assert.collect();
     }),
     test('rejects protected aliases escaping the sandbox', async function (scope) {

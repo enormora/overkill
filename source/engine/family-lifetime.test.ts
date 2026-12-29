@@ -214,11 +214,11 @@ export const testNode = suite('family lifetime', [
             scope.assert.deepEqual(observed, scope.parameters ? [ 'collect', 'dispose' ] : [ 'dispose' ]);
             await scope.assert.rejects(async function () {
                 await prepared.collect(selection(prepared));
-            }, { message: /consumed or disposed/u });
+            }, { message: 'Family value has already been consumed or disposed.' });
             if (run !== null) {
                 await scope.assert.rejects(async function () {
                     await engine.execute(run, options);
-                }, { message: /consumed or disposed/u });
+                }, { message: 'Family value has already been consumed or disposed.' });
             }
             return scope.assert.collect();
         }
@@ -258,7 +258,7 @@ export const testNode = suite('family lifetime', [
         await scope.assert.rejects(async function () {
             await prepared.collect(selection(prepared));
         }, {
-            message: /consumed or disposed/u
+            message: 'Family value has already been consumed or disposed.'
         });
         release.resolve(undefined);
         const collected = await first;
@@ -291,7 +291,7 @@ export const testNode = suite('family lifetime', [
         await scope.assert.rejects(async function () {
             await engine.execute(collected, options);
         }, {
-            message: /consumed or disposed/u
+            message: 'Family value has already been consumed or disposed.'
         });
         release.resolve(undefined);
         await first;
@@ -323,7 +323,7 @@ export const testNode = suite('family lifetime', [
             const collected = await prepared.collect(selection(prepared));
             await scope.assert.rejects(async function () {
                 await createTestEngine().execute(collected, options);
-            }, { message: /from this engine/u });
+            }, { message: 'Expected a collected family run from this engine.' });
             const result = await engine.execute(collected, options);
             scope.assert.deepEqual(
                 [ result.status, result.summary.inconclusive, result.runnerErrors.length ],
@@ -332,7 +332,7 @@ export const testNode = suite('family lifetime', [
             await scope.assert.rejects(async function () {
                 await engine.execute(collected, options);
             }, {
-                message: /consumed or disposed/u
+                message: 'Family value has already been consumed or disposed.'
             });
             scope.assert.deepEqual(observed, [ 'execute', 'dispose' ]);
             return scope.assert.collect();
@@ -363,7 +363,7 @@ export const testNode = suite('family lifetime', [
         });
         const rejected = scope.assert.rejects(async function () {
             await prepared.collect(selection(prepared));
-        }, { message: /abort/iu });
+        }, { name: 'AbortError' });
         const disposal = prepared[asyncDispose]();
         scope.assert.deepEqual(Array.from(observed), []);
         release.resolve(undefined);

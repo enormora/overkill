@@ -57,10 +57,14 @@ export const testNode = suite('workload resource validation', [
         return scope.assert.collect();
     }),
     test('rejects malformed identity records before binding resources', function (scope) {
-        for (const id of [ null, { name: 'fixture', params: null } ]) {
+        const invalidIdentities = [
+            { id: null, message: 'Workload identities require a name and string parameter record.' },
+            { id: { name: 'fixture', params: null }, message: 'Workload identities require a string parameter record.' }
+        ];
+        for (const { id, message } of invalidIdentities) {
             scope.assert.throws(function () {
                 Reflect.apply(snapshotWorkloadInput, undefined, [ { id, parameters: {} } ]);
-            }, { message: /Workload identities require/v });
+            }, { message });
         }
         return scope.assert.collect();
     }),

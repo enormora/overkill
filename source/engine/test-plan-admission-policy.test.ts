@@ -152,7 +152,7 @@ export const testNode = suite('test plan admission and deferred bodies', [
                     testNode: engine.createTestCase({ ...metadata, title: 'case', body: unexecutedBody })
                 } ]
             });
-        }, { message: /^Duplicate test case identity:/u });
+        }, { message: 'Duplicate test case identity: case.ts: case.' });
         return scope.assert.collect();
     }),
     test(

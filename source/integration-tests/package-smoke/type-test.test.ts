@@ -303,7 +303,7 @@ export const testNode = checks.table({
         scope.assert.equal(result.stdout, 'native check passed\n');
         await scope.assert.rejects(async function () {
             return readdir(join(directory, 'compiler-timings'));
-        }, { message: /ENOENT/u });
+        }, { code: 'ENOENT' });
         return scope.assert.collect();
     }),
     test(

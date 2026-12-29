@@ -246,10 +246,22 @@ export const testNode = suite('history CLI', [
         await inHistoryProject(async function unreadableRecords(cwd) {
             const { indexPath, mergedPath, runtimeStateDir } = await prepareCaseHistory(cwd);
             const unreadableState = [
-                [ mergedPath, '{"version":99}', 'Cannot read run merged: Unsupported run record schema version 99' ],
-                [ mergedPath, 'invalid', 'Cannot read run merged' ],
-                [ indexPath, '{"version":99}', 'Unsupported history schema version 99' ],
-                [ indexPath, 'corrupt index', 'overkill history compact' ]
+                [
+                    mergedPath,
+                    '{"version":99}',
+                    'Cannot read run merged: Unsupported run record schema version 99. Use a compatible Overkill version.'
+                ],
+                [ mergedPath, 'invalid', 'Cannot read run merged: Corrupt run record.' ],
+                [
+                    indexPath,
+                    '{"version":99}',
+                    'Unsupported history schema version 99. Use a compatible Overkill version.'
+                ],
+                [
+                    indexPath,
+                    'corrupt index',
+                    'Compact history index is corrupt. Run overkill history compact to repair it.'
+                ]
             ] as const;
             for (const [ file, content, message ] of unreadableState) {
                 await writeFile(file, content);
@@ -260,7 +272,7 @@ export const testNode = suite('history CLI', [
                         scope: 'project',
                         caseId: recordedCase.identity
                     });
-                }, { message: new RegExp(message, 'u') });
+                }, { message });
                 const result = await executeOverkillCommand(caseHistoryArgs, { cwd });
                 scope.assert.deepEqual([ result.code, result.stdout ], [ 2, '' ]);
                 scope.assert.includes(result.stderr, message);

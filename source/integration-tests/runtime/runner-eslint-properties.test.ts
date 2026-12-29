@@ -221,7 +221,7 @@ export const testNode = suite('project-backed ESLint properties', [
                 ...command,
                 config: { ...command.config, profiles: { cases: { ...profile, property: null } } }
             });
-        }, { message: /Property collection requires profile policy/u });
+        }, { message: 'Property collection requires profile policy.' });
         return scope.assert.collect();
     })
 ]);

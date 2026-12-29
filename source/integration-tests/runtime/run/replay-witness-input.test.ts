@@ -64,16 +64,20 @@ export const testNode = suite('witness input preparation', [
             });
             await scope.assert.rejects(async function rejectSource() {
                 await prepareInput(project, 'input.json');
-            }, { message: /project-relative source/u });
+            }, { message: 'Witness must identify a project-relative source module.' });
             return scope.assert.collect();
         }
     }),
     test('rejects an unavailable source module', async function (scope) {
         const project = await witnessProject(scope.cleanup);
         await writeWitness(project, 'input.json', propertyCorpusEntry);
+        const source = path.join(project.cwd, 'laws.ts');
         await scope.assert.rejects(async function missingSource() {
             await prepareInput(project, 'input.json');
-        }, { message: /source is unavailable/u });
+        }, {
+            message: `Recorded source is unavailable: ${source}: Error: ENOENT: ` +
+                `no such file or directory, realpath '${source}'`
+        });
         return scope.assert.collect();
     }),
     table({
@@ -97,7 +101,7 @@ export const testNode = suite('witness input preparation', [
             await writeWitness(project, 'input.json', propertyCorpusEntry);
             await scope.assert.rejects(async function rejectEscape() {
                 await prepareInput(project, 'input.json');
-            }, { message: /escapes the replay project/u });
+            }, { message: 'Recorded source escapes the replay project: laws.ts' });
             return scope.assert.collect();
         }
     }),
@@ -105,7 +109,7 @@ export const testNode = suite('witness input preparation', [
         const project = await witnessProject(scope.cleanup);
         await scope.assert.rejects(async function missingWitness() {
             await prepareInput(project, 'missing.json');
-        }, { message: /Cannot read replay input/u });
+        }, { message: `Cannot read replay input: ${path.join(project.cwd, 'missing.json')}` });
         return scope.assert.collect();
     }),
     test('rejects malformed witness JSON', async function (scope) {
@@ -113,7 +117,7 @@ export const testNode = suite('witness input preparation', [
         await writeFile(path.join(project.cwd, 'input.json'), '{');
         await scope.assert.rejects(async function malformedWitness() {
             await prepareInput(project, 'input.json');
-        }, { message: /Cannot read replay input/u });
+        }, { message: `Cannot read replay input: ${path.join(project.cwd, 'input.json')}` });
         return scope.assert.collect();
     }),
     test('rejects an unsupported witness version', async function (scope) {
@@ -121,7 +125,7 @@ export const testNode = suite('witness input preparation', [
         await writeWitness(project, 'input.json', { ...propertyCorpusEntry, version: 99 });
         await scope.assert.rejects(async function unsupportedWitness() {
             await prepareInput(project, 'input.json');
-        }, { message: /incompatible/u });
+        }, { message: 'Replay input is incompatible or incomplete.' });
         return scope.assert.collect();
     }),
     table({
@@ -173,7 +177,7 @@ export const testNode = suite('witness input preparation', [
 
             await scope.assert.rejects(async function rejectProfile() {
                 await preparePropertyReplay(profileCommand(entry.config, entry.profile));
-            }, { message: /configured replay profile/u });
+            }, { message: 'Select a configured replay profile with --profile.' });
             return scope.assert.collect();
         }
     })

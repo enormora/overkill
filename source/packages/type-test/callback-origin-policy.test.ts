@@ -48,7 +48,7 @@ export const testNode = suite('callback origin boundaries', [
         fixture.bindName('callback', sourceSymbol('callback', statement.declarationList.declarations));
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, callbackOrigin(fixture));
-        }, { message: /Cyclic callback source ownership/u });
+        }, { message: 'Cyclic callback source ownership.' });
         return scope.assert.collect();
     }),
     test('rejects callbacks without declaration evidence', async function (scope) {
@@ -57,7 +57,7 @@ export const testNode = suite('callback origin boundaries', [
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, callbackOrigin(fixture));
-        }, { message: /ambiguous callback source ownership/u });
+        }, { message: 'Unsupported or ambiguous callback source ownership.' });
         return scope.assert.collect();
     }),
     test('resolves explicit callback methods', async function (scope) {
@@ -92,7 +92,7 @@ export const testNode = suite('callback origin boundaries', [
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, callbackOrigin(fixture));
-        }, { message: /Unsupported callback property source/u });
+        }, { message: 'Unsupported callback property source.' });
         return scope.assert.collect();
     }),
     test('resolves string-named callback properties', async function (scope) {
@@ -126,7 +126,7 @@ export const testNode = suite('callback origin boundaries', [
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, callbackOrigin(fixture));
-        }, { message: /potentially overriding property/u });
+        }, { message: 'Callback options contain a potentially overriding property.' });
         return scope.assert.collect();
     }),
     test('resolves the selected low-level table callback', async function (scope) {
@@ -143,7 +143,7 @@ export const testNode = suite('callback origin boundaries', [
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, { ...callbackOrigin(fixture), tableIndex: 1, forwarded: null });
-        }, { message: /Table case source index is missing/u });
+        }, { message: 'Table case source index is missing.' });
         return scope.assert.collect();
     }),
     test('rejects spread table rows with ambiguous ownership', async function (scope) {
@@ -156,7 +156,7 @@ export const testNode = suite('callback origin boundaries', [
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, { ...callbackOrigin(fixture), tableIndex: 0, forwarded: null });
-        }, { message: /table case spreads have ambiguous/u });
+        }, { message: 'Low-level table case spreads have ambiguous source ownership.' });
         return scope.assert.collect();
     }),
     test('rejects table cases without a static array source', async function (scope) {
@@ -165,7 +165,7 @@ export const testNode = suite('callback origin boundaries', [
         });
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, { ...callbackOrigin(fixture), tableIndex: 0, forwarded: null });
-        }, { message: /table cases require static source ownership/u });
+        }, { message: 'Low-level table cases require static source ownership.' });
         return scope.assert.collect();
     }),
     test('prefers known forwarded callback origins', async function (scope) {
@@ -218,7 +218,7 @@ export const testNode = suite('callback origin boundaries', [
             const fixture = ownedCallback('test', positional);
             await scope.assert.rejects(async function () {
                 return resolveBodyOrigin(fixture.analysis, { ...callbackOrigin(fixture), location });
-            }, { message: /requires a known callback source location/u });
+            }, { message: 'Type-test checking requires a known callback source location.' });
             return scope.assert.collect();
         }
     }),
@@ -229,7 +229,9 @@ export const testNode = suite('callback origin boundaries', [
                 ...callbackOrigin(fixture),
                 location: { kind: 'known', file: '/outside/case.ts', line: 1, column: 1 }
             });
-        }, { message: /outside the checker project/u });
+        }, {
+            message: 'Callback source is outside the checker project: /outside/case.ts. Check /project/tsconfig.json.'
+        });
         return scope.assert.collect();
     }),
     test('rejects anchors outside authoring expressions', async function (scope) {
@@ -239,7 +241,7 @@ export const testNode = suite('callback origin boundaries', [
                 ...callbackOrigin(fixture),
                 location: { kind: 'known', file: '/project/case.ts', line: 1, column: 8 }
             });
-        }, { message: /does not identify an authoring call/u });
+        }, { message: 'Callback source location does not identify an authoring call.' });
         return scope.assert.collect();
     }),
     test('rejects foreign authoring declarations', async function (scope) {
@@ -247,7 +249,7 @@ export const testNode = suite('callback origin boundaries', [
         bindAuthoringCall(fixture, fixture.call, 'test', '/project/application.ts');
         await scope.assert.rejects(async function () {
             return resolveBodyOrigin(fixture.analysis, callbackOrigin(fixture));
-        }, { message: /does not identify a supported authoring API/u });
+        }, { message: 'Callback anchor does not identify a supported authoring API.' });
         return scope.assert.collect();
     }),
     test('recognizes namespace-qualified authoring APIs', async function (scope) {

@@ -43,7 +43,7 @@ export const testNode = suite('corpus CLI', [
                 scope.assert.true(lines.join('').includes('overkill-property-graph'));
                 await scope.assert.rejects(async function unpublished() {
                     await access(path.join(cwd, 'output.json'));
-                }, { message: /ENOENT/v });
+                }, { code: 'ENOENT' });
             }
         );
         if (result.kind !== 'command-result') {
@@ -102,7 +102,7 @@ export const testNode = suite('corpus CLI', [
         scope.assert.equal(result.result.exitCode, 2);
         await scope.assert.rejects(async function unpublished() {
             await access(path.join(cwd, 'failed.json'));
-        }, { message: /ENOENT/v });
+        }, { code: 'ENOENT' });
         return scope.assert.collect();
     }),
     test('missing destinations and codec modules produce argument errors', async function (scope) {

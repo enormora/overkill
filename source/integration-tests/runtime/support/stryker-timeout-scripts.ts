@@ -204,21 +204,24 @@ async function verifyTimeout({name:scenario,title,activeMutant},dry,dryMilliseco
     assert.equal(result.status,expected,JSON.stringify(result));
     if(observedPhase) {
         assert.ok(enteredPhases.delete(scenario),JSON.stringify({scenario,result,dryMilliseconds}));
-        assert.match(result.reason,/invocation exceeded its deadline/i);
+        assert.ok(result.reason.includes('invocation exceeded its deadline'),result.reason);
     }
     if(scenario === 'dispose'){
         const denied=await runner.mutantRun(input);
         assert.equal(denied.status,'error',JSON.stringify(denied));
-        assert.match(denied.errorMessage,/disposed/);
+        assert.ok(denied.errorMessage.includes('disposed'),denied.errorMessage);
     }
-    if(hitLimit && expected === 'timeout'){assert.match(result.reason,/hit limit/i);}
+    if(hitLimit && expected === 'timeout'){assert.ok(result.reason.includes('hit limit'),result.reason);}
     if(scenario === 'continued') {
         assert.ok(result.reason.includes(dry.tests[0].id),JSON.stringify(result));
-        assert.match(result.reason,/assertion/);
+        assert.ok(result.reason.includes('assertion'),result.reason);
     }
-    if(scenario === 'hit-limit-error'){assert.match(result.errorMessage,/cleanup sentinel/);}
-    if(scenario === 'config-hit-limit-error'){assert.match(result.errorMessage,/configuration sentinel/);}
-    if(scenario === 'soft' || scenario === 'soft-reused'){assert.match(result.reason,/deadlineMilliseconds: 1000/);}
+    if(scenario === 'hit-limit-error'){assert.ok(result.errorMessage.includes('cleanup sentinel'),result.errorMessage);}
+    if(scenario === 'config-hit-limit-error'){assert.ok(result.errorMessage.includes('configuration sentinel'),
+        result.errorMessage);}
+    if(scenario === 'soft' || scenario === 'soft-reused'){
+        assert.ok(result.reason.includes('deadlineMilliseconds: 1000'),result.reason);
+    }
     if(scenario === 'case-soft'){
         assert.ok(result.reason.includes('deadlineMilliseconds: '+caseSoftMilliseconds),JSON.stringify(result));
     }

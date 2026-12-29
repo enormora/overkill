@@ -55,7 +55,7 @@ export const testNode = suite('corpus error handling', [
                     ...inspectionRequest(cwd, 'cache.json'),
                     source: { kind: 'cache-entry', path: 'cache.json', entryId }
                 });
-            }, { message: /Select exactly one existing cache entry/v });
+            }, { message: 'Select exactly one existing cache entry.' });
         }
         return scope.assert.collect();
     }),
@@ -83,7 +83,7 @@ export const testNode = suite('corpus error handling', [
                         return undefined;
                     }
                 });
-            }, { message: /Writing requires one witness/v });
+            }, { message: 'Writing requires one witness or an explicit cache entry.' });
         }
         return scope.assert.collect();
     }),
@@ -101,7 +101,7 @@ export const testNode = suite('corpus error handling', [
                     ...inspectionRequest(cwd, 'cache.json'),
                     source: { kind: 'cache-entry', path: 'cache.json', entryId }
                 });
-            }, { message: /Unsupported corpus transport format/v });
+            }, { message: 'Unsupported corpus transport format.' });
             return scope.assert.collect();
         }
     ),

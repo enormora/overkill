@@ -60,7 +60,10 @@ export const testNode = suite('Integration property wrapper families', [
                     plan2,
                     policy
                 );
-            }, { message: /withProperties\(\) cannot reconfigure/u });
+            }, {
+                message:
+                    'Invalid property policy for "configured": withProperties() cannot reconfigure an existing property declaration.'
+            });
             return scope.assert.collect();
         }
     )
