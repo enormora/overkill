@@ -1,4 +1,4 @@
-import { runScopedAssertionBody, withRunnerInfrastructure } from '../../execution-ownership.ts';
+import { runScopedAssertionBody } from '../../execution-ownership.ts';
 import { attachmentsForProducer } from '../resources/attachment-context.entry-point.ts';
 import {
     isBodyReference,
@@ -10,7 +10,6 @@ import {
     attachTestBodyWorkloadResolver,
     type BodyReference,
     type RuntimeAttachments,
-    attachTestBodyResourceAttachments,
     hasTestBodyResourceAttachments,
     type ResourceAttachedTestBody,
     type AssertionResult,
@@ -19,15 +18,13 @@ import {
 } from '../engine/test-backbone.entry-point.ts';
 import type { ResourceContext, ResourceMap } from '../resources/resource-composition.entry-point.ts';
 import {
-    activeManagedLifecycle,
     resourceContextForStep,
     runtimeContextForStep,
     type ComposedResourceSession,
     type LifecycleMessages,
     resourceWrapperLifecycleError
 } from '../run/resource-lifecycle.entry-point.ts';
-import { buildStepAttachments } from './resource-wrapper-metadata.ts';
-import { attachResourceImplementations } from './resource-wrapper-implementations.ts';
+import { acquireComposedResources, disposeComposedResources } from './composed-resource-acquisition.ts';
 import {
     bindResourceWrapperActions,
     lifecycleMessages,
@@ -39,6 +36,7 @@ import {
     type ResourceWrapperScopeStep,
     type ResourceWrapperStep
 } from './resource-wrapper-data.ts';
+import { attachReferencedResourceMetadata, attachResourceMetadata } from './resource-body-attachment.ts';
 import { composeRuntimeScope } from './resource-wrapper-runtime-scope.ts';
 
 type ResourceTestScope<
@@ -207,34 +205,6 @@ function composeMappedOnlyScopes(
     }, scope);
 }
 
-export async function acquireComposedResources(
-    steps: readonly ResourceWrapperStep[],
-    signal: AbortSignal,
-    messages: LifecycleMessages
-): Promise<ComposedResourceSession> {
-    const managedLifecycle = activeManagedLifecycle();
-    if (managedLifecycle !== null) {
-        return await managedLifecycle.acquireComposedResources(steps, signal, messages);
-    }
-
-    const { acquireUnmanagedComposedResources } = await withRunnerInfrastructure(async function loadResourceSession() {
-        return await import('./resource-wrapper-session.ts');
-    });
-    return await acquireUnmanagedComposedResources(steps, signal, messages);
-}
-
-async function disposeComposedResources(
-    session: ComposedResourceSession,
-    messages: LifecycleMessages
-): Promise<void> {
-    try {
-        const controller = new AbortController();
-        await session.disposeOnce({ signal: controller.signal });
-    } catch (error: unknown) {
-        throw resourceWrapperLifecycleError(messages.disposalFailure, error);
-    }
-}
-
 function defineComposedBodyBrand<Body>(
     body: Body,
     composition: BodyComposition<Body>
@@ -243,16 +213,6 @@ function defineComposedBodyBrand<Body>(
         value: Object.freeze(composition),
         enumerable: true
     });
-}
-
-function attachResourceMetadata<Scope extends ResourceLifecycleScope, Result>(
-    body: TestBodyWithScope<Scope, Result>,
-    actions: readonly ResourceWrapperAction[]
-): ResourceAttachedTestBody<TestBodyWithScope<Scope, Result>> {
-    return attachTestBodyResourceAttachments(
-        attachResourceImplementations(body, actions),
-        buildStepAttachments(actions)
-    );
 }
 
 function isResourceAttachedBody<Scope extends ResourceLifecycleScope, Result>(
@@ -313,10 +273,7 @@ function attachReferencedResourceActions(
     const mapped = mapBodyReference(composition.body, function composeResolved(resolved) {
         return compositionFactory.bound(combined, resolved);
     });
-    const referenced = attachResourceImplementations(mapped, combined);
-    const attached = resourceWrapperSteps(combined).length === 0
-        ? referenced
-        : attachTestBodyResourceAttachments(referenced, buildStepAttachments(combined));
+    const attached = attachReferencedResourceMetadata(mapped, combined);
     attachTestBodyWorkloadResolver(attached, function bindWorkload(workload) {
         return compositionFactory.reference(bindResourceWrapperActions(combined, workload), composition.body);
     });

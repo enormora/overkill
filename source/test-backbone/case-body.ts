@@ -1,6 +1,11 @@
 import type { ExecutedBody } from './body-result.ts';
 import { runPropertyCaseBody } from './property-trial.ts';
-import { testBodyExecutionError, runCaseBodyWithCancellation } from './case-policy.ts';
+import {
+    prepareCaseArtifacts,
+    runCaseBodyWithCancellation,
+    runUnderAttemptPolicy,
+    testBodyExecutionError
+} from './case-policy.ts';
 import { builderBodyForAttempt, type BenchmarkAttempt } from './benchmark-attempt.ts';
 import {
     bodyResultContext,
@@ -8,7 +13,7 @@ import {
     completedBody,
     completedThrowingBody,
     failedBody,
-    type BodyResultContext
+    interruptedBody
 } from './case-body-execution.ts';
 import type { AssertionRecorder } from './assertion-recorder.ts';
 import type { CaseExecutionOptions } from './case-execution-context.ts';
@@ -17,31 +22,6 @@ import type { CaseInterruption } from './case-interruption.ts';
 import type { TestPlanCase } from './test-plan.ts';
 
 type CaseBodyOptions = CaseExecutionOptions & { readonly interruption: CaseInterruption; };
-
-async function prepareCaseArtifacts(testCase: TestPlanCase, options: CaseBodyOptions): Promise<readonly unknown[]> {
-    const policy = options.runtimePolicy;
-    if (policy === null) {
-        return [];
-    }
-    try {
-        await policy.prepareAttempt(testCase, options.attempt);
-        return [];
-    } catch (error: unknown) {
-        return [ error ];
-    }
-}
-
-function interruptedBody(context: BodyResultContext): ExecutedBody {
-    return {
-        bodyError: null,
-        inconclusiveReason: null,
-        cleanupErrors: context.cleanupErrors,
-        contractFailures: context.contractFailures,
-        requireFailed: context.recorder.requireFailed(),
-        runnerErrors: context.runnerErrors,
-        returnedAssertions: context.recorder.activeRecordedAssertions()
-    };
-}
 
 async function runBuilderCaseBody(
     testCase: TestPlanCase,
@@ -84,9 +64,7 @@ async function runBuilderCaseBody(
             : interruptedBody(context);
     };
 
-    return options.runtimePolicy === null
-        ? await runAndCleanUp()
-        : await options.runtimePolicy.runAttempt(testCase, options.attempt, runAndCleanUp);
+    return await runUnderAttemptPolicy(testCase, options, runAndCleanUp);
 }
 
 async function runThrowingCaseBody(
@@ -123,9 +101,7 @@ async function runThrowingCaseBody(
         }
         return completion.kind === 'returned' ? completedThrowingBody(context) : interruptedBody(context);
     };
-    return options.runtimePolicy === null
-        ? await runAndPrepare()
-        : await options.runtimePolicy.runAttempt(testCase, options.attempt, runAndPrepare);
+    return await runUnderAttemptPolicy(testCase, options, runAndPrepare);
 }
 
 export async function runCaseBody(

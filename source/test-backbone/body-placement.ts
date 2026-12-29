@@ -69,6 +69,10 @@ function leafRuntimes(runtime: TestBodyRuntimeSummary): readonly TestBodyLeafRun
         : [ runtime ];
 }
 
+export function attachedDocumentRuntime(attachments: TestBodyResourceAttachments): TestBodyLeafRuntimeSummary | null {
+    return attachments.runtimeGraphs.flatMap(leafRuntimes).find(providesDocument) ?? null;
+}
+
 function resourcesAcquiredByBody(attachments: TestBodyResourceAttachments): readonly TestBodyResourceSummary[] {
     const runtimeResources = attachments.runtimeGraphs.flatMap(leafRuntimes).flatMap(
         function resourcesBesideDocument(runtime) {

@@ -77,6 +77,18 @@ type FinishedScope = {
     readonly lifecycleFailures: readonly TestContractFailure[];
 };
 
+export function interruptedBody(context: BodyResultContext): ExecutedBody {
+    return {
+        bodyError: null,
+        inconclusiveReason: null,
+        cleanupErrors: context.cleanupErrors,
+        contractFailures: context.contractFailures,
+        requireFailed: context.recorder.requireFailed(),
+        runnerErrors: context.runnerErrors,
+        returnedAssertions: context.recorder.activeRecordedAssertions()
+    };
+}
+
 function requireFailedBody(context: BodyResultContext): ExecutedBody {
     const { cleanupErrors, contractFailures, recorder, runnerErrors } = context;
 

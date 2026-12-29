@@ -7,10 +7,9 @@ import { createTestEngine as createEngine } from '../test-support/create-test-en
 import {
     createExecutionSupervision,
     executeCaseBody,
-    type ExecuteTimeoutPolicy,
-    type ExecutionSupervision,
-    type ExecutionSupervisionDependencies
+    type ExecutionSupervision
 } from './execution-supervision.ts';
+import type { ExecuteTimeoutPolicy, ExecutionSupervisionDependencies } from './execution-supervision-contract.ts';
 import { createDisabledExecutionGlobalErrorObserver } from './execution-global-error-observer.ts';
 import type { Engine } from './engine.ts';
 import type { RunnerError, TestFailure } from './run-result.ts';

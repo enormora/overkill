@@ -1,6 +1,7 @@
 import type { AttemptId, WorkId } from './identity.ts';
 import type { RunnerError } from './runner-error.ts';
 import type { TestOutcome } from './test-result.ts';
+import type { TestScope } from './test-scope.ts';
 
 export type RemoteCaseResult =
     { readonly kind: 'completed'; readonly outcome: TestOutcome; readonly runnerErrors: readonly RunnerError[]; } |
@@ -15,3 +16,8 @@ export type DocumentTestRequest = {
 export type TestDocument = {
     readonly runTest: (request: DocumentTestRequest, signal: AbortSignal) => Promise<RemoteCaseResult>;
 };
+
+export type OpenTestDocument = (
+    host: Pick<TestScope, 'cleanup' | 'signal'>,
+    work: WorkId
+) => Promise<TestDocument>;
