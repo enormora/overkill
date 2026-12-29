@@ -10,6 +10,7 @@ export {
     type WorkloadResourceBinding
 } from '../../resources/resource-workload-binding.ts';
 export {
+    defineResource,
     isDefinedResource,
     isDefinedRuntimeGraph,
     resolvedRuntimeScenarioOwners,
