@@ -1,5 +1,6 @@
 import type { Clock } from '@enormora/clock';
 import { workIdentityKey } from '../packages/engine/test-backbone.entry-point.ts';
+import { runWithSelectedRuntimes } from '../packages/resources/resource-composition.entry-point.ts';
 import { createStoredValue } from '../stored-value.ts';
 import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import { pageLeakDiagnostics, type LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
@@ -61,14 +62,16 @@ async function completeObservedTest(
     errors: UncaughtErrorObservation,
     wallClock: Clock
 ): Promise<ExecutedCase> {
-    const executed = await recordPageTest({
-        attempt: request.attempt,
-        onCrash: errors.onCrash,
-        seed: request.seed,
-        signal: request.signal,
-        testCase,
-        timeoutMilliseconds: request.timeoutMilliseconds,
-        wallClock
+    const executed = await runWithSelectedRuntimes(request.work, async function runSelectedTest() {
+        return await recordPageTest({
+            attempt: request.attempt,
+            onCrash: errors.onCrash,
+            seed: request.seed,
+            signal: request.signal,
+            testCase,
+            timeoutMilliseconds: request.timeoutMilliseconds,
+            wallClock
+        });
     });
     await errors.waitForPendingErrors();
     const completed = errors.crashed() && executed.result.verdict === 'pass'

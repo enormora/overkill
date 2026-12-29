@@ -1,6 +1,16 @@
 import { setImmediate as waitForImmediate } from 'node:timers/promises';
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 import { suite, test } from '@overkill-dev/test';
+import {
+    defineResource,
+    defineRuntime,
+    defineRuntimeMatrix,
+    type EmptyResourceDependencies,
+    type ResourceDefinition,
+    type RuntimeDefinition
+} from '../packages/resources/resources.entry-point.ts';
+import { withRuntime } from '../packages/test/resources.entry-point.ts';
+import { expandRuntimeMatrices } from '../test-backbone/runtime-matrix-expansion.ts';
 import { createTestEngine, type EngineCaseBody } from '../test-support/create-test-engine.ts';
 import type { TestPlan } from '../test-backbone/test-plan.ts';
 import {
@@ -94,6 +104,26 @@ async function verdictOf(run: Promise<PageTestResult>): Promise<string> {
 
 async function runInNewPage(body: EngineCaseBody): Promise<PageTestResult> {
     return await openPage().run(requestTest(body, {}));
+}
+
+type NamedEngine = RuntimeDefinition<
+    'engine',
+    { readonly engine: string; },
+    { readonly engineName: ResourceDefinition<string, string, EmptyResourceDependencies>; }
+>;
+
+function defineNamedEngine(engine: string): NamedEngine {
+    const name = `${engine} name`;
+    const engineName = defineResource({
+        name,
+        scope: 'per-case',
+        requirements: [],
+        acquire() {
+            return engine;
+        },
+        dispose: null
+    });
+    return defineRuntime({ name: 'engine', dimensions: { engine }, requirements: [], resources: { engineName } });
 }
 
 const uncaughtError: UncaughtPageError = { kind: 'uncaught-exception', reason: new RangeError('test error') };
@@ -279,6 +309,23 @@ export const testNode = suite('Page test runner', [
             return testScope.assert.collect();
         }, {}));
         scope.assert.deepEqual(events, [ 'second', 'first' ]);
+        return scope.assert.collect();
+    }),
+    test('runs the runtime variant that its work names', async function (scope) {
+        const seen: string[] = [];
+        const engines = defineRuntimeMatrix({
+            name: 'engines',
+            variants: { first: defineNamedEngine('first'), second: defineNamedEngine('second') }
+        });
+        const plan = expandRuntimeMatrices(planTest(withRuntime(engines, function (testScope) {
+            seen.push(testScope.runtimes.engines.engineName);
+            testScope.assert.equal(1, 1);
+            return testScope.assert.collect();
+        })));
+        for (const { workId } of plan.cases) {
+            await openPage().run(requestTest(passingBody, { plan, work: workId }));
+        }
+        scope.assert.deepEqual(seen, [ 'first', 'second' ]);
         return scope.assert.collect();
     })
 ]);
