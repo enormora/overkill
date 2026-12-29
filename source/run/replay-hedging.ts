@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import type { PlacementAttemptId, PlacementTraceEntry } from './placement-trace.ts';
 import type { WorkerPoolRunRuntime, WorkerPoolTaskRun } from './worker-pool-runtime.ts';

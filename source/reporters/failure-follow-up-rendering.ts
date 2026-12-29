@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { artifactsForAttempt } from '../engine/run-artifact.ts';
 import type { RunResult, FailureFollowUp } from '../engine/run-result.ts';
 

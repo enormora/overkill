@@ -1,5 +1,5 @@
 import { writeSync } from 'node:fs';
-import { formatCaseId } from '../engine/identity.ts';
+import { formatCaseId } from '../test-backbone/identity.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 
 type ProcessListener = (event: string | symbol, listener: (message: unknown) => void) => void;

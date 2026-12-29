@@ -11,7 +11,7 @@ import {
     resolvedTestPlanDefinitionLocations,
     collectedRunPlanFromTestPlan,
     collectedRunPlanFromTestPlanCases,
-    createRunResultFromCollectedPlan
+    createRunResultWithoutTests
 } from '../collected-run-plan.ts';
 import { withCapabilityRestrictions, type RuntimeCapabilityPolicyDependencies } from '../run-runtime-policy.ts';
 import {
@@ -124,18 +124,12 @@ function createEmptyAssignmentResult(
 ): RunResult {
     const startedAtMicroseconds = Number(wallClock.currentMonotonicMicroseconds);
 
-    return createRunResultFromCollectedPlan(
-        collectedRunPlanFromTestPlanCases(testPlan, []),
-        [],
-        [],
-        {
-            completedAtMicroseconds: Number(wallClock.currentMonotonicMicroseconds),
-            planStatus: 'empty-selection',
-            processUsage: null,
-            startedAtMicroseconds,
-            testExecutionWallTimeMicroseconds: 0
-        }
-    );
+    return createRunResultWithoutTests(collectedRunPlanFromTestPlanCases(testPlan, []), {
+        completedAtMicroseconds: Number(wallClock.currentMonotonicMicroseconds),
+        planStatus: 'empty-selection',
+        runnerErrors: [],
+        startedAtMicroseconds
+    });
 }
 
 async function withChildRuntimePolicy<Value>(

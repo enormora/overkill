@@ -8,7 +8,7 @@ import {
     type RuntimeAttachmentArtifact,
     type AttachmentWriter,
     type RuntimeAttachments
-} from '../../../engine/runtime-attachment.ts';
+} from '../../../test-backbone/runtime-attachment.ts';
 import {
     attachmentFixture,
     attachmentWork as work,

@@ -3,8 +3,8 @@ import { z } from 'zod/v4';
 import type { ModuleReference } from '../implementation-reference.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import { snapshotPortableValue, type PortableValue } from '../portable-value.ts';
-import type { TestPlan } from './test-plan.ts';
-import type { WorkId, TestFamilyId } from './identity.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
+import type { WorkId, TestFamilyId } from '../test-backbone/identity.ts';
 import type { RunArtifact, RunnerError, PerTestResult } from './run-result.ts';
 
 const familyBrand: unique symbol = Symbol('TestFamily');

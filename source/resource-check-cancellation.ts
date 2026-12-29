@@ -1,5 +1,5 @@
 import { currentResourceCheckDelivery } from './resource-check-delivery.ts';
-import { workIdentityKey, type WorkId, type AttemptId } from './engine/identity.ts';
+import { workIdentityKey, type WorkId, type AttemptId } from './test-backbone/identity.ts';
 import { currentExecutionOwner } from './execution-ownership.ts';
 import { createStoredValue, type StoredValue } from './stored-value.ts';
 

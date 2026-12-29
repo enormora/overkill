@@ -1,6 +1,6 @@
 import type { TestScope } from '@overkill-dev/test';
 import type { RunResult, PropertyCaseEvidence, PerTestResult } from '../engine/run-result.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { createAttachmentExecution, type AttachmentExecution } from '../run/attachment-execution.ts';
 import type { AttachmentOperation } from '../run/attachment-protocol.ts';
 import { recordAttachmentExchange } from './attachment-exchange.ts';

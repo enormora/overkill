@@ -5,8 +5,11 @@ import { serializeValue } from '../compare/serialized-value.ts';
 import type { Diff } from '../diff/diff-shape.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import type { TestFailure } from '../engine/run-result.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { formatFailureSummary } from './failure-summary.ts';
 import { formatFailure as formatFailureWithContext } from './line-failure-rendering.ts';
+
+installNodePlatform();
 
 const reportingContext = createReportingContext({ projectRoot: null });
 

@@ -1,6 +1,6 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import type { Engine } from '../engine/engine.ts';
-import type { TestPlanFromTestFilesOptions } from '../engine/test-plan.ts';
+import type { TestPlanFromTestFilesOptions } from '../test-backbone/test-plan.ts';
 import type { DiscoveredRunFile } from './run-types.ts';
 import { invalidRequest, RunCollectionError } from './run-errors.ts';
 

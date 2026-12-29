@@ -1,11 +1,12 @@
 import { createClock } from '@enormora/clock';
 import { calibrationCapturePlan as captureCalibrationPlan } from '../engine/benchmark-calibration-plan.ts';
 import type { BenchmarkNormalizationContext } from '../engine/benchmark-result.ts';
-import { createEngineWithOwner, type Engine, type EngineDependencies } from '../engine/engine.ts';
+import { createEngineForNodes, type Engine, type EngineDependencies } from '../engine/engine.ts';
 import { createExecute } from '../engine/execution.ts';
-import { formatCaseId } from '../engine/identity.ts';
+import { formatCaseId } from '../test-backbone/identity.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
-import { defaultTestNodeOwner } from '../engine/test-node.ts';
+import { defaultTestNodeOwner } from '../test-backbone/test-node.ts';
+import { createTestNodeRegistry } from '../test-backbone/test-node-registry.ts';
 import { RunCollectionError } from './run-errors.ts';
 
 type TestPlan = ReturnType<Engine['createTestPlan']>;
@@ -41,7 +42,7 @@ function createEngineDependencies(): EngineDependencies {
     };
 }
 
-const engine = createEngineWithOwner(createEngineDependencies(), defaultTestNodeOwner());
+const engine = createEngineForNodes(createEngineDependencies(), createTestNodeRegistry(defaultTestNodeOwner()));
 
 export const defaultRunEngine: Engine = {
     createPropertyTestCase: engine.createPropertyTestCase,

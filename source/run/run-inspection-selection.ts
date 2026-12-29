@@ -1,4 +1,4 @@
-import { type WorkId, workIdentityKey } from '../engine/identity.ts';
+import { type WorkId, workIdentityKey } from '../test-backbone/identity.ts';
 import type {
     HistoryInspectionQuery,
     RunInspectionEntry,

@@ -10,8 +10,9 @@ import {
     createTestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
-import { runWithAttachmentExecution, runWithManagedLifecycle } from '../run/resource-lifecycle-state.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
+import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
+import { runWithManagedLifecycle } from '../resources/managed-resource-lifecycle.ts';
 import { runWithAttachmentContext } from '../attachments/attachment-context.ts';
 import { createExecute, type ExecutionDriver } from '../engine/execution.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';

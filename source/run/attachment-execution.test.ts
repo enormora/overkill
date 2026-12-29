@@ -2,8 +2,8 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test } from '@overkill-dev/test';
 import { captureRejectedError } from '../test-support/captured-error.ts';
 
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { exchangedAttachment, recordAttachmentExchange } from '../test-support/attachment-exchange.ts';
 import { createAttachmentExecution } from './attachment-execution.ts';
 import type { AttachmentOperation, AttachmentResponse } from './attachment-protocol.ts';

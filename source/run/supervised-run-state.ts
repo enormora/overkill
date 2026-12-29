@@ -1,8 +1,8 @@
-import { lateAssertionDiagnosticId } from '../engine/assertion-lifetime.ts';
+import { lateAssertionDiagnosticId } from '../test-backbone/assertion-lifetime.ts';
 import type { ReporterEvent } from '../engine/reporter.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { resourceCheckSnapshotKey } from '../resource-check-snapshot.ts';
-import { interruptedPropertyEvidence } from '../engine/property-evidence.ts';
+import { interruptedPropertyEvidence } from '../test-backbone/property-evidence.ts';
 import {
     caseIdentityKey,
     workIdentityKey,
@@ -10,7 +10,7 @@ import {
     type AttemptId,
     type CaseId,
     type WorkId
-} from '../engine/identity.ts';
+} from '../test-backbone/identity.ts';
 import {
     markRunStop,
     type PerTestResult,

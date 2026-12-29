@@ -1,4 +1,4 @@
-import type { BenchmarkScope } from '../engine/test-node.ts';
+import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import type {
     BenchmarkLifecyclePolicy,
     SamplingPolicy,

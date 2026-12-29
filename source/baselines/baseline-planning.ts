@@ -1,4 +1,4 @@
-import { workIdentityProjection } from '../engine/identity.ts';
+import { workIdentityProjection } from '../test-backbone/identity.ts';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import type { BaselineChange, BaselineIdentity, BaselineInventory, BaselineUpdateMode } from './baseline-model.ts';
 

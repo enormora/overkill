@@ -1,6 +1,6 @@
 import { mergeResourceCheckSnapshots } from '../resource-check-snapshot.ts';
 import type { ResourceCheckSnapshot, ResourceCheckFailure } from '../resource-check-protocol.ts';
-import { workIdentityKey, type WorkId, type AttemptId } from './identity.ts';
+import { workIdentityKey, type WorkId, type AttemptId } from '../test-backbone/identity.ts';
 import type { TestOutcome } from './run-result.ts';
 
 function snapshotFailure(

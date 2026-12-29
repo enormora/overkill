@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { encodedPropertyInputSchema, propertyWitnessSchema } from '../engine/witness-file.ts';
+import { encodedPropertyInputSchema, propertyWitnessSchema } from '../test-backbone/witness-file.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
 import type { PropertyCaseEvidence } from '../engine/run-result.ts';
 

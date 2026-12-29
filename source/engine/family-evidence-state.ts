@@ -1,8 +1,8 @@
+import { caseIdentityKey, workIdentityKey } from '../test-backbone/identity.ts';
+import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { AnalysisEvent } from './family-evidence-schema.ts';
-import { caseIdentityKey, workIdentityKey } from './identity.ts';
 import { artifactReferenceKey, artifactsForAttempt } from './run-artifact.ts';
 import { singleAttemptResult, type RunArtifact, type PerTestResult } from './run-result.ts';
-import type { TestPlan, TestPlanCase } from './test-plan.ts';
 
 type CaseEvent = Extract<AnalysisEvent, { readonly kind: 'case-end' | 'case-progress' | 'case-start'; }>;
 type EvidenceState = 'active' | 'completed' | 'pending';

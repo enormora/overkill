@@ -1,5 +1,5 @@
 import type { ReporterDelivery } from '../engine/reporter-dispatcher.ts';
-import { markRunStop, runStatusFromSummary, type RunResult } from '../engine/run-result.ts';
+import { markRunStop, noTestLeakDiagnostics, runStatusFromSummary, type RunResult } from '../engine/run-result.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { RunCollectionError } from './run-errors.ts';
 import { resolveTimingCollection } from './run-profile-facts.ts';
@@ -41,6 +41,7 @@ function createCollectionErrorRunResult(
         resourceChecks: [],
         artifacts: [],
         bySuite: {},
+        leakDiagnostics: noTestLeakDiagnostics,
         orphans: [],
         perTest: [],
         planStatus: 'empty-selection',

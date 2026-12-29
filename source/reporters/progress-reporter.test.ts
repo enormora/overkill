@@ -4,8 +4,8 @@ import ansiEscapes from 'ansi-escapes';
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import { resolveRootTestAnnotations } from '../engine/test-data.ts';
-import type { CaseId } from '../engine/identity.ts';
+import { resolveRootTestAnnotations } from '../test-backbone/test-data.ts';
+import type { CaseId } from '../test-backbone/identity.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import type { TerminalOutput } from './terminal.ts';

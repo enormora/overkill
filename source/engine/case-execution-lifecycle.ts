@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { RunnerError, PerTestResult } from './run-result.ts';
-import type { TestPlanCase } from './test-plan.ts';
 
 export type CaseExecutionLifecycle = {
     readonly enter: (testCase: TestPlanCase) => Promise<void>;

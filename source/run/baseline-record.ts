@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod/v4';
 import { inputDocumentFields } from '../stored-input.ts';
 import type { SnapshotBaseline } from '../baselines/baseline-values.ts';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { baselineIdentityKey } from '../baselines/baseline-planning.ts';
 import type { BaselineChange, BaselineEntry, BaselineIdentity } from '../baselines/baseline-model.ts';
 import type { BaselinePayload } from '../baselines/ordinary-baseline-adapter.ts';

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import type { FailureFollowUpAction, FailureRerun } from '../engine/run-result.ts';
 import type { CollectedRunCaseEntry } from './collected-run-plan.ts';
 import { parseRunFilterExpression } from './run-filter-grammar.ts';

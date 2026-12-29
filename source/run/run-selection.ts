@@ -1,6 +1,6 @@
-import { hasAttachedResourceDescriptors } from '../engine/test-body-resource-attachment.ts';
+import { hasAttachedResourceDescriptors } from '../test-backbone/test-body-resource-attachment.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import { createCaseId, createDefaultWorkId, type CaseId, type WorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId, type CaseId, type WorkId } from '../test-backbone/identity.ts';
 import { profileFamilyId, type RunOrder, type ProfileConfig } from '../config/types.ts';
 import { assertCollectedPropertyPolicies, resolveTestPlanPropertyPolicy } from './property-collection.ts';
 import type {

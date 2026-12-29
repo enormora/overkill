@@ -1,4 +1,4 @@
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import type { CollectedRunCase, ResolvedRun } from './run-types.ts';
 import { collectedRunCaseEntries } from './collected-run-plan.ts';
 import { resolveDebugSelection } from './run-debug.ts';

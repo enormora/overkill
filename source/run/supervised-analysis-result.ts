@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { appendRunnerErrors } from '../engine/execution-result.ts';
 import { singleAttemptResult, type RunResult } from '../engine/run-result.ts';
 import { collectedRunCaseEntries } from './collected-run-plan.ts';

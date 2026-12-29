@@ -1,6 +1,6 @@
-import { workIdentityKey } from './identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { PerTestResult, TestVerdict } from '../test-backbone/test-result.ts';
 import type { RunCompletionState, RunResult } from './run-result.ts';
-import type { PerTestResult, TestVerdict } from './test-result.ts';
 
 type VerdictCounts = Readonly<Record<TestVerdict, number>>;
 export type EvidenceOmission = 'capture' | 'rendering' | 'serialization' | 'storage';

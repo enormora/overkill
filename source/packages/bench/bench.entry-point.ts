@@ -16,7 +16,7 @@ export type { ProcessRequest } from '../../bench/process-command.ts';
 export type { ProcessCompletion, ProcessMarker, ProcessStep } from '../../bench/process-script.ts';
 export type { MeasuredProcess, ProcessObservation } from '../../bench/process-observation.ts';
 export type { Workload } from '../../bench/workload.ts';
-export type { WorkloadParameters } from '../../engine/workload-parameters.ts';
+export type { WorkloadParameters } from '../../test-backbone/workload-parameters.ts';
 export {
     defineMacro,
     defineParameterizedTestBody,

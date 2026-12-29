@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { readBenchmarkRunMetadata } from '../bench/benchmark-run-report.ts';
 import { metadataCommand } from '../test-support/benchmark-report-metadata-fixture.ts';

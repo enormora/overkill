@@ -1,5 +1,5 @@
 import type { BuiltinTestProfileConfig } from '../config/types.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { matchesBaselineSourcePath } from './baseline-path-selection.ts';
 import { RunCollectionError } from './run-errors.ts';
 import { selectBaselineProfile } from './test-profile.ts';

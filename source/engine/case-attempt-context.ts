@@ -1,9 +1,9 @@
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { RunnerError, PerTestResult } from './run-result.ts';
 import type { AsyncLeakDependencies } from './execution-async-leak-policy.ts';
 import type { ExecutionSupervision, ExecutionSupervisionDependencies } from './execution-supervision.ts';
 import type { NormalizedExecuteOptions } from './execution-options.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
-import type { TestPlanCase } from './test-plan.ts';
 
 export type ExecutionCaseDependencies = AsyncLeakDependencies & ExecutionSupervisionDependencies;
 export type CaseReportingContext = {

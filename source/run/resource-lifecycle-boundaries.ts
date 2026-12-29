@@ -1,19 +1,19 @@
-import type { SimulationWitnessFile } from '../engine/witness-file.ts';
-import { workIdentityKey, type RuntimeId, type WorkloadId } from '../engine/identity.ts';
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import type { SimulationWitnessFile } from '../test-backbone/witness-file.ts';
+import { workIdentityKey, type RuntimeId, type WorkloadId } from '../test-backbone/identity.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type {
     TestBodyLeafRuntimeSummary,
     TestBodyResourceSummary,
     TestBodyRuntimeScenarioBindingSummary,
     TestBodyRuntimeSummary
-} from '../engine/test-body-resource-attachment.ts';
+} from '../test-backbone/test-body-resource-attachment.ts';
 import type { AnyResourceDefinition, ResourceScope } from '../resources/resources.ts';
 import {
     resourceAcquisitionCacheIdentity,
     resourceDescriptorCacheIdentityNode,
     runtimeResourceScopeIdentity,
     type ResourceCacheIdentityNode
-} from './resource-lifecycle-cache-identity.ts';
+} from '../resources/resource-lifecycle-cache-identity.ts';
 
 export type LifecycleBoundary = {
     readonly key: string;

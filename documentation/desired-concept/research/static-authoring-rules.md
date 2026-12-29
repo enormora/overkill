@@ -75,12 +75,12 @@ documents:
 Implementation status remains unverified. Source inspection identified these
 audit targets; it does not establish that every example currently fails:
 
-- `source/engine/assertion-recorder.ts`: contract signals thrown without a
+- `source/test-backbone/assertion-recorder.ts`: contract signals thrown without a
     durable failure record, missing explicit closed state, inclusion-only checks
     on returned assertions, and repeated recorded node identities.
-- `source/engine/assertion-facade.ts` and assertion evaluation: live operand
+- `source/test-backbone/assertion-facade.ts` and assertion evaluation: live operand
     references passed to later evaluation, including mutations between checks.
-- `source/engine/test-scope-lifecycle.ts` and property trial execution:
+- `source/test-backbone/test-scope-lifecycle.ts` and property trial execution:
     late callbacks, interrupted contexts, wrong active context, and cleanup
     attribution.
 - `source/assertion-protocol/evaluation.ts`: structural validation before

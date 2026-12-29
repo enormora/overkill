@@ -1,4 +1,4 @@
-import type { PropertyWitnessFile } from '../engine/witness-file.ts';
+import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import {
     CaseRunnerError,
     stopPropertyExecution,

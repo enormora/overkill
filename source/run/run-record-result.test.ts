@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { lateAssertionDiagnostic } from '../engine/assertion-lifetime.ts';
+import { lateAssertionDiagnostic } from '../test-backbone/assertion-lifetime.ts';
 import { completedHistoryRecord, historyWork } from '../test-support/history-record-fixture.ts';
 import { canonicalJson } from '../canonical-identity.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';

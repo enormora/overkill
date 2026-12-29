@@ -12,6 +12,7 @@ import {
     type FailedCheck
 } from '../engine/engine.entry-point.ts';
 import type { CallDiagnostic } from './call-diagnostics.ts';
+import { typeTestLeakDiagnostics } from './checker-plan.ts';
 import type { RelationEvidence } from './relation-evidence.ts';
 import type { OriginalAssertionPlan, NativeSite } from './original-assertions.ts';
 
@@ -238,6 +239,7 @@ export function nativeCheckResult(input: NativeCheckEvidence): RunResult {
         startedAtMicroseconds: started,
         completedAtMicroseconds: completed,
         testExecutionWallTimeMicroseconds: completed - started,
+        leakDiagnostics: typeTestLeakDiagnostics,
         processUsage: null,
         planStatus: 'planned'
     });

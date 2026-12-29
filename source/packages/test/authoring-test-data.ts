@@ -4,17 +4,19 @@ import type {
     DuplicateExecutionControl,
     TestAnnotationsInput,
     TestControlsInput,
-    DefinedOutputRenderer,
-    DefinedReporter,
     TestNode,
     TestScope
+} from '../engine/test-backbone.entry-point.ts';
+import type {
+    DefinedOutputRenderer,
+    DefinedReporter
 } from '../engine/engine.entry-point.ts';
 import type {
     ResourceContext,
     ResourceMap,
     RuntimeGraph,
     RuntimeScopeContext
-} from '../resources/resources.entry-point.ts';
+} from '../resources/resource-composition.entry-point.ts';
 
 export type AuthoringAnnotations = {
     readonly ownership?: readonly string[];

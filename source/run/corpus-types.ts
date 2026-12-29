@@ -1,5 +1,5 @@
 import type { SerializedValue } from '../compare/serialized-value-shape.ts';
-import type { PropertyWitnessFile } from '../engine/witness-file.ts';
+import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 
 export type CorpusSource = {
     readonly kind: 'cache-entry';

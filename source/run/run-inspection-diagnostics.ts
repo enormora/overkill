@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import type { RunRecordTestFailure } from './run-record-outcomes.ts';
 import {

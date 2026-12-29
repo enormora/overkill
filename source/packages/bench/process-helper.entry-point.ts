@@ -8,6 +8,9 @@ import {
     type ProcessHelperReply,
     type ProcessHelperRequest
 } from '../../bench/process-protocol.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 export const processHelperEntryPointUrl = new URL(import.meta.url);
 type ProcessRunRequest = Extract<ProcessHelperRequest, { readonly kind: 'run'; }>;

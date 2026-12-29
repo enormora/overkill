@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../engine/property-corpus.ts';
+import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../test-backbone/property-corpus.ts';
 import { runStatusFromSummary, type RunResult, type PerTestResult } from '../engine/run-result.ts';
 import { runtimeStatePath } from '../config/types.ts';
 import { openCurrentRunStorage } from './project-store.ts';

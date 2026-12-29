@@ -4,7 +4,7 @@ import { type EngineCaseBody, executeEngineCase, engineCasePassed } from '../../
 import { bodyPlanAdmission } from '../../../test-support/body-plan-admission.ts';
 import { withImplementationActivations } from '../../../implementation-participant.ts';
 import { admitBodyPlan, withImplementationPlan, implementationPlan } from '../../../engine/body-reference-plan.ts';
-import { isBodyReference } from '../../../engine/test-body.ts';
+import { isBodyReference } from '../../../test-backbone/test-body.ts';
 
 export const testNode = suite('body plan implementation admission', [
     test(

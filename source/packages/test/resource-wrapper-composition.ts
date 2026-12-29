@@ -16,8 +16,8 @@ import {
     type AssertionResult,
     type TestBody,
     type TestScope
-} from '../engine/engine.entry-point.ts';
-import type { ResourceContext, ResourceMap } from '../resources/resources.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
+import type { ResourceContext, ResourceMap } from '../resources/resource-composition.entry-point.ts';
 import {
     activeManagedLifecycle,
     resourceContextForStep,

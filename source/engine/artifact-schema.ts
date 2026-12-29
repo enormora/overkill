@@ -5,8 +5,8 @@ import {
     caseIdSchema,
     runtimeIdSchema,
     workloadIdSchema
-} from './identity-schema.ts';
-import { runArtifactSubtypes } from './run-artifact.ts';
+} from '../test-backbone/identity-schema.ts';
+import { runArtifactSubtypes } from '../test-backbone/run-artifact-id.ts';
 
 export const artifactIdentityFields = {
     familyVariant: familyVariantSchema.default(null),

@@ -5,7 +5,7 @@ import type {
 } from '../engine/benchmark-result.ts';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import { createBenchmarkSampleReader, type BenchmarkSampleEvidence } from '../bench/benchmark-sample-report.ts';
-import { formatCaseLabel, caseIdentityKey, workIdentityKey } from '../engine/identity.ts';
+import { formatCaseLabel, caseIdentityKey, workIdentityKey } from '../test-backbone/identity.ts';
 import type { RunResult, PerTestResult } from '../engine/run-result.ts';
 import { metricNormalizationEvidence } from '../bench/metric-normalization-evidence.ts';
 import type { BenchmarkChartGroup } from './benchmark-html-data.ts';

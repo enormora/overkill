@@ -1,16 +1,22 @@
 import { implementationDeclarations, implementationPlan } from '../engine/body-reference-plan.ts';
 import { resolveSourceLocations } from '../assertion-protocol/source-location.ts';
-import { createCaseId, createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
 import {
+    createCaseId,
+    createDefaultWorkId,
+    workIdentityKey,
+    type CaseId,
+    type WorkId
+} from '../test-backbone/identity.ts';
+import {
+    noTestLeakDiagnostics,
     runStatusFromPlan,
-    type RunPlanStatus,
     type RunResult,
     type RunnerError,
     type PerTestResult
 } from '../engine/run-result.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { familyCatalog } from './family-catalog.ts';
-import type { RunProcessUsage, TestPlan } from './run-engine-primitives.ts';
+import type { TestPlan } from './run-engine-primitives.ts';
 import { selectedCollectedRunPlan } from './run-selection.ts';
 import { caseDataFacts, collectedCaseExecutionFacts } from './run-case-facts.ts';
 import type {
@@ -54,13 +60,16 @@ function resolvedSuitePath(suitePath: TestPlan['cases'][number]['suitePath']): C
     });
 }
 
-type RunResultTiming = {
+type RunPeriod = {
     readonly completedAtMicroseconds: number;
-    readonly planStatus: RunPlanStatus;
-    readonly processUsage: RunProcessUsage | null;
     readonly startedAtMicroseconds: number;
+};
+
+type RunResultTiming = Pick<RunResult, 'leakDiagnostics' | 'planStatus' | 'processUsage'> & RunPeriod & {
     readonly testExecutionWallTimeMicroseconds: number;
 };
+
+type RunWithoutTests = Pick<RunResult, 'planStatus' | 'runnerErrors'> & RunPeriod;
 
 export type CollectedRunCaseEntry = {
     readonly file: string;
@@ -314,6 +323,7 @@ export function createRunResultFromCollectedPlan(
         resourceChecks: [],
         artifacts: [],
         bySuite: countSuites(plan, perTest),
+        leakDiagnostics: timing.leakDiagnostics,
         orphans: plan.orphans,
         perTest,
         planStatus: timing.planStatus,
@@ -326,6 +336,17 @@ export function createRunResultFromCollectedPlan(
             totalWallTimeMicroseconds: timing.completedAtMicroseconds - timing.startedAtMicroseconds
         })
     };
+}
+
+export function createRunResultWithoutTests(plan: CollectedRunPlan, run: RunWithoutTests): RunResult {
+    return createRunResultFromCollectedPlan(plan, [], run.runnerErrors, {
+        completedAtMicroseconds: run.completedAtMicroseconds,
+        leakDiagnostics: noTestLeakDiagnostics,
+        planStatus: run.planStatus,
+        processUsage: null,
+        startedAtMicroseconds: run.startedAtMicroseconds,
+        testExecutionWallTimeMicroseconds: 0
+    });
 }
 
 export function collectedWorkloadInputs(plan: CollectedRunPlan): readonly FrozenWorkloadInput[] {

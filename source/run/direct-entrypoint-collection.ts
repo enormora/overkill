@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { compareDeepValues } from '../compare/comparison.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
 import { RunCollectionError } from './run-errors.ts';
 import type { CollectedRunPlan } from './run-types.ts';

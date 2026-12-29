@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../canonical-identity.ts';
-import { propertyWitnessSchema, type PropertyWitnessFile } from '../engine/witness-file.ts';
+import { propertyWitnessSchema, type PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import type { PropertyCorpusPolicy } from '../config/types.ts';
 
 type CachedEntry = { readonly id: string; readonly savedAt: string; readonly entry: PropertyWitnessFile; };

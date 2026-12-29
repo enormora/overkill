@@ -2,7 +2,7 @@ import { defineMacro, suite, test } from '@overkill-dev/test';
 
 import { withResources, defineResource } from '../../../packages/test/resources.entry-point.ts';
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { inlineAttachmentFixture } from '../../../test-support/attachment-fixture.ts';
 import { createResourceLifecycleRuntimePolicy } from '../../../run/resource-lifecycle.ts';
 import { runWithAttachmentExecution } from '../../../run/resource-lifecycle-state.ts';

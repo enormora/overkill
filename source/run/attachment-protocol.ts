@@ -1,11 +1,11 @@
-import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import type {
     AttachmentLimits,
     FailureArtifactCondition,
     AttachmentMetadata,
     AttachmentProducer,
     RuntimeAttachmentArtifact
-} from '../engine/runtime-attachment.ts';
+} from '../test-backbone/runtime-attachment.ts';
 
 export type AttachmentEndpoint = {
     readonly port: number;

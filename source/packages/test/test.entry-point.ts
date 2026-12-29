@@ -1,5 +1,13 @@
-export { defineBodyReference } from '../engine/engine.entry-point.ts';
-export type { BodyReference } from '../engine/engine.entry-point.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
+
+export {
+    defineBodyReference
+} from '../engine/test-backbone.entry-point.ts';
+export type {
+    BodyReference
+} from '../engine/test-backbone.entry-point.ts';
 export { matches } from '../doubles/doubles.entry-point.ts';
 export type { ArgumentMatcher } from '../doubles/doubles.entry-point.ts';
 export {
@@ -10,7 +18,7 @@ export {
     table,
     test
 } from '../../authoring/test-node-authoring.ts';
-export { createTestFacade, runIfMain } from './test-authoring.ts';
+export { createTestFacade, runIfMain } from './host-test-facade.ts';
 export type { TestFacade } from './test-authoring.ts';
 export type {
     RunIfMain,
@@ -106,16 +114,18 @@ export type {
 
 export type {
     InFlightTask,
-    OutputRenderer,
-    Reporter,
     Suite,
     Table,
     TestBody,
     TestCase,
-    TestFamily,
     TestFamilyId,
     TestNode,
     TestRandom,
     TestScope,
     TestScopeAssertContext
+} from '../engine/test-backbone.entry-point.ts';
+export type {
+    OutputRenderer,
+    Reporter,
+    TestFamily
 } from '../engine/engine.entry-point.ts';

@@ -1,6 +1,6 @@
 import type { Clock } from '@enormora/clock';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
-import type { DebugAttempt } from './test-debug-recording.ts';
+import type { DebugAttempt } from '../test-backbone/debug-attempt.ts';
 
 type DebugCheckpointsRequest = {
     readonly clock: Clock;

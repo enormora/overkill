@@ -1,7 +1,5 @@
-// eslint-disable-next-line node/no-unsupported-features/node-builtins -- Node 26 provides bounded call sites without invoking application stack formatters.
-import { getCallSites } from 'node:util';
-import { fileURLToPath } from 'node:url';
 import { diagnosticTextLimit, previewDiagnosticText } from '../compare/diagnostic-text.ts';
+import { installedPlatform, type CallSite } from '../platform/platform.ts';
 import type {
     KnownSourceLocation,
     NonEmptyReadonlyArray,
@@ -30,18 +28,18 @@ const stackFramePattern = /^\s*at (?:.+? \()?(?<file>.+):(?<line>\d+):(?<column>
 const internalModulePatterns = [
     /\/packages\/type-test\/type-table\.[cm]?[jt]s$/u,
     /\/model\/model-authoring\.[cm]?[jt]s$/u,
-    /\/engine\/(?:test-body|test-node)\.[cm]?[jt]s$/u,
+    /\/test-backbone\/(?:test-body|test-node)\.[cm]?[jt]s$/u,
     /\/packages\/engine\/engine\.entry-point\.[cm]?[jt]s$/u,
-    /\/packages\/test\/(?:resource-wrapper-composition|resources\.entry-point)\.[cm]?[jt]s$/u,
+    /\/packages\/test\/(?:resource-wrapper-composition|resource-wrappers)\.[cm]?[jt]s$/u,
     /\/property\/(?:property-authoring|property-invocation)\.[cm]?[jt]s$/u,
     /\/authoring\/test-node-authoring\.[cm]?[jt]s$/u,
     /\/assertion-protocol\/source-location\.[cm]?[jt]s$/u,
     /\/run\/(?:supervisor|command-line)-runtime-assets\/(?:supervisor|command-line|\d+)\.cjs$/u,
     /\/assertion-protocol\/source-location-forwarding\.[cm]?[jt]s$/u,
     /\/assertion-protocol\/assertion-reference\.[cm]?[jt]s$/u,
-    /\/engine\/assertion-facade\.[cm]?[jt]s$/u,
-    /\/engine\/custom-assertion-recording\.[cm]?[jt]s$/u,
-    /\/engine\/require-assertion-facade\.[cm]?[jt]s$/u,
+    /\/test-backbone\/assertion-facade\.[cm]?[jt]s$/u,
+    /\/test-backbone\/custom-assertion-recording\.[cm]?[jt]s$/u,
+    /\/test-backbone\/require-assertion-facade\.[cm]?[jt]s$/u,
     /\/packages\/test\/authoring-source-locations\.[cm]?[jt]s$/u,
     /\/packages\/test\/table-authoring\.[cm]?[jt]s$/u,
     /\/packages\/test\/test-authoring\.[cm]?[jt]s$/u,
@@ -49,15 +47,7 @@ const internalModulePatterns = [
 ] as const;
 
 function normalizeStackFile(file: string): string {
-    if (!file.startsWith('file:')) {
-        return file;
-    }
-
-    try {
-        return fileURLToPath(file);
-    } catch {
-        return file;
-    }
+    return installedPlatform()?.resolveScriptFile(file) ?? file;
 }
 
 function stackFileIsInternal(file: string): boolean {
@@ -134,9 +124,8 @@ export function sourceLocationFromStack(stack: string): SourceLocation {
 
 const maximumSourceFrameCount = 32;
 const maximumSourcePathBytes = 65_536;
-type SourceFrame = Readonly<ReturnType<typeof getCallSites>[number]>;
 
-function retainFrame(frame: SourceFrame): SourceLocation {
+function retainFrame(frame: CallSite): SourceLocation {
     const script = previewDiagnosticText(frame.scriptName, maximumSourcePathBytes);
     if (script.truncated) {
         return omitDiagnosticPath(maximumSourcePathBytes);
@@ -163,7 +152,8 @@ function sourceLocationFromFrames(frames: readonly SourceLocation[]): SourceLoca
 }
 
 export function captureSourceLocation(): SourceLocationProvider {
-    const frames = getCallSites(maximumSourceFrameCount).map(retainFrame);
+    const callSites = installedPlatform()?.captureCallSites(maximumSourceFrameCount) ?? [];
+    const frames = callSites.map(retainFrame);
     let location: SourceLocation | null = null;
     return function capturedSourceLocation() {
         if (location === null) {

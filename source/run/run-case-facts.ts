@@ -1,5 +1,5 @@
 import { serializeValue } from '../compare/serialized-value.ts';
-import type { TestPlan, TestPlanCase } from '../engine/test-plan.ts';
+import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import { testCasePropertyPolicy, testCasePropertySummary } from './property-collection.ts';
 import type { CollectedRunCase, RunCaseFacts } from './run-types.ts';
 

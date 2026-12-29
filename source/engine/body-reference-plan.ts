@@ -27,9 +27,9 @@ import {
     type ImplementationAssignmentRequest
 } from '../implementation-assignment.ts';
 import type { ImplementationInputContext } from '../implementation-reference.ts';
+import type { TestPlan, TestPlanCase, TestPlanCaseExecution } from '../test-backbone/test-plan.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { caseParticipants, type RecordExecution } from './body-reference-participants.ts';
-import type { TestPlan, TestPlanCase, TestPlanCaseExecution } from './test-plan.ts';
-import { workIdentityKey } from './identity.ts';
 
 const planStates = new WeakMap<WeakKey, ImplementationPlanState>();
 export function setImplementationPlan<Value extends Record<string, unknown>>(

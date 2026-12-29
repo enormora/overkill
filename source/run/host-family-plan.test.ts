@@ -132,6 +132,7 @@ export const testNode = suite('host family catalogs', [
             const selected = { ...context.catalog, cases: [ first ] as const };
             const expected = createRunResult(selected, [], [], {
                 planStatus: 'planned',
+                leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
                 processUsage: null,
                 startedAtMicroseconds: 0,
                 completedAtMicroseconds: 0,

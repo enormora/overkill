@@ -4,9 +4,12 @@ import {
     withFileModuleBoundary
 } from '../run/frozen-policy.entry-point.ts';
 import { loadConfig } from '../run/config.entry-point.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
 import { assertExcludedMutationFiles } from './mutation-sandbox.ts';
 import { mutationPolicyRequestSchema, type MutationPolicyRequest } from './mutation-policy-protocol.ts';
 import { resolveMutationPolicyRequest } from './mutation-policy-resolver.ts';
+
+installNodePlatform();
 
 const runDiscovery = createNodeRunDiscovery();
 

@@ -5,8 +5,8 @@ import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import { createInterruptedCase, type InterruptedCase } from '../test-support/interrupted-case.ts';
 import { createPermissionDenialRuntimePolicy } from '../run/capability-policy.ts';
-import { createAssertionRecorder } from './assertion-recorder.ts';
-import { createTestScopeLifecycle, type TestScopeLifecycle } from './test-scope-lifecycle.ts';
+import { createAssertionRecorder } from '../test-backbone/assertion-recorder.ts';
+import { createTestScopeLifecycle, type TestScopeLifecycle } from '../test-backbone/test-scope-lifecycle.ts';
 import type { ConcurrentCase } from './execution-supervision.ts';
 
 type RegistrationProbe = { readonly registerCleanup: () => void; readonly startWork: () => void; };

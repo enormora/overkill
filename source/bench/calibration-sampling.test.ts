@@ -2,7 +2,7 @@ import { getEventListeners } from 'node:events';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import { captureRejectedError } from '../test-support/captured-error.ts';
-import type { BenchmarkScope } from '../engine/test-node.ts';
+import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import { calibrationScope, calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import {
     availableMetric,

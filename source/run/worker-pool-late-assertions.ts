@@ -1,7 +1,7 @@
 import { BroadcastChannel as NodeBroadcastChannel, receiveMessageOnPort } from 'node:worker_threads';
 import { setImmediate as waitForImmediate } from 'node:timers/promises';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
-import { lateAssertionDiagnosticId } from '../engine/assertion-lifetime.ts';
+import { lateAssertionDiagnosticId } from '../test-backbone/assertion-lifetime.ts';
 import { runnerErrorSchema } from '../engine/runner-error-schema.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 

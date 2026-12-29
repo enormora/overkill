@@ -7,9 +7,8 @@ import { resourceAttachments } from '../../../attachments/attachment-context.ts'
 import { defineSimulatedHttpServer } from '../../../simulation/simulation.ts';
 
 import { ResourceLifecycleError } from '../../../resources/resource-lifecycle-error.ts';
-import { startResources } from '../../../resources/resource-session.ts';
+import { startResources, startRuntime } from '../../../resources/host-resource-sessions.ts';
 import { defineRuntime } from '../../../resources/resources.ts';
-import { startRuntime } from '../../../resources/runtime-lifecycle.ts';
 import { createSimulatedHttpServerResource } from '../../../resources/simulated-http-server-resource.ts';
 
 type SimulatedHttpResourceDescriptor = {

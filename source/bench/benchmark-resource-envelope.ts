@@ -1,6 +1,6 @@
 import type { AssertionResult } from '../assertion-protocol/assertion-node.ts';
 import type { ResolvableSourceLocations } from '../assertion-protocol/assertion-node-shape.ts';
-import type { BenchmarkBody, BenchmarkScope } from '../engine/test-node.ts';
+import type { BenchmarkBody, BenchmarkScope } from '../test-backbone/test-node.ts';
 import { mapComposedResourceBody } from '../packages/test/resource-wrapper-composition.ts';
 import {
     isBodyReference,
@@ -9,7 +9,7 @@ import {
     type BodyImplementation,
     readTestBodyFamily,
     resolveTestBodyWorkload
-} from '../engine/test-body.ts';
+} from '../test-backbone/test-body.ts';
 import { directBenchmarkEnvironment, benchmarkLifecyclePolicy } from './benchmark-execution-context.ts';
 import { collectBenchmarkNormalization } from './benchmark-normalization.ts';
 import { workload } from './workload.ts';

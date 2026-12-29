@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, realpath, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
-import { workIdentityProjection } from '../engine/identity.ts';
+import { workIdentityProjection } from '../test-backbone/identity.ts';
 import { createBaselineStorage, baselineFileStatus, type BaselineStorageAccess } from '../run/baseline-storage.ts';
 import { createNodeFileStore } from '../file-store.ts';
 import { existingPathAncestor } from '../run/path-containment.ts';

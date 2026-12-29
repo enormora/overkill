@@ -1,6 +1,6 @@
 import type { TestScope } from '@overkill-dev/test';
 import { createDeterministicClock } from '@enormora/clock';
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import type {
     CreatedWorkerPool,
     WorkerPoolCreationOptions,

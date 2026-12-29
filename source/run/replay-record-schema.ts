@@ -1,8 +1,8 @@
 import { z } from 'zod/v4';
 import { runOriginSchema, supportedRunRecordVersionSchema } from '../run-record-header.ts';
 import { resourceCheckSnapshotSchema } from '../engine/assertion-result-schema.ts';
-import { witnessFileSchema } from '../engine/witness-file.ts';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { witnessFileSchema } from '../test-backbone/witness-file.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { replayTraceSchema } from './replay-trace-schema.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
 import { frozenMicrotestPolicySchema } from './frozen-run-policy-schema.ts';

@@ -1,6 +1,6 @@
 import type { JsonValue, ReadonlyDeep } from 'type-fest';
-import type { AttemptId, WorkId } from '../engine/identity.ts';
-import type { RuntimeAttachmentArtifact, RuntimeAttachments } from '../engine/runtime-attachment.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
+import type { RuntimeAttachmentArtifact, RuntimeAttachments } from '../test-backbone/runtime-attachment.ts';
 import type { ResourceAcquiredHandle } from './resource-definition-types.ts';
 import type { AnyResourceDefinition, Awaitable } from './resource-definition-shape.ts';
 

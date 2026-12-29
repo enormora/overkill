@@ -6,8 +6,8 @@ import { resolveAssertionLocations } from '../assertion-protocol/assertion-valid
 import { sourceLocationFromStack } from '../assertion-protocol/source-location.ts';
 import type { AssertionNode } from '../assertion-protocol/assertion-node.ts';
 import type { SourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
-import { assertionFailure } from './recorded-assertion-failure.ts';
-import type { PropertyTrialResult } from './property-execution-host.ts';
+import { assertionFailure } from '../test-backbone/recorded-assertion-failure.ts';
+import type { PropertyTrialResult } from '../test-backbone/property-execution-host.ts';
 
 function locationKey(location: SourceLocation): string | null {
     return location.kind === 'known' && location.line !== null && location.column !== null

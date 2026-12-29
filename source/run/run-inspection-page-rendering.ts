@@ -1,5 +1,5 @@
 import { match, P } from 'ts-pattern';
-import { formatCaseId, workIdentityKey } from '../engine/identity.ts';
+import { formatCaseId, workIdentityKey } from '../test-backbone/identity.ts';
 import { failureFollowUpLines } from '../reporters/failure-follow-up-rendering.ts';
 import { formatCompletionReceipt } from '../reporters/completion-receipt-rendering.ts';
 import { formatDiff } from '../reporters/line-failure-rendering.ts';

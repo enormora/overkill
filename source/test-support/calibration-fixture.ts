@@ -1,5 +1,5 @@
-import type { BenchmarkScope } from '../engine/test-node.ts';
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import type { BenchmarkScope } from '../test-backbone/test-node.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 import type { CalibrationSnapshot } from '../engine/benchmark-result.ts';
 import { defaultSamplingPolicy } from '../bench/sampling-policy.ts';
 

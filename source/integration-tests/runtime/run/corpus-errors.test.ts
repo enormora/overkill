@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { propertyWitnessSchema, type PropertyWitnessFile } from '../../../engine/witness-file.ts';
+import { propertyWitnessSchema, type PropertyWitnessFile } from '../../../test-backbone/witness-file.ts';
 import { writeCorpusIndex } from '../../../test-support/corpus-index.ts';
 import { propertyCorpusEntry } from '../../../test-support/property-corpus.ts';
 import { capturePropertyInput } from '../../../property/property-graph.ts';

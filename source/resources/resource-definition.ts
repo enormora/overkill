@@ -1,5 +1,5 @@
 import type { Except, Merge } from 'type-fest';
-import type { WorkloadParameters } from '../engine/workload-input.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
 
 import {
     freezeResourceScenarioSlots,

@@ -1,4 +1,4 @@
-import type { TestRuntimePolicy } from '../engine/case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import { withExecutionObservation } from '../engine/execution-observation.ts';
 import { createRuntimeCapabilityPolicy } from './capability-policy.ts';
 import type {

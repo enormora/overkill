@@ -3,14 +3,17 @@ import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { captureRejectedError } from '../test-support/captured-error.ts';
 import { inlineAttachmentFixture, attachmentWork as work } from '../test-support/attachment-fixture.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { createAttachmentExecution } from '../run/attachment-execution.ts';
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     createFailureArtifactStream,
     closeAttemptFailureStreams,
     type FailureArtifactStream
 } from './failure-artifact-stream.ts';
+
+installNodePlatform();
 
 function attemptStream(): FailureArtifactStream {
     const stream = createFailureArtifactStream(

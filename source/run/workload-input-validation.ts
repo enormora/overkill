@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
-import { workIdentityKey } from '../engine/identity.ts';
-import type { WorkloadParameters } from '../engine/workload-input.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { assertAssignedPropertyPolicies, type AssignedPropertyPolicy } from './property-collection.ts';
 import type { CollectedRunPlan, FrozenWorkloadInput } from './run-types.ts';
 import { collectedRunCaseEntries } from './collected-run-plan.ts';

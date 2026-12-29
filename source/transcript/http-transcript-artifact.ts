@@ -8,7 +8,7 @@ import type {
 
 function bodyArtifact(body: RecordedHttpBody): ReadonlyDeep<JsonValue> {
     return body.kind === 'complete' || body.kind === 'truncated'
-        ? { ...body, bytes: Buffer.from(body.bytes).toString('base64'), encoding: 'base64' }
+        ? { ...body, bytes: body.bytes.toBase64(), encoding: 'base64' }
         : body;
 }
 

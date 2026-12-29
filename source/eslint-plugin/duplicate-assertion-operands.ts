@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { AST_NODE_TYPES as NodeType, ASTUtils, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import type { CompositeCheckBuilder } from '../assert/assertion-extension.ts';
-import type { RequireAssertionFacade } from '../engine/require-assertion-facade.ts';
+import type { RequireAssertionFacade } from '../test-backbone/require-assertion-facade.ts';
 import type { AssertionCall } from './assertion-pair-observations.ts';
 import type { BindingAnalysis } from './binding-analysis.ts';
 import type { BindingOrigin } from './binding-origin.ts';

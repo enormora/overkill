@@ -1,4 +1,4 @@
-import { propertyReplayWitness } from '../engine/property-execution-host.ts';
+import { propertyReplayWitness } from '../test-backbone/property-execution-host.ts';
 import type {
     PropertyExecutionHost,
     PropertyInvocationEvidence,

@@ -3,6 +3,7 @@ import { suite, test } from '@overkill-dev/test';
 import { createDeterministicClock } from '@enormora/clock';
 
 import { defineFixedReporter } from '../test-support/reporter-definition.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     type FinalResultReporter,
     type Reporter,
@@ -15,6 +16,8 @@ import {
 import { createPlainOutputRenderer, type OutputLineIntent } from './reporter-output.ts';
 import { createReporterDispatcher, type ReporterDispatcher } from './reporter-dispatcher.ts';
 import type { RunnerError } from './run-result.ts';
+
+installNodePlatform();
 
 const definitionLocation = { kind: 'unknown' as const };
 

@@ -1,4 +1,4 @@
-import type { BenchmarkScope } from '../engine/test-node.ts';
+import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import type { SamplingPolicy, CalibrationSnapshot } from '../engine/benchmark-result.ts';
 
 type CalibrationFailure = { readonly error: unknown; readonly calibrations: readonly CalibrationSnapshot[]; };

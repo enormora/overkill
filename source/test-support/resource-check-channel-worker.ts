@@ -1,7 +1,8 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { once } from 'node:events';
 import { z } from 'zod/v4';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { resourceCheckEndpointSchema } from '../run/resource-check-channel.ts';
 import { resourceCheckClient, withWorkerResourceChecks } from '../run/resource-check-client.ts';
 import {
@@ -11,6 +12,8 @@ import {
 } from '../resources/resource-checks.ts';
 import { defineResource } from '../resources/resources.ts';
 import type { ResourceCheckWriter } from '../resource-check-protocol.ts';
+
+installNodePlatform();
 
 const input = z.strictObject({ endpoint: resourceCheckEndpointSchema, work: workIdSchema }).parse(workerData);
 const port = parentPort;

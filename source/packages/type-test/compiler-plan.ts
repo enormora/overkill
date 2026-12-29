@@ -19,7 +19,12 @@ import {
 import { collectProject, type CompilerCheck } from './native-execution.ts';
 import { nativeCheckResult } from './native-results.ts';
 import { typeTestSettingsSchema, type TypeTestSettings } from './profile-settings.ts';
-import type { CheckerPreparation, CollectedCheckerRun, CheckerExecution } from './checker-plan.ts';
+import {
+    typeTestLeakDiagnostics,
+    type CheckerPreparation,
+    type CollectedCheckerRun,
+    type CheckerExecution
+} from './checker-plan.ts';
 
 const microsecondsPerMillisecond = 1000;
 type CompilerPlan = {
@@ -139,6 +144,7 @@ function completeCompilerExecution(
             startedAtMicroseconds: started * microsecondsPerMillisecond,
             completedAtMicroseconds: completed,
             testExecutionWallTimeMicroseconds: completed - started * microsecondsPerMillisecond,
+            leakDiagnostics: typeTestLeakDiagnostics,
             processUsage: null,
             planStatus: 'planned'
         }),

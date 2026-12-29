@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { defaultFailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
 import type { ReportingContext } from '../engine/reporting-context.ts';
 import type { CapturedOutputArtifact } from '../engine/run-artifact.ts';

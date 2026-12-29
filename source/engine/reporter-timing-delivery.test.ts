@@ -8,10 +8,13 @@ import {
     type InMemoryFinalResultReporter,
     type InMemoryRealTimeReporter
 } from '../reporters/in-memory-reporter.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createEngine, type Engine } from './engine.ts';
 import { createExecute } from './execution.ts';
 import { createReporterDispatcher } from './reporter-dispatcher.ts';
 import { preciseTimingReport, type RunPreciseTimingReport } from './run-timings.ts';
+
+installNodePlatform();
 
 function ignoreOutputLine(): void {
     return undefined;

@@ -1,16 +1,18 @@
 import asyncHooks, { AsyncLocalStorage } from 'node:async_hooks';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
+import type { CaseId, WorkId } from '../test-backbone/identity.ts';
+import type { LeakCheck } from '../test-backbone/leak-diagnostics.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { observeResourceOwnerAllocations } from './resource-owner-observation.ts';
 import { createExecutionObservation, type ExecutionObservation } from './execution-observation.ts';
-import type { CaseId, WorkId } from './identity.ts';
 import type { RunnerError } from './run-result.ts';
-import type { TestPlanCase } from './test-plan.ts';
 
 type ActiveCase = {
     readonly testCase: TestPlanCase;
 };
 
 export type AsyncLeakMonitor = {
+    readonly promiseCheck: LeakCheck;
     readonly runOutsideCase: <Value>(run: () => Promise<Value>) => Promise<Value>;
     readonly casePromiseLeakError: (testCase: TestPlanCase) => RunnerError | null;
     readonly runCase: <Value>(testCase: TestPlanCase, run: () => Promise<Value>) => Promise<Value>;
@@ -19,6 +21,7 @@ export type AsyncLeakMonitor = {
 
 export function createDisabledAsyncLeakMonitor(): AsyncLeakMonitor {
     return {
+        promiseCheck: { kind: 'unavailable', reason: 'Promise leak checks are turned off.' },
         async runOutsideCase(run) {
             return await run();
         },
@@ -218,6 +221,7 @@ export function createAsyncLeakMonitor(): AsyncLeakMonitor {
     });
 
     return {
+        promiseCheck: { kind: 'observed' },
         async runOutsideCase(run) {
             return await activeCaseStorage.exit(run);
         },

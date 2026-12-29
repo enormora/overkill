@@ -1,5 +1,5 @@
-import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
-import type { WorkId, AttemptId } from '../engine/identity.ts';
+import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
+import type { WorkId, AttemptId } from '../test-backbone/identity.ts';
 import { createAttachmentCoordinator, type AttachmentRunCoordinator } from '../run/attachment-coordinator.ts';
 import type { AttachmentStore } from '../run/attachment-store.ts';
 import { inlineAttachmentFixture, attachmentWork, attachmentPeerWork } from './attachment-fixture.ts';

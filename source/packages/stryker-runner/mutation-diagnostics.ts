@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import { serializeRunDiagnostics, type SerializedRunDiagnostics } from '../../run/run-record-result.ts';
-import { workIdentityKey } from '../../engine/identity.ts';
+import { workIdentityKey } from '../../test-backbone/identity.ts';
 import type { PerTestResult, RunnerError } from '../../engine/run-result.ts';
 import { classifyMutationCase, type MutationCaseClassification } from './mutation-case-classification.ts';
 import { canonicalWork, type mutationLifecycleDataSchema } from './mutation-catalog.ts';

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { AttemptId, CaseId, WorkId } from '../test-backbone/identity.ts';
 import type { ExecutionObservation } from './execution-observation.ts';
-import type { AttemptId, CaseId, WorkId } from './identity.ts';
 import type { RunnerError } from './run-result.ts';
 
 export type HookKind = 'uncaughtException' | 'unhandledRejection';

@@ -4,7 +4,7 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { withRunnerInfrastructure } from '../../../execution-ownership.ts';
 import { activeResourceLeakError, createAsyncLeakMonitor } from '../../../engine/async-leak-diagnostics.ts';
-import { settleAsyncWork } from '../../../engine/async-control.ts';
+import { settleAsyncWork } from '../../../test-backbone/async-control.ts';
 import { observeCaseResourceOwners } from '../../../engine/resource-owner-observation.ts';
 
 function ignoreTimer(): void {

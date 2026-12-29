@@ -1,5 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { defineResource, type AnyResourceDefinition } from './resources.ts';
 import {
     withResourceChecks,
@@ -8,6 +9,8 @@ import {
     type ResourceCheckSession,
     type ResourceCheckInstallationContext
 } from './resource-checks.ts';
+
+installNodePlatform();
 
 function installationSession(install: ResourceCheckInstaller<AnyResourceDefinition>): ResourceCheckSession {
     const owner = defineResource({

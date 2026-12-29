@@ -111,6 +111,9 @@ for observing arbitrary side effects by itself. If the runner detects
 attribution drift (an async chain escaped its test window), it records the
 drift rather than silently mis-blaming a sibling test.
 
+Browser pages have no `AsyncLocalStorage` and follow a
+[stricter rule](../architecture/runtime-behavior.md#one-test-at-a-time-in-a-page).
+
 Tests that intend to test rejection paths use the assertion library's
 explicit support (`scope.assert.rejects(() => promiseReturningCall(), { message: /expected/ })`)
 rather than relying on the global hooks. The global hooks are the safety net, not the

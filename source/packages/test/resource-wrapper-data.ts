@@ -1,4 +1,4 @@
-import type { WorkloadInput } from '../../engine/workload-input.ts';
+import type { WorkloadInput } from '../../test-backbone/workload-input.ts';
 import {
     isDefinedResource,
     isDefinedRuntimeGraph,
@@ -8,8 +8,11 @@ import {
     type RuntimeGraph,
     createWorkloadResourceBinding,
     bindRuntimeWorkload
-} from '../resources/resources.entry-point.ts';
-import type { TestBody, TestScope } from '../engine/engine.entry-point.ts';
+} from '../resources/resource-composition.entry-point.ts';
+import type {
+    TestBody,
+    TestScope
+} from '../engine/test-backbone.entry-point.ts';
 
 export type ResourceLifecycleScope = Pick<TestScope, 'cleanup' | 'signal'>;
 export type TestBodyWithScope<Scope extends ResourceLifecycleScope, Result = ReturnType<TestBody>> = (

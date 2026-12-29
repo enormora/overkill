@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Random } from 'fast-check';
 import { xoroshiro128plusFromState } from 'pure-rand/generator/xoroshiro128plus';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { PropertyExecutionHost } from '../packages/engine/engine.entry-point.ts';
 
 function randomFromDigest(digest: Buffer): Random {

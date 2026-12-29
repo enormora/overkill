@@ -6,7 +6,7 @@ import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import { createAsyncLeakMonitor } from '../../../engine/async-leak-diagnostics.ts';
 import { createExecutionObservation, type ExecutionObservation } from '../../../engine/execution-observation.ts';
 import { observeCaseResourceOwners, type ObservedCase } from '../../../engine/resource-owner-observation.ts';
-import type { TestPlanCase } from '../../../engine/test-plan.ts';
+import type { TestPlanCase } from '../../../test-backbone/test-plan.ts';
 
 function ignoreTimer(): void {
     return undefined;

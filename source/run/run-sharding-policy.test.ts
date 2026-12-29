@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 import type { CollectedRunCaseEntry } from './collected-run-plan.ts';
 import {
     type RunShardHasher,

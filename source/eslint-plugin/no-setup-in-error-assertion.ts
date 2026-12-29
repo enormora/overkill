@@ -1,6 +1,6 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import type { CompositeCheckBuilder } from '../assert/assertion-extension.ts';
-import type { AssertAssertionFacade } from '../engine/assertion-facade.ts';
+import type { AssertAssertionFacade } from '../test-backbone/assertion-facade.ts';
 import { type AssertionMethod, resolveAssertionMethod } from './assertion-methods.ts';
 import { type BindingAnalysis, bindingAnalysis } from './binding-analysis.ts';
 import { indexFunctionFrames } from './binding-frames.ts';

@@ -8,7 +8,7 @@ import type {
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import { compareExactly } from '../compare/raw-comparison.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import { planBaselineChange } from './baseline-planning.ts';
 import type { PerformanceBaselineAdapter, PerformanceBaselineValue } from './performance-adapter.ts';
 import {

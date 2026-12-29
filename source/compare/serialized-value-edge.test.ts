@@ -1,6 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { serializeValue, serializeValueWithBudget } from './serialized-value.ts';
+
+installNodePlatform();
 
 const callableCallback = function callable(): null {
     return null;

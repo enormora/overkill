@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import { boundaryUsageSampleLimit, type BoundaryFailureArtifact } from '../engine/run-artifact.ts';
-import { attemptIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { attemptIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import { runArtifactIdSchema } from '../engine/artifact-schema.ts';
 import { processUsageSnapshotSchema } from './run-runtime-schema.ts';
 

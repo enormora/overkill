@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { isTestDebugArtifact, type RunArtifact } from '../engine/run-result.ts';
 
 function artifactKey(artifact: RunArtifact, index: number): string {

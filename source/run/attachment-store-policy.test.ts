@@ -1,6 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { inlineAttachmentFixture, attachmentWork as work } from '../test-support/attachment-fixture.ts';
 import { openAttachmentWriter } from '../test-support/inline-attachment-writer.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';

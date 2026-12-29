@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { comparableCalibrationSchema } from '../bench/calibration-schema.ts';
 import type {
     PerformanceObservationEvidence as valuesPerformanceObservationEvidence,

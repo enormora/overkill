@@ -2,7 +2,10 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createDeterministicClock } from '@enormora/clock';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { superviseResourceObservation } from './resource-check-supervision.ts';
+
+installNodePlatform();
 
 export const testNode = suite('resource observation deadlines', [
     test('returns completed observation values and removes its timer', async function (scope) {

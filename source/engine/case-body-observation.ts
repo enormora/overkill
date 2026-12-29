@@ -1,10 +1,11 @@
 import { createStoredValue } from '../stored-value.ts';
-import { createCaseAssertionRecorder } from './case-execution.ts';
-import type { AssertionRecorder } from './assertion-recorder.ts';
+import { createCaseAssertionRecorder } from '../test-backbone/case-execution.ts';
+import type { AssertionRecorder } from '../test-backbone/assertion-recorder.ts';
+import { retainLateAssertionFailures } from '../test-backbone/late-assertion-result.ts';
+import { interruptedPropertyEvidence } from '../test-backbone/property-evidence.ts';
 import { observeCaseResourceOwners } from './resource-owner-observation.ts';
 import { caseWithAsyncLeakPolicy, type AsyncLeakCheckedCase } from './execution-async-leak-policy.ts';
 import { executeCaseBody } from './execution-supervision.ts';
-import { interruptedPropertyEvidence } from './property-evidence.ts';
 import type { ExecuteCaseInput } from './case-attempt-context.ts';
 import type { PerTestResult, PropertyCaseEvidence } from './run-result.ts';
 
@@ -128,18 +129,20 @@ async function executeTimedLeakCheckedCase(
 }
 
 export type ObservedCaseBody = {
-    readonly lateFailures: AssertionRecorder['lateFailures'];
     readonly publish: () => void;
+    readonly retainLateFailures: <Executed extends { readonly result: PerTestResult; }>(executed: Executed) => Executed;
     readonly run: () => Promise<TimedLeakCheckedCase>;
 };
 
 export function observeCaseBody(input: ExecuteCaseInput): ObservedCaseBody {
     const recorder = createCaseAssertionRecorder(input.testCase, { index: input.attempt });
     return {
-        lateFailures: recorder.lateFailures,
         publish() {
             recorder.close('settled');
             recorder.publish();
+        },
+        retainLateFailures(executed) {
+            return retainLateAssertionFailures(executed, recorder.lateFailures());
         },
         async run() {
             return await executeTimedLeakCheckedCase(input, recorder);

@@ -6,7 +6,7 @@ import {
 
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { debugArtifactFixture } from '../test-support/debug-artifact-fixture.ts';
 import { createCollectedPlan, createTaskRun, fakeWorkerRuntime } from '../test-support/worker-pool-execution-state.ts';
@@ -114,6 +114,7 @@ function emptyRunResult(perTest: readonly PerTestResult[]): RunResult {
         resourceChecks: [],
         artifacts: [],
         bySuite: {},
+        leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
         orphans: [],
         perTest,
         planStatus: 'planned',

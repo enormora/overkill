@@ -1,5 +1,5 @@
 import { canonicalIdentityJson } from '../canonical-identity.ts';
-import { caseIdentityKey } from '../engine/identity.ts';
+import { caseIdentityKey } from '../test-backbone/identity.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import type { StoredCalibration } from '../baselines/calibration-reference.ts';
 

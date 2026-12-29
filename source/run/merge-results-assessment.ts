@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { mergeCompatibilityConflicts } from './merge-results-compatibility.ts';
 import type { MergeInputRead, MergeSource } from './merge-results-input.ts';

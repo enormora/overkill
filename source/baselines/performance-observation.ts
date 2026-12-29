@@ -1,7 +1,7 @@
 import { rawBenchmarkSamplesVersion, type RawBenchmarkSamples } from '../engine/measurement-evidence.ts';
 import type { BenchmarkNormalizationEvidence } from '../engine/benchmark-result.ts';
 import type { MetricReading } from '../engine/benchmark-metrics.ts';
-import type { AttachmentContent, RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import type { AttachmentContent, RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import type { RunArtifact } from '../engine/run-result.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
 import { readRawBenchmarkSamples } from '../bench/benchmark-sample-data.ts';

@@ -1,4 +1,4 @@
-import type { WorkloadParameters } from '../engine/workload-input.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
 import type { Awaitable, ResourceDependencies } from './resource-definition-shape.ts';
 import type { ResourceWorkload } from './resource-workload-types.ts';
 import type { ResourceCreationContext, ResourceDisposalContext } from './resource-definition-types.ts';

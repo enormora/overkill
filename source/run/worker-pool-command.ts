@@ -1,5 +1,5 @@
-import type { WorkId } from '../engine/identity.ts';
-import { hasOnlyCaseLocalResources } from '../engine/test-body-resource-attachment.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
+import { hasOnlyCaseLocalResources } from '../test-backbone/test-body-resource-attachment.ts';
 import { benchmarkProfilePass } from './benchmark-profiling-context.ts';
 import { currentSnapshotRun } from './execution-session-context.ts';
 import { currentReplayWire } from './replay-wire.ts';

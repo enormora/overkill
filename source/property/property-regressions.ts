@@ -1,6 +1,6 @@
-import { propertyCorpusSnapshot } from '../engine/property-execution-host.ts';
-import { caseIdentityKey, runtimeIdentitiesKey } from '../engine/identity.ts';
-import type { PropertyWitnessFile } from '../engine/witness-file.ts';
+import { propertyCorpusSnapshot } from '../test-backbone/property-execution-host.ts';
+import { caseIdentityKey, runtimeIdentitiesKey } from '../test-backbone/identity.ts';
+import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import type { PropertyFailureObservation } from '../packages/engine/engine.entry-point.ts';
 import { retainRegressionCapture } from './property-regression-capture.ts';
 import { decodePropertyInput, PropertyCodecError } from './property-graph.ts';

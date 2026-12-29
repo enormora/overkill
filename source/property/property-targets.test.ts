@@ -6,7 +6,7 @@ import { captureThrownError } from '../test-support/captured-error.ts';
 
 import { generatorContext } from '../test-support/generator-execution.ts';
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
-import type { TestCase as SubjectTestCase } from '../engine/test-node.ts';
+import type { TestCase as SubjectTestCase } from '../test-backbone/test-node.ts';
 import { property, gen } from '../packages/test/property.entry-point.ts';
 import { trialTargets, propertyLabels } from './property-targets.ts';
 import { propertySearch } from './property-search.ts';

@@ -13,7 +13,7 @@ import {
     type BodyImplementation,
     type TestBody,
     type TestScope
-} from '../packages/engine/engine.entry-point.ts';
+} from '../packages/engine/test-backbone.entry-point.ts';
 import {
     assertionBodyForActiveMacro,
     defineParameterizedTestBodyFactory,

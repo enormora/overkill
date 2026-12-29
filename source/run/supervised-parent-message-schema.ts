@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 import { implementationCatalogSchema } from '../implementation-catalog.ts';
-import { caseIdSchema, workIdSchema } from '../engine/identity-schema.ts';
-import { propertyWitnessSchema } from '../engine/witness-file.ts';
+import { caseIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
+import { propertyWitnessSchema } from '../test-backbone/witness-file.ts';
 import { parseChildProcessMessage } from './child-process-protocol.ts';
 import type {
     SupervisedChildCommand,

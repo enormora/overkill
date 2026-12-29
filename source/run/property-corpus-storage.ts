@@ -3,12 +3,12 @@ import { mkdir, readdir, stat, rm } from 'node:fs/promises';
 import path from 'node:path';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod/v4';
-import type { PropertyCorpusSnapshot } from '../engine/property-corpus.ts';
+import type { PropertyCorpusSnapshot } from '../test-backbone/property-corpus.ts';
 import { createNodeFileStore, type FileStore } from '../file-store.ts';
 import {
     propertyWitnessSchema,
     type PropertyWitnessFile
-} from '../engine/witness-file.ts';
+} from '../test-backbone/witness-file.ts';
 import type { PropertyCorpusPolicy } from '../config/types.ts';
 import {
     corpusEntryIdentity,

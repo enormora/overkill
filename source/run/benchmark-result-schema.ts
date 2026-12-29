@@ -5,7 +5,7 @@ import { normalizationEvidenceSchema } from '../bench/calibration-evidence.ts';
 import type {
     BenchmarkExecutionResult
 } from '../engine/benchmark-result.ts';
-import { workloadIdSchema } from '../engine/identity-schema.ts';
+import { workloadIdSchema } from '../test-backbone/identity-schema.ts';
 import { benchmarkTimelineEvidenceSchema } from '../bench/timeline-schema.ts';
 import { samplingPolicySchema, legacyLifecyclePolicySchema } from './benchmark-policy-schema.ts';
 

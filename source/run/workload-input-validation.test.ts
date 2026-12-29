@@ -2,8 +2,8 @@ import { suite, test } from '@overkill-dev/test';
 
 import { withResource, defineResource } from '../packages/test/resources.entry-point.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
-import type { WorkloadInput } from '../engine/workload-input.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
+import type { WorkloadInput } from '../test-backbone/workload-input.ts';
 import type { ResourceScope } from '../resources/resources.ts';
 import { workload } from '../packages/bench/bench.entry-point.ts';
 import { collectedRunPlanFromTestPlan, collectedWorkloadInputs } from './collected-run-plan.ts';

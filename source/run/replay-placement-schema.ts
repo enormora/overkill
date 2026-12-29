@@ -1,6 +1,11 @@
 import { z } from 'zod/v4';
-import { createCaseId, workIdentityKey } from '../engine/identity.ts';
-import { familyVariantSchema, workIdSchema, runtimeIdSchema, workloadIdSchema } from '../engine/identity-schema.ts';
+import { createCaseId, workIdentityKey } from '../test-backbone/identity.ts';
+import {
+    familyVariantSchema,
+    workIdSchema,
+    runtimeIdSchema,
+    workloadIdSchema
+} from '../test-backbone/identity-schema.ts';
 import type { PlacementPlan, WorkUnitId } from './run-types.ts';
 
 const currentWorkUnitIdSchema = z.strictObject({

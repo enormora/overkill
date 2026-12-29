@@ -1,5 +1,5 @@
 import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { ReporterEvent } from '../engine/reporter.ts';
 import { runStatusFromPlan, type RunResult, type RunnerError, type PerTestResult } from '../engine/run-result.ts';
 import { failedPerformanceBaselineCheck } from '../baselines/performance-check.ts';

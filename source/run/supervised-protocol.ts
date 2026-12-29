@@ -1,5 +1,5 @@
 import { withImplementationPlan } from '../engine/body-reference-plan.ts';
-import { createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
+import { createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../test-backbone/identity.ts';
 import type {
     BenchmarkProfileConfig,
     IntegrationProfileConfig,

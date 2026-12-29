@@ -9,12 +9,12 @@ import {
     type InMemoryFinalResultReporter,
     type InMemoryRealTimeReporter
 } from '../reporters/in-memory-reporter.ts';
-import { createEngine, type Engine } from './engine.ts';
-import { createExecute } from './execution.ts';
-import { createReporterDispatcher, type ReporterDispatcher } from './reporter-dispatcher.ts';
+import { createTestExecution, createTimedTestEngine } from '../test-support/create-test-engine.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
+import type { Engine } from './engine.ts';
+import type { ReporterDispatcher } from './reporter-dispatcher.ts';
 import { defineReporter, type DefinedReporter, type FinalResultReporter, type RealTimeReporter } from './reporter.ts';
 import type { RunResult } from './run-result.ts';
-import type { TestPlan } from './test-plan.ts';
 
 function createPassingPlan(engine: Engine): TestPlan {
     return engine.createTestPlan(
@@ -159,39 +159,14 @@ async function rejectedValue(promise: Promise<unknown>): Promise<unknown> {
     }
 }
 
-function ignoreOutputLine(): void {
-    return undefined;
-}
-
-function readNoActiveResourceTypes(): readonly string[] {
-    return [];
-}
-
-function createReporterDeliveryEngine(wallClock: DeterministicClock): Engine {
-    return createEngine({
-        execute: createExecute({
-            benchmarkEnvironment: null,
-            asyncLeakDiagnostics: 'enabled',
-            readActiveResourceTypes: readNoActiveResourceTypes,
-            reporterDispatcher: createReporterDispatcher({
-                stderr: { writeLine: ignoreOutputLine },
-                stdout: { writeLine: ignoreOutputLine },
-                wallClock
-            }),
-            wallClock
-        }),
-        wallClock
-    });
-}
-
 function createDefaultReporterDeliveryEngine(): Engine {
-    return createReporterDeliveryEngine(createDeterministicClock({ initialUnixEpochMicroseconds: 0n }));
+    return createTimedTestEngine(createDeterministicClock({ initialUnixEpochMicroseconds: 0n }));
 }
 
 function createReporterDeliveryFixture(): ReporterDeliveryFixture {
     const disposeSignal = createReporterSignal();
     const wallClock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
-    const engine = createReporterDeliveryEngine(wallClock);
+    const engine = createTimedTestEngine(wallClock);
 
     return { disposeSignal, engine, wallClock };
 }
@@ -200,7 +175,7 @@ function createConcurrentFinishFixture(): ConcurrentFinishFixture {
     const finishStarted = createReporterSignal();
     const finalReported = createReporterSignal();
     const wallClock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
-    const engine = createReporterDeliveryEngine(wallClock);
+    const engine = createTimedTestEngine(wallClock);
 
     return {
         engine,
@@ -393,13 +368,7 @@ export const testNode = suite('Reporter cleanup after execution', [
                 };
             }
         };
-        const execute = createExecute({
-            benchmarkEnvironment: null,
-            asyncLeakDiagnostics: 'enabled',
-            readActiveResourceTypes: readNoActiveResourceTypes,
-            reporterDispatcher,
-            wallClock
-        });
+        const execute = createTestExecution(wallClock, reporterDispatcher, 'enabled');
 
         await scope.assert.rejects(async function executeWithThrowingDisposal() {
             await execute(createPassingPlan(engine), {

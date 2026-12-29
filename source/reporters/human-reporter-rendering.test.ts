@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { createDefaultWorkId, type CaseId } from '../engine/identity.ts';
+import { createDefaultWorkId, type CaseId } from '../test-backbone/identity.ts';
 import type { RunResult, RunArtifact } from '../engine/run-result.ts';
 import { preciseTimingReport, runTimingSummary, type RunTimingSpan } from '../engine/run-timings.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';

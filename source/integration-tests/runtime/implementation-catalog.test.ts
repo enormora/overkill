@@ -18,7 +18,7 @@ import {
     implementationDeclarations
 } from '../../engine/body-reference-plan.ts';
 import { implementationCatalogSchema, type ImplementationCatalog } from '../../implementation-catalog.ts';
-import { workIdentityKey } from '../../engine/identity.ts';
+import { workIdentityKey } from '../../test-backbone/identity.ts';
 
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 function plan(directory: string): TestPlan {

@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { resolveRootTestAnnotations } from '../engine/test-data.ts';
+import { resolveRootTestAnnotations } from '../test-backbone/test-data.ts';
 import { createReportingContext } from '../engine/reporting-context.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import {

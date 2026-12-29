@@ -1,8 +1,8 @@
 import { z } from 'zod/v4';
 import type { FailedCheck } from '../assertion-protocol/assertion-node-shape.ts';
 import { serializedValueSchema } from '../compare/serialized-value-schema.ts';
-import { workIdSchema, sourceLocationsSchema } from './identity-schema.ts';
-import { diffPathSchema, diffSchema } from './diff-schema.ts';
+import { workIdSchema, sourceLocationsSchema } from '../test-backbone/identity-schema.ts';
+import { diffPathSchema, diffSchema } from '../test-backbone/diff-schema.ts';
 import { runArtifactIdSchema } from './artifact-schema.ts';
 import type { TestOutcome } from './run-result.ts';
 

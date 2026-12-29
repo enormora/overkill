@@ -1,25 +1,9 @@
 import type { Clock } from '@enormora/clock';
-import type { RunResult } from './run-result.ts';
-import { resolvedPlanLocations } from './test-plan-locations.ts';
-import { type TestPlanCollectionPolicy, applyPlanCollectionPolicy } from './plan-collection-policy.ts';
-import type { Execute, ExecutionDriver } from './execution.ts';
-import {
-    createFamilyRuns,
-    type CollectedFamilyRun,
-    type DefinedFamilyRequest,
-    type PrepareFamilyRequest,
-    type FamilyExecutionRequest,
-    type FamilyExecuteOptions,
-    type PreparedFamilyRun
-} from './family-run.ts';
-import type { FamilyValue } from './test-family.ts';
-import { formatCaseId } from './identity.ts';
+import { formatCaseId } from '../test-backbone/identity.ts';
 import {
     createTestNodeOwner,
-    createTestNodeFactory,
     type PropertyTestCaseOptions,
     type BenchmarkTestCaseOptions,
-    type TestNodeOwner,
     isOwnedTestNode,
     type RootOptions,
     type Suite,
@@ -33,13 +17,27 @@ import {
     type TestRoot,
     type ThrowingTestCaseOptions,
     type WorkloadTestCaseOptions
-} from './test-node.ts';
+} from '../test-backbone/test-node.ts';
+import { createTestNodeRegistry, type TestNodeRegistry } from '../test-backbone/test-node-registry.ts';
 import {
     createTestPlanFactory,
     createTestPlanFromTestFilesFactory,
     type TestPlan,
     type TestPlanFromTestFilesOptions
-} from './test-plan.ts';
+} from '../test-backbone/test-plan.ts';
+import type { RunResult } from './run-result.ts';
+import { type TestPlanCollectionPolicy, collectTestPlan } from './plan-collection-policy.ts';
+import type { Execute, ExecutionDriver } from './execution.ts';
+import {
+    createFamilyRuns,
+    type CollectedFamilyRun,
+    type DefinedFamilyRequest,
+    type PrepareFamilyRequest,
+    type FamilyExecutionRequest,
+    type FamilyExecuteOptions,
+    type PreparedFamilyRun
+} from './family-run.ts';
+import type { FamilyValue } from './test-family.ts';
 
 type FamilyEngineOperations = {
     readonly prepare: (
@@ -122,15 +120,9 @@ function isTestPlan(input: CollectedFamilyRun | TestPlan): input is TestPlan {
     return Object.hasOwn(input, 'cases');
 }
 
-export function createEngineWithOwner(dependencies: EngineDependencies, owner: TestNodeOwner): Engine {
+export function createEngineForNodes(dependencies: EngineDependencies, nodes: TestNodeRegistry): Engine {
     const { execute } = dependencies;
-    const constructedNodes = new Set<TestNode>();
-    const nodeFactory = createTestNodeFactory({
-        owner,
-        recordConstructedNode(node) {
-            constructedNodes.add(node);
-        }
-    });
+    const { constructedNodes, factory: nodeFactory, owner } = nodes;
     const planFromRoot = createTestPlanFactory(owner, constructedNodes);
     const planFromFiles = createTestPlanFromTestFilesFactory(owner, nodeFactory.createRoot);
 
@@ -155,7 +147,7 @@ export function createEngineWithOwner(dependencies: EngineDependencies, owner: T
         createWorkloadTestCase: nodeFactory.createWorkloadTestCase,
         createTestPlan(root: TestRoot, ...policies: readonly [] | readonly [TestPlanCollectionPolicy]) {
             const [ policy = null ] = policies;
-            const plan = resolvedPlanLocations(applyPlanCollectionPolicy(planFromRoot(root), policy));
+            const plan = collectTestPlan(planFromRoot(root), policy);
             plans.add(plan);
             return plan;
         },
@@ -164,7 +156,7 @@ export function createEngineWithOwner(dependencies: EngineDependencies, owner: T
             ...policies: readonly [] | readonly [TestPlanCollectionPolicy]
         ) {
             const [ policy = null ] = policies;
-            const plan = resolvedPlanLocations(applyPlanCollectionPolicy(planFromFiles(options), policy));
+            const plan = collectTestPlan(planFromFiles(options), policy);
             plans.add(plan);
             return plan;
         },
@@ -187,7 +179,7 @@ export function createEngineWithOwner(dependencies: EngineDependencies, owner: T
 }
 
 export function createEngine(dependencies: EngineDependencies): Engine {
-    return createEngineWithOwner(dependencies, createTestNodeOwner());
+    return createEngineForNodes(dependencies, createTestNodeRegistry(createTestNodeOwner()));
 }
 
 export async function preparePlacedFamily(

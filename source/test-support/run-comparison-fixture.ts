@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createCaseId, createDefaultWorkId, type WorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId, type WorkId } from '../test-backbone/identity.ts';
 import type { RunRecordHeader } from '../run-record-header.ts';
 import { recordedRunResult } from '../run/run-record-result.ts';
 import type { MergeRunFacts, ResolvedRuntime, RunRecordResult, RunRecordVersions } from '../run/run-record-types.ts';

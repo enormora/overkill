@@ -1,5 +1,8 @@
-import { runtimeIdentityKey, workIdentityKey, type RuntimeId, type WorkId } from '../engine/identity.ts';
-import type { TestBodyResourceSummary, TestBodyRuntimeSummary } from '../engine/test-body-resource-attachment.ts';
+import { runtimeIdentityKey, workIdentityKey, type RuntimeId, type WorkId } from '../test-backbone/identity.ts';
+import type {
+    TestBodyResourceSummary,
+    TestBodyRuntimeSummary
+} from '../test-backbone/test-body-resource-attachment.ts';
 import { resourceDependencyScopeAllowed } from '../resources/resource-graph.ts';
 import { assertSharedWorkloadInputs } from './workload-input-validation.ts';
 import {

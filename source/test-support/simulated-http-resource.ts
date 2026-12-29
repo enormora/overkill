@@ -1,9 +1,7 @@
 import { createHttpTranscriptRecorder } from '../transcript/http-transcript.ts';
 import { defineSimulatedHttpServer } from '../simulation/simulation.ts';
-import {
-    defineSimulatedHttpService,
-    type SimulatedHttpServerResource
-} from '../resources/simulated-http-server-resource.ts';
+import { defineSimulatedHttpService } from '../resources/simulated-http-server-resource.ts';
+import type { SimulatedHttpServerResource } from '../resources/simulated-http-server-descriptor.ts';
 import { resourceAttachments } from '../attachments/attachment-context.ts';
 import { localHttpServer, type LocalHttpServerFixture } from './local-http-server.ts';
 

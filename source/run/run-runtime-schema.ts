@@ -66,3 +66,9 @@ export const runTimingsSchema = z.strictObject({
     precise: preciseSchema
         .nullable()
 });
+
+const leakCheckSchema = z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('observed') }),
+    z.strictObject({ kind: z.literal('unavailable'), reason: z.string() })
+]);
+export const leakDiagnosticsSchema = z.strictObject({ activeResources: leakCheckSchema, promises: leakCheckSchema });

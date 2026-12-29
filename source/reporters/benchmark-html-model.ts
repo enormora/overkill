@@ -3,7 +3,7 @@ import { canonicalIdentityJson } from '../canonical-identity.ts';
 import { readBenchmarkRunMetadata } from '../bench/benchmark-run-report.ts';
 import type { PerformanceBaselineEvidence } from '../baselines/performance-presentation.ts';
 import { readPerformanceBaselineReport, type PerformanceBaselineReport } from '../baselines/performance-report.ts';
-import { formatCaseLabel, workIdentityKey } from '../engine/identity.ts';
+import { formatCaseLabel, workIdentityKey } from '../test-backbone/identity.ts';
 import { createProcessEvidenceReader } from '../bench/process-evidence-query.ts';
 import { readBenchmarkTimeline } from '../bench/timeline-report.ts';
 import type { BenchmarkHtmlReport, BaselineChartRow } from './benchmark-html-data.ts';

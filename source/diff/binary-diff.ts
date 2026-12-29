@@ -1,11 +1,12 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import type { ByteDiffRange, CompleteDiff } from './diff-shape.ts';
 
 const binaryRangeLimit = 5;
 const binaryRangeSize = 8;
 
 function hashBytes(bytes: readonly number[]): string {
-    return createHash('sha256').update(Uint8Array.from(bytes)).digest('hex');
+    return bytesToHex(sha256(Uint8Array.from(bytes)));
 }
 
 function nextDifferentOffset(

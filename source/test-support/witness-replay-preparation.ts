@@ -1,5 +1,5 @@
 import { normalizeConfig } from '../config/config.ts';
-import type { WitnessFile } from '../engine/witness-file.ts';
+import type { WitnessFile } from '../test-backbone/witness-file.ts';
 import type { WitnessReplayAccess } from '../run/witness-replay-preparation.ts';
 import type { ReplayWitnessInput, ReplayContext } from '../run/replay-types.ts';
 import type { ReplayWitnessCommand } from '../run/witness-replay-request.ts';

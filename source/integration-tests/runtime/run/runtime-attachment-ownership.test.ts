@@ -1,6 +1,6 @@
 import { test, type TestScope } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { attachmentFixture, attachmentWork as work } from '../../../test-support/attachment-fixture.ts';
 import { captureRejectedError } from '../../../test-support/captured-error.ts';
 

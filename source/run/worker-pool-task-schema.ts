@@ -5,7 +5,7 @@ import {
     runtimeIdSchema,
     workloadIdSchema,
     attemptIdSchema
-} from '../engine/identity-schema.ts';
+} from '../test-backbone/identity-schema.ts';
 import { resourceCheckEndpointSchema } from './resource-check-channel.ts';
 import { workloadInputsSchema } from './collected-run-plan-schema.ts';
 import type { WorkerPoolTaskWithoutPort } from './worker-pool-host-protocol.ts';

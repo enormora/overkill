@@ -1,6 +1,6 @@
 import type { RunOrigin, RunRecordVersion } from '../run-record-header.ts';
 import type { FamilyRunFacts } from '../engine/family-run.ts';
-import type { WitnessFile } from '../engine/witness-file.ts';
+import type { WitnessFile } from '../test-backbone/witness-file.ts';
 import type { LoaderConfig } from '../config/types.ts';
 import type { PlacementTrace } from './placement-trace.ts';
 import type { RunRecordRequest, RunRecordResult } from './run-record-types.ts';

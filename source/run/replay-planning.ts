@@ -1,5 +1,5 @@
-import { workIdentityKey } from '../engine/identity.ts';
-import type { WitnessFile } from '../engine/witness-file.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
+import type { WitnessFile } from '../test-backbone/witness-file.ts';
 import { RunCollectionError } from './run-errors.ts';
 import { simulationWitnessOwners, type ResourceBoundaryCase } from './resource-lifecycle-boundaries.ts';
 import { availableReplayResourceOwners } from './replay-resource-owners.ts';

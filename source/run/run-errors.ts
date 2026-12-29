@@ -4,8 +4,8 @@ import {
     markRunStop,
     type RunnerError
 } from '../engine/run-result.ts';
-import { permissionDeniedRunnerErrorFromThrown } from '../engine/permission-denied-runner-error.ts';
-import type { RuntimeId } from '../engine/identity.ts';
+import { permissionDeniedRunnerErrorFromThrown } from '../test-backbone/permission-denied-runner-error.ts';
+import type { RuntimeId } from '../test-backbone/identity.ts';
 import type { ProcessModel, WorkerLifecycle } from '../config/types.ts';
 import type { RunTestFamily, WorkId, WorkUnitId } from './run-types.ts';
 

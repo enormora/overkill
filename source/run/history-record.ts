@@ -7,7 +7,7 @@ import {
     supportedRunRecordVersionSchema
 } from '../run-record-header.ts';
 import { benchmarkRunFactsSchema } from '../bench/benchmark-run-report.ts';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { familyRunFactsSchema, retainDecodedFamilyValue } from './family-transport-schema.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
 import { historyResultSchema } from './history-result-schema.ts';

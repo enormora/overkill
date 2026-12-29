@@ -1,5 +1,5 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
-import { type TestScope, suite, test } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 import {
@@ -12,7 +12,6 @@ import type { RunResult, ProcessUsageSnapshot, RunProcessUsageTracker } from '..
 import { executeCasesAndMeasureProcessUsage } from './execution-process-tracked-cases.ts';
 import {
     createExecutionSupervision,
-    recordProcessUsageSample,
     type ExecutionSupervisionDependencies
 } from './execution-supervision.ts';
 import { createDisabledExecutionGlobalErrorObserver } from './execution-global-error-observer.ts';
@@ -24,14 +23,6 @@ const sample = {
     capturedAtMicroseconds: 2,
     javaScriptEngineHeapBytes: 30,
     residentSetBytes: 40
-};
-
-const previousSample = {
-    ...sample,
-    activeResourceCount: 0,
-    capturedAtMicroseconds: 1,
-    javaScriptEngineHeapBytes: 20,
-    residentSetBytes: 30
 };
 
 type BreachingProcessUsageTracker = {
@@ -408,65 +399,6 @@ export const testNode = suite('Execution process usage', [
         const outcome = result.perTest[0]?.outcome;
 
         scope.assert.equal(outcome?.kind, 'fail');
-
-        return scope.assert.collect();
-    }),
-    test('recordProcessUsageSample() reports post-test process usage diagnostics', function (scope: TestScope) {
-        const supervision = createExecutionSupervision();
-        const breached = recordProcessUsageSample({
-            budgets: {
-                activeResourceCount: null,
-                javaScriptEngineHeapBytes: null,
-                residentSetBytes: 1,
-                residentSetGrowthBytesPerSecond: null
-            },
-            dependencies: executionDependencies(createDeterministicClock({ initialUnixEpochMicroseconds: 0n })),
-            previousSample,
-            sample,
-            supervision
-        });
-        const error = supervision.runnerErrors[0];
-
-        scope.require.defined(error);
-        scope.assert.equal(breached, true);
-        scope.assert.equal(error.subtype, 'process-exhaustion');
-        scope.assert.equal(error.attributedTo, null);
-        scope.assert.deepEqual(plainDataShape(error.cause), {
-            activeAttempts: [],
-            activeCases: [],
-            activeWork: [],
-            budget: 1,
-            enforcement: 'post-test-diagnostic',
-            metric: 'residentSetBytes',
-            observed: 40,
-            sample
-        });
-
-        return scope.assert.collect();
-    }),
-    test('recordProcessUsageSample() ignores omitted budgets', function (scope) {
-        const supervision = createExecutionSupervision();
-        const dependencies = executionDependencies(
-            createDeterministicClock({ initialUnixEpochMicroseconds: 0n })
-        );
-        const nullBudgetBreach = recordProcessUsageSample({
-            budgets: null,
-            dependencies,
-            previousSample: null,
-            sample,
-            supervision
-        });
-        const undefinedBudgetBreach = recordProcessUsageSample({
-            budgets: undefined,
-            dependencies,
-            previousSample: null,
-            sample,
-            supervision
-        });
-
-        scope.assert.equal(nullBudgetBreach, false);
-        scope.assert.equal(undefinedBudgetBreach, false);
-        scope.assert.equal(supervision.runnerErrors.length, 0);
 
         return scope.assert.collect();
     }),

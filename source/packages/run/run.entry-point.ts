@@ -6,7 +6,10 @@ import { runDirectEntrypoint } from '../../run/run-orchestrator.entry-point.ts';
 import type { CaseHistoryInspection, InspectCaseHistoryRequest } from '../../run/case-history-inspection-types.ts';
 import type { CompareRunsRequest, RunComparison } from '../../run/run-comparison-types.ts';
 import type { InspectRunRequest, RunInspection } from '../../run/run-inspection-types.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
 import { loadConfig } from './config.entry-point.ts';
+
+installNodePlatform();
 
 export { parseRunnerResult } from '../../run/runner-result.ts';
 export type { RunOrigin } from '../../run-record-header.ts';
@@ -69,7 +72,7 @@ export {
 export { parseRunArtifacts } from '../../run/run-artifact-schema.ts';
 export type { RunnerResult } from '../../run/run-types.ts';
 export { parseRunResult, parseRunnerError } from '../../run/run-result-schema.ts';
-export { workIdentityKey } from '../../engine/identity.ts';
+export { workIdentityKey } from '../../test-backbone/identity.ts';
 export type { PerTestResult, RunnerError } from '../../run/run-engine-primitives.ts';
 export { withFileModuleBoundary } from '../../run/file-module-boundary.ts';
 export type { FileModuleBoundary } from '../../run/run-types.ts';
@@ -148,7 +151,7 @@ export type {
     RuntimeScenarioBindings,
     WorkId,
     WorkloadId
-} from '../../engine/identity.ts';
+} from '../../test-backbone/identity.ts';
 export type {
     DynamicWorkUnitId,
     PlacementAttemptId,

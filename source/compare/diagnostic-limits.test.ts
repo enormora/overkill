@@ -1,9 +1,12 @@
 import { suite, test } from '@overkill-dev/test';
 import { createThrownErrorRecord } from '../assertion-protocol/thrown-error-record.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { compareDeepValues, comparePartialValue } from './comparison.ts';
 import { withSerializationBudget } from './serialization-context.ts';
 import { defaultSerializationBudget } from './serialized-value-shape.ts';
 import { serializeValue, serializeValueWithBudget } from './serialized-value.ts';
+
+installNodePlatform();
 
 const binary = Uint8Array.of(1, 2, 3, 4);
 const byteTruncationCases = [

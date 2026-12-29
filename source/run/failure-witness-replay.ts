@@ -1,8 +1,8 @@
 import path from 'node:path';
-import { caseIdentityKey, workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { caseIdentityKey, workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import { artifactsForAttempt } from '../engine/run-artifact.ts';
 import type { RunResult, FailureFollowUpAction } from '../engine/run-result.ts';
-import type { WitnessFile } from '../engine/witness-file.ts';
+import type { WitnessFile } from '../test-backbone/witness-file.ts';
 import type { CollectedRunCaseEntry } from './collected-run-plan.ts';
 import { mayRenderOperand, type InvocationContext } from './failure-rerun.ts';
 import { readFollowUpWitness, type FollowUpFiles } from './follow-up-files.ts';

@@ -1,7 +1,7 @@
 import { inspect } from 'node:util';
 import { MutantRunStatus, type MutantRunResult } from '@stryker-mutator/api/test-runner';
 import { executionTermination } from '../../execution-termination.ts';
-import { workIdentityKey } from '../../engine/identity.ts';
+import { workIdentityKey } from '../../test-backbone/identity.ts';
 import type { RunExecutionReply } from '../../run/execution-session-types.ts';
 import { canonicalWork, type mutationLifecycleDataSchema } from './mutation-catalog.ts';
 import { mutationDiagnostics, hasMutationExecutionError, observeMutationCases } from './mutation-diagnostics.ts';

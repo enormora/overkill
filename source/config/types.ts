@@ -1,5 +1,5 @@
 import type { BenchmarkGarbageCollectionPolicy } from '../engine/benchmark-result.ts';
-import type { PropertyPolicy } from '../engine/property-node.ts';
+import type { PropertyPolicy } from '../test-backbone/property-node.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import type { BenchmarkBaselinePolicy, OrdinaryBaselinePolicy } from '../baselines/baseline-policy.ts';
 import type { DefinedTestFamily, BoundFamilySettings, FamilyValue } from '../engine/test-family.ts';

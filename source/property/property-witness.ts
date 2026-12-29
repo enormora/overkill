@@ -1,10 +1,10 @@
 import { z } from 'zod/v4';
 import { packageVersion } from '../package-version.ts';
-import { propertyCorpusSnapshot, type PropertyExecutionHost } from '../engine/property-execution-host.ts';
-import { sourceLocationSchema } from '../engine/identity-schema.ts';
-import { caseIdentityKey, runtimeIdentitiesKey } from '../engine/identity.ts';
-import { propertyWitnessSchema, type PropertyWitnessFile } from '../engine/witness-file.ts';
-import type { PropertyFailureObservation } from '../engine/property-failure-evidence.ts';
+import { propertyCorpusSnapshot, type PropertyExecutionHost } from '../test-backbone/property-execution-host.ts';
+import { sourceLocationSchema } from '../test-backbone/identity-schema.ts';
+import { caseIdentityKey, runtimeIdentitiesKey } from '../test-backbone/identity.ts';
+import { propertyWitnessSchema, type PropertyWitnessFile } from '../test-backbone/witness-file.ts';
+import type { PropertyFailureObservation } from '../test-backbone/property-failure-evidence.ts';
 import { serializeValue } from '../packages/engine/engine.entry-point.ts';
 import { propertySeed } from './property-random.ts';
 import type { PropertyInvocationContext } from './property-execution-result.ts';

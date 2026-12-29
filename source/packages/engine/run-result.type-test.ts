@@ -61,6 +61,7 @@ type RunResultKeys = readonly [
     'preparationFacts',
     'artifacts',
     'bySuite',
+    'leakDiagnostics',
     'orphans',
     'perTest',
     'planStatus',

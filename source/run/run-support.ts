@@ -1,5 +1,5 @@
 import type { MaxConcurrency, NormalizedConfig, ProfileConfig, Scheduling } from '../config/types.ts';
-import { currentLateAssertionSink, withLateAssertionFallback } from '../engine/late-assertion-delivery.ts';
+import { currentLateAssertionSink, withLateAssertionFallback } from '../test-backbone/late-assertion-delivery.ts';
 import { runWithWorkerAttachments as executeWorkerAttachments } from './attachment-worker-context.ts';
 import type {
     TestRuntimePolicy,

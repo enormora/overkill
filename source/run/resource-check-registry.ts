@@ -3,7 +3,7 @@ import type { Clock } from '@enormora/clock';
 import { match } from 'ts-pattern';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { resourceCheckSnapshotKey } from '../resource-check-snapshot.ts';
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import type { ResourceCheckInterval, ResourceCheckOwner, ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import type { ResourceCheckFrame } from './resource-check-channel.ts';

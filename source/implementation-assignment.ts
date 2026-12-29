@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import { withRunnerInfrastructure } from './execution-ownership.ts';
 import { preloadImplementation } from './implementation-preload.ts';
-import {
-    implementationFacts,
-    type ImplementationFacts,
-    type ImplementationInputContext
+import { implementationFacts } from './implementation-facts.ts';
+import type {
+    ImplementationFacts,
+    ImplementationInputContext
 } from './implementation-reference.ts';
 import {
     withImplementationActivations,

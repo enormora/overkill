@@ -7,7 +7,7 @@ import type {
 } from '../engine/benchmark-result.ts';
 import { calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 import { proposePerformanceBaseline } from './performance-plan.ts';
 import type { PerformanceBaselineAdapter, PerformanceBaselineValue } from './performance-adapter.ts';
 

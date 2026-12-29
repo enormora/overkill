@@ -1,9 +1,9 @@
 import type { RunResult, RunnerError } from './run-result.ts';
 import type { ExecuteProcessBudgets, ProcessUsageSnapshot, RunProcessUsageTracker } from './process-usage.ts';
-import {
-    recordProcessUsageSample,
-    type ExecutionSupervision,
-    type ExecutionSupervisionDependencies
+import { recordProcessUsageSample } from './active-case-completion.ts';
+import type {
+    ExecutionSupervision,
+    ExecutionSupervisionDependencies
 } from './execution-supervision.ts';
 
 type ProcessBudgetTrackingInput = {

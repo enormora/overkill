@@ -1,5 +1,5 @@
 import { posix as path } from 'node:path';
-import { runtimeIdentitiesKey, type WorkloadId } from '../engine/identity.ts';
+import { runtimeIdentitiesKey, type WorkloadId } from '../test-backbone/identity.ts';
 import type { PlacementLane, WorkUnit } from './run-types.ts';
 
 export type WarmLaneAffinityKeyKind = 'affinity' | 'directory' | 'file' | 'runtime-workload';

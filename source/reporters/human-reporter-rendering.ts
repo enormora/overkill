@@ -1,6 +1,6 @@
 import figures from 'figures';
 import colors from 'yoctocolors';
-import { formatCaseLabel, workIdentityKey, type RuntimeId, type WorkloadId } from '../engine/identity.ts';
+import { formatCaseLabel, workIdentityKey, type RuntimeId, type WorkloadId } from '../test-backbone/identity.ts';
 import { workloadLabel } from '../engine/workload-label.ts';
 import { formatDefinitionLocations, type ReportingContext } from '../engine/reporting-context.ts';
 import {

@@ -17,7 +17,7 @@ import {
     assertCapturedText,
     assertSeededWitness
 } from '../../../test-support/failure-evidence-fixture.ts';
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { resultWithRuntimeAttachments } from '../../../run/attachment-results.ts';
 import { defineSimulatedHttpServer } from '../../../packages/simulation/simulation.entry-point.ts';
 

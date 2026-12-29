@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { canonicalJson } from '../canonical-identity.ts';
-import { runtimeIdentityKey, workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { runtimeIdentityKey, workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
 import type { MergeRunFacts, ResolvedRuntime, RunRecordResult, RunRecordVersions } from './run-record-types.ts';
 

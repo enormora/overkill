@@ -1,7 +1,7 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { memoryPerformanceBaselines } from '../../../test-support/memory-performance-baselines.ts';
 
 import { recordedMachine, type MachineRecording } from '../../../test-support/normalized-machine.ts';

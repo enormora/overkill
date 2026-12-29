@@ -1,5 +1,5 @@
-import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../engine/property-corpus.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../test-backbone/property-corpus.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { ReplayWire } from './run-types.ts';
 import { withReplay, currentReplay } from './replay-context.ts';
 import { bindRecordedTestPlan } from './replay-binding.ts';

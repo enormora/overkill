@@ -1,5 +1,5 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-import type { AttemptId, CaseId, WorkId } from './engine/identity.ts';
+import type { AttemptId, CaseId, WorkId } from './test-backbone/identity.ts';
+import { ambientValue } from './platform/platform.ts';
 
 export type ObservationLifetime = {
     readonly open: () => boolean;
@@ -27,35 +27,14 @@ export type ObservationOwner = {
     readonly run: RunOwner;
 };
 
-const observationKey = Symbol.for('@overkill-dev/engine/executionObservation');
-
-function isExecutionStorage<Value>(value: unknown): value is AsyncLocalStorage<Value> {
-    return value instanceof AsyncLocalStorage;
-}
-
-type ExecutionStorage<Value> = {
-    readonly getStore: () => Value | undefined;
-    readonly run: <Result>(store: Value, operation: () => Result) => Result;
-};
-
-export function sharedExecutionStorage<Value>(key: symbol): ExecutionStorage<Value> {
-    const existing: unknown = Reflect.get(globalThis, key);
-    if (isExecutionStorage<Value>(existing)) {
-        return existing;
-    }
-    const created = new AsyncLocalStorage<Value>();
-    Reflect.set(globalThis, key, created);
-    return created;
-}
-
-const ownership = sharedExecutionStorage<ObservationOwner>(observationKey);
+const ownership = ambientValue<ObservationOwner>(Symbol.for('@overkill-dev/engine/executionObservation'), 'caller');
 
 export function observingInfrastructure(): boolean {
-    return ownership.getStore()?.kind === 'infrastructure';
+    return ownership.read()?.kind === 'infrastructure';
 }
 
 export function currentAttemptIdentity(): symbol | null {
-    const owner = ownership.getStore();
+    const owner = ownership.read();
     if (owner?.kind !== 'attempt' || !owner.run.open() || !owner.attempt.open()) {
         return null;
     }
@@ -64,7 +43,7 @@ export function currentAttemptIdentity(): symbol | null {
 }
 
 export function registerExecutionDisposal(dispose: () => void): () => void {
-    const run = ownership.getStore()?.run;
+    const run = ownership.read()?.run;
     if (run === null || run === undefined) {
         return function unregisterUnownedDisposal() {
             return undefined;
@@ -74,23 +53,23 @@ export function registerExecutionDisposal(dispose: () => void): () => void {
 }
 
 export function withRunnerInfrastructure<Value>(operation: () => Value): Value {
-    return ownership.run({ kind: 'infrastructure', run: ownership.getStore()?.run ?? null }, operation);
+    return ownership.runWith({ kind: 'infrastructure', run: ownership.read()?.run ?? null }, operation);
 }
 
 export function currentExecutionOwner(): ObservationOwner | undefined {
-    return ownership.getStore();
+    return ownership.read();
 }
 export function withExecutionOwner<Value>(owner: ObservationOwner, operation: () => Value): Value {
-    return ownership.run(owner, operation);
+    return ownership.runWith(owner, operation);
 }
 
 export type RunIdentity = { readonly id: string; readonly startedAt: string; };
-const runIdentities = sharedExecutionStorage<RunIdentity>(Symbol.for('@overkill-dev/run/identity'));
+const runIdentities = ambientValue<RunIdentity>(Symbol.for('@overkill-dev/run/identity'), 'attempt');
 export function currentRunIdentity(): RunIdentity | null {
-    return runIdentities.getStore() ?? null;
+    return runIdentities.read() ?? null;
 }
 export function withRunIdentity<Value>(identity: RunIdentity, operation: () => Value): Value {
-    return runIdentities.run(identity, operation);
+    return runIdentities.runWith(identity, operation);
 }
 
 type AssertionBodyExecutor = <Value>(body: () => Promise<Value> | Value) => Promise<Value>;

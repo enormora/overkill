@@ -1,8 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
-import type { PropertyWitnessFile } from '../engine/witness-file.ts';
-import { emptyPropertyCorpus } from '../engine/property-corpus.ts';
+import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
+import { emptyPropertyCorpus } from '../test-backbone/property-corpus.ts';
 
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
 import { property } from './property-authoring.ts';

@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import type { JsonValue } from 'type-fest';
-import { workIdentityKey } from '../../engine/identity.ts';
+import { workIdentityKey } from '../../test-backbone/identity.ts';
 import type { CollectedRunPlan, RunExecutionLifecycle, RunSelection } from '../../run/run-types.ts';
 import type { PerTestResult } from '../../engine/run-result.ts';
 import {

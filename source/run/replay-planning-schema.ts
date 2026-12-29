@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import { implementationCatalogSchema } from '../implementation-catalog.ts';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { benchmarkHostAssessmentSchema, benchmarkPlacementFactsSchema } from '../bench/benchmark-host-snapshot.ts';
 import { benchmarkNormalizationContextSchema } from '../bench/calibration-evidence.ts';
 import { benchmarkCalibrationSchema } from '../bench/calibration-schema.ts';

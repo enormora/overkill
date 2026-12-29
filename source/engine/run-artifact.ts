@@ -1,45 +1,15 @@
 import type { ReadonlyDeep, JsonValue, Except } from 'type-fest';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
-import type { DiagnosticVolume } from './diagnostic-volume.ts';
-import type { TestDebugPayload } from './test-debug.ts';
-import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
+import type { CaseArtifactId, RunArtifactId } from '../test-backbone/run-artifact-id.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
+import type { TestDebugPayload } from '../test-backbone/test-debug.ts';
 import {
     workIdentityKey,
     type AttemptId,
-    type CaseId,
-    type RuntimeId,
-    type WorkId,
-    type WorkloadId
-} from './identity.ts';
-
-export type RunArtifactScope = {
-    readonly activeCases: readonly CaseId[];
-    readonly case: CaseId;
-    readonly confidence: 'active-case' | 'concurrent-active';
-    readonly kind: 'case';
-} | {
-    readonly kind: 'run';
-};
-
-type RunArtifactBaseId = {
-    readonly familyVariant: WorkId['familyVariant'];
-    readonly runtimes: readonly RuntimeId[];
-    readonly sequence: number;
-    readonly subtype: RunArtifactSubtype;
-    readonly workload: WorkloadId | null;
-};
-
-type CaseArtifactId = RunArtifactBaseId & {
-    readonly attempt: AttemptId;
-    readonly scope: Extract<RunArtifactScope, { readonly kind: 'case'; }>;
-};
-
-type RunScopedArtifactId = RunArtifactBaseId & {
-    readonly attempt: null;
-    readonly scope: { readonly kind: 'run'; };
-};
-
-export type RunArtifactId = CaseArtifactId | RunScopedArtifactId;
+    type WorkId
+} from '../test-backbone/identity.ts';
+import type { DiagnosticVolume } from './diagnostic-volume.ts';
+import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
 
 export type CapturedOutputArtifactPayload = {
     readonly byteLength: number;
@@ -65,18 +35,6 @@ export type AdapterArtifact = {
     readonly source: 'native';
 };
 
-export const runArtifactSubtypes = [
-    'debug',
-    'adapter',
-    'attachment',
-    'coverage',
-    'hedged-conflict',
-    'log-capture',
-    'witness',
-    'worker-crash',
-    'process-exhaustion'
-] as const;
-type RunArtifactSubtype = typeof runArtifactSubtypes[number];
 export const boundaryUsageSampleLimit = 2;
 
 export type ActiveBoundaryWork = { readonly work: WorkId; readonly attempt: AttemptId; };
@@ -248,3 +206,9 @@ export type FailureFollowUp = {
     readonly attempt: AttemptId;
     readonly action: FailureFollowUpAction;
 };
+
+export type DiagnosticArtifact =
+    BoundaryFailureArtifact |
+    CapturedOutputArtifact |
+    RuntimeAttachmentArtifact |
+    TestDebugArtifact;

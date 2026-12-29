@@ -4,8 +4,8 @@ import { observeRule } from '../../../eslint-test/rule-observation.ts';
 import {
     RequireFailedSignalError as SourceRequireFailedSignalError,
     TestContractSignalError as SourceTestContractSignalError
-} from '../../../engine/assertion-control-error.ts';
-import { isTestControlError } from '../../../engine/test-control-error.ts';
+} from '../../../test-backbone/assertion-control-error.ts';
+import { isTestControlError } from '../../../test-backbone/test-control-error.ts';
 
 const failure = {
     kind: 'test-contract',
@@ -16,7 +16,7 @@ const failure = {
 } as const;
 const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
 const copiedModuleUrl = new URL(
-    `../../../engine/assertion-control-error.${extension}?copy=control-signals`,
+    `../../../test-backbone/assertion-control-error.${extension}?copy=control-signals`,
     import.meta.url
 );
 const copiedModule = copiedModuleUrl.href;

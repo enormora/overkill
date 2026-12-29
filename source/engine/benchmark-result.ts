@@ -1,8 +1,8 @@
 import type { JsonValue, ReadonlyDeep } from 'type-fest';
+import type { WorkloadParameters } from '../test-backbone/workload-parameters.ts';
+import type { WorkId, WorkloadId } from '../test-backbone/identity.ts';
 import type { MetricProvenance } from './benchmark-metrics.ts';
 import type { MeasurementEvidence } from './measurement-evidence.ts';
-import type { WorkloadParameters } from './workload-parameters.ts';
-import type { WorkId, WorkloadId } from './identity.ts';
 import type { BenchmarkTimelineEvidence, BenchmarkTimelinePolicy } from './benchmark-timeline.ts';
 
 export type BenchmarkWorkload<Parameters extends WorkloadParameters = WorkloadParameters> = {

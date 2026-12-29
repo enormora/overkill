@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { WorkUnit } from './run-types.ts';
 import type { WorkerPoolRunRuntime } from './worker-pool-runtime.ts';
 

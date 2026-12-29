@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { validateReplayPlacement } from './replay-placement-validation.ts';
 import { unitIsHedgeSafe, unitHasNoHardConstraints } from './worker-pool-hedge-dispatch.ts';
 import {

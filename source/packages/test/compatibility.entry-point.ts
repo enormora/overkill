@@ -1,3 +1,7 @@
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
+
 export { throwingTest } from './throwing-test-authoring.ts';
 export type {
     ThrowingTestAuthor,
@@ -6,4 +10,4 @@ export type {
 export type {
     ThrowingTestBody,
     ThrowingTestScope
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';

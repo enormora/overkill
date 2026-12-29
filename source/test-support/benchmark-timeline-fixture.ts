@@ -1,4 +1,4 @@
-import { defaultAttachmentLimits, type AttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits, type AttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
 import { withBenchmarkTimeline } from '../bench/timeline-execution.ts';
 import { benchmarkTimelineReportSchema } from '../bench/timeline-schema.ts';

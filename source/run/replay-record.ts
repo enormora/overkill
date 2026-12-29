@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { ReplayRunRecord } from './replay-record-types.ts';
 import { collectedRunCaseEntries } from './collected-run-plan.ts';
 import { invalidRequest } from './run-errors.ts';

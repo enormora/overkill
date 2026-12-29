@@ -9,8 +9,8 @@ import {
     readTestBodyOrigin,
     resolveSourceLocation
 } from '../packages/engine/engine.entry-point.ts';
+import type { DefinitionLocations } from '../test-backbone/test-node.ts';
 import type { Engine } from './engine.ts';
-import type { DefinitionLocations } from './test-node.ts';
 
 type TestPlanLocationAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'true'>; };
 

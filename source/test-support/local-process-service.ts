@@ -4,14 +4,14 @@ import { createStoredValue } from '../stored-value.ts';
 import { resourceAttachments } from '../attachments/attachment-context.ts';
 import type { EmptyResourceDependencies } from '../resources/resources.ts';
 import type { LocalServiceCreationContext } from '../resources/local-service-resource.ts';
-import {
-    createLocalProcessServiceDefinition,
-    type LocalProcessDefinition,
-    type LocalProcessServiceResourceInput,
-    type LocalProcessCommand,
-    type LocalProcessSignal,
-    type LocalProcessChild
-} from '../resources/local-process-service-resource.ts';
+import { createLocalProcessServiceDefinition } from '../resources/local-process-service-resource.ts';
+import type {
+    LocalProcessDefinition,
+    LocalProcessServiceResourceInput,
+    LocalProcessCommand,
+    LocalProcessSignal,
+    LocalProcessChild
+} from '../resources/local-process-service-descriptor.ts';
 
 export type ProcessConsumer = { readonly endpoint: string; };
 type ProcessInput = LocalProcessServiceResourceInput<'process', ProcessConsumer, 'per-case', EmptyResourceDependencies>;

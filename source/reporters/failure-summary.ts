@@ -1,4 +1,4 @@
-import type { PropertyInvocationEvidence } from '../engine/property-failure-evidence.ts';
+import type { PropertyInvocationEvidence } from '../test-backbone/property-failure-evidence.ts';
 import type { TestFailure, PropertyCaseEvidence } from '../engine/run-result.ts';
 import { formatPropertySummary } from './property-summary.ts';
 

@@ -4,10 +4,14 @@ import { observationCase } from '../test-support/observation-lifetime.ts';
 
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { referencedTestBody } from '../test-support/referenced-test-body.ts';
-import { testBodyExecutionError } from './case-policy.ts';
-import { attachTestBodyOrigin, attachTestBodyFamily, propertyExecutionForDefinition } from './test-body.ts';
+import { testBodyExecutionError } from '../test-backbone/case-policy.ts';
+import {
+    attachTestBodyOrigin,
+    attachTestBodyFamily,
+    propertyExecutionForDefinition
+} from '../test-backbone/test-body.ts';
+import { stampTestNodeFamily } from '../test-backbone/test-node.ts';
 import { defaultPropertyPolicy } from './property-policy.ts';
-import { stampTestNodeFamily } from './test-node.ts';
 
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 function unexecutedBody(): never {

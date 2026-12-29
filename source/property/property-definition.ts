@@ -1,6 +1,6 @@
 import type { Except } from 'type-fest';
-import type { BodyReference } from '../engine/body-reference.ts';
-import type { BodyImplementation } from '../engine/test-body.ts';
+import type { BodyReference } from '../test-backbone/body-reference.ts';
+import type { BodyImplementation } from '../test-backbone/test-body.ts';
 import type {
     AssertionResult,
     DefinitionLocations,

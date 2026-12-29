@@ -1,4 +1,4 @@
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { RecordedInspection, MissingEvidence } from './run-inspection-types.ts';
 import type { RunRecordResult } from './run-record-types.ts';
 import type { RunConditionDifference } from './run-comparison-conditions.ts';

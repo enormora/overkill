@@ -1,4 +1,4 @@
-import type { AttemptId, CaseId, WorkId } from './identity.ts';
+import type { AttemptId, CaseId, WorkId } from '../test-backbone/identity.ts';
 import type { RunnerError } from './run-result.ts';
 import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
 import { observedGrowthBytesPerSecond } from './process-usage-growth.ts';

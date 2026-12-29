@@ -1,6 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { leaksNotChecked } from '../engine/run-result.ts';
 import { mergeRecordFixture } from '../test-support/merge-record-fixture.ts';
+import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { mergeRecordSchema } from './merge-results-schema.ts';
 import { mergedRunResult } from './merged-run-result.ts';
 import { recordedRunResult } from './run-record-result.ts';
@@ -68,6 +70,16 @@ export const testNode = suite('merged run results', [
         scope.assert.equal(result.timings.summary.totalWallTimeMicroseconds, 20);
         scope.assert.equal(result.processUsage, null);
 
+        return scope.assert.collect();
+    }),
+    test('merges the leak checks of the shards that ran tests', function (scope) {
+        const leakDiagnostics = leaksNotChecked('test shard reason');
+        const unchecked = recordedRunResult(runResultFactory.build({ leakDiagnostics, perTest: [ {} ] }));
+        const result = mergedRunResult([
+            { path: '/empty', record: mergeRecordFixture('empty', 1, 0) },
+            { path: '/unchecked', record: { ...mergeRecordFixture('unchecked', 2, 1), result: unchecked } }
+        ]);
+        scope.assert.deepEqual(result.leakDiagnostics, leakDiagnostics);
         return scope.assert.collect();
     }),
     test('rejects interrupted records', function (scope) {

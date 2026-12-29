@@ -4,8 +4,8 @@ import { createDeterministicClock } from '@enormora/clock';
 
 import { captureThrownError } from '../../../test-support/captured-error.ts';
 import { createTestEngine, createTimedTestEngine } from '../../../test-support/create-test-engine.ts';
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
-import { withLateAssertionFallback } from '../../../engine/late-assertion-delivery.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
+import { withLateAssertionFallback } from '../../../test-backbone/late-assertion-delivery.ts';
 import {
     isTestDebugArtifact,
     type RunnerError,

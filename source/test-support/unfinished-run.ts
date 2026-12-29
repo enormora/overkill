@@ -37,6 +37,7 @@ async function writeUnfinishedProject(cwd: string): Promise<void> {
 
 const maximumPolls = 600;
 const pollMilliseconds = 50;
+const processTimeoutMilliseconds = 60_000;
 
 async function awaitTestExecution(cwd: string): Promise<void> {
     for (let attempt = 0; attempt < maximumPolls; attempt += 1) {
@@ -62,7 +63,7 @@ export async function duringUnfinishedRun<Result>(
     operation: (id: string) => Promise<Result>
 ): Promise<Result> {
     await writeUnfinishedProject(cwd);
-    const child = startCheckoutOverkillBinary(recordedTests, { cwd });
+    const child = startCheckoutOverkillBinary(recordedTests, { cwd }, processTimeoutMilliseconds);
     const closed = once(child, 'close');
     try {
         return await operation(await identifyUnfinishedRun(cwd));

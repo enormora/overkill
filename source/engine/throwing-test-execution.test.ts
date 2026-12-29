@@ -10,10 +10,9 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import { createPermissionDenialRuntimePolicy } from '../run/capability-policy.ts';
 
 import { createTestEngine as createEngine, type EngineThrowingCaseBody } from '../test-support/create-test-engine.ts';
-import type { TestRuntimePolicy } from './case-execution-context.ts';
+import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
+import { isNodeAssertionError, nodeAssertionErrorFailure } from '../test-backbone/node-assertion-error.ts';
 import type { RunResult, AssertionTestFailure, FailOutcome } from './run-result.ts';
-
-import { isNodeAssertionError, nodeAssertionErrorFailure } from './node-assertion-error.ts';
 
 async function executeSingleThrowingBody(
     body: EngineThrowingCaseBody,
@@ -251,6 +250,11 @@ export const testNode = suite('Throwing test execution', [
             return scope.assert.collect();
         }
     ),
+    test('recognizes a Node AssertionError with another name', function (scope) {
+        const renamed = Object.assign(new AssertionError({ message: 'renamed' }), { name: 'RenamedAssertionError' });
+        scope.assert.true(isNodeAssertionError(renamed));
+        return scope.assert.collect();
+    }),
     test('isNodeAssertionError() detects native and structural assertion errors only', function (scope) {
         scope.assert.equal(
             isNodeAssertionError(

@@ -1,5 +1,6 @@
-import { withAssertionSettlement } from './assertion-lifetime.ts';
-import { withLateAssertionDelivery, type LateAssertionDelivery } from './late-assertion-delivery.ts';
+import { withAssertionSettlement } from '../test-backbone/assertion-lifetime.ts';
+import { withLateAssertionDelivery, type LateAssertionDelivery } from '../test-backbone/late-assertion-delivery.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { withResourceCheckReporting } from './resource-check-reporting.ts';
 import { withPreparedBodyPlan } from './body-reference-plan.ts';
 import { executeFamilyWork } from './family-execution.ts';
@@ -23,7 +24,6 @@ import {
 } from './reporter-dispatcher.ts';
 import { reportRunnerErrors } from './runner-error-reporting.ts';
 import { markRunStop, type RunResult, type RunnerError } from './run-result.ts';
-import type { TestPlan } from './test-plan.ts';
 import {
     withPreparedExecution,
     type ExecuteDependencies as PreparationDependencies,
@@ -107,6 +107,10 @@ async function createRunResultBeforeRunEnd(input: ExecuteRunInput): Promise<RunR
         describeExecutionErrors(reporterErrors, executedTestPlan, input.family),
         {
             completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
+            leakDiagnostics: {
+                activeResources: { kind: 'observed' },
+                promises: dependencies.asyncLeakMonitor.promiseCheck
+            },
             planStatus: 'planned',
             processUsage,
             startedAtMicroseconds,

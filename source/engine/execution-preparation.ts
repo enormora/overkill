@@ -1,4 +1,5 @@
 import type { Clock } from '@enormora/clock';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { directBenchmarkExecutionEnvironment } from './benchmark-environment.ts';
 import {
     createExecutionAsyncLeakMonitor,
@@ -16,7 +17,6 @@ import {
     type NormalizedExecuteOptions
 } from './execution-options.ts';
 import type { ReporterDispatcher } from './reporter-dispatcher.ts';
-import type { TestPlan } from './test-plan.ts';
 
 export type ExecuteDependencies = {
     readonly benchmarkEnvironment: NormalizedExecuteOptions['benchmarkEnvironment'];

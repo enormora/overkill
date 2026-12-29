@@ -19,10 +19,10 @@ export const {
     prepareFamily,
     ownsTestNode
 } = defaultEngine;
-export { defineBodyReference } from '../../engine/body-reference.ts';
-export { isBodyReference, mapBodyReference } from '../../engine/test-body.ts';
-export type { BodyReference } from '../../engine/body-reference.ts';
-export type { BodyImplementation } from '../../engine/test-body.ts';
+export { defineBodyReference } from '../../test-backbone/body-reference.ts';
+export { isBodyReference, mapBodyReference } from '../../test-backbone/test-body.ts';
+export type { BodyReference } from '../../test-backbone/body-reference.ts';
+export type { BodyImplementation } from '../../test-backbone/test-body.ts';
 export { defineImplementationReference } from '../../implementation-reference.ts';
 export type {
     ImplementationReference,
@@ -44,16 +44,16 @@ export type {
     AttachmentLimits,
     RuntimeAttachments,
     RuntimeAttachmentArtifact
-} from '../../engine/runtime-attachment.ts';
-export { attachTestBodyFamily, forwardTestBodyFamily, readTestBodyFamily } from '../../engine/test-body.ts';
+} from '../../test-backbone/runtime-attachment.ts';
+export { attachTestBodyFamily, forwardTestBodyFamily, readTestBodyFamily } from '../../test-backbone/test-body.ts';
 export {
     attachTestBodyOrigin,
     captureTestBodyOrigin,
     forwardTestBodyOrigin,
     readTestBodyOrigin,
     isTableBodyOrigin
-} from '../../engine/test-body.ts';
-export type { TestBodyOrigin, TestBodyFamilyAttachment } from '../../engine/test-body.ts';
+} from '../../test-backbone/test-body.ts';
+export type { TestBodyOrigin, TestBodyFamilyAttachment } from '../../test-backbone/test-body.ts';
 
 export type {
     PropertyPolicy,
@@ -61,7 +61,7 @@ export type {
     PropertySettingsDeclaration,
     PropertyBodyDefinition,
     PropertyPolicyResolution
-} from '../../engine/property-node.ts';
+} from '../../test-backbone/property-node.ts';
 
 export { attachBenchmarkCalibrationBody, readBenchmarkCalibrationBody } from '../../engine/benchmark-node.ts';
 export type { BenchmarkCalibrationBody } from '../../engine/benchmark-node.ts';
@@ -123,8 +123,8 @@ export type {
     TestPlanCase,
     TestPlanCaseBody,
     TestPlanCaseExecution
-} from '../../engine/test-plan.ts';
-export { formatCaseId, workIdentityKey } from '../../engine/identity.ts';
+} from '../../test-backbone/test-plan.ts';
+export { formatCaseId, workIdentityKey } from '../../test-backbone/identity.ts';
 export { canonicalIdentityJson } from '../../canonical-identity.ts';
 export { snapshotValidatedJson } from '../../attachments/json-snapshot.ts';
 export type {
@@ -137,7 +137,7 @@ export type {
     WorkloadId,
     AttemptId,
     TestFamilyId
-} from '../../engine/identity.ts';
+} from '../../test-backbone/identity.ts';
 export {
     type DefinedReporter,
     type DirectorySinkDeclaration,
@@ -181,9 +181,9 @@ export type {
     OutputRenderer,
     ReporterOutput
 } from '../../engine/reporter-output.ts';
-export type { AssertAssertionFacade } from '../../engine/assertion-facade.ts';
-export type { InFlightTask } from '../../engine/async-control.ts';
-export type { RequireAssertionFacade } from '../../engine/require-assertion-facade.ts';
+export type { AssertAssertionFacade } from '../../test-backbone/assertion-facade.ts';
+export type { InFlightTask } from '../../test-backbone/async-control.ts';
+export type { RequireAssertionFacade } from '../../test-backbone/require-assertion-facade.ts';
 export type {
     AssertionOptions,
     AssertionSource,
@@ -270,6 +270,7 @@ export type {
     InstanceOfAssertionNode,
     TypeAssertionNode
 } from '../../assertion-protocol/assertions/type-shape.ts';
+export type { LeakCheck, LeakDiagnostics } from '../../test-backbone/leak-diagnostics.ts';
 export {
     type AssertionTestFailure,
     type BodyErrorTestFailure,
@@ -306,19 +307,18 @@ export {
     type PermissionDeniedRunnerError,
     type PermissionDeniedRunnerErrorCause,
     isPermissionDeniedRunnerError
-} from '../../engine/permission-denied-runner-error.ts';
+} from '../../test-backbone/permission-denied-runner-error.ts';
 export type { ProcessUsageSnapshot, RunProcessUsage, RunProcessUsageTracker } from '../../engine/process-usage.ts';
 export type {
     CapturedOutputArtifact,
     CapturedOutputArtifactPayload,
-    RunArtifactId,
-    RunArtifactScope,
     AdapterArtifact,
     WorkerCrashArtifact,
     ProcessExhaustionArtifact,
     BoundaryFailureArtifact,
     TestDebugArtifact
 } from '../../engine/run-artifact.ts';
+export type { RunArtifactId, RunArtifactScope } from '../../test-backbone/run-artifact-id.ts';
 
 export type { TestRetryPolicy } from '../../engine/retry-policy.ts';
 export type {
@@ -372,7 +372,7 @@ export type {
     TestNode,
     ThrowingTestCaseExecution,
     ThrowingTestCaseOptions
-} from '../../engine/test-node.ts';
+} from '../../test-backbone/test-node.ts';
 export type {
     TestRandom,
     TestScopeAssertContext,
@@ -380,14 +380,14 @@ export type {
     TestScope,
     ThrowingTestBody,
     ThrowingTestScope
-} from '../../engine/test-scope.ts';
-export { stampTestNodeFamily, testNodeFamily } from '../../engine/test-node.ts';
+} from '../../test-backbone/test-scope.ts';
+export { stampTestNodeFamily, testNodeFamily } from '../../test-backbone/test-node.ts';
 export {
     attachTestBodyResourceAttachments,
     hasAttachedResourceDescriptors,
     hasTestBodyResourceAttachments,
     readTestBodyResourceAttachments
-} from '../../engine/test-body-resource-attachment.ts';
+} from '../../test-backbone/test-body-resource-attachment.ts';
 
 export type {
     ResourceAttachedTestBody,
@@ -400,7 +400,7 @@ export type {
     TestBodyRuntimeScenarioBindingSummary,
     TestBodyRuntimeSummary,
     TestBodyScenarioSlotSummary
-} from '../../engine/test-body-resource-attachment.ts';
+} from '../../test-backbone/test-body-resource-attachment.ts';
 export type {
     CaptureMode,
     DuplicateExecutionControl,
@@ -408,19 +408,19 @@ export type {
     TestAnnotationsInput,
     TestControls,
     TestControlsInput
-} from '../../engine/test-data.ts';
+} from '../../test-backbone/test-data.ts';
 
-export type { WorkloadInput, WorkloadParameters } from '../../engine/workload-input.ts';
+export type { WorkloadInput, WorkloadParameters } from '../../test-backbone/workload-input.ts';
 export {
     attachTestBodyWorkloadResolver,
     forwardTestBodyResources
-} from '../../engine/test-body.ts';
+} from '../../test-backbone/test-body.ts';
 
 export { observeResourceOwnerAcquisition, releaseResourceOwner } from '../../engine/resource-owner-observation.ts';
 export type { ResourceOwnerObservation } from '../../engine/resource-owner-observation.ts';
 
-export { snapshotWorkloadInput, workloadParameterIdentity } from '../../engine/workload-input.ts';
-export { snapshotWorkloadParameters } from '../../engine/workload-parameters.ts';
+export { snapshotWorkloadInput, workloadParameterIdentity } from '../../test-backbone/workload-input.ts';
+export { snapshotWorkloadParameters } from '../../test-backbone/workload-parameters.ts';
 
 export type { BenchmarkExecutionEnvironment } from '../../engine/benchmark-environment.ts';
 export type {
@@ -431,21 +431,21 @@ export type {
     BenchmarkTimelineReport
 } from '../../engine/benchmark-timeline.ts';
 
-export { readPropertyExecutionHost } from '../../engine/property-execution-host.ts';
+export { readPropertyExecutionHost } from '../../test-backbone/property-execution-host.ts';
 export type {
     PropertyExecutionHost,
     PropertyTrialResult,
     PropertyRunContext
-} from '../../engine/property-execution-host.ts';
+} from '../../test-backbone/property-execution-host.ts';
 export {
     propertyScopeContractFailure,
     propertyObservationContractFailure,
     stopPropertyExecution
-} from '../../engine/property-control-error.ts';
+} from '../../test-backbone/property-control-error.ts';
 
 export { createEngine } from '../../engine/standard-engine.ts';
 
-export type { TestContractFailureCode } from '../../engine/test-contract-failure-code.ts';
+export type { TestContractFailureCode } from '../../test-backbone/test-contract-failure-code.ts';
 
 export { propertyFailureIdentity, matchPropertyFailure, propertyTrialEvidence } from '../../engine/property-failure.ts';
 
@@ -456,23 +456,23 @@ export type {
     PropertyInvocationEvidence,
     PropertyFailureObservation,
     PropertyShrinkStatus
-} from '../../engine/property-failure-evidence.ts';
+} from '../../test-backbone/property-failure-evidence.ts';
 
-export type { PropertyWitnessFile } from '../../engine/witness-file.ts';
-export type { PropertyCorpusSnapshot } from '../../engine/property-corpus.ts';
+export type { PropertyWitnessFile } from '../../test-backbone/witness-file.ts';
+export type { PropertyCorpusSnapshot } from '../../test-backbone/property-corpus.ts';
 
-export { parseWitnessFile } from '../../engine/witness-file.ts';
+export { parseWitnessFile } from '../../test-backbone/witness-file.ts';
 export type {
     EncodedPropertyInput,
     WitnessHeader,
     PropertyWitnessTarget,
     SimulationWitnessFile,
     WitnessFile
-} from '../../engine/witness-file.ts';
+} from '../../test-backbone/witness-file.ts';
 
 export { createRunResult } from '../../engine/execution-result.ts';
 
-export { isTestControlError } from '../../engine/test-control-error.ts';
+export { isTestControlError } from '../../test-backbone/test-control-error.ts';
 
 export { defineTestFamily, isDefinedTestFamily } from '../../engine/test-family.ts';
 export type {
@@ -492,7 +492,7 @@ export type {
     FamilyAnalysisContext
 } from '../../engine/test-family.ts';
 
-export { inconclusivePropertyTrial } from '../../engine/property-inconclusive.ts';
+export { inconclusivePropertyTrial } from '../../test-backbone/property-control-error.ts';
 
 export { defaultFailureArtifactPolicy, type FailureArtifactPolicy } from '../../engine/failure-artifact-policy.ts';
 
@@ -502,11 +502,11 @@ export type {
     TestDebugScope,
     TimelineEntry,
     DebugStats
-} from '../../engine/test-debug.ts';
+} from '../../test-backbone/test-debug.ts';
 
 export type { TestPlanCollectionPolicy } from '../../engine/plan-collection-policy.ts';
 
-export type { TestRoot } from '../../engine/test-node.ts';
+export type { TestRoot } from '../../test-backbone/test-node.ts';
 
 export type { PortableValue } from '../../portable-value.ts';
 

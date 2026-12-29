@@ -1,7 +1,7 @@
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { FamilyRunFacts, FamilyPreparationFacts } from '../engine/family-run.ts';
 import type { BuiltinFamilyId } from '../engine/builtin-test-families.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { FamilyModuleReference, FamilyValue } from '../engine/test-family.ts';
 
 type BuiltinFamilySource = { readonly kind: 'builtin'; readonly id: BuiltinFamilyId; };

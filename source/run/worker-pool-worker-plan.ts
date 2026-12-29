@@ -2,7 +2,7 @@ import {
     createExecutionGlobalErrorObserver,
     type ExecutionGlobalErrorObserver
 } from '../engine/execution-global-error-observer.ts';
-import { createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../engine/identity.ts';
+import { createDefaultWorkId, workIdentityKey, type CaseId, type WorkId } from '../test-backbone/identity.ts';
 import { workerImplementationPlan } from './worker-implementation-plan.ts';
 import { createHostTestPlan, resolveHostEngine } from './host-test-plan.ts';
 import { assertFrozenWorkloadInputs } from './workload-input-validation.ts';

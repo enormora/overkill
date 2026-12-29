@@ -1,4 +1,4 @@
-import { isBodyReference } from '../engine/test-body.ts';
+import { isBodyReference } from '../test-backbone/test-body.ts';
 import { createBenchmarkTestCase, type TestCase } from '../packages/engine/engine.entry-point.ts';
 import { definitionLocationsForAuthoringCall } from '../packages/test/authoring-source-locations.ts';
 import { attachCalibrationResources, attachCalibrationExecution } from './calibration-resource-body.ts';

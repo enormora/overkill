@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { appendRunnerErrors } from '../engine/execution-result.ts';
 import { recordUndeliveredRunnerError } from '../engine/reporter-error-delivery-tracking.ts';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { isTestDebugArtifact, type RunArtifact, type RunnerError, type RunResult } from '../engine/run-result.ts';
 import type { TestDebugArtifact } from '../engine/run-artifact.ts';
 import type { RuntimeStateStore } from './history-storage-types.ts';

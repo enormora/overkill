@@ -1,6 +1,6 @@
 import type { BenchmarkTimelineReport } from '../engine/benchmark-timeline.ts';
 import type { RunResult, RunArtifact, PerTestResult } from '../engine/run-result.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { artifactReferenceKey } from '../engine/run-artifact.ts';
 import { benchmarkTimelineReportSchema } from './timeline-schema.ts';
 

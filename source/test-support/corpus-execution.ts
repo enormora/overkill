@@ -1,9 +1,9 @@
 import type { RunResult } from '../engine/run-result.ts';
-import type { PropertyInvocationEvidence } from '../engine/property-failure-evidence.ts';
+import type { PropertyInvocationEvidence } from '../test-backbone/property-failure-evidence.ts';
 import { createPropertyCorpusExecution, type PropertyCorpusExecution } from '../run/property-corpus-execution.ts';
 import { normalizeConfig } from '../config/config.ts';
 import type { ResolvedRun } from '../run/run-types.ts';
-import type { PropertyWitnessFile } from '../engine/witness-file.ts';
+import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import { propertyCorpusEntry } from './property-corpus.ts';
 import { attachmentRecording } from './attachment-recording.ts';
 import { defaultRunRequest } from './run-command-factory.ts';

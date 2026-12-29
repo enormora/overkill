@@ -1,5 +1,5 @@
 import type { FailedCheck, NonEmptyReadonlyArray } from './assertion-protocol/assertion-node-shape.ts';
-import type { WorkId, AttemptId } from './engine/identity.ts';
+import type { WorkId, AttemptId } from './test-backbone/identity.ts';
 
 export type ResourceCheckInterval = {
     readonly kind: 'attempt';

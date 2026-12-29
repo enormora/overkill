@@ -1,4 +1,4 @@
-import { caseIdentityKey, workIdentityKey } from '../engine/identity.ts';
+import { caseIdentityKey, workIdentityKey } from '../test-backbone/identity.ts';
 import { emptyDurationState } from './duration-history-storage.ts';
 import type { CheckoutHistory, CompactHistory, LegacyCompactHistory } from './compact-history-schema.ts';
 

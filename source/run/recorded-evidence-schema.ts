@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import { diagnosticVolumeSchema } from '../engine/diagnostic-volume.ts';
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 
 export const recordedDiagnosticVolumeSchema = diagnosticVolumeSchema.default('bounded');
 

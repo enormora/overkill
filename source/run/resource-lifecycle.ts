@@ -1,12 +1,8 @@
-import type {
-    AnyResourceDefinition,
-    ResourceProjectionPayload,
-    ResourceScope
-} from '../resources/resources.ts';
-import {
-    createScopedResourceGraph,
-    type ResourceGraph
-} from '../resources/resource-graph.ts';
+import type { ResourceProjectionPayload, ResourceScope } from '../resources/resources.ts';
+import type { ResourceWrapperStep } from '../resources/resource-lifecycle-composition.ts';
+import { runWithManagedLifecycle } from '../resources/managed-resource-lifecycle.ts';
+import { acquireManagedComposedResources, acquireManagedResourceScopes } from './managed-resource-composition.ts';
+import { managedResourceErrorMessage } from './managed-resource-error.ts';
 import {
     finalizeManagedChecks,
     prepareManagedResources,
@@ -19,45 +15,22 @@ import {
 } from './resource-lifecycle-disposal.ts';
 import type { TestRuntimePolicy, TestPlanCase } from './run-engine-primitives.ts';
 import {
-    combinedResourceEntries,
-    composedResourceSession,
-    directResourceEntries,
-    resourceMapFromEntries,
-    stepRuntimeGraphs,
-    type ComposedResourceSession,
-    type LifecycleMessages,
-    type ResourceWrapperStep
-} from './resource-lifecycle-composition.ts';
-import {
     prepareOwnedAttempt,
     currentAttachmentExecution,
-    currentLifecycleCase,
     runWithLifecycleCase,
-    runWithManagedLifecycle,
     type ManagedLifecycleState,
     type ManagedRunnerError
 } from './resource-lifecycle-state.ts';
 import {
-    managedResourceErrorMessage,
-    resourceWrapperErrorFromUnknown,
-    resourceWrapperLifecycleError
-} from './resource-lifecycle-error.ts';
-import { managedResourceSession } from './resource-lifecycle-managed-session.ts';
-import {
-    boundaryFor,
     caseResourceBoundaryKeys,
     resourceLifecycleBoundaryUseCounts,
     resourceScopes,
     type ResourceBoundaryUseCount
 } from './resource-lifecycle-boundaries.ts';
 import {
-    awaitResourceAcquisitions,
-    createManagedResourceAcquirer,
     createManagedStores,
     resourceProjectionRecordsFromStores,
-    managedResourceHandle,
     type ManagedLifecycleStores,
-    type ManagedResourceAcquirer,
     type ManagedResourceLifecycleTiming as SessionResourceLifecycleTiming
 } from './resource-lifecycle-session-acquirer.ts';
 
@@ -92,25 +65,6 @@ export type ResourceLifecycleOptions = {
     readonly timing: ManagedResourceLifecycleTiming;
 };
 
-type ManagedLifecycleContext = {
-    readonly options: ResourceLifecycleOptions;
-    readonly stores: ManagedLifecycleStores;
-};
-
-type ManagedComposedResourcesRequest = ManagedLifecycleContext & {
-    readonly messages: LifecycleMessages;
-    readonly signal: AbortSignal;
-    readonly steps: readonly ResourceWrapperStep[];
-};
-
-type ManagedResourceScopesRequest = ManagedLifecycleContext & {
-    readonly boundaryKeys: ReadonlySet<string>;
-    readonly scopes: ReadonlySet<string>;
-    readonly signal: AbortSignal;
-    readonly steps: readonly ResourceWrapperStep[];
-    readonly testCase: TestPlanCase;
-};
-
 type ManagedLifecycleStateCreation = {
     readonly updateProjectedResources: (records: ResourceProjectionRecords) => void;
     readonly lifecycle: ManagedLifecycleState;
@@ -126,16 +80,6 @@ export type ResourceLifecycleScopesRequest = {
     readonly testCases: readonly TestPlanCase[];
 };
 
-function currentRunningCase(): TestPlanCase {
-    const testCase = currentLifecycleCase();
-
-    if (testCase === null) {
-        throw resourceWrapperLifecycleError('Resource lifecycle is not attached to a running test case.', null);
-    }
-
-    return testCase;
-}
-
 function defaultLifecycleOptions(
     testCases: readonly TestPlanCase[],
     timing: ManagedResourceLifecycleTiming
@@ -147,96 +91,6 @@ function defaultLifecycleOptions(
         projectedResources: { resources: [] },
         timing
     };
-}
-
-async function acquireTopLevelResources(
-    acquirer: ManagedResourceAcquirer,
-    graph: ResourceGraph,
-    testCase: TestPlanCase,
-    signal: AbortSignal
-): Promise<void> {
-    await awaitResourceAcquisitions(graph.topLevelEntries.map(async function acquireTopLevel([ , resource ]) {
-        await acquirer.acquire(resource, testCase, signal);
-    }));
-}
-
-async function managedResourceHandles(
-    acquirer: ManagedResourceAcquirer,
-    graph: ResourceGraph,
-    testCase: TestPlanCase,
-    signal: AbortSignal
-): Promise<ReadonlyMap<AnyResourceDefinition, unknown>> {
-    const descriptor = graph.order[0]?.descriptor;
-    if (descriptor !== undefined && graph.order.length === 1) {
-        const record = await acquirer.acquire(descriptor, testCase, signal);
-        return new Map([ [ descriptor, managedResourceHandle(record, descriptor) ] ]);
-    }
-
-    const handles = new Map<AnyResourceDefinition, unknown>();
-
-    await acquireTopLevelResources(acquirer, graph, testCase, signal);
-    for (const node of graph.order) {
-        const record = await acquirer.acquire(node.descriptor, testCase, signal);
-
-        handles.set(node.descriptor, managedResourceHandle(record, node.descriptor));
-    }
-
-    return handles;
-}
-
-async function acquireComposedResourcesWithLifecycle(
-    stores: ManagedLifecycleStores,
-    options: ResourceLifecycleOptions,
-    steps: readonly ResourceWrapperStep[],
-    signal: AbortSignal
-): Promise<ComposedResourceSession> {
-    const testCase = currentRunningCase();
-    const directResources = resourceMapFromEntries(directResourceEntries(steps));
-    const runtimes = stepRuntimeGraphs(steps);
-    const combinedResources = combinedResourceEntries(steps, testCase.workId);
-    const graph = createScopedResourceGraph(combinedResources);
-    const acquirer = createManagedResourceAcquirer(stores, options);
-
-    const handles = await managedResourceHandles(acquirer, graph, testCase, signal);
-
-    return composedResourceSession(
-        directResources,
-        runtimes,
-        managedResourceSession(combinedResources, handles, stores.checks),
-        testCase.workId
-    );
-}
-
-async function acquireManagedComposedResources(
-    request: ManagedComposedResourcesRequest
-): Promise<ComposedResourceSession> {
-    try {
-        return await acquireComposedResourcesWithLifecycle(
-            request.stores,
-            request.options,
-            request.steps,
-            request.signal
-        );
-    } catch (error: unknown) {
-        throw resourceWrapperErrorFromUnknown(request.messages.acquisitionFailure, error);
-    }
-}
-
-async function acquireManagedResourceScopes(
-    request: ManagedResourceScopesRequest
-): Promise<void> {
-    const combinedResources = combinedResourceEntries(request.steps, request.testCase.workId);
-    const graph = createScopedResourceGraph(combinedResources);
-    const acquirer = createManagedResourceAcquirer(request.stores, request.options);
-
-    for (const node of graph.order) {
-        if (
-            request.scopes.has(node.descriptor.scope) &&
-            request.boundaryKeys.has(boundaryFor(node.descriptor, request.testCase).key)
-        ) {
-            await acquirer.acquire(node.descriptor, request.testCase, request.signal);
-        }
-    }
 }
 
 async function disposeCaseResources(
@@ -401,10 +255,6 @@ export function createResourceLifecycleSession(options: ResourceLifecycleOptions
         },
         runtimePolicy: createRuntimePolicyFromLifecycle(lifecycle)
     };
-}
-
-export function resourceOwnerAcquisitionErrorMessage(cause: unknown): string {
-    return managedResourceErrorMessage('Resource acquisition failed', cause);
 }
 
 async function rollbackResourceAcquisition(lifecycle: ManagedLifecycleState, error: unknown): Promise<never> {

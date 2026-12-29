@@ -3,6 +3,9 @@ import { z } from 'zod/v4';
 import { createReportingContext } from '../../engine/reporting-context.ts';
 import { createBenchmarkHtmlReporter } from '../../reporters/benchmark-html-reporter.ts';
 import { parseRunResult } from '../../run/run-result-schema.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 const argumentOffset = 2;
 const argumentsSchema = z.tuple([ z.string().min(1), z.string().min(1) ]);

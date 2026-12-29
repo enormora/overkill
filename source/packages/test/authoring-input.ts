@@ -5,7 +5,7 @@ import {
     type ThrowingTestScope,
     type TestBody,
     type ThrowingTestBody
-} from '../engine/engine.entry-point.ts';
+} from '../engine/test-backbone.entry-point.ts';
 
 export function isAuthoringRecord(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);

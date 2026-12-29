@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { propertyWitnessSchema, type PropertyWitnessFile } from '../../../engine/witness-file.ts';
+import { propertyWitnessSchema, type PropertyWitnessFile } from '../../../test-backbone/witness-file.ts';
 import { commandLineRunner } from '../../../packages/run/command-line.entry-point.ts';
 import { dispatchOverkillCommand } from '../../../packages/test/command-line-commands.ts';
 import { capturePropertyInput } from '../../../property/property-graph.ts';

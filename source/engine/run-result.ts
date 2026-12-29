@@ -1,25 +1,15 @@
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
-import type {
-    NonEmptyReadonlyArray,
-    ResolvableSourceLocation
-} from '../assertion-protocol/assertion-node-shape.ts';
+import type { LeakCheck, LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
+import type { RunnerError } from '../test-backbone/runner-error.ts';
+import type { OrphanedNode, PerTestResult } from '../test-backbone/test-result.ts';
 import type { BaselineRunReport } from './baseline-report.ts';
-import type {
-    TestDebugArtifact,
-    AdapterArtifact,
-    BoundaryFailureArtifact,
-    CapturedOutputArtifact,
-    FailureFollowUp,
-    RunArtifactId
-} from './run-artifact.ts';
-import type { AttemptId, CaseId, WorkId } from './identity.ts';
+import type { AdapterArtifact, DiagnosticArtifact, FailureFollowUp, TestDebugArtifact } from './run-artifact.ts';
 
 import type { RunTimings } from './run-timings.ts';
 import type { RunProcessUsage } from './process-usage.ts';
 import type { CoverageArtifact, CoverageRunnerErrorCause } from './coverage-artifact.ts';
-import type { RuntimeAttachmentArtifact } from './runtime-attachment.ts';
 
-import type { PerTestResult, TestAttemptResult, TestOutcome, TestVerdict } from './test-result.ts';
+import type { HedgedConflictArtifact } from './hedged-conflict-artifact.ts';
 
 /* eslint-disable no-barrel-files/no-barrel-files -- This result model preserves its public type surface. */
 export type {
@@ -38,99 +28,32 @@ export type {
     InconclusiveOutcome,
     TestOutcome,
     TestVerdict
-} from './test-result.ts';
+} from '../test-backbone/test-result.ts';
+export {
+    singleAttemptResult,
+    verdictFromOutcome,
+    type ExecutedCase,
+    type OrphanedNode
+} from '../test-backbone/test-result.ts';
+export {
+    CaseRunnerError,
+    isCaseRunnerError,
+    type CaseRunnerErrorOptions,
+    type RunnerError
+} from '../test-backbone/runner-error.ts';
+export type {
+    HedgedConflictArtifact,
+    HedgedConflictArtifactPayload,
+    HedgedConflictEvidence
+} from './hedged-conflict-artifact.ts';
 export type { BaselineReportSummary } from './baseline-report.ts';
 export type { FailureFollowUp, FailureFollowUpAction, FailureRerun } from './run-artifact.ts';
 /* eslint-enable no-barrel-files/no-barrel-files -- Result behavior follows. */
-
-type RunnerErrorSubtypeByName = {
-    readonly witnessReplay: 'witness-replay';
-    readonly artifact: 'artifact';
-    readonly attributionDrift: 'attribution-drift';
-    readonly coverage: 'coverage';
-    readonly crash: 'crash';
-    readonly fixture: 'fixture';
-    readonly loader: 'loader';
-    readonly measurement: 'measurement';
-    readonly merge: 'merge';
-    readonly permission: 'permission';
-    readonly reporter: 'reporter';
-    readonly processExhaustion: 'process-exhaustion';
-    readonly runtimeState: 'runtime-state';
-    readonly runtimePolicy: 'runtime-policy';
-    readonly uncaughtException: 'uncaught-exception';
-    readonly unhandledRejection: 'unhandled-rejection';
-};
-
-type RunnerErrorSubtype = RunnerErrorSubtypeByName[keyof RunnerErrorSubtypeByName];
-
-export type RunnerError = {
-    readonly attributedToAttempt: AttemptId | null;
-    readonly attributedTo: CaseId | null;
-    readonly attributedToWork?: WorkId | null;
-    readonly cause: unknown;
-    readonly diagnostics: readonly RunnerErrorDiagnostic[];
-    readonly message: string;
-    readonly subtype: RunnerErrorSubtype;
-};
 
 export type CoverageRunnerError = RunnerError & {
     readonly cause: CoverageRunnerErrorCause;
     readonly subtype: 'coverage';
 };
-
-type RunnerErrorDiagnostic = {
-    readonly label: string;
-    readonly value: string;
-};
-
-const caseRunnerErrorBrand = Symbol.for('@overkill-dev/engine/CaseRunnerError');
-
-export type CaseRunnerErrorOptions = {
-    readonly cause: unknown;
-    readonly subtype: RunnerErrorSubtype;
-};
-
-export class CaseRunnerError extends Error {
-    private readonly runnerErrorCause: unknown;
-    private readonly runnerErrorSubtype: RunnerErrorSubtype;
-
-    public constructor(message: string, options: CaseRunnerErrorOptions) {
-        super(message, options);
-        this.name = 'CaseRunnerError';
-        this.runnerErrorCause = options.cause;
-        this.runnerErrorSubtype = options.subtype;
-
-        Object.defineProperty(this, caseRunnerErrorBrand, {
-            value: true
-        });
-    }
-
-    public runnerError(attributedTo: CaseId, attributedToWork: WorkId): RunnerError {
-        return {
-            attributedToAttempt: null,
-            attributedTo,
-            attributedToWork,
-            cause: this.runnerErrorCause,
-            diagnostics: [],
-            message: this.message,
-            subtype: this.runnerErrorSubtype
-        };
-    }
-}
-
-function hasCaseRunnerErrorBrand(value: unknown): boolean {
-    if (typeof value !== 'object' || value === null) {
-        return false;
-    }
-
-    return Reflect.get(value, caseRunnerErrorBrand) === true &&
-        typeof Reflect.get(value, 'runnerError') === 'function';
-}
-
-export function isCaseRunnerError(value: unknown): value is CaseRunnerError {
-    return value instanceof CaseRunnerError || hasCaseRunnerErrorBrand(value);
-}
 
 export type RunSummary = {
     readonly crashed: number;
@@ -177,60 +100,6 @@ export function runStatusFromPlan(
         : runStatusFromSummary(summary, runnerErrors);
 }
 
-type SingleResultKeys = Exclude<keyof PerTestResult, 'attempts' | 'benchmark' | 'property' | 'retried'>;
-type SingleTestResult = Pick<PerTestResult, SingleResultKeys>;
-type SingleBenchmarkResult = Pick<PerTestResult, 'benchmark'> & SingleTestResult;
-type SinglePropertyResult = Pick<PerTestResult, 'property'> & (SingleBenchmarkResult | SingleTestResult);
-type SingleAttemptInput = SingleBenchmarkResult | SinglePropertyResult | SingleTestResult;
-
-function hasResultEvidence<Key extends 'benchmark' | 'property'>(
-    result: SingleAttemptInput,
-    key: Key
-): result is Pick<PerTestResult, Key> & SingleAttemptInput {
-    return Object.hasOwn(result, key);
-}
-
-export function singleAttemptResult(result: SingleAttemptInput, attempt: AttemptId): PerTestResult {
-    const benchmark = hasResultEvidence(result, 'benchmark') ? result.benchmark : null;
-    const property: PerTestResult['property'] = hasResultEvidence(result, 'property') ? result.property : null;
-    return {
-        ...result,
-        property,
-        benchmark,
-        attempts: [ {
-            property,
-            benchmark,
-            attempt,
-            durationMicroseconds: result.durationMicroseconds,
-            outcome: result.outcome,
-            verdict: result.verdict
-        } ],
-        retried: null
-    };
-}
-
-export type HedgedConflictEvidence = {
-    readonly attachments: readonly RuntimeAttachmentArtifact[];
-    readonly attempts: NonEmptyReadonlyArray<TestAttemptResult>;
-    readonly outcome: TestOutcome | null;
-    readonly verdict: TestVerdict;
-};
-
-export type HedgedConflictArtifactPayload = {
-    readonly authoritative: HedgedConflictEvidence;
-    readonly conflicting: HedgedConflictEvidence;
-    readonly kind: 'hedged-conflict';
-    readonly work: WorkId;
-};
-
-export type HedgedConflictArtifact = {
-    readonly id: RunArtifactId & { readonly subtype: 'hedged-conflict'; };
-    readonly payload: HedgedConflictArtifactPayload;
-    readonly source: 'native';
-};
-
-type BoundaryDiagnosticArtifact = BoundaryFailureArtifact | CapturedOutputArtifact;
-type DiagnosticArtifact = BoundaryDiagnosticArtifact | RuntimeAttachmentArtifact | TestDebugArtifact;
 export type RunArtifact = AdapterArtifact | CoverageArtifact | DiagnosticArtifact | HedgedConflictArtifact;
 
 export function isTestDebugArtifact(artifact: RunArtifact): artifact is TestDebugArtifact {
@@ -243,19 +112,13 @@ export type SuiteRunCounts = {
     readonly planned: number;
 };
 
-export type OrphanedNode = {
-    readonly definitionLocations: NonEmptyReadonlyArray<ResolvableSourceLocation>;
-    readonly file: string | null;
-    readonly kind: 'suite' | 'table' | 'test';
-    readonly title: string;
-};
-
 export type RunResult = {
     readonly preparationFacts: Readonly<Record<string, unknown>> | null;
     readonly baselineReports: readonly BaselineRunReport[];
     readonly resourceChecks: readonly ResourceCheckSnapshot[];
     readonly artifacts: readonly RunArtifact[];
     readonly bySuite: Readonly<Record<string, SuiteRunCounts>>;
+    readonly leakDiagnostics: LeakDiagnostics;
     readonly orphans: readonly OrphanedNode[];
     readonly perTest: readonly PerTestResult[];
     readonly planStatus: RunPlanStatus;
@@ -266,15 +129,47 @@ export type RunResult = {
     readonly timings: RunTimings;
 };
 
-export function verdictFromOutcome(outcome: TestOutcome): TestVerdict {
-    return outcome.kind;
+export function leaksNotChecked(reason: string): LeakDiagnostics {
+    return {
+        activeResources: { kind: 'unavailable', reason },
+        promises: { kind: 'unavailable', reason }
+    };
 }
 
-export type ExecutedCase = {
-    readonly result: PerTestResult;
-    readonly runnerErrors: readonly RunnerError[];
-    readonly durationMicroseconds: number;
-};
+export const unreportedLeakDiagnostics: LeakDiagnostics = Object.freeze(
+    leaksNotChecked('The process that ran the tests ended before it reported its leak checks.')
+);
+
+export const noTestLeakDiagnostics: LeakDiagnostics = Object.freeze(leaksNotChecked('No test ran.'));
+
+function mergeChecks(checks: readonly LeakCheck[]): LeakCheck {
+    const reasons = new Set<string>();
+    for (const check of checks) {
+        if (check.kind === 'unavailable') {
+            reasons.add(check.reason);
+        }
+    }
+    return reasons.size === 0
+        ? { kind: 'observed' }
+        : { kind: 'unavailable', reason: Array.from(reasons).join(' ') };
+}
+
+export function mergeLeakDiagnostics(runs: readonly Pick<RunResult, 'leakDiagnostics' | 'perTest'>[]): LeakDiagnostics {
+    const diagnostics = runs.flatMap(function readDiagnostics(run) {
+        return run.perTest.length === 0 ? [] : [ run.leakDiagnostics ];
+    });
+    if (diagnostics.length === 0) {
+        return noTestLeakDiagnostics;
+    }
+    return {
+        activeResources: mergeChecks(diagnostics.map(function readCheck(entry) {
+            return entry.activeResources;
+        })),
+        promises: mergeChecks(diagnostics.map(function readCheck(entry) {
+            return entry.promises;
+        }))
+    };
+}
 
 export type RunCompletionState = 'completed' | 'interrupted' | 'not-started' | 'started' | 'unknown';
 type StopState = Extract<RunCompletionState, 'interrupted' | 'not-started'>;

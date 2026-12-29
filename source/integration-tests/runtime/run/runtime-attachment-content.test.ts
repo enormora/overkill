@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { test, suite } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { attachmentFixture } from '../../../test-support/attachment-fixture.ts';
 import { createRunEvidenceMemory } from '../../../run/run-evidence-memory.ts';
 import { createAttachmentRetention, type AttachmentRetention } from '../../../run/attachment-retention.ts';

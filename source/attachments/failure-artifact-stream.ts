@@ -4,8 +4,8 @@ import {
     type AttachmentWriter,
     type AttachmentMetadata,
     type RuntimeAttachments
-} from '../engine/runtime-attachment.ts';
-import { workIdentityKey, type AttemptId, type WorkId } from '../engine/identity.ts';
+} from '../test-backbone/runtime-attachment.ts';
+import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import { currentAttachmentContext, currentAttachmentLimits, type AttachmentContext } from './attachment-context.ts';
 import { resourceFailureAttachments, type ResourceFailureContext } from './resource-failure-context.ts';
 

@@ -1,8 +1,8 @@
-import { isDeepStrictEqual } from 'node:util';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { z } from 'zod/v4';
+import { compareExactly } from '../compare/raw-comparison.ts';
 import { attachImplementationParticipants } from '../implementation-participant.ts';
 import { readImplementationExport, type ImplementationReference } from '../implementation-reference.ts';
+import { ambientValue } from '../platform/platform.ts';
 import type { PortableValue } from '../portable-value.ts';
 import type { AnyResourceDefinition, Awaitable } from './resource-definition-shape.ts';
 import type {
@@ -22,11 +22,11 @@ export function defineResourceCheckObserverReference<
         context: ResourceCheckInstallationContext<Resource>,
         input: Input
     ) => Awaitable<ResourceCheckObservation>;
-    const binding = new AsyncLocalStorage<Implementation>();
-    const inputs = new AsyncLocalStorage<Input>();
+    const binding = ambientValue<Implementation>(Symbol('admitted resource observer'), 'attempt');
+    const inputs = ambientValue<Input>(Symbol('admitted resource observer input'), 'attempt');
     const installer: ResourceCheckInstaller<Resource> = async function (context) {
-        const implementation = binding.getStore();
-        const input = inputs.getStore();
+        const implementation = binding.read();
+        const input = inputs.read();
         if (implementation === undefined || input === undefined) {
             throw new TypeError('Resource observer implementation was not admitted.');
         }
@@ -51,13 +51,13 @@ export function defineResourceCheckObserverReference<
                         .parse
                 );
                 const input = reference.parseInput(reference.input, context);
-                if (!isDeepStrictEqual(input, facts.input)) {
+                if (!compareExactly(input, facts.input)) {
                     throw new TypeError('Observer inputs changed; prepare and collect a new run.');
                 }
                 return {
                     async run(operation) {
-                        return await binding.run(implementation, async function () {
-                            return await inputs.run(input, operation);
+                        return await binding.runWith(implementation, async function () {
+                            return await inputs.runWith(input, operation);
                         });
                     }
                 };

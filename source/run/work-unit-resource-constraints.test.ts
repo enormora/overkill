@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { TestBodyExecutionRequirementSummary } from '../packages/engine/engine.entry-point.ts';
 import { emptyWorkUnitResourceConstraints, type CollectedRunCase, type CollectedRunPlan } from './run-types.ts';
 import { workResourceConstraints } from './work-unit-resource-constraints.ts';

@@ -4,7 +4,7 @@ import { corpusExecution, corpusDiagnostics } from '../test-support/corpus-execu
 import { propertyCorpusEntry } from '../test-support/property-corpus.ts';
 import { confirmedWitnessResult } from '../test-support/witness-attachment-retention.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
-import { emptyPropertyCorpus } from '../engine/property-corpus.ts';
+import { emptyPropertyCorpus } from '../test-backbone/property-corpus.ts';
 import { withReplay } from './replay-context.ts';
 
 export const testNode = suite('corpus execution storage policy', [

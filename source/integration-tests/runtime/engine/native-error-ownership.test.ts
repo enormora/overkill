@@ -4,7 +4,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import { createTestEngine } from '../../../test-support/create-test-engine.ts';
 import { withRunnerInfrastructure } from '../../../execution-ownership.ts';
-import type { TestPlanCase } from '../../../engine/test-plan.ts';
+import type { TestPlanCase } from '../../../test-backbone/test-plan.ts';
 import { createExecutionGlobalErrorObserver } from '../../../engine/execution-global-error-observer.ts';
 
 function guardCase(): TestPlanCase {
@@ -32,13 +32,22 @@ function rejectInfrastructure(): void {
     process.emit('unhandledRejection', new Error('infrastructure rejection'), Promise.resolve());
 }
 
+function runOnNodePlatform(script: string): string {
+    const platform = new URL(`../../../platform/install-node-platform${extname(import.meta.url)}`, import.meta.url);
+    return `
+        import { installNodePlatform } from ${JSON.stringify(platform.href)};
+        installNodePlatform();
+        ${script}
+    `;
+}
+
 async function executeOwnershipProbe(script: string, modules: readonly URL[]): Promise<string> {
     return await new Promise<string>(function runProbe(resolve, reject) {
         execFile(process.execPath, [
             '--disable-warning=PERM0004',
             '--input-type=module',
             '--eval',
-            script,
+            runOnNodePlatform(script),
             ...modules.map(function moduleUrl(module) {
                 return module.href;
             })

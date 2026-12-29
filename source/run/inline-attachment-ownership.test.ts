@@ -9,14 +9,17 @@ import {
     type FailureArtifactStream
 } from '../attachments/failure-artifact-stream.ts';
 
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import {
     inlineAttachmentFixture,
     type AttachmentFixture,
     attachmentWork as work
 } from '../test-support/attachment-fixture.ts';
 import { attachmentsForProducer, preparedResourceAttachments } from '../attachments/attachment-context.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { runWithAttachmentExecution } from './resource-lifecycle-state.ts';
+
+installNodePlatform();
 
 const metadata = { mediaType: 'application/json', name: 'evidence' };
 

@@ -1,4 +1,7 @@
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
+import type { CaseId, WorkId } from '../test-backbone/identity.ts';
+import type { TestAnnotations } from '../test-backbone/test-data.ts';
+import type { TestPlanCase, TestPlanSuitePathEntry } from '../test-backbone/test-plan.ts';
 import type { TestDebugArtifact } from './run-artifact.ts';
 import type {
     RunReport,
@@ -10,11 +13,8 @@ import type {
     TestVerdict
 } from './run-result.ts';
 import type { BenchmarkExecutionResult } from './benchmark-result.ts';
-import type { CaseId, WorkId } from './identity.ts';
 import type { OptionalReporterOutput, OutputIntentRole } from './reporter-output.ts';
 import type { ReportingContext } from './reporting-context.ts';
-import type { TestAnnotations } from './test-data.ts';
-import type { TestPlanCase, TestPlanSuitePathEntry } from './test-plan.ts';
 
 const reporterBrand = Symbol.for('@overkill-dev/engine/reporter');
 

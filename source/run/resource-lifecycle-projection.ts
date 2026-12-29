@@ -8,7 +8,7 @@ import type {
     RuntimeResourceMap as ResourceMap
 } from '../resources/resources.ts';
 import { resourceAttachments } from '../packages/resources/attachment-context.entry-point.ts';
-import { resourceWrapperLifecycleError } from './resource-lifecycle-error.ts';
+import { resourceWrapperLifecycleError } from '../resources/resource-wrapper-error.ts';
 
 type ResourceProjectionRecord = {
     readonly boundaryKey: string;

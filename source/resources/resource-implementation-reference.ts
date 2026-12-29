@@ -1,7 +1,7 @@
-import { isDeepStrictEqual } from 'node:util';
 import type { Except } from 'type-fest';
 import { z } from 'zod/v4';
-import type { WorkloadParameters } from '../engine/workload-input.ts';
+import { compareExactly } from '../compare/raw-comparison.ts';
+import type { WorkloadParameters } from '../test-backbone/workload-input.ts';
 import {
     type ImplementationReference,
     readImplementationExport
@@ -76,7 +76,7 @@ function referenceInput<Input extends PortableValue>(
     admission: ReferenceAdmission
 ): Input {
     const input = snapshotPortableValue(reference.parseInput(reference.input, admission.context));
-    if (!isDeepStrictEqual(input, admission.facts.input)) {
+    if (!compareExactly(input, admission.facts.input)) {
         throw new TypeError('Resource implementation inputs changed; prepare and collect a new run.');
     }
     return input;

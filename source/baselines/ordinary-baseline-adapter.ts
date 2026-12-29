@@ -1,5 +1,5 @@
 import type { RunArtifact } from '../engine/run-result.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { BaselineAdapter, BaselineComparison, BaselineSubtype, BaselineUpdateMode } from './baseline-model.ts';
 import type { BaselineDiagnostic } from './performance-adapter.ts';
 

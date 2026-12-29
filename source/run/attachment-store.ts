@@ -1,8 +1,8 @@
 import { rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { workIdentityKey, type WorkId, type AttemptId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId, type AttemptId } from '../test-backbone/identity.ts';
 import type { RunResult, TestVerdict } from '../engine/run-result.ts';
-import type { RuntimeAttachmentArtifact, AttachmentLimits } from '../engine/runtime-attachment.ts';
+import type { RuntimeAttachmentArtifact, AttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { createFailureArtifactRetention, type FailureArtifactRetention } from './failure-artifact-retention.ts';
 import {
     copyCompleteProfile,

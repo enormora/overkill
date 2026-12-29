@@ -1,9 +1,9 @@
-import { parseWitnessFile } from '../engine/witness-file.ts';
+import { parseWitnessFile } from '../test-backbone/witness-file.ts';
 import type {
     AttachmentMetadata,
     RuntimeAttachments,
     RuntimeAttachmentArtifact
-} from '../engine/runtime-attachment.ts';
+} from '../test-backbone/runtime-attachment.ts';
 import { snapshotJson } from '../attachments/json-snapshot.ts';
 
 export async function retainWitnessAttachment(

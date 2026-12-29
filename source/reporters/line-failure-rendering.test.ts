@@ -10,7 +10,10 @@ import {
     formatDefinitionLocations
 } from '../engine/reporting-context.ts';
 import type { TestFailure } from '../engine/run-result.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { formatFailure as formatFailureWithContext } from './line-failure-rendering.ts';
+
+installNodePlatform();
 
 const reportingContext = createReportingContext({ projectRoot: null });
 

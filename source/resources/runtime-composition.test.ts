@@ -15,7 +15,7 @@ import {
     type ComposedRuntimeGraph,
     type RuntimeDefinition
 } from './resources.ts';
-import { startRuntime } from './runtime-lifecycle.ts';
+import { startRuntime } from './host-resource-sessions.ts';
 
 type Database = {
     readonly query: (sql: string) => readonly string[];
@@ -65,13 +65,12 @@ const serverRuntime = defineRuntime({
     requirements: []
 });
 const { composeRuntimeContext } = createResourcesModule({
-    async createTemporaryDirectory(pathPrefix) {
-        return `${pathPrefix}created`;
+    async createTemporaryDirectory() {
+        return '/virtual/overkill-temporary-directory-created';
     },
     async removeDirectory() {
         return undefined;
-    },
-    temporaryDirectoryPathPrefix: '/virtual/overkill-temporary-directory-'
+    }
 });
 
 const brandedDescriptorChecks = function (

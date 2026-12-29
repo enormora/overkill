@@ -6,7 +6,7 @@ import {
     workIdentityKey,
     type WorkId,
     type WorkloadId
-} from '../engine/identity.ts';
+} from '../test-backbone/identity.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import type { WorkGroup } from '../config/types.ts';
 import type { CollectedRunFile, WorkUnitId } from './run-types.ts';

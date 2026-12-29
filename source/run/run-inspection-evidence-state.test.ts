@@ -1,5 +1,5 @@
 import { suite, table, test } from '@overkill-dev/test';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { completedHistoryRecord, historyWork } from '../test-support/history-record-fixture.ts';
 import { recordsWithRetry } from '../test-support/run-comparison-fixture.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';

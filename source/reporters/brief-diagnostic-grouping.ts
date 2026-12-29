@@ -1,4 +1,4 @@
-import { formatCaseId, type WorkId, workIdentityKey } from '../engine/identity.ts';
+import { formatCaseId, type WorkId, workIdentityKey } from '../test-backbone/identity.ts';
 import type { RunnerError, TestFailure } from '../engine/run-result.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { captureDiagnosticContent } from './brief-diagnostic-content.ts';

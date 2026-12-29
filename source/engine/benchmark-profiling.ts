@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import type { AttemptId, WorkId } from './identity.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 
 export type BenchmarkProfileKind = 'cpu' | 'heap';
 export type BenchmarkProfilingRequest = {

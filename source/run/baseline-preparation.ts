@@ -1,4 +1,4 @@
-import { defaultAttachmentLimits } from '../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { createOrdinaryBaselineStore } from './baseline-store.ts';
 import type { RunPreparationInput, RunPreparationResult } from './prepared-run-types.ts';
 import {

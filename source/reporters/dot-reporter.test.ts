@@ -3,7 +3,7 @@ import { suite, test } from '@overkill-dev/test';
 import figures from 'figures';
 import colors from 'yoctocolors';
 
-import type { CaseId } from '../engine/identity.ts';
+import type { CaseId } from '../test-backbone/identity.ts';
 import type { RealTimeReporter } from '../engine/reporter.ts';
 import type { RunResult } from '../engine/run-result.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';

@@ -7,15 +7,19 @@ import {
 
 import { defineMacro, test, suite } from '@overkill-dev/test';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     defineResource,
     type EmptyResourceDependencies,
     type ResourceScope,
     type ResourceDefinition
 } from './resources.ts';
-import { runtimeAsyncDisposeSymbol, startResources, type ResourceSessionDisposalContext } from './resource-session.ts';
+import { runtimeAsyncDisposeSymbol, type ResourceSessionDisposalContext } from './resource-session.ts';
+import { startResources } from './host-resource-sessions.ts';
 import { assertPerCaseResourceGraph } from './resource-graph.ts';
 import { ResourceLifecycleError } from './resource-lifecycle-error.ts';
+
+installNodePlatform();
 
 type Database = {
     readonly query: (sql: string) => readonly string[];

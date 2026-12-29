@@ -5,7 +5,7 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { capturePropertyInput } from '../../../property/property-graph.ts';
 import { propertyCorpusEntry } from '../../../test-support/property-corpus.ts';
-import { propertyWitnessSchema, type PropertyWitnessFile } from '../../../engine/witness-file.ts';
+import { propertyWitnessSchema, type PropertyWitnessFile } from '../../../test-backbone/witness-file.ts';
 import {
     inspectCorpus,
     promoteWitness,

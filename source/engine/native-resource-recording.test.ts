@@ -2,6 +2,7 @@ import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import {
     recordNativeResource,
     forgetNativeResource,
@@ -9,6 +10,8 @@ import {
     completeNativeWriteRequest,
     sameNativeResourceType
 } from './native-resource-observation.ts';
+
+installNodePlatform();
 
 const allocation = -9100;
 function release(cleanup: TestScope['cleanup']): void {

@@ -1,4 +1,4 @@
-import { types } from 'node:util';
+import { isProxy } from '../platform/platform.ts';
 import { projectBinary } from './diagnostic-binary.ts';
 import { projectBuiltIn, projectFunction } from './diagnostic-built-in.ts';
 import {
@@ -25,6 +25,7 @@ import {
     type SerializationBudget,
     type SerializedValue
 } from './serialized-value-shape.ts';
+import { isMap, isSet } from './value-brand.ts';
 
 type ReferenceTable = {
     readonly get: (value: Readonly<Record<string, unknown>>) => number | undefined;
@@ -54,10 +55,10 @@ function projectCollection(
     if (Array.isArray(value)) {
         return projectArray(value, container);
     }
-    if (types.isMap(value)) {
+    if (isMap(value)) {
         return projectMap(value, container);
     }
-    return types.isSet(value) ? projectSet(value, container) : null;
+    return isSet(value) ? projectSet(value, container) : null;
 }
 
 function projectRecord(value: Readonly<Record<string, unknown>>, container: DiagnosticContainer): SerializedValue {
@@ -86,7 +87,7 @@ function projectObject(
     container: DiagnosticContainer,
     references: ReferenceTable
 ): SerializedValue {
-    if (types.isProxy(value)) {
+    if (isProxy(value)) {
         return omitDiagnosticValue('proxy');
     }
     const previous = references.get(value);

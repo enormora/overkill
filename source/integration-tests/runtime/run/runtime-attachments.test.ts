@@ -6,7 +6,7 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import { captureRejectedError } from '../../../test-support/captured-error.ts';
 import { attachmentFixture, attachmentWork as work } from '../../../test-support/attachment-fixture.ts';
 
-import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../../../test-backbone/runtime-attachment.ts';
 import { attachmentsForProducer } from '../../../attachments/attachment-context.ts';
 import { snapshotJson } from '../../../attachments/json-snapshot.ts';
 import { runWithAttachmentExecution } from '../../../run/resource-lifecycle-state.ts';

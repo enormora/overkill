@@ -46,6 +46,7 @@ const timing = {
     startedAtMicroseconds: 0,
     completedAtMicroseconds: 0,
     testExecutionWallTimeMicroseconds: 0,
+    leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
     processUsage: null,
     planStatus: 'planned'
 } as const;

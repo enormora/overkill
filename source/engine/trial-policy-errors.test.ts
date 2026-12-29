@@ -2,8 +2,8 @@ import { suite, test } from '@overkill-dev/test';
 
 import { observationError } from '../test-support/observation-lifetime.ts';
 import { propertyAssertionBoundary } from '../assertion-protocol/evaluation.ts';
-import { propertyTrialWithPolicyErrors } from './property-trial-outcome.ts';
-import type { ExecutedBody } from './body-result.ts';
+import { propertyTrialWithPolicyErrors } from '../test-backbone/property-trial-outcome.ts';
+import type { ExecutedBody } from '../test-backbone/body-result.ts';
 
 const body: ExecutedBody = {
     bodyError: null,

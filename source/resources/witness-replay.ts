@@ -1,4 +1,4 @@
-import type { SimulationWitnessFile } from '../engine/witness-file.ts';
+import type { SimulationWitnessFile } from '../test-backbone/witness-file.ts';
 import type { ResourceAcquiredHandle } from './resource-definition-types.ts';
 import type { AnyResourceDefinition, Awaitable } from './resource-definition-shape.ts';
 

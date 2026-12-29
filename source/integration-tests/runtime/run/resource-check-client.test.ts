@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { defineMacro, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { createDefaultWorkId } from '../../../engine/identity.ts';
+import { createDefaultWorkId } from '../../../test-backbone/identity.ts';
 import { withResourceCheckDelivery } from '../../../resource-check-delivery.ts';
 import type { ResourceCheckSnapshot } from '../../../resource-check-protocol.ts';
 import {

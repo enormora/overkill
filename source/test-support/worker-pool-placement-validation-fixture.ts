@@ -270,6 +270,7 @@ export function completedWorkerPoolOutput(task: CapturedWorkerTask): unknown {
                     {
                         completedAtMicroseconds: 0,
                         planStatus: 'planned',
+                        leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
                         processUsage: null,
                         startedAtMicroseconds: 0,
                         testExecutionWallTimeMicroseconds: 0

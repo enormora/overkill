@@ -1,6 +1,6 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import type { CompositeCheckBuilder } from '../assert/assertion-extension.ts';
-import type { RequireAssertionFacade } from '../engine/require-assertion-facade.ts';
+import type { RequireAssertionFacade } from '../test-backbone/require-assertion-facade.ts';
 import { resolveAssertionMethod } from './assertion-methods.ts';
 import { bindingAnalysis } from './binding-analysis.ts';
 import { createConstantClassifier } from './source-constant.ts';

@@ -2,6 +2,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Clock } from '@enormora/clock';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import { withRunnerInfrastructure } from '../execution-ownership.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import { createBoundaryFailureArtifact, type BoundaryFailure } from './run-artifact.ts';
 import {
     boundaryArtifacts,
@@ -9,16 +11,11 @@ import {
     recordBoundaryArtifact
 } from './execution-observation.ts';
 import { currentCaseExecutionLifecycle, type CaseExecutionLifecycle } from './case-execution-lifecycle.ts';
-import {
-    singleAttemptResult,
-    verdictFromOutcome,
-    type RunnerError,
-    type ExecutedCase,
-    type PerTestResult,
-    type TestFailure
+import type {
+    RunnerError,
+    ExecutedCase,
+    PerTestResult
 } from './run-result.ts';
-import type { TestPlanCase } from './test-plan.ts';
-import type { AttemptId, WorkId } from './identity.ts';
 
 export function scheduleSupervisionTimeout(
     wallClock: Clock,
@@ -43,56 +40,6 @@ export function createBenchmarkState(): BenchmarkState {
 }
 
 export type ExecutionConcurrentCase = ExecutedCase;
-
-type TestFailures = readonly [TestFailure, ...TestFailure[]];
-
-export function createTerminalCase(
-    testCase: TestPlanCase,
-    verdict: PerTestResult['verdict'],
-    durationMicroseconds: number,
-    benchmark: PerTestResult['benchmark']
-): ExecutionConcurrentCase {
-    return {
-        result: singleAttemptResult(
-            {
-                benchmark: benchmark === null ? null : { ...benchmark, status: 'incomplete' },
-                definitionLocations: testCase.definitionLocations,
-                id: testCase.id,
-                outcome: null,
-                verdict,
-                workId: testCase.workId,
-                durationMicroseconds
-            },
-            { index: 0 }
-        ),
-        runnerErrors: [],
-        durationMicroseconds
-    };
-}
-export function failCase(
-    testCase: Pick<TestPlanCase, 'definitionLocations' | 'id' | 'workId'>,
-    failures: TestFailures,
-    durationMicroseconds: number,
-    benchmark: PerTestResult['benchmark']
-): PerTestResult {
-    const outcome = {
-        failures,
-        kind: 'fail'
-    } as const;
-
-    return singleAttemptResult(
-        {
-            benchmark,
-            definitionLocations: testCase.definitionLocations,
-            id: testCase.id,
-            outcome,
-            verdict: verdictFromOutcome(outcome),
-            workId: testCase.workId,
-            durationMicroseconds
-        },
-        { index: 0 }
-    );
-}
 
 export type CaseCompletion = {
     readonly complete: (executedCase: ExecutionConcurrentCase) => void;

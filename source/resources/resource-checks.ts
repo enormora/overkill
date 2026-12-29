@@ -2,7 +2,7 @@ import { z } from 'zod/v4';
 import { currentResourceCheckDelivery, createResourceCheckOwner } from '../resource-check-delivery.ts';
 import { attachImplementationParticipants, readImplementationParticipants } from '../implementation-participant.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import {
     resourceCheckRunIdentity,
     stopResourceCheckAttempt,

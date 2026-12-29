@@ -32,6 +32,10 @@ const publicModuleImports = [
     '../../../../../engine/run-result.ts'
 ];
 
+const hostGlobals = [ 'Buffer', 'process' ].map(function forbidInPage(name) {
+    return { name, message: 'Browser pages load this module. Use a web platform feature or the platform adapter.' };
+});
+
 const requireNamedTypeImports = {
     selector: 'TSImportType:not(TSTypeQuery > TSImportType), TSImportType[qualifier.type]',
     message: 'Import named types at the top level. Use a module type query for the entire module surface.'
@@ -172,8 +176,33 @@ export default [
         }
     },
     {
+        files: [
+            'source/{assert,assertion-protocol,authoring,compare,diff,doubles,transcript}/**/*.ts',
+            'source/{in-page,test-backbone}/**/*.ts',
+            'source/packages/{browser,resources,test}/*in-page.entry-point.ts',
+            'source/platform/{install-page-,page-,}platform.ts',
+            'source/platform/page-*.ts',
+            'source/resources/**/*.ts'
+        ],
+        ignores: [
+            '**/*.test.ts',
+            '**/*.type-test.ts',
+            'source/resources/local-http-transcript-observer.ts',
+            'source/resources/local-process-output.ts',
+            'source/resources/local-process-service-resource.ts'
+        ],
+        rules: {
+            'no-restricted-globals': [ 'error', ...hostGlobals ]
+        }
+    },
+    {
         ...nodeConfigFileConfig,
-        files: [ 'dependency-cruiser.config.js', 'eslint.config.js', 'overkill.config.ts' ]
+        files: [
+            'dependency-cruiser.config.js',
+            'dependency-cruiser.in-page.config.js',
+            'eslint.config.js',
+            'overkill.config.ts'
+        ]
     },
     {
         ...nodeEntryPointFileConfig,

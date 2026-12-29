@@ -1,12 +1,12 @@
 import { z } from 'zod/v4';
-import type { RunResult, RunnerError } from '../engine/run-result.ts';
-import { sourceLocationsSchema, caseIdSchema, workIdSchema } from '../engine/identity-schema.ts';
+import { leaksNotChecked, type RunResult, type RunnerError } from '../engine/run-result.ts';
+import { sourceLocationsSchema, caseIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
 import { resourceCheckSnapshotSchema, testOutcomeSchema } from '../engine/assertion-result-schema.ts';
 import { runnerErrorSchema } from '../engine/runner-error-schema.ts';
 import { baselineReportsSchema } from './baseline-report-schema.ts';
 import { propertyEvidenceSchema } from './property-evidence-schema.ts';
 import { runArtifactSchema, testAttemptSchema, verdictSchema } from './run-artifact-schema.ts';
-import { processUsageSchema, runTimingsSchema } from './run-runtime-schema.ts';
+import { leakDiagnosticsSchema, processUsageSchema, runTimingsSchema } from './run-runtime-schema.ts';
 import { benchmarkResultSchema } from './benchmark-result-schema.ts';
 
 const perTestSchema = z.strictObject({
@@ -84,6 +84,7 @@ export const runResultSchema: z.ZodType<RunResult> = z.strictObject({
     ...runObservationFields,
     preparationFacts: z.record(z.string(), z.json()).nullable(),
     bySuite: bySuiteSchema,
+    leakDiagnostics: leakDiagnosticsSchema.default(leaksNotChecked('The record does not mention leak checks.')),
     orphans: orphansSchema,
     planStatus: z.enum([ 'empty-selection', 'empty-shard', 'planned' ]),
     processUsage: processUsageSchema.nullable(),

@@ -1,11 +1,25 @@
 import { runWithResourceFailureContext } from '../attachments/resource-failure-context.ts';
 import type { AnyResourceDefinition, ResourceContext, RuntimeResourceMap } from '../resources/resources.ts';
 import { acquisitionResourceScenarioBindings } from '../resources/resource-scenario-binding.ts';
+import { observeResourceOwnerAcquisition, releaseResourceOwner } from '../engine/resource-owner-observation.ts';
 import { acquireResourceWithStartupBudget } from './resource-lifecycle-startup-budget.ts';
-import { acquireOwnedResource, currentLifecycleAttempt } from './resource-lifecycle-state.ts';
+import { currentLifecycleAttempt } from './resource-lifecycle-state.ts';
 import type { LifecycleBoundary } from './resource-lifecycle-boundaries.ts';
 import type { ResourceLifecycleTiming } from './resource-lifecycle-timing.ts';
 import type { TestPlanCase } from './run-engine-primitives.ts';
+
+export async function acquireOwnedResource<Value>(acquire: () => Promise<Value>): Promise<{
+    readonly value: Value;
+    readonly releaseOwner: () => void;
+}> {
+    const acquisition = await observeResourceOwnerAcquisition(acquire);
+    return {
+        value: acquisition.value,
+        releaseOwner() {
+            releaseResourceOwner(acquisition.owner);
+        }
+    };
+}
 
 export type ResourceHandleRequest = {
     readonly resource: AnyResourceDefinition;

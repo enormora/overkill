@@ -2019,7 +2019,17 @@ type RunResult = {
     readonly runnerErrors: ReadonlyArray<RunnerError>;
     readonly artifacts: ReadonlyArray<ArtifactId | CapturedOutputArtifact | CoverageArtifact>;
     readonly processUsage: RunProcessUsage | null;
+    readonly leakDiagnostics: LeakDiagnostics;
     readonly timings: RunTimings;
+};
+
+type LeakCheck =
+    { readonly kind: 'observed'; } |
+    { readonly kind: 'unavailable'; readonly reason: string; };
+
+type LeakDiagnostics = {
+    readonly activeResources: LeakCheck;
+    readonly promises: LeakCheck;
 };
 
 type RunTimings = {
@@ -3576,6 +3586,11 @@ readonly array of readonly operation lanes. `LinearizabilityDefinition` supplies
 `PlaywrightRuntime`, and `PlaywrightRuntimeInput`. The factory returns a `RuntimeDefinition` whose
 resources are Playwright's native `context` and `page`, and adds an `engine`
 dimension. `appGuards` accepts only `'off'` until app guards exist.
+`inPageModules` maps public module names to their in-page editions.
+
+`@overkill-dev/browser/in-page` exports `createTestPlanFromTestFiles`,
+`runPageTest`, `RunPageTest`, `PageTestRequest`, `PageTestResult`, `LeakCheck`,
+and `LeakDiagnostics` for harness code inside a page.
 
 Canonical: [Browser Modes](../authoring/higher-test-layers.md#browser-modes).
 See [the browser package](../../../source/packages/browser/readme.md) for authoring and lifetimes.

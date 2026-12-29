@@ -1,17 +1,17 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { createCaseId } from '../engine/identity.ts';
-import type { TestPlanCase } from '../engine/test-plan.ts';
+import { createCaseId } from '../test-backbone/identity.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { defineResource } from '../resources/resources.ts';
 import { bindResourceScenarios } from '../resources/resource-scenario-binding.ts';
 
-import { caseResourceBoundaryKeys, resourceLifecycleBoundaryUseCounts } from './resource-lifecycle-boundaries.ts';
 import {
     resourceAcquisitionCacheIdentity,
     resourceDescriptorCacheIdentityNode,
     resourceHandleCacheIdentity,
     type ResourceCacheIdentityNode
-} from './resource-lifecycle-cache-identity.ts';
+} from '../resources/resource-lifecycle-cache-identity.ts';
+import { caseResourceBoundaryKeys, resourceLifecycleBoundaryUseCounts } from './resource-lifecycle-boundaries.ts';
 
 type ScenarioCaseOptions = {
     readonly dependent?: boolean;

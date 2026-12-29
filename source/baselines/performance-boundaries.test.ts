@@ -4,7 +4,7 @@ import { table, type TestScope, suite, test, testDouble } from '@overkill-dev/te
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { memoryPerformanceBaselines } from '../test-support/memory-performance-baselines.ts';
 
-import { createCaseId, createDefaultWorkId } from '../engine/identity.ts';
+import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 
 import type { RunResult } from '../packages/engine/engine.entry-point.ts';
 import type {

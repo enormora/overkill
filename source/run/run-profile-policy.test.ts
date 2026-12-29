@@ -9,7 +9,7 @@ import {
 } from '../packages/engine/engine.entry-point.ts';
 
 import { defaultMicrotestProfile } from '../test-support/run-command-factory.ts';
-import type { TestPlan } from '../engine/test-plan.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
 import {
     assertCollectedRunPlanCasesMatchProfilePolicy,

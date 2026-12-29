@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { hasAttachmentStorageOmission } from '../engine/runtime-attachment.ts';
+import { hasAttachmentStorageOmission } from '../test-backbone/runtime-attachment.ts';
 import { runtimeAttachmentArtifactSchema } from './attachment-wire-schema.ts';
 import { baselineReportSummariesSchema } from './baseline-report-schema.ts';
 import { runObservationFields, runOutcomeObservationSchema } from './run-result-schema.ts';

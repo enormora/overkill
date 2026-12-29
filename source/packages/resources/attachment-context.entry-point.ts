@@ -8,7 +8,7 @@ export {
     runWithAttachmentContext
 } from '../../attachments/attachment-context.ts';
 export type { AttachmentContext } from '../../attachments/attachment-context.ts';
-export { defaultAttachmentLimits } from '../../engine/runtime-attachment.ts';
+export { defaultAttachmentLimits } from '../../test-backbone/runtime-attachment.ts';
 
 export function boundedJsonFrames(limit: number, context: string): TransformStream<Uint8Array, Uint8Array> {
     const check = createJsonFrameCheck(limit, context);

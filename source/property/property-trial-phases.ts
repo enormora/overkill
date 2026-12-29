@@ -1,4 +1,4 @@
-import type { PropertyInvocationSummary } from '../engine/property-failure-evidence.ts';
+import type { PropertyInvocationSummary } from '../test-backbone/property-failure-evidence.ts';
 import { observePropertyTrial, type ObservedTrial } from './property-trial-observation.ts';
 import { enumerateDomain } from './generator-enumeration.ts';
 import type { PropertyCoverage } from './property-coverage.ts';

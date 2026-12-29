@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { withImplementationPlan } from '../engine/body-reference-plan.ts';
-import { workIdentityKey, caseIdentityKey, runtimeIdentitiesKey } from '../engine/identity.ts';
-import type { TestPlan, TestPlanCase, TestPlanCaseExecution } from '../engine/test-plan.ts';
+import { workIdentityKey, caseIdentityKey, runtimeIdentitiesKey } from '../test-backbone/identity.ts';
+import type { TestPlan, TestPlanCase, TestPlanCaseExecution } from '../test-backbone/test-plan.ts';
 import { collectedRunCaseEntries, type CollectedRunCaseEntry } from './collected-run-plan.ts';
 import type { CollectedRunPlan } from './run-types.ts';
 import { RunCollectionError } from './run-errors.ts';

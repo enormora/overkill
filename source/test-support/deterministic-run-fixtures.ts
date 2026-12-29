@@ -310,6 +310,7 @@ export function createDeterministicRunResult(
         {
             completedAtMicroseconds: 0,
             planStatus: 'planned',
+            leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
             processUsage,
             startedAtMicroseconds: 0,
             testExecutionWallTimeMicroseconds: 0

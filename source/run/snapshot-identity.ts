@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import type { BaselineIdentity } from '../baselines/baseline-model.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { StoredOrdinaryBaseline } from './baseline-record.ts';
 
 const snapshotAdapterId = 'overkill.content-snapshot';

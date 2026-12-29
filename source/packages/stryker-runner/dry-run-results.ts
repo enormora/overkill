@@ -6,7 +6,7 @@ import {
     type DryRunResult,
     type TestResult
 } from '@stryker-mutator/api/test-runner';
-import { workIdentityKey } from '../../engine/identity.ts';
+import { workIdentityKey } from '../../test-backbone/identity.ts';
 import type { PerTestResult } from '../../engine/run-result.ts';
 import type { RunExecutionReply } from '../../run/execution-session-types.ts';
 import { canonicalWork, mutationLifecycleDataSchema } from './mutation-catalog.ts';

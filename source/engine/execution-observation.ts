@@ -9,12 +9,12 @@ import {
 } from '../execution-ownership.ts';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import { withSerializationBudget } from '../compare/serialization-context.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { type TestDebugArtifact, artifactsForAttempt, type BoundaryFailureArtifact } from './run-artifact.ts';
 import { defaultFailureArtifactPolicy, type FailureArtifactPolicy } from './failure-artifact-policy.ts';
 
-import type { AttemptId, WorkId } from './identity.ts';
 import type { RunnerError } from './run-result.ts';
-import type { TestPlanCase } from './test-plan.ts';
 
 export type ExecutionObservation = {
     readonly accepts: () => boolean;

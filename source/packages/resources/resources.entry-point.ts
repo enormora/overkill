@@ -2,6 +2,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createResourcesModule, type ResourcesModule } from '../../resources/resources.ts';
+import { installNodePlatform } from '../../platform/install-node-platform.ts';
+
+installNodePlatform();
 
 export type {
     AttachmentMetadata,
@@ -9,7 +12,7 @@ export type {
     AttachmentLimits,
     RuntimeAttachments,
     RuntimeAttachmentArtifact
-} from '../../engine/runtime-attachment.ts';
+} from '../../test-backbone/runtime-attachment.ts';
 
 export {
     defineLocalServiceResource
@@ -22,9 +25,8 @@ export {
 } from '../../resources/local-process-service-resource.ts';
 
 const resourcesModule = createResourcesModule({
-    temporaryDirectoryPathPrefix: join(tmpdir(), 'overkill-temporary-directory-'),
-    async createTemporaryDirectory(pathPrefix) {
-        return await mkdtemp(pathPrefix);
+    async createTemporaryDirectory() {
+        return await mkdtemp(join(tmpdir(), 'overkill-temporary-directory-'));
     },
     async removeDirectory(path) {
         await rm(path, { force: true, recursive: true });
@@ -54,15 +56,11 @@ export {
     assertPerCaseResourceGraph,
     assertResourceDependencyScopes
 } from '../../resources/resource-graph.ts';
-export {
-    startResources
-} from '../../resources/resource-session.ts';
+export { startResources } from '../../resources/host-resource-sessions.ts';
 export {
     ResourceLifecycleError
 } from '../../resources/resource-lifecycle-error.ts';
-export {
-    startRuntime
-} from '../../resources/runtime-lifecycle.ts';
+export { startRuntime } from '../../resources/host-resource-sessions.ts';
 export type {
     AnyResourceDefinition,
     ComposedRuntimeGraph,
@@ -123,19 +121,19 @@ export type {
     LocalHttpServiceHandle,
     LocalHttpServiceResourceInput,
     LocalHttpTranscriptPolicy
-} from '../../resources/local-http-service-resource.ts';
+} from '../../resources/local-http-service-descriptor.ts';
 export type {
     LocalProcessCommand,
     LocalProcessOwner,
     LocalProcessServiceResourceInput,
     LocalProcessShutdown,
     LocalProcessSignal
-} from '../../resources/local-process-service-resource.ts';
+} from '../../resources/local-process-service-descriptor.ts';
 export type {
     SimulatedHttpServerResource,
     SimulatedHttpServerResourceHandle,
     SimulatedHttpServerResourceOptions
-} from '../../resources/simulated-http-server-resource.ts';
+} from '../../resources/simulated-http-server-descriptor.ts';
 export type {
     HttpHeadersSnapshot,
     HttpInteraction,
@@ -178,7 +176,7 @@ export type {
 } from '../../resources/failure-artifacts.ts';
 
 export type { ResourceWorkload, ResourceWorkloadParser } from '../../resources/resources.ts';
-export type { WorkloadInput, WorkloadParameters } from '../../engine/workload-input.ts';
+export type { WorkloadInput, WorkloadParameters } from '../../test-backbone/workload-input.ts';
 
 export { createWorkloadResourceBinding, resourceWorkloadIdentity } from '../../resources/resource-workload-binding.ts';
 export type { WorkloadResourceBinding } from '../../resources/resource-workload-binding.ts';

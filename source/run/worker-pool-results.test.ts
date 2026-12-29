@@ -1,5 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { leaksNotChecked } from '../engine/run-result.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
 import { defaultRunRequest } from '../test-support/run-command-factory.ts';
 import {
@@ -83,6 +84,7 @@ function emptyRunResult(perTest: readonly PerTestResult[]): RunResult {
         resourceChecks: [],
         artifacts: [],
         bySuite: {},
+        leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
         orphans: [],
         perTest,
         planStatus: 'planned',
@@ -295,6 +297,30 @@ export const testNode = suite({
 
                 return scope.assert.collect();
             }
+        }),
+        test('takes the leak checks from the workers that ran the tests', async function (scope) {
+            const runtime = fakeWorkerRuntime(createCollectedPlan());
+            const leakDiagnostics = leaksNotChecked('test worker reason');
+            runtime.taskResults.push({ ...emptyRunResult([ passResult() ]), leakDiagnostics });
+            const result = await finishWorkerPoolRun(runtime, [], 0);
+
+            scope.assert.deepEqual(result.leakDiagnostics, leakDiagnostics);
+            return scope.assert.collect();
+        }),
+        test('reports leaks as not checked when a worker ended before its result', async function (scope) {
+            const runtime = fakeWorkerRuntime(createCollectedPlanWithMissingResult());
+            const ended = Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds);
+            const result = await finishWorkerPoolRun(
+                runtime,
+                [ createTaskRun(completedCaseAt(ended - 10, ended)) ],
+                ended - 10
+            );
+
+            scope.assert.deepEqual(
+                result.leakDiagnostics,
+                leaksNotChecked('The process that ran the tests ended before it reported its leak checks.')
+            );
+            return scope.assert.collect();
         }),
         test('reports the execution window across separate worker tasks', async function (scope) {
             const runtime = fakeWorkerRuntime(createCollectedPlanWithMissingResult());

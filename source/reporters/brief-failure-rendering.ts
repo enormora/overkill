@@ -1,4 +1,4 @@
-import { formatCaseLabel, type CaseId } from '../engine/identity.ts';
+import { formatCaseLabel, type CaseId } from '../test-backbone/identity.ts';
 import type { OutputLineIntent } from '../engine/reporter-output.ts';
 import { formatSourceLocation, type ReportingContext } from '../engine/reporting-context.ts';
 import type { TestFailure } from '../engine/run-result.ts';

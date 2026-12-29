@@ -1,8 +1,8 @@
-import { types } from 'node:util';
 import type { Except } from 'type-fest';
 import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
-import { isTestControlError } from '../engine/test-control-error.ts';
+import { isTestControlError } from '../test-backbone/test-control-error.ts';
 import { serializeValue } from '../compare/serialized-value.ts';
+import { isRegExp } from '../compare/value-brand.ts';
 import type { AssertionOutcome } from './assertion-evaluation.ts';
 import {
     assertionSummary,
@@ -283,7 +283,7 @@ function withPrivatePattern(
     }
     const { pattern } = assertion;
     if (
-        !types.isRegExp(pattern) ||
+        !isRegExp(pattern) ||
         !isNativeRegExpMethod(pattern.test, RegExp.prototype.test) ||
         !isNativeRegExpMethod(pattern.exec, RegExp.prototype.exec)
     ) {

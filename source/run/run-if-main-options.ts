@@ -1,7 +1,7 @@
 import type {
     TestAnnotationsInput,
     TestControlsInput
-} from '../engine/test-data.ts';
+} from '../test-backbone/test-data.ts';
 import type { DefinedReporter } from '../engine/reporter.ts';
 import type { DefinedOutputRenderer } from '../engine/reporter-output.ts';
 import type { LoadedConfig } from '../config/config-loader.ts';

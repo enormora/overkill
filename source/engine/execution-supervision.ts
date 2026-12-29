@@ -1,38 +1,30 @@
 import type { Clock } from '@enormora/clock';
-import type { BenchmarkExecutionEnvironment } from './benchmark-environment.ts';
 import {
     invalidTimeoutControlFailure,
     runTestCase,
-    timeoutFailure,
     withCaseAssertionRecorder,
     type RunTestCaseOptions
-} from './case-execution.ts';
-import { workIdentityKey, type AttemptId, type WorkId } from './identity.ts';
+} from '../test-backbone/case-execution.ts';
 import {
-    singleAttemptResult,
-    verdictFromOutcome,
-    type RunnerError,
-    type PerTestResult,
-    type TestFailure
-} from './run-result.ts';
-import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
-import type { TestPlanCase } from './test-plan.ts';
+    createInconclusiveCaseResult,
+    createTerminalCase,
+    failCase,
+    isCancelledCompletion,
+    resultWithTimeoutFailure
+} from '../test-backbone/case-completion.ts';
+import { workIdentityKey, type AttemptId } from '../test-backbone/identity.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
+import type { BenchmarkExecutionEnvironment } from './benchmark-environment.ts';
+import type { RunnerError, TestFailure } from './run-result.ts';
 import {
-    findProcessBudgetBreach,
-    processExhaustionError,
-    type ProcessExhaustionCause,
-    type ProcessBudgetBreach
-} from './execution-process-budget-breach.ts';
+    completeActiveCasesAfterGlobalError,
+    completeActiveCasesWithCrash
+} from './active-case-completion.ts';
 import { isCaseRuntimePolicyError, type ExecutionGlobalErrorObserver } from './execution-global-error-observer.ts';
 import {
     createExecutionSupervision as createExecutionSupervisionState,
     createBenchmarkState,
-    crashError,
-    type CrashCause,
-    recordNativeBoundaryFailure,
     createCaseCompletion,
-    createTerminalCase,
-    failCase,
     scheduleSupervisionTimeout,
     clearSupervisionTimeout,
     type BenchmarkState,
@@ -90,14 +82,6 @@ type CaseBodyInput = ActiveCaseInput & {
     readonly timeoutMilliseconds: number | null;
 };
 
-type ProcessUsageSampleInput = {
-    readonly budgets: ExecuteProcessBudgets | null | undefined;
-    readonly dependencies: ExecutionSupervisionDependencies;
-    readonly previousSample: ProcessUsageSnapshot | null;
-    readonly sample: ProcessUsageSnapshot;
-    readonly supervision: ExecutionSupervision;
-};
-
 export const createExecutionSupervision: () => ExecutionSupervision = createExecutionSupervisionState;
 
 function isPositiveSafeInteger(value: unknown): value is number {
@@ -128,39 +112,6 @@ function resolveSoftTimeout(
             `positive safe integer <= ${policy.timeoutMilliseconds}`
         ),
         kind: 'failure'
-    };
-}
-
-function resultWithTimeoutFailure(
-    executedCase: ConcurrentCase,
-    deadlineMilliseconds: number,
-    elapsedMilliseconds: number
-): ConcurrentCase {
-    const failure = timeoutFailure(deadlineMilliseconds, elapsedMilliseconds);
-    const { outcome } = executedCase.result;
-
-    if (outcome?.kind === 'fail') {
-        return {
-            ...executedCase,
-            result: {
-                ...executedCase.result,
-                outcome: {
-                    failures: [ ...outcome.failures, failure ],
-                    kind: 'fail'
-                },
-                verdict: 'fail'
-            }
-        };
-    }
-
-    return {
-        ...executedCase,
-        result: failCase(
-            executedCase.result,
-            [ failure ],
-            executedCase.durationMicroseconds,
-            executedCase.result.benchmark
-        )
     };
 }
 
@@ -202,125 +153,6 @@ async function runTestCaseWithPolicy(
         executedCase,
         input.dependencies.runtimePolicy?.takeAttemptErrors(input.testCase, input.attempt) ?? []
     );
-}
-
-function activeCaseIds(activeCases: ReadonlyMap<string, SupervisedActiveCase>): readonly TestPlanCase['id'][] {
-    return Array.from(activeCases.values(), function toCaseId(activeCase) {
-        return activeCase.testCase.id;
-    });
-}
-
-function activeWorkIds(activeCases: ReadonlyMap<string, SupervisedActiveCase>): readonly WorkId[] {
-    return Array.from(activeCases.values(), function toWorkId(activeCase) {
-        return activeCase.testCase.workId;
-    });
-}
-
-function completeActiveCasesAs(
-    supervision: ExecutionSupervision,
-    verdict: PerTestResult['verdict'],
-    dependencies: ExecutionSupervisionDependencies
-): void {
-    supervision.stopAcceptingCases();
-
-    for (const [ key, activeCase ] of supervision.activeCases) {
-        supervision.removeActiveCase(key);
-        activeCase.closeAssertionRecording();
-        activeCase.controller.abort();
-        clearSupervisionTimeout(dependencies.wallClock, activeCase.hardTimeout);
-        activeCase.completion.complete(createTerminalCase(
-            activeCase.testCase,
-            verdict,
-            Number(dependencies.wallClock.currentMonotonicMicroseconds) - activeCase.startedAtMicroseconds,
-            activeCase.benchmark.read()
-        ));
-    }
-}
-
-function completeActiveCasesWithCrash(
-    supervision: ExecutionSupervision,
-    dependencies: ExecutionSupervisionDependencies
-): void {
-    const cause: CrashCause = {
-        activeAttempts: Array.from(supervision.activeCases.values(), function attempt(active) {
-            return active.attempt;
-        }),
-        activeCases: activeCaseIds(supervision.activeCases),
-        activeWork: activeWorkIds(supervision.activeCases),
-        reason: 'hard-timeout',
-        termination: 'hard-timeout'
-    };
-
-    if (cause.activeCases.length > 0) {
-        recordNativeBoundaryFailure(
-            {
-                kind: 'worker-crash',
-                reason: cause.reason,
-                exitCode: null,
-                signal: null,
-                coreDumpPath: null,
-                nativeAddons: null
-            },
-            supervision,
-            dependencies.wallClock
-        );
-        supervision.recordRunnerError(crashError(cause));
-        completeActiveCasesAs(supervision, 'crashed', dependencies);
-    }
-}
-
-function completeActiveCasesAfterGlobalError(
-    supervision: ExecutionSupervision,
-    dependencies: ExecutionSupervisionDependencies
-): void {
-    supervision.stopAcceptingCases();
-
-    if (supervision.activeCases.size > 0) {
-        completeActiveCasesAs(supervision, 'crashed', dependencies);
-    }
-}
-
-function completeActiveCasesWithProcessExhaustion(
-    breach: ProcessBudgetBreach,
-    supervision: ExecutionSupervision,
-    dependencies: ExecutionSupervisionDependencies,
-    previousSample: ProcessUsageSnapshot | null
-): void {
-    supervision.stopAcceptingCases();
-
-    const cause: ProcessExhaustionCause = {
-        ...breach,
-        activeAttempts: Array.from(supervision.activeCases.values(), function attempt(active) {
-            return active.attempt;
-        }),
-        activeCases: activeCaseIds(supervision.activeCases),
-        activeWork: activeWorkIds(supervision.activeCases),
-        enforcement: 'sampled'
-    };
-
-    recordNativeBoundaryFailure(
-        {
-            kind: 'process-exhaustion',
-            metric: breach.metric,
-            budget: breach.budget,
-            observed: breach.observed,
-            enforcement: cause.activeCases.length === 0 ? 'post-test-diagnostic' : 'sampled',
-            processUsageSamplingIntervalMilliseconds: null,
-            samples: previousSample === null ? [ breach.sample ] : [ previousSample, breach.sample ]
-        },
-        supervision,
-        dependencies.wallClock
-    );
-    if (cause.activeCases.length === 0) {
-        supervision.recordRunnerError(processExhaustionError({
-            ...cause,
-            enforcement: 'post-test-diagnostic'
-        }));
-        return;
-    }
-
-    supervision.recordRunnerError(processExhaustionError(cause));
-    completeActiveCasesAs(supervision, 'process-exhausted', dependencies);
 }
 
 async function runCaseWithSoftTimeout(
@@ -399,40 +231,8 @@ function completeFinishedActiveCase(input: CaseBodyInput, executedCase: Concurre
     }
 }
 
-function createInconclusiveCaseResult(
-    testCase: TestPlanCase,
-    error: unknown,
-    durationMicroseconds: number
-): PerTestResult {
-    const reason = error instanceof Error ? error.message : 'Unknown test execution error.';
-    const outcome = {
-        kind: 'inconclusive',
-        reason: `Test execution failed before producing a result: ${reason}`
-    } as const;
-
-    return singleAttemptResult(
-        {
-            definitionLocations: testCase.definitionLocations,
-            id: testCase.id,
-            outcome,
-            verdict: verdictFromOutcome(outcome),
-            workId: testCase.workId,
-            durationMicroseconds
-        },
-        { index: 0 }
-    );
-}
-function isCancelledCompletion(input: CaseBodyInput, result: PerTestResult): boolean {
-    if (result.outcome?.kind !== 'fail') {
-        return result.verdict === 'pass';
-    }
-    return result.outcome.failures.every(function cancellationFailure(failure) {
-        return failure.kind === 'body-error' && failure.error.thrown === input.controller.signal.reason;
-    });
-}
-
 function cancelledCaseResult(input: CaseBodyInput, executed: ConcurrentCase): ConcurrentCase {
-    if (!input.supervision.wasCancelled() || !isCancelledCompletion(input, executed.result)) {
+    if (!input.supervision.wasCancelled() || !isCancelledCompletion(executed.result, input.controller.signal)) {
         return executed;
     }
     return {
@@ -476,18 +276,6 @@ function registerCaseBodyInput(input: ActiveCaseInput, timeoutMilliseconds: numb
         activeCase: registerActiveCase(input),
         timeoutMilliseconds
     };
-}
-
-export function recordProcessUsageSample(input: ProcessUsageSampleInput): boolean {
-    const breach = findProcessBudgetBreach(input.budgets, input.sample, input.previousSample);
-
-    if (breach === null) {
-        return false;
-    }
-
-    completeActiveCasesWithProcessExhaustion(breach, input.supervision, input.dependencies, input.previousSample);
-
-    return true;
 }
 
 export async function executeCaseBody(

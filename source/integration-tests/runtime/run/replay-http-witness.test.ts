@@ -1,7 +1,7 @@
 import { table, suite, test } from '@overkill-dev/test';
 
 import { packageVersion } from '../../../package-version.ts';
-import type { SimulationWitnessFile } from '../../../engine/witness-file.ts';
+import type { SimulationWitnessFile } from '../../../test-backbone/witness-file.ts';
 import { defineResource } from '../../../resources/resources.ts';
 import { withHttpSimulationWitness } from '../../../resources/simulated-http-witness.ts';
 import { restoreResourceWitness } from '../../../resources/witness-replay.ts';

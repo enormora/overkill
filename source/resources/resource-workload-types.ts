@@ -1,5 +1,5 @@
-import type { WorkloadId } from '../engine/identity.ts';
-import type { WorkloadInput, WorkloadParameters } from '../engine/workload-input.ts';
+import type { WorkloadId } from '../test-backbone/identity.ts';
+import type { WorkloadInput, WorkloadParameters } from '../test-backbone/workload-input.ts';
 
 export type ResourceWorkload<Parameters extends WorkloadParameters> = {
     readonly id: WorkloadId;

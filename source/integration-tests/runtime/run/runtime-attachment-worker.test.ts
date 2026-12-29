@@ -2,7 +2,7 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { defaultAttachmentLimits } from '../../../engine/runtime-attachment.ts';
+import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { resourceAttachments, type attachmentsForProducer } from '../../../attachments/attachment-context.ts';
 import { attachmentFixture } from '../../../test-support/attachment-fixture.ts';
 import { createAttachmentServer } from '../../../run/attachment-server.ts';

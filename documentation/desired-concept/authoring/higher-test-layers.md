@@ -1065,6 +1065,9 @@ with existing tooling. Tests import the browser-compatible code they need,
 including application modules. App builds/servers, when needed, are additional
 consumer-configured resources rather than prerequisites of browser execution.
 
+Authored files import `@overkill-dev/test` as usual. The harness points that name
+at the [in-page edition](../architecture/package-architecture.md#in-page-entry-points).
+
 Harness startup/readiness, module-version identity, shutdown, and failures use
 the ordinary resource/run lifecycle for direct callers and the runner alike.
 Harness/control traffic retains a separate declared role from application

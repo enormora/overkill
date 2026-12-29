@@ -8,7 +8,7 @@ for (const name of [ '@overkill-dev/test', '@overkill-dev/type-test' ]) {
 }
 
 const configFiles = [
-    String.raw`^dependency-cruiser\.config\.js$`,
+    String.raw`^dependency-cruiser\.(in-page\.)?config\.js$`,
     String.raw`^eslint\.config\.js$`,
     String.raw`^overkill\.config\.ts$`,
     String.raw`^packtory\.config\.js$`
@@ -19,6 +19,25 @@ const entryPointFiles = [
     String.raw`^source/packages/.+/.+\.entry-point\.ts$`,
     '^source/reporters/',
     String.raw`^source/run/(child-process|supervised-child)\.entry-point\.ts$`
+];
+const inPageEntryPoints = [
+    String.raw`^source/packages/(browser|resources|test)/(resources-)?in-page\.entry-point\.ts$`
+];
+const platformNeutralEntryPoints = [
+    String.raw`^source/packages/(assert/assert|doubles/doubles|test/assert)\.entry-point\.ts$`,
+    String.raw`^source/packages/engine/(assertion-protocol|resource-binding|test-backbone)\.entry-point\.ts$`,
+    String.raw`^source/packages/resources/(attachment-context|resource-composition)\.entry-point\.ts$`,
+    String.raw`^source/packages/run/(resource-lifecycle|transcript-recording)\.entry-point\.ts$`,
+    String.raw`^source/packages/simulation/transcript\.entry-point\.ts$`
+];
+const entryPointsWithoutTestExecution = [
+    String.raw`^source/packages/baselines/execution-context\.entry-point\.ts$`,
+    String.raw`^source/packages/bench/(module-import|process-node-probe)\.entry-point\.ts$`,
+    '^source/packages/(eslint-plugin|output-renderer-github-actions|reporter-benchmark-html)/',
+    String.raw`^source/packages/run/(benchmark-calibration|config|filters)\.entry-point\.ts$`,
+    String.raw`^source/packages/simulation/simulation\.entry-point\.ts$`,
+    String.raw`^source/packages/test/(config|simulation)\.entry-point\.ts$`,
+    String.raw`^source/packages/type-test/compiler-process\.entry-point\.ts$`
 ];
 const testSupportFiles = [ '^source/test-support/', '^source/integration-tests/[^/]+/support/' ];
 const testFiles = [ String.raw`\.(test|type-test)\.ts$` ];
@@ -260,6 +279,26 @@ export default {
                 dynamic: false,
                 path: testRootLazyModuleBoundaries
             }
+        }
+    ],
+    required: [
+        {
+            name: 'host-entry-points-install-the-node-platform',
+            severity: 'error',
+            module: {
+                path: [
+                    String.raw`^source/packages/.+\.entry-point\.ts$`,
+                    String.raw`^source/run/(child-process|worker-pool-bootstrap)\.entry-point\.ts$`
+                ],
+                pathNot: [ ...inPageEntryPoints, ...platformNeutralEntryPoints, ...entryPointsWithoutTestExecution ]
+            },
+            to: { path: String.raw`^source/platform/install-node-platform\.ts$`, reachable: true }
+        },
+        {
+            name: 'authoring-entry-points-install-the-node-platform-before-any-lazy-import',
+            severity: 'error',
+            module: { path: String.raw`^source/packages/test/(compatibility|test)\.entry-point\.ts$` },
+            to: { path: String.raw`^source/platform/install-node-platform\.ts$` }
         }
     ],
     options: {

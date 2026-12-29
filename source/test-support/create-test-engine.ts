@@ -5,11 +5,15 @@ import {
 } from '@overkill-dev/test/assert';
 import { createDeterministicClock, type Clock } from '@enormora/clock';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createEngine, type Engine } from '../engine/engine.ts';
+import type { AsyncLeakDiagnostics } from '../engine/execution-async-leak-policy.ts';
 import { createExecute, type ExecutionDriver } from '../engine/execution.ts';
 import { createReporterDispatcher, type ReporterDispatcher } from '../engine/reporter-dispatcher.ts';
-import { isTestNode, type TestNode } from '../engine/test-node.ts';
+import { isTestNode, type TestNode } from '../test-backbone/test-node.ts';
 import type { RunResult } from '../engine/run-result.ts';
+
+installNodePlatform();
 
 export const engineCasePassedChecks = function (
     check: CompositeCheckBuilder<'assert'>,
@@ -54,25 +58,26 @@ function readNoActiveResourceTypes(): readonly string[] {
 
 export function createTestExecution(
     wallClock: Clock,
-    reporterDispatcher: ReporterDispatcher
+    reporterDispatcher: ReporterDispatcher,
+    asyncLeakDiagnostics: AsyncLeakDiagnostics
 ): ExecutionDriver {
     return createExecute({
         benchmarkEnvironment: null,
-        asyncLeakDiagnostics: 'enabled',
+        asyncLeakDiagnostics,
         readActiveResourceTypes: readNoActiveResourceTypes,
         reporterDispatcher,
         wallClock
     });
 }
 
-export function createDeterministicTestExecution(): ExecutionDriver {
+export function createDeterministicTestExecution(asyncLeakDiagnostics: AsyncLeakDiagnostics): ExecutionDriver {
     const wallClock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
     const dispatcher = createReporterDispatcher({
         stderr: { writeLine: ignoreOutputLine },
         stdout: { writeLine: ignoreOutputLine },
         wallClock
     });
-    return createTestExecution(wallClock, dispatcher);
+    return createTestExecution(wallClock, dispatcher, asyncLeakDiagnostics);
 }
 
 export function createTimedTestEngine(wallClock: Clock): Engine {

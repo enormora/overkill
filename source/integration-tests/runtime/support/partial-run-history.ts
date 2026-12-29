@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
-import { workIdentityKey } from '../../../engine/identity.ts';
+import { workIdentityKey } from '../../../test-backbone/identity.ts';
 import { defineFixedOutputRenderer } from '../../../test-support/reporter-definition.ts';
 import { createBriefReporter } from '../../../packages/reporter-brief/reporter-brief.entry-point.ts';
 import {

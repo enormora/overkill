@@ -1,4 +1,4 @@
-import { types } from 'node:util';
+import { isPromise } from '../platform/platform.ts';
 import { readDiagnosticError } from './diagnostic-error.ts';
 import { projectErrorLinks, type DiagnosticContainer } from './diagnostic-collection.ts';
 import {
@@ -8,6 +8,7 @@ import {
     type DiagnosticLedger
 } from './diagnostic-projection.ts';
 import type { SerializedValue } from './serialized-value-shape.ts';
+import { isDate, isRegExp, isWeakMap, isWeakSet } from './value-brand.ts';
 
 const patternSource = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source')?.get;
 const patternFlags = [
@@ -40,13 +41,13 @@ function projectRegExp(value: RegExp, ledger: DiagnosticLedger): SerializedValue
 }
 
 function opaqueKind(value: unknown): 'promise' | 'weak-map' | 'weak-set' | null {
-    if (types.isPromise(value)) {
+    if (isPromise(value)) {
         return 'promise';
     }
-    if (types.isWeakMap(value)) {
+    if (isWeakMap(value)) {
         return 'weak-map';
     }
-    return types.isWeakSet(value) ? 'weak-set' : null;
+    return isWeakSet(value) ? 'weak-set' : null;
 }
 
 function projectError(
@@ -94,10 +95,10 @@ export function projectBuiltIn(
     value: Readonly<Record<string, unknown>>,
     container: DiagnosticContainer
 ): SerializedValue | null {
-    if (types.isDate(value)) {
+    if (isDate(value)) {
         return projectDate(value);
     }
-    if (types.isRegExp(value)) {
+    if (isRegExp(value)) {
         return projectRegExp(value, container.ledger);
     }
     const opaque = opaqueKind(value);

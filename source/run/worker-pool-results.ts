@@ -1,6 +1,10 @@
-import { retainUniqueLateAssertionDiagnostics, lateAssertionDiagnosticId } from '../engine/assertion-lifetime.ts';
+import {
+    retainUniqueLateAssertionDiagnostics,
+    lateAssertionDiagnosticId
+} from '../test-backbone/assertion-lifetime.ts';
 import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
-import { workIdentityKey } from '../engine/identity.ts';
+import { mergeLeakDiagnostics, noTestLeakDiagnostics, unreportedLeakDiagnostics } from '../engine/run-result.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { currentResourceCheckBroker } from './resource-check-broker.ts';
 import type {
     PerTestResult,
@@ -72,6 +76,27 @@ function orderedPerTest(
 
         return result === undefined ? [] : [ result ];
     });
+}
+
+function poolLeakDiagnostics(
+    runtime: WorkerPoolRunRuntime,
+    perTest: readonly PerTestResult[]
+): RunResult['leakDiagnostics'] {
+    const reportedRuns = runtime.taskResults.flatMap(function readRun({ leakDiagnostics, perTest: reported }) {
+        return [ { leakDiagnostics, perTest: reported } ];
+    });
+    const reportedWork = new Set(reportedRuns.flatMap(function readWork(result) {
+        return result.perTest.map(function readKey(test) {
+            return workIdentityKey(test.workId);
+        });
+    }));
+    const unreportedTests = perTest.filter(function isUnreported(test) {
+        return !reportedWork.has(workIdentityKey(test.workId));
+    });
+    return mergeLeakDiagnostics([
+        ...reportedRuns,
+        { leakDiagnostics: unreportedLeakDiagnostics, perTest: unreportedTests }
+    ]);
 }
 
 function resultWithArtifacts(result: RunResult, artifacts: readonly RunArtifact[]): RunResult {
@@ -200,6 +225,7 @@ export async function finishWorkerPoolRun(
             allTaskErrors(runtime, completedTaskRuns),
             {
                 completedAtMicroseconds: Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds),
+                leakDiagnostics: poolLeakDiagnostics(runtime, perTest),
                 planStatus: 'planned',
                 processUsage: finishPoolProcessUsage(runtime),
                 startedAtMicroseconds,
@@ -253,6 +279,7 @@ export async function createEmptyWorkerPoolResult(
             [ ...resolvedRun.collectionRunnerErrors, ...collectionRunState.runnerErrors(), ...runStartErrors ],
             {
                 completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
+                leakDiagnostics: noTestLeakDiagnostics,
                 planStatus: emptyWorkerPoolPlanStatus(resolvedRun),
                 processUsage: null,
                 startedAtMicroseconds,

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import type { LocalHttpServer } from '../resources/local-http-service-resource.ts';
+import type { LocalHttpServer } from '../resources/local-http-service-descriptor.ts';
 
 export type HttpServerFaults = {
     readonly listen: Error | null;

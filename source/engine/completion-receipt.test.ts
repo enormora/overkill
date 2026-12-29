@@ -1,6 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { projectCompletionReceipt } from './completion-receipt.ts';
-import { createDefaultWorkId } from './identity.ts';
 
 const first = createDefaultWorkId({ file: null, suite: [], title: 'first', params: null });
 const second = createDefaultWorkId({ file: null, suite: [], title: 'second', params: null });

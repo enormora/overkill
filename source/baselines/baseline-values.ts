@@ -1,5 +1,5 @@
 import type { MeasurementComparisonIdentity } from '../engine/measurement-evidence.ts';
-import type { WorkId } from '../engine/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { BenchmarkNormalizationEvidence } from '../engine/benchmark-result.ts';
 import type { ComparableCalibration } from '../bench/host-calibration-result.ts';
 import type {

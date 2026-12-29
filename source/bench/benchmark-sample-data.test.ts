@@ -1,8 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { availableMetric } from './metric-reading.ts';
 import { readRawBenchmarkSamples } from './benchmark-sample-data.ts';
 import { currentMeasurementContext } from './measurement-context.ts';
+
+installNodePlatform();
 
 const reading = availableMetric(7, { collector: 'custom', scope: 'custom', unit: 'ticks' });
 export const testNode = suite('versioned benchmark samples', [

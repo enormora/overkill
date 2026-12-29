@@ -1,4 +1,5 @@
-import type { RuntimeAttachmentArtifact } from '../engine/runtime-attachment.ts';
+import { leaksNotChecked } from '../engine/run-result.ts';
+import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import {
     collectedRunPlanFromTestPlan,
     createRunResultFromCollectedPlan
@@ -37,6 +38,7 @@ function createAttachmentRecordCheckpoint(
             : resolved.plan.collectedPlan;
         const partial = createRunResultFromCollectedPlan(plan, [], [], {
             completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
+            leakDiagnostics: leaksNotChecked('The run has not finished.'),
             planStatus: 'planned',
             processUsage: null,
             startedAtMicroseconds: startedAt,

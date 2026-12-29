@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { witnessFileSchema } from '../engine/witness-file.ts';
+import { witnessFileSchema } from '../test-backbone/witness-file.ts';
 import { collectedRunPlanSchema } from './collected-run-plan-schema.ts';
 import type { ReplayWire } from './run-types.ts';
 

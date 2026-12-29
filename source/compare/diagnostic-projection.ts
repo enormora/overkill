@@ -1,3 +1,4 @@
+import { utf8ByteLength } from '../utf8-byte-length.ts';
 import { previewDiagnosticText } from './diagnostic-text.ts';
 import type { SerializationBudget, SerializationTruncation, SerializedValue } from './serialized-value-shape.ts';
 
@@ -88,7 +89,7 @@ export function projectDiagnosticText(input: string, ledger: DiagnosticLedger): 
     const room = Math.floor(ledger.remaining().bytes / maximumEscapeWidth);
     const limit = Math.min(ledger.budget.stringBytes, room);
     const preview = previewDiagnosticText(input, limit);
-    const encodedBytes = Buffer.byteLength(JSON.stringify(preview.text)) - quoteBytes;
+    const encodedBytes = utf8ByteLength(JSON.stringify(preview.text)) - quoteBytes;
     ledger.spend({ bytes: encodedBytes, steps: 0 });
     const reason = room < ledger.budget.stringBytes ? 'serialized-bytes' : 'string-bytes';
     return { text: preview.text, truncation: preview.truncated ? { reason, budget: limit } : null };

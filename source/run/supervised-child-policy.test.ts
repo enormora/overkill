@@ -1,7 +1,10 @@
 import { table, suite } from '@overkill-dev/test';
 
 import { memorySupervisedChild } from '../test-support/memory-supervised-child.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import type { SupervisedChildMessage } from './supervised-protocol.ts';
+
+installNodePlatform();
 
 function isRunnerError(message: SupervisedChildMessage): boolean {
     return message.kind === 'event' && message.event.kind === 'runner-error';

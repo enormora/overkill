@@ -7,7 +7,7 @@ import {
 } from './execution-async-leak-policy.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import { reportRunnerErrorEvents } from './runner-error-reporting.ts';
-import type { RunnerError, PerTestResult, TestContractFailure } from './run-result.ts';
+import type { RunnerError, PerTestResult } from './run-result.ts';
 import { retryPolicyAllowsAttempt } from './retry-policy.ts';
 import { appendAttempt, resourceCheckedAttemptResult, caseResultWithPolicyErrors } from './case-attempt-result.ts';
 
@@ -159,41 +159,6 @@ async function completeLogicalCase(input: ExecuteCaseInput, executed: ReportedCa
     };
 }
 
-function lateAssertionOutcome(
-    outcome: PerTestResult['outcome'],
-    lateFailures: readonly TestContractFailure[]
-): Extract<PerTestResult['outcome'], { readonly kind: 'fail'; }> | null {
-    const current = outcome?.kind === 'fail' ? outcome.failures : [];
-    const failures = Array.from(new Set([ ...current, ...lateFailures ]));
-    const [ first, ...rest ] = failures;
-    return first === undefined || failures.length === current.length
-        ? null
-        : { kind: 'fail', failures: [ first, ...rest ] };
-}
-
-function retainLateAssertionFailures(
-    executed: ReportedCase,
-    lateFailures: readonly TestContractFailure[]
-): ReportedCase {
-    const { result } = executed;
-    const outcome = lateAssertionOutcome(result.outcome ?? result.attempts[0].outcome, lateFailures);
-    if (outcome === null) {
-        return executed;
-    }
-    const verdict = [ 'pass', 'inconclusive' ].includes(result.verdict) ? 'fail' : result.verdict;
-    const isMissingOutcome = result.outcome === null;
-    const caseOutcome = isMissingOutcome && verdict !== 'fail' ? null : outcome;
-    return {
-        ...executed,
-        result: {
-            ...result,
-            outcome: caseOutcome,
-            verdict,
-            attempts: [ { ...result.attempts[0], outcome, verdict } ]
-        }
-    };
-}
-
 async function finishAttempt(input: ExecuteCaseInput, executed: ReportedCase, retry: boolean): Promise<ReportedCase> {
     const completed = executed;
     return {
@@ -229,9 +194,8 @@ export async function executeCase(input: ExecuteCaseInput, started: boolean): Pr
             async function observeCompleteAttempt() {
                 const body = observeCaseBody(current.current);
                 const observed = await withDebugAttempt(current.current, async function runAttempt() {
-                    const executed = retainLateAssertionFailures(
-                        await executeAttempt(current.current, current.started, body),
-                        body.lateFailures()
+                    const executed = body.retainLateFailures(
+                        await executeAttempt(current.current, current.started, body)
                     );
                     const retryAllowed = canRetryCase(current.current, executed);
                     const attemptResult = retryAllowed
@@ -241,14 +205,11 @@ export async function executeCase(input: ExecuteCaseInput, started: boolean): Pr
                 }, function result(value) {
                     return value.completed.result;
                 });
-                let attempt = retainLateAssertionFailures(observed.completed, body.lateFailures());
+                let attempt = body.retainLateFailures(observed.completed);
                 const willRetry = observed.retry && canRetryCase(current.current, attempt);
                 const hasRetry = observed.retry;
                 if (hasRetry && !willRetry) {
-                    attempt = retainLateAssertionFailures(
-                        await completeLogicalCase(current.current, attempt),
-                        body.lateFailures()
-                    );
+                    attempt = body.retainLateFailures(await completeLogicalCase(current.current, attempt));
                 }
                 body.publish();
                 return { retry: willRetry, completed: await finishAttempt(current.current, attempt, willRetry) };

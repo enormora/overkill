@@ -10,7 +10,7 @@ import {
     type ExecutionGlobalErrorObserver
 } from '../../../engine/execution-global-error-observer.ts';
 import type { RunnerError } from '../../../engine/run-result.ts';
-import type { TestPlanCase } from '../../../engine/test-plan.ts';
+import type { TestPlanCase } from '../../../test-backbone/test-plan.ts';
 
 export const testCaseMetadata = {
     annotations: {},
@@ -184,7 +184,9 @@ function ambiguousBoundaryScript(): string {
             createDisabledExecutionGlobalErrorObserver,
             createExecutionGlobalErrorObserver
         } from './source/engine/execution-global-error-observer.ts';
+        import { installNodePlatform } from './source/platform/install-node-platform.ts';
 
+        installNodePlatform();
         createDisabledExecutionGlobalErrorObserver().fatalSignal();
         const firstObserver = createExecutionGlobalErrorObserver('in-process');
         const secondObserver = createExecutionGlobalErrorObserver('worker-pool-host');

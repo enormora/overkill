@@ -1,26 +1,25 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { defineHarness, doubleUsage, suite, test, testDouble } from '@overkill-dev/test';
 import { resourceAttachments } from '../attachments/attachment-context.ts';
-import { createResourcesModule, type ResourcesModuleDependencies } from './resources.ts';
+import { createResourcesModule } from './resources.ts';
+import type { TemporaryDirectoryStorage } from './temporary-directory-resource.ts';
 
 const directoryAuthoring = defineHarness({}, function directoryFixture() {
-    const prefix = '/virtual/overkill-temporary-directory-';
-    const create = testDouble<ResourcesModuleDependencies['createTemporaryDirectory']>({
+    const create = testDouble<TemporaryDirectoryStorage['createTemporaryDirectory']>({
         answer({ arguments: args }) {
-            return `${args[0]}created`;
+            return `/virtual/${args[0]}`;
         }
     });
-    const remove = testDouble<ResourcesModuleDependencies['removeDirectory']>({
+    const remove = testDouble<TemporaryDirectoryStorage['removeDirectory']>({
         answer() {
             return undefined;
         }
     });
     const authoring = createResourcesModule({
-        temporaryDirectoryPathPrefix: prefix,
         createTemporaryDirectory: create,
         removeDirectory: remove
     });
-    return { resource: authoring.createTemporaryDirectoryResource('scratch'), create, remove, prefix };
+    return { resource: authoring.createTemporaryDirectoryResource('scratch'), create, remove };
 });
 type DirectoryFixture = ReturnType<typeof directoryAuthoring.create>;
 const directoryDescriptor = defineCompositeAssertion({
@@ -74,9 +73,9 @@ export const testNode = suite('Temporary directory resource authoring', [
         const fixture = directoryAuthoring.create();
         const observed = await openAndRemoveDirectory(fixture);
         scope.assert.true(observed.frozen);
-        scope.assert.true(observed.path.includes('overkill-temporary-directory-'));
-        scope.assert(doubleUsage.calledOnceWith, fixture.create, [ fixture.prefix ]);
-        scope.assert(doubleUsage.calledOnceWith, fixture.remove, [ `${fixture.prefix}created` ]);
+        scope.assert.equal(observed.path, '/virtual/scratch');
+        scope.assert(doubleUsage.calledOnceWith, fixture.create, [ 'scratch' ]);
+        scope.assert(doubleUsage.calledOnceWith, fixture.remove, [ '/virtual/scratch' ]);
         return scope.assert.collect();
     }),
     test('rejects cancelled acquisition before creating a directory', async function (scope) {

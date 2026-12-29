@@ -1,4 +1,4 @@
-import type { CaseId } from '../engine/identity.ts';
+import type { CaseId } from '../test-backbone/identity.ts';
 import type { CheckoutHistory } from './compact-history-schema.ts';
 import type { MissingEvidence } from './run-inspection-types.ts';
 

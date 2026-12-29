@@ -1,32 +1,16 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { ambientValue } from '../platform/platform.ts';
 import type {
     NonEmptyReadonlyArray,
     ResolvableSourceLocation
 } from './assertion-node-shape.ts';
 
-const assertionSourceLocationStorageKey = Symbol.for('@overkill-dev/assertion-source-location-storage');
-
-function isAssertionSourceLocationStorage(
-    value: unknown
-): value is AsyncLocalStorage<readonly ResolvableSourceLocation[]> {
-    return value instanceof AsyncLocalStorage;
-}
-
-function assertionSourceLocationStorage(): AsyncLocalStorage<readonly ResolvableSourceLocation[]> {
-    const existing: unknown = Reflect.get(globalThis, assertionSourceLocationStorageKey);
-
-    if (isAssertionSourceLocationStorage(existing)) {
-        return existing;
-    }
-
-    const storage = new AsyncLocalStorage<readonly ResolvableSourceLocation[]>();
-    Reflect.set(globalThis, assertionSourceLocationStorageKey, storage);
-
-    return storage;
-}
+const forwardedSourceLocations = ambientValue<readonly ResolvableSourceLocation[]>(
+    Symbol.for('@overkill-dev/assertion-source-location-storage'),
+    'caller'
+);
 
 function readActiveSourceLocations(): readonly ResolvableSourceLocation[] {
-    return assertionSourceLocationStorage().getStore() ?? [];
+    return forwardedSourceLocations.read() ?? [];
 }
 
 function assertNonEmptySourceLocations(
@@ -56,7 +40,7 @@ export function forwardAssertionSourceLocations<Result>(
 ): Result {
     assertNonEmptySourceLocations(sourceLocations);
 
-    return assertionSourceLocationStorage().run([
+    return forwardedSourceLocations.runWith([
         ...readActiveSourceLocations(),
         ...sourceLocations
     ], body);

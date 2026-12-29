@@ -2,15 +2,18 @@ import { type TestScope, table, suite, test, testDouble } from '@overkill-dev/te
 
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import { createStoredValue } from '../stored-value.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
+import { installNodePlatform } from '../platform/install-node-platform.ts';
 import type { ResourceCheckFrame } from './resource-check-channel.ts';
 import {
     createResourceCheckSession,
     type ResourceCheckSession,
     type ResourceCheckConnection
 } from './resource-check-session.ts';
+
+installNodePlatform();
 
 const work = createDefaultWorkId({ file: null, suite: [], title: 'consumer', params: null });
 const otherWork = createDefaultWorkId({ file: null, suite: [], title: 'other consumer', params: null });

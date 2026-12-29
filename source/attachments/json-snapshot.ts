@@ -1,4 +1,5 @@
 import type { JsonValue, ReadonlyDeep } from 'type-fest';
+import { utf8ByteLength } from '../utf8-byte-length.ts';
 import { createStoredValue } from '../stored-value.ts';
 
 type JsonSnapshot = { readonly value: ReadonlyDeep<JsonValue>; readonly encoded: string; };
@@ -53,7 +54,7 @@ function createJsonSnapshotBudget(maxBytes: number): JsonSnapshotBudget {
         reserve,
         reserveValue(value, separatorBytes) {
             if (bounded) {
-                reserve(Buffer.byteLength(JSON.stringify(value)) + separatorBytes);
+                reserve(utf8ByteLength(JSON.stringify(value)) + separatorBytes);
             }
         },
         enter(value) {

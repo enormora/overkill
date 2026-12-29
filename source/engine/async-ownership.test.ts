@@ -8,7 +8,7 @@ import {
     startInFlight,
     validateInFlightTasks,
     type AsyncControlState
-} from './async-control.ts';
+} from '../test-backbone/async-control.ts';
 
 type RejectionChecks = {
     readonly rejects: (thunk: () => PromiseLike<unknown>, matcher: ThrownMatcher) => Promise<void>;

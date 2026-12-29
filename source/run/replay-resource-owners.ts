@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { collectedRunCaseEntries } from './collected-run-plan.ts';
 import type { PlacementPlan, CollectedRunPlan } from './run-types.ts';
 

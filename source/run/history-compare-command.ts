@@ -1,5 +1,5 @@
 import { inspect } from 'node:util';
-import { workIdentityKey } from '../engine/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import { formatFailureSummary } from '../reporters/failure-summary.ts';
 import {
     commandLineExitCodes,

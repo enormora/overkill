@@ -2,7 +2,7 @@ import { freezeValue } from './run-value-snapshot.ts';
 import { resolveRunScheduling } from './run-profile-facts.ts';
 import { completeResolvedRun, createRunFacts } from './run-facts.ts';
 import { runCaseFactsFromTestPlan } from './run-case-facts.ts';
-import { createRunResultFromCollectedPlan, collectedRunPlanFromTestPlanCases } from './collected-run-plan.ts';
+import { createRunResultWithoutTests, collectedRunPlanFromTestPlanCases } from './collected-run-plan.ts';
 import type { ResolvedRunInput } from './run-input-resolution.ts';
 import { planTestSelection } from './test-plan-selection.ts';
 import {
@@ -90,18 +90,12 @@ export function createEmptySelectionResult(
 ): RunResult {
     const startedAtMicroseconds = Number(dependencies.wallClock.currentMonotonicMicroseconds);
 
-    return freezeValue(createRunResultFromCollectedPlan(
-        collectedRunPlanFromTestPlanCases(testPlan, []),
-        [],
-        [],
-        {
-            completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
-            planStatus: 'empty-selection',
-            processUsage: null,
-            startedAtMicroseconds,
-            testExecutionWallTimeMicroseconds: 0
-        }
-    ));
+    return freezeValue(createRunResultWithoutTests(collectedRunPlanFromTestPlanCases(testPlan, []), {
+        completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
+        planStatus: 'empty-selection',
+        runnerErrors: [],
+        startedAtMicroseconds
+    }));
 }
 
 type EmptyShardSelection = {

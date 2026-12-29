@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import { runStatusFromPlan } from '../engine/run-result.ts';
+import { mergeLeakDiagnostics, runStatusFromPlan } from '../engine/run-result.ts';
 import type { RunRecordResult } from './run-record-types.ts';
 import type { MergeSource } from './merge-results-input.ts';
 import { mergedRunTimings } from './merged-run-timings.ts';
@@ -89,6 +89,7 @@ export function mergedRunResult(sources: NonEmptyReadonlyArray<MergeSource>): Ru
             return result.resourceChecks;
         }),
         bySuite: mergedSuites(results),
+        leakDiagnostics: mergeLeakDiagnostics(results),
         artifacts: results.flatMap(function artifacts(result) {
             return result.artifacts;
         }),

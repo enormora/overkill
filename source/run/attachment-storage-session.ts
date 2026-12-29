@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { AttachmentLimits } from '../engine/runtime-attachment.ts';
+import type { AttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { runtimeStatePath } from '../config/types.ts';
 import { openConfiguredStorage } from './project-store.ts';
 import { createAttachmentStore, type AttachmentStore } from './attachment-store.ts';

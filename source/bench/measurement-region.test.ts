@@ -1,7 +1,6 @@
-import { createDeterministicClock } from '@enormora/clock';
 import { type TestScope, suite, test, testDouble } from '@overkill-dev/test';
 
-import { createDefaultWorkId } from '../engine/identity.ts';
+import { advancingMeasurementContext, fixedMeasurementContext } from '../test-support/measurement-context-fixture.ts';
 import { createAsyncMeasurementSample, createMeasurementSample, type SampleLifecycle } from './measurement-region.ts';
 import { asyncMeasurementStrategy, measurementStrategy, wallClockMeasurement } from './measurement-strategy.ts';
 import { availableMetric } from './metric-reading.ts';
@@ -14,62 +13,7 @@ import type {
     MeasurementStrategy,
     MetricCollector
 } from './measurement-types.ts';
-import { measurementContext, type MeasurementContext } from './measurement-context.ts';
-import { createMeasurementDeadline } from './measurement-shutdown.ts';
-
-const unavailable = { kind: 'unavailable', reason: 'In-memory test target.' } as const;
-
-const fixedMeasurementContext: MeasurementContext = {
-    invocation: {
-        execution: 'measurement-region-test',
-        work: createDefaultWorkId({ file: null, title: 'region', suite: [], params: null }),
-        attempt: { index: 0 },
-        phase: 'measured',
-        index: 0
-    },
-    target: {
-        identity: {
-            name: 'test',
-            version: '1',
-            scope: 'executing-runtime',
-            semantics: {},
-            clock: 'fixed',
-            instance: 'test',
-            document: null
-        },
-        normalization: 'raw',
-        nowMicroseconds: testDouble.returns(0),
-        garbageCollection: unavailable,
-        cooldown: unavailable
-    },
-    collectorTiming: {
-        nowMilliseconds: testDouble.returns(0),
-        startShutdown() {
-            const clock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
-            return createMeasurementDeadline(clock, 2000);
-        }
-    },
-    infrastructureError() {
-        return undefined;
-    },
-    record() {
-        return undefined;
-    }
-};
-
-function advancingMeasurementContext(): MeasurementContext {
-    let now = 0;
-    return {
-        ...fixedMeasurementContext,
-        target: {
-            ...fixedMeasurementContext.target,
-            nowMicroseconds() {
-                now += 1;
-                return now;
-            }
-        }
-    };
-}
+import { measurementContext } from './measurement-context.ts';
 
 function createUnitMeasurementSample(
     strategy: MeasurementStrategy,

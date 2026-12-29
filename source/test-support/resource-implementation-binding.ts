@@ -1,6 +1,7 @@
 import { z } from 'zod/v4';
 import { resourceAttachments } from '../attachments/attachment-context.ts';
-import { defineImplementationReference, implementationFacts } from '../implementation-reference.ts';
+import { implementationFacts } from '../implementation-facts.ts';
+import { defineImplementationReference } from '../implementation-reference.ts';
 import {
     defineResourceOwnerReference,
     defineResourceConsumerReference,

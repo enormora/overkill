@@ -1,5 +1,5 @@
 import { canonicalIdentityJson } from '../canonical-identity.ts';
-import { workIdentityKey, type WorkId } from '../engine/identity.ts';
+import { workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import type {
     BenchmarkNormalizationContext,
     BenchmarkNormalizationEvidence,

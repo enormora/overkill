@@ -73,6 +73,91 @@ function defineEngineAdapterPackage(name, description) {
     return { name, description, bundlePeerDependencies: [ '@overkill-dev/engine' ] };
 }
 
+function unexportedRoots(roots, exports) {
+    const exported = new Set(Object.values(exports));
+    return Object.keys(roots).filter(function isPrivate(root) {
+        return !exported.has(root);
+    });
+}
+
+const runRoots = {
+    attachmentConnection: { javaScript: 'run/attachment-connection.js' },
+    attachmentRun: { javaScript: 'run/attachment-run.js' },
+    baselineCommands: moduleRoot('run/baseline-commands'),
+    baselineOperations: { javaScript: 'run/baseline-operations.js' },
+    baselinePreparation: { javaScript: 'run/baseline-preparation.js' },
+    benchmarkCommands: moduleRoot('run/benchmark-commands'),
+    benchmarkBaselineCommands: { javaScript: 'run/benchmark-baseline-commands.js' },
+    benchmarkBaselineExecution: { javaScript: 'run/benchmark-baseline-execution.js' },
+    benchmarkBaselineOperations: { javaScript: 'run/benchmark-baseline-operations.js' },
+    benchmarkBaselineRun: { javaScript: 'run/benchmark-baseline-run.js' },
+    benchmarkBaselineSession: { javaScript: 'run/benchmark-baseline-session.js' },
+    benchmarkCalibration: { javaScript: 'run/benchmark-calibration.js' },
+    propertyCodec: moduleRoot('packages/run/property-codec.entry-point'),
+    childProcess: { javaScript: 'run/child-process.entry-point.js' },
+    corpusCodecChild: { javaScript: 'run/corpus-codec.entry-point.js' },
+    corpusCommands: moduleRoot('run/corpus-commands'),
+    witnessReplayPreparation: moduleRoot('run/witness-replay-preparation'),
+    replayCommands: moduleRoot('run/replay-commands'),
+    replaySelection: moduleRoot('run/replay-command'),
+    replayTerminal: moduleRoot('run/replay-terminal'),
+    replayPreparation: moduleRoot('run/replay-preparation'),
+    witnessReplayCommand: moduleRoot('run/witness-replay-cli'),
+    benchmarkCalibrationChild: { javaScript: 'run/benchmark-calibration.entry-point.js' },
+    benchmarkHost: { javaScript: 'run/benchmark-host.js' },
+    benchmarkNormalizationPreparation: { javaScript: 'run/benchmark-normalization-preparation.js' },
+    benchmarkGarbageCollection: { javaScript: 'run/benchmark-garbage-collection.js' },
+    benchmarkExecutionEnvironment: { javaScript: 'run/benchmark-execution-environment.js' },
+    benchmarkPlacement: { javaScript: 'run/benchmark-placement.js' },
+    benchmarkProfileEvidence: moduleRoot('run/benchmark-profile-evidence'),
+    benchmarkProfilePass: { javaScript: 'run/benchmark-profile-pass.js' },
+    benchmarkProfileReport: { javaScript: 'run/benchmark-profile-report.js' },
+    hostCalibration: moduleRoot('packages/run/benchmark-calibration.entry-point'),
+    commandLine: moduleRoot('packages/run/command-line.entry-point'),
+    config: moduleRoot('packages/run/config.entry-point'),
+    coverageSession: { javaScript: 'run/coverage-session.js' },
+    executionSessionChild: { javaScript: 'run/execution-session-child.js' },
+    executionSessionEnvironment: { javaScript: 'run/execution-session-environment.js' },
+    filters: moduleRoot('packages/run/filters.entry-point'),
+    frozenPolicy: moduleRoot('packages/run/frozen-policy.entry-point'),
+    historyCommands: moduleRoot('run/history-commands'),
+    historyCaseCommand: { javaScript: 'run/history-case-command.js' },
+    historyCompareCommand: { javaScript: 'run/history-compare-command.js' },
+    historyShowCommand: { javaScript: 'run/history-run-commands.js' },
+    historyRunSummaries: { javaScript: 'run/history-run-summaries.js' },
+    caseHistoryInspection: { javaScript: 'run/case-history-inspection.js' },
+    runComparison: moduleRoot('run/run-comparison'),
+    runInspection: moduleRoot('run/run-inspection'),
+    runInspectionQuery: moduleRoot('run/run-inspection-query'),
+    historyMaintenance: { javaScript: 'run/history-maintenance.js' },
+    localCoverage: { javaScript: 'run/run-local-coverage.js' },
+    main: moduleRoot('packages/run/run.entry-point'),
+    nodeCommandLineRunner: moduleRoot('run/node-command-line-runner.entry-point'),
+    nodeFamilyResolution: moduleRoot('run/node-family-resolution'),
+    projectStore: moduleRoot('packages/run/project-store.entry-point'),
+    recordedCoverage: { javaScript: 'run/recorded-coverage-run.js' },
+    recordedRun: { javaScript: 'run/recorded-run.js' },
+    resourceLifecycle: moduleRoot('packages/run/resource-lifecycle.entry-point'),
+    snapshotPreparation: { javaScript: 'run/snapshot-preparation.js' },
+    transcriptRecording: moduleRoot('packages/run/transcript-recording.entry-point'),
+    transcriptStore: moduleRoot('packages/run/transcript-store.entry-point'),
+    workerPoolWorker: { javaScript: 'run/worker-pool-bootstrap.entry-point.js' }
+};
+const runExports = {
+    '.': 'main',
+    './benchmark-calibration': 'hostCalibration',
+    './benchmark-profile-evidence': 'benchmarkProfileEvidence',
+    './command-line': 'commandLine',
+    './config': 'config',
+    './filters': 'filters',
+    './frozen-policy': 'frozenPolicy',
+    './project-store': 'projectStore',
+    './property-codec': 'propertyCodec',
+    './resource-lifecycle': 'resourceLifecycle',
+    './transcript-recording': 'transcriptRecording',
+    './transcript-store': 'transcriptStore'
+};
+
 export const configuration = {
     registrySettings: {
         authentication: {
@@ -107,7 +192,9 @@ export const configuration = {
             roots: {
                 assertionProtocol: moduleRoot('packages/engine/assertion-protocol.entry-point'),
                 main: moduleRoot('packages/engine/engine.entry-point'),
-                rawComparison: moduleRoot('compare/raw-comparison')
+                rawComparison: moduleRoot('compare/raw-comparison'),
+                resourceBinding: moduleRoot('packages/engine/resource-binding.entry-point'),
+                testBackbone: moduleRoot('packages/engine/test-backbone.entry-point')
             },
             defaultModuleRoot: 'main'
         },
@@ -148,13 +235,19 @@ export const configuration = {
             roots: {
                 http: moduleRoot('packages/simulation/http.entry-point'),
                 main: moduleRoot('packages/simulation/simulation.entry-point'),
-                transcript: moduleRoot('packages/simulation/transcript.entry-point')
+                nodePlatform: moduleRoot('platform/install-node-platform'),
+                platform: moduleRoot('platform/platform'),
+                transcript: moduleRoot('packages/simulation/transcript.entry-point'),
+                utf8ByteLength: moduleRoot('utf8-byte-length')
             },
             packageInterface: {
                 modules: packageModules({
                     '.': 'main',
                     './http': 'http',
-                    './transcript': 'transcript'
+                    './node-platform': 'nodePlatform',
+                    './platform': 'platform',
+                    './transcript': 'transcript',
+                    './utf8-byte-length': 'utf8ByteLength'
                 })
             }
         },
@@ -164,6 +257,8 @@ export const configuration = {
             roots: {
                 main: moduleRoot('packages/resources/resources.entry-point'),
                 attachmentContext: moduleRoot('packages/resources/attachment-context.entry-point'),
+                composition: moduleRoot('packages/resources/resource-composition.entry-point'),
+                inPage: moduleRoot('packages/resources/in-page.entry-point'),
                 jsonFrameLimiter: moduleRoot('json-frame-limiter'),
                 packageVersion: moduleRoot('package-version')
             },
@@ -171,6 +266,8 @@ export const configuration = {
                 modules: packageModules({
                     '.': 'main',
                     './attachment-context': 'attachmentContext',
+                    './composition': 'composition',
+                    './in-page': 'inPage',
                     './json-frame-limiter': 'jsonFrameLimiter',
                     './package-version': 'packageVersion'
                 })
@@ -181,133 +278,10 @@ export const configuration = {
             name: 'run',
             description: 'Overkill run resolution and orchestration.',
             bundlePeerDependencies: [ '@overkill-dev/engine' ],
-            roots: {
-                attachmentConnection: { javaScript: 'run/attachment-connection.js' },
-                attachmentRun: { javaScript: 'run/attachment-run.js' },
-                baselineCommands: moduleRoot('run/baseline-commands'),
-                baselineOperations: { javaScript: 'run/baseline-operations.js' },
-                baselinePreparation: { javaScript: 'run/baseline-preparation.js' },
-                benchmarkCommands: moduleRoot('run/benchmark-commands'),
-                benchmarkBaselineCommands: { javaScript: 'run/benchmark-baseline-commands.js' },
-                benchmarkBaselineExecution: { javaScript: 'run/benchmark-baseline-execution.js' },
-                benchmarkBaselineOperations: { javaScript: 'run/benchmark-baseline-operations.js' },
-                benchmarkBaselineRun: { javaScript: 'run/benchmark-baseline-run.js' },
-                benchmarkBaselineSession: { javaScript: 'run/benchmark-baseline-session.js' },
-                benchmarkCalibration: { javaScript: 'run/benchmark-calibration.js' },
-                propertyCodec: moduleRoot('packages/run/property-codec.entry-point'),
-                childProcess: { javaScript: 'run/child-process.entry-point.js' },
-                corpusCodecChild: { javaScript: 'run/corpus-codec.entry-point.js' },
-                corpusCommands: moduleRoot('run/corpus-commands'),
-                witnessReplayPreparation: moduleRoot('run/witness-replay-preparation'),
-                replayCommands: moduleRoot('run/replay-commands'),
-                replaySelection: moduleRoot('run/replay-command'),
-                replayTerminal: moduleRoot('run/replay-terminal'),
-                replayPreparation: moduleRoot('run/replay-preparation'),
-                witnessReplayCommand: moduleRoot('run/witness-replay-cli'),
-                benchmarkCalibrationChild: { javaScript: 'run/benchmark-calibration.entry-point.js' },
-                benchmarkHost: { javaScript: 'run/benchmark-host.js' },
-                benchmarkNormalizationPreparation: { javaScript: 'run/benchmark-normalization-preparation.js' },
-                benchmarkGarbageCollection: { javaScript: 'run/benchmark-garbage-collection.js' },
-                benchmarkExecutionEnvironment: { javaScript: 'run/benchmark-execution-environment.js' },
-                benchmarkPlacement: { javaScript: 'run/benchmark-placement.js' },
-                benchmarkProfileEvidence: moduleRoot('run/benchmark-profile-evidence'),
-                benchmarkProfilePass: { javaScript: 'run/benchmark-profile-pass.js' },
-                benchmarkProfileReport: { javaScript: 'run/benchmark-profile-report.js' },
-                hostCalibration: moduleRoot('packages/run/benchmark-calibration.entry-point'),
-                commandLine: moduleRoot('packages/run/command-line.entry-point'),
-                config: moduleRoot('packages/run/config.entry-point'),
-                coverageSession: { javaScript: 'run/coverage-session.js' },
-                executionSessionChild: { javaScript: 'run/execution-session-child.js' },
-                executionSessionEnvironment: { javaScript: 'run/execution-session-environment.js' },
-                filters: moduleRoot('packages/run/filters.entry-point'),
-                frozenPolicy: moduleRoot('packages/run/frozen-policy.entry-point'),
-                historyCommands: moduleRoot('run/history-commands'),
-                historyCaseCommand: { javaScript: 'run/history-case-command.js' },
-                historyCompareCommand: { javaScript: 'run/history-compare-command.js' },
-                historyShowCommand: { javaScript: 'run/history-run-commands.js' },
-                historyRunSummaries: { javaScript: 'run/history-run-summaries.js' },
-                caseHistoryInspection: { javaScript: 'run/case-history-inspection.js' },
-                runComparison: moduleRoot('run/run-comparison'),
-                runInspection: moduleRoot('run/run-inspection'),
-                runInspectionQuery: moduleRoot('run/run-inspection-query'),
-                historyMaintenance: { javaScript: 'run/history-maintenance.js' },
-                localCoverage: { javaScript: 'run/run-local-coverage.js' },
-                main: moduleRoot('packages/run/run.entry-point'),
-                nodeCommandLineRunner: moduleRoot('run/node-command-line-runner.entry-point'),
-                nodeFamilyResolution: moduleRoot('run/node-family-resolution'),
-                projectStore: moduleRoot('packages/run/project-store.entry-point'),
-                recordedCoverage: { javaScript: 'run/recorded-coverage-run.js' },
-                recordedRun: { javaScript: 'run/recorded-run.js' },
-                resourceLifecycle: moduleRoot('packages/run/resource-lifecycle.entry-point'),
-                snapshotPreparation: { javaScript: 'run/snapshot-preparation.js' },
-                transcriptStore: moduleRoot('packages/run/transcript-store.entry-point'),
-                workerPoolWorker: { javaScript: 'run/worker-pool-bootstrap.entry-point.js' }
-            },
+            roots: runRoots,
             packageInterface: {
-                modules: packageModules({
-                    '.': 'main',
-                    './benchmark-calibration': 'hostCalibration',
-                    './benchmark-profile-evidence': 'benchmarkProfileEvidence',
-                    './command-line': 'commandLine',
-                    './config': 'config',
-                    './filters': 'filters',
-                    './frozen-policy': 'frozenPolicy',
-                    './project-store': 'projectStore',
-                    './property-codec': 'propertyCodec',
-                    './resource-lifecycle': 'resourceLifecycle',
-                    './transcript-store': 'transcriptStore'
-                }),
-                privateRoots: [
-                    'attachmentConnection',
-                    'attachmentRun',
-                    'baselineCommands',
-                    'baselineOperations',
-                    'baselinePreparation',
-                    'benchmarkCommands',
-                    'benchmarkBaselineCommands',
-                    'benchmarkBaselineExecution',
-                    'benchmarkBaselineOperations',
-                    'benchmarkBaselineRun',
-                    'benchmarkBaselineSession',
-                    'benchmarkCalibration',
-                    'benchmarkCalibrationChild',
-                    'childProcess',
-                    'corpusCodecChild',
-                    'corpusCommands',
-                    'witnessReplayPreparation',
-                    'replayCommands',
-                    'replaySelection',
-                    'replayTerminal',
-                    'replayPreparation',
-                    'witnessReplayCommand',
-                    'benchmarkHost',
-                    'benchmarkNormalizationPreparation',
-                    'benchmarkGarbageCollection',
-                    'benchmarkExecutionEnvironment',
-                    'benchmarkPlacement',
-                    'benchmarkProfilePass',
-                    'benchmarkProfileReport',
-                    'coverageSession',
-                    'executionSessionChild',
-                    'executionSessionEnvironment',
-                    'historyCommands',
-                    'historyCaseCommand',
-                    'historyCompareCommand',
-                    'historyShowCommand',
-                    'historyRunSummaries',
-                    'caseHistoryInspection',
-                    'runComparison',
-                    'runInspection',
-                    'runInspectionQuery',
-                    'historyMaintenance',
-                    'localCoverage',
-                    'nodeCommandLineRunner',
-                    'nodeFamilyResolution',
-                    'recordedCoverage',
-                    'recordedRun',
-                    'snapshotPreparation',
-                    'workerPoolWorker'
-                ]
+                modules: packageModules(runExports),
+                privateRoots: unexportedRoots(runRoots, runExports)
             }
         },
         {
@@ -403,12 +377,16 @@ export const configuration = {
         {
             name: 'browser',
             description: 'Browser runtimes for Overkill integration tests.',
-            packageInterface: { modules: packageModules({ '.': 'main' }) },
+            roots: {
+                inPage: moduleRoot('packages/browser/in-page.entry-point'),
+                main: moduleRoot('packages/browser/browser.entry-point')
+            },
+            packageInterface: { modules: packageModules({ '.': 'main', './in-page': 'inPage' }) },
             mainPackageManifest: {
                 ...rootPackageJson,
                 peerDependencies: { 'playwright-core': '^1.66.0' }
             },
-            bundlePeerDependencies: [ '@overkill-dev/resources' ]
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/resources' ]
         },
         {
             name: 'property',
@@ -446,11 +424,13 @@ export const configuration = {
                 bench: moduleRoot('packages/test/bench.entry-point'),
                 compatibility: moduleRoot('packages/test/compatibility.entry-point'),
                 config: moduleRoot('packages/test/config.entry-point'),
+                inPage: moduleRoot('packages/test/in-page.entry-point'),
                 main: moduleRoot('packages/test/test.entry-point'),
                 overkill: { javaScript: 'packages/test/overkill.entry-point.js' },
                 property: moduleRoot('packages/test/property.entry-point'),
                 reporters: moduleRoot('packages/test/reporters.entry-point'),
                 resources: moduleRoot('packages/test/resources.entry-point'),
+                resourcesInPage: moduleRoot('packages/test/resources-in-page.entry-point'),
                 resourceWrapperSession: { javaScript: 'packages/test/resource-wrapper-session.js' },
                 simulation: moduleRoot('packages/test/simulation.entry-point')
             },
@@ -462,9 +442,11 @@ export const configuration = {
                     './bench': 'bench',
                     './compatibility': 'compatibility',
                     './config': 'config',
+                    './in-page': 'inPage',
                     './property': 'property',
                     './reporters': 'reporters',
                     './resources': 'resources',
+                    './resources/in-page': 'resourcesInPage',
                     './simulation': 'simulation'
                 }),
                 executables: [

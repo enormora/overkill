@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { workIdSchema } from '../engine/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import type {
     MeasurementEvidence,
     ReadingAttribution,

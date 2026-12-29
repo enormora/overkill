@@ -3,7 +3,7 @@ import { suite, test } from '@overkill-dev/test';
 import { executeNodeScript } from '../support/stryker-script.ts';
 
 import { currentFailureArtifactPolicy } from '../../../engine/execution-observation.ts';
-import { createDefaultWorkId } from '../../../engine/identity.ts';
+import { createDefaultWorkId } from '../../../test-backbone/identity.ts';
 import {
     createBoundaryFailureArtifact,
     type ActiveBoundaryWork,

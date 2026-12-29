@@ -112,6 +112,7 @@ export const testNode = suite('Collected run plan', [
         const result = createRunResultFromCollectedPlan(plan, perTest, [], {
             completedAtMicroseconds: 1,
             planStatus: 'planned',
+            leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
             processUsage: null,
             startedAtMicroseconds: 0,
             testExecutionWallTimeMicroseconds: 1

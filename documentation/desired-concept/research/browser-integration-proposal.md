@@ -42,10 +42,6 @@ a universal policy DSL, event-processing framework, or new DI container.
 
 Observed implementation gaps:
 
-- Engine/resource observation uses Node `AsyncLocalStorage`; browser execution
-    needs platform-specific dependencies behind the shared semantics.
-- Resource wrappers import runner lifecycle machinery; descriptor serialization
-    alone does not make their import graph browser-compatible.
 - Resource acquisition/disposal, projections, scenarios, and failure collectors
     exist, but there is no durable asynchronous resource-check sink.
 - Body assertion plans, requirement short-circuiting, and builder-return checks

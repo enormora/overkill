@@ -1,6 +1,7 @@
-import type { PropertyPolicy } from './property-node.ts';
-import type { TestPlan } from './test-plan.ts';
+import type { PropertyPolicy } from '../test-backbone/property-node.ts';
+import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { resolveTestPlanPropertyPolicy } from './property-plan.ts';
+import { resolvedPlanLocations } from './test-plan-locations.ts';
 import { expandRuntimeMatrices } from './runtime-matrix-expansion.ts';
 import { calibrationCapturePlan } from './benchmark-calibration-plan.ts';
 
@@ -21,7 +22,7 @@ function propertyCollectionFamily(policy: PropertyFamilyPolicy | PropertyRunPoli
     return family;
 }
 
-export function applyPlanCollectionPolicy(plan: TestPlan, policy: TestPlanCollectionPolicy | null): TestPlan {
+function applyPlanCollectionPolicy(plan: TestPlan, policy: TestPlanCollectionPolicy | null): TestPlan {
     if (policy === null) {
         return plan;
     }
@@ -35,4 +36,8 @@ export function applyPlanCollectionPolicy(plan: TestPlan, policy: TestPlanCollec
             propertyPolicy: property.policy,
             timeoutMilliseconds: property.timeoutMilliseconds
         });
+}
+
+export function collectTestPlan(plan: TestPlan, policy: TestPlanCollectionPolicy | null): TestPlan {
+    return resolvedPlanLocations(applyPlanCollectionPolicy(plan, policy));
 }

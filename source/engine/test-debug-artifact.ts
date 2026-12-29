@@ -1,6 +1,6 @@
+import type { DebugTraceSnapshot, DebugAttempt } from '../test-backbone/debug-attempt.ts';
+import type { DebugStats } from '../test-backbone/test-debug.ts';
 import type { ExecuteCaseInput } from './case-attempt-context.ts';
-import type { DebugTraceSnapshot, DebugAttempt } from './test-debug-recording.ts';
-import type { DebugStats } from './test-debug.ts';
 import type { TestDebugArtifact } from './run-artifact.ts';
 import type { PerTestResult } from './run-result.ts';
 

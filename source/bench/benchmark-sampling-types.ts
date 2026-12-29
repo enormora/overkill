@@ -5,7 +5,7 @@ import type {
     SamplingPolicy
 } from '../engine/benchmark-result.ts';
 import type { ResolvableSourceLocations } from '../assertion-protocol/assertion-node-shape.ts';
-import type { BenchmarkScope } from '../engine/test-node.ts';
+import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import type { UncalibratedMeasurement } from './measurement-definition.ts';
 import type { NormalizedMetricBudget } from './benchmark-budget-definition.ts';
 
