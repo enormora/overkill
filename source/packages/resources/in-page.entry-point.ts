@@ -5,7 +5,8 @@ import { createStartRuntime, type StartRuntime } from '../../resources/runtime-l
 
 const resourcesModule = createResourcesModule({
     createTemporaryDirectory: rejectOutsideHostRealm,
-    removeDirectory: rejectOutsideHostRealm
+    removeDirectory: rejectOutsideHostRealm,
+    writeFiles: rejectOutsideHostRealm
 });
 
 export const composeRuntimeContext: ResourcesModule['composeRuntimeContext'] = resourcesModule.composeRuntimeContext;

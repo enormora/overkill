@@ -70,6 +70,9 @@ const { composeRuntimeContext } = createResourcesModule({
     },
     async removeDirectory() {
         return undefined;
+    },
+    async writeFiles() {
+        return undefined;
     }
 });
 
