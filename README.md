@@ -99,10 +99,10 @@ runtime, and child CPU and peak RSS, and retain output and checkpoint timelines
 in the HTML report. The checkpoints track terminal output, before any emulator
 paints it.
 
-Regression limits live in `source/benchmarks/baselines/shared.json`. Use the
-reference's Node version and review the saved run measurements when updating
-the limits. Timing thresholds use Overkill's CPU reference workload units.
-Memory thresholds use bytes.
+Regression limits live next to the workloads in `source/benchmarks`. Use the
+Node version of the CI performance job and review the saved run measurements
+when updating the limits. Timing thresholds use Overkill's CPU reference
+workload units. Memory thresholds use bytes.
 
 Execution matrix measurements include CPU from reaped descendants and report the
 largest single-process peak RSS in bytes. A dedicated workload samples the
