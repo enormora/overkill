@@ -2,12 +2,12 @@ import type { Browser, BrowserContext, BrowserContextOptions, BrowserType, Launc
 import type { Except } from 'type-fest';
 import {
     defineResource,
-    defineRuntime,
     type EmptyResourceDependencies,
     type ResourceDefinition,
     type RuntimeDefinition,
     type RuntimeDimensions
 } from '../packages/resources/resources.entry-point.ts';
+import { defineHostRuntime } from '../packages/resources/resource-composition.entry-point.ts';
 
 export type BrowserEngine = 'chromium' | 'firefox' | 'webkit';
 export type PlaywrightLibrary = Readonly<Record<BrowserEngine, Pick<BrowserType, 'launch'>>>;
@@ -128,6 +128,6 @@ export function createPlaywrightRuntimeFactory(loadPlaywright: LoadPlaywright): 
         const label = describeRuntimeVariant(name, dimensions);
         const browserProcess = defineBrowserProcess(label, loadPlaywright, { engine, options: launch });
         const resources = defineBrowserSession(label, browserProcess, context);
-        return defineRuntime({ name, dimensions, requirements: [], resources });
+        return defineHostRuntime({ name, dimensions, requirements: [], resources });
     };
 }

@@ -15,6 +15,7 @@ export {
     resolvedRuntimeScenarioOwners,
     runtimeGraphLeaves
 } from '../../resources/resources.ts';
+export { defineDocumentRuntime, defineHostRuntime, provisionedResources } from '../../resources/runtime-definition.ts';
 export { bindRuntimeWorkload } from '../../resources/runtime-workload-binding.ts';
 export type {
     AnyResourceDefinition,
