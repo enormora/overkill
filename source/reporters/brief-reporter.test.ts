@@ -404,12 +404,12 @@ export const testNode = suite('Brief reporter', [
             .slice(1)
             .map(function text(intent) {
                 return intent.text.trimStart();
-            })
-            .join('\n');
-        scope.assert.includes(excerpt, 'expected: "あ');
-        scope.assert.includes(excerpt, 'actual: "い');
-        scope.assert.true(excerpt.includes('…'));
-        scope.assert.true(Buffer.byteLength(excerpt) <= 480);
+            });
+        scope.assert.deepEqual(excerpt, [
+            `expected: "${'あ'.repeat(75)}…`,
+            `actual: "${'い'.repeat(75)}…`
+        ]);
+        scope.assert.true(Buffer.byteLength(excerpt.join('\n')) <= 480);
         return scope.assert.collect();
     }),
     test('prints runner errors and ignores suite events', async function (scope) {

@@ -12,6 +12,8 @@ import { createDotReporter } from './dot-reporter.ts';
 
 const metadata = { definitionLocations: [ { kind: 'unknown' } ] } as const;
 const context = createReportingContext({ projectRoot: null });
+const recoveredCounts =
+    '1 discovered, 1 planned, 1 executed (1 pass, 0 fail, 0 skip), 1 retried in 0 ms (total 0 ms, execution 0 ms, overhead 0 ms)';
 type TestEndEvent = Extract<ReporterEvent, { readonly kind: 'test-end'; }>;
 
 function recoveredResult(): RunResult {
@@ -117,13 +119,11 @@ export const testNode = suite('Retry reporting', [
             await reporter.onEvent(event);
             const output = await reporter.onEvent({ ...event, completion: 'final', attempt: 1 });
             scope.require.defined(output);
-            scope.assert.includes(
-                output
-                    .map(function text(intent) {
-                        return intent.text;
-                    })
-                    .join('\n'),
-                'progress 100/? failed=1'
+            scope.assert.deepEqual(
+                output.map(function text(intent) {
+                    return intent.text;
+                }),
+                [ 'fail root > passes: Timed out after 1 ms.', 'progress 100/? failed=1' ]
             );
             scope.assert.equal(output[0]?.annotation?.severity, 'error');
             return scope.assert.collect();
@@ -143,8 +143,10 @@ export const testNode = suite('Retry reporting', [
                 result: recoveredResult()
             });
             scope.require.defined(output);
-            scope.assert.includes(output[0]?.text ?? '', 'retried=1');
-            scope.assert.includes(output[0]?.text ?? '', 'failed=0');
+            scope.assert.equal(
+                output[0]?.text,
+                'done status=passed discovered=1 planned=1 executed=1 retried=1 selected=1 completed=1 unfinished=0 passed=1 failed=0 skipped=0 inconclusive=0 processExhausted=0 runtimePolicy=0 crashed=0 execution=completed runnerErrors=0 evidence=unverified ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
+            );
             scope.assert.equal(output[0]?.annotation, null);
             return scope.assert.collect();
         }
@@ -174,7 +176,7 @@ export const testNode = suite('Retry reporting', [
             const { onFinish } = reporter;
             scope.require.defined(onFinish);
             await onFinish({ context: { id: null, startedAt: null, facts: null }, result });
-            scope.assert.includes(text, '1 executed (1 pass, 0 fail, 0 skip), 1 retried');
+            scope.assert.equal(text, `${colors.green(figures.tick)} ${recoveredCounts}\n`);
             return scope.assert.collect();
         }
     )

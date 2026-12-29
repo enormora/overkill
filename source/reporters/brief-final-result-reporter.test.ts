@@ -34,8 +34,7 @@ const locatedFailureChecks = function (
 ): CompositeAssertionReturn<'assert'> {
     const initialChecks = check.group([
         check.equal(output.length, 4),
-        check.true(output[0]?.text.startsWith('fail source/example.test.ts:7:3 ')),
-        check.true(output[0]?.text.endsWith(': mismatch'))
+        check.equal(output[0]?.text, 'fail source/example.test.ts:7:3 root > passes: mismatch')
     ]);
     const annotation = output[0]?.annotation;
     if (annotation === undefined || annotation === null) {
@@ -60,10 +59,13 @@ const assertFinalDiagnostics = defineCompositeAssertion({
     assert(check, output: readonly OutputLineIntent[]) {
         return check.group([
             locatedFailureChecks(check.annotated('located failure'), output),
-            check.true(output[1]?.text.endsWith(': no assertions')),
+            check.equal(output[1]?.text, 'fail root > passes: no assertions'),
             check.equal(output[1]?.annotation?.location, null),
             check.equal(output[2]?.text, 'runner-error missing shard'),
-            check.true(output[3]?.text.startsWith('done status=failed discovered=10 planned=8 executed=3 '))
+            check.equal(
+                output[3]?.text,
+                'done status=failed discovered=10 planned=8 executed=3 selected=8 completed=1 unfinished=7 passed=0 failed=1 skipped=0 inconclusive=0 processExhausted=0 runtimePolicy=0 crashed=0 execution=completed runnerErrors=1 evidence=unverified ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
+            )
         ]);
     }
 });
@@ -112,8 +114,9 @@ export const testNode = suite('brief final-result reporter', [
         );
         scope.assert.deepEqual(Array.from(lines), []);
         scope.assert.deepEqual(await delivery.reportResult(runResultFactory.build()), []);
-        scope.assert.equal(lines.length, 1);
-        scope.assert.true(lines[0]?.startsWith('done '));
+        scope.assert.deepEqual(Array.from(lines), [
+            'done status=failed discovered=0 planned=0 executed=0 selected=0 completed=0 unfinished=0 passed=0 failed=0 skipped=0 inconclusive=0 processExhausted=0 runtimePolicy=0 crashed=0 execution=completed runnerErrors=0 evidence=unverified ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
+        ]);
         scope.assert.deepEqual(await delivery.disposeReporters(), []);
         return scope.assert.collect();
     }),
@@ -202,7 +205,19 @@ export const testNode = suite('brief final-result reporter', [
         }
     ),
     test('preserves summary output without progress or duplicate failures', async function (scope: TestScope) {
-        for (const planStatus of [ 'empty-shard', 'planned' ] as const) {
+        const summaries = [
+            {
+                planStatus: 'empty-shard',
+                line:
+                    'done status=passed discovered=0 planned=0 executed=0 selected=0 completed=0 unfinished=0 passed=0 failed=0 skipped=0 inconclusive=0 processExhausted=0 runtimePolicy=0 crashed=0 execution=completed runnerErrors=0 evidence=unverified ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
+            },
+            {
+                planStatus: 'planned',
+                line:
+                    'done status=failed discovered=0 planned=0 executed=0 selected=0 completed=0 unfinished=0 passed=0 failed=0 skipped=0 inconclusive=0 processExhausted=0 runtimePolicy=0 crashed=0 execution=completed runnerErrors=0 evidence=unverified ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
+            }
+        ] as const;
+        for (const { planStatus, line } of summaries) {
             const result = runResultFactory.build({ planStatus });
             const realTime = createBriefReporter()(context);
             scope.require.notNull(realTime.onFinish);
@@ -225,8 +240,7 @@ export const testNode = suite('brief final-result reporter', [
                     result
                 }) ?? []
             );
-            scope.assert.equal(texts(output).length, 1);
-            scope.assert.true(texts(output)[0]?.startsWith('done '));
+            scope.assert.deepEqual(texts(output), [ line ]);
         }
         return scope.assert.collect();
     }),

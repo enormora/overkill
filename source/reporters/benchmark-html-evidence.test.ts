@@ -255,7 +255,7 @@ export const testNode = suite('benchmark HTML retained evidence', [
         scope.assert.equal(row.budgets[0]?.decision, 'pass');
         scope.assert.deepEqual(row.histogram, []);
         scope.assert.deepEqual(row.box, []);
-        scope.assert.includes(row.sampleNote, 'unavailable');
+        scope.assert.equal(row.sampleNote, 'Referenced raw sample artifact is unavailable.');
         return scope.assert.collect();
     }),
     test('rejects sample evidence owned by another workload', function (scope: TestScope) {

@@ -1,6 +1,7 @@
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import { benchmarkHtmlFixture, benchmarkBudgetFixture } from '../test-support/benchmark-html-fixture.ts';
+import { elementContents, tableRows } from '../test-support/html-reading.ts';
 import { validateReporterRunFacts } from '../engine/reporter.ts';
 import { createBenchmarkHtmlReporter } from './benchmark-html-reporter.ts';
 import { createBenchmarkHtmlReport } from './benchmark-html-model.ts';
@@ -115,14 +116,18 @@ export const testNode = suite('benchmark HTML rendering', [
                 ...report,
                 cases: [ { ...first, lifecycle: { ...first.lifecycle, garbageCollection } } ]
             }, '');
-            scope.assert.includes(
-                html,
-                `<td>${garbageCollection?.mode ?? 'unavailable'}</td><td>unavailable</td><td>unavailable</td>`
-            );
-            scope.assert.includes(
-                html,
-                '<td>recorded target</td><td>monotonic</td><td>12 µs</td><td>14 µs</td><td>complete</td>'
-            );
+            scope.assert.partialDeepEqual(tableRows(html, 'Warmup samples'), [ {
+                'Garbage collection': garbageCollection?.mode ?? 'unavailable',
+                'GC completed': 'unavailable',
+                'GC failures': 'unavailable'
+            } ]);
+            scope.assert.partialDeepEqual(tableRows(html, 'Invocation'), [ {
+                Target: 'recorded target',
+                Clock: 'monotonic',
+                'Measured duration': '12 µs',
+                'Lifecycle duration': '14 µs',
+                Status: 'complete'
+            } ]);
             return scope.assert.collect();
         }
     }),
@@ -148,7 +153,9 @@ export const testNode = suite('benchmark HTML rendering', [
             }
         };
         const html = renderBenchmarkHtml({ ...report, cases: [ { ...first, lifecycle } ] }, '');
-        scope.assert.includes(html, '<td>settled</td><td>250 µs</td>');
+        scope.assert.partialDeepEqual(tableRows(html, 'Warmup samples'), [
+            { Cooldown: 'settled', 'Cooldown duration': '250 µs' }
+        ]);
         return scope.assert.collect();
     }),
     test('identifies recorded timelines that contain no events', function (scope) {
@@ -166,18 +173,29 @@ export const testNode = suite('benchmark HTML rendering', [
             events: []
         } ];
         const html = renderBenchmarkHtml({ ...report, charts: { ...report.charts, timelines } }, '');
-        scope.assert.includes(html, 'No timeline events are available.');
+        scope.assert.true(
+            elementContents(html, 'p').includes('recorded: 0 events, 0 omitted.  No timeline events are available.')
+        );
         return scope.assert.collect();
     }),
     test('renders warmup and cleanup separately from measured distributions', function (scope) {
         const html = renderBenchmarkHtml(lifecycleModel(), '');
-        scope.assert.includes(html, 'Warmup samples');
-        scope.assert.includes(
-            html,
-            '<td>32</td><td>36</td><td>0</td><td>after-sample</td><td>36</td><td>0</td><td>off</td>'
-        );
-        scope.assert.includes(html, 'Warmup metric');
-        scope.assert.includes(html, 'Warmup raw evidence: recorded');
+        scope.assert.partialDeepEqual(tableRows(html, 'Warmup samples'), [ {
+            'Warmup samples': '32',
+            'Cleanup callbacks': '36',
+            'Cleanup failures': '0',
+            'Garbage collection': 'after-sample',
+            'GC completed': '36',
+            'GC failures': '0',
+            Cooldown: 'off'
+        } ]);
+        scope.assert.partialDeepEqual(tableRows(html, 'Warmup metric'), [ {
+            'Warmup metric': 'latency',
+            Unit: 'milliseconds',
+            'Available count': '4',
+            Mean: '2.5'
+        } ]);
+        scope.assert.true(elementContents(html, 'p').includes('Warmup raw evidence: recorded'));
         return scope.assert.collect();
     }),
     test('identifies historical lifecycle evidence as unavailable', function (scope) {
@@ -188,7 +206,11 @@ export const testNode = suite('benchmark HTML rendering', [
             }),
             ''
         );
-        scope.assert.includes(html, 'Lifecycle evidence unavailable.');
+        scope.assert.true(
+            elementContents(html, 'p').includes(
+                'fixture.bench.ts: benchmarks &gt; historical / small: Lifecycle evidence unavailable.'
+            )
+        );
         return scope.assert.collect();
     }),
     test('rejects blank output paths and missing benchmark evidence', function (scope) {
@@ -206,11 +228,15 @@ export const testNode = suite('benchmark HTML rendering', [
     }),
     test('renders open budget intervals without inferred estimates', function (scope) {
         const html = unboundedBenchmarkHtml();
-        scope.assert.includes(
-            html,
-            '<td>unavailable</td><td>-unbounded</td><td>unbounded</td><td>1</td><td>unbounded</td>'
-        );
-        scope.assert.includes(html, '<td>false</td><td>undecided</td>');
+        scope.assert.partialDeepEqual(tableRows(html, 'Decision'), [ {
+            Estimate: 'unavailable',
+            'Interval lower': '-unbounded',
+            'Interval upper': 'unbounded',
+            Minimum: '1',
+            Maximum: 'unbounded',
+            'Precision met': 'false',
+            Decision: 'undecided'
+        } ]);
         return scope.assert.collect();
     }),
     test('retains authoritative intervals without embedding raw observations', function (scope: TestScope) {
@@ -234,10 +260,14 @@ export const testNode = suite('benchmark HTML rendering', [
             context: { id: null, startedAt: null, facts: null }
         });
         const html = renderBenchmarkHtml(report, 'window.renderBenchmarkCharts = () => {};');
-        scope.assert.includes(html, '&lt;/script&gt;');
-        scope.assert.equal(html.includes('</script><script>attack()'), false);
-        scope.assert.includes(html, 'recorded intervals');
-        scope.assert.includes(html, 'noscript');
+        scope.assert.deepEqual(elementContents(html, 'summary'), [
+            'Baseline observations, comparison diagnostics, and completed writes',
+            'pass: fixture.bench.ts: benchmarks &gt; &lt;/script&gt;&lt;script&gt;attack()&lt;/script&gt; / small'
+        ]);
+        scope.assert.equal(elementContents(html, 'script').length, 2);
+        scope.assert.deepEqual(elementContents(html, 'noscript'), [
+            'Charts require JavaScript. All recorded summaries and outcomes are available below.'
+        ]);
         return scope.assert.collect();
     }),
     test('rejects non-benchmark facts before creating output', function (scope) {

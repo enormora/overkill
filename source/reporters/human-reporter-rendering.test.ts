@@ -1,5 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
+import colors from 'yoctocolors';
+
 import { createDefaultWorkId, type CaseId } from '../test-backbone/identity.ts';
 import type { RunResult, RunArtifact } from '../engine/run-result.ts';
 import { preciseTimingReport, runTimingSummary, type RunTimingSpan } from '../engine/run-timings.ts';
@@ -153,8 +155,7 @@ function resultWithTimingSpans(spans: readonly RunTimingSpan[]): RunResult {
 export const testNode = suite('Human reporter rendering', [
     test('human context prefixes retain nested suites when color is requested', function (scope) {
         const prefix = contextPrefix([], null, [ 'root', 'child' ], { color: true, wrap: false });
-        scope.assert.includes(prefix, 'root');
-        scope.assert.includes(prefix, ' > child]');
+        scope.assert.equal(prefix, `[${colors.magenta('root')} > child]`);
         return scope.assert.collect();
     }),
     test('human problem output preserves workload attribution on runner errors', function (scope) {
@@ -351,9 +352,9 @@ export const testNode = suite('Human reporter rendering', [
             contextPrefix([ plainRuntime ], { name: 'small', params: {} }, [], { color: false, wrap: false }),
             '[api] [workload=small]'
         );
-        scope.assert.includes(
+        scope.assert.equal(
             contextPrefix([ plainRuntime ], null, [], { color: true, wrap: false }),
-            'api'
+            `[${colors.blue('api')}]`
         );
         scope.assert.equal(
             contextPrefix(

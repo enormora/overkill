@@ -1,6 +1,7 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { benchmarkHtmlFixture, benchmarkHtmlTimelineFixture } from '../test-support/benchmark-html-fixture.ts';
+import { elementContents, tableRows } from '../test-support/html-reading.ts';
 import { readBenchmarkTimeline } from '../bench/timeline-report.ts';
 import { runResultSchema } from '../run/run-result-schema.ts';
 
@@ -39,9 +40,11 @@ export const testNode = suite('benchmark HTML timeline evidence and deltas', [
             }),
             ''
         );
-        scope.assert.includes(html, '&lt;script&gt;alert');
-        scope.assert.false(html.includes('<script>alert("marker")</script>'));
-        scope.assert.includes(html, 'omitted');
+        scope.assert.partialDeepEqual(tableRows(html, 'Event'), [ {
+            Event: '&lt;script&gt;alert(&quot;marker&quot;)&lt;/script&gt;'
+        } ]);
+        scope.assert.equal(elementContents(html, 'script').length, 2);
+        scope.assert.true(elementContents(html, 'p').includes('recorded: 1 events, 0 omitted.  '));
         return scope.assert.collect();
     }),
     test('rejects a timeline reference belonging to another workload', function (scope: TestScope) {

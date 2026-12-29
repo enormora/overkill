@@ -1,6 +1,7 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { benchmarkHtmlFixture } from '../test-support/benchmark-html-fixture.ts';
+import { tableRows } from '../test-support/html-reading.ts';
 import { withPerformanceBaselineReport } from '../baselines/performance-report.ts';
 import type { PerformanceMetricComparison } from '../baselines/performance-adapter.ts';
 import type { PerformanceObservationEvidence } from '../baselines/performance-presentation.ts';
@@ -52,8 +53,18 @@ export const testNode = suite('benchmark HTML baseline comparisons', [
     test('retains policy diagnostics without inventing charts for untyped adapters', function (scope) {
         const report = policyReport(null, observation, []);
         scope.assert.deepEqual(report.charts.baselines, []);
-        scope.assert.includes(report.baselineDetails, 'Adapter does not describe metrics.');
-        scope.assert.includes(report.baselineDetails, '"kind": "match"');
+        const details: unknown = JSON.parse(report.baselineDetails);
+        scope.assert.partialDeepEqual<unknown, unknown>(details, {
+            comparisons: [ {
+                observation: {
+                    kind: 'observed',
+                    actual: { value: 42 },
+                    expected: { value: 1 },
+                    comparison: { kind: 'match' }
+                },
+                presentation: { kind: 'unavailable', reason: 'Adapter does not describe metrics.' }
+            } ]
+        });
         return scope.assert.collect();
     }),
     test('keeps unavailable observations and missing baselines explicit', function (scope) {
@@ -169,10 +180,24 @@ export const testNode = suite('benchmark HTML baseline comparisons', [
                 expected: { kind: 'range', minimum: null, maximum: 5 }
             }
         ]);
-        const html = renderBenchmarkHtml(report, '');
-        scope.assert.includes(html, '<td>unavailable</td>');
-        scope.assert.equal(html.includes('Infinity'), false);
-        scope.assert.equal(html.includes('NaN'), false);
+        const rows = tableRows(renderBenchmarkHtml(report, ''), 'Policy outcome');
+        scope.assert.deepEqual(
+            rows.map(function deltas(row) {
+                return [
+                    row.Metric,
+                    row.Delta,
+                    row['Delta %'],
+                    row['Delta from minimum'],
+                    row['Delta from maximum']
+                ];
+            }),
+            [
+                [ 'missing', 'unavailable', 'unavailable', 'unavailable', 'unavailable' ],
+                [ 'overflow', 'unavailable', 'unavailable', 'unavailable', 'unavailable' ],
+                [ 'percent overflow', '1', 'unavailable', 'unavailable', 'unavailable' ],
+                [ 'open range', 'unavailable', 'unavailable', 'unavailable', '-2' ]
+            ]
+        );
         return scope.assert.collect();
     }),
     test('displays adapter policy independently of numeric chart deltas', function (scope) {
@@ -184,10 +209,9 @@ export const testNode = suite('benchmark HTML baseline comparisons', [
             expected: { kind: 'value', value: 1 }
         } ]);
         scope.assert.equal(report.charts.baselines[0]?.outcome, 'match');
-        const html = renderBenchmarkHtml(report, '');
-        scope.assert.includes(html, '<td>41</td>');
-        scope.assert.includes(html, '<td>4100</td>');
-        scope.assert.includes(html, '<td>match</td>');
+        scope.assert.partialDeepEqual(tableRows(renderBenchmarkHtml(report, ''), 'Policy outcome'), [
+            { Delta: '41', 'Delta %': '4100', 'Policy outcome': 'match' }
+        ]);
         return scope.assert.collect();
     }),
     test('shows range distances and leaves zero-reference percentages unavailable', function (scope) {
@@ -201,10 +225,10 @@ export const testNode = suite('benchmark HTML baseline comparisons', [
             },
             { name: 'zero', unit: 'ms', scale: { kind: 'raw' }, actual: 3, expected: { kind: 'value', value: 0 } }
         ]);
-        const html = renderBenchmarkHtml(report, '');
-        scope.assert.includes(html, 'Delta from minimum');
-        scope.assert.includes(html, '<td>2</td><td>-2</td>');
-        scope.assert.equal(html.includes('Infinity'), false);
+        scope.assert.partialDeepEqual(tableRows(renderBenchmarkHtml(report, ''), 'Policy outcome'), [
+            { Metric: 'range', 'Delta from minimum': '2', 'Delta from maximum': '-2' },
+            { Metric: 'zero', Delta: '3', 'Delta %': 'unavailable' }
+        ]);
         return scope.assert.collect();
     }),
     test('keeps raw and normalized values in separate chart groups', function (scope) {
@@ -219,7 +243,15 @@ export const testNode = suite('benchmark HTML baseline comparisons', [
             }
         ]);
         scope.assert.notEqual(report.charts.baselines[0]?.group, report.charts.baselines[1]?.group);
-        scope.assert.includes(renderBenchmarkHtml(report, ''), 'reference CPU');
+        scope.assert.deepEqual(
+            tableRows(renderBenchmarkHtml(report, ''), 'Policy outcome').map(function readScale(row) {
+                return row.Scale;
+            }),
+            [
+                '{&quot;kind&quot;:&quot;raw&quot;}',
+                '{&quot;kind&quot;:&quot;normalized&quot;,&quot;description&quot;:&quot;reference CPU&quot;}'
+            ]
+        );
         return scope.assert.collect();
     })
 ]);

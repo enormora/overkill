@@ -41,7 +41,14 @@ export const testNode = suite('witness reporting', [
             result,
             failureFollowUp: []
         });
-        scope.assert.false(JSON.stringify(output).includes('replay-witness'));
+        scope.require.defined(output);
+        scope.assert.deepEqual(output, [ {
+            annotation: null,
+            kind: 'stdout-line',
+            role: 'primary',
+            text:
+                'done status=failed discovered=0 planned=0 executed=0 selected=0 completed=0 unfinished=0 passed=0 failed=0 skipped=0 inconclusive=0 processExhausted=0 runtimePolicy=0 crashed=0 execution=completed runnerErrors=0 evidence=unverified ms=0 timing="total 0 ms, execution 0 ms, overhead 0 ms"'
+        } ]);
         return scope.assert.collect();
     })
 ]);

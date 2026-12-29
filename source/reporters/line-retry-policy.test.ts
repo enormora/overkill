@@ -55,8 +55,7 @@ export const testNode = suite('line reporter completion policy', [
             benchmark: null,
             durationMicroseconds: 1
         });
-        scope.assert.equal(lines.length, 1);
-        scope.assert.includes(lines[0] ?? '', 'Retry after attempt 2: retry case');
+        scope.assert.deepEqual(Array.from(lines), [ `${colors.cyan(figures.info)} Retry after attempt 2: retry case` ]);
         return scope.assert.collect();
     }),
     test('prints successful summaries', async function (scope: TestScope) {
@@ -66,8 +65,10 @@ export const testNode = suite('line reporter completion policy', [
             result: runResultFactory.build({ status: 'passed', summary: { planned: 1, passed: 1 } }),
             context: { id: null, startedAt: null, facts: null }
         });
-        scope.assert.includes(lines.join('\n'), 'Run passed · 1 passed');
-        scope.assert.equal(lines[0]?.startsWith(`${colors.green(figures.tick)} `), true);
+        scope.assert.deepEqual(Array.from(lines), [
+            `${colors.green(figures.tick)} Run passed · 1 passed · 0 ms`,
+            '  1 executed · 1 planned · 0 discovered · 0 ms execution · 0 ms overhead'
+        ]);
         return scope.assert.collect();
     })
 ]);
