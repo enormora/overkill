@@ -30,6 +30,6 @@ export async function readWarmBatch(path: string): Promise<BenchmarkMetrics> {
     return {
         warmWallMicroseconds: reading(wallMicroseconds, 'microseconds', 'warm-engine-batch-v1'),
         warmCpuMicroseconds: reading(cpuMicroseconds, 'microseconds', 'warm-engine-batch-v1'),
-        retainedHeapBytes: reading(retainedHeapBytes, 'bytes', 'post-gc-heap-growth-v1')
+        retainedHeapBytes: reading(retainedHeapBytes, 'bytes', 'warm-heap-growth-v1')
     };
 }

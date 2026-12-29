@@ -32,6 +32,17 @@ async function measureBatch<Result>(
     }
 }
 
+async function measureRetainedHeap(
+    executeWarmBatch: () => Promise<void>,
+    collectGarbage: NonNullable<typeof globalThis.gc>
+): Promise<number> {
+    collectGarbage();
+    const initialHeap = process.memoryUsage().heapUsed;
+    await executeWarmBatch();
+    collectGarbage();
+    return Math.max(0, process.memoryUsage().heapUsed - initialHeap);
+}
+
 async function writeWarmReadings(
     path: string,
     metrics: Measured<unknown>['metrics'],
@@ -56,13 +67,14 @@ export async function measureWarmBatch<Result>(
     signal: AbortSignal,
     evidencePath: string
 ): Promise<Result> {
-    if (globalThis.gc === undefined) {
+    const { gc: collectGarbage } = globalThis;
+    if (collectGarbage === undefined) {
         throw new Error('Warm batch measurement requires exposed garbage collection.');
     }
-    globalThis.gc();
-    const initialHeap = process.memoryUsage().heapUsed;
     const measured = await measureBatch(run, verify, signal);
-    globalThis.gc();
-    await writeWarmReadings(evidencePath, measured.metrics, Math.max(0, process.memoryUsage().heapUsed - initialHeap));
+    const retainedHeapBytes = await measureRetainedHeap(async function executeWarmBatch() {
+        await executeBatch(run, verify);
+    }, collectGarbage);
+    await writeWarmReadings(evidencePath, measured.metrics, retainedHeapBytes);
     return measured.value;
 }

@@ -449,7 +449,7 @@ export const performanceCases: readonly PerformanceCase[] = [
             peakResidentBytes: 190_000_000,
             warmWallMicroseconds: 22,
             warmCpuMicroseconds: 20,
-            retainedHeapBytes: 1_400_000
+            retainedHeapBytes: 100_000
         }
     }),
     matrixCase('type-test', 'runner', many, {
