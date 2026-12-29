@@ -10,7 +10,7 @@ import {
     type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
-import { expandRuntimeMatrices } from '../engine/runtime-matrix-expansion.ts';
+import { expandRuntimeMatrices } from '../test-backbone/runtime-matrix-expansion.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
 import type { RunFilter } from './run-request-types.ts';
 import { runtime, runtimeDimension, runtimeVariant } from './run-selection-filters.ts';

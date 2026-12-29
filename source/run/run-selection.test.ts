@@ -14,7 +14,7 @@ import {
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
 
-import { expandRuntimeMatrices } from '../engine/runtime-matrix-expansion.ts';
+import { expandRuntimeMatrices } from '../test-backbone/runtime-matrix-expansion.ts';
 
 import type {
     NormalizedConfig,

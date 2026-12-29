@@ -1,9 +1,9 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
-import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
-import { expandRuntimeMatrices } from '../engine/runtime-matrix-expansion.ts';
+import { createCaseId, createDefaultWorkId } from './identity.ts';
+import type { TestPlan, TestPlanCase } from './test-plan.ts';
+import { expandRuntimeMatrices } from './runtime-matrix-expansion.ts';
 
 const definitionLocation = { kind: 'unknown' as const };
 const caseId = createCaseId('matrix.test.ts', [], 'runs on every variant', null);
