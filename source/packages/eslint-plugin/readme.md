@@ -60,6 +60,30 @@ including immutable initializers, and assumes standard JavaScript built-ins.
 Checks that depend on coercion, short-circuiting, or shared regex state stay as
 written. Diagnostics name the built-in and leave edits to the author.
 
+Enable `overkill/no-loose-assertions` for unit tests, where the inputs determine
+the complete result. It reports checks that accept many different strings:
+
+- `includes`, `startsWith`, `endsWith`, `match`, and `notMatch`
+- a regular expression as `message` in `throws` and `rejects`
+- `assert.true(text.startsWith('ready'))` and similar boolean checks
+
+```js
+import { overkillPlugin } from '@overkill-dev/eslint-plugin';
+
+export default [ {
+    files: [ 'source/**/*.test.js' ],
+    ignores: [ 'source/integration-tests/**' ],
+    plugins: { overkill: overkillPlugin },
+    rules: { 'overkill/no-loose-assertions': 'error' }
+} ];
+```
+
+Use `equal` or a string `message` to compare the complete value.
+`partialDeepEqual`, `arrayContainsPartial`, and `membersPartialDeepEqual` are
+allowed, and so is `assert.true(names.includes('first'))` for an array.
+TypeScript parser services let the rule tell strings and arrays apart. Without
+them, it reports `includes` in a boolean check only for a proven string.
+
 Enable `overkill/no-setup-in-error-assertion` to move separate setup out of
 `throws` and `rejects` callbacks. For example, with
 `assert.throws(() => { const input = load(); return parse(input); }, matcher)`,
