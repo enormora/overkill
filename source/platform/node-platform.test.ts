@@ -43,7 +43,7 @@ export const testNode = suite('Node platform', [
     test('starts call sites at the caller', function (scope: TestScope) {
         const [ caller ] = nodePlatform.captureCallSites(1);
         scope.require.defined(caller);
-        scope.assert.match(caller.scriptName, /node-platform\.test\.ts$/u);
+        scope.assert.equal(caller.scriptName, import.meta.url);
         return scope.assert.collect();
     }),
     test('turns a file URL into a path', function (scope) {

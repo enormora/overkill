@@ -155,7 +155,7 @@ export const testNode = suite('case random streams', [
         scope.assert.deepEqual(first.bytes(32), replay.bytes(32));
         const uuid = first.uuid();
         scope.assert.equal(uuid, replay.uuid());
-        scope.assert.match(uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
+        scope.assert.equal(uuid, 'c41cac80-68f8-4196-91bd-9c1a9c28b8d9');
         scope.assert.equal(first.pick([ 'a', 'b', 'c' ]), replay.pick([ 'a', 'b', 'c' ]));
         return scope.assert.collect();
     }),

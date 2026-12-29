@@ -1,10 +1,6 @@
 import { AssertionError } from 'node:assert';
 import assert from 'node:assert/strict';
-import {
-    type CompositeAssertionReturn,
-    type CompositeCheckBuilder,
-    defineCompositeAssertion
-} from '@overkill-dev/test/assert';
+import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createPermissionDenialRuntimePolicy } from '../run/capability-policy.ts';
@@ -70,31 +66,6 @@ function firstAssertionFailure(outcome: FailOutcome): AssertionTestFailure | nul
     return null;
 }
 
-const sourceLocationInThisFileChecks = function (
-    check: CompositeCheckBuilder<'assert'>,
-    location: unknown
-): CompositeAssertionReturn<'assert'> {
-    if (typeof location !== 'object' || location === null || !Object.hasOwn(location, 'kind')) {
-        const initialChecks = check.annotated('Expected source location.').fail();
-        return initialChecks;
-    }
-    if (Reflect.get(location, 'kind') !== 'known') {
-        const initialChecks = check.equal(Reflect.get(location, 'kind'), 'known');
-        return initialChecks;
-    }
-    const file: unknown = Reflect.get(location, 'file');
-    if (typeof file !== 'string') {
-        return check.string(file);
-    }
-    return check.group([
-        check.string(file),
-        check.match(
-            file.replaceAll('\\', '/'),
-            /source\/engine\/throwing-test-execution\.test\.[cm]?[jt]s$/u
-        )
-    ]);
-};
-
 const assertNodeAssertionFailure = defineCompositeAssertion({
     name: 'node assertion failure',
     assert(checkResult, failure: AssertionTestFailure) {
@@ -110,10 +81,12 @@ const assertNodeAssertionFailure = defineCompositeAssertion({
         }
         return checkResult.group([
             checkResult.deepEqual([ child.label, child.source ], [ 'node:assert', 'assert' ]),
-            sourceLocationInThisFileChecks(
-                checkResult.annotated('source location in this file'),
-                child.sourceLocations[0]
-            )
+            checkResult.deepEqual(child.sourceLocations, [ {
+                kind: 'known',
+                file: '/suite/source/engine/throwing-test-execution.test.ts',
+                line: 1,
+                column: 1
+            } ])
         ]);
     }
 });
