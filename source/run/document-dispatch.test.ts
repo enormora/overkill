@@ -122,6 +122,19 @@ export const testNode = suite('Document dispatch', [
         scope.assert.deepEqual(places, [ 'ran on host', 'portable ran in page' ]);
         return scope.assert.collect();
     }),
+    test('does not claim that a page was checked for leaks', async function (scope) {
+        const result = await runPlan({
+            runtime: createRecordingPage().runtime,
+            titles: [ 'first' ],
+            expandRuntimes: true,
+            onHostBody: ignoreHostBody
+        });
+        scope.assert.deepEqual(result.leakDiagnostics, {
+            activeResources: { kind: 'unavailable', reason: 'A browser page cannot list its active resources.' },
+            promises: { kind: 'unavailable', reason: 'A browser page cannot observe pending promises.' }
+        });
+        return scope.assert.collect();
+    }),
     test('refuses to run a page test whose runtimes were not expanded', async function (scope) {
         const result = await runPlan({
             runtime: createRecordingPage().runtime,
