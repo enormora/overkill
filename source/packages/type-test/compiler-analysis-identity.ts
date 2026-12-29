@@ -16,6 +16,7 @@ import { discoveredModulePaths } from './diagnostic-scope.ts';
 const formatVersion = 2;
 export type BackendModuleEntry = Pick<Dirent, 'isFile' | 'name'>;
 export type CompilerIdentityRuntime = {
+    readonly versions: Readonly<Pick<typeof process.versions, 'node' | 'v8'>>;
     readonly metadata: typeof packageMetadata;
     readonly entries: (root: URL) => Promise<readonly BackendModuleEntry[]>;
     readonly read: (source: URL) => Promise<Buffer>;
@@ -67,7 +68,7 @@ async function backendIdentity(runtime: CompilerIdentityRuntime): Promise<string
         return await runtime.read(new URL(name, root));
     }));
     return fingerprintBackend(
-        JSON.stringify([ formatVersion, process.versions.node, process.versions.v8, metadata, names ]),
+        JSON.stringify([ formatVersion, runtime.versions.node, runtime.versions.v8, metadata, names ]),
         contents
     );
 }
@@ -81,6 +82,7 @@ export async function compilerAnalysisIdentityUsing(runtime: CompilerIdentityRun
 }
 
 const compilerIdentityRuntime: CompilerIdentityRuntime = {
+    versions: process.versions,
     metadata: packageMetadata,
     async entries(root) {
         return await readdir(root, { withFileTypes: true });
