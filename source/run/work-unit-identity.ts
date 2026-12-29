@@ -1,9 +1,10 @@
-import type { Except } from 'type-fest';
 import {
     createCaseId,
     createDefaultWorkId,
     runtimeIdentitiesKey,
+    runtimeIdentityProjections,
     workIdentityKey,
+    type IdentityProjection,
     type WorkId,
     type WorkloadId
 } from '../test-backbone/identity.ts';
@@ -93,9 +94,10 @@ export function workFromCases(file: CollectedRunFile): readonly WorkId[] {
     });
 }
 
-export function workUnitIdentityProjection(unit: WorkUnitId): Except<WorkUnitId, 'familyVariant'> | WorkUnitId {
-    const { familyVariant, ...neutral } = unit;
-    return familyVariant === null ? neutral : unit;
+export function workUnitIdentityProjection(unit: WorkUnitId): IdentityProjection<WorkUnitId> {
+    const projected = { ...unit, runtimes: runtimeIdentityProjections(unit.runtimes) };
+    const { familyVariant, ...neutral } = projected;
+    return familyVariant === null ? neutral : projected;
 }
 
 export function workUnitIdentityKey(unit: WorkUnitId): string {

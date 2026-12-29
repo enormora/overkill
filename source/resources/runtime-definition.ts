@@ -1,3 +1,4 @@
+import type { BodyTarget } from '../test-backbone/identity.ts';
 import type { ExecutionRequirement, RuntimeResourceMap } from './resource-definition-shape.ts';
 import {
     resourceScenarioOwners,
@@ -18,6 +19,7 @@ export type RuntimeId<
     Name extends string = string,
     Dimensions extends RuntimeDimensions = RuntimeDimensions
 > = {
+    readonly bodyTarget: BodyTarget | null;
     readonly name: Name;
     readonly scenarios: RuntimeScenarioBindings;
     readonly dimensions: Dimensions;
@@ -128,6 +130,7 @@ function createRuntimeDefinition(
     const descriptor: RuntimeDefinition = Object.freeze({
         ...definition,
         id: Object.freeze({
+            bodyTarget: null,
             name: definition.name,
             dimensions: definition.dimensions,
             scenarios: ownerBindings(resolvedOwners),

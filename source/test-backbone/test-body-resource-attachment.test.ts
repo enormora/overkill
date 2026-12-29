@@ -49,6 +49,7 @@ function runtimeAttachments(
         resourceGraph: [],
         runtimeGraphs: [
             {
+                bodyTarget: null,
                 dimensions: {},
                 name: 'runtime',
                 requirements,
@@ -247,6 +248,7 @@ export const testNode = suite('Test body resource attachment', [
                 resourceGraph: [],
                 runtimeGraphs: [
                     {
+                        bodyTarget: null,
                         dimensions: {},
                         name: 'api',
                         requirements: [],
@@ -254,6 +256,7 @@ export const testNode = suite('Test body resource attachment', [
                         resources: []
                     },
                     {
+                        bodyTarget: null,
                         dimensions: {},
                         name: 'api',
                         requirements: [],

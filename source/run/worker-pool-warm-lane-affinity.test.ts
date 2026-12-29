@@ -17,6 +17,7 @@ function lane(): PlacementLane {
 
 function workUnit(key: string, file: string | null, runtimeName: string): WorkUnit {
     const runtime = {
+        bodyTarget: null,
         dimensions: {},
         name: runtimeName,
         scenarios: {},

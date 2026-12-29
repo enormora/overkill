@@ -142,6 +142,7 @@ function leafRuntimeSummary(
     runtimeGraph: RuntimeMatrixDefinition['variants'][string]['runtime']
 ): TestBodyLeafRuntimeSummary {
     return {
+        bodyTarget: runtimeGraph.id.bodyTarget,
         dimensions: runtimeGraph.dimensions,
         kind: 'runtime',
         name: runtimeGraph.name,

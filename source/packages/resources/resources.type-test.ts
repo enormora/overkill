@@ -418,6 +418,7 @@ export const testNode = suite('Resource descriptors, scenarios, and attachments'
             );
             scope.assert(types.equal<
                 IsEqual<RuntimeId<'api', { readonly node: '26'; }>, {
+                    readonly bodyTarget: 'browser-document' | 'host' | null;
                     readonly name: 'api';
                     readonly dimensions: { readonly node: '26'; };
                     readonly scenarios: Readonly<Record<string, string>>;

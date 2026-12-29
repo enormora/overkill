@@ -219,7 +219,10 @@ export const testNode = suite('Runtime attachment validation', [
     }),
     test('resource consumers cannot substitute another runtime variant of a selected case', async function (scope) {
         const { store } = await attachmentFixture(scope.cleanup, defaultAttachmentLimits);
-        const foreign = { ...work, runtimes: [ { name: 'outside', dimensions: {}, scenarios: {}, variantId: null } ] };
+        const foreign = {
+            ...work,
+            runtimes: [ { name: 'outside', bodyTarget: null, dimensions: {}, scenarios: {}, variantId: null } ]
+        };
         const response = await store.exchange('test', { kind: 'resource-consumer', boundary: 'owner', work: foreign });
         scope.assert(
             defineCompositeAssertion({

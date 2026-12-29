@@ -87,13 +87,14 @@ const runtimeWork = {
         {
             name: 'browser',
             variantId: 'webkit',
+            bodyTarget: null,
             dimensions: { locale: 'en', 'invalid.name': 'x', '': 'x', empty: '' },
             scenarios: {}
         },
-        { name: 'cache', variantId: 'invalid:variant', dimensions: {}, scenarios: {} },
-        { name: 'worker', variantId: null, dimensions: {}, scenarios: {} },
-        { name: '-bad', variantId: null, dimensions: {}, scenarios: {} },
-        { name: 'bad=name', variantId: null, dimensions: {}, scenarios: {} }
+        { name: 'cache', variantId: 'invalid:variant', bodyTarget: null, dimensions: {}, scenarios: {} },
+        { name: 'worker', variantId: null, bodyTarget: null, dimensions: {}, scenarios: {} },
+        { name: '-bad', variantId: null, bodyTarget: null, dimensions: {}, scenarios: {} },
+        { name: 'bad=name', variantId: null, bodyTarget: null, dimensions: {}, scenarios: {} }
     ],
     workload: { name: 'small', params: {} }
 };

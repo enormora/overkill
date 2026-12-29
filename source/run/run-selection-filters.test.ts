@@ -38,12 +38,14 @@ const candidate = {
         case: createCaseId('source/Payments/Card.test.ts', [ 'payments', 'card' ], 'Charges Card', 'currency=EUR'),
         runtimes: [
             {
+                bodyTarget: null,
                 dimensions: {},
                 name: 'api',
                 scenarios: { api: 'payments-500' },
                 variantId: null
             },
             {
+                bodyTarget: null,
                 dimensions: { engine: 'chromium', headless: 'true' },
                 name: 'browser',
                 scenarios: {},

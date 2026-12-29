@@ -33,6 +33,7 @@ function scenarioBindings(runtime: TestBodyLeafRuntimeSummary): Readonly<Record<
 
 function runtimeId(runtime: TestBodyLeafRuntimeSummary): RuntimeId {
     return {
+        bodyTarget: runtime.bodyTarget,
         dimensions: runtime.dimensions,
         name: runtime.name,
         scenarios: scenarioBindings(runtime),
@@ -63,6 +64,7 @@ function runtimeVariantId(
     variant: TestBodyRuntimeMatrixVariantSummary
 ): RuntimeId {
     return {
+        bodyTarget: variant.runtime.bodyTarget,
         dimensions: variant.runtime.dimensions,
         name: matrix.name,
         scenarios: scenarioBindings(variant.runtime),

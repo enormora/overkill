@@ -80,6 +80,7 @@ function entries(record: Readonly<Record<string, AnyResourceDefinition>>): reado
 
 function runtimeId(graph: RuntimeGraphLeaf, runtime: RuntimeDefinition, variantId: string | null): RuntimeId {
     return {
+        bodyTarget: runtime.id.bodyTarget,
         dimensions: runtime.dimensions,
         name: graph.name,
         scenarios: runtime.id.scenarios,

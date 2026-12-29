@@ -28,6 +28,7 @@ function runtimeMatrixAttachments(): TestBodyResourceAttachments {
                 {
                     id: 'chromium',
                     runtime: {
+                        bodyTarget: null,
                         dimensions: { engine: 'chromium' },
                         kind: 'runtime',
                         name: 'chromium-inner',
@@ -39,6 +40,7 @@ function runtimeMatrixAttachments(): TestBodyResourceAttachments {
                 {
                     id: 'firefox',
                     runtime: {
+                        bodyTarget: null,
                         dimensions: { engine: 'firefox' },
                         kind: 'runtime',
                         name: 'firefox-inner',

@@ -21,7 +21,7 @@ await writeFile('case.test.mjs',
     "scope.assert.equal(value(), true, {message:'case-random:'+stamp}); return scope.assert.collect(); }, {" +
     "directResources: [], resourceGraph: [], runtimeGraphs: [{kind:'runtime-matrix',name:'node',resources:[]," +
     "variants: ['first','second'].map(id => ({id, runtime: {name:'node',dimensions:{node:'26'}," +
-    "requirements:[],resources:[],scenarioBindings:[]}}))}]});" +
+    "bodyTarget:null,requirements:[],resources:[],scenarioBindings:[]}}))}]});" +
     "export const testNode = createSuite({...metadata, title:'identity', children:[" +
     "createSuite({...metadata,title:'outer > inner',children:[" +
     "createTestCase({...metadata,title:'checks',body:pass})]})," +

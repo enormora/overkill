@@ -103,6 +103,7 @@ function runtimeResourceAttachments(): TestBodyResourceAttachments {
         resourceGraph: [],
         runtimeGraphs: [
             {
+                bodyTarget: null,
                 dimensions: {},
                 name: 'api',
                 requirements: [],
@@ -119,6 +120,7 @@ function pureRuntimeAttachments(): TestBodyResourceAttachments {
         resourceGraph: [],
         runtimeGraphs: [
             {
+                bodyTarget: null,
                 dimensions: { node: '26' },
                 name: 'node',
                 requirements: [ { kind: 'startup-budget-milliseconds', minimumMilliseconds: 1000 } ],
@@ -134,6 +136,7 @@ function scenarioRuntimeAttachments(value: string): TestBodyResourceAttachments 
         directResources: [],
         resourceGraph: [],
         runtimeGraphs: [ {
+            bodyTarget: null,
             dimensions: {},
             name: 'api',
             requirements: [],

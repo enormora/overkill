@@ -30,7 +30,7 @@ type InvalidBinding = {
     readonly change: (current: TestPlanCase) => TestPlanCase;
     readonly message: RegExp;
 };
-const replacementRuntime = { name: 'replacement', dimensions: {}, scenarios: {}, variantId: null };
+const replacementRuntime = { name: 'replacement', bodyTarget: null, dimensions: {}, scenarios: {}, variantId: null };
 function invalidBindings(): readonly InvalidBinding[] {
     return [
         {
@@ -148,7 +148,13 @@ export const testNode = suite('saved case binding', [
                 ...first,
                 workId: {
                     ...first.workId,
-                    runtimes: [ { name: 'unavailable', dimensions: {}, scenarios: {}, variantId: null } ]
+                    runtimes: [ {
+                        name: 'unavailable',
+                        bodyTarget: null,
+                        dimensions: {},
+                        scenarios: {},
+                        variantId: null
+                    } ]
                 }
             };
             const saved = collectedRunPlanFromTestPlanCases({
