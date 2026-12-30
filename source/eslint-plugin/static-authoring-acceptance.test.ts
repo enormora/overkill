@@ -42,6 +42,12 @@ const violations: Readonly<Record<BodyRule, Violation>> = {
             return `const value = load(); ${checks}.true(value); ${checks}.true(value);`;
         }
     },
+    'no-loose-assertions': {
+        subject: 'check',
+        statements(checks) {
+            return `${checks}.includes(load(), 'ready');`;
+        }
+    },
     'no-scope-escape': {
         subject: 'scope',
         statements(checks) {

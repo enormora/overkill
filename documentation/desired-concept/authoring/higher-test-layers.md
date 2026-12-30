@@ -392,6 +392,7 @@ and authoring policies that those mechanisms cannot establish.
 | `no-single-use-trivial-assertion` | Do not introduce a local, unexported, single-reference custom assertion that merely forwards one built-in check.                 |
 | `no-self-comparison`              | Do not compare the same stable binding with itself in an equality assertion.                                                     |
 | `no-constant-actual-assert`       | Report likely reversed actual/expected operands where the actual is constant and the expected is not.                            |
+| `no-loose-assertions`             | Report built-in checks that accept many different strings in files whose inputs determine the complete value.                    |
 | `prefer-semantic-assertions`      | Prefer the assertion that expresses the check directly over a boolean expression that hides its operands or diagnostic meaning.  |
 | `no-shared-mutable-test-state`    | Do not let case bodies mutate state shared between tests outside an explicitly owned resource lifetime.                          |
 | `no-reexported-test-node`         | Test entry modules must compose their own root rather than forward another module's root unchanged.                              |
@@ -476,6 +477,14 @@ collection checks, and type checks where a built-in expresses the intent.
 Suggestions must respect semantic differences such as `===` versus
 `Object.is`. Do not automatically split or inline assertions when that
 changes assertion boundaries, evaluation order, or `plan(n)`.
+
+`no-loose-assertions` is a policy for selected files, such as unit tests, and
+does not make the checks it reports wrong elsewhere. Integration tests can
+still match output with values they do not control. `partialDeepEqual`,
+`arrayContainsPartial`, and `membersPartialDeepEqual` name the fields they
+compare and stay allowed. Without type information, a boolean check of
+`value.includes(...)` is reported only for a proven string, because the value
+could be an array.
 
 `no-setup-in-error-assertion` reports a separate operation before another
 operation on a reachable callback path. It covers statements and discarded
@@ -630,6 +639,7 @@ builders injected into recognized assertion definitions.
 | `no-single-use-trivial-assertion` | Local, unexported `defineCompositeAssertion` definitions with one source reference that forward one built-in check. Preserve narrowing, grouped checks, and custom diagnostics.                                                                                                                        |
 | `no-self-comparison`              | Built-in equality checks on injected APIs and check builders when both operands have the same stable binding identity.                                                                                                                                                                                 |
 | `no-constant-actual-assert`       | Built-in checks on injected APIs and check builders with a defined actual/expected pair. A constant actual and nonconstant expected suggest reversed operands.                                                                                                                                         |
+| `no-loose-assertions`             | Built-in `includes`, `startsWith`, `endsWith`, `match`, and `notMatch` checks on injected APIs and check builders, pattern messages in `throws` and `rejects` matchers, and boolean checks of the same string and pattern methods. Allow structural partial checks and array membership.               |
 | `prefer-semantic-assertions`      | Built-in checks on injected APIs and check builders where the direct form preserves comparison semantics, evaluation order, and assertion boundaries.                                                                                                                                                  |
 | `no-shared-mutable-test-state`    | Proven case bodies, including cases declared in support modules. Respect per-case state and explicit resource lifetimes.                                                                                                                                                                               |
 | `no-reexported-test-node`         | Configured entries that forward another module's `testNode` unchanged through re-export syntax or a local alias. Allow local composition from imported fragments.                                                                                                                                      |
