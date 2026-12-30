@@ -1,4 +1,4 @@
-import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
+import type { ResourceEvidence } from '../resource-check-protocol.ts';
 import type { LeakCheck, LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
 import type { RunnerError } from '../test-backbone/runner-error.ts';
 import type { OrphanedNode, PerTestResult } from '../test-backbone/test-result.ts';
@@ -112,10 +112,9 @@ export type SuiteRunCounts = {
     readonly planned: number;
 };
 
-export type RunResult = {
+export type RunResult = ResourceEvidence & {
     readonly preparationFacts: Readonly<Record<string, unknown>> | null;
     readonly baselineReports: readonly BaselineRunReport[];
-    readonly resourceChecks: readonly ResourceCheckSnapshot[];
     readonly artifacts: readonly RunArtifact[];
     readonly bySuite: Readonly<Record<string, SuiteRunCounts>>;
     readonly leakDiagnostics: LeakDiagnostics;

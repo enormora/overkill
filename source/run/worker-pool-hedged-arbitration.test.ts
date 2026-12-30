@@ -112,6 +112,7 @@ function emptyRunResult(perTest: readonly PerTestResult[]): RunResult {
         preparationFacts: null,
         baselineReports: [],
         resourceChecks: [],
+        resourceVersions: [],
         artifacts: [],
         bySuite: {},
         leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },

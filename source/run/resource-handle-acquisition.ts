@@ -1,4 +1,5 @@
 import { runWithResourceFailureContext } from '../attachments/resource-failure-context.ts';
+import { collectComponentVersions, type ResourceVersions } from '../resource-versions.ts';
 import type { AnyResourceDefinition, ResourceContext, RuntimeResourceMap } from '../resources/resources.ts';
 import { acquisitionResourceScenarioBindings } from '../resources/resource-scenario-binding.ts';
 import { observeResourceOwnerAcquisition, releaseResourceOwner } from '../engine/resource-owner-observation.ts';
@@ -28,6 +29,7 @@ export type ResourceHandleRequest = {
     readonly testCase: TestPlanCase;
     readonly signal: AbortSignal;
     readonly timing: ResourceLifecycleTiming | null;
+    readonly recordVersions: (versions: ResourceVersions) => void;
 };
 async function acquireCapturedHandle(request: ResourceHandleRequest): Promise<unknown> {
     const { resource, testCase, boundary, signal } = request;
@@ -49,7 +51,11 @@ export async function acquireManagedResourceHandle(
 ): ReturnType<typeof acquireOwnedResource> {
     return await acquireOwnedResource(async function acquireObservedHandle() {
         const acquire = async function acquireHandle(): Promise<unknown> {
-            return await acquireCapturedHandle(request);
+            return await collectComponentVersions(function recordVersions(components) {
+                request.recordVersions({ resource: request.resource.name, components });
+            }, async function acquireVersionedHandle() {
+                return await acquireCapturedHandle(request);
+            });
         };
         return request.timing === null ? await acquire() : await request.timing.measure({
             phase: 'acquire',

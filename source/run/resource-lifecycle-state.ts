@@ -21,6 +21,7 @@ type ManagedResourceScopeAcquisition = {
 
 export type ManagedLifecycleState = ManagedResourceLifecycle & {
     readonly resourceChecks: TestRuntimePolicy['resourceChecks'];
+    readonly resourceVersions: TestRuntimePolicy['resourceVersions'];
     readonly prepareAttempt: (testCase: TestPlanCase, attempt: AttemptId) => Promise<void>;
     readonly completeCase: (testCase: TestPlanCase, attempt: AttemptId) => Promise<void>;
     readonly acquireResourceScopes: (request: ManagedResourceScopeAcquisition) => Promise<void>;

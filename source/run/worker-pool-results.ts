@@ -13,7 +13,7 @@ import {
     resultWithRetainedArtifacts
 } from './run-result-reporting.ts';
 import { measureCaseExecutionWindow } from './supervised-run-state.ts';
-import { taskLeakDiagnostics } from './worker-pool-task-evidence.ts';
+import { taskLeakDiagnostics, taskResourceVersions } from './worker-pool-task-evidence.ts';
 import { workerPoolPlacementTrace, type WorkerPoolRunRuntime, type WorkerPoolTaskRun } from './worker-pool-runtime.ts';
 
 function taskArtifacts(runtime: WorkerPoolRunRuntime): readonly RunArtifact[] {
@@ -154,10 +154,11 @@ export async function finishWorkerPoolRun(
     );
 
     const resourceChecks = currentResourceCheckBroker()?.snapshots() ?? [];
+    const resourceVersions = taskResourceVersions(runtime.taskResults);
     return await reportFinalResult(
         await runtime.finalizeResult({
             placementTrace: workerPoolPlacementTrace(runtime).finish(),
-            result: finalizedResourceCheckResult(result, resourceChecks)
+            result: finalizedResourceCheckResult({ ...result, resourceVersions }, resourceChecks)
         }),
         runtime,
         completedTaskRuns

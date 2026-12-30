@@ -2,6 +2,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import { captureRejectedError } from '../test-support/captured-error.ts';
 import { managedAcquisition, managedDescriptor, managedRecord } from '../test-support/managed-resource-acquisition.ts';
+import { recordComponentVersions } from '../resource-versions.ts';
 import { defineResource } from '../resources/resources.ts';
 
 import { managedResourceHandle, resourceProjectionRecordsFromStores } from './resource-lifecycle-session-acquirer.ts';
@@ -25,6 +26,16 @@ export const testNode = suite('managed resource acquisition policy', [
         );
         scope.assert.deepEqual(fixture.stores.records(), [ first ]);
         scope.assert.deepEqual(resourceProjectionRecordsFromStores(fixture.stores), { resources: [] });
+        return scope.assert.collect();
+    }),
+    test('attributes recorded versions to the acquired resource', async function (scope) {
+        const fixture = managedAcquisition(noProjections);
+        const components = [ { name: 'server', version: '1.0.0' } ];
+        await fixture.acquire(managedDescriptor(function () {
+            recordComponentVersions(components);
+            return 'handle';
+        }));
+        scope.assert.deepEqual(fixture.stores.resourceVersions(), [ { resource: 'owner', components } ]);
         return scope.assert.collect();
     }),
     test('shares an acquisition that is still pending', async function (scope) {

@@ -1,4 +1,5 @@
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
+import type { ResourceVersions } from '../resource-versions.ts';
 import type { PropertyRunContext } from './property-execution-host.ts';
 import type { AssertionRecorder } from './assertion-recorder.ts';
 import type { BenchmarkAttempt } from './benchmark-attempt.ts';
@@ -27,6 +28,7 @@ export type RunTestCaseOptions = CaseExecutionOptions & {
 
 export type TestRuntimePolicy = {
     readonly resourceChecks: () => readonly ResourceCheckSnapshot[];
+    readonly resourceVersions: () => readonly ResourceVersions[];
     readonly prepareAttempt: (testCase: TestPlanCase, attempt: AttemptId) => Promise<void>;
     readonly runAttempt: <Value>(
         testCase: TestPlanCase,

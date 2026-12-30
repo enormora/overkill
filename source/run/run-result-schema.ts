@@ -21,6 +21,8 @@ const perTestSchema = z.strictObject({
     workId: workIdSchema,
     durationMicroseconds: z.number()
 });
+const componentVersionSchema = z.strictObject({ name: z.string(), version: z.string().nullable() });
+const resourceVersionsSchema = z.strictObject({ resource: z.string(), components: z.array(componentVersionSchema) });
 const diagnosticFields = {
     resourceChecks: z.array(resourceCheckSnapshotSchema).default([]),
     artifacts: z.array(runArtifactSchema),
@@ -61,6 +63,7 @@ export const runOutcomeObservationSchema = z
     .readonly();
 export const runObservationFields = {
     resourceChecks: diagnosticFields.resourceChecks,
+    resourceVersions: z.array(resourceVersionsSchema).default([]),
     runnerErrors: z.array(runnerErrorSchema),
     baselineReports: baselineReportsSchema,
     summary: runSummarySchema,

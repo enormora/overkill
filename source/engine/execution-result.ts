@@ -174,6 +174,7 @@ export function createRunResult(
         preparationFacts: null,
         baselineReports: [],
         resourceChecks: [],
+        resourceVersions: [],
         artifacts: executionArtifacts(),
         bySuite: countSuites(testPlan, perTest),
         leakDiagnostics: timing.leakDiagnostics,

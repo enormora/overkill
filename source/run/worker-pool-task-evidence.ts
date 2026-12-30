@@ -1,4 +1,5 @@
 import { mergeLeakDiagnostics, unreportedLeakDiagnostics } from '../engine/run-result.ts';
+import { mergeResourceVersions } from '../resource-versions.ts';
 import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { PerTestResult, RunResult } from './run-engine-primitives.ts';
 
@@ -23,4 +24,10 @@ export function taskLeakDiagnostics(
         ...reportedRuns,
         { leakDiagnostics: unreportedLeakDiagnostics, perTest: unreportedTests }
     ]);
+}
+
+export function taskResourceVersions(taskResults: TaskResults): RunResult['resourceVersions'] {
+    return mergeResourceVersions(taskResults.flatMap(function reportedVersions(result) {
+        return result.resourceVersions;
+    }));
 }

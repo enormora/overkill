@@ -1,4 +1,4 @@
-import { suite, test } from '@overkill-dev/test';
+import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
@@ -12,6 +12,9 @@ import { assertReplaySelection, propertyReplayContext } from './run-selection.ts
 
 const transparentPolicy: TestRuntimePolicy = {
     resourceChecks() {
+        return [];
+    },
+    resourceVersions() {
         return [];
     },
     async prepareAttempt() {
@@ -41,6 +44,27 @@ export const testNode = suite('run support policy boundaries', [
         scope.assert.equal(composeRunRuntimePolicies(transparentPolicy, null), transparentPolicy);
         scope.assert.equal(composeRunRuntimePolicies(null, transparentPolicy), transparentPolicy);
         scope.assert.equal(composeRunRuntimePolicies(null, null), null);
+        return scope.assert.collect();
+    }),
+    test('combines the resource versions of composed policies', function (scope: TestScope) {
+        const first = { resource: 'first', components: [ { name: 'server', version: '1.0.0' } ] };
+        const second = { resource: 'second', components: [ { name: 'client', version: '2.0.0' } ] };
+        const composed = composeRunRuntimePolicies(
+            {
+                ...transparentPolicy,
+                resourceVersions() {
+                    return [ first ];
+                }
+            },
+            {
+                ...transparentPolicy,
+                resourceVersions() {
+                    return [ second ];
+                }
+            }
+        );
+        scope.require.notNull(composed);
+        scope.assert.deepEqual(composed.resourceVersions(), [ first, second ]);
         return scope.assert.collect();
     }),
     test('requires executable selection when witness context is present', function (scope) {

@@ -40,6 +40,7 @@ function emptyRunResult(perTest: readonly PerTestResult[]): RunResult {
         preparationFacts: null,
         baselineReports: [],
         resourceChecks: [],
+        resourceVersions: [],
         artifacts: [],
         bySuite: {},
         leakDiagnostics: { activeResources: { kind: 'observed' }, promises: { kind: 'observed' } },
@@ -226,6 +227,19 @@ export const testNode = suite({
             const result = await finishWorkerPoolRun(runtime, [], 0);
 
             scope.assert.deepEqual(result.leakDiagnostics, leakDiagnostics);
+            return scope.assert.collect();
+        }),
+        test('merges the resource versions of all workers', async function (scope) {
+            const runtime = fakeWorkerRuntime(createCollectedPlan());
+            const older = { resource: 'service', components: [ { name: 'server', version: '1.0.0' } ] };
+            const newer = { resource: 'service', components: [ { name: 'server', version: '2.0.0' } ] };
+            runtime.taskResults.push(
+                { ...emptyRunResult([ passResult() ]), resourceVersions: [ older ] },
+                { ...emptyRunResult([]), resourceVersions: [ older, newer ] }
+            );
+            const result = await finishWorkerPoolRun(runtime, [], 0);
+
+            scope.assert.deepEqual(result.resourceVersions, [ older, newer ]);
             return scope.assert.collect();
         }),
         test('reports leaks as not checked when a worker ended before its result', async function (scope) {

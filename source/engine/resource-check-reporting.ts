@@ -6,6 +6,7 @@ import {
 } from '../resource-check-delivery.ts';
 import { resourceCheckSnapshotKey, mergeResourceCheckSnapshots } from '../resource-check-snapshot.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
+import { mergeResourceVersions } from '../resource-versions.ts';
 import { createStoredValue } from '../stored-value.ts';
 import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { TestPlan } from '../test-backbone/test-plan.ts';
@@ -17,6 +18,9 @@ type ResourceCheckReporting = {
     readonly delivery: ResourceCheckDelivery;
     readonly finish: (result: RunResult, policy: TestRuntimePolicy | null) => RunResult;
 };
+function observedResourceVersions(result: RunResult, policy: TestRuntimePolicy | null): RunResult['resourceVersions'] {
+    return mergeResourceVersions([ ...result.resourceVersions, ...policy?.resourceVersions() ?? [] ]);
+}
 function createResourceCheckReporting(
     reporter: Pick<ReporterDelivery, 'reportEvent'>,
     plan: TestPlan
@@ -101,6 +105,7 @@ function createResourceCheckReporting(
             return {
                 ...result,
                 resourceChecks,
+                resourceVersions: observedResourceVersions(result, policy),
                 runnerErrors: [ ...result.runnerErrors, ...errors ],
                 status: failed || errors.length > 0 ? 'failed' : result.status
             };

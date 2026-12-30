@@ -21,6 +21,7 @@ export {
     defineBrowserDrivingRuntime,
     provisionedResources
 } from '../../resources/runtime-definition.ts';
+export { recordComponentVersions, type ComponentVersion } from '../../resource-versions.ts';
 export { provisionSelectedDocument } from '../../resources/document-provisioning.ts';
 export { bindRuntimeWorkload } from '../../resources/runtime-workload-binding.ts';
 export type {

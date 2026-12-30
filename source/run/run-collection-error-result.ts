@@ -39,6 +39,7 @@ function createCollectionErrorRunResult(
         preparationFacts: null,
         baselineReports: [],
         resourceChecks: [],
+        resourceVersions: [],
         artifacts: [],
         bySuite: {},
         leakDiagnostics: noTestLeakDiagnostics,
