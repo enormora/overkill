@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../canonical-identity.ts';
+import { runtimeIdentityProjections } from '../test-backbone/identity.ts';
 import { propertyWitnessSchema, type PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import type { PropertyCorpusPolicy } from '../config/types.ts';
 
@@ -17,7 +18,12 @@ export type CorpusCache = {
 
 export function corpusEntryIdentity(entry: PropertyWitnessFile): string {
     return createHash('sha256')
-        .update(canonicalJson([ entry.case, entry.runtimes, entry.target, entry.counterexample ]))
+        .update(canonicalJson([
+            entry.case,
+            runtimeIdentityProjections(entry.runtimes),
+            entry.target,
+            entry.counterexample
+        ]))
         .digest('hex');
 }
 

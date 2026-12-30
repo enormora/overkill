@@ -182,11 +182,11 @@ export const testNode = suite('Retry attribution', [
         const state = createSupervisedRunState('all');
         const first: WorkId = {
             ...work,
-            runtimes: [ { name: 'service', variantId: 'one', dimensions: {}, scenarios: {} } ]
+            runtimes: [ { name: 'service', variantId: 'one', bodyTarget: null, dimensions: {}, scenarios: {} } ]
         };
         const second: WorkId = {
             ...work,
-            runtimes: [ { name: 'service', variantId: 'two', dimensions: {}, scenarios: {} } ]
+            runtimes: [ { name: 'service', variantId: 'two', bodyTarget: null, dimensions: {}, scenarios: {} } ]
         };
         startAttempt(state, first, 0);
         startAttempt(state, second, 1);

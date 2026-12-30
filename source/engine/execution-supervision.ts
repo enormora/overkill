@@ -1,10 +1,9 @@
-import type { Clock } from '@enormora/clock';
 import {
     invalidTimeoutControlFailure,
     runTestCase,
-    withCaseAssertionRecorder,
-    type RunTestCaseOptions
+    withCaseAssertionRecorder
 } from '../test-backbone/case-execution.ts';
+import type { AssertionRecorder } from '../test-backbone/assertion-recorder.ts';
 import {
     createInconclusiveCaseResult,
     createTerminalCase,
@@ -12,42 +11,29 @@ import {
     isCancelledCompletion,
     resultWithTimeoutFailure
 } from '../test-backbone/case-completion.ts';
-import { workIdentityKey, type AttemptId } from '../test-backbone/identity.ts';
+import { workIdentityKey } from '../test-backbone/identity.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
-import type { BenchmarkExecutionEnvironment } from './benchmark-environment.ts';
-import type { RunnerError, TestFailure } from './run-result.ts';
+import type { TestFailure } from './run-result.ts';
 import {
     completeActiveCasesAfterGlobalError,
     completeActiveCasesWithCrash
 } from './active-case-completion.ts';
-import { isCaseRuntimePolicyError, type ExecutionGlobalErrorObserver } from './execution-global-error-observer.ts';
+import type { ExecuteTimeoutPolicy } from './execution-supervision-contract.ts';
 import {
     createExecutionSupervision as createExecutionSupervisionState,
     createBenchmarkState,
     createCaseCompletion,
     scheduleSupervisionTimeout,
     clearSupervisionTimeout,
-    type BenchmarkState,
     type ActiveCase as SupervisedActiveCase,
-    type CaseCompletion,
     type ExecutionConcurrentCase,
     type ExecutionSupervision as ExecutionSupervisionState
 } from './execution-supervision-state.ts';
+import { runTestCaseWithPolicy, type CaseAttemptInput, type ObservedCaseInput } from './supervised-case-body.ts';
 
 const microsecondsPerMillisecond = 1000;
 
-export type ExecuteTimeoutPolicy = {
-    readonly hardTimeoutMilliseconds: number;
-    readonly timeoutMilliseconds: number;
-};
 export type ConcurrentCase = ExecutionConcurrentCase;
-export type ExecutionSupervisionDependencies = {
-    readonly benchmarkEnvironment: BenchmarkExecutionEnvironment | null;
-    readonly globalErrorObserver: ExecutionGlobalErrorObserver;
-    readonly runtimePolicy?: RunTestCaseOptions['runtimePolicy'];
-    readonly wallClock: Clock;
-};
-
 export type ExecutionSupervision = ExecutionSupervisionState;
 
 type SoftTimeoutResolution = {
@@ -58,24 +44,12 @@ type SoftTimeoutResolution = {
     readonly milliseconds: number | null;
 };
 
-type CaseExecutionInput = {
-    readonly seed: bigint;
-    readonly propertyRun: RunTestCaseOptions['propertyRun'];
-    readonly onPropertyUpdate: RunTestCaseOptions['onPropertyUpdate'];
-    readonly onBenchmarkUpdate: RunTestCaseOptions['onBenchmarkUpdate'];
-    readonly attempt: AttemptId;
-    readonly dependencies: ExecutionSupervisionDependencies;
+type CaseExecutionInput = CaseAttemptInput & {
     readonly supervision: ExecutionSupervision;
-    readonly testCase: TestPlanCase;
     readonly timeoutPolicy: ExecuteTimeoutPolicy | null | undefined;
 };
 
-type ActiveCaseInput = CaseExecutionInput & {
-    readonly assertionRecorder: NonNullable<RunTestCaseOptions['assertionRecorder']>;
-    readonly benchmark: BenchmarkState;
-    readonly completion: CaseCompletion;
-    readonly controller: AbortController;
-};
+type ActiveCaseInput = CaseExecutionInput & ObservedCaseInput;
 
 type CaseBodyInput = ActiveCaseInput & {
     readonly activeCase: SupervisedActiveCase;
@@ -113,46 +87,6 @@ function resolveSoftTimeout(
         ),
         kind: 'failure'
     };
-}
-
-function casePolicyResult(executedCase: ConcurrentCase, errors: readonly RunnerError[]): ConcurrentCase {
-    const hasCasePolicyError = executedCase.runnerErrors.some(isCaseRuntimePolicyError);
-
-    const hasNoErrors = errors.length === 0;
-    if (hasNoErrors && !hasCasePolicyError) {
-        return executedCase;
-    }
-
-    return {
-        ...executedCase,
-        result: { ...executedCase.result, outcome: null, verdict: 'runtime-policy' },
-        runnerErrors: [ ...executedCase.runnerErrors, ...errors ]
-    };
-}
-
-async function runTestCaseWithPolicy(
-    input: ActiveCaseInput
-): Promise<ConcurrentCase> {
-    const executedCase = await runTestCase(input.testCase, input.dependencies.wallClock, {
-        seed: input.seed,
-        async onBenchmarkUpdate(result) {
-            input.benchmark.write(result);
-            await input.onBenchmarkUpdate(result);
-        },
-        onPropertyUpdate: input.onPropertyUpdate,
-        propertyRun: input.propertyRun,
-        benchmarkEnvironment: input.dependencies.benchmarkEnvironment,
-        attempt: input.attempt,
-        controller: input.controller,
-        runtimePolicy: input.dependencies.runtimePolicy ?? null,
-        interruption: input.completion.promise,
-        assertionRecorder: input.assertionRecorder
-    });
-
-    return casePolicyResult(
-        executedCase,
-        input.dependencies.runtimePolicy?.takeAttemptErrors(input.testCase, input.attempt) ?? []
-    );
 }
 
 async function runCaseWithSoftTimeout(
@@ -280,7 +214,7 @@ function registerCaseBodyInput(input: ActiveCaseInput, timeoutMilliseconds: numb
 
 export async function executeCaseBody(
     input: CaseExecutionInput,
-    assertionRecorder: RunTestCaseOptions['assertionRecorder'] = null
+    assertionRecorder: AssertionRecorder | null = null
 ): Promise<ConcurrentCase> {
     if (input.dependencies.globalErrorObserver.hasFatalError() || !input.supervision.acceptsNewCases()) {
         return createTerminalCase(input.testCase, input.supervision.closedBoundaryVerdict(), 0, null);

@@ -1,6 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
 import type { DefinedReporter } from '../engine/reporter.ts';
+import { BodyPlacementError } from '../test-backbone/body-placement.ts';
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defineFixedReporter } from '../test-support/reporter-definition.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
@@ -117,6 +118,12 @@ function createFakeDependencies(
 }
 
 export const testNode = suite('Run collection error reporting', [
+    test('explains why a test cannot run where its runtimes place it', function (scope) {
+        const failure = new BodyPlacementError('Two runtimes place one body.', { cause: null });
+        const { message } = RunCollectionError.fromPlan(failure, 'Failed to collect tests.');
+        scope.assert.equal(message, 'Two runtimes place one body.');
+        return scope.assert.collect();
+    }),
     test('orchestrator.run() returns collection failures as runner errors', async function (scope) {
         const runOrchestrator = createUnitRunOrchestrator();
         const importFailureResult = await runOrchestrator.run(createRunCommand({

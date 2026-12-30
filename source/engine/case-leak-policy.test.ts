@@ -1,7 +1,8 @@
-import { table, suite } from '@overkill-dev/test';
+import { suite, table, test } from '@overkill-dev/test';
 
-import { observationCase } from '../test-support/observation-lifetime.ts';
+import { observationCase, observationError } from '../test-support/observation-lifetime.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { createDisabledAsyncLeakMonitor } from './async-leak-diagnostics.ts';
 import { caseWithAsyncLeakPolicy, completeCaseWithAsyncLeakPolicy } from './execution-async-leak-policy.ts';
 import type { TestOutcome } from './run-result.ts';
@@ -17,6 +18,19 @@ const contractOutcome: TestOutcome = {
     } ]
 };
 const outcomes: readonly (TestOutcome | null)[] = [ null, { kind: 'pass' }, contractOutcome ];
+
+function pageCase(): TestPlanCase {
+    const testCase = observationCase();
+    const page = {
+        bodyTarget: 'browser-document',
+        dimensions: {},
+        name: 'page',
+        scenarios: {},
+        variantId: null
+    } as const;
+    return { ...testCase, workId: { ...testCase.workId, runtimes: [ page ] } };
+}
+
 export const testNode = suite('case leak attribution policy', [
     table({
         title: 'handles with resource checks and ambiguous ownership',
@@ -105,5 +119,52 @@ export const testNode = suite('case leak attribution policy', [
             scope.assert.equal(result.length, includeActiveResourceLeaks && leak ? 1 : 0);
             return scope.assert.collect();
         }
+    }),
+    test('does not blame a page test for the handles of its browser', async function (scope) {
+        const allocated: string[] = [];
+        const errors = await completeCaseWithAsyncLeakPolicy({
+            testCase: pageCase(),
+            includeActiveResourceLeaks: true,
+            dependencies: {
+                asyncLeakMonitor: createDisabledAsyncLeakMonitor(),
+                readActiveResourceTypes() {
+                    return Array.from(allocated);
+                }
+            },
+            async complete() {
+                allocated.push('TCPSocketWrap');
+                return [];
+            }
+        });
+        scope.assert.deepEqual(errors, []);
+        return scope.assert.collect();
+    }),
+    test('does not blame a page test for promises of its browser connection', async function (scope) {
+        const require: typeof scope.require = scope.require;
+        const { perTest } = runResultFactory.build({ perTest: [ { outcome: { kind: 'pass' } } ] });
+        const [ passed ] = perTest;
+        require.defined(passed);
+        const { runnerErrors } = await caseWithAsyncLeakPolicy({
+            testCase: pageCase(),
+            executedCase: { result: passed, runnerErrors: [], durationMicroseconds: 1 },
+            includeActiveResourceLeaks: true,
+            readResourceBaseline() {
+                return [];
+            },
+            ambiguousResources() {
+                return [];
+            },
+            dependencies: {
+                asyncLeakMonitor: {
+                    ...createDisabledAsyncLeakMonitor(),
+                    casePromiseLeakError: observationError
+                },
+                readActiveResourceTypes() {
+                    return [ 'TCPSocketWrap' ];
+                }
+            }
+        });
+        scope.assert.deepEqual(runnerErrors, []);
+        return scope.assert.collect();
     })
 ]);

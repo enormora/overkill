@@ -62,6 +62,7 @@ function scenarioCase(title: string, scope: string, value: string, options: Scen
             directResources: [],
             resourceGraph,
             runtimeGraphs: [ {
+                bodyTarget: null,
                 dimensions: {},
                 kind: 'runtime',
                 name: 'api',
@@ -82,7 +83,13 @@ function scenarioCase(title: string, scope: string, value: string, options: Scen
         workId: {
             familyVariant: null,
             case: id,
-            runtimes: [ { dimensions: {}, name: 'api', scenarios: { database: value }, variantId: null } ],
+            runtimes: [ {
+                bodyTarget: null,
+                dimensions: {},
+                name: 'api',
+                scenarios: { database: value },
+                variantId: null
+            } ],
             workload: null
         }
     };

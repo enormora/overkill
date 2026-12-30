@@ -9,10 +9,7 @@ export const definePlaywrightRuntime: DefinePlaywrightRuntime = createPlaywright
     }
 );
 
-export type {
-    BrowserEngine,
-    PlaywrightRuntime,
-    PlaywrightRuntimeInput
-} from '../../browser/playwright-runtime.ts';
+export type { BrowserEngine } from '../../browser/browser-provisioning.ts';
+export type { PlaywrightRuntime, PlaywrightRuntimeInput } from '../../browser/playwright-runtime.ts';
 
 export { inPageModules } from '../../browser/in-page-modules.ts';

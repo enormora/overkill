@@ -182,7 +182,14 @@ export const testNode = suite('referenced resource composition', [
         return scope.assert.collect();
     }),
     test('recognizes resources inside runtime matrix variants', function (scope) {
-        const empty = { dimensions: {}, name: 'runtime', requirements: [], resources: [], scenarioBindings: [] };
+        const empty = {
+            bodyTarget: null,
+            dimensions: {},
+            name: 'runtime',
+            requirements: [],
+            resources: [],
+            scenarioBindings: []
+        };
         scope.assert.false(
             hasAttachedResourceDescriptors({
                 directResources: [],

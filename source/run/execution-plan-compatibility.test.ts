@@ -128,6 +128,7 @@ function identityConflictPlan(): CollectedRunPlan {
                                 }
                             ],
                             runtimeGraphs: [ {
+                                bodyTarget: null,
                                 dimensions: {},
                                 name: 'runtime',
                                 requirements: index === 0
@@ -140,7 +141,13 @@ function identityConflictPlan(): CollectedRunPlan {
                         workId: {
                             familyVariant: null,
                             case: { file: file.file, params: null, suite: [], title: testCase.title },
-                            runtimes: [ { dimensions: {}, name: 'runtime', scenarios: {}, variantId: null } ],
+                            runtimes: [ {
+                                bodyTarget: null,
+                                dimensions: {},
+                                name: 'runtime',
+                                scenarios: {},
+                                variantId: null
+                            } ],
                             workload: null
                         }
                     };
@@ -276,7 +283,7 @@ const describedConflicts: readonly RunExecutionPlanConflict[] = [
     { file: 'other.test.ts', fileSet: 'other', kind: 'work-distribution', reason: 'unmatched-file-set' },
     {
         kind: 'runtime-definition',
-        runtime: { dimensions: {}, name: 'runtime', scenarios: {}, variantId: null },
+        runtime: { bodyTarget: null, dimensions: {}, name: 'runtime', scenarios: {}, variantId: null },
         work: [ work ]
     },
     {

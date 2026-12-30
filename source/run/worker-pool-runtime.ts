@@ -113,6 +113,28 @@ export type WorkerPoolTaskRun = {
     readonly unit: WorkUnit;
 };
 
+type BufferedReporterEvent = ReturnType<
+    WorkerPoolTaskRun['bufferedReporterEvents'][typeof Symbol.iterator]
+> extends IterableIterator<infer Event> ? Event : never;
+
+export function createReporterEventBuffer(): WorkerPoolTaskRun['bufferedReporterEvents'] {
+    const events: BufferedReporterEvent[] = [];
+
+    return {
+        [Symbol.iterator]() {
+            return events[Symbol.iterator]();
+        },
+        clear() {
+            events.length = 0;
+        },
+        push(...nextEvents) {
+            events.push(...nextEvents);
+
+            return events.length;
+        }
+    };
+}
+
 export type WorkerPoolRunRuntime = {
     readonly attachments: RunRuntimeAttachments;
     readonly activeTasks: WorkerPoolTaskRuns;

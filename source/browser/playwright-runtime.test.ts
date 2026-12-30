@@ -74,6 +74,11 @@ export const testNode = suite('Playwright runtime', [
         scope.assert.deepEqual(library.contexts, [ { locale: 'en-GB' } ]);
         return scope.assert.collect();
     }),
+    test('runs test bodies on the host', function (scope) {
+        const runtime = createRuntimeFactory(createPlaywrightLibrary(uninterrupted))(browserInput);
+        scope.assert.equal(runtime.id.bodyTarget, 'host');
+        return scope.assert.collect();
+    }),
     test('exposes the page opened by Playwright', async function (scope) {
         const library = createPlaywrightLibrary(uninterrupted);
         const runtime = createRuntimeFactory(library)(browserInput);

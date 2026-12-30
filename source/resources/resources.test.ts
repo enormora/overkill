@@ -114,7 +114,8 @@ const assertRuntimeMatrixDescriptor = defineCompositeAssertion({
                 dimensions: { node: '27' },
                 name: 'node-27',
                 scenarios: {},
-                variantId: null
+                variantId: null,
+                bodyTarget: null
             })
         ] as const;
         return check.group(checks);
@@ -272,7 +273,8 @@ const assertRuntimeDescriptor = defineCompositeAssertion({
                 name: 'node-browser',
                 dimensions,
                 scenarios: {},
-                variantId: null
+                variantId: null,
+                bodyTarget: null
             }),
             check.deepEqual(runtime.requirements, [ { kind: 'single-worker' } ]),
             check.deepEqual([ Object.isFrozen(runtime), Object.isFrozen(runtime.id) ], [ true, true ]),

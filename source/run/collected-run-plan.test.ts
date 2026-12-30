@@ -28,6 +28,7 @@ const attachments: TestBodyResourceAttachments = {
     ],
     runtimeGraphs: [
         {
+            bodyTarget: null,
             dimensions: {},
             kind: 'runtime',
             name: 'api',

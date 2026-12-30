@@ -42,7 +42,12 @@ const rootImport = benchmark('root-import', {
         };
     },
     diagnosticMetrics: [ 'processStartupMilliseconds' ],
-    budgets: { 'root-import': performanceBudgets('root-import', [ 'durationMicroseconds' ]) }
+    budgets: {
+        'root-import': performanceBudgets(
+            { id: 'root-import', limits: { durationMicroseconds: 12 } },
+            [ 'durationMicroseconds' ]
+        )
+    }
 }, performanceOptions);
 
 const cliStartup = benchmark('microtest-cli-startup', {
@@ -84,7 +89,12 @@ const cliStartup = benchmark('microtest-cli-startup', {
         }
     ),
     diagnosticMetrics: [ 'firstOutputMilliseconds' ],
-    budgets: { 'microtest-cli-startup': performanceBudgets('microtest-cli-startup', [ 'durationMicroseconds' ]) }
+    budgets: {
+        'microtest-cli-startup': performanceBudgets(
+            { id: 'microtest-cli-startup', limits: { durationMicroseconds: 35 } },
+            [ 'durationMicroseconds' ]
+        )
+    }
 }, performanceOptions);
 
 export const testNode = suite('Startup performance', [ rootImport, cliStartup ]);

@@ -1,7 +1,7 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod/v4';
-import { familyVariantSchema } from '../../test-backbone/identity-schema.ts';
+import { bodyTargetSchema, familyVariantSchema } from '../../test-backbone/identity-schema.ts';
 import { parseSerializedRunDiagnostics } from '../../run/run-record-result.ts';
 import { workIdentityKey, type WorkId } from '../../test-backbone/identity.ts';
 import type { CollectedRunPlan, RunSelection } from '../../run/run-types.ts';
@@ -13,6 +13,7 @@ const caseSchema = z.strictObject({
     params: z.string().nullable()
 });
 const runtimesVariantSchema = z.strictObject({
+    bodyTarget: bodyTargetSchema,
     name: z.string(),
     variantId: z
         .string()

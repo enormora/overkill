@@ -1,7 +1,4 @@
-import {
-    MessageChannel as NodeMessageChannel,
-    type MessagePort as NodeMessagePort
-} from 'node:worker_threads';
+import type { MessagePort as NodeMessagePort } from 'node:worker_threads';
 import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { collectedWorkloadInputs } from './collected-run-plan.ts';
@@ -20,6 +17,7 @@ import {
     type WorkerPoolBatchCommand
 } from './worker-pool-command.ts';
 import type { WorkerPoolLeaseMember } from './worker-pool-dispatch-state.ts';
+import { resourceTaskChannel, runResourceTask } from './worker-pool-resource-task.ts';
 import {
     createWorkerPoolMessageChannel,
     type WorkerPoolPrepareResourcesTask,
@@ -30,11 +28,6 @@ import {
     type WorkerPoolDisposeResourceOutput,
     type WorkerPoolRunResourceOutput
 } from './worker-pool-protocol.ts';
-
-type WorkerPoolTaskChannel = {
-    readonly close: () => void;
-    readonly port: NodeMessagePort;
-};
 
 type StartedCaseLedger = {
     readonly has: (caseKey: string) => boolean;
@@ -132,14 +125,8 @@ function ownerCommand(
     };
 }
 
-function portTransferList(port: NodeMessagePort): readonly NodeMessagePort[] {
-    return [ port ];
-}
-
-function freshSignal(): AbortSignal {
-    const controller = new AbortController();
-
-    return controller.signal;
+function collectionTimeoutMilliseconds(runtime: WorkerPoolRunRuntime): number {
+    return runtime.resolvedRun.facts.execution.timeoutPolicy.collectionMilliseconds;
 }
 
 function isWorkerPoolRunResourceOutput(value: unknown): value is WorkerPoolRunResourceOutput {
@@ -155,17 +142,6 @@ function isWorkerPoolDisposeResourceOutput(value: unknown): value is WorkerPoolD
         Object.hasOwn(value, 'runnerErrors');
 }
 
-function resourceTaskChannel(): WorkerPoolTaskChannel {
-    const { port1, port2 } = new NodeMessageChannel();
-
-    return {
-        close() {
-            port2.close();
-        },
-        port: port1
-    };
-}
-
 function recordResourceRunnerErrors(runtime: WorkerPoolRunRuntime, errors: readonly RunnerError[]): void {
     if (errors.length > 0) {
         runtime.runState.recordRunnerErrors(errors);
@@ -173,20 +149,22 @@ function recordResourceRunnerErrors(runtime: WorkerPoolRunRuntime, errors: reado
     }
 }
 
-function recordResourceLifecycleFailure(runtime: WorkerPoolRunRuntime, message: string, cause: unknown): void {
-    if (runtime.terminalFailure.read()) {
-        return;
-    }
-
-    runtime.runState.recordRunnerError({
+function resourceLifecycleError(message: string, cause: unknown): RunnerError {
+    return {
         attributedToAttempt: null,
         attributedTo: null,
         attributedToWork: null,
         cause,
-        diagnostics: [],
+        diagnostics: cause instanceof Error ? [ { label: 'reason', value: cause.message } ] : [],
         message,
         subtype: 'runtime-policy'
-    });
+    };
+}
+
+function recordResourceLifecycleFailure(runtime: WorkerPoolRunRuntime, message: string, cause: unknown): void {
+    if (!runtime.terminalFailure.read()) {
+        runtime.runState.recordRunnerError(resourceLifecycleError(message, cause));
+    }
 }
 
 type WorkerPoolBatchAssignment = WorkerPoolBatchCommand & {
@@ -229,8 +207,10 @@ async function acquireRunResourceOutput(
         throw new Error('Worker-pool resource owner requires a planned lane.');
     }
 
+    const { collectionMilliseconds, hardMilliseconds } = runtime.resolvedRun.facts.execution.timeoutPolicy;
+
     try {
-        return await runtime.pool.run({
+        return await runResourceTask(runtime, {
             assignedWork: work,
             workloadInputs: collectedWorkloadInputs(runtime.collectedPlan),
             boundaryKeys: externallyOwnedResources(plan).map(function ownerBoundaryKey(owner) {
@@ -242,11 +222,12 @@ async function acquireRunResourceOutput(
             lane,
             lifecycle: runtime.lifecycle,
             port: channel.port
-        }, {
-            name: 'runTask',
-            signal: freshSignal(),
-            transferList: portTransferList(channel.port)
-        });
+        }, collectionMilliseconds + hardMilliseconds);
+    } catch (error: unknown) {
+        return {
+            projectedResources: { resources: [] },
+            runnerErrors: [ resourceLifecycleError('Worker-pool run resource acquisition failed.', error) ]
+        };
     } finally {
         channel.close();
     }
@@ -284,16 +265,12 @@ async function runDisposalTaskOutput(
     const channel = resourceTaskChannel();
 
     try {
-        return await runtime.pool.run({
+        return await runResourceTask(runtime, {
             kind,
             lane,
             lifecycle: runtime.lifecycle,
             port: channel.port
-        }, {
-            name: 'runTask',
-            signal: freshSignal(),
-            transferList: portTransferList(channel.port)
-        });
+        }, collectionTimeoutMilliseconds(runtime));
     } finally {
         channel.close();
     }
@@ -377,39 +354,42 @@ export function workerPoolProjectedResourcesForWork(
     };
 }
 
+async function runOwnerCompletionTask(
+    runtime: WorkerPoolRunRuntime,
+    lane: string,
+    boundaryKeys: readonly string[],
+    port: NodeMessagePort
+): Promise<void> {
+    const output = await runResourceTask(runtime, {
+        boundaryKeys,
+        kind: 'complete-resource-owner-work',
+        lane,
+        lifecycle: runtime.lifecycle,
+        port
+    }, collectionTimeoutMilliseconds(runtime));
+
+    if (!isWorkerPoolDisposeResourceOutput(output)) {
+        throw new Error('Worker-pool resource owner completion returned an invalid result.');
+    }
+
+    recordResourceRunnerErrors(runtime, output.runnerErrors);
+}
+
 async function completeOwnerBoundaries(
     runtime: WorkerPoolRunRuntime,
     resourceLifecycle: WorkerPoolResourceLifecycle,
     boundaryKeys: readonly string[]
 ): Promise<void> {
-    if (resourceLifecycle.ownerLane === null || boundaryKeys.length === 0) {
+    const { ownerLane } = resourceLifecycle;
+
+    if (ownerLane === null || boundaryKeys.length === 0) {
         return;
-    }
-
-    async function runCompletionTask(channel: WorkerPoolTaskChannel): Promise<void> {
-        const output: unknown = await runtime.pool.run({
-            boundaryKeys,
-            kind: 'complete-resource-owner-work',
-            lane: resourceLifecycle.ownerLane,
-            lifecycle: runtime.lifecycle,
-            port: channel.port
-        }, {
-            name: 'runTask',
-            signal: freshSignal(),
-            transferList: portTransferList(channel.port)
-        });
-
-        if (!isWorkerPoolDisposeResourceOutput(output)) {
-            throw new Error('Worker-pool resource owner completion returned an invalid result.');
-        }
-
-        recordResourceRunnerErrors(runtime, output.runnerErrors);
     }
 
     const channel = resourceTaskChannel();
 
     try {
-        await runCompletionTask(channel);
+        await runOwnerCompletionTask(runtime, ownerLane, boundaryKeys, channel.port);
     } catch (error: unknown) {
         recordResourceLifecycleFailure(runtime, 'Worker-pool resource owner completion failed.', error);
         runtime.terminalFailure.write(true);
@@ -473,11 +453,7 @@ async function executeOwnerPreparation(
     runtime: WorkerPoolRunRuntime,
     task: WorkerPoolPrepareResourcesTask
 ): Promise<readonly RunnerError[]> {
-    const output = await runtime.pool.run(task, {
-        name: 'runTask',
-        signal: freshSignal(),
-        transferList: portTransferList(task.port)
-    });
+    const output = await runResourceTask(runtime, task, collectionTimeoutMilliseconds(runtime));
     if (!isWorkerPoolDisposeResourceOutput(output)) {
         throw new TypeError('Resource owner preparation returned an invalid result.');
     }

@@ -28,6 +28,18 @@ export const testNode = suite('property corpus cache policy', [
         scope.assert.notEqual(corpusEntryIdentity(composed), corpusEntryIdentity(decomposed));
         return scope.assert.collect();
     }),
+    test('input identity is the same as before runtimes had a body target', function (scope) {
+        const recorded = { dimensions: {}, name: 'node', scenarios: {}, variantId: null };
+        const before: unknown = Reflect.apply(corpusEntryIdentity, null, [
+            { ...propertyCorpusEntry, runtimes: [ recorded ] }
+        ]);
+        const after = corpusEntryIdentity({
+            ...propertyCorpusEntry,
+            runtimes: [ { ...recorded, bodyTarget: null } ]
+        });
+        scope.assert.equal(after, before);
+        return scope.assert.collect();
+    }),
     test('evicts older inputs to meet the serialized byte limit', function (scope: TestScope) {
         const older = { ...recent, id: 'older', savedAt: previous, entry: { ...propertyCorpusEntry, seed: '7' } };
         const maxBytes = Buffer.byteLength(JSON.stringify({

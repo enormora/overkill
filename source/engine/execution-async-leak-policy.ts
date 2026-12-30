@@ -1,10 +1,12 @@
 import { settleAsyncWork } from '../test-backbone/async-control.ts';
+import { runsInBrowserDocument } from '../test-backbone/body-placement.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { observeCaseResourceOwners } from './resource-owner-observation.ts';
 import {
     activeResourceLeakError,
     createAsyncLeakMonitor,
     createDisabledAsyncLeakMonitor,
+    type ActiveResourceLeakInput,
     type AsyncLeakMonitor
 } from './async-leak-diagnostics.ts';
 import type { ConcurrentCase } from './execution-supervision.ts';
@@ -65,13 +67,19 @@ function hasPromiseTrackingContractFailure(executedCase: ConcurrentCase): boolea
     });
 }
 
+type LeakAttribution = Pick<ActiveResourceLeakInput, 'attributedTo' | 'attributedToWork' | 'phase'>;
+
+function attributeLeak(testCase: TestPlanCase, ambiguousResources: readonly string[]): LeakAttribution {
+    return ambiguousResources.length > 0
+        ? { attributedTo: null, attributedToWork: null, phase: 'run' }
+        : { attributedTo: testCase.id, attributedToWork: testCase.workId, phase: 'body' };
+}
+
 function caseActiveResourceLeak(input: CaseAsyncLeakPolicyInput): RunnerError | null {
     if (!input.includeActiveResourceLeaks) {
         return null;
     }
-    const attribution = input.ambiguousResources().length > 0
-        ? { attributedTo: null, attributedToWork: null, phase: 'run' as const }
-        : { attributedTo: input.testCase.id, attributedToWork: input.testCase.workId, phase: 'body' as const };
+    const attribution = attributeLeak(input.testCase, input.ambiguousResources());
     return activeResourceLeakError({
         ...attribution,
         after: input.dependencies.readActiveResourceTypes(),
@@ -80,7 +88,7 @@ function caseActiveResourceLeak(input: CaseAsyncLeakPolicyInput): RunnerError | 
 }
 
 export async function caseWithAsyncLeakPolicy(input: CaseAsyncLeakPolicyInput): Promise<AsyncLeakCheckedCase> {
-    if (input.executedCase.result.outcome === null) {
+    if (input.executedCase.result.outcome === null || runsInBrowserDocument(input.testCase.workId)) {
         return {
             executedCase: input.executedCase,
             runnerErrors: []
@@ -114,18 +122,24 @@ type CaseCompletionInput = {
     readonly complete: () => Promise<readonly RunnerError[]>;
 };
 
+type CompletedCaseObservation = Awaited<ReturnType<typeof observeCaseResourceOwners<readonly RunnerError[]>>>;
+
+function completedCaseLeak(input: CaseCompletionInput, observed: CompletedCaseObservation): RunnerError | null {
+    if (!input.includeActiveResourceLeaks || runsInBrowserDocument(input.testCase.workId)) {
+        return null;
+    }
+    const attribution = attributeLeak(input.testCase, observed.ambiguousResources);
+    return activeResourceLeakError({
+        ...attribution,
+        after: input.dependencies.readActiveResourceTypes(),
+        before: observed.baseline
+    });
+}
+
 export async function completeCaseWithAsyncLeakPolicy(input: CaseCompletionInput): Promise<readonly RunnerError[]> {
     const observed = await observeCaseResourceOwners(input.dependencies.readActiveResourceTypes, input.complete);
     await settleAsyncWork();
-    const leak = input.includeActiveResourceLeaks
-        ? activeResourceLeakError({
-            after: input.dependencies.readActiveResourceTypes(),
-            before: observed.baseline,
-            attributedTo: observed.ambiguousResources.length === 0 ? input.testCase.id : null,
-            attributedToWork: observed.ambiguousResources.length === 0 ? input.testCase.workId : null,
-            phase: observed.ambiguousResources.length === 0 ? 'body' : 'run'
-        })
-        : null;
+    const leak = completedCaseLeak(input, observed);
     return leak === null ? observed.result : [ ...observed.result, leak ];
 }
 

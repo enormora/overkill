@@ -35,7 +35,10 @@ type CaseId = TestId & {
 
 type RuntimeDimensions = Readonly<Record<string, string>>;
 
+type BodyTarget = 'browser-document' | 'host';
+
 type RuntimeId = {
+    readonly bodyTarget: BodyTarget | null; // null: the runtime states no requirement
     readonly name: string; // 'chromium', 'node', 'deterministic-api', ...
     readonly dimensions: RuntimeDimensions;
     readonly scenarios: Readonly<Record<string, string>>;

@@ -3,7 +3,7 @@ import { debugBodyStarted, debugBodyCompleted } from './debug-attempt.ts';
 import type { AssertionRecorder } from './assertion-recorder.ts';
 import type { ExecutedCase } from './test-result.ts';
 
-type CaseBodyCompletion<Value> = {
+export type CaseBodyCompletion<Value> = {
     readonly kind: 'interrupted';
     readonly result: ExecutedCase;
 } | {

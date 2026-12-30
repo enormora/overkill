@@ -9,9 +9,10 @@ import type {
     WorkerPoolMessageChannel,
     WorkerPoolRunOutput
 } from './worker-pool-protocol.ts';
-import type {
-    WorkerPoolRunRuntime,
-    WorkerPoolTaskRun
+import {
+    createReporterEventBuffer,
+    type WorkerPoolRunRuntime,
+    type WorkerPoolTaskRun
 } from './worker-pool-runtime.ts';
 import type {
     PlacementPlan,
@@ -41,6 +42,7 @@ import {
     recordTaskCrash,
     recordTaskPermissionFailure,
     recordReporterEventErrors,
+    startTaskTimeout,
     stopWorkerPoolTasks
 } from './worker-pool-task-events.ts';
 import {
@@ -113,28 +115,6 @@ type HostRunnerErrors = ReturnType<NonNullable<WorkerPoolRunRuntime['pool']['tak
 
 const maximumCrashCount = 3;
 const runtimePolicyStopMessage = 'Worker-pool execution stopped by runtime policy.';
-
-type BufferedReporterEvent = ReturnType<
-    WorkerPoolTaskRun['bufferedReporterEvents'][typeof Symbol.iterator]
-> extends IterableIterator<infer Event> ? Event : never;
-
-export function createReporterEventBuffer(): WorkerPoolTaskRun['bufferedReporterEvents'] {
-    const events: BufferedReporterEvent[] = [];
-
-    return {
-        [Symbol.iterator]() {
-            return events[Symbol.iterator]();
-        },
-        clear() {
-            events.length = 0;
-        },
-        push(...nextEvents) {
-            events.push(...nextEvents);
-
-            return events.length;
-        }
-    };
-}
 
 function observeTaskMessages(taskRun: WorkerPoolTaskRun, runtime: WorkerPoolRunRuntime): WorkerPoolMessageChannel {
     return createResourcePreparationChannel(taskRun, runtime, function receiveWorkerMessage(message) {
@@ -479,6 +459,7 @@ async function executeTaskRun(
     context: TaskExecutionContext
 ): Promise<void> {
     context.runtime.activeTasks.add(taskRun);
+    startTaskTimeout(taskRun, context.runtime);
 
     try {
         await recordCompletedTaskRun(taskRun, lease, context);

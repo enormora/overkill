@@ -1,4 +1,12 @@
-import type { ExecutionRequirement, RuntimeResourceMap } from './resource-definition-shape.ts';
+import type { BodyTarget } from '../test-backbone/identity.ts';
+import type { TestDocument } from '../test-backbone/remote-case-body.ts';
+import type {
+    AnyResourceDefinition,
+    Awaitable,
+    EmptyResourceDependencies,
+    ExecutionRequirement,
+    RuntimeResourceMap
+} from './resource-definition-shape.ts';
 import {
     resourceScenarioOwners,
     type ResourceMapScenarioSlots,
@@ -18,6 +26,7 @@ export type RuntimeId<
     Name extends string = string,
     Dimensions extends RuntimeDimensions = RuntimeDimensions
 > = {
+    readonly bodyTarget: BodyTarget | null;
     readonly name: Name;
     readonly scenarios: RuntimeScenarioBindings;
     readonly dimensions: Dimensions;
@@ -66,6 +75,15 @@ export type RuntimeDefinition<
     readonly [runtimeDefinitionBrand]: true;
 };
 
+type TestDocumentResource = AnyResourceDefinition & {
+    readonly acquire: (context: never) => Awaitable<TestDocument>;
+};
+
+type RuntimeBody =
+    { readonly target: 'browser-document'; readonly document: TestDocumentResource; } |
+    { readonly target: 'host'; };
+
+const runtimeBodies = new WeakMap<RuntimeDefinition, RuntimeBody>();
 const runtimeScenarioOwners = new WeakMap<RuntimeDefinition, ReadonlyMap<string, RuntimeScenarioOwner>>();
 
 function scenarioSlots(owners: ReadonlyMap<string, ResourceScenarioOwner>): ResourceScenarioSlots {
@@ -111,7 +129,8 @@ function ownerBindings(owners: ReadonlyMap<string, RuntimeScenarioOwner>): Reado
 
 function createRuntimeDefinition(
     definition: RuntimeDefinitionInput<string, RuntimeDimensions, RuntimeResourceMap>,
-    bindings: Readonly<Record<string, string>>
+    bindings: Readonly<Record<string, string>>,
+    body: RuntimeBody | null
 ): RuntimeDefinition {
     const owners = resourceScenarioOwners(definition.resources);
     const slots = scenarioSlots(owners);
@@ -122,12 +141,13 @@ function createRuntimeDefinition(
         return createRuntimeDefinition(definition, {
             ...ownerBindings(resolvedOwners),
             ...overrides
-        });
+        }, body);
     };
 
     const descriptor: RuntimeDefinition = Object.freeze({
         ...definition,
         id: Object.freeze({
+            bodyTarget: body === null ? null : body.target,
             name: definition.name,
             dimensions: definition.dimensions,
             scenarios: ownerBindings(resolvedOwners),
@@ -139,6 +159,9 @@ function createRuntimeDefinition(
         [runtimeDefinitionBrand]: true as const
     });
     runtimeScenarioOwners.set(descriptor, resolvedOwners);
+    if (body !== null) {
+        runtimeBodies.set(descriptor, body);
+    }
 
     return descriptor;
 }
@@ -153,7 +176,69 @@ export function defineRuntime<
 export function defineRuntime(
     definition: RuntimeDefinitionInput<string, RuntimeDimensions, RuntimeResourceMap>
 ): RuntimeDefinition {
-    return createRuntimeDefinition(definition, {});
+    return createRuntimeDefinition(definition, {}, null);
+}
+
+export function defineHostRuntime<
+    const Name extends string,
+    const Dimensions extends RuntimeDimensions,
+    const Resources extends RuntimeResourceMap
+>(
+    definition: RuntimeDefinitionInput<Name, Dimensions, Resources>
+): RuntimeDefinition<Name, Dimensions, Resources, ResourceMapScenarioSlots<Resources>>;
+export function defineHostRuntime(
+    definition: RuntimeDefinitionInput<string, RuntimeDimensions, RuntimeResourceMap>
+): RuntimeDefinition {
+    return createRuntimeDefinition(definition, {}, { target: 'host' });
+}
+
+type DocumentRuntimeInput<Name extends string, Dimensions extends RuntimeDimensions> = {
+    readonly name: Name;
+    readonly dimensions: Dimensions;
+    readonly document: TestDocumentResource;
+};
+
+export function defineDocumentRuntime<const Name extends string, const Dimensions extends RuntimeDimensions>(
+    input: DocumentRuntimeInput<Name, Dimensions>
+): RuntimeDefinition<
+    Name,
+    Dimensions,
+    EmptyResourceDependencies,
+    ResourceMapScenarioSlots<EmptyResourceDependencies>
+>;
+export function defineDocumentRuntime(input: DocumentRuntimeInput<string, RuntimeDimensions>): RuntimeDefinition {
+    const { name, dimensions, document } = input;
+    return createRuntimeDefinition(
+        { name, dimensions, requirements: [], resources: {} },
+        {},
+        { target: 'browser-document', document }
+    );
+}
+
+export function replaceRuntimeResources(runtime: RuntimeDefinition, resources: RuntimeResourceMap): RuntimeDefinition {
+    const { dimensions, name, requirements } = runtime;
+    return createRuntimeDefinition(
+        { dimensions, name, requirements, resources },
+        runtime.id.scenarios,
+        runtimeBodies.get(runtime) ?? null
+    );
+}
+
+export function documentProvisioning(runtime: RuntimeDefinition): RuntimeDefinition | null {
+    const body = runtimeBodies.get(runtime);
+    if (body?.target !== 'browser-document') {
+        return null;
+    }
+    const { dimensions, name, requirements } = runtime;
+    return createRuntimeDefinition(
+        { dimensions, name, requirements, resources: { document: body.document } },
+        {},
+        body
+    );
+}
+
+export function provisionedResources(runtime: RuntimeDefinition): RuntimeResourceMap {
+    return (documentProvisioning(runtime) ?? runtime).resources;
 }
 
 export function resolvedRuntimeScenarioOwners(runtime: RuntimeDefinition): ReadonlyMap<string, RuntimeScenarioOwner> {

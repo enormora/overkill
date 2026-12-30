@@ -20,6 +20,7 @@ import {
 } from '../engine/run-result.ts';
 import { caseAttemptHistory } from '../engine/test-attempt-history.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
+import type { TimeoutPolicy } from '../config/types.ts';
 import { createStoredList, createStoredValue, type StoredValue } from '../stored-value.ts';
 import { trackCaseExecutionWindow, type TimingWindow } from './case-execution-window.ts';
 import { assertRuntimeEvent, assertRuntimeResults } from './runtime-evidence-acceptance.ts';
@@ -88,25 +89,38 @@ type ActiveCaseTiming = {
     readonly startedAtMicroseconds: number;
 };
 
-export function remainingHardTimeoutMilliseconds(
+export type ExecutionTimeLimit = {
+    readonly remainingMilliseconds: number;
+    readonly timeout: 'collection' | 'hard';
+    readonly timeoutMilliseconds: number;
+};
+
+export function executionTimeLimit(
     activeCases: Iterable<ActiveCaseTiming>,
     nowMicroseconds: number,
-    hardTimeoutMilliseconds: number
-): number | null {
+    timeoutPolicy: Pick<TimeoutPolicy, 'collectionMilliseconds' | 'hardMilliseconds'>
+): ExecutionTimeLimit {
     const starts = Array.from(activeCases, function toStart(activeCase) {
         return activeCase.startedAtMicroseconds;
     });
 
     if (starts.length === 0) {
-        return null;
+        const { collectionMilliseconds } = timeoutPolicy;
+
+        return {
+            remainingMilliseconds: collectionMilliseconds,
+            timeout: 'collection',
+            timeoutMilliseconds: collectionMilliseconds
+        };
     }
 
-    const elapsedMicroseconds = nowMicroseconds - Math.min(...starts);
+    const elapsedMilliseconds = (nowMicroseconds - Math.min(...starts)) / microsecondsPerMillisecond;
 
-    return Math.max(
-        0,
-        hardTimeoutMilliseconds * microsecondsPerMillisecond - elapsedMicroseconds
-    ) / microsecondsPerMillisecond;
+    return {
+        remainingMilliseconds: Math.max(0, timeoutPolicy.hardMilliseconds - elapsedMilliseconds),
+        timeout: 'hard',
+        timeoutMilliseconds: timeoutPolicy.hardMilliseconds
+    };
 }
 
 export type SupervisedCase = {

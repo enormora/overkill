@@ -67,7 +67,13 @@ export const testNode = suite('merge compatibility', [
                 [ first, { ...second, familyVariant: { family: 'type-test', key: 'compiler' } } ],
                 [ first, {
                     ...second,
-                    runtimes: [ { name: 'browser', dimensions: {}, scenarios: {}, variantId: 'other' } ]
+                    runtimes: [ {
+                        name: 'browser',
+                        bodyTarget: null,
+                        dimensions: {},
+                        scenarios: {},
+                        variantId: 'other'
+                    } ]
                 } ]
             ]
         ) {

@@ -54,7 +54,7 @@ type PromiseLeakCause = {
 };
 
 type ResourceCounts = ReadonlyMap<string, number>;
-type ActiveResourceLeakInput = {
+export type ActiveResourceLeakInput = {
     readonly after: readonly string[];
     readonly attributedTo: CaseId | null;
     readonly attributedToWork: WorkId | null;

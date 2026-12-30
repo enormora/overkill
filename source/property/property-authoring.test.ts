@@ -227,7 +227,7 @@ export const testNode = suite('property authoring', [
             const resolved = resolveSourceLocation(location);
             scope.assert.equal(resolved.kind, 'known');
             if (resolved.kind === 'known') {
-                scope.assert.match(resolved.file, /property-authoring\.test\.(?:ts|js)$/u);
+                scope.assert.equal(resolved.file, import.meta.filename);
             }
         }
         return scope.assert.collect();

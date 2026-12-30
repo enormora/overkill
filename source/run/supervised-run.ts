@@ -22,7 +22,7 @@ import type {
     SupervisedRunCommand
 } from './supervised-protocol.ts';
 import {
-    createSupervisedHardTimeout,
+    createSupervisedExecutionTimeout,
     kill,
     isSupervisedAnalysis,
     observeSupervisedChildOutput,
@@ -425,7 +425,10 @@ async function createLiveRunRuntime(
 
     return {
         ...runtimeWithoutTimeout,
-        timeout: createSupervisedHardTimeout({ ...runtimeWithoutTimeout, analysis: isSupervisedAnalysis(resolvedRun) })
+        timeout: createSupervisedExecutionTimeout({
+            ...runtimeWithoutTimeout,
+            analysis: isSupervisedAnalysis(resolvedRun)
+        })
     };
 }
 
@@ -441,13 +444,11 @@ async function reportRunStartForPlannedCases(
     await reportRunStart(runtime, collectedPlan, startedAtMs);
 }
 
-async function dispatchLiveRun(runtime: SupervisedRunRuntime, hasFamily: boolean, retained: boolean): Promise<void> {
+async function dispatchLiveRun(runtime: SupervisedRunRuntime, retained: boolean): Promise<void> {
     if (runtime.terminalFailure.read()) {
         return;
     }
-    if (hasFamily) {
-        runtime.timeout.start();
-    }
+    runtime.timeout.start();
     await sendAssignmentForPlan(runtime, retained);
 }
 
@@ -458,7 +459,7 @@ async function executeCollectedLiveRun(liveRun: SupervisedLiveRun, resolvedRun: 
     liveRun.runtime.write(runtime);
     runtime.state.recordRunnerErrors(resolvedRun.collectionRunnerErrors);
     await reportRunStartForPlannedCases(runtime, collectedPlan, startedAt.epochMilliseconds);
-    await dispatchLiveRun(runtime, collectedPlan.family !== null, liveRun.analysisSelection.collected());
+    await dispatchLiveRun(runtime, liveRun.analysisSelection.collected());
     await liveRun.finishedSignal.promise;
 
     return await finishSupervisedRuntime(runtime, startedAt.monotonicMicroseconds);

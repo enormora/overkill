@@ -1,8 +1,9 @@
 import type { Clock } from '@enormora/clock';
 import { workIdentityKey } from '../packages/engine/test-backbone.entry-point.ts';
+import { runWithSelectedRuntimes } from '../packages/resources/resource-composition.entry-point.ts';
 import { createStoredValue } from '../stored-value.ts';
 import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
-import type { LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
+import { pageLeakDiagnostics, type LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
 import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { ExecutedCase } from '../test-backbone/test-result.ts';
 import { cancelledCase, crashedCase, recordPageTest } from './page-test-body.ts';
@@ -35,11 +36,6 @@ export type PageTestRunnerDependencies = {
 
 type DocumentState = 'crashed' | 'running' | 'unused' | 'used';
 
-const pageLeakDiagnostics: LeakDiagnostics = Object.freeze({
-    activeResources: { kind: 'unavailable', reason: 'A browser page cannot list its active resources.' },
-    promises: { kind: 'unavailable', reason: 'A browser page cannot observe pending promises.' }
-});
-
 function plannedCase(plan: TestPlan, work: WorkId): TestPlanCase {
     const key = workIdentityKey(work);
     const planned = plan.cases.find(function hasWorkIdentity(testCase) {
@@ -66,14 +62,16 @@ async function completeObservedTest(
     errors: UncaughtErrorObservation,
     wallClock: Clock
 ): Promise<ExecutedCase> {
-    const executed = await recordPageTest({
-        attempt: request.attempt,
-        onCrash: errors.onCrash,
-        seed: request.seed,
-        signal: request.signal,
-        testCase,
-        timeoutMilliseconds: request.timeoutMilliseconds,
-        wallClock
+    const executed = await runWithSelectedRuntimes(request.work, async function runSelectedTest() {
+        return await recordPageTest({
+            attempt: request.attempt,
+            onCrash: errors.onCrash,
+            seed: request.seed,
+            signal: request.signal,
+            testCase,
+            timeoutMilliseconds: request.timeoutMilliseconds,
+            wallClock
+        });
     });
     await errors.waitForPendingErrors();
     const completed = errors.crashed() && executed.result.verdict === 'pass'

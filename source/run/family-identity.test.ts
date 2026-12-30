@@ -16,6 +16,7 @@ import { workUnitBelongsToShard } from './run-sharding.ts';
 
 const logical = { file: 'case.ts', suite: [], title: 'example', params: null };
 const neutral = createDefaultWorkId(logical);
+const runtime = { dimensions: {}, name: 'browser', scenarios: {}, variantId: null };
 const first = { ...neutral, familyVariant: { family: '@example/checks', key: 'one' } };
 const second = { ...neutral, familyVariant: { family: '@example/checks', key: 'two' } };
 
@@ -36,6 +37,23 @@ export const testNode = suite('family identity', [
         scope.assert.deepEqual(inputs, [
             String.raw`{"key":"[\"case.ts\",[],\"example\",null]","mode":"case","runtimes":[],"workload":null}`
         ]);
+        return scope.assert.collect();
+    }),
+    test('retains the recorded shard input of runtimes outside a browser document', function (scope) {
+        const inputs: string[] = [];
+        workUnitBelongsToShard(
+            caseWorkUnitId({ ...neutral, runtimes: [ { ...runtime, bodyTarget: 'host' } ] }),
+            { index: 1, total: 2 },
+            {
+                hash(input) {
+                    inputs.push(input);
+                    return 0n;
+                }
+            }
+        );
+        const runtimes = '[{"dimensions":{},"name":"browser","scenarios":{},"variantId":null}]';
+        const key = String.raw`"[\"[\\\"case.ts\\\",[],\\\"example\\\",null]\",[[\"browser\",null,[],[]]],null]"`;
+        scope.assert.deepEqual(inputs, [ `{"key":${key},"mode":"case","runtimes":${runtimes},"workload":null}` ]);
         return scope.assert.collect();
     }),
     test('separates family execution buckets and retains their unit identity', function (scope: TestScope) {

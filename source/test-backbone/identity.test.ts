@@ -1,6 +1,15 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { formatCaseId, runtimeIdentityKey, type CaseId } from './identity.ts';
+import {
+    createDefaultWorkId,
+    formatCaseId,
+    runtimeIdentityKey,
+    workIdentityProjection,
+    type CaseId
+} from './identity.ts';
+import { runtimeIdSchema } from './identity-schema.ts';
+
+const browserRuntime = { dimensions: { engine: 'chromium' }, name: 'browser', scenarios: {}, variantId: null };
 
 export const testNode = suite('Identity', [
     test('formatCaseId() renders direct engine identities for display', function (scope) {
@@ -32,23 +41,65 @@ export const testNode = suite('Identity', [
             dimensions: { node: '26' },
             name: 'api',
             scenarios: { database: 'empty', api: 'payments-500' },
-            variantId: null
+            variantId: null,
+            bodyTarget: null
         });
         const reordered = runtimeIdentityKey({
             dimensions: { node: '26' },
             name: 'api',
             scenarios: { api: 'payments-500', database: 'empty' },
-            variantId: null
+            variantId: null,
+            bodyTarget: null
         });
         const changed = runtimeIdentityKey({
             dimensions: { node: '26' },
             name: 'api',
             scenarios: { api: 'default', database: 'empty' },
-            variantId: null
+            variantId: null,
+            bodyTarget: null
         });
 
         scope.assert.equal(first, reordered);
         scope.assert.notEqual(first, changed);
+
+        return scope.assert.collect();
+    }),
+    test('runtimeIdentityKey() separates bodies that run in a browser document', function (scope) {
+        const onHost = runtimeIdentityKey({ ...browserRuntime, bodyTarget: 'host' });
+        const inDocument = runtimeIdentityKey({ ...browserRuntime, bodyTarget: 'browser-document' });
+
+        scope.assert.notEqual(inDocument, onHost);
+
+        return scope.assert.collect();
+    }),
+    test('runtimeIdentityKey() keeps the recorded key of runtimes outside a browser document', function (scope) {
+        const keys = ([ null, 'host' ] as const).map(function keyWithTarget(bodyTarget) {
+            return runtimeIdentityKey({ ...browserRuntime, bodyTarget });
+        });
+        const recordedKey = '["browser",null,[["engine","chromium"]],[]]';
+
+        scope.assert.deepEqual(keys, [ recordedKey, recordedKey ]);
+
+        return scope.assert.collect();
+    }),
+    test('workIdentityProjection() omits body targets that leave the identity unchanged', function (scope) {
+        const work = createDefaultWorkId({ file: 'a.test.ts', params: null, suite: [], title: 'case' });
+        const runtimes = ([ null, 'host', 'browser-document' ] as const).map(function runtimeWithTarget(bodyTarget) {
+            return { ...browserRuntime, bodyTarget };
+        });
+
+        scope.assert.deepEqual(workIdentityProjection({ ...work, runtimes }).runtimes, [
+            { ...browserRuntime },
+            { ...browserRuntime },
+            { ...browserRuntime, bodyTarget: 'browser-document' }
+        ]);
+
+        return scope.assert.collect();
+    }),
+    test('runtimeIdSchema reads records from before body targets existed', function (scope) {
+        const { bodyTarget, ...recorded } = { ...browserRuntime, bodyTarget: null };
+
+        scope.assert.deepEqual(runtimeIdSchema.parse(recorded), { ...recorded, bodyTarget });
 
         return scope.assert.collect();
     })

@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import {
     calibratedMeasurement,
     cpuCalibration,
@@ -8,11 +7,8 @@ import {
     type ModuleMeasurementStrategy,
     type ProcessMeasurementStrategy
 } from '@overkill-dev/test/bench';
-import { readReference } from '../../benchmarks/performance-evidence.ts';
+import type { PerformanceCase } from '../../benchmarks/performance-cases.ts';
 
-const referenceUrl = new URL('../../benchmarks/baselines/shared.json', import.meta.url);
-const reference = JSON.parse(await readFile(referenceUrl, 'utf8')) as unknown;
-const baseline = readReference(reference);
 const cpuTimingRule = { calibration: cpuCalibration(), scaling: 'proportional' } as const;
 const median = { kind: 'quantile', probability: 0.5 } as const;
 const sampling = {
@@ -20,7 +16,7 @@ const sampling = {
     minimumSamples: 20,
     maximumSamples: 20,
     relativePrecision: 0.25,
-    absolutePrecision: { retainedHeapBytes: 65_536 }
+    absolutePrecision: { retainedObjectBytes: 65_536 }
 };
 export const performanceOptions: BenchmarkOptions = {
     annotations: {},
@@ -29,11 +25,14 @@ export const performanceOptions: BenchmarkOptions = {
     lifecycle: { warmupSamples: 1, cooldown: { mode: 'off' }, garbageCollection: 'off' }
 };
 
-export function performanceBudgets(id: string, metrics: readonly string[]): Readonly<Record<string, MetricBudget>> {
+export function performanceBudgets(
+    workload: Pick<PerformanceCase, 'id' | 'limits'>,
+    metrics: readonly string[]
+): Readonly<Record<string, MetricBudget>> {
     return Object.fromEntries(metrics.map(function (metric) {
-        const maximum = baseline[id]?.[metric];
+        const maximum = workload.limits[metric];
         if (maximum === undefined) {
-            throw new Error(`Missing reference threshold for ${id}/${metric}`);
+            throw new Error(`Missing limit for ${workload.id}/${metric}`);
         }
         return [ metric, { maximum, statistic: median } ];
     }));

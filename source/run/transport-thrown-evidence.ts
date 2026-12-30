@@ -1,26 +1,12 @@
-import { serializeValue } from '../compare/serialized-value.ts';
 import { withSerializationBudget } from '../compare/serialization-context.ts';
-import type { RunResult, TestFailure, TestOutcome } from '../engine/run-result.ts';
+import type { RunResult } from '../engine/run-result.ts';
 import type { FailureArtifactPolicy } from '../engine/failure-artifact-policy.ts';
 import type { ReporterEvent } from '../engine/reporter.ts';
-
-function projectFailure(failure: TestFailure): TestFailure {
-    if (failure.kind !== 'body-error' && failure.kind !== 'cleanup-error') {
-        return failure;
-    }
-    const { error } = failure;
-    return error.thrownEncoding === 'serialized' ? failure : {
-        ...failure,
-        error: { ...error, thrown: serializeValue(error.thrown), thrownEncoding: 'serialized' }
-    };
-}
+import { portableOutcome } from '../test-backbone/portable-outcome.ts';
+import type { TestOutcome } from '../test-backbone/test-result.ts';
 
 function projectOutcome(outcome: TestOutcome | null): TestOutcome | null {
-    if (outcome?.kind !== 'fail') {
-        return outcome;
-    }
-    const [ first, ...remaining ] = outcome.failures;
-    return { ...outcome, failures: [ projectFailure(first), ...remaining.map(projectFailure) ] };
+    return outcome === null ? null : portableOutcome(outcome);
 }
 
 export function projectTransportEvent(event: ReporterEvent): ReporterEvent {

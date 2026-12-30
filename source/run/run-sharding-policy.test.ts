@@ -92,6 +92,7 @@ export const testNode = suite('Run shard policy', [
                 name: 'node',
                 variantId: null
             },
+            runtimes: [],
             workload: {
                 name: 'load',
                 params: {
@@ -106,7 +107,7 @@ export const testNode = suite('Run shard policy', [
             true
         );
         scope.assert.deepEqual(recording.values(), [
-            '{"key":"Café","mode":"case","runtime":{"dimensions":{"a":"Café","z":"last"},"enabled":true,"list":[false,null,7,"Café"],"name":"node","variantId":null},"workload":{"name":"load","params":{"alpha":"Café","beta":"2"}}}'
+            '{"key":"Café","mode":"case","runtime":{"dimensions":{"a":"Café","z":"last"},"enabled":true,"list":[false,null,7,"Café"],"name":"node","variantId":null},"runtimes":[],"workload":{"name":"load","params":{"alpha":"Café","beta":"2"}}}'
         ]);
 
         return scope.assert.collect();

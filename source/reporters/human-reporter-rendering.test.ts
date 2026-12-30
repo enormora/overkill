@@ -337,6 +337,7 @@ export const testNode = suite('Human reporter rendering', [
     ),
     test('human context prefixes render sorted runtime scenarios', function (scope) {
         const plainRuntime = {
+            bodyTarget: null,
             dimensions: {},
             name: 'api',
             scenarios: {},
@@ -376,6 +377,7 @@ export const testNode = suite('Human reporter rendering', [
         scope.assert.equal(
             contextPrefix(
                 [ {
+                    bodyTarget: null,
                     dimensions: { node: '26' },
                     name: 'api',
                     scenarios: { database: 'empty', api: 'payments-500' },

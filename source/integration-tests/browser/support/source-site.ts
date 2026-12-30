@@ -1,11 +1,19 @@
+import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
-import { createServer, type Server, type ServerResponse } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
 import { extname, join, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod/v4';
 import { inPageModules } from '../../../browser/in-page-modules.ts';
 import { stripSourceTypes } from '../../../run/worker-startup-transform.ts';
+
+type ImportEntry = readonly [specifier: string, path: string];
+
+export type SourceSite = {
+    readonly close: () => Promise<void>;
+    readonly url: string;
+};
 
 const projectRootUrl = new URL('../../../../', import.meta.url);
 const projectRoot = fileURLToPath(projectRootUrl);
@@ -18,11 +26,24 @@ const externalPackages = [ '@enormora/clock', '@noble/hashes', 'pure-rand' ] as 
 const externalModules = [ 'diff/lib/patch/create.js', 'ts-pattern', 'zod/v4' ] as const;
 const packageSchema = z.object({ exports: z.record(z.string(), z.unknown()) });
 
-type ImportEntry = readonly [specifier: string, path: string];
-
 export function servedPath(moduleUrl: string): string {
     return moduleUrl.replace(projectRootUrl.href, '/');
 }
+
+const inPageSources: readonly ImportEntry[] = [
+    [
+        servedPath(import.meta.resolve('../../../packages/test/test.entry-point.ts')),
+        servedPath(import.meta.resolve('../../../packages/test/in-page.entry-point.ts'))
+    ],
+    [
+        servedPath(import.meta.resolve('../../../packages/test/resources.entry-point.ts')),
+        servedPath(import.meta.resolve('../../../packages/test/resources-in-page.entry-point.ts'))
+    ],
+    [
+        servedPath(import.meta.resolve('./page-runtime.ts')),
+        servedPath(import.meta.resolve('./page-runtime-in-page.ts'))
+    ]
+];
 
 function locateExternalModule(specifier: string): ImportEntry {
     return [ specifier, servedPath(import.meta.resolve(specifier)) ];
@@ -51,7 +72,7 @@ function locateOverkillModules(): readonly ImportEntry[] {
 async function createDocument(): Promise<string> {
     const packageModules = await Promise.all(externalPackages.map(listPackageModules));
     const externalEntries = [ ...externalModules, ...packageModules.flat() ].map(locateExternalModule);
-    const imports = Object.fromEntries([ ...locateOverkillModules(), ...externalEntries ]);
+    const imports = Object.fromEntries([ ...locateOverkillModules(), ...inPageSources, ...externalEntries ]);
     const importMap = JSON.stringify({ imports });
     return `<!doctype html><title>Tests</title><script type="importmap">${importMap}</script><body></body>`;
 }
@@ -79,9 +100,9 @@ function sendModule(url: URL, response: ServerResponse): void {
     Readable.from(readModule(url)).on('error', reportMissing).pipe(response);
 }
 
-export async function createSourceSite(): Promise<Server> {
+export async function startSourceSite(): Promise<SourceSite> {
     const document = await createDocument();
-    return createServer(function respond(request, response) {
+    const server = createServer(function respond(request, response) {
         const url = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
         if (url.pathname === '/') {
             response.setHeader('content-type', 'text/html');
@@ -90,4 +111,18 @@ export async function createSourceSite(): Promise<Server> {
         }
         sendModule(url, response);
     });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    if (address === null || typeof address === 'string') {
+        throw new TypeError('The source site has no port.');
+    }
+    return {
+        async close() {
+            server.closeAllConnections();
+            server.close();
+            await once(server, 'close');
+        },
+        url: `http://127.0.0.1:${address.port}`
+    };
 }

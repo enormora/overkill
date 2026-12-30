@@ -39,7 +39,13 @@ export const testNode = suite(
                 ...first,
                 workId: {
                     ...first.workId,
-                    runtimes: [ { name: 'service', variantId: 'next', dimensions: {}, scenarios: {} } ]
+                    runtimes: [ {
+                        name: 'service',
+                        variantId: 'next',
+                        bodyTarget: null,
+                        dimensions: {},
+                        scenarios: {}
+                    } ]
                 }
             };
             const promiseWindowsMonitor = createAsyncLeakMonitor();

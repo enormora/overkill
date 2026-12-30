@@ -10,7 +10,7 @@ import {
     type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 
-import { expandRuntimeMatrices } from '../engine/runtime-matrix-expansion.ts';
+import { expandRuntimeMatrices } from '../test-backbone/runtime-matrix-expansion.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
 import type { RunFilter } from './run-request-types.ts';
 import { runtime, runtimeDimension, runtimeVariant } from './run-selection-filters.ts';
@@ -28,6 +28,7 @@ function runtimeMatrixAttachments(): TestBodyResourceAttachments {
                 {
                     id: 'chromium',
                     runtime: {
+                        bodyTarget: null,
                         dimensions: { engine: 'chromium' },
                         kind: 'runtime',
                         name: 'chromium-inner',
@@ -39,6 +40,7 @@ function runtimeMatrixAttachments(): TestBodyResourceAttachments {
                 {
                     id: 'firefox',
                     runtime: {
+                        bodyTarget: null,
                         dimensions: { engine: 'firefox' },
                         kind: 'runtime',
                         name: 'firefox-inner',

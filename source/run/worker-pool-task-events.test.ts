@@ -305,7 +305,7 @@ export const testNode = suite({
         }),
         test({
             ...testCaseMetadata,
-            title: 'worker-pool task events buffer starts and clear completed timeouts',
+            title: 'worker-pool task events buffer starts and completions',
             body(scope) {
                 const runtime = hedgedRuntime();
                 const taskRun = taskRunWithLane(runtime);
@@ -313,7 +313,6 @@ export const testNode = suite({
                 handleWorkerMessage(eventMessage(startEvent()), taskRun, runtime);
                 handleWorkerMessage(eventMessage(endEvent()), taskRun, runtime);
 
-                scope.assert.equal(taskRun.timeout.read(), null);
                 scope.assert.equal(Array.from(taskRun.bufferedReporterEvents).length, 2);
                 scope.assert.equal(taskRun.startedCases.size, 1);
 

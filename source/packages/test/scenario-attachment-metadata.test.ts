@@ -46,6 +46,7 @@ export const testNode = suite('Scenario attachment metadata', [
                             values: [ 'primary', 'replica' ]
                         } ]),
                         check.deepEqual(runtimeSummary, {
+                            bodyTarget: null,
                             dimensions: {},
                             kind: 'runtime',
                             name: 'scenario-api',

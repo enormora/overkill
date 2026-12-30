@@ -94,6 +94,7 @@ async function runWithDeadline(
         interruption: completion.promise,
         onBenchmarkUpdate: ignoreProgress,
         onPropertyUpdate: ignoreProgress,
+        openDocument: null,
         propertyRun: { seed: body.seed, projectRoot: null },
         runtimePolicy: null,
         seed: body.seed

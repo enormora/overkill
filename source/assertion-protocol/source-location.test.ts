@@ -20,7 +20,7 @@ const capturedSourceLocation = defineCompositeAssertion({
             return check.equal(location.kind, 'known');
         }
         return check.group([
-            check.match(location.file, /source-location\.test\.ts$/u),
+            check.equal(location.file, import.meta.filename),
             check.number(location.line),
             check.number(location.column)
         ]);

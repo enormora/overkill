@@ -23,6 +23,7 @@ function createRuntime(
     contents: ReadonlyMap<string, string>
 ): CompilerIdentityRuntime {
     return {
+        versions: { node: '24.0.0', v8: '13.6.0' },
         async metadata() {
             return metadata;
         },
@@ -50,7 +51,7 @@ export const testNode = suite('compiler analysis identity', [
                 ...backend
             ];
             const identity = await compilerAnalysisIdentityUsing(createRuntime(mixed, readingFiles));
-            scope.assert.match(identity ?? '', /^[a-f0-9]{64}$/u);
+            scope.assert.equal(identity, 'fac0ba279fa1a17b33ca007e78abda710049c5c28cfbb6fd6f701c9980c5a8c1');
             const actual = await compilerAnalysisIdentityUsing(createRuntime(backend.toReversed(), readingFiles));
             scope.assert.equal(
                 actual,

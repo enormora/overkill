@@ -101,11 +101,15 @@ dependencies or lifecycle differ, not merely because two modes share a suite.
 
 ### Document Lifetime
 
-Browser-executed bodies are bound to their execution document. Replacing that
-document before completion fails the attempt. Host-owned resource cleanup still
-runs; cleanup within the destroyed document cannot be promised. Host-driven
-bodies handle app navigation/reload journeys. Stale document events cannot
-complete another attempt or authorize replay of input commands.
+Browser-executed bodies are bound to their execution document. An attempt whose
+document navigates away, closes or crashes before it replies ends as `crashed`
+with a `crash` error that names the test. So does an attempt whose reply is
+invalid, too large, or meant for another test or attempt. Such an attempt is not
+retried. Host-owned resource cleanup still runs, and an error during that cleanup
+is added to a failure of the page instead of replacing it. Cleanup within the
+destroyed document cannot be promised. Host-driven bodies handle app
+navigation/reload journeys. Stale document events cannot complete another attempt
+or authorize replay of input commands.
 
 ### One Test At A Time In A Page
 
@@ -117,6 +121,9 @@ running test only when no other attempt ever ran in that document. The error the
 ends the test as crashed, and the document accepts no further tests. In a
 document that already ran an attempt, the error is reported without an owner
 and leaves the running test's verdict unchanged.
+
+The host cannot see handles or promises inside a page. A run with
+Browser-executed bodies reports its leak checks as unavailable.
 
 Host-only resources, such as a local HTTP service or a temporary directory, can
 be defined in a page. Acquiring one there fails with an error that names the
@@ -642,7 +649,16 @@ Hard-timeout mechanics:
     benchmark execution, or resource-backed simulation runs)
 - the boundary watchdog tracks the earliest deadline among active cases and
     is rescheduled as cases start and finish
-- the watchdog terminates the worker when that deadline is reached; active
+- while no case is active, the collection timeout applies instead: before the
+    first case, between cases, and after the last case until the result arrives.
+    This work grows with the number of selected cases, so a limit meant for one
+    case does not fit
+- both limits apply to every test family, in supervised processes and worker
+    pools. Supervised analysis keeps its single hard deadline from assignment
+- a separate pool task that disposes shared resources is limited by the
+    collection timeout. One that sets them up also loads the test files, so it
+    gets the collection timeout plus the hard timeout
+- the watchdog terminates the worker when a deadline is reached; active
     tests are recorded as `crashed`
 - crash-budget rules (`Process Crash Handling`) apply
 

@@ -4,6 +4,7 @@ import {
     markRunStop,
     type RunnerError
 } from '../engine/run-result.ts';
+import { BodyPlacementError } from '../test-backbone/body-placement.ts';
 import { permissionDeniedRunnerErrorFromThrown } from '../test-backbone/permission-denied-runner-error.ts';
 import type { RuntimeId } from '../test-backbone/identity.ts';
 import type { ProcessModel, WorkerLifecycle } from '../config/types.ts';
@@ -159,6 +160,13 @@ export class RunExecutionPlanError extends RunResolutionError {
     }
 }
 
+type AuthoringPlanError = BenchmarkCalibrationPlanError | BodyPlacementError | PropertyPlanError;
+
+function isAuthoringPlanError(error: unknown): error is AuthoringPlanError {
+    return error instanceof PropertyPlanError || error instanceof BenchmarkCalibrationPlanError ||
+        error instanceof BodyPlacementError;
+}
+
 export class RunCollectionError extends Error {
     private readonly errorSubtype: RunnerError['subtype'];
 
@@ -170,9 +178,7 @@ export class RunCollectionError extends Error {
 
     public static fromPlan(error: unknown, fallback: string): RunCollectionError {
         return new RunCollectionError(
-            error instanceof PropertyPlanError || error instanceof BenchmarkCalibrationPlanError
-                ? error.message
-                : fallback,
+            isAuthoringPlanError(error) ? error.message : fallback,
             { cause: error },
             error instanceof BenchmarkCalibrationPlanError ? 'measurement' : 'loader'
         );

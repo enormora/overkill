@@ -401,7 +401,7 @@ export {
     type TestPlanSelection,
     type TestPlanSelectionOptions
 } from '../../run/test-plan-selection.ts';
-export { expandRuntimeMatrices as expandTestPlanRuntimes } from '../../engine/runtime-matrix-expansion.ts';
+export { expandRuntimeMatrices as expandTestPlanRuntimes } from '../../test-backbone/runtime-matrix-expansion.ts';
 
 export type {
     FamilySettingsOf,

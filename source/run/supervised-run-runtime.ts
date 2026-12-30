@@ -23,7 +23,7 @@ import {
     replayUsesLocalProcessPolicy,
     isSupervisedAnalysis,
     kill,
-    type SupervisedChildHardTimeout,
+    type SupervisedChildExecutionTimeout,
     type SupervisedChildProcess
 } from './supervised-child-process.ts';
 import {
@@ -58,7 +58,7 @@ export type ReporterEventQueue = {
     readonly wait: () => Promise<void>;
 };
 
-export type SupervisedHardTimeout = SupervisedChildHardTimeout;
+export type SupervisedExecutionTimeout = SupervisedChildExecutionTimeout;
 
 export type SupervisedRunRuntimeSeed = {
     readonly attachments: RunRuntimeAttachments;
@@ -76,7 +76,7 @@ export type SupervisedRunRuntimeSeed = {
 };
 
 export type SupervisedRunRuntime = SupervisedRunRuntimeSeed & {
-    readonly timeout: SupervisedHardTimeout;
+    readonly timeout: SupervisedExecutionTimeout;
 };
 
 type PartialRunResultInput = {

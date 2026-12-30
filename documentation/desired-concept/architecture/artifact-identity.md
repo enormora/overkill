@@ -23,6 +23,11 @@ execution buckets, assignment validation, artifacts, or reproduction merely
 because they share a file and title. Record placement once through the existing
 runtime/work identity rather than adding a second browser case hierarchy.
 
+`RuntimeId.bodyTarget` records it. `null` means that the runtime states no
+requirement, so the body runs on the host. `null` and `host` produce the same
+identity key; only `browser-document` changes the key. Records written before the
+field existed are read as `null`.
+
 Benchmark comparison also retains measured target scope, collector/algorithm,
 endpoints, reset/cache policy, and instrumentation. Body placement does not
 establish metric equivalence. Concrete session/document/process IDs and varying
@@ -93,7 +98,10 @@ type CaseId = TestId & {
     readonly params: string | null; // canonical case key for parameterized tests
 };
 
+type BodyTarget = 'browser-document' | 'host';
+
 type RuntimeId = {
+    readonly bodyTarget: BodyTarget | null; // null: the runtime states no requirement
     readonly name: string; // 'chromium', 'node', 'deterministic-api', etc.
     readonly dimensions: Readonly<Record<string, string>>; // os=linux, node=26, ...
     readonly scenarios: Readonly<Record<string, string>>; // api=payments-500, database=empty, ...

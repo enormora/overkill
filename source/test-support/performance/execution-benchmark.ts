@@ -50,7 +50,7 @@ function measureWorkloads(
         measure,
         diagnosticMetrics,
         budgets: Object.fromEntries(cases.map(function (spec) {
-            return [ spec.shape, performanceBudgets(spec.id, metrics) ];
+            return [ spec.shape, performanceBudgets(spec, metrics) ];
         }))
     }, performanceOptions);
 }

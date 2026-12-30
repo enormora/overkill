@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { familyVariantSchema } from '../test-backbone/identity-schema.ts';
+import { bodyTargetSchema, familyVariantSchema } from '../test-backbone/identity-schema.ts';
 import type { RuntimeAttachmentArtifact } from '../test-backbone/runtime-attachment.ts';
 import {
     attachmentChunkBytes,
@@ -30,6 +30,7 @@ const caseSchema = z.object({
     title: z.string()
 });
 const runtimeSchema = z.object({
+    bodyTarget: bodyTargetSchema,
     dimensions: z.record(z.string(), z.string()),
     name: z.string(),
     scenarios: z.record(z.string(), z.string()),

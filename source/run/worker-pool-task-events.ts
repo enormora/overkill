@@ -4,7 +4,7 @@ import type { RunOrchestratorDependencies } from './run-orchestrator-dependencie
 import { applyEvent } from './supervised-run-runtime.ts';
 import {
     collectedCasesByKey,
-    remainingHardTimeoutMilliseconds,
+    executionTimeLimit,
     type SupervisedCase,
     type ActiveSupervisedCase
 } from './supervised-run-state.ts';
@@ -296,23 +296,19 @@ export function stopWorkerPoolTasks(
     }
 }
 
-function startTaskTimeout(taskRun: WorkerPoolTaskRun, runtime: WorkerPoolRunRuntime): void {
+export function startTaskTimeout(taskRun: WorkerPoolTaskRun, runtime: WorkerPoolRunRuntime): void {
     clearTaskTimeout(taskRun, runtime.dependencies);
 
-    const remainingMilliseconds = remainingHardTimeoutMilliseconds(
+    const { remainingMilliseconds, timeout } = executionTimeLimit(
         taskRun.state.activeCases.values(),
         Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds),
-        runtime.resolvedRun.facts.execution.timeoutPolicy.hardMilliseconds
+        runtime.resolvedRun.facts.execution.timeoutPolicy
     );
-
-    if (remainingMilliseconds === null) {
-        return;
-    }
 
     taskRun.timeout.write(runtime.dependencies.wallClock.setTimeout(function abortTimedOutWorker() {
         taskRun.endedByParent.write(true);
         taskRun.requeuePendingCases.write(true);
-        recordTaskCrash(taskRun, runtime, 'hard-timeout', 'Worker-pool work unit exceeded hard timeout.');
+        recordTaskCrash(taskRun, runtime, 'hard-timeout', `Worker-pool work unit exceeded ${timeout} timeout.`);
         taskRun.controller.abort();
     }, remainingMilliseconds));
 }

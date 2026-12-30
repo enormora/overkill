@@ -150,7 +150,13 @@ const listedBenchmarkFactsChecks = function (
         check.defined(runtimeCase),
         check.deepEqual(
             runtimeCase.workId.runtimes,
-            [ { dimensions: { kind: 'fixture' }, name: 'benchmark-runtime', scenarios: {}, variantId: null } ] as const
+            [ {
+                bodyTarget: null,
+                dimensions: { kind: 'fixture' },
+                name: 'benchmark-runtime',
+                scenarios: {},
+                variantId: null
+            } ] as const
         )
     ]);
 };
