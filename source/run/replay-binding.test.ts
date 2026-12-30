@@ -119,7 +119,7 @@ export const testNode = suite('saved case binding', [
         const result = await defaultRunEngine.execute(bindRecordedTestPlan(current, saved));
         scope.assert.deepEqual(observed, []);
         scope.assert.equal(result.summary.skipped, 1);
-        scope.assert.includes(JSON.stringify(result), 'saved skip');
+        scope.assert.deepEqual<unknown, unknown>(result.perTest[0]?.outcome, { kind: 'skip', reason: 'saved skip' });
         return scope.assert.collect();
     }),
     test(
@@ -165,7 +165,11 @@ export const testNode = suite('saved case binding', [
             const result = await defaultRunEngine.execute(bindRecordedTestPlan(original, saved));
             scope.assert.equal(result.summary.inconclusive, 1);
             scope.assert.equal(result.summary.passed, 0);
-            scope.assert.includes(JSON.stringify(result), 'Recorded runtime is unavailable');
+            scope.assert.deepEqual<unknown, unknown>(result.perTest[0]?.outcome, {
+                kind: 'inconclusive',
+                reason: 'Recorded runtime is unavailable: ' +
+                    '[{"name":"unavailable","bodyTarget":null,"dimensions":{},"scenarios":{},"variantId":null}]'
+            });
             return scope.assert.collect();
         }
     ),

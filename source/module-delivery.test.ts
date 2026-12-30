@@ -59,7 +59,10 @@ export const testNode = suite('frozen module delivery', [
             if (typeof source !== 'string') {
                 throw new TypeError('Expected namespace source.');
             }
-            scope.assert.includes(source, 'with {type: "json"}');
+            scope.assert.equal(
+                source,
+                `import * as namespace from "${builtDependency}" with {type: "json"}; export {namespace};`
+            );
             scope.assert.equal(fixture.load('file:///outside.ts').source, 'native source');
         });
         return scope.assert.collect();

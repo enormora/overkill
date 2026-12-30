@@ -109,7 +109,11 @@ export const testNode = suite('Test document in a page', [
     test('ends as crashed when the page measured a result above the limit', async function (scope) {
         const oversized = failWith('x'.repeat(maximumReplyCharacters));
         const [ message = '' ] = crashMessages(await requestReply(encodeDocumentTestReply(request, oversized)));
-        scope.assert.match(message, /^crash: The page has a test result with \d+ characters\./u);
+        const length = encodeDocumentTestReply(request, failWith('')).length + maximumReplyCharacters;
+        scope.assert.equal(
+            message,
+            `crash: The page has a test result with ${length} characters. The limit is ${maximumReplyCharacters}.`
+        );
         return scope.assert.collect();
     }),
     test('attributes a lost page to the running attempt', async function (scope) {

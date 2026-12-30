@@ -158,8 +158,14 @@ export const testNode = suite('child process payload schemas', [
         const definition = { ...compilerDefinition, checkpoint };
         const message = collectedMessage({ definition, facts: compilerFacts });
         const encoded = encodeCollectedPreparation(message);
-        const wire = JSON.stringify(encoded);
-        scope.assert.includes(wire, '"preparation":"family-facts"');
+        scope.assert.partialDeepEqual<unknown, unknown>(encoded, {
+            collectedPlan: {
+                family: {
+                    definition: { checkpoint: { preparation: 'family-facts' } },
+                    facts: compilerFacts
+                }
+            }
+        });
         const decoded = decode(encoded);
         const family = decoded?.kind === 'collected' ? decoded.collectedPlan.family : null;
         scope.assert.deepEqual<unknown, unknown>(family?.definition.checkpoint, checkpoint);

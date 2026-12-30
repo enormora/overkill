@@ -108,7 +108,7 @@ export const testNode = suite('workload resource validation', [
         });
         scope.require.instanceOf(result, ResourceLifecycleError);
         scope.assert.equal(result.cause, failure);
-        scope.assert.true(result.message.includes('Invalid workload input.'));
+        scope.assert.equal(result.message, 'Resource acquisition failed. Invalid workload input.');
         scope.assert.equal(acquisitions, 0);
         return scope.assert.collect();
     })

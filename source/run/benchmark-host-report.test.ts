@@ -53,18 +53,13 @@ export const testNode = suite('benchmark host reporting', [
     }),
     test('HTML reporting reads host evidence from the report context', function (scope) {
         const result = preparedBenchmark();
-        scope.assert.includes(
-            createBenchmarkHtmlReport({
-                result,
-                context: {
-                    id: null,
-                    startedAt: null,
-                    facts: result.preparationFacts
-                }
-            })
-                .metadata,
-            'fixture-cpu'
-        );
+        const { metadata } = createBenchmarkHtmlReport({
+            result,
+            context: { id: null, startedAt: null, facts: result.preparationFacts }
+        });
+        scope.assert.partialDeepEqual<unknown, unknown>(JSON.parse(metadata), {
+            host: { snapshot: { capacity: { cpuModels: { availability: 'available', value: [ 'fixture-cpu' ] } } } }
+        });
         return scope.assert.collect();
     })
 ]);

@@ -3,6 +3,7 @@ import { browserConfig } from '@enormora/eslint-config-browser';
 import { nodeConfig, nodeConfigFileConfig, nodeEntryPointFileConfig } from '@enormora/eslint-config-node';
 import { testSupportConfig } from '@enormora/eslint-config-test-base';
 import { typescriptConfig } from '@enormora/eslint-config-typescript';
+import { noLooseAssertions } from './source/eslint-plugin/no-loose-assertions.ts';
 import { publishedAuthorNames } from './source/eslint-plugin/published-author-names.ts';
 import { publishedTestRoot } from './source/eslint-plugin/published-test-root.ts';
 import { typeQueryUses } from './source/eslint-plugin/type-query-uses.ts';
@@ -90,6 +91,7 @@ export default [
         plugins: {
             overkill: {
                 rules: {
+                    'no-loose-assertions': noLooseAssertions,
                     'published-author-names': publishedAuthorNames,
                     'published-test-root': publishedTestRoot,
                     'type-query-uses': typeQueryUses
@@ -103,6 +105,11 @@ export default [
             'overkill/published-test-root': 'error',
             'overkill/published-author-names': 'error'
         }
+    },
+    {
+        files: [ 'source/**/*.test.ts' ],
+        ignores: [ 'source/integration-tests/**' ],
+        rules: { 'overkill/no-loose-assertions': 'error' }
     },
     {
         files: [ 'source/**/*.ts' ],

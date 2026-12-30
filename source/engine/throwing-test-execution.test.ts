@@ -130,7 +130,9 @@ export const testNode = suite('Throwing test execution', [
             }),
             [ 'assertion', 'cleanup-error' ]
         );
-        scope.assert.includes(JSON.stringify(outcome), 'preparation sentinel');
+        scope.assert.partialDeepEqual<unknown, unknown>(outcome.failures[1], {
+            error: { message: 'preparation sentinel' }
+        });
         return scope.assert.collect();
     }),
     test('lets throwing test cases pass with no recorded assertions', async function (scope) {

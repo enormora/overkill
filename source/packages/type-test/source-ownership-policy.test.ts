@@ -39,9 +39,9 @@ export const testNode = suite('isolated callback source ownership', [
         });
         scope.assert.equal(result.issues.length, 1);
         scope.assert.deepEqual<unknown, unknown>(result.issues[0]?.owner, selected.workId);
-        scope.assert.includes(
-            result.issues[0]?.reason ?? '',
-            'at unknown source: Type-test checking requires a known callback source location'
+        scope.assert.equal(
+            result.issues[0]?.reason,
+            'Cannot locate body of "owned case" at unknown source: Type-test checking requires a known callback source location.'
         );
         return scope.assert.collect();
     }),
@@ -179,7 +179,10 @@ export const testNode = suite('isolated callback source ownership', [
         const result = await collectOriginalAssertions(fixture.analysis, fixture.plan);
         scope.assert.equal(result.issues.length, 1);
         scope.assert.deepEqual<unknown, unknown>(result.issues[0]?.owner, fixture.plan.cases[0].workId);
-        scope.assert.includes(result.issues[0]?.reason ?? '', 'case.ts:1:1: Callback construction has no arguments');
+        scope.assert.equal(
+            result.issues[0]?.reason,
+            'Cannot locate body of "owned case" at /project/case.ts:1:1: Callback construction has no arguments.'
+        );
         return scope.assert.collect();
     }),
     table({

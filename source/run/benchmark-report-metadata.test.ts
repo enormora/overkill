@@ -1,4 +1,5 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
+import type { RunResult } from '../engine/run-result.ts';
 import { normalizeConfig } from '../config/config.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { readBenchmarkRunMetadata } from '../bench/benchmark-run-report.ts';
@@ -38,6 +39,11 @@ function metadataFacts(command: RunCommand): ResolvedRun['facts'] {
     });
 }
 
+function reportedMetadata(result: RunResult, facts: ResolvedRun['facts']): unknown {
+    const report = createBenchmarkHtmlReport({ result, context: { id: null, startedAt: null, facts } });
+    return JSON.parse(report.metadata);
+}
+
 export const testNode = suite('benchmark reporting context', [
     test('reads canonical process facts without creating metadata attachments', function (scope: TestScope) {
         for (const model of [ 'supervised-process', 'worker-pool' ] as const) {
@@ -50,10 +56,9 @@ export const testNode = suite('benchmark reporting context', [
             );
             scope.assert.deepEqual<unknown, unknown>(metadata.placement, facts.benchmarkPlacement);
             const result = runResultFactory.build({});
-            scope.assert.includes(
-                createBenchmarkHtmlReport({ result, context: { id: null, startedAt: null, facts } }).metadata,
-                'conservative-size-only-v1'
-            );
+            scope.assert.partialDeepEqual<unknown, unknown>(reportedMetadata(result, facts), {
+                placement: facts.benchmarkPlacement
+            });
             scope.assert.equal(result.artifacts.length, 0);
         }
         return scope.assert.collect();

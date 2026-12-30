@@ -1,7 +1,9 @@
+import { inspect } from 'node:util';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { MutantRunStatus, type MutantRunResult } from '@stryker-mutator/api/test-runner';
 
+import { inspectedMutationCase } from '../../test-support/inspected-mutation-case.ts';
 import { mutationCoverageFixture } from '../../test-support/mutation-coverage-fixture.ts';
 import { runResultFactory } from '../../test-support/run-result-factory.ts';
 import {
@@ -52,6 +54,14 @@ function mutationInvocation(outcomes: readonly Exclude<PerTestResult['outcome'],
             disableBail: true
         } as const
     };
+}
+
+function inspectedFirstCase(reply: MutationResultFixture['reply']): string {
+    const [ first ] = reply.result.perTest;
+    if (first === undefined) {
+        throw new Error('Missing mutation case.');
+    }
+    return inspectedMutationCase(first, []);
 }
 
 function diagnostic(result: Readonly<MutantRunResult>): string {
@@ -128,7 +138,7 @@ export const testNode = suite('mutation result precedence', [
             }, expectation);
             scope.assert.equal(result.status, cancelled ? 'error' : 'timeout');
             if (cancelled) {
-                scope.assert.includes(diagnostic(result), 'independent cancellation sentinel');
+                scope.assert.equal(diagnostic(result), 'independent cancellation sentinel');
             }
             return scope.assert.collect();
         }
@@ -147,14 +157,11 @@ export const testNode = suite('mutation result precedence', [
             ]);
             const result = mutantExecutionResult(root, reply, expectation);
             scope.assert.equal(result.status, scope.parameters ? 'error' : 'timeout');
-            const message = diagnostic(result);
-            scope.assert.includes(message.slice(message.indexOf('earlier body sentinel')), 'timeout');
-            for (const testCase of reply.result.perTest.slice(0, 2)) {
-                scope.assert.true(message.includes(workIdentityKey(testCase.workId)));
-            }
-            if (scope.parameters) {
-                scope.assert.true(message.includes('cleanup sentinel'));
-            }
+            const cases = reply.result.perTest.slice(0, 2).map(function inspectedCase(testCase) {
+                return inspectedMutationCase(testCase, []);
+            });
+            const headline = scope.parameters ? [] : [ 'Mutant exceeded its deadline, hit limit, or test timeout.' ];
+            scope.assert.equal(diagnostic(result), [ ...headline, ...cases ].join('\n'));
             return scope.assert.collect();
         }
     }),
@@ -165,8 +172,10 @@ export const testNode = suite('mutation result precedence', [
         } ]);
         const result = mutantExecutionResult(root, reply, expectation);
         scope.assert.equal(result.status, 'timeout');
-        scope.assert.true(diagnostic(result).includes('earlier body sentinel'));
-        scope.assert.true(diagnostic(result).includes('deadlineMilliseconds: 1'));
+        scope.assert.equal(
+            diagnostic(result),
+            `Mutant exceeded its deadline, hit limit, or test timeout.\n${inspectedFirstCase(reply)}`
+        );
         return scope.assert.collect();
     }),
     test('retains native failures when lifecycle observations are incomplete', function (scope) {
@@ -174,10 +183,10 @@ export const testNode = suite('mutation result precedence', [
         const data = mutationLifecycleDataSchema.parse(reply.data);
         const result = mutantExecutionResult(root, { ...reply, data: { ...data, completed: [] } }, expectation);
         scope.assert.equal(result.status, 'error');
-        scope.assert.true(
-            diagnostic(result).startsWith('Execution did not deliver complete case lifecycle observations.')
+        scope.assert.equal(
+            diagnostic(result),
+            `Execution did not deliver complete case lifecycle observations.\n${inspectedFirstCase(reply)}`
         );
-        scope.assert.true(diagnostic(result).includes('earlier body sentinel'));
         return scope.assert.collect();
     }),
     test('retains earlier failures when later case identities cannot be canonicalized', function (scope) {
@@ -190,9 +199,12 @@ export const testNode = suite('mutation result precedence', [
         });
         const result = mutantExecutionResult(root, { ...reply, result: { ...reply.result, perTest } }, expectation);
         scope.assert.equal(result.status, 'error');
-        scope.assert.includes(diagnostic(result), 'earlier body sentinel');
-        scope.assert.includes(diagnostic(result), 'Test identity escapes the mutation sandbox');
-        scope.assert.true(diagnostic(result).includes(expectation.selected[0] ?? 'missing identity'));
+        const message = diagnostic(result);
+        const deliveredCases = perTest.map(function deliveredCase({ workId, outcome, attempts }) {
+            return `${workIdentityKey(workId)}: ${inspect({ outcome, attempts }, { depth: 6 })}`;
+        });
+        scope.assert.equal(message.split('\n', 1)[0], 'Error: Test identity escapes the mutation sandbox.');
+        scope.assert.equal(message.slice(message.indexOf('\n[') + 1), deliveredCases.join('\n'));
         return scope.assert.collect();
     }),
     test(
@@ -210,8 +222,7 @@ export const testNode = suite('mutation result precedence', [
                 result: { ...reply.result, runnerErrors }
             }, expectation);
             scope.assert.equal(result.status, 'error');
-            scope.assert.true(diagnostic(result).startsWith('delivery sentinel\n'));
-            scope.assert.true(diagnostic(result).includes('earlier body sentinel'));
+            scope.assert.equal(diagnostic(result), `delivery sentinel\n${inspectedFirstCase(reply)}`);
             return scope.assert.collect();
         }
     ),
@@ -230,7 +241,10 @@ export const testNode = suite('mutation result precedence', [
                 data: { ...data, hitLimitExceeded: exceeded }
             }, expectation);
             scope.assert.equal(result.status, 'timeout');
-            scope.assert.true(diagnostic(result).includes('earlier body sentinel'));
+            scope.assert.equal(
+                diagnostic(result),
+                `Mutant exceeded its deadline, hit limit, or test timeout.\n${inspectedFirstCase(reply)}`
+            );
             return scope.assert.collect();
         }
     }),
@@ -272,7 +286,10 @@ export const testNode = suite('mutation result precedence', [
             failureMessage: 'earlier body sentinel'
         });
         scope.assert.equal(killed.status, 'timeout');
-        scope.assert.true(diagnostic(killed).includes('earlier body sentinel'));
+        scope.assert.equal(
+            diagnostic(killed),
+            'Mutant invocation exceeded its deadline.\nearlier body sentinel'
+        );
         for (const completed of [ null, { status: MutantRunStatus.Survived, nrOfTests: 1 } ] as const) {
             scope.assert.deepEqual(expiredMutantResult(completed), {
                 status: MutantRunStatus.Timeout,
