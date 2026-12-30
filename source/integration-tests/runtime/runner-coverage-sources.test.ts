@@ -2,7 +2,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, createTestFacade } from '@overkill-dev/test';
-import { testWorkspace } from '../../test-support/test-workspace.ts';
+import { checkoutWorkspace } from '../../test-support/test-workspace.ts';
 
 import {
     defaultMicrotestProfile,
@@ -172,7 +172,7 @@ const assertCoverageReportingError = defineCompositeAssertion({
     }
 });
 
-const { table } = createTestFacade({ resources: { workspace: testWorkspace } });
+const { table } = createTestFacade({ resources: { workspace: checkoutWorkspace } });
 
 export const testNode = suite(
     'Runner coverage sources',

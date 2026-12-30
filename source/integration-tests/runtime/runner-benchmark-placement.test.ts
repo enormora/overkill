@@ -1,11 +1,10 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import {
     type CompositeAssertionReturn,
     type CompositeCheckBuilder,
     defineCompositeAssertion
 } from '@overkill-dev/test/assert';
 
-import { table, suite, test } from '@overkill-dev/test';
+import { workspaceTests } from '../../test-support/test-workspace.ts';
 
 import { createLineReporter } from '../../packages/reporter-line/reporter-line.entry-point.ts';
 import type { BenchmarkExecution, RunCommand, RunOrchestrator } from '../../packages/run/run.entry-point.ts';
@@ -87,36 +86,22 @@ const executionChecks = function (
     ]);
 };
 
-const placementChecks = async function (
-    check: CompositeCheckBuilder<'assert'>,
-    directory: string,
-    scenario: PlacementScenario
-): Promise<CompositeAssertionReturn<'assert'>> {
-    let observations = 0;
-    const runner = placementRunner(scenario.busyPercent, function observed() {
-        observations += 1;
-    });
-    const input = command(directory, scenario.title, scenario.execution);
-    const listed = await runner.bench.list(input, { timing: null });
-    return check.group([
-        check.equal(observations, 0),
-        check.equal(listed.facts.benchmarkPlacement?.maximumWorkers, 1),
-        check.equal(listed.facts.cases.length, 2),
-        executionChecks(check.annotated('execution'), await runner.bench.run(input, { timing: null }), scenario),
-        check.equal(observations, 1)
-    ]);
-};
-
 const assertPlacement = defineCompositeAssertion({
     name: 'benchmark placement',
-    async assert(check, scenario: PlacementScenario) {
-        await mkdir('target', { recursive: true });
-        const directory = await mkdtemp('target/benchmark-placement-');
-        try {
-            return await placementChecks(check, directory, scenario);
-        } finally {
-            await rm(directory, { recursive: true, force: true });
-        }
+    async assert(check, directory: string, scenario: PlacementScenario) {
+        let observations = 0;
+        const runner = placementRunner(scenario.busyPercent, function observed() {
+            observations += 1;
+        });
+        const input = command(directory, scenario.title, scenario.execution);
+        const listed = await runner.bench.list(input, { timing: null });
+        return check.group([
+            check.equal(observations, 0),
+            check.equal(listed.facts.benchmarkPlacement?.maximumWorkers, 1),
+            check.equal(listed.facts.cases.length, 2),
+            executionChecks(check.annotated('execution'), await runner.bench.run(input, { timing: null }), scenario),
+            check.equal(observations, 1)
+        ]);
     }
 });
 
@@ -126,6 +111,8 @@ const parallelExecutions: readonly Extract<BenchmarkExecution, { readonly proces
     { ...workerExecution, workerLifecycle: 'fresh-worker-per-unit' },
     { ...workerExecution, hostProcess: { kind: 'child', nodeArguments: [] } }
 ];
+
+const { suite, table, test } = workspaceTests;
 
 export const testNode = suite('adaptive benchmark worker execution', [
     table({
@@ -140,7 +127,7 @@ export const testNode = suite('adaptive benchmark worker execution', [
         async test(scope) {
             const { execution } = scope.parameters;
 
-            await scope.assert(assertPlacement, {
+            await scope.assert(assertPlacement, scope.resources.workspace, {
                 execution,
                 title: 'parallel sizes',
                 busyPercent: 0,
@@ -150,7 +137,7 @@ export const testNode = suite('adaptive benchmark worker execution', [
         }
     }),
     test('serializes size measurements under CPU saturation', async function (scope) {
-        await scope.assert(assertPlacement, {
+        await scope.assert(assertPlacement, scope.resources.workspace, {
             execution: workerExecution,
             title: 'serial sizes',
             busyPercent: 100,
@@ -159,7 +146,7 @@ export const testNode = suite('adaptive benchmark worker execution', [
         return scope.assert.collect();
     }),
     test('serializes sensitive measurements on an idle host', async function (scope) {
-        await scope.assert(assertPlacement, {
+        await scope.assert(assertPlacement, scope.resources.workspace, {
             execution: workerExecution,
             title: 'sensitive work',
             busyPercent: 0,
@@ -168,7 +155,7 @@ export const testNode = suite('adaptive benchmark worker execution', [
         return scope.assert.collect();
     }),
     test('preserves supervised serialization on an idle host', async function (scope) {
-        await scope.assert(assertPlacement, {
+        await scope.assert(assertPlacement, scope.resources.workspace, {
             execution: { processModel: 'supervised-process', scheduling: 'serial', maxConcurrency: 1 },
             title: 'serial sizes',
             busyPercent: 0,

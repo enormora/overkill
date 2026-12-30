@@ -1,21 +1,15 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type TestScope, suite, test } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 
 import { benchmarkHtmlFixture } from '../../../test-support/benchmark-html-fixture.ts';
 import { createReportingContext } from '../../../engine/reporting-context.ts';
+import { openTestWorkspace } from '../../../test-support/test-workspace.ts';
 import { createBenchmarkHtmlReporter } from '../../../reporters/benchmark-html-reporter.ts';
 
-async function outputDirectory(cleanup: TestScope['cleanup']): Promise<string> {
-    const directory = await mkdtemp('target/benchmark-html-test-');
-    cleanup(async function removeOutput() {
-        await rm(directory, { recursive: true, force: true });
-    });
-    return directory;
-}
 export const testNode = suite('benchmark HTML output integration', [
     test('writes a self-contained report and replaces it atomically', async function (scope) {
-        const outputFile = join(await outputDirectory(scope.cleanup), 'nested/report.html');
+        const outputFile = join(await openTestWorkspace(scope.cleanup), 'nested/report.html');
         const reporter = createBenchmarkHtmlReporter({ outputFile })(
             createReportingContext({ projectRoot: process.cwd() })
         );

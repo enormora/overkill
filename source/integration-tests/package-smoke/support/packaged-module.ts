@@ -6,7 +6,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod/v4';
 
-export const packageSmokeDirectory = resolve('target/package-smoke');
+const packageSmokeDirectory = resolve('target/package-smoke');
 export const packageSmokeNodeModules = join(packageSmokeDirectory, 'node_modules');
 const packedModules = await realpath(packageSmokeNodeModules);
 const resolver = z

@@ -1,10 +1,8 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
-import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import type {
-    BenchmarkExecution,
     RunCommand,
     BenchmarkProfileConfig,
     BenchmarkBaselineRunResult
@@ -20,6 +18,7 @@ import {
     type BaselineFixture
 } from '../../test-support/benchmark-baseline-fixture.ts';
 import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
+import { workspaceTests, type WorkspaceTestScope } from '../../test-support/test-workspace.ts';
 import { readPerformanceBaselineReport } from '../../baselines/performance-report.ts';
 
 function benchmarkProfile(fixture: BaselineFixture): BenchmarkProfileConfig {
@@ -89,18 +88,10 @@ const assertPresentationFailure = defineCompositeAssertion({
         ]);
     }
 });
-async function outputDirectory(cleanup: TestScope['cleanup']): Promise<string> {
-    const directory = await mkdtemp('target/benchmark-html-integration-');
-    cleanup(async function removeOutput() {
-        await rm(directory, { recursive: true, force: true });
-    });
-    return directory;
-}
 const assertRenderedDelivery = defineCompositeAssertion({
     name: 'rendered delivery',
-    async assert(check, registerCleanup: TestScope['cleanup'], execution: BenchmarkExecution) {
-        const fixture = await createBenchmarkBaselineFixture(registerCleanup, execution);
-        const outputFile = join(await outputDirectory(registerCleanup), 'report.html');
+    async assert(check, fixture: BaselineFixture, directory: string, processModel: string) {
+        const outputFile = join(directory, 'report.html');
         const command = {
             ...fixture.command,
             config: { ...fixture.command.config, reporters: [ createBenchmarkHtmlReporter({ outputFile }) ] }
@@ -113,11 +104,13 @@ const assertRenderedDelivery = defineCompositeAssertion({
         const html = await readFile(outputFile, 'utf8');
         return check.group([
             initialChecks,
-            check.includes(html, execution.processModel),
+            check.includes(html, processModel),
             check.includes(html, 'machineClass')
         ]);
     }
 });
+const { suite, test } = workspaceTests;
+
 export const testNode = suite('benchmark HTML runner integration', [
     test('preserves baseline writes when chart metadata fails', async function (scope) {
         const fixture = await createBenchmarkBaselineFixture(scope.cleanup, {
@@ -135,14 +128,15 @@ export const testNode = suite('benchmark HTML runner integration', [
         return scope.assert.collect();
     }),
     test('renders supervised process evidence', async function (scope) {
-        await scope.assert(assertRenderedDelivery, scope.cleanup, {
+        const fixture = await createBenchmarkBaselineFixture(scope.cleanup, {
             processModel: 'supervised-process',
             scheduling: 'serial',
             maxConcurrency: 1
         });
+        await scope.assert(assertRenderedDelivery, fixture, scope.resources.workspace, 'supervised-process');
         return scope.assert.collect();
     }),
-    test('renders worker pool evidence', async function (scope: TestScope) {
+    test('renders worker pool evidence', async function (scope: WorkspaceTestScope) {
         const config = normalizeBenchmarkFixtureConfig({
             profiles: { startup: { testFamily: 'benchmark', files: { include: [ 'fixture.bench.ts' ] } } }
         });
@@ -151,7 +145,13 @@ export const testNode = suite('benchmark HTML runner integration', [
         if (profile.testFamily !== 'benchmark') {
             throw new Error('Expected benchmark profile.');
         }
-        await scope.assert(assertRenderedDelivery, scope.cleanup, profile.execution);
+        const fixture = await createBenchmarkBaselineFixture(scope.cleanup, profile.execution);
+        await scope.assert(
+            assertRenderedDelivery,
+            fixture,
+            scope.resources.workspace,
+            profile.execution.processModel
+        );
         return scope.assert.collect();
     }),
     test('keeps benchmark facts outside artifact byte limits', async function (scope) {

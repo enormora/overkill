@@ -91,7 +91,9 @@ try {
     assert.equal(summaries.length, 2);
     assert.equal(loaded.some(url => url.endsWith('/history-run-summaries.js')), true);
     hooks.deregister();
-    const history = await inspectCaseHistory({runtimeStateDir: join(cwd, '.overkill'), caseId: first.perTest[0].id});
+    const history = await inspectCaseHistory({
+        runtimeStateDir: join(cwd, '.overkill'), projectRoot: cwd, caseId: first.perTest[0].id
+    });
     assert.equal(history.kind, 'recorded');
     assert.equal(history.counters.passed, 2);
     const availability = history.observations.map(observation => observation.detailAvailability);

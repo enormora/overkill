@@ -38,9 +38,9 @@ export const testNode = test(${name}, withResources({ fixture }, async function 
 
 async function writeCaseFiles(directory: string): Promise<readonly string[]> {
     return await Promise.all(titles.map(async function writeCase(title) {
-        const path = join(directory, `${title}.test.mjs`);
-        await writeFile(path, authorCase(title));
-        return path;
+        const file = `${title}.test.mjs`;
+        await writeFile(join(directory, file), authorCase(title));
+        return file;
     }));
 }
 
@@ -59,7 +59,7 @@ export const testNode = test(
                 },
                 runtimeStateDir: join(directory, 'state')
             }),
-            cwd: process.cwd(),
+            cwd: directory,
             engine: { kind: 'default' },
             request: defaultRunRequest({ order: 'lexical', paths, profile: 'integration' })
         });

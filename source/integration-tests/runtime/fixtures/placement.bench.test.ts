@@ -1,4 +1,5 @@
-import { access, mkdir, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
@@ -18,8 +19,7 @@ const barrier = defineResource({
     scope: 'per-run',
     requirements: [],
     async acquire() {
-        await mkdir('target', { recursive: true });
-        return await mkdtemp('target/benchmark-barrier-');
+        return await mkdtemp(join(tmpdir(), 'overkill-benchmark-barrier-'));
     },
     async dispose(directory) {
         await rm(directory, { recursive: true, force: true });

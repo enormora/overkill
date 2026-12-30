@@ -17,12 +17,16 @@ import {
 } from '../../packages/run/run.entry-point.ts';
 
 const fixture = 'mutation-policy.test.ts';
+const authoringUrl = JSON.stringify(import.meta.resolve('@overkill-dev/test'));
 const { table } = createTestFacade({ resources: { workspace: testWorkspace } });
 
 async function prepareMutationProject(directory: string): Promise<void> {
     await Promise.all([ fixture, 'mutation-excluded.test.ts' ].map(async function copyFixture(file) {
-        const source = await readFile(new URL(`./fixtures/${file}`, import.meta.url));
-        await writeFile(join(directory, file), source);
+        const source = await readFile(new URL(`./fixtures/${file}`, import.meta.url), 'utf8');
+        const portable = source.replace("'@overkill-dev/test'", function installedAuthoring() {
+            return authoringUrl;
+        });
+        await writeFile(join(directory, file), portable);
     }));
 }
 

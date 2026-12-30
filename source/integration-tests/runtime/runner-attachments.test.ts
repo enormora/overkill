@@ -6,7 +6,6 @@ import {
     defineCompositeAssertion
 } from '@overkill-dev/test/assert';
 
-import { table, suite } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
 import type {
@@ -16,6 +15,7 @@ import type {
 } from '../../packages/engine/engine.entry-point.ts';
 
 import type { RunCommand, RunOrchestrator, RunnerResult } from '../../packages/run/run.entry-point.ts';
+import { workspaceTests } from '../../test-support/test-workspace.ts';
 import { integrationSdkEntryPoint } from '../../test-support/integration-sdk.ts';
 import {
     defaultIntegrationProfile,
@@ -24,6 +24,7 @@ import {
 } from '../../test-support/run-command-factory.ts';
 import { readFixtureJson } from '../../test-support/read-fixture-json.ts';
 
+const { suite, table } = workspaceTests;
 const engineSdk = integrationSdkEntryPoint('engine/engine.entry-point');
 const runSdk = integrationSdkEntryPoint('run/run.entry-point');
 const { defineReporter } = await import(engineSdk.href) as { readonly defineReporter: typeof createReporter; };
@@ -228,10 +229,10 @@ const assertFailureEvidence = defineCompositeAssertion({
 
 const assertCrashEvidence = defineCompositeAssertion({
     name: 'crash evidence',
-    async assert(check, execution: IntegrationExecution, index: number) {
+    async assert(check, execution: IntegrationExecution, runtimeStateDir: string) {
         const { result } = await runAttachmentFixture(
             execution,
-            `target/failure-artifact-crash-${index}`,
+            runtimeStateDir,
             attachmentFixture('integration-artifact-crash')
         );
         const initialChecks = check.equal(result.status, 'failed');
@@ -253,16 +254,12 @@ const assertCrashEvidence = defineCompositeAssertion({
 export const testNode = suite('Runner attachments', [
     table({
         title: 'retains attachments across execution boundaries',
-        cases: executions.map(function executionTest(execution, index) {
-            return { execution, index };
-        }),
-        caseTitle({ execution }) {
-            return executionTitle(execution);
-        },
+        cases: executions,
+        caseTitle: executionTitle,
         async test(scope) {
-            const { execution, index } = scope.parameters;
+            const execution = scope.parameters;
 
-            const runtimeStateDir = `target/attachment-integration-${index}`;
+            const runtimeStateDir = scope.resources.workspace;
             const { events, result } = await runAttachmentFixture(execution, runtimeStateDir, fixture);
             scope.assert.equal(result.status, 'passed', { message: JSON.stringify(result.runnerErrors) });
             const artifacts = result.artifacts.filter(function runtimeArtifact(artifact) {
@@ -276,18 +273,14 @@ export const testNode = suite('Runner attachments', [
     }),
     table({
         title: 'captures failed resource evidence across execution boundaries',
-        cases: executions.map(function failureExecutionTest(execution, index) {
-            return { execution, index };
-        }),
-        caseTitle({ execution }) {
-            return executionTitle(execution);
-        },
+        cases: executions,
+        caseTitle: executionTitle,
         async test(scope) {
-            const { execution, index } = scope.parameters;
+            const execution = scope.parameters;
 
             const { result } = await runAttachmentFixture(
                 execution,
-                `target/failure-artifact-integration-${index}`,
+                scope.resources.workspace,
                 failureFixture
             );
             scope.assert.equal(result.status, 'failed');
@@ -302,16 +295,12 @@ export const testNode = suite('Runner attachments', [
     }),
     table({
         title: 'retains checkpointed HTTP prefixes after owner crashes',
-        cases: executions.map(function crashExecutionTest(execution, index) {
-            return { execution, index };
-        }),
-        caseTitle({ execution }) {
-            return executionTitle(execution);
-        },
+        cases: executions,
+        caseTitle: executionTitle,
         async test(scope) {
-            const { execution, index } = scope.parameters;
+            const execution = scope.parameters;
 
-            await scope.assert(assertCrashEvidence, execution, index);
+            await scope.assert(assertCrashEvidence, execution, scope.resources.workspace);
             return scope.assert.collect();
         }
     })
