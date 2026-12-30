@@ -11,7 +11,7 @@ import {
 } from '../../../run/resource-check-client.ts';
 import { createResourceLifecycleRuntimePolicy } from '../../../run/resource-lifecycle.ts';
 import type { TestPlanCase, TestRuntimePolicy } from '../../../run/run-engine-primitives.ts';
-import { withProjectedFailurePreparation } from '../../../run/worker-pool-worker-resources.ts';
+import { createWorkerResourceAttemptPolicy } from '../../../run/worker-resource-attempt-policy.ts';
 import { workerTaskRuntime } from '../../../test-support/worker-task-runtime.ts';
 
 type BrokerEndpoint = Parameters<typeof resourceCheckClient>[0];
@@ -59,7 +59,12 @@ async function prepareResourceFreeAttempt(endpoint: BrokerEndpoint): Promise<{
     const { testPlan } = await fixture.runtime.collect(fixture.task.command);
     const task = { ...fixture.task, lifecycle: { endpoint, token: endpoint.token } };
     const managed = createResourceLifecycleRuntimePolicy(testPlan.cases, null);
-    return { policy: withProjectedFailurePreparation(managed, task), testCase: testPlan.cases[0] };
+    return {
+        policy: createWorkerResourceAttemptPolicy(managed, task, function rejectUnexpectedOwnerLookup() {
+            throw new Error('Resource-free attempts have no local resource owner.');
+        }),
+        testCase: testPlan.cases[0]
+    };
 }
 
 export const testNode = test('resource-free cases survive a silent and disconnected broker', async function (scope) {

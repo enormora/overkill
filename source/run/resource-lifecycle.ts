@@ -80,6 +80,38 @@ export type ResourceLifecycleScopesRequest = {
     readonly testCases: readonly TestPlanCase[];
 };
 
+type ResourceWrapperAction = ResourceWrapperStep | {
+    readonly kind: 'scope';
+};
+
+const composedResourceBodyBrand = Symbol.for('@overkill-dev/test/ComposedResourceBody');
+
+function isComposedResourceBody(value: unknown): value is {
+    readonly [composedResourceBodyBrand]: {
+        readonly actions: readonly ResourceWrapperAction[];
+    };
+} {
+    return (typeof value === 'function' || typeof value === 'object' && value !== null) &&
+        Object.hasOwn(value, composedResourceBodyBrand);
+}
+
+export function collectResourceWrapperSteps(testCase: TestPlanCase): readonly ResourceWrapperStep[] {
+    if (testCase.execution.kind !== 'body') {
+        return [];
+    }
+
+    const body = testCase.execution.bodyMode === 'benchmark'
+        ? testCase.execution.resourceBody
+        : testCase.execution.body;
+    if (!isComposedResourceBody(body)) {
+        return [];
+    }
+
+    return body[composedResourceBodyBrand].actions.flatMap(function toStep(action) {
+        return action.kind === 'resources' || action.kind === 'runtime' ? [ action ] : [];
+    });
+}
+
 function defaultLifecycleOptions(
     testCases: readonly TestPlanCase[],
     timing: ManagedResourceLifecycleTiming

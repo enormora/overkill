@@ -42,6 +42,11 @@ const resourceScopeValues: readonly ResourceScope[] = [
 ];
 
 export const resourceScopes: ReadonlySet<ResourceScope> = new Set(resourceScopeValues);
+export const externallyOwnedResourceScopes: ReadonlySet<ResourceScope> = new Set([
+    'per-file',
+    'per-run',
+    'per-suite'
+]);
 const resourceScopeTexts: ReadonlySet<string> = new Set(resourceScopeValues);
 
 function isResourceScope(scope: string): scope is ResourceScope {

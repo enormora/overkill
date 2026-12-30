@@ -4,13 +4,13 @@ import { sendWorkerLateAssertion } from './worker-pool-late-assertions.ts';
 import { withWorkerResourceChecks } from './resource-check-client.ts';
 import {
     prepareLocalOwnerResources,
-    withProjectedFailurePreparation,
     acquireWorkerRunResources,
     completeWorkerResourceOwnerWork,
     disposeWorkerLaneLifecycle,
     disposeWorkerRunResources,
     executeWithWorkerResources
 } from './worker-pool-worker-resources.ts';
+import { createWorkerResourceAttemptPolicy } from './worker-resource-attempt-policy.ts';
 import { resolveDebugSelection } from './run-debug.ts';
 import { withReplayWire, wirePropertyCorpus } from './replay-wire.ts';
 import { createWorkerExecute, createWorkerProcessUsageTracker } from './worker-execution-engine.ts';
@@ -156,7 +156,7 @@ async function runAssignment(
                                 processUsageTracker: createWorkerProcessUsageTracker(task.command),
                                 runtimePolicy: composeRunRuntimePolicies(
                                     createRunPermissionRuntimePolicy(),
-                                    withProjectedFailurePreparation(policy, task)
+                                    createWorkerResourceAttemptPolicy(policy, task, prepareLocalOwnerResources)
                                 ),
                                 propertyRun: {
                                     corpus: wirePropertyCorpus(task.command.replay),
