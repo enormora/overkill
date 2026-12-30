@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
-import type { BrowserContext } from 'playwright-core';
+import type { Browser, BrowserContext } from 'playwright-core';
 import type { RuntimeAttachments } from '../../../packages/resources/resources.entry-point.ts';
 import { definePlaywrightRuntime } from '../../../packages/browser/browser.entry-point.ts';
 import { defineMacro, suite, test } from '../../../packages/test/test.entry-point.ts';
@@ -52,12 +52,12 @@ const app = defineRuntime({ name: 'app', dimensions: {}, requirements: [], resou
 const browsedApp = composeRuntimes(app, browser);
 const cookieAttempts = new Map<string, number>();
 
-function readEngineName(context: BrowserContext): string {
+function readBrowser(context: BrowserContext): Browser {
     const browserProcess = context.browser();
     if (browserProcess === null) {
         throw new TypeError('The context has no browser.');
     }
-    return browserProcess.browserType().name();
+    return browserProcess;
 }
 
 type ProcessIdentity = { readonly processId: string; readonly parentId: string; };
@@ -109,6 +109,12 @@ const defineSharedProcessCase = defineMacro(function (title: string) {
     );
 });
 
+async function recordBrowserVersion(context: BrowserContext, attachments: RuntimeAttachments): Promise<void> {
+    const evidence = await attachments.open({ kind: 'text', mediaType: 'text/plain', name: 'browser-version' });
+    await evidence.write(readBrowser(context).version());
+    await evidence.close();
+}
+
 function blockWorkerForever(): void {
     const neverNotified = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
     Atomics.wait(neverNotified, 0, 0);
@@ -131,12 +137,21 @@ export const testNode = suite('browser session', [
         'retries without the cookies of the failed attempt',
         withRuntime(browser, async function (scope) {
             const { context } = scope.runtimes.browser;
-            const engine = readEngineName(context);
+            const engine = readBrowser(context).browserType().name();
             const attempt = (cookieAttempts.get(engine) ?? 0) + 1;
             cookieAttempts.set(engine, attempt);
             const cookies = await context.cookies();
             await context.addCookies([ { name: 'session', value: 'first', url: 'http://localhost' } ]);
             scope.assert.deepEqual({ attempt, cookies }, { attempt: 2, cookies: [] });
+            return scope.assert.collect();
+        })
+    ),
+    test(
+        'attaches the version of the running browser',
+        withRuntime(browser, async function (scope) {
+            const { context } = scope.runtimes.browser;
+            await recordBrowserVersion(context, scope.attachments);
+            scope.assert.equal(context.browser()?.isConnected(), true);
             return scope.assert.collect();
         })
     ),

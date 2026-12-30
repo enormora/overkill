@@ -34,7 +34,11 @@ function continueUninterrupted(): undefined {
 }
 
 function createPageFixture(): PageFixture {
-    const library = createPlaywrightLibrary({ whenLoaded: continueUninterrupted, whenLaunched: continueUninterrupted });
+    const library = createPlaywrightLibrary({
+        version: '1.66.0',
+        whenLoaded: continueUninterrupted,
+        whenLaunched: continueUninterrupted
+    });
     const openedDocuments: OpenedDocument[] = [];
     const harnessEvents: string[] = [];
     return {

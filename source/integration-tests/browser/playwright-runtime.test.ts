@@ -1,6 +1,7 @@
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { suite, table } from '@overkill-dev/test';
+import playwrightManifest from 'playwright-core/package.json' with { type: 'json' };
 import type { IntegrationProfileConfig } from '../../config/types.ts';
 import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
@@ -59,11 +60,15 @@ async function runBrowserCases(selection: BrowserCaseSelection): Promise<RunResu
     });
 }
 
+function readTextAttachments(result: RunResult): readonly string[] {
+    return result.artifacts.flatMap(function readText({ payload }) {
+        return payload.kind === 'runtime-attachment' && payload.content.kind === 'text' ? payload.content.text : [];
+    });
+}
+
 function readBrowserProcesses(result: RunResult): readonly [readonly number[], ...(readonly number[])[]] {
-    const [ firstRecord, ...laterRecords ] = result.artifacts.flatMap(function readRecord({ payload }) {
-        return payload.kind === 'runtime-attachment' && payload.content.kind === 'text' && payload.content.text !== ''
-            ? [ payload.content.text.split('\n').map(Number) ]
-            : [];
+    const [ firstRecord, ...laterRecords ] = readTextAttachments(result).flatMap(function readRecord(text) {
+        return text === '' ? [] : [ text.split('\n').map(Number) ];
     });
     if (firstRecord === undefined) {
         throw new Error(`No browser process was recorded: ${JSON.stringify(result.runnerErrors)}`);
@@ -89,6 +94,31 @@ export const testNode = suite('Playwright runtime in a real browser', [
                 { errors: result.runnerErrors, passed: result.summary.passed, status: result.status },
                 { errors: [], passed: 1, status: 'passed' }
             );
+            return scope.assert.collect();
+        }
+    }),
+    table({
+        title: 'records the versions of Playwright and the browser',
+        cases: engines,
+        caseTitle(engine) {
+            return engine;
+        },
+        async test(scope) {
+            const engine = scope.parameters;
+            const result = await runBrowserCases({
+                engine,
+                caseTitle: 'attaches the version of the running browser',
+                retries: null,
+                hardMilliseconds: 65_000
+            });
+            const [ browserVersion = 'no attached version' ] = readTextAttachments(result);
+            const recordedComponents = result.resourceVersions.map(function readComponents({ components }) {
+                return components;
+            });
+            scope.assert.deepEqual(recordedComponents, [ [
+                { name: 'playwright-core', version: playwrightManifest.version },
+                { name: engine, version: browserVersion }
+            ] ]);
             return scope.assert.collect();
         }
     }),
