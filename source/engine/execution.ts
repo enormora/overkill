@@ -1,190 +1,29 @@
-import { withAssertionSettlement } from '../test-backbone/assertion-lifetime.ts';
-import { withLateAssertionDelivery, type LateAssertionDelivery } from '../test-backbone/late-assertion-delivery.ts';
-import { leakDiagnosticsForPlan } from '../test-backbone/leak-diagnostics.ts';
 import type { TestPlan } from '../test-backbone/test-plan.ts';
-import { withResourceCheckReporting } from './resource-check-reporting.ts';
 import { withPreparedBodyPlan } from './body-reference-plan.ts';
-import { executeFamilyWork } from './family-execution.ts';
+import type {
+    ExecuteExecution as ExecuteExecutionDefinition,
+    ExecuteOptions as ExecuteOptionsDefinition
+} from './execution-options.ts';
 import {
-    disposeFamily,
+    withPreparedExecution,
+    type ExecuteDependencies as PreparationDependencies,
+    type PreparedExecution
+} from './execution-preparation.ts';
+import { throwWithCleanupErrors } from './execution-result.ts';
+import { executeRun } from './execution-run-reporting.ts';
+import {
     rejectFamilyExecution,
     type CollectedFamilyRun,
     type FamilyExecuteOptions,
     type FamilyExecutionRequest
 } from './family-run.ts';
-import type {
-    ExecuteExecution as ExecuteExecutionDefinition,
-    ExecuteOptions as ExecuteOptionsDefinition,
-    NormalizedExecuteOptions
-} from './execution-options.ts';
-import { appendRunnerErrors, createRunResult, throwWithCleanupErrors } from './execution-result.ts';
-import {
-    createReporterDisposal,
-    type ReporterDelivery,
-    type ReporterDisposal
-} from './reporter-dispatcher.ts';
-import { reportRunnerErrors } from './runner-error-reporting.ts';
-import { markRunStop, type RunResult, type RunnerError } from './run-result.ts';
-import {
-    withPreparedExecution,
-    type ExecuteDependencies as PreparationDependencies,
-    type PreparedExecution
-    // eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
-} from './execution-preparation.ts';
+import { createReporterDisposal } from './reporter-dispatcher.ts';
+import type { RunResult } from './run-result.ts';
 
 export type ExecuteDependencies = PreparationDependencies;
 
 export type ExecuteExecution = ExecuteExecutionDefinition;
 export type ExecuteOptions = ExecuteOptionsDefinition;
-
-type ExecuteRunInput = {
-    readonly context: ExecutionReportingContext;
-    readonly options: NormalizedExecuteOptions;
-    readonly reporterDisposal: ReporterDisposal;
-    readonly testPlan: TestPlan;
-    readonly family: FamilyExecutionRequest | null;
-};
-
-type ExecutionReportingContext = {
-    readonly dependencies: PreparedExecution['dependencies'];
-    readonly reporterDelivery: ReporterDelivery;
-};
-
-async function disposeFamilyBeforeDelivery(
-    input: ExecuteRunInput
-): Promise<readonly RunnerError[]> {
-    return await reportRunnerErrors(input.context.reporterDelivery, await disposeFamily(input.family));
-}
-
-function describeExecutionErrors(
-    errors: readonly RunnerError[],
-    executed: Awaited<ReturnType<typeof executeFamilyWork>>['executedTestPlan'],
-    family: FamilyExecutionRequest | null
-): readonly RunnerError[] {
-    if (!executed.stoppedByPolicy && family?.signal.aborted !== true) {
-        return errors;
-    }
-    return errors.map(function markStopped(error) {
-        return error.subtype === 'runtime-policy' || error.subtype === 'crash'
-            ? markRunStop(error, 'interrupted')
-            : error;
-    });
-}
-
-async function createRunResultBeforeRunEnd(input: ExecuteRunInput): Promise<RunResult> {
-    const { testPlan, options, context: { dependencies, reporterDelivery } } = input;
-    const startedAtMicroseconds = Number(dependencies.wallClock.currentMonotonicMicroseconds);
-    const startErrors = await reporterDelivery.reportEvent({
-        facts: options.runFacts,
-        kind: 'run-start',
-        root: testPlan.root,
-        startedAt: options.startedAt
-    });
-    const loadRuntimePolicyErrors = await reportRunnerErrors(
-        reporterDelivery,
-        options.runtimePolicy?.takePendingRunErrors() ?? []
-    );
-    const { executedTestPlan, processUsage } = await executeFamilyWork(input);
-    const finalRuntimePolicyErrors = await reportRunnerErrors(
-        reporterDelivery,
-        options.runtimePolicy?.takeRunErrors() ?? []
-    );
-    const finalGlobalErrorObserverErrors = await reportRunnerErrors(
-        reporterDelivery,
-        dependencies.globalErrorObserver.takeErrors()
-    );
-    const reporterErrors = [
-        ...await disposeFamilyBeforeDelivery(input),
-        ...startErrors,
-        ...loadRuntimePolicyErrors,
-        ...executedTestPlan.reporterErrors,
-        ...finalRuntimePolicyErrors,
-        ...finalGlobalErrorObserverErrors
-    ];
-
-    const result = createRunResult(
-        testPlan,
-        executedTestPlan.perTest,
-        describeExecutionErrors(reporterErrors, executedTestPlan, input.family),
-        {
-            completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
-            leakDiagnostics: leakDiagnosticsForPlan(testPlan, {
-                activeResources: { kind: 'observed' },
-                promises: dependencies.asyncLeakMonitor.promiseCheck
-            }),
-            planStatus: 'planned',
-            processUsage,
-            startedAtMicroseconds,
-            testExecutionWallTimeMicroseconds: executedTestPlan.testExecutionWallTimeMicroseconds
-        }
-    );
-    return {
-        ...result,
-        artifacts: [ ...result.artifacts, ...executedTestPlan.artifacts ]
-    };
-}
-
-async function finalizeRunWithLateAssertions(
-    input: ExecuteRunInput,
-    events: LateAssertionDelivery
-): Promise<RunResult> {
-    const result = await withResourceCheckReporting(
-        input.context.reporterDelivery,
-        input.options.runtimePolicy,
-        input.testPlan,
-        async function executeObservedResources() {
-            return await createRunResultBeforeRunEnd(input);
-        }
-    );
-
-    input.context.dependencies.asyncLeakMonitor.stop();
-
-    const diagnostics = await reportRunnerErrors(input.context.reporterDelivery, events.take());
-    const finalized = await input.options.finalizeResult(appendRunnerErrors(result, diagnostics));
-    return appendRunnerErrors(
-        finalized,
-        await reportRunnerErrors(input.context.reporterDelivery, events.take())
-    );
-}
-
-function stopGlobalErrorObservation(input: ExecuteRunInput): readonly RunnerError[] {
-    const { globalErrorObserver } = input.context.dependencies;
-    const observed = globalErrorObserver.takeErrors();
-    globalErrorObserver.stop();
-    return observed;
-}
-
-async function executeRunWithLateAssertions(
-    input: ExecuteRunInput,
-    events: LateAssertionDelivery
-): Promise<RunResult> {
-    const finalizedResult = await finalizeRunWithLateAssertions(input, events);
-    const runEndErrors = await input.context.reporterDelivery.reportEvent({
-        kind: 'run-end',
-        result: finalizedResult
-    });
-    const lateErrors = await reportRunnerErrors(input.context.reporterDelivery, events.take());
-    const resultForFinalReporting = appendRunnerErrors(finalizedResult, [ ...runEndErrors, ...lateErrors ]);
-    const finalReporterErrors = await input.context.reporterDelivery.reportResult(resultForFinalReporting);
-    const finishDiagnostics = await reportRunnerErrors(input.context.reporterDelivery, events.take());
-    const disposeErrors = await input.reporterDisposal.disposeOnce();
-
-    return appendRunnerErrors(resultForFinalReporting, [
-        ...finalReporterErrors,
-        ...finishDiagnostics,
-        ...disposeErrors,
-        ...stopGlobalErrorObservation(input),
-        ...events.seal()
-    ]);
-}
-
-async function executeRun(input: ExecuteRunInput): Promise<RunResult> {
-    return await withAssertionSettlement(async function observeSettlements() {
-        return await withLateAssertionDelivery(async function deliverLateAssertions(events) {
-            return await executeRunWithLateAssertions(input, events);
-        });
-    });
-}
 
 export type RuntimeExecute = (testPlan: TestPlan, options?: ExecuteOptions) => Promise<RunResult>;
 
