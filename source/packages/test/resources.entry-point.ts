@@ -154,5 +154,5 @@ export type {
     SimulationWitnessInput
 } from '../resources/resources.entry-point.ts';
 
-export type { ResourceWorkload, ResourceWorkloadParser } from '../../resources/resources.ts';
+export type { ResourceWorkload, ResourceWorkloadParser } from '../resources/resources.entry-point.ts';
 export type { WorkloadInput, WorkloadParameters } from '../../test-backbone/workload-input.ts';

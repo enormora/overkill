@@ -31,7 +31,7 @@ assert.deepEqual(manifest.exports['.'], {
     types: './packages/bench/bench.entry-point.d.ts'
 });
 assert.deepEqual(readdirSync(new URL('node_modules/@overkill-dev/', benchManifest)).sort(), [
-    'engine', 'resources', 'run', 'simulation'
+    'baselines', 'engine', 'reporter-brief', 'reporter-line', 'resources', 'run', 'simulation'
 ]);
 assert.equal(Object.hasOwn(manifest, 'bin'), false);
 assert.equal(Object.hasOwn(manifest.dependencies ?? {}, '@overkill-dev/test'), false);

@@ -2,7 +2,9 @@
 
 Shared feature folders under `source` contain the implementation. Entry points
 under `source/packages` define the published packages assembled by Packtory.
-Register dynamically loaded runner modules as private roots in `packtory.config.js`.
+Packtory follows every literal `import()`, so lazily loaded modules need no entry in
+`packtory.config.js`. Register a private root only for a module that is started from a
+computed URL or whose exports are called by name, such as a worker task.
 Package entry points and the engine run-result model remain import boundaries.
 Use direct source imports for other internal re-exports. Name individual type
 imports and use module type queries for whole export surfaces.
@@ -16,8 +18,15 @@ that the engine's main entry also exports. Packtory links such a name to the
 shortest specifier, which would load the whole engine. Use the engine's
 `test-backbone` or `resource-binding` entry instead. Package smoke bundles the
 in-page entries to catch this.
-Keep the complete codec exports on the run package's `property-codec` subpath.
-Packtory uses those exports to link codec types shared by the run and property packages.
+Every module ships in exactly one package. Packages that share a module declare the
+owner in `bundlePeerDependencies`, and Packtory links their imports to it. The pack fails
+when a module ships twice or a declared package is never used. Ownership follows the
+layers `engine`, `simulation`, `resources`, `baselines` and the reporters, `run`, and then
+the packages on top. Give a shared module to the lowest layer that has its dependencies.
+Packages without a `packageInterface` expose their modules automatically. For the others,
+add the shared module itself as a root and export it. Packtory does not find a type that an
+entry point re-exports by name. It does follow `export *`, which is why the run package's
+`property-codec` subpath uses it for the codec types shared with the property package.
 
 All generated assets, package builds, installed smoke consumers, coverage, and
 runner state belong under `target`. Test recipes execute TypeScript sources

@@ -8,7 +8,7 @@ import type {
     ComposedResourceSession,
     LifecycleMessages,
     ResourceWrapperStep
-} from '../run/resource-lifecycle.entry-point.ts';
+} from '../../resources/resource-lifecycle-composition.ts';
 
 export async function acquireUnmanagedComposedResources(
     steps: readonly ResourceWrapperStep[],

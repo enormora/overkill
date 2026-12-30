@@ -22,7 +22,6 @@ export {
     createLocalProcessServiceResource,
     createSimulatedHttpServerResource
 } from '../../in-page/host-only-resources.ts';
-export { defineImplementationReference } from '../../implementation-reference.ts';
 export { withFailureArtifacts } from '../../resources/failure-artifacts.ts';
 export { defineLocalServiceResource } from '../../resources/local-service-resource.ts';
 export { defineResourceCheckObserverReference } from '../../resources/resource-check-reference.ts';
@@ -34,3 +33,4 @@ export {
 export { ResourceLifecycleError } from '../../resources/resource-lifecycle-error.ts';
 export { defineResourceReference } from '../../resources/resource-reference.ts';
 export { withWitnessReplay } from '../../resources/witness-replay.ts';
+export { defineImplementationReference } from '../engine/resource-binding.entry-point.ts';
