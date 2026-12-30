@@ -51,11 +51,6 @@ import {
 
 const workerPoolRunResourceOwnerLane = 'run-resource-owner';
 
-export type WorkerPoolCollectionResult = {
-    readonly collectedPlan: CollectedRunPlan;
-    readonly runnerErrors: readonly RunnerError[];
-};
-
 type WorkerPoolTaskRuns = {
     readonly add: (taskRun: WorkerPoolTaskRun) => WorkerPoolTaskRuns;
     readonly delete: (taskRun: WorkerPoolTaskRun) => boolean;

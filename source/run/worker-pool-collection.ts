@@ -12,7 +12,8 @@ import {
     type StoredRunValue,
     type SupervisedRunState
 } from './supervised-run-state.ts';
-import type { WorkerPoolCollectionResult } from './worker-pool-runtime.ts';
+import type { RunnerError } from './run-engine-primitives.ts';
+import type { CollectedRunPlan } from './run-types.ts';
 import type {
     WorkerPoolCollection,
     WorkerPoolCommand,
@@ -23,6 +24,11 @@ import {
     instantTimingSpanObservation,
     type RunTimingMeasurement
 } from './run-timing-collection.ts';
+
+export type WorkerPoolCollectionResult = {
+    readonly collectedPlan: CollectedRunPlan;
+    readonly runnerErrors: readonly RunnerError[];
+};
 
 function portTransferList(port: NodeMessagePort): readonly NodeMessagePort[] {
     return [ port ];
