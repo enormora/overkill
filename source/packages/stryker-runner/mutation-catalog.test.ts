@@ -87,16 +87,17 @@ export const testNode = suite('mutation catalog contract', [
                 '../outside.ts',
                 'tests/../../outside.ts',
                 String.raw`tests\..\..\outside.ts`,
-                resolve(root, '../sandbox-other/a.ts'),
-                '',
-                '.',
-                'tests/..',
-                root
+                resolve(root, '../sandbox-other/a.ts')
             ]
         ) {
-            scope.assert.throws(function rejectInvalidOrigin() {
+            scope.assert.throws(function rejectEscapingOrigin() {
                 projectFile(root, file);
-            }, { message: /mutation sandbox/u });
+            }, { message: 'Test identity escapes the mutation sandbox.' });
+        }
+        for (const file of [ '', '.', 'tests/..', root ]) {
+            scope.assert.throws(function rejectSandboxRoot() {
+                projectFile(root, file);
+            }, { message: 'Test identity must name a file inside the mutation sandbox.' });
         }
         return scope.assert.collect();
     }),

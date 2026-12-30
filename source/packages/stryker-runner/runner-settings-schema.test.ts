@@ -45,35 +45,52 @@ export const testNode = suite('Stryker worker settings', [
         return scope.assert.collect();
     }),
     test('rejects malformed settings and missing worker seeds', function (scope) {
+        const blankPattern = String.raw`/\S/u`;
+        const malformedSeed = String.raw`at seed: string doesn’t match expected pattern /^(?:0|[1-9]\d*)$/u`;
         const invalid = [
-            null,
-            [],
-            'unit',
-            {},
-            undefined,
-            { seed: null },
-            { seed: 42 },
-            { seed: '-1' },
-            { seed: '1.2' },
-            { seed: ' 42' },
-            { seed: '01' },
-            { seed: '42', freshState: null },
-            { seed: '42', freshState: 'true' },
-            { seed: '42', configPath: '' },
-            { seed: '42', configPath: ' ' },
-            { seed: '42', configPath: 1 },
-            { seed: '42', paths: '' },
-            { seed: '42', paths: [ '' ] },
-            { seed: '42', paths: [ 1 ] },
-            { seed: '42', profile: 1 },
-            { seed: '42', profile: [ 'unit', 'integration' ] },
-            { seed: '42', profiles: [ 'unit' ] },
-            { seed: '42', browser: true }
+            { value: null, issue: 'expected object, but got null' },
+            { value: [], issue: 'expected object, but got array' },
+            { value: 'unit', issue: 'expected object, but got string' },
+            { value: {}, issue: 'at seed: missing property; expected string' },
+            { value: undefined, issue: 'expected object, but got undefined' },
+            { value: { seed: null }, issue: 'at seed: expected string, but got null' },
+            { value: { seed: 42 }, issue: 'at seed: expected string, but got number' },
+            { value: { seed: '-1' }, issue: malformedSeed },
+            { value: { seed: '1.2' }, issue: malformedSeed },
+            { value: { seed: ' 42' }, issue: malformedSeed },
+            { value: { seed: '01' }, issue: malformedSeed },
+            { value: { seed: '42', freshState: null }, issue: 'at freshState: expected boolean, but got null' },
+            { value: { seed: '42', freshState: 'true' }, issue: 'at freshState: expected boolean, but got string' },
+            {
+                value: { seed: '42', configPath: '' },
+                issue: `at configPath: string doesn’t match expected pattern ${blankPattern}`
+            },
+            {
+                value: { seed: '42', configPath: ' ' },
+                issue: `at configPath: string doesn’t match expected pattern ${blankPattern}`
+            },
+            { value: { seed: '42', configPath: 1 }, issue: 'at configPath: expected string, but got number' },
+            { value: { seed: '42', paths: '' }, issue: 'at paths: expected array, but got string' },
+            {
+                value: { seed: '42', paths: [ '' ] },
+                issue: `at paths[0]: string doesn’t match expected pattern ${blankPattern}`
+            },
+            { value: { seed: '42', paths: [ 1 ] }, issue: 'at paths[0]: expected string, but got number' },
+            { value: { seed: '42', profile: 1 }, issue: 'at profile: expected string, but got number' },
+            {
+                value: { seed: '42', profile: [ 'unit', 'integration' ] },
+                issue: 'at profile: expected string, but got array'
+            },
+            { value: { seed: '42', profiles: [ 'unit' ] }, issue: 'unexpected additional property: "profiles"' },
+            { value: { seed: '42', browser: true }, issue: 'unexpected additional property: "browser"' }
         ];
-        for (const value of invalid) {
+        for (const { value, issue } of invalid) {
             scope.assert.throws(function parseInvalidSettings() {
                 return parseRunnerOptions(value);
-            }, { type: ConfigError, message: /Invalid overkill Stryker settings/u });
+            }, {
+                type: ConfigError,
+                message: `Invalid overkill Stryker settings: FormattedZodError: Validation failed: ${issue}`
+            });
         }
         return scope.assert.collect();
     })

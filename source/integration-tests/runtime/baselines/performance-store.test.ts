@@ -4,6 +4,7 @@ import path from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../../../test-support/schema-issue-message.ts';
 import { createCaseId, createDefaultWorkId } from '../../../test-backbone/identity.ts';
 import { createPerformanceBaselineStore, performanceBaselineKey } from '../../../baselines/performance-store.ts';
 import {
@@ -186,7 +187,7 @@ export const testNode = suite('performance baseline storage', [
             await mkdir(filePath);
             await scope.assert.rejects(async function directoryEntry() {
                 await store.list();
-            }, { message: /Invalid baseline file:/u });
+            }, { message: `Invalid baseline file: ${path.basename(filePath)}` });
         });
         return scope.assert.collect();
     }),
@@ -199,7 +200,7 @@ export const testNode = suite('performance baseline storage', [
             await rename(filePath, path.join(path.dirname(filePath), 'wrong.benchmark.json'));
             await scope.assert.rejects(async function wrongIdentity() {
                 await store.list();
-            }, { message: /Baseline path does not match its identity./u });
+            }, { message: 'Baseline path does not match its identity.' });
         });
         return scope.assert.collect();
     }),
@@ -233,11 +234,21 @@ export const testNode = suite('performance baseline storage', [
             const [ entry ] = await store.list();
             scope.require.defined(entry);
             const filePath = path.join(directory, entry.path);
-            for (const content of [ '{', JSON.stringify({ ...baseline, version: 2 }) ]) {
+            const unsupportedVersion = schemaIssueMessage([
+                { code: 'invalid_value', values: [ 1 ], path: [ 'version' ], message: 'Invalid input: expected 1' }
+            ]);
+            const invalidEnvelopes = [
+                { content: '{', matcher: { type: SyntaxError } },
+                {
+                    content: JSON.stringify({ ...baseline, version: 2 }),
+                    matcher: { message: unsupportedVersion }
+                }
+            ];
+            for (const { content, matcher } of invalidEnvelopes) {
                 await writeFile(filePath, content);
                 await scope.assert.rejects(async function listInvalidBaseline() {
                     await store.list();
-                }, { message: /.+/u });
+                }, matcher);
                 scope.assert.equal(await readFile(filePath, 'utf8'), content);
             }
         });

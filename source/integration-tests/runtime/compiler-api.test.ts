@@ -103,7 +103,7 @@ export const testNode = suite('TypeScript beta public API assessment', [
         });
         await scope.assert.rejects(async function missingOutput() {
             await assessCompilerApi(join(directory, 'tsconfig.json'));
-        }, { message: /compiler diagnostics/u });
+        }, { message: 'The assessment project has compiler diagnostics.' });
         scope.assert.deepEqual(await readdir(join(directory, 'dependency')), [ 'tsconfig.json', 'value.ts' ]);
         return scope.assert.collect();
     }),
@@ -115,7 +115,7 @@ export const testNode = suite('TypeScript beta public API assessment', [
         for (let invocation = 0; invocation < 2; invocation += 1) {
             await scope.assert.rejects(async function invalidProject() {
                 await assessCompilerApi(join(directory, 'tsconfig.json'));
-            }, { message: /compiler diagnostics/u });
+            }, { message: 'The assessment project has compiler diagnostics.' });
         }
         return scope.assert.collect();
     })

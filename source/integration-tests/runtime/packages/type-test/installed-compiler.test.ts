@@ -21,7 +21,7 @@ export const testNode = suite('installed compiler evidence', [
         await writeFile(path, 'changed compiler');
         await scope.assert.rejects(async function verifyChangedCompiler() {
             await verifyInstalledCompiler(compiler, scope.signal);
-        }, { message: /Compiler implementation changed after preparation/u });
+        }, { message: 'Compiler implementation changed after preparation.' });
         return scope.assert.collect();
     })
 ]);

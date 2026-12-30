@@ -95,7 +95,7 @@ export const testNode = suite('last-failed resolution', [
             }
             await scope.assert.rejects(async function resolveUnavailableHistory() {
                 await readResolvedRunInput(fixture.invocation, fixture.dependencies, { kind: 'configured-files' });
-            }, { message: /overkill history compact/u });
+            }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
             return scope.assert.collect();
         }
     }),

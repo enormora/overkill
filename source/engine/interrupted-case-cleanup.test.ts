@@ -104,8 +104,12 @@ const assertClosedRegistration = defineCompositeAssertion({
             return check.defined(captured);
         }
         return check.group([
-            check.throws(captured.registerCleanup, { message: /cannot be called after test cleanup/u }),
-            check.throws(captured.startWork, { message: /cannot be called after test cleanup/u })
+            check.throws(captured.registerCleanup, {
+                message: 'scope.cleanup() cannot be called after test cleanup has started.'
+            }),
+            check.throws(captured.startWork, {
+                message: 'scope.startInFlight() cannot be called after test cleanup has started.'
+            })
         ]);
     }
 });

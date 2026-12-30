@@ -63,7 +63,8 @@ export const testNode = suite('Configuration reporters', [
         await scope.assert.rejects(async function loadInvalidConfig() {
             await loadConfigValue({ reporters: [] });
         }, {
-            message: /at reporters\[0\]/u
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at reporters[0]: must be created with defineReporter(...)'
         });
 
         return scope.assert.collect();

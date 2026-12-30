@@ -54,13 +54,13 @@ export const testNode = suite('file module boundaries', [
                     await withFileModuleBoundary(boundary, async function loadOutsideRoot() {
                         await import(href);
                     });
-                }, { type: RunResolutionError, message: /Module import escapes/u });
+                }, { type: RunResolutionError, message: `Module import escapes its boundary: ${missing}` });
             }
             await scope.assert.rejects(async function requireOutsideRoot() {
                 await withFileModuleBoundary(boundary, async function loadOutsideRoot() {
                     createRequire(pathToFileURL(join(root, 'config.mjs')))(missing);
                 });
-            }, { type: RunResolutionError, message: /Module import escapes/u });
+            }, { type: RunResolutionError, message: `Module import escapes its boundary: ${missing}` });
         });
         return scope.assert.collect();
     }),
@@ -96,7 +96,7 @@ export const testNode = suite('file module boundaries', [
                         executed = true;
                     }
                 );
-            }, { type: RunResolutionError, message: /Shared module roots must not contain/u });
+            }, { type: RunResolutionError, message: 'Shared module roots must not contain the project root.' });
             scope.assert.equal(executed, false);
         });
         return scope.assert.collect();
@@ -125,12 +125,18 @@ export const testNode = suite('file module boundaries', [
                     await withFileModuleBoundary(boundary, async function loadOriginal() {
                         await import(pathToFileURL(join(other, 'escape.mjs')).href);
                     });
-                }, { type: RunResolutionError, message: /Module import escapes/u });
+                }, {
+                    type: RunResolutionError,
+                    message: `Module import escapes its boundary: ${join(other, 'escape.mjs')}`
+                });
                 await scope.assert.rejects(async function requireOriginal() {
                     await withFileModuleBoundary(boundary, async function loadOriginal() {
                         createRequire(pathToFileURL(join(root, 'config.mjs')))(join(other, 'escape.cjs'));
                     });
-                }, { type: RunResolutionError, message: /Module import escapes/u });
+                }, {
+                    type: RunResolutionError,
+                    message: `Module import escapes its boundary: ${join(other, 'escape.cjs')}`
+                });
             });
             return scope.assert.collect();
         }
@@ -173,7 +179,10 @@ export const testNode = suite('file module boundaries', [
                 await withFileModuleBoundary(boundary, async function loadLinkedModule() {
                     await import(pathToFileURL(join(root, 'linked.mjs')).href);
                 });
-            }, { type: RunResolutionError, message: /Module import escapes/u });
+            }, {
+                type: RunResolutionError,
+                message: `Module import escapes its boundary: ${join(other, 'escape.mjs')}`
+            });
             const config = await withFileModuleBoundary(boundary, async function loadSandboxConfig() {
                 return await loadConfig({ cwd: root, configPath: 'config.mjs' });
             });
@@ -226,7 +235,7 @@ export const testNode = suite('file module boundaries', [
                 await withFileModuleBoundary(boundary, async function loadOriginalModule() {
                     await import(pathToFileURL(join(other, 'escape.mjs')).href);
                 });
-            }, { message: /Module import escapes/u });
+            }, { message: `Module import escapes its boundary: ${join(other, 'escape.mjs')}` });
         });
         return scope.assert.collect();
     })

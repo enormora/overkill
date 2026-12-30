@@ -10,7 +10,10 @@ function nestedRecord(depth: number): WorkloadParameters {
     return value;
 }
 
-function invalidRecords(): readonly { readonly name: string; readonly value: unknown; }[] {
+const lossyParameters = 'workload() requires lossless, acyclic JSON parameters with depth at most 64.';
+const nonRecordParameters = 'workload() requires a JSON parameter record.';
+type InvalidRecord = { readonly name: string; readonly value: unknown; readonly message: string; };
+function invalidRecords(): readonly InvalidRecord[] {
     const cycle: Record<string, unknown> = {};
     cycle.self = cycle;
     const sparse = [ 1 ];
@@ -20,32 +23,33 @@ function invalidRecords(): readonly { readonly name: string; readonly value: unk
     const customArray = [ 1 ];
     Object.setPrototypeOf(customArray, null);
     return [
-        { name: 'scalar', value: 1 },
-        { name: 'array root', value: [] },
-        { name: 'null root', value: null },
-        { name: 'undefined', value: { value: undefined } },
-        { name: 'infinity', value: { value: Number.POSITIVE_INFINITY } },
-        { name: 'nan', value: { value: Number.NaN } },
-        { name: 'negative zero', value: { value: -0 } },
-        { name: 'bigint', value: { value: 1n } },
+        { name: 'scalar', value: 1, message: nonRecordParameters },
+        { name: 'array root', value: [], message: nonRecordParameters },
+        { name: 'null root', value: null, message: nonRecordParameters },
+        { name: 'undefined', value: { value: undefined }, message: lossyParameters },
+        { name: 'infinity', value: { value: Number.POSITIVE_INFINITY }, message: lossyParameters },
+        { name: 'nan', value: { value: Number.NaN }, message: lossyParameters },
+        { name: 'negative zero', value: { value: -0 }, message: lossyParameters },
+        { name: 'bigint', value: { value: 1n }, message: lossyParameters },
         {
             name: 'function',
             value: {
                 value() {
                     return 1;
                 }
-            }
+            },
+            message: lossyParameters
         },
-        { name: 'symbol', value: { value: Symbol('value') } },
-        { name: 'symbol key', value: { [Symbol('key')]: 1 } },
-        { name: 'date', value: { value: new Date(0) } },
-        { name: 'cycle', value: cycle },
-        { name: 'sparse array', value: { value: sparse } },
-        { name: 'array properties', value: { value: extraArray } },
-        { name: 'array prototype', value: { value: customArray } },
-        { name: 'hidden property', value: hidden },
-        { name: 'canonical keys', value: { value: { é: 1, é: 2 } } },
-        { name: 'depth', value: { value: nestedRecord(64) } }
+        { name: 'symbol', value: { value: Symbol('value') }, message: lossyParameters },
+        { name: 'symbol key', value: { [Symbol('key')]: 1 }, message: lossyParameters },
+        { name: 'date', value: { value: new Date(0) }, message: lossyParameters },
+        { name: 'cycle', value: cycle, message: lossyParameters },
+        { name: 'sparse array', value: { value: sparse }, message: lossyParameters },
+        { name: 'array properties', value: { value: extraArray }, message: lossyParameters },
+        { name: 'array prototype', value: { value: customArray }, message: lossyParameters },
+        { name: 'hidden property', value: hidden, message: lossyParameters },
+        { name: 'canonical keys', value: { value: { é: 1, é: 2 } }, message: lossyParameters },
+        { name: 'depth', value: { value: nestedRecord(64) }, message: lossyParameters }
     ];
 }
 
@@ -94,7 +98,7 @@ export const testNode = suite('workload descriptors', [
         });
         scope.assert.throws(function () {
             return workload('getter', input);
-        }, { message: /lossless/v });
+        }, { message: lossyParameters });
         scope.assert.equal(calls, 0);
         return scope.assert.collect();
     }),
@@ -107,9 +111,7 @@ export const testNode = suite('workload descriptors', [
         test(scope) {
             scope.assert.throws(function () {
                 Reflect.apply(workload, undefined, [ 'invalid', scope.parameters.value ]);
-            }, {
-                message: /workload\(\) requires/v
-            });
+            }, { message: scope.parameters.message });
             return scope.assert.collect();
         }
     }),
@@ -119,7 +121,7 @@ export const testNode = suite('workload descriptors', [
         test(scope) {
             scope.assert.throws(function () {
                 return workload(scope.parameters, {});
-            }, { message: /Workload names/v });
+            }, { message: 'Workload names must be non-empty strings without control characters.' });
             return scope.assert.collect();
         }
     })

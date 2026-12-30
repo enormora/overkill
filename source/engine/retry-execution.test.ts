@@ -305,7 +305,7 @@ export const testNode = suite('Retry execution', [
         }, options);
         const { attempts, outcome } = result.perTest[0] ?? { attempts: [], outcome: null };
         scope.assert.equal(attempts.length, 2);
-        scope.assert.match(JSON.stringify(outcome), /"code":"invalid-returned-builder-assertion"/u);
+        scope.assert.includes(JSON.stringify(outcome), '"code":"invalid-returned-builder-assertion"');
         return scope.assert.collect();
     }),
     test('does not retry a caught assertion-contract failure', async function (scope: TestScope) {
@@ -324,7 +324,7 @@ export const testNode = suite('Retry execution', [
         scope.require.defined(first);
         scope.assert.equal(runs, 1);
         scope.assert.equal(first.attempts.length, 1);
-        scope.assert.match(JSON.stringify(first.outcome), /invalid-plan/u);
+        scope.assert.includes(JSON.stringify(first.outcome), 'invalid-plan');
         return scope.assert.collect();
     }),
     test('cooperative soft timeouts reset per attempt after cleanup', async function (scope) {

@@ -91,7 +91,7 @@ export const testNode = suite('Protocol double assertions', [
 
         scope.assert.throws(function createIterator() {
             source[Symbol.iterator]();
-        }, { message: /expected/u });
+        }, { message: 'expected' });
         const events = protocolIteratorEvents(source);
 
         scope.require.notNull(events);

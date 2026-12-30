@@ -90,37 +90,37 @@ async function registeredOwner(
 const invalidFrames: readonly {
     readonly title: string;
     readonly frame: ResourceCheckFrame;
-    readonly message: RegExp;
+    readonly message: string;
 }[] = [
     {
         title: 'rejects registrations from another execution',
         frame: { kind: 'register', owner: { ...owner, run: 'other' }, resource: 'service', consumers: [ work ] },
-        message: /Invalid resource owner registration/u
+        message: 'Invalid resource owner registration.'
     },
     {
         title: 'rejects duplicate owner registrations',
         frame: { kind: 'register', owner, resource: 'service', consumers: [ work ] },
-        message: /Invalid resource owner registration/u
+        message: 'Invalid resource owner registration.'
     },
     {
         title: 'rejects checkpoints for unknown owners',
         frame: { kind: 'checkpoint', snapshot: { ...snapshot, owner: { ...owner, id: 'unknown' } } },
-        message: /channel mismatch/u
+        message: 'Resource owner channel mismatch.'
     },
     {
         title: 'rejects checkpoints outside the consumer set',
         frame: { kind: 'checkpoint', snapshot: { ...snapshot, interval: { ...attempt, work: otherWork } } },
-        message: /outside the owner consumer set/u
+        message: 'Resource check is outside the owner consumer set.'
     },
     {
         title: 'rejects checkpoints with changed execution identity',
         frame: { kind: 'checkpoint', snapshot: { ...snapshot, owner: { ...owner, run: 'other' } } },
-        message: /execution mismatch/u
+        message: 'Resource check execution mismatch.'
     },
     {
         title: 'rejects checkpoints with changed scope',
         frame: { kind: 'checkpoint', snapshot: { ...snapshot, owner: { ...owner, scope: 'per-case' } } },
-        message: /execution mismatch/u
+        message: 'Resource check execution mismatch.'
     }
 ];
 async function checkpointOwner(scenario: Scenario): Promise<void> {
@@ -247,7 +247,7 @@ export const testNode = suite('resource check owner registry', [
         const scenario = await registeredOwner(scope.cleanup, 'per-run');
         await scope.assert.rejects(async function receiveForeignCheckpoint() {
             await scenario.registry.receive(scenario.sibling, scenario.send, { kind: 'checkpoint', snapshot });
-        }, { message: /channel mismatch/u });
+        }, { message: 'Resource owner channel mismatch.' });
         scope.assert.equal(scenario.registry.snapshots()[0]?.revision, 0);
         return scope.assert.collect();
     }),

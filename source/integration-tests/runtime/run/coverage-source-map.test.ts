@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, table } from '@overkill-dev/test';
 
@@ -87,8 +88,24 @@ const validMapTests = table({
 });
 
 const invalidMaps = [
-    { title: 'missing reference', script: `${compiled.code}\n//# sourceMappingURL=missing.map\n`, data: null },
-    { title: 'malformed JSON', script: mappedScript, data: '{' }
+    {
+        title: 'missing reference',
+        script: `${compiled.code}\n//# sourceMappingURL=missing.map\n`,
+        data: null,
+        mapFile: 'generated/missing.map',
+        reason(mapPath: string) {
+            return `Error: ENOENT: no such file or directory, open '${mapPath}'`;
+        }
+    },
+    {
+        title: 'malformed JSON',
+        script: mappedScript,
+        data: '{',
+        mapFile: 'maps/compiled.map',
+        reason() {
+            return "SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)";
+        }
+    }
 ];
 
 export const testNode = suite('Coverage source map', [
@@ -109,6 +126,9 @@ export const testNode = suite('Coverage source map', [
                     ? []
                     : [ { file: 'maps/compiled.map', loaded: false, source: scenario.data } ]
             ], async function verifyFailure(fixture) {
+                const scriptUrl = pathToFileURL(path.join(fixture.projectRoot, 'generated/compiled.mjs')).href;
+                const mapPath = path.join(fixture.projectRoot, scenario.mapFile);
+                const mapFailure = `Source map ${pathToFileURL(mapPath).href} failed: ${scenario.reason(mapPath)}`;
                 await scope.assert.rejects(async function reportBrokenMap() {
                     await generateCoverageReports({
                         ...fixture,
@@ -120,7 +140,7 @@ export const testNode = suite('Coverage source map', [
                             mode: 'all'
                         }
                     });
-                }, { message: /Coverage source map failed for .*compiled\.mjs/u });
+                }, { message: `Coverage source map failed for ${scriptUrl}: Error: ${mapFailure}` });
             });
             return scope.assert.collect();
         }

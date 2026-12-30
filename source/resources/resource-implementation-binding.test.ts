@@ -1,5 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { resourceImplementationBinding } from '../test-support/resource-implementation-binding.ts';
 
 import { installNodePlatform } from '../platform/install-node-platform.ts';
@@ -84,7 +85,7 @@ export const testNode = suite('resource implementation binding', [
                         resource: { version: '1', implementation: { ...fixture.ownerImplementation, [field]: 42 } }
                     }
                 });
-            }, { message: /Invalid input/u });
+            }, { message: schemaIssueMessage([ { code: 'custom', path: [ field ], message: 'Invalid input' } ]) });
         }
         return scope.assert.collect();
     }),
@@ -127,7 +128,7 @@ export const testNode = suite('resource implementation binding', [
                         resource: { version: '1', implementation: { ...fixture.consumerImplementation, [field]: 42 } }
                     }
                 });
-            }, { message: /Invalid input/u });
+            }, { message: schemaIssueMessage([ { code: 'custom', path: [ field ], message: 'Invalid input' } ]) });
         }
         return scope.assert.collect();
     }),

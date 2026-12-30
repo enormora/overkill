@@ -102,7 +102,7 @@ export const testNode = suite('compiler planning', [
         });
         await scope.assert.rejects(async function foreignPlan() {
             await preparation.collect(second.testPlan, scope.signal);
-        }, { message: /does not match the frozen project/u });
+        }, { message: 'Discovery does not match the frozen project.' });
         return scope.assert.collect();
     }),
     test('rejects duplicate work and foreign discovery', async function (scope) {
@@ -113,13 +113,13 @@ export const testNode = suite('compiler planning', [
                 { ...plan, cases: [ plan.cases[0], plan.cases[0] ] },
                 scope.signal
             );
-        }, { message: /Duplicate selected/u });
+        }, { message: 'Duplicate selected compiler work identity.' });
         await scope.assert.rejects(async function () {
             return preparation.collect(
                 { ...plan, discoveredCases: [ plan.discoveredCases[0] ] },
                 scope.signal
             );
-        }, { message: /Discovery does not match/u });
+        }, { message: 'Discovery does not match the frozen project.' });
         return scope.assert.collect();
     }),
     test('revalidates inputs before checking', async function (scope) {

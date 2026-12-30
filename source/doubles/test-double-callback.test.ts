@@ -133,7 +133,7 @@ export const testNode = suite('Test double callback', [
     test('rule.callsCallback() validates callback behavior at runtime', function (scope) {
         scope.assert.throws(function createNegativeCallbackRule() {
             rule.callsCallback(-1, [], undefined);
-        }, { message: /non-negative integer/u });
+        }, { message: 'callback behavior requires a non-negative integer argument index.' });
 
         const readValue = testDouble<(callback: (value: string) => void) => undefined>({
             fallback: rule.callsCallback(0, [ 'value' ], undefined)
@@ -141,7 +141,7 @@ export const testNode = suite('Test double callback', [
 
         scope.assert.throws(function callWithoutCallback() {
             (readValue as unknown as (callback: unknown) => undefined)(null);
-        }, { message: /requires argument 0 to be a function/u });
+        }, { message: 'callsCallback() requires argument 0 to be a function.' });
 
         return scope.assert.collect();
     }),
@@ -155,7 +155,7 @@ export const testNode = suite('Test double callback', [
 
         scope.assert.throws(function produceConstructionCallback() {
             callbackBehavior.produce(constructionInvocation, unusedBehaviorRuntime);
-        }, { message: /can only answer calls/u });
+        }, { message: 'callback behavior can only answer calls.' });
 
         return scope.assert.collect();
     }),

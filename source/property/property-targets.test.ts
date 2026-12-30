@@ -120,7 +120,7 @@ export const testNode = suite('property targeting', [
                 const candidate = search.next();
                 search.accept(candidate, new Map([ [ 'constant', candidate.input.reconstruct() ] ]));
             }
-        }, { message: /work exhausted/u });
+        }, { message: 'Generator work exhausted.' });
         return scope.assert.collect();
     }),
     test('records trial maxima and expires observations', function (scope) {

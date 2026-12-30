@@ -156,7 +156,7 @@ export const testNode = suite('Page test runner', [
             await openPage().run(requestTest(passingBody, {
                 work: { ...work, case: { ...work.case, title: 'unknown test' } }
             }));
-        }, { message: /^The page has no test .*unknown test/u });
+        }, { message: 'The page has no test [null,[],"unknown test",null].' });
         return scope.assert.collect();
     }),
     test('rejects a second test while one is running', async function (scope) {

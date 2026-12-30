@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { suite, test } from '@overkill-dev/test';
+import { suite, test, type TestScope } from '@overkill-dev/test';
 import { defaultHistoryPolicy } from '../../../config/history-policy.ts';
 import { createNodeHistoryStorage } from '../../../run/node-history-storage.ts';
 import { snapshotRuntimeState } from '../../../test-support/history-cli-fixture.ts';
@@ -47,15 +47,18 @@ export const testNode = suite('shared store policy', [
         scope.assert.deepEqual(observed, [ 2, false ]);
         return scope.assert.collect();
     }),
-    test('tells a conflicting run how to adopt its policy', async function (scope) {
+    test('tells a conflicting run how to adopt its policy', async function (scope: TestScope) {
         const refused = await inLinkedWorktrees(async function ({ repository, linked }) {
             await recordThenChangePolicy(repository, linked);
             return await executeRecordedTestsInChildProcess(linked);
         });
-        scope.assert.match(
-            refused.stderr,
-            /persist run record during start: .+ retention policy differs .+ Run overkill history prune\.$/mu
-        );
+        const failure = refused.stderr.split('\n').find(function isPersistenceFailure(line) {
+            return line.includes('Failed to persist run record during start: ');
+        });
+        scope.require.defined(failure);
+        scope.assert.true(failure.endsWith(
+            ' Project store retention policy differs from the requested policy. Run overkill history prune.'
+        ));
         return scope.assert.collect();
     }),
     test('announces the adoption of a changed policy in a preview', async function (scope) {

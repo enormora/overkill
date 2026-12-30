@@ -1,11 +1,16 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { captureAssertionFailure } from '../../../test-support/captured-error.ts';
 import {
     configInventory,
     configTestOperations,
     runAssembledConfig
 } from '../../../test-support/config-test-operations.ts';
 import { catalogRules, declaredRules, checkInventory } from '../../../eslint-test/config-inventory.ts';
+
+function inventoryDifference(difference: Readonly<Record<string, unknown>>): Record<string, unknown> {
+    return { missing: [], unknown: [], deprecated: [], ...difference };
+}
 
 export const testNode = suite('config test assembly and declared inventories', [
     test('expands selected checks into executable cases', async function (scope) {
@@ -92,18 +97,33 @@ export const testNode = suite('config test assembly and declared inventories', [
                     : { 'plugin/active': 'error', 'plugin/old': policy === 'allow' ? 'warn' : 'off' },
                 { ...configInventory, deprecated: policy }
             );
-            scope.assert.throws(function () {
-                checkInventory({}, configInventory);
-            }, { message: /Rule inventory differs/u });
+            scope.assert.deepEqual(
+                captureAssertionFailure(function () {
+                    checkInventory({}, configInventory);
+                }),
+                {
+                    summary: 'Rule inventory differs.',
+                    actual: inventoryDifference({ missing: [ 'plugin/active' ] }),
+                    expected: inventoryDifference({})
+                }
+            );
             return scope.assert.collect();
         }
     }),
     table({
         title: 'rejects rule inventory differences',
         cases: [
-            { name: 'missing', rules: {} },
-            { name: 'unknown', rules: { 'plugin/active': 'error', 'plugin/unknown': 'off' } },
-            { name: 'deprecated', rules: { 'plugin/active': 'error', 'plugin/old': 'off' } }
+            { name: 'missing', rules: {}, difference: { missing: [ 'plugin/active' ] } },
+            {
+                name: 'unknown',
+                rules: { 'plugin/active': 'error', 'plugin/unknown': 'off' },
+                difference: { unknown: [ 'plugin/unknown' ] }
+            },
+            {
+                name: 'deprecated',
+                rules: { 'plugin/active': 'error', 'plugin/old': 'off' },
+                difference: { deprecated: [ 'plugin/old' ] }
+            }
         ] as const,
         caseTitle(entry) {
             return entry.name;
@@ -111,9 +131,16 @@ export const testNode = suite('config test assembly and declared inventories', [
         test(scope) {
             const entry = scope.parameters;
 
-            scope.assert.throws(function () {
-                checkInventory(entry.rules, configInventory);
-            }, { message: /Rule inventory differs/u });
+            scope.assert.deepEqual(
+                captureAssertionFailure(function () {
+                    checkInventory(entry.rules, configInventory);
+                }),
+                {
+                    summary: 'Rule inventory differs.',
+                    actual: inventoryDifference(entry.difference),
+                    expected: inventoryDifference({})
+                }
+            );
             return scope.assert.collect();
         }
     }),
@@ -128,7 +155,7 @@ export const testNode = suite('config test assembly and declared inventories', [
         );
         scope.assert.throws(function () {
             checkInventory({}, { ...configInventory, catalog: { kind: 'rules', rules: [] } });
-        }, { message: /Rule inventory must not be empty/u });
+        }, { message: 'Rule inventory must not be empty.' });
         return scope.assert.collect();
     })
 ]);

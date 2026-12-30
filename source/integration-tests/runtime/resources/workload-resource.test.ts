@@ -100,11 +100,11 @@ export const testNode = suite('workload resources', [
                 signal: scope.signal,
                 workload: workload('invalid', { packages: 'five' })
             });
-        }, { message: /positive package count/v });
+        }, { message: 'Resource acquisition failed. Expected a positive package count.' });
         await scope.assert.rejects(async function () {
             return startResourceSession({ resources: { fixture }, signal: scope.signal });
         }, {
-            message: /requires workload parameters/v
+            message: 'Resource acquisition failed. Resource "fixture" requires workload parameters.'
         });
         scope.assert.equal(acquisitions, 0);
         return scope.assert.collect();
@@ -157,7 +157,7 @@ export const testNode = suite('workload resources', [
         });
         scope.assert.throws(function () {
             workloadPlan(engine, workload('invalid', { packages: 'five' }), body);
-        }, { message: /positive package count/v });
+        }, { message: 'Expected a positive package count.' });
         const child = engine.createWorkloadTestCase({
             title: 'missing',
             annotations: {},
@@ -169,7 +169,7 @@ export const testNode = suite('workload resources', [
             engine.createTestPlan(
                 engine.createRoot({ title: 'root', annotations: {}, controls: {}, children: [ child ] })
             );
-        }, { message: /requires workload parameters/v });
+        }, { message: 'Resource "fixture" requires workload parameters.' });
         scope.assert.equal(acquisitions, 0);
         return scope.assert.collect();
     }),
@@ -197,7 +197,7 @@ export const testNode = suite('workload resources', [
                 signal: scope.signal,
                 workload: { id: input.id, parameters: { text: 'other' } }
             });
-        }, { message: /do not match/v });
+        }, { message: 'Resource acquisition failed. Workload "unicode" parameters do not match its identity.' });
         return scope.assert.collect();
     })
 ]);

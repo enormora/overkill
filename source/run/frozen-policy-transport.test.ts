@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 
 import { createMutationRunCommand } from '../packages/stryker-runner/mutation-execution-policy.ts';
@@ -122,10 +123,16 @@ export const testNode = suite('frozen policy transport', [
         scope.assert.equal(named.files[0].fileSet, 'unit');
         scope.assert.throws(function rejectUnownedFile() {
             parseFrozenMicrotestPolicy({ ...policy, profile });
-        }, { message: /file-set ownership/u });
+        }, {
+            message:
+                'Invalid frozen file-set ownership: source/integration-tests/runtime/fixtures/throws-on-import.test.ts'
+        });
         scope.assert.throws(function rejectUnknownSet() {
             parseFrozenMicrotestPolicy({ ...policy, profile, files: [ { ...descriptor, fileSet: 'other' } ] });
-        }, { message: /file-set ownership/u });
+        }, {
+            message:
+                'Invalid frozen file-set ownership: source/integration-tests/runtime/fixtures/throws-on-import.test.ts'
+        });
         scope.assert.equal(
             parseFrozenMicrotestPolicy({ ...policy, profile: { ...policy.profile, files: null } })
                 .files[0]
@@ -151,7 +158,14 @@ export const testNode = suite('frozen policy transport', [
         scope.assert.deepEqual(frozenSupervisedCommandSchema.parse(transported), transported);
         scope.assert.throws(function rejectConflictingFiles() {
             frozenSupervisedCommandSchema.parse({ ...command, files: [] });
-        }, { message: /Unrecognized key: \\"files\\"/u });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'unrecognized_keys',
+                keys: [ 'files' ],
+                path: [],
+                message: 'Unrecognized key: "files"'
+            } ])
+        });
         return scope.assert.collect();
     })
 ]);

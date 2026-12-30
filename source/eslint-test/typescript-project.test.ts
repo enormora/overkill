@@ -47,14 +47,14 @@ export const testNode = suite('virtual TypeScript rule projects', [
             scope.assert.equal(edited.project.program.getSourceFile(resolve(cwd, 'dependency.ts'))?.text, dependency);
             scope.assert.throws(function openExcludedFile() {
                 project.openFile(resolve(cwd, 'excluded.ts'), '');
-            }, { message: /did not include .*excluded\.ts/u });
+            }, { message: `The TypeScript rule project did not include ${resolve(cwd, 'excluded.ts')}.` });
         });
         return scope.assert.collect();
     }),
     test('requires the TSConfig to exist among the virtual files', function (scope) {
         scope.assert.throws(function openMissingConfig() {
             createTypeScriptProject(cwd, { configPath: 'tsconfig.json', files: {} });
-        }, { message: /must contain its TSConfig/u });
+        }, { message: 'The TypeScript rule project must contain its TSConfig.' });
         return scope.assert.collect();
     })
 ]);

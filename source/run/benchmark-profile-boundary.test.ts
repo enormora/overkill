@@ -164,7 +164,21 @@ export const testNode = suite('benchmark profile command boundaries', [
                     engine: { kind: 'default' },
                     request: defaultRunRequest({ paths: [ 'missing.test.ts' ] })
                 });
-            }, { type: ConfigError, message: /Invalid benchmark profile "startup"/u });
+            }, {
+                type: ConfigError,
+                message: `Invalid benchmark profile "startup": ${
+                    JSON.stringify(
+                        [ {
+                            expected: 'object',
+                            code: 'invalid_type',
+                            path: [],
+                            message: 'Invalid input: expected object, received undefined'
+                        } ],
+                        null,
+                        2
+                    )
+                }`
+            });
             return scope.assert.collect();
         }
     ),
@@ -189,7 +203,11 @@ export const testNode = suite('benchmark profile command boundaries', [
             });
             await scope.assert.rejects(async function () {
                 await fixture.runIfMain(fixture.project.meta, node);
-            }, { type: RunResolutionError, message: /Use "overkill bench run"/u });
+            }, {
+                type: RunResolutionError,
+                message:
+                    'Profile "startup" has testFamily "benchmark". Use "overkill bench run" or "overkill bench list".'
+            });
             return scope.assert.collect();
         }
     ),
@@ -212,7 +230,10 @@ export const testNode = suite('benchmark profile command boundaries', [
             });
             await scope.assert.rejects(async function () {
                 await fixture.runIfMain(fixture.project.meta, node);
-            }, { type: ConfigError, message: /matched multiple profiles/u });
+            }, {
+                type: ConfigError,
+                message: 'runIfMain() matched multiple profiles for "source/startup.bench.ts": startup, unit.'
+            });
             return scope.assert.collect();
         }
     )

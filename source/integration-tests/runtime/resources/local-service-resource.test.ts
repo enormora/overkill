@@ -403,7 +403,7 @@ export const testNode = suite('Local service resource', [
         const error = await rejectedValue(startResources({ resources: { daemon: service }, signal: testSignal }));
 
         scope.require.instanceOf(error, ResourceLifecycleError);
-        scope.assert.match(String(error.failures()[0]?.cause), /startup failed/u);
+        scope.assert.includes(String(error.failures()[0]?.cause), 'startup failed');
 
         return scope.assert.collect();
     })

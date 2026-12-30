@@ -1,5 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 import type { MeasurementComparisonIdentity } from '../engine/measurement-evidence.ts';
 import { performanceBaselineIdentity, type StoredPerformanceBaseline } from './performance-baseline.ts';
@@ -68,7 +69,14 @@ export const testNode = suite('measurement comparison identity', [
                 ...baseline,
                 measurement: { ...measurement, target: { ...measurement.target, instance: 'changing-session' } }
             });
-        }, { message: /Unrecognized key: \\"instance\\"/u });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'unrecognized_keys',
+                keys: [ 'instance' ],
+                path: [ 'measurement', 'target' ],
+                message: 'Unrecognized key: "instance"'
+            } ])
+        });
         return scope.assert.collect();
     })
 ]);

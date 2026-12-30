@@ -128,7 +128,7 @@ export const testNode = suite('shared store maintenance', [
             const pruned = await executeOverkillCommand([ 'history', 'prune' ], { cwd: repository });
             return pruned.stderr;
         });
-        scope.assert.match(output, /accounting differs from stored evidence: runs/u);
+        scope.assert.includes(output, 'accounting differs from stored evidence: runs');
         return scope.assert.collect();
     })
 ]);

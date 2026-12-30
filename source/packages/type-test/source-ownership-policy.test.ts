@@ -110,13 +110,13 @@ export const testNode = suite('isolated callback source ownership', [
         });
         await scope.assert.rejects(async function () {
             await resolveBodyOrigin(empty.analysis, origin(empty));
-        }, { message: /no arguments/u });
+        }, { message: 'Callback construction has no arguments.' });
         const absent = ownedCallback('createTestCase', function () {
             return [ factory.createObjectLiteralExpression([]) ];
         });
         await scope.assert.rejects(async function () {
             await resolveBodyOrigin(absent.analysis, origin(absent));
-        }, { message: /no explicit body/u });
+        }, { message: 'Callback definition has no explicit body source.' });
         return scope.assert.collect();
     }),
     test('rejects options whose later spreads can replace the callback', async function (scope) {
@@ -128,7 +128,7 @@ export const testNode = suite('isolated callback source ownership', [
         });
         await scope.assert.rejects(async function () {
             await resolveBodyOrigin(fixture.analysis, origin(fixture));
-        }, { message: /potentially overriding/u });
+        }, { message: 'Callback options contain a potentially overriding property.' });
         return scope.assert.collect();
     }),
     test('rejects options with non-object source ownership', async function (scope) {
@@ -137,7 +137,7 @@ export const testNode = suite('isolated callback source ownership', [
         });
         await scope.assert.rejects(async function () {
             await resolveBodyOrigin(fixture.analysis, origin(fixture));
-        }, { message: /Unsupported callback options/u });
+        }, { message: 'Unsupported callback options expression.' });
         return scope.assert.collect();
     }),
     test('translates owned callback modules and deduplicates their owners', async function (scope) {

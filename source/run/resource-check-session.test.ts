@@ -98,7 +98,7 @@ export const testNode = suite('resource observation session policy', [
         const pending = fixture.session.exchange({ kind: 'flush', request: 'request' });
         const rejection = scope.assert.rejects(async function () {
             return await pending;
-        }, { message: /acknowledgement timed out/u });
+        }, { message: 'Resource observation acknowledgement timed out.' });
         fixture.clock.advanceByMilliseconds(2500);
         await rejection;
         const retry = fixture.session.exchange({ kind: 'flush', request: 'retry' });
@@ -112,11 +112,11 @@ export const testNode = suite('resource observation session policy', [
         fixture.connection.destroy();
         await scope.assert.rejects(async function () {
             return fixture.session.exchange({ kind: 'flush', request: 'closed' });
-        }, { message: /channel closed/u });
+        }, { message: 'Resource observation channel closed.' });
         const disconnected = createResourceCheckSession(owner.run, scenario().connection, fixture.clock);
         await scope.assert.rejects(async function () {
             return disconnected.exchange({ kind: 'flush', request: 'disconnected' });
-        }, { message: /not connected/u });
+        }, { message: 'Resource channel is not connected.' });
         return scope.assert.collect();
     }),
     test('cancels active consumers and pending requests when disconnected', async function (scope) {
@@ -128,7 +128,7 @@ export const testNode = suite('resource observation session policy', [
         const pending = fixture.session.exchange({ kind: 'flush', request: 'lost' });
         const rejection = scope.assert.rejects(async function () {
             return pending;
-        }, { message: /channel closed/u });
+        }, { message: 'Resource observation channel closed.' });
         fixture.session.disconnected();
         await rejection;
         release();

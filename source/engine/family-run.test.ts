@@ -296,7 +296,7 @@ export const testNode = suite('engine family runs', [
             await scope.assert.rejects(async function () {
                 await prepared.collect({ workIds, signal });
             }, {
-                message: /unknown or duplicate/u
+                message: 'Family selection contains an unknown or duplicate work ID.'
             });
             scope.assert.deepEqual(observed, [ 'parsed', 'loaded', 'disposed' ]);
             return scope.assert.collect();
@@ -308,10 +308,10 @@ export const testNode = suite('engine family runs', [
         await using prepared = await prepareAnalysis(engine, observed.push.bind(observed), false);
         await scope.assert.rejects(async function () {
             await prepared.collect({ workIds: [], signal });
-        }, { message: /at least one/u });
+        }, { message: 'Family selection must contain at least one work item.' });
         await scope.assert.rejects(async function () {
             await prepared.collect({ workIds: [ prepared.testPlan.cases[0].workId ], signal });
-        }, { message: /consumed or disposed/u });
+        }, { message: 'Family value has already been consumed or disposed.' });
         scope.assert.deepEqual(observed, [ 'parsed', 'loaded', 'disposed' ]);
         return scope.assert.collect();
     }),

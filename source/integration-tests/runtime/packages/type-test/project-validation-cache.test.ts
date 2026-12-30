@@ -92,7 +92,9 @@ export const testNode = suite('type-test project diagnostics cache', [
         await validateFiles(directory, [ 'included.ts' ], scope.signal);
         await scope.assert.rejects(async function () {
             await validateFiles(directory, [ 'included.ts', 'excluded.ts' ], scope.signal);
-        }, { message: /excluded\.ts:\d+:\d+: TS2322/u });
+        }, {
+            message: `${join(directory, 'excluded.ts')}:1:14: TS2322: Type 'string' is not assignable to type 'number'.`
+        });
         return scope.assert.collect();
     })
 ]);

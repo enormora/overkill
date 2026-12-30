@@ -76,7 +76,7 @@ export const testNode = suite('mutation diagnostic retention policy', [
                         return survived;
                     }
                 }, fixture.runtime);
-            }, { message: /Mutation diagnostic persistence failed: Error: Storage failed\./u });
+            }, { message: 'Mutation diagnostic persistence failed: Error: Storage failed.\n' });
             scope.assert.deepEqual(fixture.documents, []);
             return scope.assert.collect();
         }

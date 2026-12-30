@@ -159,7 +159,7 @@ export const testNode = suite('Node probe control protocol', [
         await writeFile(peer.reportPath, JSON.stringify(probeReport()));
         await peer.probe.dispose();
         await peer.probe.dispose();
-        await scope.assert.rejects(peer.probe.finalSnapshot, { message: /ENOENT/u });
+        await scope.assert.rejects(peer.probe.finalSnapshot, { code: 'ENOENT' });
         return scope.assert.collect();
     })
 ]);

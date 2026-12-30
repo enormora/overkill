@@ -1,5 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../../../test-support/schema-issue-message.ts';
 import { createMutationRunCommand } from '../../../packages/stryker-runner/mutation-execution-policy.ts';
 import { defaultRunEngine } from '../../../run/default-run-engine.ts';
 import { policyBaselineCommand } from '../../../run/frozen-run-policy.ts';
@@ -88,9 +89,17 @@ export const testNode = suite('frozen microtest policy', [
             source: { kind: 'memory' }
         });
         const [ descriptor ] = policy.files;
+        const missingDescriptor = schemaIssueMessage([
+            {
+                expected: 'object',
+                code: 'invalid_type',
+                path: [ 'files', 0 ],
+                message: 'Invalid input: expected object, received undefined'
+            }
+        ]);
         for (
             const [ files, matcher ] of [
-                [ [], { message: /"path":\s*\[\s*"files",\s*0\s*\]/u } ],
+                [ [], { message: missingDescriptor } ],
                 [ [ descriptor, descriptor ], {
                     message: `Duplicate frozen discovery descriptor: ${descriptor.file}`
                 } ],
@@ -122,7 +131,14 @@ export const testNode = suite('frozen microtest policy', [
         }
         scope.assert.throws(function rejectExtraPolicy() {
             parseFrozenMicrotestPolicy({ ...policy, retry: true });
-        }, { message: /Unrecognized key: \\"retry\\"/u });
+        }, {
+            message: schemaIssueMessage([ {
+                code: 'unrecognized_keys',
+                keys: [ 'retry' ],
+                path: [],
+                message: 'Unrecognized key: "retry"'
+            } ])
+        });
         return scope.assert.collect();
     }),
     test('rejects conflicting supervised permissions before collection', async function (scope) {
@@ -147,13 +163,13 @@ export const testNode = suite('frozen microtest policy', [
         scope.assert.deepEqual(frozenSupervisedCommandSchema.parse(transported), transported);
         scope.assert.throws(function rejectWeakenedPermissions() {
             frozenSupervisedCommandSchema.parse({ ...supervised, capabilityRestrictions: { mode: 'disabled' } });
-        }, { message: /conflicts with frozen policy/u });
+        }, { message: 'Supervised command conflicts with frozen policy.' });
         scope.assert.throws(function rejectWeakenedResources() {
             frozenSupervisedCommandSchema.parse({
                 ...supervised,
                 processUsageSamplingIntervalMilliseconds: 999
             });
-        }, { message: /conflicts with frozen policy/u });
+        }, { message: 'Supervised command conflicts with frozen policy.' });
         return scope.assert.collect();
     }),
     test('invocation selection cannot enlarge frozen eligibility', async function (scope) {
@@ -205,7 +221,7 @@ export const testNode = suite('frozen microtest policy', [
                     selection: { kind: 'filter', filter: { kind: 'equals', field: 'tag', value: 'Slow' } }
                 }
             });
-        }, { message: /matched no test cases/u });
+        }, { message: 'Run selection matched no test cases.' });
         return scope.assert.collect();
     }),
     test('rejects non-microtest policy and engine instances before discovery', async function (scope) {
@@ -218,14 +234,14 @@ export const testNode = suite('frozen microtest policy', [
                 command: { ...command(), config },
                 source: { kind: 'memory' }
             });
-        }, { message: /requires a Node microtest profile/u });
+        }, { message: 'Policy freezing requires a Node microtest profile and a portable engine.' });
         await scope.assert.rejects(async function freezeInstance() {
             await orchestrator.freezePolicy({
                 moduleBoundary: null,
                 command: { ...command(), engine: { kind: 'instance', engine: defaultRunEngine } },
                 source: { kind: 'memory' }
             });
-        }, { message: /portable engine/u });
+        }, { message: 'Policy freezing requires a Node microtest profile and a portable engine.' });
         return scope.assert.collect();
     })
 ]);

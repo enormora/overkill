@@ -190,7 +190,7 @@ export const testNode = suite('property corpus storage', [
         const policy = propertyCorpusPolicySchema.parse({ checkedIn: [ 'law.json' ] });
         await scope.assert.rejects(async function () {
             return readPropertyCorpus(directory, directory, 'laws', policy);
-        }, { message: /Cannot read checked-in corpus entry/u });
+        }, { message: `Cannot read checked-in corpus entry ${path.join(directory, 'law.json')}.` });
         return scope.assert.collect();
     }),
     test('enforces count limits', async function (scope) {

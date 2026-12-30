@@ -66,7 +66,7 @@ export const testNode = suite('external process contracts', [
         };
         scope.assert.throws(function () {
             return parseProcessRequest(request);
-        }, { message: /unique names/u });
+        }, { message: 'Process interactions require unique names.' });
         scope.assert.false(
             processRequestSchema
                 .safeParse({

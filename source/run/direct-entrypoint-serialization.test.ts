@@ -55,7 +55,11 @@ export const testNode = test(
                     };
                 })
             });
-        }, { message: /runIfMain\(\) argument does not match/u, name: 'RunCollectionError' });
+        }, {
+            message:
+                'runIfMain() argument does not match the module\'s exported testNode at [{"key":{"kind":"string","value":"discoveredFiles"},"kind":"property"},{"index":0,"kind":"index"},{"key":{"kind":"string","value":"cases"},"kind":"property"},{"index":1,"kind":"index"},{"key":{"kind":"string","value":"resourceAttachments"},"kind":"property"}].',
+            name: 'RunCollectionError'
+        });
 
         return scope.assert.collect();
     }

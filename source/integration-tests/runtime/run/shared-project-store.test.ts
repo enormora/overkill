@@ -146,7 +146,7 @@ export const testNode = suite('shared project store', [
             const inspection = await executeOverkillCommand([ 'history', 'show', 'damaged' ], { cwd: directory });
             return inspection.stderr;
         });
-        scope.assert.match(output, /Cannot read|Corrupt|Invalid run record/iu);
+        scope.assert.includes(output, 'Cannot read run damaged: Corrupt run record.');
         return scope.assert.collect();
     }),
     test('uses a distinct store for a nested project', async function (scope) {
@@ -168,7 +168,9 @@ export const testNode = suite('shared project store', [
                 runtimeStateDir: { directory, projectNamespace: 'second' }
             });
             await first.writeDirectory();
-            await scope.assert.rejects(second.readDirectory, { message: /Project namespace does not match/u });
+            await scope.assert.rejects(second.readDirectory, {
+                cause: { message: `Project namespace does not match the store at ${directory}` }
+            });
         });
         return scope.assert.collect();
     })

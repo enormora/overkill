@@ -48,7 +48,7 @@ export const testNode = suite('frozen compiler inputs', [
         observed.retain({ ...empty, files: [ { ...config, value: 'changed' } ] });
         scope.assert.throws(function captureConflictingInputs() {
             return observed.snapshot();
-        }, { message: /Type-test input changed after collection: \/project\/tsconfig\.json/u });
+        }, { message: 'Type-test input changed after collection: /project/tsconfig.json' });
         return scope.assert.collect();
     })
 ]);

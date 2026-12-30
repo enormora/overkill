@@ -105,7 +105,7 @@ export const testNode = suite('corpus compatibility', [
                     return undefined;
                 }
             });
-        }, { message: /explicit cache entry/v });
+        }, { message: 'Writing requires one witness or an explicit cache entry.' });
         const result = await promoteWitness({
             ...request,
             source: { kind: 'cache-entry', path: 'cache.json', entryId },

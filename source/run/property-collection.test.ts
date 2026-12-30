@@ -229,7 +229,7 @@ export const testNode = suite('property collection', [
         }));
         scope.assert.throws(function collectAuthoredCapture() {
             resolveTestPlanPropertyPolicy(plan, collectionPolicy);
-        }, { message: /authored capture controls/u });
+        }, { message: 'Run profile "property" cannot run test cases with authored capture controls.' });
         return scope.assert.collect();
     }),
     test('rejects invalid case deadlines and permits the profile deadline', function (scope) {
@@ -243,7 +243,10 @@ export const testNode = suite('property collection', [
             }));
             scope.assert.throws(function collectInvalidDeadline() {
                 resolveTestPlanPropertyPolicy(plan, collectionPolicy);
-            }, { message: /expected positive safe integer <= 1000/u });
+            }, {
+                message: `Run profile "property" cannot run test case timeoutMilliseconds ${timeoutMilliseconds}; ` +
+                    'expected positive safe integer <= 1000.'
+            });
         }
         const plan = planFor(createTestCase({
             title: 'profile deadline',
@@ -260,7 +263,7 @@ export const testNode = suite('property collection', [
         stampTestNodeFamily(missing, 'property');
         scope.assert.throws(function collectMissingDeclaration() {
             resolveTestPlanPropertyPolicy(planFor(missing), collectionPolicy);
-        }, { message: /requires a collected property declaration/u });
+        }, { message: 'Property test case requires a collected property declaration.' });
         const skipped = createSkippedTestCase({
             title: 'skipped',
             annotations: {},
@@ -321,7 +324,10 @@ export const testNode = suite('property collection', [
             const conflict = planFor(subjectTest('conflict', withProperties(body, { maxWork: 100 })));
             scope.assert.throws(function collectReconfiguredProperty() {
                 resolveTestPlanPropertyPolicy(conflict, collectionPolicy);
-            }, { message: /cannot reconfigure/u });
+            }, {
+                message:
+                    'Invalid property policy for "conflict": withProperties() cannot reconfigure an existing property declaration.'
+            });
             return scope.assert.collect();
         }
     ),
@@ -339,13 +345,35 @@ export const testNode = suite('property collection', [
         }));
         scope.assert.throws(function collectInvalidDiscoveredProperty() {
             resolveTestPlanPropertyPolicy({ ...plan, cases: selected.cases }, collectionPolicy);
-        }, { message: /Invalid property policy/u });
+        }, {
+            message: `Invalid property policy for "invalid": ${
+                JSON.stringify(
+                    [ {
+                        origin: 'number',
+                        code: 'too_small',
+                        minimum: 0,
+                        inclusive: false,
+                        path: [ 'settings', 'maxWork' ],
+                        message: 'Too small: expected number to be >0'
+                    } ],
+                    null,
+                    2
+                )
+            }`
+        });
         return scope.assert.collect();
     }),
     test(
         'rejects malformed explicit settings instead of silently inheriting defaults',
         function (scope) {
-            for (const settings of [ null, true, [], 1, 'invalid' ]) {
+            const malformedSettings = [
+                { settings: null, received: 'null' },
+                { settings: true, received: 'boolean' },
+                { settings: [], received: 'array' },
+                { settings: 1, received: 'number' },
+                { settings: 'invalid', received: 'string' }
+            ];
+            for (const { settings, received } of malformedSettings) {
                 const node: unknown = Reflect.apply(property, undefined, [ {
                     title: 'invalid settings',
                     generator: unexecutedGenerator<number>(),
@@ -357,7 +385,20 @@ export const testNode = suite('property collection', [
                 }
                 scope.assert.throws(function validateMalformedSettings() {
                     resolveTestPlanPropertyPolicy(planFor(node), collectionPolicy);
-                }, { message: /Invalid property policy/u });
+                }, {
+                    message: `Invalid property policy for "invalid settings": ${
+                        JSON.stringify(
+                            [ {
+                                expected: 'object',
+                                code: 'invalid_type',
+                                path: [ 'settings' ],
+                                message: `Invalid input: expected object, received ${received}`
+                            } ],
+                            null,
+                            2
+                        )
+                    }`
+                });
             }
             return scope.assert.collect();
         }
@@ -372,13 +413,13 @@ export const testNode = suite('property collection', [
         assertAssignedPropertyPolicies(plan, [ { work: plan.cases[0].workId, policy: defaultPropertyPolicy } ]);
         scope.assert.throws(function checkMissingAssignment() {
             assertAssignedPropertyPolicies(plan, []);
-        }, { message: /changed between collection and execution/u });
+        }, { message: 'Property policy changed between collection and execution.' });
         scope.assert.throws(function checkChangedAssignment() {
             assertAssignedPropertyPolicies(plan, [ {
                 work: plan.cases[0].workId,
                 policy: { ...defaultPropertyPolicy, maxWork: 1 }
             } ]);
-        }, { message: /changed between collection and execution/u });
+        }, { message: 'Property policy changed between collection and execution.' });
         return scope.assert.collect();
     })
 ]);

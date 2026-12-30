@@ -110,7 +110,8 @@ try {
     await waitForOwnedOperation(session.dispose(),'session disposal');
     assert.equal((await disposing).kind,'failure');
     await assertReaped();
-    await assert.rejects(session.run({data:'pass',timeoutMilliseconds:30000,signal:null}),/disposed/);
+    await assert.rejects(session.run({data:'pass',timeoutMilliseconds:30000,signal:null}),
+        {message:'Execution session has been disposed.'});
     await session.dispose();
     assert.equal(process.kill(sentinel.pid,0),true);
 } finally {await session.dispose();}

@@ -33,7 +33,7 @@ export const testNode = suite('history pruning repair boundaries', [
             await store.write(recordPath, JSON.stringify(record));
             await scope.assert.rejects(async function () {
                 return history.prune({ dryRun: false });
-            }, { message: /history compact/u });
+            }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
             scope.assert.equal(await store.read(recordPath), JSON.stringify(record));
             await history.compact();
             await history.prune({ dryRun: false });

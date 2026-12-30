@@ -34,6 +34,13 @@ async function loadIsolatedMergeConfig(): Promise<
     };
 }
 
+function missingSelectionEvidence(directory: string): string {
+    const input = join(directory, 'historical.json');
+    const diagnostic = `selected-identities: missing-evidence in ${input} (historical) compared with ${input}. ` +
+        'Regenerate shard records with selection evidence.';
+    return `${diagnostic}\n${diagnostic}`;
+}
+
 export const testNode = suite('merge results inputs and CLI', [
     test(
         'rejects a historical input with a regeneration diagnostic through the API and CLI',
@@ -51,7 +58,9 @@ export const testNode = suite('merge results inputs and CLI', [
                         cwd: directory,
                         inputs: [ { kind: 'file', path: 'historical.json' } ]
                     });
-                }, { message: /selected-identities: missing-evidence.*Regenerate shard records/u });
+                }, {
+                    message: missingSelectionEvidence(await realpath(directory))
+                });
                 const result = await mergeResultsCommand(async function config() {
                     return {
                         ...defaultRunConfig({

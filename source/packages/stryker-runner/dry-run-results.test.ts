@@ -238,10 +238,13 @@ export const testNode = suite('structured dry-run results', [
             if (result.status !== DryRunStatus.Error) {
                 throw new Error('Expected cleanup infrastructure error.');
             }
-            scope.assert.match(result.errorMessage, /delivery sentinel[\s\S]*cleanup sentinel/u);
-            scope.assert.match(result.errorMessage, /\["first.test.ts",\[\],"first",null\]/u);
+            scope.assert.includes(
+                result.errorMessage.slice(result.errorMessage.indexOf('delivery sentinel')),
+                'cleanup sentinel'
+            );
+            scope.assert.includes(result.errorMessage, '["first.test.ts",[],"first",null]');
             for (const failure of scope.parameters) {
-                scope.assert.match(result.errorMessage, new RegExp(failure.kind, 'u'));
+                scope.assert.includes(result.errorMessage, failure.kind);
             }
             scope.assert.deepEqual(result, { status: DryRunStatus.Error, errorMessage: result.errorMessage });
             return scope.assert.collect();
@@ -271,8 +274,11 @@ export const testNode = suite('structured dry-run results', [
         if (result.status !== DryRunStatus.Error) {
             throw new Error('Expected cleanup infrastructure error.');
         }
-        scope.assert.match(result.errorMessage, /assertion[\s\S]*cleanup sentinel/u);
-        scope.assert.equal(result.errorMessage.match(/body sentinel/gu)?.length, 110);
+        scope.assert.includes(
+            result.errorMessage.slice(result.errorMessage.indexOf('assertion')),
+            'cleanup sentinel'
+        );
+        scope.assert.equal(result.errorMessage.split('body sentinel').length - 1, 110);
         return scope.assert.collect();
     }),
     test('rejects unsupported case failures as infrastructure errors', function (scope) {
@@ -301,7 +307,7 @@ export const testNode = suite('structured dry-run results', [
         if (result.status !== DryRunStatus.Error) {
             throw new Error('Expected an unsupported failure error.');
         }
-        scope.assert.match(result.errorMessage, /unsupported sentinel/u);
+        scope.assert.includes(result.errorMessage, 'unsupported sentinel');
         return scope.assert.collect();
     }),
     test('returns errors for inconclusive and missing outcomes', function (scope) {

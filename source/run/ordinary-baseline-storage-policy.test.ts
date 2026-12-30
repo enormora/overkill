@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { suite, test } from '@overkill-dev/test';
 
 import { storedBaseline } from '../test-support/baseline-case-fixture.ts';
@@ -88,7 +89,7 @@ export const testNode = suite('ordinary baseline storage policy', [
         fixture.seed(file, '{}');
         await scope.assert.rejects(async function () {
             return await fixture.storage.read(file);
-        }, { message: /Invalid baseline file/u });
+        }, { message: `Invalid baseline file: ${path.basename(file)}` });
         const storage = createBaselineStorage<StoredOrdinaryBaseline>({
             ...ordinaryStorageFormat,
             root: '/project',
@@ -102,7 +103,7 @@ export const testNode = suite('ordinary baseline storage policy', [
         });
         await scope.assert.rejects(async function () {
             return await storage.read(file);
-        }, { message: /Invalid baseline file/u });
+        }, { message: `Invalid baseline file: ${path.basename(file)}` });
         return scope.assert.collect();
     }),
     test('distinguishes missing files from files disappearing during reads', async function (scope) {

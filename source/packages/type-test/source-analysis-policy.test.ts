@@ -147,7 +147,7 @@ export const testNode = suite('source analysis evidence', [
         fixture.bindCanonicalPath('/project/two.ts', '/canonical/case.ts');
         await scope.assert.rejects(async function () {
             return originalSourceFile(fixture.analysis, '/canonical/case.ts');
-        }, { message: /ambiguous project identities/u });
+        }, { message: 'Callback source has ambiguous project identities: /canonical/case.ts' });
         return scope.assert.collect();
     }),
     test('retains missing source evidence instead of inventing an input', async function (scope) {
@@ -181,7 +181,7 @@ export const testNode = suite('source analysis evidence', [
         };
         await scope.assert.rejects(async function () {
             await loadSourceSymbols(analysis, [ node ]);
-        }, { message: /Incomplete compiler symbol evidence/u });
+        }, { message: 'Incomplete compiler symbol evidence.' });
         return scope.assert.collect();
     }),
     test('retains unresolved aliases as missing evidence', async function (scope) {
@@ -203,7 +203,7 @@ export const testNode = suite('source analysis evidence', [
         const fixture = functionBinding('assign');
         await scope.assert.rejects(async function () {
             await validateFunctionBinding(fixture.analysis, fixture.name);
-        }, { message: /cannot be reassigned/u });
+        }, { message: 'Callback function bindings cannot be reassigned.' });
         return scope.assert.collect();
     }),
     test('unwraps all supported type-only expression wrappers', function (scope) {
@@ -262,7 +262,7 @@ export const testNode = suite('source analysis evidence', [
         );
         scope.assert.throws(function () {
             namedBodyParameter(analysis, changed);
-        }, { message: /named first callback parameter/u });
+        }, { message: 'Checking requires a named first callback parameter.' });
         return scope.assert.collect();
     })
 ]);

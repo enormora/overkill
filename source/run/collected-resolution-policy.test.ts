@@ -90,7 +90,7 @@ export const testNode = suite(
 
                 await scope.assert.rejects(async function () {
                     return createResolvedRunFromCollection(witnessSelection(selection));
-                }, { message: /requires exactly one executable property case/u });
+                }, { message: 'Witness replay requires exactly one executable property case.' });
                 return scope.assert.collect();
             }
         }),

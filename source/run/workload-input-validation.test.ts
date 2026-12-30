@@ -121,10 +121,10 @@ export const testNode = suite('workload input validation', [
         const frozen = collectedWorkloadInputs(collectedRunPlanFromTestPlan(original));
         scope.assert.throws(function () {
             assertFrozenWorkloadInputs(recollected, frozen);
-        }, { message: /changed after collection/v });
+        }, { message: 'Workload parameters changed after collection for "case 0".' });
         scope.assert.throws(function () {
             assertFrozenWorkloadInputs(recollected, []);
-        }, { message: /Missing frozen workload/v });
+        }, { message: 'Missing frozen workload parameters for "case 0".' });
         return scope.assert.collect();
     }),
     test('rejects conflicting original inputs at a shared canonical boundary', function (scope) {
@@ -134,7 +134,7 @@ export const testNode = suite('workload input validation', [
                 assertSharedWorkloadInputs(collectedRunPlanFromTestPlan(fixturePlan('per-run', inputs)));
             },
             {
-                message: /conflicting parameters/v
+                message: 'Resource "fixture" has conflicting parameters for one workload identity.'
             }
         );
         assertSharedWorkloadInputs(collectedRunPlanFromTestPlan(fixturePlan('per-case', inputs)));

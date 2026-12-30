@@ -175,14 +175,14 @@ export const testNode = suite('configured mutation process models', [
         const running = execution.run(all);
         await scope.assert.rejects(async function rejectConcurrentInvocation() {
             return await execution.run(all);
-        }, { message: /already running/u });
+        }, { message: 'A mutation invocation is already running.' });
         const disposal = execution.dispose();
         await scope.assert.rejects(async function rejectDisposedInvocation() {
             return await execution.run(all);
-        }, { message: /disposed/u });
+        }, { message: 'Mutation execution has been disposed.' });
         await scope.assert.rejects(async function cancelledInvocation() {
             await running;
-        }, { message: /aborted/u });
+        }, { name: 'AbortError' });
         await disposal;
         await execution.dispose();
         return scope.assert.collect();
@@ -240,7 +240,7 @@ export const testNode = createTestCase({
         const { execution } = await createExecutionProject(scope.cleanup, 'in-process', true, 'process.exit(0);');
         await scope.assert.rejects(async function exitBeforeResult() {
             return await execution.run(all);
-        }, { message: /without a result/u });
+        }, { message: 'Execution host exited without a result (1, null).' });
         return scope.assert.collect();
     }),
     test('fresh disposal interrupts collection and reaps the invocation host', async function (scope) {
@@ -253,13 +253,13 @@ export const testNode = createTestCase({
         const running = execution.run(all);
         const rejection = scope.assert.rejects(async function interruptCollection() {
             return await running;
-        }, { message: /aborted/u });
+        }, { name: 'AbortError' });
         await execution.dispose();
         await rejection;
         await execution.dispose();
         await scope.assert.rejects(async function rejectDisposedInvocation() {
             return await execution.run(all);
-        }, { message: /disposed/u });
+        }, { message: 'Mutation execution has been disposed.' });
         return scope.assert.collect();
     }),
     test('supervised disposal interrupts collection and awaits the owned child', async function (scope) {
@@ -272,7 +272,7 @@ export const testNode = createTestCase({
         const running = execution.run(all);
         const rejection = scope.assert.rejects(async function interruptCollection() {
             return await running;
-        }, { message: /aborted/u });
+        }, { name: 'AbortError' });
         await execution.dispose();
         await rejection;
         return scope.assert.collect();

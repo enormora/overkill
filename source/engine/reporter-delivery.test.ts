@@ -332,9 +332,9 @@ export const testNode = suite('Reporter delivery', [
         await Promise.resolve();
         wallClock.advanceByMilliseconds(100);
 
-        scope.assert.match(
+        scope.assert.equal(
             firstRunnerError(await execution).message,
-            /slow: slow reporter callback timed out after 100 ms\./u
+            'slow: slow reporter callback timed out after 100 ms.'
         );
 
         return scope.assert.collect();

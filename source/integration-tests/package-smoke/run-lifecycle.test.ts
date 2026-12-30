@@ -148,7 +148,7 @@ try {
     assert.equal(cancelled.status, 'failed');
     assert.equal(cancelled.runnerErrors[0].subtype, 'crash');
     assert.equal(cancelled.runnerErrors[0].attributedTo, null);
-    assert.match(cancelled.runnerErrors[0].message, /cancelled/);
+    assert.ok(cancelled.runnerErrors[0].message.includes('cancelled'),cancelled.runnerErrors[0].message);
     assert.equal(globalThis.importCount, 1);
     await writeFile(join(cwd, 'nested.test.mjs'),
         'import {createRoot,createTestCase,createTestPlan,execute} from '+JSON.stringify(engine)+';'+

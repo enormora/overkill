@@ -228,7 +228,7 @@ export const testNode = suite('Test double history runtime', [
 
         scope.assert.throws(function throwMissingBehavior() {
             missingLoadValue('unknown');
-        }, { message: /no configured behavior/u });
+        }, { message: 'test double has no configured behavior for this call.' });
 
         scope.assert.equal(missingLoadValue.firstResult?.status, 'threw');
 
@@ -239,7 +239,7 @@ export const testNode = suite('Test double history runtime', [
 
         scope.assert.throws(function callConstructorDouble() {
             (Client as unknown as () => unknown)();
-        }, { message: /Class constructor/u });
+        }, { message: 'Class constructor TestDouble cannot be invoked without new.' });
 
         scope.assert.equal(Client.firstCall?.result.status, 'threw');
         scope.assert.equal(Client.callCount, 1);

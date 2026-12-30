@@ -216,9 +216,17 @@ export const testNode = suite('retained comparison policy', [
     table({
         title: 'rejects invalid requests and ambiguous or incompatible records',
         cases: [
-            { afterId: 'invalid/id', message: /requires explicit before and after/u },
-            { afterId: 'duplicate', message: /duplicate final outcomes/u },
-            { afterId: 'unsupported', message: /Unsupported run record schema version/u }
+            { afterId: 'invalid/id', message: 'Comparison requires explicit before and after run IDs.' },
+            {
+                afterId: 'duplicate',
+                message:
+                    'Cannot compare run duplicate: duplicate final outcomes for ["missing-test.ts",[],"regression",null].'
+            },
+            {
+                afterId: 'unsupported',
+                message:
+                    'Cannot read run unsupported: Unsupported run record schema version 99. Use a compatible Overkill version.'
+            }
         ],
         caseTitle({ afterId }) {
             return afterId;

@@ -20,11 +20,13 @@ export const testNode = suite('process sample lifetime', [
     test('rejects missing regions and calls after disposal', async function (scope) {
         const session = createProcessSamplingSession(processMeasurement({ instrumentation: 'off' }), scope.signal);
         const invocation = session.sample('measured');
-        scope.assert.throws(invocation.ensureMeasured, { message: /exactly one/u });
+        scope.assert.throws(invocation.ensureMeasured, {
+            message: 'Each process sample must await exactly one complete process region.'
+        });
         await invocation.dispose();
         await scope.assert.rejects(async function () {
             return await invocation.sample.process(request);
-        }, { message: /exactly one/u });
+        }, { message: 'Each process sample must await exactly one process region.' });
         await session.dispose();
         return scope.assert.collect();
     }),
@@ -35,8 +37,10 @@ export const testNode = suite('process sample lifetime', [
         scope.assert.equal(measured.value.completion.kind, 'ready');
         await scope.assert.rejects(async function () {
             return await invocation.sample.process(request);
-        }, { message: /exactly one/u });
-        scope.assert.throws(invocation.ensureMeasured, { message: /exactly one/u });
+        }, { message: 'Each process sample must await exactly one process region.' });
+        scope.assert.throws(invocation.ensureMeasured, {
+            message: 'Each process sample must await exactly one complete process region.'
+        });
         await invocation.dispose();
         await session.dispose();
         return scope.assert.collect();
@@ -50,8 +54,10 @@ export const testNode = suite('process sample lifetime', [
         });
         const rejected = scope.assert.rejects(async function () {
             return await pending;
-        }, { message: /not awaited/u });
-        scope.assert.throws(invocation.ensureMeasured, { message: /exactly one/u });
+        }, { message: 'Process sample was not awaited.' });
+        scope.assert.throws(invocation.ensureMeasured, {
+            message: 'Each process sample must await exactly one complete process region.'
+        });
         await invocation.dispose();
         await rejected;
         await session.dispose();

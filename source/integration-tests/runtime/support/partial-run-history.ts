@@ -64,7 +64,10 @@ async function assertPartialCli(
     assert.equal(shown.code, 0);
     assert.includes(shown.stdout, partialReceipt);
     assert.includes(shown.stdout, 'execution=interrupted');
-    assert.match(shown.stdout, /runner error \[run\].*cancelled/u);
+    const runnerError = shown.stdout.split('\n').find(function isRunnerError(line) {
+        return line.includes('runner error [run]');
+    });
+    assert.includes(runnerError ?? '', 'cancelled');
 }
 
 async function assertRetainedPartialRun(assert: TestScope['assert'], cwd: string, result: RunnerResult): Promise<void> {

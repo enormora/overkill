@@ -126,7 +126,7 @@ export const testNode = suite('Coverage unloaded sources', [
                     outputs: [],
                     sourceScope: { exclude: [], excludedFiles: new Set(), mode: 'loaded' }
                 });
-            }, { message: /JSON/u });
+            }, { type: SyntaxError });
         });
         return scope.assert.collect();
     }),

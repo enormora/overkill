@@ -1,5 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../../../test-support/schema-issue-message.ts';
 import { configDefinition, executeConfigNode } from '../../../test-support/eslint-config.ts';
 import { defineConfigTests, type ConfigInventory } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
 
@@ -139,7 +140,16 @@ export const testNode = suite('config inventories', [
                     ...base,
                     inventories: [ { ...inventory, exclusions: [ { ruleId: 'no-alert', reason: '' } ] } ]
                 });
-            }, { message: /Too small/u });
+            }, {
+                message: schemaIssueMessage([ {
+                    origin: 'string',
+                    code: 'too_small',
+                    minimum: 1,
+                    inclusive: true,
+                    path: [],
+                    message: 'Too small: expected string to have >=1 characters'
+                } ])
+            });
             return scope.assert.collect();
         }
     ),

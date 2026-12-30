@@ -83,7 +83,7 @@ export const testNode = suite('isolated native syntax analysis', [
         scope.assert.equal(await sourceSymbol(fixture.analysis, body), undefined);
         await scope.assert.rejects(async function () {
             await validateFunctionBinding(fixture.analysis, body);
-        }, { message: /Cannot establish/u });
+        }, { message: 'Cannot establish callback function binding.' });
         return scope.assert.collect();
     }),
     test('unwraps transparent callback syntax and retains its body', async function (scope) {
@@ -100,7 +100,7 @@ export const testNode = suite('isolated native syntax analysis', [
         const { analysis } = sourceFixture();
         await scope.assert.rejects(async function () {
             await declaredBody(analysis, factory.createStringLiteral('body', TokenFlags.None));
-        }, { message: /not a statically identifiable/u });
+        }, { message: 'Callback source is not a statically identifiable function body.' });
         const body = factory.createArrowFunction(
             undefined,
             undefined,
@@ -111,7 +111,7 @@ export const testNode = suite('isolated native syntax analysis', [
         );
         scope.assert.throws(function () {
             namedBodyParameter(analysis, body);
-        }, { message: /named first/u });
+        }, { message: 'Checking requires a named first callback parameter.' });
         scope.assert.equal(immutableInitializer(analysis, body), undefined);
         return scope.assert.collect();
     }),
@@ -122,7 +122,7 @@ export const testNode = suite('isolated native syntax analysis', [
         fixture.bindName('body', makeSymbol('body', []));
         await scope.assert.rejects(async function () {
             await declaredBody(fixture.analysis, name);
-        }, { message: /ambiguous callback/u });
+        }, { message: 'Unsupported or ambiguous callback source ownership.' });
         return scope.assert.collect();
     }),
     test('collects direct assertions and leaves collection calls alone', async function (scope) {
@@ -169,7 +169,7 @@ export const testNode = suite('isolated native syntax analysis', [
                     namedBodyParameter(fixture.analysis, body),
                     rejectUnsupportedSite
                 );
-            }, { message: /Unsupported runtime operation/u });
+            }, { message: `Unsupported runtime operation in a checker-backed body: scope.${operation}` });
             return scope.assert.collect();
         }
     }),
@@ -184,7 +184,7 @@ export const testNode = suite('isolated native syntax analysis', [
                 namedBodyParameter(fixture.analysis, body),
                 rejectUnsupportedSite
             );
-        }, { message: /Detached assertion/u });
+        }, { message: 'Detached assertion methods are unsupported in checker-backed bodies.' });
         const statements = [
             factory.createExpressionStatement(sourceCall(
                 factory
@@ -200,7 +200,7 @@ export const testNode = suite('isolated native syntax analysis', [
                 namedBodyParameter(fixture.analysis, forwarded),
                 rejectUnsupportedSite
             );
-        }, { message: /Scope forwarding/u });
+        }, { message: 'Scope forwarding is unsupported in checker-backed bodies.' });
         return scope.assert.collect();
     }),
     test('rejects nested assertions within operands', async function (scope) {
@@ -218,7 +218,7 @@ export const testNode = suite('isolated native syntax analysis', [
                 namedBodyParameter(fixture.analysis, body),
                 rejectUnsupportedSite
             );
-        }, { message: /Nested native assertion/u });
+        }, { message: 'Nested native assertion boundaries are unsupported.' });
         return scope.assert.collect();
     }),
     test('rejects references that are not adapter exports', async function (scope) {
@@ -226,7 +226,7 @@ export const testNode = suite('isolated native syntax analysis', [
         const reference = sourceTree(sourceMember(factory.createIdentifier('foreign'), 'expressions'));
         await scope.assert.rejects(async function () {
             await nativeReference(fixture.analysis, reference);
-        }, { message: /not an export of the type-test package/u });
+        }, { message: 'Assertion reference is not an export of the type-test package.' });
         return scope.assert.collect();
     })
 ]);

@@ -218,7 +218,7 @@ export const testNode = suite('Custom assertion definitions', [
                 },
                 name: ''
             });
-        }, { message: /must not be empty/u });
+        }, { message: 'Assertion reference name must not be empty.' });
         scope.assert.throws(function defineEmptyNarrowingAssertion() {
             defineNarrowingCompositeAssertion({
                 name: '',
@@ -226,7 +226,7 @@ export const testNode = suite('Custom assertion definitions', [
                     return typeof value === 'string';
                 }
             });
-        }, { message: /must not be empty/u });
+        }, { message: 'Assertion reference name must not be empty.' });
 
         return scope.assert.collect();
     })

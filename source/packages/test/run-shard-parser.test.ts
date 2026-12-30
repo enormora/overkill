@@ -20,16 +20,19 @@ export const testNode = suite('shard argument validation', [
     }),
     table({
         title: 'rejects unsafe shard integers',
-        cases: [ '9007199254740992/9007199254740992', '1/9007199254740992' ],
-        caseTitle(value) {
+        cases: [
+            { value: '9007199254740992/9007199254740992', component: 'index' },
+            { value: '1/9007199254740992', component: 'total' }
+        ],
+        caseTitle({ value }) {
             return value;
         },
         test(scope) {
-            const value = scope.parameters;
+            const { value, component } = scope.parameters;
 
             scope.assert.throws(function () {
                 parseRunShard(value);
-            }, { message: /must be a positive safe integer/u });
+            }, { message: `Shard ${component} must be a positive safe integer: 9007199254740992` });
             return scope.assert.collect();
         }
     }),

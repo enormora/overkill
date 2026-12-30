@@ -1,10 +1,33 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { processProbeReportStorage, processProbeReport } from '../test-support/process-probe-report.ts';
 
 const invalidReportMatchers = {
     'invalid-json': { type: SyntaxError },
-    'invalid-report': { message: /"path":\s*\[\s*"version"\s*\]/u },
+    'invalid-report': {
+        message: schemaIssueMessage([
+            { code: 'invalid_value', values: [ 1 ], path: [ 'version' ], message: 'Invalid input: expected 1' },
+            {
+                expected: 'string',
+                code: 'invalid_type',
+                path: [ 'runtime' ],
+                message: 'Invalid input: expected string, received undefined'
+            },
+            {
+                expected: 'number',
+                code: 'invalid_type',
+                path: [ 'observationMicroseconds' ],
+                message: 'Invalid input: expected number, received undefined'
+            },
+            {
+                expected: 'object',
+                code: 'invalid_type',
+                path: [ 'metrics' ],
+                message: 'Invalid input: expected object, received undefined'
+            }
+        ])
+    },
     oversized: { message: 'Node probe exceeded the final report limit.' }
 } as const;
 

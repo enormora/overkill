@@ -149,7 +149,7 @@ export const testNode = suite('history schema compatibility', [
         await store.write(`${directory}/history/index.json`, JSON.stringify({ ...index, version: 0 }));
         await scope.assert.rejects(async function unsupportedIndex() {
             await updateCompactHistory(store, { ...completedHistoryRecord('new'), status: 'started' }, context);
-        }, { message: /overkill history compact/u });
+        }, { message: 'Unsupported history schema version 0. Run overkill history compact to rebuild it.' });
         scope.assert.equal(
             await store.read(`${directory}/history/index.json`),
             JSON.stringify({

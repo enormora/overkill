@@ -89,7 +89,8 @@ export const testNode = suite('Configuration exports', [
                 }
             });
         }, {
-            message: /defineReporter/u
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at reporters[0]: must be created with defineReporter(...)'
         });
 
         return scope.assert.collect();
@@ -106,7 +107,8 @@ export const testNode = suite('Configuration exports', [
                 }
             });
         }, {
-            message: /defineOutputRenderer/u
+            message:
+                'Invalid config file "/overkill-project/overkill.config.js": FormattedZodError: Validation failed: at outputRenderer: must be created with defineOutputRenderer(...)'
         });
 
         return scope.assert.collect();
@@ -116,7 +118,7 @@ export const testNode = suite('Configuration exports', [
             await loadModule({ projectConfig: {} });
         }, {
             type: ConfigError,
-            message: /must export a named config value/u
+            message: 'Config file "/overkill-project/overkill.config.js" must export a named config value.'
         });
 
         return scope.assert.collect();
@@ -126,7 +128,7 @@ export const testNode = suite('Configuration exports', [
             await loadModule({ default: {} });
         }, {
             type: ConfigError,
-            message: /must not export a default config/u
+            message: 'Config file "/overkill-project/overkill.config.js" must not export a default config.'
         });
 
         return scope.assert.collect();
@@ -138,7 +140,7 @@ export const testNode = suite('Configuration exports', [
                 await loadModule({ config: {}, default: {} });
             }, {
                 type: ConfigError,
-                message: /must not export a default config/u
+                message: 'Config file "/overkill-project/overkill.config.js" must not export a default config.'
             });
 
             return scope.assert.collect();
@@ -149,7 +151,7 @@ export const testNode = suite('Configuration exports', [
             await loadModule({ config: {}, extra: {} });
         }, {
             type: ConfigError,
-            message: /must only export a named config value/u
+            message: 'Config file "/overkill-project/overkill.config.js" must only export a named config value.'
         });
 
         return scope.assert.collect();

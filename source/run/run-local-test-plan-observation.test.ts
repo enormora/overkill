@@ -44,7 +44,7 @@ export const testNode = test(
         });
         const [ error ] = delivery.result.runnerErrors;
         scope.require.defined(error);
-        scope.assert.match(error.message, /runIfMain\(\) argument does not match/u);
+        scope.assert.includes(error.message, "runIfMain() argument does not match the module's exported testNode");
         scope.assert.equal(monitor.casePromiseLeakError(testCase), null);
         return scope.assert.collect();
     }

@@ -91,7 +91,7 @@ export const testNode = suite('native type assertion subjects', [
         ));
         await scope.assert.rejects(async function () {
             return await nativeReference(fixture.analysis, assertion);
-        }, { message: /requires one type argument or one expression/u });
+        }, { message: 'types.of requires one type argument or one expression.' });
         return scope.assert.collect();
     }),
     test('keeps the original call when an acceptance probe uses a statement', async function (scope) {
@@ -126,34 +126,40 @@ export const testNode = suite('native type assertion subjects', [
     table({
         title: 'rejects invalid call subjects and terminals',
         cases: [
-            { title: 'missing callback', probe: [], terminal: 'isAccepted', reasons: [], message: /inline function/u },
+            {
+                title: 'missing callback',
+                probe: [],
+                terminal: 'isAccepted',
+                reasons: [],
+                message: 'A call assertion requires an inline function containing one call.'
+            },
             {
                 title: 'non-call callback',
                 probe: [ nonCallProbe() ],
                 terminal: 'isAccepted',
                 reasons: [],
-                message: /inline function/u
+                message: 'A call assertion requires an inline function containing one call.'
             },
             {
                 title: 'callback with no statements',
                 probe: [ emptyProbe() ],
                 terminal: 'isAccepted',
                 reasons: [],
-                message: /inline function/u
+                message: 'A call assertion requires an inline function containing one call.'
             },
             {
                 title: 'dynamic rejection reason',
                 probe: [ nonCallProbe() ],
                 terminal: 'isRejected',
                 reasons: [ factory.createIdentifier('reason') ],
-                message: /literal rejection reason/u
+                message: 'Use isAccepted() or isRejected() with one literal rejection reason.'
             },
             {
                 title: 'unknown rejection reason',
                 probe: [ nonCallProbe() ],
                 terminal: 'isRejected',
                 reasons: [ literal('unknown') ],
-                message: /Unknown call rejection reason/u
+                message: 'Unknown call rejection reason.'
             }
         ],
         caseTitle(row) {

@@ -70,7 +70,7 @@ export const testNode = suite('record and artifact retention', [
         };
         await scope.assert.rejects(async function readUncommittedRecord() {
             return await recordMetadata(input, file);
-        }, { message: /History state is unavailable/u });
+        }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
         return scope.assert.collect();
     }),
     table({
@@ -123,7 +123,7 @@ export const testNode = suite('record and artifact retention', [
     test('unclassified artifact directories cannot be selected for deletion', function (scope) {
         scope.assert.throws(function () {
             return selectHistoryRemovals({ ...catalog, metadata: new Map() }, '/state/runs', defaultHistoryPolicy, now);
-        }, { message: /Missing metadata/u });
+        }, { message: 'Missing metadata: /state/runs/new-pass' });
         return scope.assert.collect();
     }),
     test('record count and artifact count and age policies apply independently', function (scope) {

@@ -1,5 +1,6 @@
 import { suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { parseRunnerResult, runnerResult } from './runner-result.ts';
 
@@ -32,7 +33,14 @@ export const testNode = suite('runner maintenance diagnostics', [
                 ...runResultFactory.build(),
                 maintenanceDiagnostics: [ 42 ]
             });
-        }, { message: /string/u });
+        }, {
+            message: schemaIssueMessage([ {
+                expected: 'string',
+                code: 'invalid_type',
+                path: [ 'maintenanceDiagnostics', 0 ],
+                message: 'Invalid input: expected string, received number'
+            } ])
+        });
         return scope.assert.collect();
     })
 ]);

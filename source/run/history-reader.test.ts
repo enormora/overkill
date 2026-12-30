@@ -46,7 +46,7 @@ export const testNode = suite('history reader', [
         await store.write(indexPath, current.replace('"version":2', '"version":0'));
         await scope.assert.rejects(async function unsupportedHistory() {
             await readRequiredCompactHistory(store, directory);
-        }, { message: /overkill history compact/u });
+        }, { message: 'Unsupported history schema version 0. Run overkill history compact to rebuild it.' });
         scope.assert.equal(await store.read(indexPath), current.replace('"version":2', '"version":0'));
         return scope.assert.collect();
     }),
@@ -56,11 +56,11 @@ export const testNode = suite('history reader', [
             const store = createMemoryHistoryStorage();
             await scope.assert.rejects(async function missingHistory() {
                 await readRequiredCompactHistory(store, directory);
-            }, { message: /overkill history compact/u });
+            }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
             await store.write(`${directory}/history/index.json`, '{');
             await scope.assert.rejects(async function corruptHistory() {
                 await readRequiredCompactHistory(store, directory);
-            }, { message: /overkill history compact/u });
+            }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
             return scope.assert.collect();
         }
     ),
@@ -116,7 +116,7 @@ export const testNode = suite('history reader', [
         await store.write(`${directory}/history/index.json`, '{');
         await scope.assert.rejects(async function corruptLedger() {
             await readDurationProjection(store, directory, historyOrigin.checkout);
-        }, { message: /overkill history compact/u });
+        }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
         return scope.assert.collect();
     }),
     test('IO failures remain runtime-state errors with a repair hint', async function (scope) {
@@ -128,7 +128,7 @@ export const testNode = suite('history reader', [
         };
         await scope.assert.rejects(async function unreadableState() {
             await readDurationProjection(store, directory, historyOrigin.checkout);
-        }, { message: /overkill history compact/u });
+        }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
         return scope.assert.collect();
     })
 ]);

@@ -133,7 +133,7 @@ async function verifyDryTermination(target) {
         ...options,mutantActivation:target.phase==='collection'?'static':'runtime'
     });
     assert.equal(unavailable.status,'error',JSON.stringify(unavailable));
-    assert.match(unavailable.errorMessage,/baseline is unavailable/);
+    assert.ok(unavailable.errorMessage.includes('baseline is unavailable'),unavailable.errorMessage);
     if(groupedDry){
         await assertReaped();
         assertNativeExit(target.name);
@@ -225,7 +225,7 @@ const campaign = new Stryker({testRunner:'overkill',plugins:[adapter],mutate:['s
     coverageAnalysis:'perTest',cleanTempDir:true,tempDirName:'.stryker-tmp'});
 try {
     if(invocation === 'dry') {
-        await assert.rejects(campaign.runMutationTest(),/dry|test|crash|error/i);
+        await assert.rejects(campaign.runMutationTest(),{message:'Something went wrong in the initial test run'});
     } else {
         const results = await campaign.runMutationTest();
         const booleans = results.filter(result=>result.mutatorName === 'BooleanLiteral');

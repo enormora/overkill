@@ -2,6 +2,7 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import type { Linter } from 'eslint';
 
+import { captureRejectedError, errorSummary } from '../../../test-support/captured-error.ts';
 import { configLintTranscript } from '../../../test-support/config-lint-transcript.ts';
 import { evaluateConfigContract } from '../../../eslint-test/config-contracts.ts';
 import {
@@ -93,9 +94,10 @@ export const testNode = suite('ESLint config contract policy', [
     }),
     test('rejects fixes which produce invalid syntax', async function (scope) {
         const fixture = configLintTranscript([ original, fixed, { ...fixed, messages: [ fatal ] } ]);
-        await scope.assert.rejects(async function () {
+        const failure = await captureRejectedError(async function () {
             await evaluateConfigContract(execution(scope.signal), input, { kind: 'fix-syntax' }, fixture.lint);
-        }, { message: /An edit produced invalid syntax/u });
+        });
+        scope.assert.equal(errorSummary(failure), 'An edit produced invalid syntax.');
         scope.assert.deepEqual(
             fixture.calls.map(function (call) {
                 return call.code;
@@ -106,9 +108,10 @@ export const testNode = suite('ESLint config contract policy', [
     }),
     test('rejects unexpected parser failures in original source', async function (scope) {
         const fixture = configLintTranscript([ { ...original, messages: [ fatal ] } ]);
-        await scope.assert.rejects(async function () {
+        const failure = await captureRejectedError(async function () {
             await evaluateConfigContract(execution(scope.signal), input, { kind: 'crash-freedom' }, fixture.lint);
-        }, { message: /Unexpected parser failure/u });
+        });
+        scope.assert.equal(errorSummary(failure), 'Unexpected parser failure.');
         scope.assert.equal(fixture.calls.length, 1);
         return scope.assert.collect();
     }),

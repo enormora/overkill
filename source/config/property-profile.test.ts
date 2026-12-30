@@ -1,5 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { defaultPropertyPolicy } from '../engine/property-policy.ts';
 import { normalizeConfig } from './config.ts';
 import { propertyProfileSchema } from './schema.ts';
@@ -40,7 +41,10 @@ export const testNode = suite('property profile', [
     test('integration profiles reject invalid property budgets', function (scope) {
         scope.assert.throws(function invalidBudget() {
             normalizeConfig({ profiles: { projects: { testFamily: 'integration', files, property: { maxWork: 0 } } } });
-        }, { message: /maxWork/u });
+        }, {
+            message:
+                'Invalid config: FormattedZodError: Validation failed: at profiles.projects.property.maxWork: number must be greater than 0'
+        });
         return scope.assert.collect();
     }),
     test('validates normalized policy and rejects added capability fields', function (scope) {
@@ -68,7 +72,16 @@ export const testNode = suite('property profile', [
         };
         scope.assert.throws(function validateInvalidWorkBudget() {
             validateNormalizedConfig(invalid);
-        }, { message: /maxWork/u });
+        }, {
+            message: schemaIssueMessage([ {
+                origin: 'number',
+                code: 'too_small',
+                minimum: 0,
+                inclusive: false,
+                path: [ 'maxWork' ],
+                message: 'Too small: expected number to be >0'
+            } ])
+        });
         return scope.assert.collect();
     }),
     test('normalizes property defaults without adding coverage or attachments', function (scope) {

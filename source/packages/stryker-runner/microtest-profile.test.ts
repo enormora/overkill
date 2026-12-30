@@ -12,20 +12,28 @@ const benchmark = { testFamily: 'benchmark', files: { include: [ 'startup.bench.
 type RejectedSelection = {
     readonly profiles: ProjectProfilesConfig;
     readonly name: string | null;
-    readonly message: RegExp;
+    readonly message: string;
 };
 
 const rejectedSelections: readonly RejectedSelection[] = [
-    { profiles: { microtest: integration }, name: null, message: /No eligible Node microtest profiles/u },
-    { profiles: {}, name: 'absent', message: /Unknown mutation profile: "absent"/u },
-    { profiles: {}, name: 'constructor', message: /Unknown mutation profile: "constructor"/u },
-    { profiles: {}, name: '', message: /Unknown mutation profile: ""/u },
-    { profiles: { browser: integration }, name: 'browser', message: /testFamily "integration"/u },
-    { profiles: { microtest: benchmark }, name: 'microtest', message: /testFamily "benchmark"/u },
+    { profiles: { microtest: integration }, name: null, message: 'No eligible Node microtest profiles exist.' },
+    { profiles: {}, name: 'absent', message: 'Unknown mutation profile: "absent".' },
+    { profiles: {}, name: 'constructor', message: 'Unknown mutation profile: "constructor".' },
+    { profiles: {}, name: '', message: 'Unknown mutation profile: "".' },
+    {
+        profiles: { browser: integration },
+        name: 'browser',
+        message: 'Profile "browser" has testFamily "integration". Stryker requires a Node microtest profile.'
+    },
+    {
+        profiles: { microtest: benchmark },
+        name: 'microtest',
+        message: 'Profile "microtest" has testFamily "benchmark". Stryker requires a Node microtest profile.'
+    },
     {
         profiles: { zebra: { testFamily: 'microtest' }, alpha: { testFamily: 'microtest' } },
         name: null,
-        message: /Multiple microtest profiles exist: alpha, microtest, zebra\. Set overkill\.profile/u
+        message: 'Multiple microtest profiles exist: alpha, microtest, zebra. Set overkill.profile to one name.'
     }
 ];
 
@@ -111,7 +119,7 @@ export const testNode = suite('mutation microtest profile selection', [
             return selectMicrotestProfile(config, null);
         }, {
             type: RunResolutionError,
-            message: /Multiple microtest profiles exist: microtest, unit-fast/u
+            message: 'Multiple microtest profiles exist: microtest, unit-fast. Set overkill.profile to one name.'
         });
         scope.assert.equal(selectMicrotestProfile(config, 'unit-fast').name, 'unit-fast');
         return scope.assert.collect();

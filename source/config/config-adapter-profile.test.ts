@@ -1,5 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
 import { createInMemoryRealTimeReporter } from '../reporters/in-memory-reporter.ts';
 import { bindFamilySettings } from '../engine/test-family.ts';
 import { defineTestFamily } from '../packages/engine/engine.entry-point.ts';
@@ -187,12 +188,33 @@ export const testNode = suite('imported analysis profile configuration', [
         }
     }),
     test('rejects unbranded definitions and bare optional family strings', function (scope) {
-        for (const testFamily of [ undefined, null, 'type-test', {}, { ...family }, { ...family, load: null } ]) {
+        const path = [ 'profiles', 'types', 'testFamily' ];
+        const unknownFamily = schemaIssueMessage([ {
+            code: 'invalid_union',
+            errors: [],
+            note: 'No matching discriminator',
+            discriminator: 'testFamily',
+            options: [ 'benchmark', 'integration', 'microtest', 'property' ],
+            path,
+            message: "Invalid discriminator value. Expected 'benchmark' | 'integration' | 'microtest' | 'property'"
+        } ]);
+        const undefinedFamily = schemaIssueMessage([
+            { code: 'custom', path, message: 'Import a defined test family for testFamily.' }
+        ]);
+        const rejections = [
+            { testFamily: undefined, message: unknownFamily },
+            { testFamily: null, message: undefinedFamily },
+            { testFamily: 'type-test', message: unknownFamily },
+            { testFamily: {}, message: undefinedFamily },
+            { testFamily: { ...family }, message: undefinedFamily },
+            { testFamily: { ...family, load: null }, message: undefinedFamily }
+        ];
+        for (const { testFamily, message } of rejections) {
             scope.assert.throws(
                 function () {
                     return projectConfigSchema.parse({ profiles: { types: { ...definition, testFamily } } });
                 },
-                { message: /testFamily/u }
+                { message }
             );
         }
         return scope.assert.collect();
@@ -211,7 +233,14 @@ export const testNode = suite('imported analysis profile configuration', [
                 function () {
                     return projectConfigSchema.parse({ profiles: { types: { ...definition, [field]: value } } });
                 },
-                { message: new RegExp(field, 'u') }
+                {
+                    message: schemaIssueMessage([ {
+                        code: 'unrecognized_keys',
+                        keys: [ field ],
+                        path: [ 'profiles', 'types' ],
+                        message: `Unrecognized key: "${field}"`
+                    } ])
+                }
             );
         }
         return scope.assert.collect();
@@ -221,7 +250,7 @@ export const testNode = suite('imported analysis profile configuration', [
             return normalizeConfig({
                 profiles: { types: { ...definition, timeouts: { hardMilliseconds: 200 } } }
             });
-        }, { message: /In-process analysis does not support an explicit hard timeout/u });
+        }, { message: 'In-process analysis does not support an explicit hard timeout.' });
         return scope.assert.collect();
     }),
     test('retains explicit common timeout and evidence policy', function (scope) {

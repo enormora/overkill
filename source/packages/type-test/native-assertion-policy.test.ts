@@ -79,7 +79,7 @@ export const testNode = suite('native assertion boundary validation', [
         const fixture = matcher(adapterSource, false);
         await scope.assert.rejects(async function () {
             return nativeReference(fixture.analysis, referenceCall('equal', true));
-        }, { message: /not an export of the type-test package/u });
+        }, { message: 'Assertion reference is not an export of the type-test package.' });
         return scope.assert.collect();
     }),
     test('rejects detached require methods in checker callbacks', async function (scope) {
@@ -101,7 +101,7 @@ export const testNode = suite('native assertion boundary validation', [
                 namedBodyParameter(fixture.analysis, body),
                 rejectUnsupportedSite
             );
-        }, { message: /Detached assertion methods/u });
+        }, { message: 'Detached assertion methods are unsupported in checker-backed bodies.' });
         return scope.assert.collect();
     }),
     test(
@@ -173,7 +173,7 @@ export const testNode = suite('native assertion boundary validation', [
             const fixture = matcher(adapterSource, true);
             await scope.assert.rejects(async function () {
                 return nativeReference(fixture.analysis, referenceCall(member, false));
-            }, { message: /not an export of the type-test package/u });
+            }, { message: 'Assertion reference is not an export of the type-test package.' });
             return scope.assert.collect();
         }
     }),
@@ -181,12 +181,12 @@ export const testNode = suite('native assertion boundary validation', [
         const fixture = matcher(adapterSource, true);
         await scope.assert.rejects(async function () {
             return nativeReference(fixture.analysis, referenceCall('unknown', true));
-        }, { message: /Unknown type comparison/u });
+        }, { message: 'Unknown type comparison.' });
         const nested = sourceMember(referenceCall('equal', false), 'extra');
         sourceTree(factory.createExpressionStatement(nested));
         await scope.assert.rejects(async function () {
             return nativeReference(fixture.analysis, nested);
-        }, { message: /not an export of the type-test package/u });
+        }, { message: 'Assertion reference is not an export of the type-test package.' });
         return scope.assert.collect();
     }),
     test('rejects runtime operands on reference factories', async function (scope) {
@@ -201,7 +201,7 @@ export const testNode = suite('native assertion boundary validation', [
         sourceTree(factory.createExpressionStatement(reference));
         await scope.assert.rejects(async function () {
             return nativeReference(fixture.analysis, reference);
-        }, { message: /require one expected type/u });
+        }, { message: 'Type comparisons require one expected type and no value arguments.' });
         return scope.assert.collect();
     }),
     test(
@@ -218,7 +218,7 @@ export const testNode = suite('native assertion boundary validation', [
                     namedBodyParameter(fixture.analysis, body),
                     rejectUnsupportedSite
                 );
-            }, { message: /require a direct scope.assert boundary/u });
+            }, { message: 'Native assertion references require a direct scope.assert boundary.' });
             return scope.assert.collect();
         }
     ),
@@ -268,7 +268,7 @@ export const testNode = suite('native assertion boundary validation', [
             const fixture = sourceFixture();
             await scope.assert.rejects(async function () {
                 return assertionAnnotation(fixture.analysis, annotatedCall(messages));
-            }, { message: /require one message/u });
+            }, { message: 'Native assertion annotations require one message.' });
             return scope.assert.collect();
         }
     }),
@@ -276,7 +276,7 @@ export const testNode = suite('native assertion boundary validation', [
         const fixture = sourceFixture();
         await scope.assert.rejects(async function () {
             return assertionAnnotation(fixture.analysis, annotatedCall([ factory.createIdentifier('dynamic') ]));
-        }, { message: /statically known string message/u });
+        }, { message: 'Native assertion annotations require a statically known string message.' });
         return scope.assert.collect();
     }),
     test(
@@ -322,7 +322,7 @@ export const testNode = suite('native assertion boundary validation', [
                 namedBodyParameter(fixture.analysis, body),
                 rejectUnsupportedSite
             );
-        }, { message: /Detached assertion methods/u });
+        }, { message: 'Detached assertion methods are unsupported in checker-backed bodies.' });
         return scope.assert.collect();
     })
 ]);

@@ -158,9 +158,17 @@ export const testNode = suite('mutation coverage selection', [
         return scope.assert.collect();
     }),
     test('rejects invalid filters before static or full-suite fallback', function (scope) {
+        const invalidFilters = [
+            { testFilter: [], message: 'Stryker requested an empty mutant test selection.' },
+            { testFilter: [ 'unknown' ], message: 'Stryker requested an unknown test identity or file.' },
+            {
+                testFilter: [ 'first.test.ts', 'first.test.ts' ],
+                message: 'Stryker requested a duplicate test identity.'
+            }
+        ];
         for (const mode of [ 'all', 'off', 'perTest' ] as const) {
             const { baseline, options } = mutationCoverageFixture(mode);
-            for (const testFilter of [ [], [ 'unknown' ], [ 'first.test.ts', 'first.test.ts' ] ]) {
+            for (const { testFilter, message } of invalidFilters) {
                 scope.assert.throws(function planInvalidFilter() {
                     planMutantInvocation({
                         root: '/project',
@@ -168,7 +176,7 @@ export const testNode = suite('mutation coverage selection', [
                         input: { ...options, testFilter, mutantActivation: 'static' },
                         ignoreStatic: false
                     });
-                }, { message: /Stryker requested/u });
+                }, { message });
             }
         }
         return scope.assert.collect();

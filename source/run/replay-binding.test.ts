@@ -28,7 +28,7 @@ function ignoreCase(): void {
 type InvalidBinding = {
     readonly title: string;
     readonly change: (current: TestPlanCase) => TestPlanCase;
-    readonly message: RegExp;
+    readonly message: string;
 };
 const replacementRuntime = { name: 'replacement', bodyTarget: null, dimensions: {}, scenarios: {}, variantId: null };
 function invalidBindings(): readonly InvalidBinding[] {
@@ -38,14 +38,14 @@ function invalidBindings(): readonly InvalidBinding[] {
             change(current) {
                 return { ...current, execution: { kind: 'skip', reason: 'changed' } };
             },
-            message: /no longer has a body/u
+            message: 'Recorded executable case no longer has a body: retained'
         },
         {
             title: 'rejects a changed case family',
             change(current) {
                 return { ...current, testFamily: 'integration' };
             },
-            message: /case family changed/u
+            message: 'Recorded case family changed: retained'
         },
         {
             title: 'rejects changed resource descriptors',
@@ -58,21 +58,21 @@ function invalidBindings(): readonly InvalidBinding[] {
                     }
                 };
             },
-            message: /descriptors changed/u
+            message: 'Recorded resource or runtime descriptors changed: retained'
         },
         {
             title: 'rejects replacing work without runtime variants',
             change(current) {
                 return { ...current, workId: { ...current.workId, runtimes: [ replacementRuntime ] } };
             },
-            message: /workload variant is unavailable/u
+            message: 'Recorded workload variant is unavailable.'
         },
         {
             title: 'rejects replacing the selected workload',
             change(current) {
                 return { ...current, workId: { ...current.workId, workload: { name: 'replacement', params: {} } } };
             },
-            message: /workload variant is unavailable/u
+            message: 'Recorded workload variant is unavailable.'
         },
         {
             title: 'rejects a changed family for an unavailable variant',
@@ -83,7 +83,7 @@ function invalidBindings(): readonly InvalidBinding[] {
                     workId: { ...current.workId, runtimes: [ replacementRuntime ] }
                 };
             },
-            message: /case family changed/u
+            message: 'Recorded case family changed.'
         }
     ];
 }
@@ -174,10 +174,16 @@ export const testNode = suite('saved case binding', [
         const saved = collectedRunPlanFromTestPlanCases(original, original.cases);
         scope.assert.throws(function missing() {
             bindRecordedTestPlan(sourcePlan([ 'renamed' ], ignoreCase), saved);
-        }, { message: /Recorded case is unavailable/u });
+        }, {
+            message:
+                'Recorded case is unavailable: {"file":"case.test.ts","params":null,"suite":["retained suite"],"title":"retained"}'
+        });
         scope.assert.throws(function ambiguous() {
             bindRecordedTestPlan({ ...original, discoveredCases: [ original.cases[0], original.cases[0] ] }, saved);
-        }, { message: /Recorded case is ambiguous/u });
+        }, {
+            message:
+                'Recorded case is ambiguous: {"case":{"file":"case.test.ts","params":null,"suite":["retained suite"],"title":"retained"},"familyVariant":null,"runtimes":[],"workload":null}'
+        });
         return scope.assert.collect();
     })
 ]);

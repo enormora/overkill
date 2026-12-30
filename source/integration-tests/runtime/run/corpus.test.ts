@@ -53,7 +53,7 @@ export const testNode = suite('corpus operations', [
             async beforeWrite(preview) {
                 await scope.assert.rejects(async function absent() {
                     await access(path.join(cwd, 'output.json'));
-                }, { message: /ENOENT/v });
+                }, { code: 'ENOENT' });
                 scope.assert.deepEqual(preview.output.witness, witness);
             }
         });
@@ -74,10 +74,10 @@ export const testNode = suite('corpus operations', [
                     throw new Error('output failed');
                 }
             });
-        }, { message: /preview delivery failed/v });
+        }, { message: 'Corpus preview delivery failed.' });
         await scope.assert.rejects(async function untouched() {
             await access(path.join(cwd, 'nested'));
-        }, { message: /ENOENT/v });
+        }, { code: 'ENOENT' });
         return scope.assert.collect();
     }),
     test('preview mutation cannot change the verified output', async function (scope) {
@@ -108,7 +108,7 @@ export const testNode = suite('corpus operations', [
         );
         await scope.assert.rejects(async function incompatible() {
             await inspectCorpus(request);
-        }, { message: /Unsupported corpus transport format/v });
+        }, { message: 'Unsupported corpus transport format.' });
         return scope.assert.collect();
     }),
     test('migration writes separately and rejects existing destinations', async function (scope) {
@@ -124,7 +124,7 @@ export const testNode = suite('corpus operations', [
         scope.assert.deepEqual(result.entry.witness, witness);
         await scope.assert.rejects(async function conflict() {
             await migrateCorpus(write);
-        }, { message: /Cannot create corpus destination/v });
+        }, { message: 'Cannot create corpus destination.' });
         return scope.assert.collect();
     })
 ]);

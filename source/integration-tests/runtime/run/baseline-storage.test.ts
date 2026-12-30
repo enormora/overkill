@@ -2,6 +2,7 @@ import { mkdir, readFile, symlink, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { type TestScope, table, suite, test } from '@overkill-dev/test';
 
+import { schemaIssueMessage } from '../../../test-support/schema-issue-message.ts';
 import type { IntegrationProfileConfig } from '../../../config/types.ts';
 import {
     createOrdinaryBaselineFixture,
@@ -86,7 +87,10 @@ export const testNode = suite('ordinary baseline file validation', [
         );
         await scope.assert.rejects(async function () {
             return await orchestrator.baseline.list({ ...command, request: { profile: 'unit', paths: [] } });
-        }, { message: /^Invalid baseline file: [a-f0-9]{64}\.baseline\.json$/u });
+        }, {
+            message:
+                'Invalid baseline file: 5cbfff817e6f0c708f969d2f935bfce2c2cf7cd8581e4da47b7692c9bc516325.baseline.json'
+        });
         return scope.assert.collect();
     }),
     test('rejects baseline directories outside the project root', async function (scope) {
@@ -122,7 +126,14 @@ export const testNode = suite('ordinary baseline file validation', [
             const matchers = {
                 'malformed JSON': { type: SyntaxError },
                 oversized: { message: `Invalid baseline file: ${path.basename(fixture.file)}` },
-                'unsupported version': { message: /"path":\s*\[\s*"version"\s*\]/u }
+                'unsupported version': {
+                    message: schemaIssueMessage([ {
+                        code: 'invalid_value',
+                        values: [ 1 ],
+                        path: [ 'version' ],
+                        message: 'Invalid input: expected 1'
+                    } ])
+                }
             } as const;
             await writeFile(fixture.file, scope.parameters.content);
             await scope.assert.rejects(async function readInvalidBaseline() {

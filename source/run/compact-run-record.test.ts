@@ -151,7 +151,7 @@ export const testNode = suite('compact run evidence', [
         const source = familyHistoryInput({ invalid: null }).replace('"invalid":null', '"invalid":1e400');
         scope.assert.throws(function parseInvalidHistory() {
             return parseStoredHistoryRecord(source);
-        }, { message: /Invalid|Family settings/u });
+        }, { name: 'ZodError' });
         return scope.assert.collect();
     }),
     test('retains compiler preparation and assertion ownership', function (scope) {

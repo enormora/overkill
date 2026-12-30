@@ -117,7 +117,7 @@ export const testNode = suite('history persistence', [
         const store = createMemoryHistoryStorage();
         await scope.assert.rejects(async function insufficientRecords() {
             await repairHistory(store, { ...repair, mode: 'automatic' });
-        }, { message: /History state is unavailable/u });
+        }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
         scope.assert.equal(await store.read(`${directory}/history/index.json`), null);
         scope.assert.equal(await store.read(`${directory}/duration-history/work-durations.json`), null);
         return scope.assert.collect();
@@ -131,7 +131,7 @@ export const testNode = suite('history persistence', [
             await store.write(`${directory}/runs/broken.json`, '{}');
             await scope.assert.rejects(async function malformedRecord() {
                 await repairHistory(store, repair);
-            }, { message: /History state is unavailable/u });
+            }, { message: 'History state is unavailable. Run overkill history compact to repair it.' });
             scope.assert.equal(await store.read(`${directory}/history/index.json`), before);
             return scope.assert.collect();
         }

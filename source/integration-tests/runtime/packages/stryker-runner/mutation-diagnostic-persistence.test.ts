@@ -12,9 +12,13 @@ import {
     assertMutationDiagnosticCheckpoint,
     createMutationTranscriptFixture
 } from '../../../../test-support/mutation-diagnostic-fixture.ts';
+import { captureRejectedError, errorSummary } from '../../../../test-support/captured-error.ts';
 import { withMutationDiagnosticPersistence } from '../../../../packages/stryker-runner/mutation-diagnostic-persistence.ts';
 import { mutationDiagnosticEvidence } from '../../../../packages/stryker-runner/mutation-diagnostic-evidence.ts';
 import type { RunExecutionReply } from '../../../../packages/run/run.entry-point.ts';
+
+const persistenceFailure = 'Mutation diagnostic persistence failed: Error: ' +
+    'Project store has evidence without storage accounting. Select a fresh runtimeStateDir.';
 
 export const testNode = suite('mutation diagnostic persistence', [
     table({
@@ -129,7 +133,7 @@ export const testNode = suite('mutation diagnostic persistence', [
         const fixture = await createMutationDiagnosticFixture(scope.cleanup, 'failures');
         await writeFile(path.join(fixture.directory, 'mutation'), 'blocked');
         const lifecycle = await createMutationDiagnosticFailure(scope.cleanup, false);
-        await scope.assert.rejects(async function persistAfterKill() {
+        const failure = await captureRejectedError(async function persistAfterKill() {
             await withMutationDiagnosticPersistence(
                 fixture.context,
                 { kind: 'mutant', mutant: 'm' },
@@ -139,20 +143,28 @@ export const testNode = suite('mutation diagnostic persistence', [
                     return { status: MutantRunStatus.Killed, killedBy: [], failureMessage: 'failure', nrOfTests: 1 };
                 }
             );
-        }, { message: /Mutation diagnostic persistence failed:[\s\S]*body-error sentinel/u });
+        });
+        scope.assert.equal(errorSummary(failure), persistenceFailure);
+        scope.assert.includes(failure?.message ?? '', 'body-error sentinel');
         return scope.assert.collect();
     }),
     table({
         title: 'preserves mutation evidence when persistence fails',
         cases: [
-            { status: DryRunStatus.Error, errorMessage: 'infrastructure sentinel' },
-            { status: MutantRunStatus.Timeout, reason: 'timeout sentinel' }
+            {
+                result: { status: DryRunStatus.Error, errorMessage: 'infrastructure sentinel' },
+                evidence: 'infrastructure sentinel'
+            },
+            {
+                result: { status: MutantRunStatus.Timeout, reason: 'timeout sentinel' },
+                evidence: 'timeout sentinel'
+            }
         ] as const,
-        caseTitle(result) {
+        caseTitle({ result }) {
             return result.status;
         },
         async test(scope) {
-            const result = scope.parameters;
+            const { result, evidence } = scope.parameters;
 
             const fixture = await createMutationDiagnosticFixture(scope.cleanup, 'failures');
             await writeFile(path.join(fixture.directory, 'mutation'), 'blocked');
@@ -165,7 +177,7 @@ export const testNode = suite('mutation diagnostic persistence', [
                         return result;
                     }
                 );
-            }, { message: /Mutation diagnostic persistence failed:[\s\S]*sentinel/u });
+            }, { message: `${persistenceFailure}\n${evidence}\n` });
             return scope.assert.collect();
         }
     }),

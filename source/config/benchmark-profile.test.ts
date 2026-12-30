@@ -231,7 +231,11 @@ export const testNode = suite('benchmark profile configuration', [
             });
             await scope.assert.rejects(async function () {
                 await load({ configPath: null, cwd: configFixtureCwd });
-            }, { type: ConfigError, message: /resourceUsage/u });
+            }, {
+                type: ConfigError,
+                message:
+                    'Invalid config file "/overkill-project/overkill.config.ts": FormattedZodError: Validation failed: at profiles.selected: unexpected additional property: "resourceUsage"'
+            });
         }
         return scope.assert.collect();
     }),
@@ -297,7 +301,11 @@ export const testNode = suite('benchmark profile configuration', [
     test('validates in-memory policy and preserves file-origin requirements', function (scope) {
         scope.assert.throws(function () {
             normalizeConfig({ profiles: { unit: { testFamily: 'microtest', timeouts: { hardMilliseconds: 0 } } } });
-        }, { type: ConfigError, message: /positive safe integer/u });
+        }, {
+            type: ConfigError,
+            message:
+                'Invalid config: FormattedZodError: Validation failed: at profiles.unit.timeouts.hardMilliseconds: must be a positive safe integer'
+        });
         scope.assert.throws(function () {
             normalizeConfig({ profiles: { unit: { testFamily: 'microtest', coverage: { outputDir: 'coverage' } } } });
         }, { type: ConfigError, message: 'Coverage outputDir requires a loaded config file.' });

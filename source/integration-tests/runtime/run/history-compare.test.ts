@@ -251,7 +251,10 @@ export const testNode = suite('retained run comparison', [
             });
             await scope.assert.rejects(async function compareAmbiguousRun() {
                 return await compareRuns({ runtimeStateDir, beforeId: 'before', afterId: 'merged' });
-            }, { message: /duplicate final outcomes/u });
+            }, {
+                message:
+                    'Cannot compare run merged: duplicate final outcomes for ["missing-test.ts",[],"regression",null].'
+            });
         });
         return scope.assert.collect();
     }),
