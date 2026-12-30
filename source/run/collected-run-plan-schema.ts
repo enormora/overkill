@@ -4,6 +4,7 @@ import { propertyPolicySchema, propertySettingsDeclarationSchema } from '../engi
 import { createDefaultWorkId } from '../test-backbone/identity.ts';
 import {
     annotationsSchema,
+    bodyTargetSchema,
     controlsSchema,
     sourceLocationsSchema,
     suitePathSchema,
@@ -50,6 +51,7 @@ const scenarioBindingsSchema = z.array(
     scenarioBindingsVariantSchema
 );
 const runtimeSchema = z.strictObject({
+    bodyTarget: bodyTargetSchema,
     dimensions: z.record(z.string(), z.string()),
     kind: z.literal('runtime').default('runtime'),
     name: z.string(),

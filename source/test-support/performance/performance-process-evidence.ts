@@ -12,7 +12,7 @@ const usageSchema = z.strictObject({
 const warmBatchSchema = z.strictObject({
     wallMicroseconds: z.number().int().nonnegative(),
     cpuMicroseconds: z.number().int().nonnegative(),
-    retainedHeapBytes: z.number().int().nonnegative()
+    retainedObjectBytes: z.number().int().nonnegative()
 });
 
 export async function readCommandUsage(path: string): Promise<z.output<typeof usageSchema>> {
@@ -24,12 +24,12 @@ export function reading(value: number, unit: 'bytes' | 'microseconds', collector
 }
 
 export async function readWarmBatch(path: string): Promise<BenchmarkMetrics> {
-    const { wallMicroseconds, cpuMicroseconds, retainedHeapBytes } = warmBatchSchema.parse(
+    const { wallMicroseconds, cpuMicroseconds, retainedObjectBytes } = warmBatchSchema.parse(
         JSON.parse(await readFile(path, 'utf8'))
     );
     return {
         warmWallMicroseconds: reading(wallMicroseconds, 'microseconds', 'warm-engine-batch-v1'),
         warmCpuMicroseconds: reading(cpuMicroseconds, 'microseconds', 'warm-engine-batch-v1'),
-        retainedHeapBytes: reading(retainedHeapBytes, 'bytes', 'post-gc-heap-growth-v1')
+        retainedObjectBytes: reading(retainedObjectBytes, 'bytes', 'post-gc-object-growth-v1')
     };
 }

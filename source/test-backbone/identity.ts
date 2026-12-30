@@ -1,4 +1,4 @@
-import type { Except } from 'type-fest';
+import type { Except, Merge } from 'type-fest';
 
 // eslint-disable-next-line sonarjs/redundant-type-aliases -- The public family contract names serialized IDs.
 export type TestFamilyId = string;
@@ -16,7 +16,10 @@ export type CaseId = TestId & {
 export type RuntimeDimensions = Readonly<Record<string, string>>;
 export type RuntimeScenarioBindings = Readonly<Record<string, string>>;
 
+export type BodyTarget = 'browser-document' | 'host';
+
 export type RuntimeId = {
+    readonly bodyTarget: BodyTarget | null;
     readonly dimensions: RuntimeDimensions;
     readonly name: string;
     readonly scenarios: RuntimeScenarioBindings;
@@ -60,12 +63,13 @@ function orderedRecordEntries(record: Readonly<Record<string, string>>): readonl
 }
 
 function runtimeIdentityShape(runtime: RuntimeId): unknown {
-    return [
+    const shape = [
         runtime.name,
         runtime.variantId,
         orderedRecordEntries(runtime.dimensions),
         orderedRecordEntries(runtime.scenarios)
     ];
+    return runtime.bodyTarget === 'browser-document' ? [ ...shape, runtime.bodyTarget ] : shape;
 }
 
 function runtimeIdentitiesShape(runtimes: readonly RuntimeId[]): unknown {
@@ -137,7 +141,25 @@ export type AttemptId = {
     readonly index: number;
 };
 
-export function workIdentityProjection(work: WorkId): Except<WorkId, 'familyVariant'> | WorkId {
-    const { familyVariant, ...neutral } = work;
-    return familyVariant === null ? neutral : work;
+type RuntimeIdentityProjection = Except<RuntimeId, 'bodyTarget'> | RuntimeId;
+
+export function runtimeIdentityProjections(runtimes: readonly RuntimeId[]): readonly RuntimeIdentityProjection[] {
+    return runtimes.map(function projectRuntime(runtime) {
+        const { bodyTarget, ...neutral } = runtime;
+        return bodyTarget === 'browser-document' ? runtime : neutral;
+    });
+}
+
+type WithProjectedRuntimes<Identity extends { readonly runtimes: unknown; }> = Merge<
+    Identity,
+    { readonly runtimes: readonly RuntimeIdentityProjection[]; }
+>;
+export type IdentityProjection<
+    Identity extends { readonly familyVariant: unknown; readonly runtimes: unknown; }
+> = Except<WithProjectedRuntimes<Identity>, 'familyVariant'> | WithProjectedRuntimes<Identity>;
+
+export function workIdentityProjection(work: WorkId): IdentityProjection<WorkId> {
+    const projected = { ...work, runtimes: runtimeIdentityProjections(work.runtimes) };
+    const { familyVariant, ...neutral } = projected;
+    return familyVariant === null ? neutral : projected;
 }

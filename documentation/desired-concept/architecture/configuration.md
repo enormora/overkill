@@ -114,8 +114,8 @@ app/session resource. Benchmark profiles retain the `overkill bench` namespace.
 
 Profile execution policy constrains supervision, isolation, and scheduling.
 It does not silently move a body between host and browser or replace a required
-collector. Browser harness/adapter wiring must also be available to direct
-programmatic callers. Collection remains browser-free by default, with one
+collector. A browser runtime brings its own harness and provider adapter, so
+direct programmatic callers need no separate wiring. Collection remains browser-free by default, with one
 designated collection browser only through explicit opt-in. See
 [Browser Execution And Placement](./runtime-behavior.md#browser-execution-and-placement).
 

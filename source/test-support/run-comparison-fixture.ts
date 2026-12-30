@@ -21,7 +21,7 @@ const failedVariant = { ...unchanged, familyVariant: { family: 'type-test', key:
 const passingVariant = { ...unchanged, familyVariant: { family: 'type-test', key: '6.0' } };
 const runtimeVariant = {
     ...unchanged,
-    runtimes: [ { name: 'node', variantId: null, dimensions: { version: '26' }, scenarios: {} } ]
+    runtimes: [ { name: 'node', variantId: null, bodyTarget: null, dimensions: { version: '26' }, scenarios: {} } ]
 };
 const workloadVariant = { ...unchanged, workload: { name: 'large', params: { count: '100' } } };
 const beforeObservations = [

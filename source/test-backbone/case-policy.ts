@@ -47,3 +47,31 @@ export async function runCaseBodyWithCancellation<Value>(
         options.controller.abort(cause);
     }, run);
 }
+
+type AttemptPolicyOptions = Pick<CaseExecutionOptions, 'attempt' | 'runtimePolicy'>;
+
+export async function prepareCaseArtifacts(
+    testCase: TestPlanCase,
+    options: AttemptPolicyOptions
+): Promise<readonly unknown[]> {
+    const policy = options.runtimePolicy;
+    if (policy === null) {
+        return [];
+    }
+    try {
+        await policy.prepareAttempt(testCase, options.attempt);
+        return [];
+    } catch (error: unknown) {
+        return [ error ];
+    }
+}
+
+export async function runUnderAttemptPolicy<Value>(
+    testCase: TestPlanCase,
+    options: AttemptPolicyOptions,
+    run: () => Promise<Value>
+): Promise<Value> {
+    return options.runtimePolicy === null
+        ? await run()
+        : await options.runtimePolicy.runAttempt(testCase, options.attempt, run);
+}

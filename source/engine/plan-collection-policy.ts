@@ -1,8 +1,8 @@
 import type { PropertyPolicy } from '../test-backbone/property-node.ts';
 import type { TestPlan } from '../test-backbone/test-plan.ts';
+import { expandRuntimeMatrices } from '../test-backbone/runtime-matrix-expansion.ts';
 import { resolveTestPlanPropertyPolicy } from './property-plan.ts';
 import { resolvedPlanLocations } from './test-plan-locations.ts';
-import { expandRuntimeMatrices } from './runtime-matrix-expansion.ts';
 import { calibrationCapturePlan } from './benchmark-calibration-plan.ts';
 
 type PropertyRunPolicy = { readonly policy: PropertyPolicy; readonly timeoutMilliseconds: number; };

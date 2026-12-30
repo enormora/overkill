@@ -1,5 +1,5 @@
 import type { Browser, BrowserContext, BrowserContextOptions, LaunchOptions, Page } from 'playwright-core';
-import type { BrowserEngine, PlaywrightLibrary } from '../browser/playwright-runtime.ts';
+import type { BrowserEngine, PlaywrightLibrary } from '../browser/browser-provisioning.ts';
 
 type RecordedLaunch = { readonly engine: BrowserEngine; readonly options: LaunchOptions | undefined; };
 

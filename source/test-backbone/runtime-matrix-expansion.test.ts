@@ -1,9 +1,9 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
-import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
-import { expandRuntimeMatrices } from '../engine/runtime-matrix-expansion.ts';
+import { createCaseId, createDefaultWorkId } from './identity.ts';
+import type { TestPlan, TestPlanCase } from './test-plan.ts';
+import { expandRuntimeMatrices } from './runtime-matrix-expansion.ts';
 
 const definitionLocation = { kind: 'unknown' as const };
 const caseId = createCaseId('matrix.test.ts', [], 'runs on every variant', null);
@@ -124,6 +124,7 @@ function matrixRuntimeGraph(): TestPlanCase['resourceAttachments']['runtimeGraph
             {
                 id: 'node-26',
                 runtime: {
+                    bodyTarget: null,
                     dimensions: { node: '26' },
                     kind: 'runtime',
                     name: 'node-26',
@@ -135,6 +136,7 @@ function matrixRuntimeGraph(): TestPlanCase['resourceAttachments']['runtimeGraph
             {
                 id: 'node-27',
                 runtime: {
+                    bodyTarget: null,
                     dimensions: { node: '27' },
                     kind: 'runtime',
                     name: 'node-27',
@@ -156,6 +158,7 @@ function browserRuntimeGraph(): TestPlanCase['resourceAttachments']['runtimeGrap
             {
                 id: 'chromium',
                 runtime: {
+                    bodyTarget: null,
                     dimensions: { engine: 'chromium' },
                     kind: 'runtime',
                     name: 'chromium',
@@ -167,6 +170,7 @@ function browserRuntimeGraph(): TestPlanCase['resourceAttachments']['runtimeGrap
             {
                 id: 'firefox',
                 runtime: {
+                    bodyTarget: null,
                     dimensions: { engine: 'firefox' },
                     kind: 'runtime',
                     name: 'firefox',
@@ -181,6 +185,7 @@ function browserRuntimeGraph(): TestPlanCase['resourceAttachments']['runtimeGrap
 
 function sidecarRuntimeGraph(): TestPlanCase['resourceAttachments']['runtimeGraphs'][number] {
     return {
+        bodyTarget: null,
         dimensions: { service: 'sidecar' },
         kind: 'runtime',
         name: 'sidecar',
@@ -192,6 +197,7 @@ function sidecarRuntimeGraph(): TestPlanCase['resourceAttachments']['runtimeGrap
 
 function scenarioSidecarRuntimeGraph(value: string): TestPlanCase['resourceAttachments']['runtimeGraphs'][number] {
     return {
+        bodyTarget: null,
         dimensions: { service: 'sidecar' },
         kind: 'runtime',
         name: 'sidecar',
@@ -294,6 +300,7 @@ export const testNode = suite('Runtime matrix expansion', [
         scope.require.defined(firstCase);
         scope.assert.deepEqual(firstCase.workId.runtimes, [
             {
+                bodyTarget: null,
                 dimensions: { service: 'sidecar' },
                 name: 'sidecar',
                 scenarios: {},

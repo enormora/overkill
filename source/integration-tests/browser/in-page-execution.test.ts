@@ -1,10 +1,9 @@
 import { execFile } from 'node:child_process';
-import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { suite, table, type TestScope } from '@overkill-dev/test';
 import { chromium, firefox, webkit, type BrowserType, type Page } from 'playwright-core';
 import type { AuthoredFile } from './support/authored-files.ts';
-import { createSourceSite, servedPath } from './support/source-site.ts';
+import { startSourceSite, servedPath } from './support/source-site.ts';
 import { pageRunsSchema, testSummariesSchema, type PageRun, type TestSummary } from './support/test-run-summary.ts';
 
 type Scope = Pick<TestScope, 'cleanup' | 'signal'>;
@@ -20,19 +19,9 @@ function engineName(engine: BrowserType): string {
 }
 
 async function serveSources(scope: Scope): Promise<string> {
-    const site = await createSourceSite();
-    site.listen(0, '127.0.0.1');
-    scope.cleanup(async function closeSite() {
-        site.closeAllConnections();
-        site.close();
-        await once(site, 'close');
-    });
-    await once(site, 'listening');
-    const address = site.address();
-    if (address === null || typeof address === 'string') {
-        throw new TypeError('The source site has no port.');
-    }
-    return `http://127.0.0.1:${address.port}`;
+    const site = await startSourceSite();
+    scope.cleanup(site.close);
+    return site.url;
 }
 
 async function openTestSite(engine: BrowserType, scope: Scope): Promise<TestSite> {

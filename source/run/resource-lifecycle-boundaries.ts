@@ -116,6 +116,7 @@ function selectedRuntimeId(testCase: ResourceBoundaryCase, runtime: TestBodyRunt
         }
 
         return {
+            bodyTarget: variant.runtime.bodyTarget,
             dimensions: variant.runtime.dimensions,
             name: runtime.name,
             scenarios: scenarioBindings(variant.runtime),
@@ -124,6 +125,7 @@ function selectedRuntimeId(testCase: ResourceBoundaryCase, runtime: TestBodyRunt
     }
 
     return {
+        bodyTarget: runtime.bodyTarget,
         dimensions: runtime.dimensions,
         name: runtime.name,
         scenarios: scenarioBindings(runtime),

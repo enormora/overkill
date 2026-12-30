@@ -33,6 +33,7 @@ lint-in-page-dependencies:
         source/in-page \
         source/test-backbone \
         source/packages/assert/assert.entry-point.ts \
+        source/browser/page-runtime.ts \
         source/packages/browser/in-page.entry-point.ts \
         source/packages/doubles/doubles.entry-point.ts \
         source/packages/resources/in-page.entry-point.ts \

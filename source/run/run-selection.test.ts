@@ -14,7 +14,7 @@ import {
 import { createUnitRunOrchestrator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
 
-import { expandRuntimeMatrices } from '../engine/runtime-matrix-expansion.ts';
+import { expandRuntimeMatrices } from '../test-backbone/runtime-matrix-expansion.ts';
 
 import type {
     NormalizedConfig,
@@ -103,6 +103,7 @@ function runtimeResourceAttachments(): TestBodyResourceAttachments {
         resourceGraph: [],
         runtimeGraphs: [
             {
+                bodyTarget: null,
                 dimensions: {},
                 name: 'api',
                 requirements: [],
@@ -119,6 +120,7 @@ function pureRuntimeAttachments(): TestBodyResourceAttachments {
         resourceGraph: [],
         runtimeGraphs: [
             {
+                bodyTarget: null,
                 dimensions: { node: '26' },
                 name: 'node',
                 requirements: [ { kind: 'startup-budget-milliseconds', minimumMilliseconds: 1000 } ],
@@ -134,6 +136,7 @@ function scenarioRuntimeAttachments(value: string): TestBodyResourceAttachments 
         directResources: [],
         resourceGraph: [],
         runtimeGraphs: [ {
+            bodyTarget: null,
             dimensions: {},
             name: 'api',
             requirements: [],

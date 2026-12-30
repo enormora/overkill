@@ -434,8 +434,14 @@ acquisition/disposal callbacks.
 Runtime descriptors also declare the authored body's execution target. Browser
 modes are Browser-executed and Host-driven browser automation. Target metadata
 is not an acquired browser/controller handle, and must be readable during the
-declared collection phase without importing target implementations. Conflicting
-body-target requirements fail planning. Browser engines/versions are independent
+declared collection phase without importing target implementations.
+
+A runtime declares `browser-document`, `host`, or no target. Runtimes without a
+target combine with every other runtime. Planning fails, and names both runtimes,
+when a test combines `host` with `browser-document` or attaches two runtimes that
+provide a document. It also fails for a document target on a benchmark, a property
+or a referenced body, and for an attached resource whose scope is not `per-case`.
+Such a test never falls back to the host. Browser engines/versions are independent
 runtime dimensions, not synonyms for body placement.
 
 Collector ownership and measured target are separate requirements. The same

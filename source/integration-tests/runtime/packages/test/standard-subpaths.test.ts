@@ -296,6 +296,7 @@ const runtimeAttachmentsChecks = function (
         ],
         runtimeGraphs: [
             {
+                bodyTarget: null,
                 dimensions: {},
                 kind: 'runtime',
                 name: 'api',
@@ -377,6 +378,7 @@ const assertResourceWrapperValidation = defineCompositeAssertion({
                     ],
                     runtimeGraphs: [
                         {
+                            bodyTarget: null,
                             dimensions: {},
                             kind: 'runtime',
                             name: 'api',

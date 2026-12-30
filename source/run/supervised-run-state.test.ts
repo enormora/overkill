@@ -403,6 +403,7 @@ export const testNode = suite('Supervised run state', [
         const state = createSupervisedRunState('first-failure-and-final');
         const testCase = caseId('scenario output');
         const runtime = {
+            bodyTarget: null,
             dimensions: {},
             name: 'api',
             scenarios: { api: 'payments-500' },

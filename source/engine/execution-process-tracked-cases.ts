@@ -2,7 +2,8 @@ import {
     startProcessBudgetTracking,
     type ProcessBudgetTracking
 } from './execution-process-budget-tracking.ts';
-import type { ExecutionSupervision, ExecutionSupervisionDependencies } from './execution-supervision.ts';
+import type { ExecutionSupervision } from './execution-supervision.ts';
+import type { ExecutionSupervisionDependencies } from './execution-supervision-contract.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import { reportRunnerErrors } from './runner-error-reporting.ts';
 import type { RunResult, RunnerError } from './run-result.ts';

@@ -1034,9 +1034,25 @@ Browser performance belongs to the [benchmark family](./benchmarking.md#browser-
 
 `@overkill-dev/browser` covers both modes with one runtime factory per mode.
 Host-driven automation uses `definePlaywrightRuntime(...)`, which names the
-provider because its native handles reach the test. The factory for
-Browser-executed bodies does not name a provider, because the test never sees it.
-Its name and signature remain open.
+provider because its native handles reach the test. Browser-executed bodies use
+`definePageRuntime(...)`. It does not name a provider, because the test never sees
+one: the body uses the globals of the page, and `scope.runtimes` holds no browser
+handle.
+
+```ts
+const page = definePageRuntime({
+    name: 'page',
+    engine: 'chromium',
+    dimensions: {},
+    launch: {},
+    context: {}
+});
+```
+
+Each attempt gets a new document in a new browser context. `context` accepts
+neither `javaScriptEnabled` nor `offline`, because both would keep the harness
+from loading. `definePageRuntime` is exported once Overkill ships the harness that
+delivers modules to the page.
 
 Keep Browser-executed tests in their own files with their own TypeScript project.
 TypeScript applies `lib` to a whole project, so a file that mixes both modes needs
@@ -1060,8 +1076,9 @@ by their build integration.
 
 Browser-executed tests/benchmarks require no application or prebuilt app.
 Overkill owns the harness server, bootstrap, module delivery, source maps,
-and browser communication/result channel through replaceable integrations
-with existing tooling. Tests import the browser-compatible code they need,
+and browser communication/result channel. The harness is an implementation
+detail: it can build on existing tooling, but neither a factory nor the
+configuration has a setting for it. Tests import the browser-compatible code they need,
 including application modules. App builds/servers, when needed, are additional
 consumer-configured resources rather than prerequisites of browser execution.
 
@@ -1075,7 +1092,8 @@ traffic. The body realm owns authored assertions; cross-realm evidence retains
 explicit session/target/attempt identity.
 
 Browser-executed bodies are bound to their execution document. Replacing it
-before completion fails the attempt; there are no resumable phases. Use
+before completion [ends the attempt as crashed](../architecture/runtime-behavior.md#document-lifetime);
+there are no resumable phases. Use
 host-driven tests for navigation/reload journeys. Host-owned cleanup still runs,
 but cleanup inside the destroyed document cannot be promised.
 

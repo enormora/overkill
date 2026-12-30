@@ -1,14 +1,15 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import type { RuntimeId } from '../test-backbone/identity.ts';
+import { assertSupportedBodyPlacement } from './body-placement.ts';
+import type { RuntimeId } from './identity.ts';
+import { reachableResourceGraph } from './reachable-resources.ts';
 import type {
     TestBodyResourceAttachments,
     TestBodyLeafRuntimeSummary,
-    TestBodyResourceSummary,
     TestBodyRuntimeMatrixSummary,
     TestBodyRuntimeMatrixVariantSummary,
     TestBodyRuntimeSummary
-} from '../test-backbone/test-body-resource-attachment.ts';
-import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
+} from './test-body-resource-attachment.ts';
+import type { TestPlan, TestPlanCase } from './test-plan.ts';
 
 type RuntimeMatrixAttachment = Extract<TestBodyRuntimeSummary, { readonly kind: 'runtime-matrix'; }>;
 type RuntimeSelection = {
@@ -33,17 +34,12 @@ function scenarioBindings(runtime: TestBodyLeafRuntimeSummary): Readonly<Record<
 
 function runtimeId(runtime: TestBodyLeafRuntimeSummary): RuntimeId {
     return {
+        bodyTarget: runtime.bodyTarget,
         dimensions: runtime.dimensions,
         name: runtime.name,
         scenarios: scenarioBindings(runtime),
         variantId: null
     };
-}
-
-function resourcesByName(resources: readonly TestBodyResourceSummary[]): ReadonlyMap<string, TestBodyResourceSummary> {
-    return new Map(resources.map(function toEntry(resource) {
-        return [ resource.name, resource ];
-    }));
 }
 
 function runtimeResourceNames(runtime: TestBodyRuntimeSummary): readonly string[] {
@@ -63,6 +59,7 @@ function runtimeVariantId(
     variant: TestBodyRuntimeMatrixVariantSummary
 ): RuntimeId {
     return {
+        bodyTarget: variant.runtime.bodyTarget,
         dimensions: variant.runtime.dimensions,
         name: matrix.name,
         scenarios: scenarioBindings(variant.runtime),
@@ -134,32 +131,6 @@ function selectedResourceNames(
     ];
 }
 
-function reachableResourceGraph(
-    resources: readonly TestBodyResourceSummary[],
-    roots: readonly string[]
-): readonly TestBodyResourceSummary[] {
-    const resourcesByResourceName = resourcesByName(resources);
-    const reachable = new Set<string>();
-    const pending = Array.from(roots);
-
-    function enqueueResourceDependencies(resourceName: string): void {
-        reachable.add(resourceName);
-        pending.push(...resourcesByResourceName.get(resourceName)?.dependencies ?? []);
-    }
-
-    while (pending.length > 0) {
-        const resourceName = pending.pop();
-
-        if (resourceName !== undefined && !reachable.has(resourceName)) {
-            enqueueResourceDependencies(resourceName);
-        }
-    }
-
-    return resources.filter(function isReachable(resource) {
-        return reachable.has(resource.name);
-    });
-}
-
 function attachmentsForVariant(
     attachments: TestBodyResourceAttachments,
     combination: RuntimeSelectionCombination
@@ -184,7 +155,7 @@ function expandCase(testCase: TestPlanCase): readonly TestPlanCase[] {
     }
 
     return combinations.map(function variantCase(combination) {
-        return {
+        const expanded: TestPlanCase = {
             ...testCase,
             resourceAttachments: attachmentsForVariant(testCase.resourceAttachments, combination),
             workId: {
@@ -196,6 +167,8 @@ function expandCase(testCase: TestPlanCase): readonly TestPlanCase[] {
                 workload: testCase.workId.workload
             }
         };
+        assertSupportedBodyPlacement(expanded);
+        return expanded;
     });
 }
 

@@ -60,7 +60,7 @@ export const testNode = suite('benchmark HTML retained evidence', [
         scope.assert.deepEqual(
             readProcesses({
                 ...measured.workId,
-                runtimes: [ { name: 'node', variantId: null, dimensions: {}, scenarios: {} } ]
+                runtimes: [ { name: 'node', variantId: null, bodyTarget: null, dimensions: {}, scenarios: {} } ]
             }),
             []
         );
@@ -196,7 +196,13 @@ export const testNode = suite('benchmark HTML retained evidence', [
                 workId: {
                     ...measured.workId,
                     workload: null,
-                    runtimes: [ { name: 'database', variantId: null, dimensions: { engine: 'sqlite' }, scenarios: {} } ]
+                    runtimes: [ {
+                        name: 'database',
+                        variantId: null,
+                        bodyTarget: null,
+                        dimensions: { engine: 'sqlite' },
+                        scenarios: {}
+                    } ]
                 }
             }),
             'default (database:default {"engine":"sqlite"})'
@@ -205,7 +211,13 @@ export const testNode = suite('benchmark HTML retained evidence', [
             formatBenchmarkWorkload({
                 workId: {
                     ...measured.workId,
-                    runtimes: [ { name: 'database', variantId: 'postgres', dimensions: {}, scenarios: {} } ]
+                    runtimes: [ {
+                        name: 'database',
+                        variantId: 'postgres',
+                        bodyTarget: null,
+                        dimensions: {},
+                        scenarios: {}
+                    } ]
                 }
             }),
             'small (database:postgres {})'

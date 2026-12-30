@@ -1,5 +1,6 @@
 import { isBodyReference, type BodyImplementation } from './test-body.ts';
 import type { BodyReference } from './body-reference.ts';
+import type { BodyTarget } from './identity.ts';
 
 const testBodyResourceAttachmentsBrand = Symbol.for('@overkill-dev/engine/TestBodyResourceAttachments');
 
@@ -31,6 +32,7 @@ export type TestBodyResourceSummary = {
 };
 
 export type TestBodyLeafRuntimeSummary = {
+    readonly bodyTarget: BodyTarget | null;
     readonly dimensions: Readonly<Record<string, string>>;
     readonly kind?: 'runtime';
     readonly name: string;
@@ -192,6 +194,7 @@ function freezeResourceGraph(resources: readonly TestBodyResourceSummary[]): rea
 
 function freezeLeafRuntime(runtime: TestBodyLeafRuntimeSummary): TestBodyLeafRuntimeSummary {
     return Object.freeze({
+        bodyTarget: runtime.bodyTarget,
         dimensions: Object.freeze({ ...runtime.dimensions }),
         kind: 'runtime',
         name: runtime.name,

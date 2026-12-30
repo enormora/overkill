@@ -73,7 +73,7 @@ function variantWork(name: string): WorkId {
     return {
         familyVariant: null,
         case: { file: 'variants.test.ts', suite: [], title: 'same case', params: null },
-        runtimes: [ { name, dimensions: {}, scenarios: {}, variantId: null } ],
+        runtimes: [ { name, bodyTarget: null, dimensions: {}, scenarios: {}, variantId: null } ],
         workload: null
     };
 }

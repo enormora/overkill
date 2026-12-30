@@ -10,10 +10,7 @@ import { createPlainOutputRenderer, type DefinedOutputRenderer } from './reporte
 import { validateReporterRunFacts, type DefinedReporter, type RunFacts } from './reporter.ts';
 import type { RunResult } from './run-result.ts';
 import type { ExecuteProcessBudgets, RunProcessUsageTracker } from './process-usage.ts';
-import type {
-    ExecuteTimeoutPolicy,
-    ExecutionSupervisionDependencies
-} from './execution-supervision.ts';
+import type { ExecuteTimeoutPolicy, ExecutionSupervisionDependencies } from './execution-supervision-contract.ts';
 import { assertRetryPolicy, assertRetryFamily, type TestRetryPolicy } from './retry-policy.ts';
 
 export type ExecuteExecution = {

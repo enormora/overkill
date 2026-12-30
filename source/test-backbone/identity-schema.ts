@@ -13,7 +13,9 @@ export const caseIdSchema = z.strictObject({
     suite: textList,
     title: text
 });
+export const bodyTargetSchema = z.enum([ 'browser-document', 'host' ]).nullable().default(null);
 export const runtimeIdSchema = z.strictObject({
+    bodyTarget: bodyTargetSchema,
     dimensions: textRecord,
     name: text,
     scenarios: textRecord,

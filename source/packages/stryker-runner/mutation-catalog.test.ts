@@ -130,6 +130,7 @@ export const testNode = suite('mutation catalog contract', [
                 runtimes: [ {
                     name: 'node',
                     variantId,
+                    bodyTarget: null,
                     dimensions: { node: '26', module: 'esm' },
                     scenarios: {}
                 } ]
@@ -154,6 +155,7 @@ export const testNode = suite('mutation catalog contract', [
             runtimes: [ {
                 name: 'node',
                 variantId: null,
+                bodyTarget: null,
                 dimensions: { node: '26', module: 'esm' },
                 scenarios: { api: 'default', database: 'empty' }
             } ]

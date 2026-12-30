@@ -149,7 +149,7 @@ export const testNode = suite('retained comparison policy', [
     }),
     test('reports merged reference conditions and recorded runtime metadata', async function (scope) {
         const runtime = {
-            id: { name: 'node', variantId: null, dimensions: {}, scenarios: {} },
+            id: { name: 'node', variantId: null, bodyTarget: null, dimensions: {}, scenarios: {} },
             nodeVersion: '26.9.0',
             machineClass: null,
             os: null,

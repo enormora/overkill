@@ -32,6 +32,7 @@ export const testNode = suite('human debug evidence rendering', [
                 [ {
                     name: 'node',
                     variantId: null,
+                    bodyTarget: null,
                     dimensions: { version: '26', architecture: 'arm' },
                     scenarios: {}
                 } ],

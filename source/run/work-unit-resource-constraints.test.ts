@@ -105,6 +105,7 @@ export const testNode = suite('Work unit resource constraints', [
                         {
                             kind: 'runtime',
                             name: 'plain',
+                            bodyTarget: null,
                             dimensions: {},
                             resources: [],
                             scenarioBindings: [],
@@ -122,6 +123,7 @@ export const testNode = suite('Work unit resource constraints', [
                                 id: 'variant',
                                 runtime: {
                                     name: 'inner',
+                                    bodyTarget: null,
                                     dimensions: {},
                                     resources: [],
                                     scenarioBindings: [],

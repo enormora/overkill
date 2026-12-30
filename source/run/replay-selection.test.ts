@@ -49,6 +49,7 @@ function collectionWithCopies(count: number, resourceCount: number): CollectedRu
                                 scenarios: []
                             } ],
                             runtimeGraphs: resourceCount < 2 ? [] : [ {
+                                bodyTarget: null,
                                 dimensions: {},
                                 name: 'simulation',
                                 requirements: [],

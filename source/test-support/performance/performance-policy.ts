@@ -16,7 +16,7 @@ const sampling = {
     minimumSamples: 20,
     maximumSamples: 20,
     relativePrecision: 0.25,
-    absolutePrecision: { retainedHeapBytes: 65_536 }
+    absolutePrecision: { retainedObjectBytes: 65_536 }
 };
 export const performanceOptions: BenchmarkOptions = {
     annotations: {},

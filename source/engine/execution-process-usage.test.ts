@@ -1,7 +1,7 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test } from '@overkill-dev/test';
 
-import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
+import { createDeterministicClock } from '@enormora/clock';
 import {
     createInMemoryFinalResultReporter,
     createInMemoryRealTimeReporter,
@@ -10,10 +10,7 @@ import {
 import { createTestEngine as createEngine } from '../test-support/create-test-engine.ts';
 import type { RunResult, ProcessUsageSnapshot, RunProcessUsageTracker } from '../packages/engine/engine.entry-point.ts';
 import { executeCasesAndMeasureProcessUsage } from './execution-process-tracked-cases.ts';
-import {
-    createExecutionSupervision,
-    type ExecutionSupervisionDependencies
-} from './execution-supervision.ts';
+import { createExecutionSupervision } from './execution-supervision.ts';
 import { createDisabledExecutionGlobalErrorObserver } from './execution-global-error-observer.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 
@@ -61,16 +58,6 @@ function createSilentReporterDelivery(): ReporterDelivery {
         async reportResult() {
             return [];
         }
-    };
-}
-
-function executionDependencies(
-    wallClock: DeterministicClock
-): ExecutionSupervisionDependencies {
-    return {
-        benchmarkEnvironment: null,
-        globalErrorObserver: createDisabledExecutionGlobalErrorObserver(),
-        wallClock
     };
 }
 
@@ -410,9 +397,11 @@ export const testNode = suite('Execution process usage', [
             await scope.assert.rejects(async function executeThrowingCases() {
                 await executeCasesAndMeasureProcessUsage({
                     context: {
-                        dependencies: executionDependencies(
-                            createDeterministicClock({ initialUnixEpochMicroseconds: 0n })
-                        ),
+                        dependencies: {
+                            benchmarkEnvironment: null,
+                            globalErrorObserver: createDisabledExecutionGlobalErrorObserver(),
+                            wallClock: createDeterministicClock({ initialUnixEpochMicroseconds: 0n })
+                        },
                         reporterDelivery: createSilentReporterDelivery()
                     },
                     options: {

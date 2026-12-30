@@ -199,7 +199,7 @@ export function executionMeasurement(workload: PerformanceCase['workload']): Sce
         ? [ 'sampledResidentBytes' ]
         : [ 'wallMicroseconds', 'cpuMicroseconds', 'peakResidentBytes' ];
     if (workload === 'repeated') {
-        metrics.push('warmWallMicroseconds', 'warmCpuMicroseconds', 'retainedHeapBytes');
+        metrics.push('warmWallMicroseconds', 'warmCpuMicroseconds', 'retainedObjectBytes');
     }
     return {
         strategy: commandMeasurement,
