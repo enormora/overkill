@@ -83,7 +83,7 @@ export const testNode = suite('process measurement ownership', [
         const result = await measureProcessCommand(fixture.request, fixture.runtime);
         scope.assert.equal(result.status, 'failed');
         if (result.status === 'failed') {
-            scope.assert.includes(result.message, 'code 3');
+            scope.assert.equal(result.message, 'Process exited unexpectedly: code 3, signal null.');
         }
         scope.assert.true(fixture.events.includes('dispose'));
         return scope.assert.collect();

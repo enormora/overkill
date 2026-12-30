@@ -50,7 +50,10 @@ export const testNode = suite('config execution controls', [
                 throw new TypeError('Expected an error.');
             }
             scope.assert.equal(normalized.message, '<project>/file.js failed');
-            scope.assert.false(String(normalized.stack).includes('/project/file.js'));
+            scope.assert.equal(
+                normalized.stack?.split('\n', 1)[0],
+                'ConfigExecutionError: <project>/file.js failed'
+            );
             const thrown = { reason: 'plugin failure' };
             scope.assert.equal(projectFailure(thrown, '/project', scope.signal), thrown);
             return scope.assert.collect();

@@ -123,7 +123,10 @@ export const testNode = suite('native checker completion policy', [
             kind: 'inconclusive',
             reason: 'Missing compiler assertion evidence.'
         });
-        scope.assert.includes(result.runnerErrors[0]?.message ?? '', 'Missing compiler assertion evidence.');
+        scope.assert.equal(
+            result.runnerErrors[0]?.message,
+            'Type-test checks are inconclusive: owned case: Missing compiler assertion evidence.'
+        );
         return scope.assert.collect();
     }),
     test('retains unsupported source evidence without inventing assertions', function (scope) {

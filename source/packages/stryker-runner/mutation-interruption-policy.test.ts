@@ -29,10 +29,10 @@ export const testNode = suite('interrupted mutation adapter replies', [
             );
             scope.assert.equal(result.status, confirmedKill ? MutantRunStatus.Timeout : MutantRunStatus.Error);
             if (result.status === MutantRunStatus.Error) {
-                scope.assert.includes(
-                    result.errorMessage,
-                    'Execution stopped without a confirmed eligible failure.'
-                );
+                scope.assert.deepEqual(result.errorMessage.split('\n'), [
+                    'Execution stopped without a confirmed eligible failure.',
+                    'Mutant invocation exceeded its deadline.'
+                ]);
             }
             return scope.assert.collect();
         }

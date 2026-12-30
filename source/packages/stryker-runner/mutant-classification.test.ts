@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { MutantRunStatus, type MutantRunResult } from '@stryker-mutator/api/test-runner';
@@ -73,8 +74,19 @@ export const testNode = suite('mutant case classification', [
             }
             scope.assert.deepEqual(mutant.killedBy, [ workIdentityKey(result.workId) ]);
             scope.assert.equal(mutant.nrOfTests, 3);
-            scope.assert.true(mutant.failureMessage.includes('policy sentinel'));
-            scope.assert.true(mutant.failureMessage.includes(workIdentityKey(result.workId)));
+            scope.assert.equal(
+                mutant.failureMessage,
+                `${workIdentityKey(result.workId)}: ${
+                    inspect(
+                        {
+                            outcome: null,
+                            attempts: result.attempts,
+                            runnerErrors: [ policyError(result, scope.parameters) ]
+                        },
+                        { depth: 6, maxArrayLength: null, breakLength: Number.POSITIVE_INFINITY }
+                    )
+                }`
+            );
             return scope.assert.collect();
         }
     }),
@@ -188,7 +200,7 @@ export const testNode = suite('mutant case classification', [
                 const mutant = translate(retained, [ policyError(result, 'permission') ]);
                 scope.assert.equal(mutant.status, 'error');
                 if (mutant.status === MutantRunStatus.Error) {
-                    scope.assert.true(mutant.errorMessage.includes('sentinel'));
+                    scope.assert.equal(mutant.errorMessage.split('\n', 1)[0], 'policy sentinel');
                 }
             }
             return scope.assert.collect();

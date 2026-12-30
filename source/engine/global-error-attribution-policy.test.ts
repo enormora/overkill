@@ -46,7 +46,7 @@ export const testNode = suite('global error attribution boundaries', [
         const error = fixture.observer.takeErrors()[0];
         scope.require.defined(error);
         scope.assert.equal(error.attributedTo, null);
-        scope.assert.includes(error.message, 'Infrastructure failed.');
+        scope.assert.equal(error.message, 'Uncaught exception: Infrastructure failed.');
         return scope.assert.collect();
     }),
     table({

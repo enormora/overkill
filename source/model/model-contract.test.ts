@@ -146,7 +146,15 @@ export const testNode = suite('model contracts', [
         );
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.deepEqual(events, []);
-        scope.assert.includes(JSON.stringify(result.perTest), 'Model trace contains a disabled operation at index 2.');
+        scope.assert.partialDeepEqual(result.perTest, [ {
+            outcome: {
+                kind: 'fail',
+                failures: [ {
+                    kind: 'body-error',
+                    error: { message: 'Model trace contains a disabled operation at index 2.' }
+                } ]
+            }
+        } ]);
         return scope.assert.collect();
     }),
     test('preserves enabled transitions through state-dependent shrinking', function (scope) {
@@ -242,7 +250,12 @@ export const testNode = suite('model contracts', [
             scope.assert.equal(events.at(-1), 'cleanup');
             scope.assert.equal(result.summary.failed, mode === 'success' ? 0 : 1);
             if (mode === 'throw') {
-                scope.assert.includes(JSON.stringify(result.perTest), 'operation failed');
+                scope.assert.partialDeepEqual(result.perTest, [ {
+                    outcome: {
+                        kind: 'fail',
+                        failures: [ { kind: 'body-error', error: { message: 'operation failed' } } ]
+                    }
+                } ]);
             }
             return scope.assert.collect();
         }
@@ -387,7 +400,15 @@ export const testNode = suite('model contracts', [
             const result = await executePropertyNode(node, propertyExecutionDefaults);
             scope.assert.equal(result.summary.failed, 1);
             scope.assert.equal(creations, 0);
-            scope.assert.includes(JSON.stringify(result.perTest), 'Model transitions must be deterministic.');
+            scope.assert.partialDeepEqual(result.perTest, [ {
+                outcome: {
+                    kind: 'fail',
+                    failures: [ {
+                        kind: 'body-error',
+                        error: { message: 'Model transitions must be deterministic.' }
+                    } ]
+                }
+            } ]);
             return scope.assert.collect();
         }
     ),
@@ -420,7 +441,15 @@ export const testNode = suite('model contracts', [
             const result = await executePropertyNode(node, propertyExecutionDefaults);
             scope.assert.equal(result.summary.failed, 1);
             scope.assert.equal(creations, 0);
-            scope.assert.includes(JSON.stringify(result.perTest), 'Model reconstruction changed the trace length.');
+            scope.assert.partialDeepEqual(result.perTest, [ {
+                outcome: {
+                    kind: 'fail',
+                    failures: [ {
+                        kind: 'body-error',
+                        error: { message: 'Model reconstruction changed the trace length.' }
+                    } ]
+                }
+            } ]);
             return scope.assert.collect();
         }
     }),

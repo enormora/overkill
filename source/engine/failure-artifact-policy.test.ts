@@ -73,7 +73,12 @@ export const testNode = suite('failure artifact policy', [
         const legacy = { relativizeLocationPath: context.relativizeLocationPath };
         const rendered = formatFailure(failure, legacy);
         scope.assert.deepEqual(rendered, formatFailure(failure, context));
-        scope.assert.includes(rendered.join('\n'), text);
+        scope.assert.deepEqual(
+            rendered.filter(function isIndependentOfTestLocation(line) {
+                return !line.startsWith('source: ');
+            }),
+            [ 'Expected values to be equal.', 'string hunk expected 1, actual 1', '- different', `+ ${text}` ]
+        );
         return scope.assert.collect();
     }),
     test('profile limits default independently and reject unbounded values', function (scope) {

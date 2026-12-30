@@ -20,7 +20,9 @@ export const testNode = suite('mutation diagnostic file retention', [
             'write:/project/diagnostics/campaign/invocation/diagnostics.json'
         ]);
         scope.require.defined(fixture.writes[0]);
-        scope.assert.includes(fixture.writes[0].content, '"path": "files/0.bin"');
+        scope.assert.partialDeepEqual<unknown, unknown>(JSON.parse(fixture.writes[0].content), {
+            diagnostics: { artifacts: [ { payload: { name: 'log', content: { kind: 'file', path: 'files/0.bin' } } } ] }
+        });
         return scope.assert.collect();
     }),
     table({
