@@ -13,7 +13,6 @@ import {
     type ProcessSample,
     type BenchmarkSample,
     type BenchmarkMeasureContext,
-    type BenchmarkMetrics,
     type MeasuredProcess,
     wallClockMeasurement,
     asyncMeasurementStrategy,
@@ -157,11 +156,7 @@ export const testNode = suite('benchmark measurement authoring', [
             kind: 'memory',
             workloads: [ workload('one', { size: operationCount }) ],
             measurement: wallClockMeasurement(),
-            measure: withResource<
-                typeof resource,
-                BenchmarkMeasureContext<{ readonly size: typeof operationCount; }>,
-                BenchmarkMetrics
-            >(resource, function (context) {
+            measure: withResource(resource, function (context) {
                 scope.assert(
                     types.equal<IsEqual<typeof context.workload.parameters.size, typeof operationCount>, true>()
                 );
