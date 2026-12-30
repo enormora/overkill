@@ -61,7 +61,7 @@ function assertSupportedBodyKind(documentRuntime: RuntimeId, execution: TestPlan
     }
 }
 
-function leafRuntimes(runtime: TestBodyRuntimeSummary): readonly TestBodyLeafRuntimeSummary[] {
+export function leafRuntimes(runtime: TestBodyRuntimeSummary): readonly TestBodyLeafRuntimeSummary[] {
     return runtime.kind === 'runtime-matrix'
         ? runtime.variants.map(function variantRuntime(variant) {
             return variant.runtime;

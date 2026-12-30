@@ -1,4 +1,4 @@
-import { type TestScope, suite, test } from '@overkill-dev/test';
+import { type TestScope, suite, table, test } from '@overkill-dev/test';
 import { subjectTestNode } from '../test-support/create-test-engine.ts';
 
 import {
@@ -112,6 +112,37 @@ function runtimeResourceAttachments(): TestBodyResourceAttachments {
             }
         ]
     };
+}
+
+function browserAttachments(resources: readonly string[]): TestBodyResourceAttachments {
+    return {
+        directResources: [],
+        resourceGraph: [],
+        runtimeGraphs: [
+            {
+                bodyTarget: 'host',
+                dimensions: {},
+                name: 'browser',
+                requirements: [],
+                scenarioBindings: [],
+                resources: resources.map(function attach(resourceName) {
+                    return { key: resourceName, resourceName };
+                })
+            }
+        ]
+    };
+}
+
+const browserFamilyCases = [
+    { description: 'a microtest profile', resources: [ 'page' ], family: 'microtest' },
+    { description: 'a microtest profile without resources', resources: [], family: 'microtest' },
+    { description: 'a property profile', resources: [ 'page' ], family: 'property' },
+    { description: 'a benchmark profile', resources: [ 'page' ], family: 'benchmark' }
+] as const;
+
+function browserFamilyMessage(family: string): string {
+    return 'Runtime "browser" uses a browser. ' +
+        `Tests that use a browser need the "integration" test family, not "${family}".`;
 }
 
 function pureRuntimeAttachments(): TestBodyResourceAttachments {
@@ -268,6 +299,43 @@ export const testNode = suite('Run selection', [
             return scope.assert.collect();
         }
     ),
+    table({
+        title: 'assertTestPlanMatchesTestFamily() rejects a browser test in',
+        cases: browserFamilyCases,
+        caseTitle({ description }) {
+            return description;
+        },
+        test(scope) {
+            const { resources, family } = scope.parameters;
+            scope.assert.throws(function assertBrowserFamily() {
+                assertTestPlanMatchesTestFamily(testPlanWithAttachments(browserAttachments(resources)), family);
+            }, { message: browserFamilyMessage(family), name: 'RunCollectionError' });
+            return scope.assert.collect();
+        }
+    }),
+    table({
+        title: 'assertCollectedRunPlanMatchesTestFamily() rejects a browser test in',
+        cases: browserFamilyCases,
+        caseTitle({ description }) {
+            return description;
+        },
+        test(scope) {
+            const { resources, family } = scope.parameters;
+            const plan = collectedRunPlanFromTestPlan(testPlanWithAttachments(browserAttachments(resources)));
+            scope.assert.throws(function assertBrowserFamily() {
+                assertCollectedRunPlanMatchesTestFamily(plan, family);
+            }, { message: browserFamilyMessage(family), name: 'RunCollectionError' });
+            return scope.assert.collect();
+        }
+    }),
+    test('assertCollectedRunPlanMatchesTestFamily() rejects a browser test outside the selection', function (scope) {
+        const plan = collectedRunPlanFromTestPlan(testPlanWithAttachments(browserAttachments([ 'page' ])));
+        const unselected = selectedCollectedRunPlan(plan, { kind: 'none' });
+        scope.assert.throws(function assertBrowserFamily() {
+            assertCollectedRunPlanMatchesTestFamily(unselected, 'microtest');
+        }, { message: browserFamilyMessage('microtest'), name: 'RunCollectionError' });
+        return scope.assert.collect();
+    }),
     test(
         'assertTestPlanMatchesTestFamily() reports family mismatch before resource descriptors',
         function (scope) {

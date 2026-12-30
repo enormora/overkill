@@ -28,7 +28,7 @@ const options: FamilyExecuteOptions = {
 };
 const nodeOptions = { definitionLocations: [ { kind: 'unknown' } ] as const, annotations: {}, controls: {} };
 
-type AuthoredPolicy = 'capture' | 'foreign' | 'ordinary' | 'resources';
+type AuthoredPolicy = 'browser' | 'capture' | 'foreign' | 'ordinary' | 'resources';
 
 function analysisBody(): never {
     throw new Error('Analysis should not execute this body.');
@@ -50,12 +50,34 @@ function resourceBody(): Parameters<Engine['createTestCase']>[0]['body'] {
     });
 }
 
+function browserBody(): Parameters<Engine['createTestCase']>[0]['body'] {
+    return attachTestBodyResourceAttachments(analysisBody.bind(null), {
+        directResources: [],
+        resourceGraph: [],
+        runtimeGraphs: [ {
+            bodyTarget: 'host',
+            dimensions: {},
+            name: 'browser',
+            requirements: [],
+            resources: [ { key: 'page', resourceName: 'page' } ],
+            scenarioBindings: []
+        } ]
+    });
+}
+
+function authoredBody(policy: AuthoredPolicy): Parameters<Engine['createTestCase']>[0]['body'] {
+    if (policy === 'browser') {
+        return browserBody();
+    }
+    return policy === 'resources' ? resourceBody() : analysisBody;
+}
+
 function plan(engine: Engine, policy: AuthoredPolicy): TestPlan {
     const testCase = engine.createTestCase({
         ...nodeOptions,
         title: 'check',
         controls: policy === 'capture' ? { capture: 'live' } : {},
-        body: policy === 'resources' ? resourceBody() : analysisBody
+        body: authoredBody(policy)
     });
     if (policy === 'foreign') {
         stampTestNodeFamily(testCase, '@example/foreign');
@@ -150,6 +172,27 @@ export const testNode = suite('family preparation validation', [
             }, { message });
             return scope.assert.collect();
         }
+    }),
+    test('rejects browser runtimes in imported families that support resources', async function (scope) {
+        const engine = createTestEngine();
+        const testFamily = defineTestFamily({
+            ...defineAnalysis(prepareRuntime),
+            features: { execution: 'runtime', processModels: [ 'in-process' ], profileOptions: [ 'resources' ] }
+        });
+        await scope.assert.rejects(async function prepareBrowserTest() {
+            await engine.prepareFamily({
+                testPlan: plan(engine, 'browser'),
+                testFamily,
+                settings: null,
+                projectRoot,
+                signal
+            });
+        }, {
+            name: 'TypeError',
+            message: 'Runtime "browser" uses a browser. ' +
+                'Tests that use a browser need the "integration" test family, not "@example/validation".'
+        });
+        return scope.assert.collect();
     }),
     test('rejects forged settings bindings before backend preparation', async function (scope) {
         const engine = createTestEngine();

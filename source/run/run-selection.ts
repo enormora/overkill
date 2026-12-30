@@ -19,7 +19,7 @@ import { noTestsCollected, RunCollectionError } from './run-errors.ts';
 import { orderedRunItems } from './run-ordering.ts';
 import { matchesRunFilter, any, all, caseId } from './run-selection-filters.ts';
 import { createRandomRunSeed } from './run-seed.ts';
-import { assertCaseMatchesTestFamily } from './test-family-admission.ts';
+import { assertCollectedCaseMatchesTestFamily, assertPlannedCaseMatchesTestFamily } from './test-family-admission.ts';
 
 type TestPlan = Extract<ResolvedRun['plan'], { readonly kind: 'local'; }>['testPlan'];
 type TestPlanCase = TestPlan['cases'][number];
@@ -140,7 +140,7 @@ function assertCaseControlsMatchProfile(testCase: ProfileControlledRunCase, prof
 export function assertTestPlanMatchesTestFamily(testPlan: TestPlan, profile: ProfileConfig | RunTestFamily): void {
     const testFamily = typeof profile === 'string' ? profile : profileFamilyId(profile);
     for (const testCase of testPlan.discoveredCases) {
-        assertCaseMatchesTestFamily(testCase, testFamily);
+        assertPlannedCaseMatchesTestFamily(testCase, testFamily);
     }
 }
 
@@ -151,7 +151,7 @@ export function assertCollectedRunPlanMatchesTestFamily(
     const testFamily = typeof profile === 'string' ? profile : profileFamilyId(profile);
     for (const file of plan.discoveredFiles) {
         for (const testCase of file.cases) {
-            assertCaseMatchesTestFamily(testCase, testFamily);
+            assertCollectedCaseMatchesTestFamily(testCase, testFamily);
         }
     }
 }
