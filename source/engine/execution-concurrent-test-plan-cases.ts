@@ -1,37 +1,17 @@
 import pLimit from 'p-limit';
-import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
-import type { ReportedCase, TimingWindow } from './case-attempt-context.ts';
+import type { TestPlanCase } from '../test-backbone/test-plan.ts';
+import type { ReportedCase } from './case-attempt-context.ts';
+import { executeCase, reportTestStart } from './case-attempt-execution.ts';
+import { observeConcurrentResourceLeaks } from './execution-async-leak-policy.ts';
 import {
-    observeConcurrentResourceLeaks
-} from './execution-async-leak-policy.ts';
+    testExecutionWallTimeMicroseconds,
+    type ExecutedTestPlan,
+    type ExecuteTestPlanCasesInput
+} from './execution-case-batch.ts';
 import type { NormalizedExecuteOptions } from './execution-options.ts';
-import type {
-    ExecutionSupervision
-} from './execution-supervision.ts';
-import type { ReporterDelivery } from './reporter-dispatcher.ts';
-import {
-    createReporterEventQueue,
-    reportSuiteTransition,
-    type ReporterEventQueue
-} from './reporter-event-queue.ts';
-import {
-    reportRunnerErrorEvents,
-    unreportedRunnerErrors
-} from './runner-error-reporting.ts';
-import {
-    executeCase,
-    reportTestStart,
-    type ExecutionCaseDependencies
-} from './case-attempt-execution.ts';
-// eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
-import type { RunnerError, PerTestResult } from './run-result.ts';
-
-export type ExecutedTestPlan = {
-    readonly stoppedByPolicy: boolean;
-    readonly perTest: readonly PerTestResult[];
-    readonly reporterErrors: readonly RunnerError[];
-    readonly testExecutionWallTimeMicroseconds: number;
-};
+import { createReporterEventQueue, reportSuiteTransition, type ReporterEventQueue } from './reporter-event-queue.ts';
+import { reportRunnerErrorEvents, unreportedRunnerErrors } from './runner-error-reporting.ts';
+import type { PerTestResult, RunnerError } from './run-result.ts';
 
 type ConcurrentCaseExecution = {
     readonly endReporterErrors: readonly RunnerError[];
@@ -53,147 +33,10 @@ type ConcurrentExecuteExecution = Extract<
     { readonly mode: 'concurrent-in-process'; }
 >;
 
-type ExecutionReportingContext = {
-    readonly dependencies: ExecutionCaseDependencies;
-    readonly reporterDelivery: ReporterDelivery;
-};
-
-export type ExecuteTestPlanCasesInput = {
-    readonly context: ExecutionReportingContext;
-    readonly options: NormalizedExecuteOptions;
-    readonly supervision: ExecutionSupervision;
-    readonly testPlan: TestPlan;
-};
-
-type SerialCaseExecutionState = {
-    readonly currentSuitePath: TestPlanCase['suitePath'];
-    readonly perTest: readonly PerTestResult[];
-    readonly reportedRunnerErrors: readonly RunnerError[];
-    readonly reporterErrors: readonly RunnerError[];
-    readonly timingWindows: readonly TimingWindow[];
-};
-
-type ExecuteConcurrentCasesInput = {
-    readonly context: ExecutionReportingContext;
+type ExecuteConcurrentCasesInput = ExecuteTestPlanCasesInput & {
     readonly options: NormalizedExecuteOptions & { readonly execution: ConcurrentExecuteExecution; };
     readonly reportQueue: ReporterEventQueue;
-    readonly supervision: ExecutionSupervision;
-    readonly testPlan: TestPlan;
 };
-
-function initialSerialCaseExecutionState(): SerialCaseExecutionState {
-    return {
-        currentSuitePath: [],
-        perTest: [],
-        reportedRunnerErrors: [],
-        reporterErrors: [],
-        timingWindows: []
-    };
-}
-
-function testExecutionWallTimeMicroseconds(timingWindows: readonly TimingWindow[]): number {
-    const starts = timingWindows.map(function toStart(window) {
-        return window.startedAtMicroseconds;
-    });
-    const ends = timingWindows.map(function toEnd(window) {
-        return window.endedAtMicroseconds;
-    });
-
-    return starts.length === 0 || ends.length === 0
-        ? 0
-        : Math.max(0, Math.max(...ends) - Math.min(...starts));
-}
-
-async function executeSerialTestPlanCase(
-    input: ExecuteTestPlanCasesInput,
-    state: SerialCaseExecutionState,
-    testCase: TestPlanCase
-): Promise<SerialCaseExecutionState> {
-    const suiteErrors = await reportSuiteTransition(
-        input.context.reporterDelivery,
-        state.currentSuitePath,
-        testCase.suitePath
-    );
-    const { lifecycle } = input.supervision;
-    if (lifecycle !== null) {
-        await lifecycle.enter(testCase);
-    }
-    const testRun = await executeCase({
-        attempt: 0,
-        context: input.context,
-        options: input.options,
-        supervision: input.supervision,
-        testCase
-    }, false);
-
-    return {
-        currentSuitePath: testCase.suitePath,
-        perTest: [ ...state.perTest, testRun.result ],
-        reportedRunnerErrors: [ ...state.reportedRunnerErrors, ...testRun.runnerErrors ],
-        reporterErrors: [ ...state.reporterErrors, ...suiteErrors, ...testRun.reporterErrors ],
-        timingWindows: [ ...state.timingWindows, testRun.executionWindow ]
-    };
-}
-
-async function serialTestPlanReporterErrors(
-    input: ExecuteTestPlanCasesInput,
-    state: SerialCaseExecutionState
-): Promise<readonly RunnerError[]> {
-    const pendingRunnerErrors = unreportedRunnerErrors(input.supervision.runnerErrors, state.reportedRunnerErrors);
-    const pendingRunnerErrorNotifications = await reportRunnerErrorEvents(
-        input.context.reporterDelivery,
-        pendingRunnerErrors
-    );
-
-    return [
-        ...state.reporterErrors,
-        ...input.supervision.runnerErrors,
-        ...pendingRunnerErrorNotifications,
-        ...await reportSuiteTransition(
-            input.context.reporterDelivery,
-            state.currentSuitePath,
-            []
-        )
-    ];
-}
-
-async function completeSerialCase(input: ExecuteTestPlanCasesInput, state: SerialCaseExecutionState): Promise<boolean> {
-    const result = state.perTest.at(-1);
-    const { lifecycle } = input.supervision;
-    const errors = Array.from(new Set([ ...state.reportedRunnerErrors, ...input.supervision.runnerErrors ]));
-    const stopped = lifecycle !== null && result !== undefined &&
-        await lifecycle.complete(result, errors) === 'stop';
-    if (stopped) {
-        input.supervision.stopAcceptingCases();
-    }
-    return stopped;
-}
-
-async function executeTestPlanCases(input: ExecuteTestPlanCasesInput): Promise<ExecutedTestPlan> {
-    let state = initialSerialCaseExecutionState();
-    let stoppedByPolicy = false;
-
-    for (const testCase of input.testPlan.cases) {
-        if (
-            input.context.dependencies.globalErrorObserver.hasFatalError() ||
-            !input.supervision.acceptsNewCases()
-        ) {
-            break;
-        }
-
-        state = await executeSerialTestPlanCase(input, state, testCase);
-        if (input.supervision.lifecycle !== null) {
-            stoppedByPolicy = await completeSerialCase(input, state);
-        }
-    }
-
-    return {
-        stoppedByPolicy,
-        perTest: state.perTest,
-        reporterErrors: await serialTestPlanReporterErrors(input, state),
-        testExecutionWallTimeMicroseconds: testExecutionWallTimeMicroseconds(state.timingWindows)
-    };
-}
 
 function createConcurrentCaseStartReporter(reportQueue: ReporterEventQueue): ConcurrentCaseStartReporter {
     let currentSuitePath: TestPlanCase['suitePath'] = [];
@@ -321,7 +164,7 @@ async function executeConcurrentCases(input: ExecuteConcurrentCasesInput): Promi
     };
 }
 
-async function executeConcurrentTestPlanCases(
+export async function executeConcurrentTestPlanCases(
     input: ExecuteTestPlanCasesInput,
     execution: ConcurrentExecuteExecution
 ): Promise<ExecutedTestPlan> {
@@ -359,14 +202,4 @@ async function executeConcurrentTestPlanCases(
         ],
         testExecutionWallTimeMicroseconds: concurrentCaseExecution.testExecutionWallTimeMicroseconds
     };
-}
-
-export async function executeTestPlanCasesWithMode(
-    input: ExecuteTestPlanCasesInput
-): Promise<ExecutedTestPlan> {
-    if (input.options.execution.mode === 'concurrent-in-process') {
-        return await executeConcurrentTestPlanCases(input, input.options.execution);
-    }
-
-    return await executeTestPlanCases(input);
 }

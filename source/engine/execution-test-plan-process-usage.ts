@@ -6,11 +6,9 @@ import {
     type ProcessUsageCaseResult
 } from './execution-process-tracked-cases.ts';
 import { createExecutionSupervision } from './execution-supervision.ts';
-import {
-    executeTestPlanCasesWithMode,
-    type ExecutedTestPlan,
-    type ExecuteTestPlanCasesInput
-} from './execution-test-plan-cases.ts';
+import { executeConcurrentTestPlanCases } from './execution-concurrent-test-plan-cases.ts';
+import { executeSerialTestPlanCases } from './execution-serial-test-plan-cases.ts';
+import type { ExecutedTestPlan, ExecuteTestPlanCasesInput } from './execution-case-batch.ts';
 import type { ReporterDelivery } from './reporter-dispatcher.ts';
 import type { ExecutionCaseDependencies } from './case-attempt-context.ts';
 
@@ -19,6 +17,16 @@ type RuntimeExecutionContext = {
     readonly reporterDelivery: ReporterDelivery;
     readonly signal: Readonly<AbortSignal> | null;
 };
+
+async function executeTestPlanCasesWithMode(
+    input: ExecuteTestPlanCasesInput
+): Promise<ExecutedTestPlan> {
+    if (input.options.execution.mode === 'concurrent-in-process') {
+        return await executeConcurrentTestPlanCases(input, input.options.execution);
+    }
+
+    return await executeSerialTestPlanCases(input);
+}
 
 export async function executeTestPlanCasesAndMeasureProcessUsage(
     testPlan: TestPlan,
