@@ -139,7 +139,7 @@ export function withRuntime<
 >(
     runtimeGraph: Graph,
     body: BodyReference<never, Result> | RuntimeTestBody<Graph, Scope, Result>
-): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>;
+): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>>;
 export function withRuntime<
     Graph extends RuntimeGraph,
     Scope extends ResourceLifecycleScope = TestScope,
@@ -179,7 +179,7 @@ export function withResource<
 >(
     resource: Resource,
     body: BodyReference<never, Result> | ResourceTestBody<Record<Resource['name'], Resource>, Scope, Result>
-): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>;
+): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>>;
 export function withResource<
     const Resource extends AnyResourceDefinition,
     Scope extends ResourceLifecycleScope = TestScope,
@@ -219,7 +219,7 @@ export function withResources<
 >(
     resources: Resources,
     body: BodyReference<never, Result> | ResourceTestBody<Resources, Scope, Result>
-): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>;
+): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>>;
 export function withResources<
     const Resources extends ResourceMap,
     Scope extends ResourceLifecycleScope = TestScope,
