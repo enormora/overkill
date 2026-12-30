@@ -1,5 +1,5 @@
 import type { BrowserContextOptions } from 'playwright-core';
-import { defineHostRuntime } from '../packages/resources/resource-composition.entry-point.ts';
+import { defineBrowserDrivingRuntime } from '../packages/resources/resource-composition.entry-point.ts';
 import type { RuntimeDefinition, RuntimeDimensions } from '../packages/resources/resources.entry-point.ts';
 import {
     provisionBrowserSession,
@@ -38,6 +38,6 @@ export function createPlaywrightRuntimeFactory(loadPlaywright: LoadPlaywright): 
             launch: { engine, options: launch },
             context
         });
-        return defineHostRuntime({ name, dimensions, requirements: [], resources });
+        return defineBrowserDrivingRuntime({ name, dimensions, requirements: [], resources });
     };
 }

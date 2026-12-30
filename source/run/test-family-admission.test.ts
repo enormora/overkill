@@ -2,7 +2,7 @@ import { suite, test } from '@overkill-dev/test';
 import { defaultPropertyPolicy } from '../engine/property-policy.ts';
 import type { TestCase, TestPlan } from '../packages/engine/engine.entry-point.ts';
 import { defineResource, withRuntime } from '../packages/test/resources.entry-point.ts';
-import { defineHostRuntime } from '../resources/runtime-definition.ts';
+import { defineBrowserDrivingRuntime } from '../resources/runtime-definition.ts';
 import { definition } from '../test-support/benchmark-placement-fixture.ts';
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { collectedRunPlanFromTestPlan } from './collected-run-plan.ts';
@@ -27,7 +27,7 @@ const page = defineResource({
     acquire: unexpectedBody,
     dispose: null
 });
-const browser = defineHostRuntime({ name: 'browser', dimensions: {}, requirements: [], resources: { page } });
+const browser = defineBrowserDrivingRuntime({ name: 'browser', dimensions: {}, requirements: [], resources: { page } });
 
 function planFor(child: TestCase): TestPlan {
     return engine.createTestPlan(
