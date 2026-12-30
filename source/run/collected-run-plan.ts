@@ -278,6 +278,21 @@ export function collectedRunCaseEntries(plan: CollectedRunPlan): readonly Collec
     });
 }
 
+export function orderPerTestResultsByPlan(
+    collectedPlan: CollectedRunPlan,
+    perTest: readonly PerTestResult[]
+): readonly PerTestResult[] {
+    const results = new Map(perTest.map(function toEntry(result) {
+        return [ workIdentityKey(result.workId), result ];
+    }));
+
+    return collectedRunCaseEntries(collectedPlan).flatMap(function toResult(entry) {
+        const result = results.get(workIdentityKey(entry.workId));
+
+        return result === undefined ? [] : [ result ];
+    });
+}
+
 function fileEntryKey(entry: CollectedRunCaseEntry): string {
     return entry.file;
 }

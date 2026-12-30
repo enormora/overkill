@@ -3,33 +3,19 @@ import {
     lateAssertionDiagnosticId
 } from '../test-backbone/assertion-lifetime.ts';
 import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
-import { mergeLeakDiagnostics, noTestLeakDiagnostics, unreportedLeakDiagnostics } from '../engine/run-result.ts';
+import { mergeLeakDiagnostics, unreportedLeakDiagnostics } from '../engine/run-result.ts';
 import { workIdentityKey } from '../test-backbone/identity.ts';
+import { createRunResultFromCollectedPlan, orderPerTestResultsByPlan } from './collected-run-plan.ts';
 import { currentResourceCheckBroker } from './resource-check-broker.ts';
-import type {
-    PerTestResult,
-    RunArtifact,
-    RunProcessUsage,
-    RunResult,
-    RunnerError
-} from './run-engine-primitives.ts';
-import { resultWithRetainedArtifacts, reportResultWithDelivery, reportTerminalCases } from './run-result-reporting.ts';
+import type { PerTestResult, RunArtifact, RunProcessUsage, RunResult, RunnerError } from './run-engine-primitives.ts';
 import {
-    collectedRunCaseEntries,
-    createRunResultFromCollectedPlan
-} from './collected-run-plan.ts';
-import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
-import { resultWithResolvedTimingCollection } from './run-timing-collection.ts';
-import type { CollectedRunPlan } from './run-types.ts';
-import { createReporterDelivery } from './supervised-run-runtime.ts';
-import { measureCaseExecutionWindow, type SupervisedRunState } from './supervised-run-state.ts';
-import {
-    workerPoolCollectedPlan,
-    workerPoolPlacementTrace,
-    type WorkerPoolRunRuntime,
-    type WorkerPoolTaskRun
-    // eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
-} from './worker-pool-runtime.ts';
+    appendRunArtifacts,
+    reportResultWithDelivery,
+    reportTerminalCases,
+    resultWithRetainedArtifacts
+} from './run-result-reporting.ts';
+import { measureCaseExecutionWindow } from './supervised-run-state.ts';
+import { workerPoolPlacementTrace, type WorkerPoolRunRuntime, type WorkerPoolTaskRun } from './worker-pool-runtime.ts';
 
 function taskArtifacts(runtime: WorkerPoolRunRuntime): readonly RunArtifact[] {
     return Array.from(runtime.activeTasks).flatMap(function toArtifacts(taskRun) {
@@ -63,21 +49,6 @@ function allTaskErrors(
     ]);
 }
 
-function orderedPerTest(
-    collectedPlan: CollectedRunPlan,
-    perTest: readonly PerTestResult[]
-): readonly PerTestResult[] {
-    const results = new Map(perTest.map(function toEntry(result) {
-        return [ workIdentityKey(result.workId), result ];
-    }));
-
-    return collectedRunCaseEntries(collectedPlan).flatMap(function toResult(entry) {
-        const result = results.get(workIdentityKey(entry.workId));
-
-        return result === undefined ? [] : [ result ];
-    });
-}
-
 function poolLeakDiagnostics(
     runtime: WorkerPoolRunRuntime,
     perTest: readonly PerTestResult[]
@@ -99,49 +70,8 @@ function poolLeakDiagnostics(
     ]);
 }
 
-function resultWithArtifacts(result: RunResult, artifacts: readonly RunArtifact[]): RunResult {
-    if (artifacts.length === 0) {
-        return result;
-    }
-
-    return resultWithRetainedArtifacts(result, artifacts, 'all');
-}
-
 function finishPoolProcessUsage(runtime: WorkerPoolRunRuntime): RunProcessUsage | null {
     return runtime.poolProcessUsageTracker?.finish() ?? null;
-}
-
-function emptyWorkerPoolPlanStatus(resolvedRun: WorkerPoolRunRuntime['resolvedRun']): RunResult['planStatus'] {
-    return resolvedRun.facts.cases.length === 0 && resolvedRun.request.shard.total > 1
-        ? 'empty-shard'
-        : 'empty-selection';
-}
-
-function runStartTimeFromMilliseconds(milliseconds: number): string {
-    const startedAt = new Date(milliseconds);
-
-    return startedAt.toISOString();
-}
-
-async function reportEmptyShardRunStart(
-    reporterDelivery: Awaited<ReturnType<typeof createReporterDelivery>>,
-    resolvedRun: WorkerPoolRunRuntime['resolvedRun'],
-    collectedPlan: CollectedRunPlan,
-    startedAtMilliseconds: number
-): Promise<readonly RunnerError[]> {
-    if (emptyWorkerPoolPlanStatus(resolvedRun) !== 'empty-shard') {
-        return [];
-    }
-
-    return await reporterDelivery.reportEvent({
-        facts: resolvedRun.facts,
-        kind: 'run-start',
-        root: {
-            annotations: collectedPlan.root.annotations,
-            title: collectedPlan.root.title
-        },
-        startedAt: runStartTimeFromMilliseconds(startedAtMilliseconds)
-    });
 }
 
 async function reportFinalResult(
@@ -197,7 +127,7 @@ export async function finishWorkerPoolRun(
 ): Promise<RunResult> {
     await runtime.reporterEvents.wait();
     await retainHostErrors(runtime);
-    const perTest = orderedPerTest(
+    const perTest = orderPerTestResultsByPlan(
         runtime.collectedPlan,
         [
             ...completedTaskRuns
@@ -218,7 +148,7 @@ export async function finishWorkerPoolRun(
             return task.state;
         })
     ];
-    const result = resultWithArtifacts(
+    const result = appendRunArtifacts(
         createRunResultFromCollectedPlan(
             runtime.collectedPlan,
             perTest,
@@ -253,43 +183,5 @@ export async function finishWorkerPoolRun(
         }),
         runtime,
         completedTaskRuns
-    );
-}
-
-export async function createEmptyWorkerPoolResult(
-    resolvedRun: WorkerPoolRunRuntime['resolvedRun'],
-    dependencies: RunOrchestratorDependencies,
-    collectionRunState: SupervisedRunState,
-    finalizeResult: (result: RunResult) => Promise<RunResult>
-): Promise<RunResult> {
-    const reporterDelivery = await createReporterDelivery(resolvedRun, dependencies);
-    const startedAtMilliseconds = dependencies.wallClock.currentUnixEpochMilliseconds;
-    const startedAtMicroseconds = Number(dependencies.wallClock.currentMonotonicMicroseconds);
-    const collectedPlan = workerPoolCollectedPlan(resolvedRun);
-    const runStartErrors = await reportEmptyShardRunStart(
-        reporterDelivery,
-        resolvedRun,
-        collectedPlan,
-        startedAtMilliseconds
-    );
-    const result = resultWithArtifacts(
-        createRunResultFromCollectedPlan(
-            collectedPlan,
-            [],
-            [ ...resolvedRun.collectionRunnerErrors, ...collectionRunState.runnerErrors(), ...runStartErrors ],
-            {
-                completedAtMicroseconds: Number(dependencies.wallClock.currentMonotonicMicroseconds),
-                leakDiagnostics: noTestLeakDiagnostics,
-                planStatus: emptyWorkerPoolPlanStatus(resolvedRun),
-                processUsage: null,
-                startedAtMicroseconds,
-                testExecutionWallTimeMicroseconds: measureCaseExecutionWindow([ collectionRunState ])
-            }
-        ),
-        collectionRunState.artifacts()
-    );
-    return await reportResultWithDelivery(
-        await finalizeResult(resultWithResolvedTimingCollection(resolvedRun, result)),
-        reporterDelivery
     );
 }

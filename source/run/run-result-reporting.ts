@@ -30,6 +30,14 @@ export function resultWithRetainedArtifacts(
     };
 }
 
+export function appendRunArtifacts(result: RunResult, artifacts: readonly RunArtifact[]): RunResult {
+    if (artifacts.length === 0) {
+        return result;
+    }
+
+    return resultWithRetainedArtifacts(result, artifacts, 'all');
+}
+
 export async function reportResultWithDelivery(
     result: RunResult,
     reporterDelivery: ReporterDelivery
