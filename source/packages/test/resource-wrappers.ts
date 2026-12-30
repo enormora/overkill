@@ -26,8 +26,6 @@ import {
 
 type ResourceLifecycleScope = Pick<TestScope, 'cleanup' | 'signal'>;
 
-type TestBodyWithScope<Scope extends ResourceLifecycleScope, Result = ReturnType<TestBody>> = (scope: Scope) => Result;
-
 export type RuntimeTestScope<
     Graph extends RuntimeGraph,
     Scope extends ResourceLifecycleScope = TestScope
@@ -61,21 +59,19 @@ export type ResourceTestBody<
 type WrappedBodyResult<Result> = Awaited<Result> extends Awaited<ReturnType<TestBody>> ? Awaited<ReturnType<TestBody>>
     : Awaited<Result>;
 
-type WrappedBody<Scope extends ResourceLifecycleScope, Result> = ResourceAttachedTestBody<
-    TestBodyWithScope<Scope, Promise<WrappedBodyResult<Result>>>
->;
+type WrappedBody<Scope extends ResourceLifecycleScope, Settled> = (scope: Scope) => Promise<Settled>;
 
 export type RuntimeWrappedTestBody<
     Graph extends RuntimeGraph = RuntimeGraph,
     Scope extends ResourceLifecycleScope = TestScope,
     Result = ReturnType<TestBody>
-> = [Graph] extends [RuntimeGraph] ? WrappedBody<Scope, Result> : never;
+> = [Graph] extends [RuntimeGraph] ? WrappedBody<Scope, WrappedBodyResult<Result>> : never;
 
 export type ResourceWrappedTestBody<
     Resources extends ResourceMap = ResourceMap,
     Scope extends ResourceLifecycleScope = TestScope,
     Result = ReturnType<TestBody>
-> = [Resources] extends [ResourceMap] ? WrappedBody<Scope, Result> : never;
+> = [Resources] extends [ResourceMap] ? WrappedBody<Scope, WrappedBodyResult<Result>> : never;
 
 type ResourceEntry = {
     readonly key: string;
@@ -128,7 +124,7 @@ export function withRuntime<
 >(
     runtimeGraph: Graph,
     body: RuntimeTestBody<Graph, Scope, Result>
-): RuntimeWrappedTestBody<Graph, Scope, Result>;
+): WrappedBody<Scope, WrappedBodyResult<Result>>;
 export function withRuntime<
     Scope extends ResourceLifecycleScope = TestScope,
     Result = ReturnType<TestBody>
@@ -143,7 +139,7 @@ export function withRuntime<
 >(
     runtimeGraph: Graph,
     body: BodyReference<never, Result> | RuntimeTestBody<Graph, Scope, Result>
-): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>>;
+): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>;
 export function withRuntime<
     Graph extends RuntimeGraph,
     Scope extends ResourceLifecycleScope = TestScope,
@@ -151,7 +147,7 @@ export function withRuntime<
 >(
     runtimeGraph: Graph,
     body: BodyReference<never, Result> | RuntimeTestBody<Graph, Scope, Result>
-): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>> {
+): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>> {
     const runtime = ensureRuntimeGraph(runtimeGraph);
 
     return attachComposedResourceBody<Scope, WrappedBodyResult<Result>>(
@@ -168,7 +164,7 @@ export function withResource<
 >(
     resource: Resource,
     body: ResourceTestBody<Record<Resource['name'], Resource>, Scope, Result>
-): ResourceWrappedTestBody<Record<Resource['name'], Resource>, Scope, Result>;
+): WrappedBody<Scope, WrappedBodyResult<Result>>;
 export function withResource<
     Scope extends ResourceLifecycleScope = TestScope,
     Result = ReturnType<TestBody>
@@ -183,7 +179,7 @@ export function withResource<
 >(
     resource: Resource,
     body: BodyReference<never, Result> | ResourceTestBody<Record<Resource['name'], Resource>, Scope, Result>
-): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>>;
+): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>;
 export function withResource<
     const Resource extends AnyResourceDefinition,
     Scope extends ResourceLifecycleScope = TestScope,
@@ -191,7 +187,7 @@ export function withResource<
 >(
     resource: Resource,
     body: BodyReference<never, Result> | ResourceTestBody<Record<Resource['name'], Resource>, Scope, Result>
-): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>> {
+): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>> {
     const descriptor = ensureResource(resource, 'withResource');
 
     return attachComposedResourceBody<Scope, WrappedBodyResult<Result>>(
@@ -208,7 +204,7 @@ export function withResources<
 >(
     resources: Resources,
     body: ResourceTestBody<Resources, Scope, Result>
-): ResourceWrappedTestBody<Resources, Scope, Result>;
+): WrappedBody<Scope, WrappedBodyResult<Result>>;
 export function withResources<
     Scope extends ResourceLifecycleScope = TestScope,
     Result = ReturnType<TestBody>
@@ -223,7 +219,7 @@ export function withResources<
 >(
     resources: Resources,
     body: BodyReference<never, Result> | ResourceTestBody<Resources, Scope, Result>
-): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>>;
+): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>;
 export function withResources<
     const Resources extends ResourceMap,
     Scope extends ResourceLifecycleScope = TestScope,
@@ -231,7 +227,7 @@ export function withResources<
 >(
     resources: Resources,
     body: BodyReference<never, Result> | ResourceTestBody<Resources, Scope, Result>
-): ResourceAttachedTestBody<BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>>> {
+): BodyImplementation<Scope, Promise<WrappedBodyResult<Result>>> {
     readResources(resources);
 
     return attachComposedResourceBody<Scope, WrappedBodyResult<Result>>(
