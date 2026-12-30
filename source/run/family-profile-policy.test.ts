@@ -279,14 +279,11 @@ export const testNode = suite('family runner failure policy', [
             events.push(event);
         }, 'setup-error'));
         scope.assert.equal(result.status, 'failed');
-        scope.assert.includes(
-            result
-                .runnerErrors
-                .map(function (error) {
-                    return error.message;
-                })
-                .join('\n'),
-            'Checker setup failed.'
+        scope.assert.deepEqual(
+            result.runnerErrors.map(function errorMessage(error) {
+                return error.message;
+            }),
+            [ 'Checker setup failed.' ]
         );
         scope.assert.equal(result.runnerErrors[0]?.subtype, 'loader');
         scope.assert.deepEqual(events, [ 'load', 'prepare' ]);

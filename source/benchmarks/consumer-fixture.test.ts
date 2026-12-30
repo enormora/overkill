@@ -30,8 +30,20 @@ export const testNode = suite('performance consumer fixtures', [
         const files = filesFor('compiler');
         const source = files.get('file-0.mts');
         scope.require.defined(source);
-        scope.assert.includes(source, "from '@overkill-dev/type-test'");
-        scope.assert.includes(source, 'types.of<number>().equal<number>()');
+        scope.assert.deepEqual(
+            source.split('\n').map(function withoutIndentation(line) {
+                return line.trim();
+            }),
+            [
+                "import { suite } from '@overkill-dev/test';",
+                "import { createTestCase, type TestScope } from '@overkill-dev/engine';",
+                "import { types } from '@overkill-dev/type-test';",
+                "export const testNode = suite('file 0', [suite('suite 0', [createTestCase({",
+                'title: "case 0", annotations: {}, controls: {}, definitionLocations: [ { kind: \'unknown\' } ],',
+                'body(scope: TestScope) { scope.assert(types.of<number>().equal<number>()); return scope.assert.collect(); }',
+                '})])]);'
+            ]
+        );
         return scope.assert.collect();
     }),
     test('uses only the harness imports in the recursive fixture', function (scope: TestScope) {
