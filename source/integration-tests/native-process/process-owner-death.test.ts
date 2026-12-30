@@ -8,7 +8,10 @@ import { suite, test } from '@overkill-dev/test';
 
 const pollMilliseconds = 25;
 const maximumPolls = 200;
-type ProcessOwner = { readonly stop: () => void; };
+type ProcessOwner = {
+    readonly closed: Promise<void>;
+    readonly stop: () => void;
+};
 
 function processExists(pid: number): boolean {
     try {
@@ -60,7 +63,13 @@ function startProcessOwner(file: string): ProcessOwner {
     if (identity === undefined) {
         throw new Error('Process owner did not start.');
     }
+    const closed = new Promise<void>(function waitForOwnerClose(resolve) {
+        owner.once('close', function ownerClosed() {
+            resolve();
+        });
+    });
     return {
+        closed,
         stop() {
             if (processExists(identity)) {
                 process.kill(-identity, 'SIGKILL');
@@ -76,7 +85,10 @@ export const testNode = suite('process helper ownership', [
             await rm(directory, { recursive: true, force: true });
         });
         const owner = startProcessOwner(join(directory, 'target'));
-        scope.cleanup(owner.stop);
+        scope.cleanup(async function closeOwner() {
+            owner.stop();
+            await owner.closed;
+        });
         const pid = await targetIdentity(join(directory, 'target'));
         scope.cleanup(function () {
             if (processExists(pid)) {
