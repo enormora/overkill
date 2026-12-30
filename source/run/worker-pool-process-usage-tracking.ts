@@ -1,4 +1,3 @@
-import { markRunStop } from '../engine/run-result.ts';
 import type { WorkerPoolCommand } from './worker-pool-protocol.ts';
 import {
     runStartTimeFromMilliseconds,
@@ -7,7 +6,7 @@ import {
 } from './worker-pool-runtime.ts';
 import {
     findProcessBudgetBreach,
-    captureProcessExhaustionEvidence,
+    captureProcessExhaustionInterruption,
     type ProcessBudgetBreach
 } from './supervised-run-process-policy.ts';
 import {
@@ -104,7 +103,7 @@ function recordPoolProcessExhaustion(
 ): void {
     runtime.terminalFailure.write(true);
     const activeState = createActiveCaseState(runtime);
-    const error = markRunStop(captureProcessExhaustionEvidence(breach, activeState, previousSample), 'interrupted');
+    const error = captureProcessExhaustionInterruption(breach, activeState, previousSample);
     for (const artifact of activeState.artifacts()) {
         runtime.runState.recordArtifact(artifact);
     }

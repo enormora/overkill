@@ -1,42 +1,28 @@
-import { markRunStop, mergeLeakDiagnostics, unreportedLeakDiagnostics } from '../engine/run-result.ts';
-import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
 import { workIdentityKey } from '../test-backbone/identity.ts';
-import { completeAnalysisResults, reportInterruptedAnalysis } from './supervised-analysis-result.ts';
+import { createSupervisedRunFinalizer } from './supervised-run-completion.ts';
 import type {
     ReporterEvent,
     ProcessUsageSnapshot,
     RunResult
 } from './run-engine-primitives.ts';
-import {
-    resultWithRetainedArtifacts,
-    reportResultWithDelivery,
-    reportTerminalCases
-} from './run-result-reporting.ts';
-import {
-    createRunResultFromCollectedPlan,
-    emptyRunPlanStatus,
-    collectedWorkloadInputs
-} from './collected-run-plan.ts';
+import { collectedWorkloadInputs } from './collected-run-plan.ts';
 import type { RunRuntimeAttachments, CollectedRunPlan, ResolvedRun } from './run-types.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import {
     replayUsesLocalProcessPolicy,
-    isSupervisedAnalysis,
     kill,
     type SupervisedChildExecutionTimeout,
     type SupervisedChildProcess
 } from './supervised-child-process.ts';
 import {
-    captureCrashEvidence,
     findProcessBudgetBreach,
-    captureProcessExhaustionEvidence,
+    captureProcessExhaustionInterruption,
     type ProcessBudgetBreach
 } from './supervised-run-process-policy.ts';
 import {
     collectedCasesByKey,
     deduplicatedChildRuntimePolicyErrors,
     deduplicatedRuntimePolicyErrors,
-    measureCaseExecutionWindow,
     type StoredRunValue,
     type SupervisedCase,
     type SupervisedRunState
@@ -45,7 +31,6 @@ import type {
     SupervisedChildMessage,
     SupervisedCollectCommand,
     SupervisedRunCommand
-    // eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
 } from './supervised-protocol.ts';
 
 export type ExecutionChildMessage = Exclude<
@@ -77,14 +62,6 @@ export type SupervisedRunRuntimeSeed = {
 
 export type SupervisedRunRuntime = SupervisedRunRuntimeSeed & {
     readonly timeout: SupervisedExecutionTimeout;
-};
-
-type PartialRunResultInput = {
-    readonly collectedPlan: CollectedRunPlan;
-    readonly dependencies: RunOrchestratorDependencies;
-    readonly resolvedRun: ResolvedRun;
-    readonly startedAtMicroseconds: number;
-    readonly state: SupervisedRunState;
 };
 
 export type SupervisedCollectionRuntime<CollectionValue> = {
@@ -209,36 +186,6 @@ export function applyEvent(
     }
 }
 
-function partialRunPlanStatus(input: PartialRunResultInput): RunResult['planStatus'] {
-    const { resolvedRun, collectedPlan } = input;
-    if (resolvedRun.facts.cases.length > 0) {
-        return 'planned';
-    }
-    if (!resolvedRun.request.lastFailed && resolvedRun.request.shard.total === 1) {
-        return 'planned';
-    }
-    return emptyRunPlanStatus(resolvedRun, collectedPlan);
-}
-
-function createPartialRunResult(input: PartialRunResultInput): RunResult {
-    const perTest = isSupervisedAnalysis(input.resolvedRun)
-        ? completeAnalysisResults(input.collectedPlan, input.state.perTestResults())
-        : input.state.perTestResults();
-    return createRunResultFromCollectedPlan(
-        input.collectedPlan,
-        perTest,
-        input.state.runnerErrors(),
-        {
-            completedAtMicroseconds: Number(input.dependencies.wallClock.currentMonotonicMicroseconds),
-            leakDiagnostics: mergeLeakDiagnostics([ { leakDiagnostics: unreportedLeakDiagnostics, perTest } ]),
-            planStatus: partialRunPlanStatus(input),
-            processUsage: null,
-            startedAtMicroseconds: input.startedAtMicroseconds,
-            testExecutionWallTimeMicroseconds: measureCaseExecutionWindow([ input.state ])
-        }
-    );
-}
-
 export async function createReporterDelivery(
     resolvedRun: ResolvedRun,
     dependencies: RunOrchestratorDependencies
@@ -327,7 +274,7 @@ function handleProcessBudgetBreach(
     previousSample: ProcessUsageSnapshot | null
 ): void {
     runtime.terminalFailure.write(true);
-    const error = markRunStop(captureProcessExhaustionEvidence(breach, runtime.state, previousSample), 'interrupted');
+    const error = captureProcessExhaustionInterruption(breach, runtime.state, previousSample);
     runtime.state.recordRunnerError(error);
     runtime.reporterEvents.add(recordReporterEventErrors(
         { error, kind: 'runner-error' },
@@ -418,7 +365,7 @@ export function handleCollectionSample<CollectionValue>(
     if (breach !== null) {
         runtime.terminalFailure.write(true);
         runtime.state.recordRunnerError(
-            markRunStop(captureProcessExhaustionEvidence(breach, runtime.state, previousSample), 'interrupted')
+            captureProcessExhaustionInterruption(breach, runtime.state, previousSample)
         );
         kill(runtime.child);
     }
@@ -446,107 +393,4 @@ export async function reportRunStart(
     );
 }
 
-function resultWithSupervisedArtifacts(result: RunResult, runtime: SupervisedRunRuntime): RunResult {
-    return resultWithRetainedArtifacts(
-        finalizedResourceCheckResult(result, runtime.state.resourceChecks()),
-        runtime.state.artifacts(),
-        runtime.resolvedRun.facts.execution.retries?.artifacts ?? 'first-failure-and-final'
-    );
-}
-
-function parentTimedResult(runtime: SupervisedRunRuntime, startedAtMicroseconds: number): RunResult {
-    const collectedPlan = runtime.collectedPlan.read() ?? supervisedCollectedPlan(runtime.resolvedRun);
-
-    return resultWithSupervisedArtifacts(
-        createPartialRunResult({
-            collectedPlan,
-            dependencies: runtime.dependencies,
-            resolvedRun: runtime.resolvedRun,
-            startedAtMicroseconds,
-            state: runtime.state
-        }),
-        runtime
-    );
-}
-
-function selectRunResult(runtime: SupervisedRunRuntime, startedAtMicroseconds: number): RunResult {
-    const completedResult = runtime.completedResult.read();
-    const parentResult = parentTimedResult(runtime, startedAtMicroseconds);
-
-    if (completedResult === null) {
-        return parentResult;
-    }
-
-    const supervisorErrors = runtime.state.runnerErrors();
-    const runnerErrors = deduplicatedRuntimePolicyErrors([
-        ...supervisorErrors,
-        ...deduplicatedChildRuntimePolicyErrors(completedResult.runnerErrors, supervisorErrors)
-    ]);
-
-    return {
-        ...parentResult,
-        leakDiagnostics: completedResult.leakDiagnostics,
-        processUsage: completedResult.processUsage,
-        runnerErrors,
-        status: runnerErrors.length === 0 ? parentResult.status : 'failed'
-    };
-}
-
-async function reportFinalResult(result: RunResult, runtime: SupervisedRunRuntime): Promise<RunResult> {
-    return await reportResultWithDelivery(result, runtime.reporterDelivery);
-}
-
-function retainChildExitEvidence(runtime: SupervisedRunRuntime): void {
-    if (
-        runtime.state.artifacts().every(function capturedCrash(artifact) {
-            return !(artifact.payload.kind === 'worker-crash' && artifact.source === 'boundary-captured');
-        })
-    ) {
-        return;
-    }
-    runtime.state.recordBoundaryFailure({
-        kind: 'worker-crash',
-        reason: 'process-exit',
-        exitCode: runtime.child.exitCode,
-        signal: runtime.child.signalCode,
-        coreDumpPath: null,
-        nativeAddons: null
-    });
-}
-
-function recordUnexpectedChildExit(runtime: SupervisedRunRuntime): void {
-    if (runtime.child.exitCode === null && runtime.child.signalCode === null) {
-        return;
-    }
-    if (runtime.completedResult.read() === null && !runtime.terminalFailure.read()) {
-        runtime.terminalFailure.write(true);
-        runtime.state.recordRunnerError(
-            markRunStop(
-                captureCrashEvidence(runtime.state, 'Supervised child exited before returning a result.'),
-                'interrupted'
-            )
-        );
-        runtime.state.recordTerminalActiveCases(
-            'crashed',
-            Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds)
-        );
-    }
-}
-export async function finishSupervisedRuntime(
-    runtime: SupervisedRunRuntime,
-    startedAtMicroseconds: number
-): Promise<RunResult> {
-    runtime.timeout.clear();
-    recordUnexpectedChildExit(runtime);
-    retainChildExitEvidence(runtime);
-    await runtime.reporterEvents.wait();
-
-    const result = await runtime.finalizeResult(selectRunResult(runtime, startedAtMicroseconds));
-
-    const plan = runtime.collectedPlan.read() ?? supervisedCollectedPlan(runtime.resolvedRun);
-    const interrupted = isSupervisedAnalysis(runtime.resolvedRun) && runtime.completedResult.read() === null;
-    const reportedResult = interrupted
-        ? await reportInterruptedAnalysis(result, plan, runtime.state, runtime.reporterDelivery)
-        : await reportTerminalCases(result, runtime.state.terminalCases(), plan, runtime.reporterDelivery);
-    return await reportFinalResult(reportedResult, runtime);
-}
+export const finishSupervisedRuntime = createSupervisedRunFinalizer(supervisedCollectedPlan);
