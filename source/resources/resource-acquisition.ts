@@ -1,6 +1,7 @@
 import type { WorkloadInput } from '../test-backbone/workload-input.ts';
 import { resourceAttachments } from '../attachments/attachment-context.ts';
-import { resourceCheckInstallers, createResourceCheckSession, type ResourceCheckSession } from './resource-checks.ts';
+import { createResourceCheckSession, type ResourceCheckSession } from './resource-checks.ts';
+import { resourceCheckInstallers } from './resource-check-registration.ts';
 import { projectReferencedResourceHandle } from './resource-reference-projection.ts';
 import { boundWorkloadResources, type ResourceAcquisitionContext } from './resource-workload-binding.ts';
 import type {

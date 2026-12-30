@@ -26,7 +26,7 @@ export { defineImplementationReference } from '../../implementation-reference.ts
 export { withFailureArtifacts } from '../../resources/failure-artifacts.ts';
 export { defineLocalServiceResource } from '../../resources/local-service-resource.ts';
 export { defineResourceCheckObserverReference } from '../../resources/resource-check-reference.ts';
-export { withResourceChecks } from '../../resources/resource-checks.ts';
+export { withResourceChecks } from '../../resources/resource-check-registration.ts';
 export {
     defineResourceConsumerReference,
     defineResourceOwnerReference

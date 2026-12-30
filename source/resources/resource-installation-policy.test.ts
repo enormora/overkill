@@ -2,13 +2,12 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { defineResource, type AnyResourceDefinition } from './resources.ts';
+import { createSupervisedResourceCheckSession, type ResourceCheckSession } from './resource-checks.ts';
 import {
     withResourceChecks,
-    createSupervisedResourceCheckSession,
     type ResourceCheckInstaller,
-    type ResourceCheckSession,
     type ResourceCheckInstallationContext
-} from './resource-checks.ts';
+} from './resource-check-registration.ts';
 
 installNodePlatform();
 

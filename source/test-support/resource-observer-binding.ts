@@ -6,7 +6,7 @@ import type {
     ResourceCheckObservation,
     ResourceCheckObserverReference,
     ResourceCheckInstallationContext
-} from '../resources/resource-checks.ts';
+} from '../resources/resource-check-registration.ts';
 import { resourceImplementationBinding } from './resource-implementation-binding.ts';
 import { resourceCheckSession, completeObservation } from './resource-check-session.ts';
 

@@ -1,8 +1,4 @@
-import {
-    resourceCheckInstallers,
-    createResourceCheckSession,
-    type ResourceCheckSession
-} from '../resources/resource-checks.ts';
+import { createManagedResourceCheckSession, type ResourceCheckSession } from '../resources/resource-checks.ts';
 import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import type {
     AnyResourceDefinition,
@@ -395,12 +391,9 @@ export function createManagedResourceAcquirer(
             timing: options.timing
         });
         const record = {
-            checks: resourceCheckInstallers(resource).length === 0
-                ? null
-                : createResourceCheckSession(resource, acquisition.value, {
-                    kind: 'managed',
-                    consumers: attachments === null ? resourceConsumers(options.testCases, request) : consumers
-                }),
+            checks: createManagedResourceCheckSession(resource, acquisition.value, function getConsumers() {
+                return attachments === null ? resourceConsumers(options.testCases, request) : consumers;
+            }),
             releaseOwner: acquisition.releaseOwner,
             boundary,
             dependencyContext,

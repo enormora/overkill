@@ -1,4 +1,4 @@
-import type { ResourceCheckObservation } from '../resources/resource-checks.ts';
+import type { ResourceCheckObservation } from '../resources/resource-check-registration.ts';
 import type { ResourceCheckWriter } from '../resource-check-protocol.ts';
 
 type ObservationContext = { readonly ledger: ResourceCheckWriter; };
