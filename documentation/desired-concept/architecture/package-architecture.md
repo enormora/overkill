@@ -436,13 +436,15 @@ modes are Browser-executed and Host-driven browser automation. Target metadata
 is not an acquired browser/controller handle, and must be readable during the
 declared collection phase without importing target implementations.
 
-A runtime declares `browser-document`, `host`, or no target. Runtimes without a
-target combine with every other runtime. Planning fails, and names both runtimes,
-when a test combines `host` with `browser-document` or attaches two runtimes that
-provide a document. It also fails for a document target on a benchmark, a property
-or a referenced body, and for an attached resource whose scope is not `per-case`.
-Such a test never falls back to the host. Browser engines/versions are independent
-runtime dimensions, not synonyms for body placement.
+A runtime declares `browser-document`, `host`, or no target. Only a runtime that
+drives a browser from the host declares `host`. Runtimes without a target use no
+browser and combine with every other runtime. Planning fails, and names both
+runtimes, when a test combines `host` with `browser-document` or attaches two
+runtimes that provide a document. It also fails for a document target on a
+benchmark, a property or a referenced body, and for an attached resource whose
+scope is not `per-case`. Such a test never falls back to the host. Browser
+engines/versions are independent runtime dimensions, not synonyms for body
+placement.
 
 Collector ownership and measured target are separate requirements. The same
 browser provisioning can execute a body, serve a host-driven app journey, or

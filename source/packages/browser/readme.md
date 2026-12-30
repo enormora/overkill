@@ -65,6 +65,14 @@ launch options are not available.
 `appGuards: 'off'` is required. Overkill does not restrict network traffic or
 fail on console errors yet, so tests can reach any address.
 
+## Test families
+
+Planning checks the family before any browser starts:
+
+- Tests with a browser runtime need an `integration` profile.
+- Benchmarks with a browser runtime need a `benchmark` profile.
+- Property tests cannot use a browser runtime, even with `testFamily: 'integration'`.
+
 ## Lifetime
 
 - Each worker launches one browser process and reuses it.
@@ -72,7 +80,6 @@ fail on console errors yet, so tests can reach any address.
     storage never carry over.
 - Two different runtimes with the same name and dimensions cannot share a worker.
     Import one shared definition instead of repeating it per file.
-- Microtest profiles reject browser runtimes.
 - A hard timeout ends the browser together with its worker. Playwright cannot clean
     up in that case, so the browser's temporary profile stays in the system's
     temporary directory.
