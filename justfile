@@ -78,5 +78,11 @@ test-package-smoke: _build-packages
 publish-dry-run: _build-packages
     NODE_OPTIONS="${NODE_OPTIONS:-} {{packtory-node-options}}" packtory publish
 
+publish:
+    packtory publish --no-dry-run
+
+release-gate:
+    github-release-gate
+
 benchmark:
     npx --no-install overkill bench run --profile performance --seed 42 --order lexical
