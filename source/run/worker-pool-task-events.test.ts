@@ -12,7 +12,7 @@ import {
 } from '../packages/engine/engine.entry-point.ts';
 import { createSupervisedRunState } from './supervised-run-state.ts';
 import type { WorkerPoolWorkDispatcher } from './worker-pool-dispatch-state.ts';
-import { handleWorkerMessage, recordTaskPermissionFailure } from './worker-pool-task-events.ts';
+import { handleWorkerMessage, recordTaskPermissionFailure, validateTaskResults } from './worker-pool-task-events.ts';
 import type { WorkerPoolMessage } from './worker-pool-protocol.ts';
 import type { WorkerPoolRunRuntime, WorkerPoolTaskRun } from './worker-pool-runtime.ts';
 
@@ -359,6 +359,44 @@ export const testNode = suite({
 
                 scope.assert.equal(taskRun.activeAttempt.read(), null);
 
+                return scope.assert.collect();
+            }
+        }),
+        test({
+            ...testCaseMetadata,
+            title: 'keeps a cancelled hedge interrupted when its completion arrives late',
+            body(scope) {
+                const runtime = hedgedRuntime();
+                const taskRun = taskRunWithLane(runtime);
+                const { attempt } = taskRun.members[0];
+                handleWorkerMessage({ attempt, kind: 'attempt-started', workerId: '1:1' }, taskRun, runtime);
+                taskRun.interruptionCause.write('hedge-cancelled');
+                runtime.placementTrace.interruptAttempt(attempt, 'hedge-cancelled');
+                const interruptedTrace = runtime.placementTraceEntries.slice();
+
+                handleWorkerMessage(
+                    { attempt, durationMicroseconds: 7, kind: 'attempt-completed' },
+                    taskRun,
+                    runtime
+                );
+
+                scope.assert.deepEqual(runtime.placementTraceEntries, interruptedTrace);
+                return scope.assert.collect();
+            }
+        }),
+        test({
+            ...testCaseMetadata,
+            title: 'rejects output received from a cancelled hedge',
+            body(scope) {
+                const runtime = hedgedRuntime();
+                const taskRun = taskRunWithLane(runtime);
+                const cancellation = new Error('Hedge was cancelled.');
+                taskRun.interruptionCause.write('hedge-cancelled');
+                taskRun.controller.abort(cancellation);
+
+                scope.assert.throws(function validateCancelledOutput() {
+                    validateTaskResults({ results: [] }, taskRun, runtime);
+                }, { message: cancellation.message });
                 return scope.assert.collect();
             }
         }),
