@@ -33,6 +33,27 @@ function compactRecord(): HistoryRecord {
     return historyRecordSchema.parse({ ...stored, result: { ...stored.result, runnerErrors } });
 }
 
+function groupedPreview(keys: ReadonlySet<string | null>): readonly string[] {
+    const [ first, second, third, fourth ] = keys;
+    const recovery = '["missing-test.ts",[],"recovery",null] attempt 0';
+    const skipped = '["missing-test.ts",[],"skipped",null] attempt 0';
+    const variant = String
+        .raw`["family","type-test","5.9","[\"missing-test.ts\",[],\"unchanged\",null]"] attempt 0`;
+    const runtime = String
+        .raw`["[\"missing-test.ts\",[],\"unchanged\",null]",[["node",null,[["version","26"]],[]]],null] attempt 0`;
+    const members = [ recovery, skipped, variant ].map(function describeMember(member) {
+        return `${member} failure 0`;
+    });
+    return [
+        `failure ${first} [${recovery}] source/example.test.ts:? Check failed`,
+        `Repeated diagnostic: Check failed occurrences=4 omitted-members=1 members=${members.join('; ')}`,
+        'Full diagnostic membership is available through inspectRun for "before".',
+        `failure ${second} [${skipped}] source/example.test.ts:? repeated diagnostic`,
+        `failure ${third} [${variant}] source/example.test.ts:? repeated diagnostic`,
+        `failure ${fourth} [${runtime}] source/example.test.ts:? repeated diagnostic`
+    ];
+}
+
 export const testNode = suite('retained inspection evidence states', [
     table({
         title: 'distinguishes known lack of detailed evidence while retaining scoped errors',
@@ -78,8 +99,7 @@ export const testNode = suite('retained inspection evidence states', [
         const lines = failures.flatMap(function render(entry) {
             return renderInspectionEntry(entry.read(), entry.preview);
         });
-        scope.assert.includes(lines.join('\n'), 'Repeated diagnostic:');
-        scope.assert.includes(lines.join('\n'), 'omitted-members=');
+        scope.assert.deepEqual(lines, groupedPreview(keys));
         return scope.assert.collect();
     })
 ]);

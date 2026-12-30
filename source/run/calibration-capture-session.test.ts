@@ -37,7 +37,12 @@ export const testNode = suite('calibration capture publication', [
         const fixture = calibrationCapture(new Error('Publication failed.'), 4096);
         const result = await fixture.session.finalize(fixture.result);
         scope.assert.equal(result.status, 'failed');
-        scope.assert.includes(JSON.stringify(result.runnerErrors), 'Publication failed.');
+        scope.assert.deepEqual(
+            result.runnerErrors.map(function readMessage(error) {
+                return error.message;
+            }),
+            [ 'Publication failed.' ]
+        );
         scope.assert.equal(readCalibrationReferenceReport(result)?.outcome, 'failed');
         scope.assert.deepEqual<unknown, unknown>(readCalibrationReferenceReport(result)?.completed, []);
         return scope.assert.collect();

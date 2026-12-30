@@ -77,7 +77,12 @@ export const testNode = suite('benchmark baseline publication', [
         });
         scope.assert.equal(result.status, 'failed');
         scope.assert.equal(readPerformanceBaselineReport(result)?.writeOutcome.kind, 'failed');
-        scope.assert.includes(JSON.stringify(result.runnerErrors), 'Publication failed.');
+        scope.assert.deepEqual(
+            result.runnerErrors.map(function readMessage(error) {
+                return error.message;
+            }),
+            [ 'Publication failed.' ]
+        );
         scope.assert.equal(fixture.notified.length, 1);
         scope.assert.deepEqual(fixture.applied, []);
         return scope.assert.collect();

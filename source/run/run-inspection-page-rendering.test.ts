@@ -16,11 +16,40 @@ const missingReceipt = {
     runnerErrors: null,
     evidence: { detail: 'available', omissions: [] }
 } as const;
-const cases: readonly { readonly entry: RunInspectionEntry; readonly snippet: string; }[] = [
-    { entry: { kind: 'summary', value: null, receipt: missingReceipt }, snippet: 'No result was recorded.' },
-    { entry: { kind: 'facts', name: 'seed', value: 'sample' }, snippet: 'seed: "sample"' },
-    { entry: { kind: 'work', owner, verdict: null }, snippet: 'no recorded result' },
-    { entry: { kind: 'attempt', owner, verdict: 'fail' }, snippet: 'attempt 0' },
+const cases: readonly {
+    readonly entry: RunInspectionEntry;
+    readonly title: string;
+    readonly lines: readonly string[];
+}[] = [
+    {
+        entry: { kind: 'summary', value: null, receipt: missingReceipt },
+        title: 'missing summary',
+        lines: [
+            'No result was recorded.',
+            'Result status=? selected=? completed=? unfinished=? passed=? failed=? skipped=? inconclusive=? processExhausted=? runtimePolicy=? crashed=? execution=started runnerErrors=? evidence=unverified detail=available'
+        ]
+    },
+    {
+        entry: { kind: 'facts', name: 'seed', value: 'sample' },
+        title: 'fact',
+        lines: [
+            'seed: "sample"'
+        ]
+    },
+    {
+        entry: { kind: 'work', owner, verdict: null },
+        title: 'work without a verdict',
+        lines: [
+            'no recorded result ["missing-test.ts",[],"recovery",null] attempt 0'
+        ]
+    },
+    {
+        entry: { kind: 'attempt', owner, verdict: 'fail' },
+        title: 'failed attempt',
+        lines: [
+            'fail ["missing-test.ts",[],"recovery",null] attempt 0'
+        ]
+    },
     {
         entry: {
             kind: 'failure',
@@ -31,7 +60,10 @@ const cases: readonly { readonly entry: RunInspectionEntry; readonly snippet: st
             location: { kind: 'known', file: 'case.ts', line: 12, column: null },
             evidence: null
         },
-        snippet: 'case.ts:12 recorded failure'
+        title: 'located failure',
+        lines: [
+            'failure key [["missing-test.ts",[],"recovery",null] attempt 0] case.ts:12 recorded failure'
+        ]
     },
     {
         entry: {
@@ -39,9 +71,20 @@ const cases: readonly { readonly entry: RunInspectionEntry; readonly snippet: st
             resource: 'store',
             finding: { target: null, summary: 'quota' }
         },
-        snippet: 'resource failure [run] store: quota'
+        title: 'resource finding',
+        lines: [
+            'resource failure [run] store: quota'
+        ]
     },
-    { entry: { kind: 'diff', key: 'key', owner, check: { ...difference, diff: null } }, snippet: 'expected: 1' },
+    {
+        entry: { kind: 'diff', key: 'key', owner, check: { ...difference, diff: null } },
+        title: 'difference without a diff',
+        lines: [
+            'diff key [["missing-test.ts",[],"recovery",null] attempt 0] failed comparison',
+            'expected: 1',
+            'actual: 1'
+        ]
+    },
     {
         entry: {
             kind: 'diff',
@@ -49,7 +92,12 @@ const cases: readonly { readonly entry: RunInspectionEntry; readonly snippet: st
             owner,
             check: { ...difference, diff: { kind: 'value', actual: value, expected: value } }
         },
-        snippet: 'actual: 1'
+        title: 'difference with a value diff',
+        lines: [
+            'diff key [["missing-test.ts",[],"recovery",null] attempt 0] failed comparison',
+            'expected: 1',
+            'actual: 1'
+        ]
     },
     {
         entry: {
@@ -68,11 +116,18 @@ const cases: readonly { readonly entry: RunInspectionEntry; readonly snippet: st
             files: [ { path: 'report.txt', availability: 'unavailable', location: null } ],
             omission: 'byte-limit'
         },
-        snippet: 'report.txt (unavailable)'
+        title: 'unavailable artifact',
+        lines: [
+            'artifact attachment [run] unavailable (byte-limit)',
+            '  report.txt (unavailable)'
+        ]
     },
     {
         entry: { kind: 'response-truncated', section: 'output', key: null },
-        snippet: 'omitted by the response byte limit'
+        title: 'truncated response',
+        lines: [
+            'output entry omitted by the response byte limit.'
+        ]
     }
 ];
 
@@ -80,12 +135,12 @@ export const testNode = suite('retained inspection text', [
     table({
         title: 'renders projected entries with their evidence state',
         cases,
-        caseTitle({ snippet }) {
-            return snippet;
+        caseTitle({ title }) {
+            return title;
         },
         test(scope) {
-            const { entry, snippet } = scope.parameters;
-            scope.assert.includes(renderInspectionEntry(entry, null).join('\n'), snippet);
+            const { entry, lines } = scope.parameters;
+            scope.assert.deepEqual(renderInspectionEntry(entry, null), lines);
             return scope.assert.collect();
         }
     }),
@@ -111,11 +166,16 @@ export const testNode = suite('retained inspection text', [
             omittedMatches: 1,
             nextCursor: 'next'
         };
-        const text = renderInspectionMetadata(page).join('\n');
-        scope.assert.includes(text, 'Sections excluded by query: facts, output.');
-        scope.assert.includes(text, 'Detailed evidence: pruned.');
-        scope.assert.includes(text, 'diagnostics: no retained matches.');
-        scope.assert.includes(text, '1 more matching entries. Continue with --cursor next');
+        scope.assert.deepEqual(renderInspectionMetadata(page), [
+            'Historical run historical (single) completed 2026-01-01T00:00:00.000Z',
+            'Detailed evidence: pruned.',
+            'diagnostics: no retained matches.',
+            'diffs: pruned.',
+            'artifacts: pruned.',
+            'Sections excluded by query: facts, output.',
+            'Evidence outside the requested selection is excluded.',
+            '1 more matching entries. Continue with --cursor next'
+        ]);
         return scope.assert.collect();
     })
 ]);

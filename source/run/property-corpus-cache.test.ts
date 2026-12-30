@@ -63,7 +63,10 @@ export const testNode = suite('property corpus cache policy', [
         const bounded = boundedCorpusCache({ entries: [], diagnostics: [] }, [], { file, policy, now });
         scope.assert.equal(bounded.entries, null);
         scope.assert.equal(bounded.diagnostics.length, 1);
-        scope.assert.includes(bounded.diagnostics[0]?.reason ?? '', 'empty envelope');
+        scope.assert.equal(
+            bounded.diagnostics[0]?.reason,
+            'Local corpus byte limit is smaller than its empty envelope.'
+        );
         return scope.assert.collect();
     })
 ]);

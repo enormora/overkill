@@ -88,10 +88,10 @@ export const testNode = suite('runner managed runtime composition', [
         const resources = combinedResourceEntries(steps, selectedWork('first'));
         const [ scoped ] = Object.values(resources);
         scope.require.defined(scoped);
-        scope.assert.includes(scoped.name, 'service@');
+        scope.assert.equal(scoped.name, 'service@["transport-matrix","first",[["backend","unit"]],[]]');
         const dependency = scoped.dependencies.connection;
         scope.require.defined(dependency);
-        scope.assert.includes(dependency.name, 'connection@');
+        scope.assert.equal(dependency.name, 'connection@["transport-matrix","first",[["backend","unit"]],[]]');
         scope.assert.deepEqual(lifecycleScenarioBindings(dependency), { mode: 'alternate' });
         return scope.assert.collect();
     }),

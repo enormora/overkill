@@ -38,7 +38,7 @@ export const testNode = table({
         const command = entry.command === 'replayRun' ? commands.replayRun : commands.replayWitness;
         const result = await command({ cwd: '/project', configPath: null, arguments: entry.args });
         scope.assert.equal(result.exitCode, 3);
-        scope.assert.includes(result.fallbackDiagnostics.join('\n'), entry.message);
+        scope.assert.deepEqual(result.fallbackDiagnostics, [ `Overkill argument error: ${entry.message}` ]);
         return scope.assert.collect();
     }
 });

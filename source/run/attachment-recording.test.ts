@@ -75,13 +75,16 @@ export const testNode = suite('attachment run recording', [
         scope.assert.equal(fixture.checkpoints[0]?.summary.planned, plan.testPlan.cases.length);
         return scope.assert.collect();
     }),
-    test('creates an on-demand record when attachment retention owns persistence', async function (scope) {
+    test('creates an on-demand record when attachment retention owns persistence', async function (scope: TestScope) {
         const fixture = await attachmentRecording(null);
         const record = await createAttachmentRecord(fixture.resolved, fixture.dependencies, null);
         await record.checkpoint([ exchangedAttachment ]);
         scope.assert.notEqual(record.session, fixture.session);
-        scope.assert.true(fixture.writes.size > 0);
-        scope.assert.includes(Array.from(fixture.writes.values()).join(''), 'runtime-attachment');
+        const content = fixture.writes.get(record.session.path);
+        scope.require.defined(content);
+        scope.assert.partialDeepEqual<unknown, unknown>(JSON.parse(content), {
+            result: { artifacts: [ { payload: { kind: 'runtime-attachment' } } ] }
+        });
         return scope.assert.collect();
     })
 ]);
