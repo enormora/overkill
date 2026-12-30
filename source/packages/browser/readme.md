@@ -65,6 +65,24 @@ launch options are not available.
 `appGuards: 'off'` is required. Overkill does not restrict network traffic or
 fail on console errors yet, so tests can reach any address.
 
+## What Playwright and Overkill each own
+
+| Playwright                       | Overkill                                           |
+| -------------------------------- | -------------------------------------------------- |
+| Actions, locators, and waiting   | Starting and closing browsers, contexts, and pages |
+| The browser builds it can launch | Checks, measurements, retries, and reports         |
+
+Overkill adds no action or locator API of its own. Guards for network traffic and
+console errors will belong to Overkill, but do not exist yet.
+
+Run results and run records list the versions of `playwright-core` and the browser
+under `resourceVersions`. `overkill history compare` shows when they differ between
+two runs.
+
+A benchmark that measures `locator.click()` gets the duration of the Playwright
+command as seen from Node, including the time Playwright waits for the element.
+It is not the input latency inside the page.
+
 ## Test families
 
 Planning checks the family before any browser starts:
