@@ -4,11 +4,10 @@ import { defineResource } from '../resources/resources.ts';
 import { superviseResourceObservation } from '../resources/resource-check-supervision.ts';
 import {
     createSupervisedResourceCheckSession,
-    withResourceChecks,
     type ResourceCheckSession,
-    type ResourceCheckSessionControl,
-    type ResourceCheckInstallationContext
+    type ResourceCheckSessionControl
 } from '../resources/resource-checks.ts';
+import { withResourceChecks, type ResourceCheckInstallationContext } from '../resources/resource-check-registration.ts';
 import type { AnyResourceDefinition } from '../resources/resource-definition-shape.ts';
 import type { ResourceCheckCompleteness } from '../resource-check-protocol.ts';
 

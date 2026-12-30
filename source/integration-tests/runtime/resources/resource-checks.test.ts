@@ -9,7 +9,7 @@ import { superviseResourceObservation } from '../../../resources/resource-check-
 import { defineResourceCheckObserverReference } from '../../../resources/resource-check-reference.ts';
 import { defineResource } from '../../../resources/resources.ts';
 import { startResources } from '../../../resources/host-resource-sessions.ts';
-import { withResourceChecks } from '../../../resources/resource-checks.ts';
+import { withResourceChecks } from '../../../resources/resource-check-registration.ts';
 
 export const testNode = suite('resource checks', [
     test('incomplete observation cannot pass without diagnostic reasons', async function (scope) {

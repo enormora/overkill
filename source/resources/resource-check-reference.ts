@@ -10,7 +10,7 @@ import type {
     ResourceCheckInstaller,
     ResourceCheckInstallationContext,
     ResourceCheckObservation
-} from './resource-checks.ts';
+} from './resource-check-registration.ts';
 
 export function defineResourceCheckObserverReference<
     Resource extends AnyResourceDefinition,

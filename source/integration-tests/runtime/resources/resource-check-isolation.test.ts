@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { createRoot, createTestPlan, createTestCase } from '../../../packages/engine/engine.entry-point.ts';
-import { withResource } from '../../../packages/test/resources.entry-point.ts';
+import { defineResource, withResource, withResourceChecks } from '../../../packages/test/resources.entry-point.ts';
 import {
     createManagedResourceAcquirer,
     createManagedStores,
@@ -16,8 +16,7 @@ import {
 } from '../../../resource-check-cancellation.ts';
 import type { ResourceCheckInterval } from '../../../resource-check-protocol.ts';
 import { createResourceCheckLedger } from '../../../resources/resource-check-ledger.ts';
-import { createResourceCheckSession, withResourceChecks } from '../../../resources/resource-checks.ts';
-import { defineResource } from '../../../resources/resources.ts';
+import { createResourceCheckSession } from '../../../resources/resource-checks.ts';
 
 const work: WorkId = {
     case: { file: null, suite: [], title: 'observed case', params: null },

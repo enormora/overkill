@@ -6,12 +6,14 @@ import type { WorkId } from '../../../test-backbone/identity.ts';
 import { stopResourceCheckWork, withResourceCheckCancellation } from '../../../resource-check-cancellation.ts';
 import {
     createResourceCheckSession,
-    withResourceChecks,
-    type ResourceCheckInstallationContext,
-    type ResourceCheckObservation,
     type ResourceCheckSession,
     type ResourceCheckSessionControl
 } from '../../../resources/resource-checks.ts';
+import {
+    withResourceChecks,
+    type ResourceCheckInstallationContext,
+    type ResourceCheckObservation
+} from '../../../resources/resource-check-registration.ts';
 import { defineResource, type AnyResourceDefinition } from '../../../resources/resources.ts';
 
 const lifetime = { kind: 'lifetime' } as const;

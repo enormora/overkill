@@ -216,14 +216,14 @@ export type {
 } from '../../resources/resource-implementation-reference.ts';
 export { resourceImplementationParticipants } from '../../resources/resource-implementation-participants.ts';
 
-export { withResourceChecks } from '../../resources/resource-checks.ts';
+export { withResourceChecks } from '../../resources/resource-check-registration.ts';
 export type {
     ResourceCheckObserverReference,
     ResourceCheckObserver,
     ResourceCheckInstaller,
     ResourceCheckInstallationContext,
     ResourceCheckObservation
-} from '../../resources/resource-checks.ts';
+} from '../../resources/resource-check-registration.ts';
 export type {
     ResourceCheckInterval,
     ResourceCheckIntervalContext,
