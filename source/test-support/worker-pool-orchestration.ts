@@ -1,4 +1,4 @@
-import type { WorkerPoolExecutionOptions } from '../run/worker-pool-run.ts';
+import type { WorkerPoolExecutionOptions } from '../run/worker-pool-run-execution.ts';
 import type { WorkerPoolTask, WorkerPoolCommand } from '../run/worker-pool-protocol.ts';
 import type {
     RunOrchestratorDependencies,
