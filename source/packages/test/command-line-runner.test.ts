@@ -1,6 +1,8 @@
+import { stripVTControlCharacters } from 'node:util';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import { passingResult, runCommandLine, testExitCodes } from '../../test-support/command-line-test-driver.ts';
+import { argumentErrorText } from '../../test-support/command-line-output.ts';
 
 export const testNode = suite({
     title: 'Overkill CLI',
@@ -128,8 +130,14 @@ export const testNode = suite({
                 scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                 scope.assert.equal(result.listRequests.length, 0);
                 scope.assert.equal(result.stdout, '');
-                scope.assert.true(result.stderr.includes('Unknown arguments'));
-                scope.assert.true(result.stderr.includes('--resource-budget'));
+                scope.assert.equal(
+                    stripVTControlCharacters(result.stderr),
+                    argumentErrorText(
+                        'list',
+                        '--resource-budget activeResourceCount=8 source/a.test.ts',
+                        'Unknown arguments'
+                    )
+                );
 
                 return scope.assert.collect();
             }
@@ -162,9 +170,12 @@ export const testNode = suite({
             ) {
                 for (const verb of [ 'run', 'list' ]) {
                     for (
-                        const configArguments of [
-                            [ '--config' ],
-                            [ '--config', 'first.config.ts', '--config', 'second.config.ts' ]
+                        const { configArguments, reason } of [
+                            { configArguments: [ '--config' ], reason: 'Expected to get a value, found a flag' },
+                            {
+                                configArguments: [ '--config', 'first.config.ts', '--config', 'second.config.ts' ],
+                                reason: '--config may only be provided once.'
+                            }
                         ]
                     ) {
                         const result = await runCommandLine([ verb, ...configArguments ], passingResult());
@@ -173,7 +184,10 @@ export const testNode = suite({
                         scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                         scope.assert.equal(result.runnerLoadCount, 0);
                         scope.assert.equal(result.stdout, '');
-                        scope.assert.includes(result.stderr, '--config');
+                        scope.assert.equal(
+                            stripVTControlCharacters(result.stderr),
+                            argumentErrorText(verb, configArguments.join(' '), reason)
+                        );
                     }
                 }
 
@@ -203,8 +217,10 @@ export const testNode = suite({
                             { run: [], list: [] }
                         );
                         scope.assert.equal(result.stdout, '');
-                        scope.assert.includes(result.stderr, 'Unknown arguments');
-                        scope.assert.includes(result.stderr, flagArguments[0]);
+                        scope.assert.equal(
+                            stripVTControlCharacters(result.stderr),
+                            argumentErrorText(verb, flagArguments.join(' '), 'Unknown arguments')
+                        );
                     }
                 }
 
@@ -340,7 +356,14 @@ export const testNode = suite({
                 scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                 scope.assert.equal(result.runRequests.length, 0);
                 scope.assert.equal(result.stdout, '');
-                scope.assert.true(result.stderr.includes('Unknown run filter dimension: kind'));
+                scope.assert.equal(
+                    stripVTControlCharacters(result.stderr),
+                    argumentErrorText(
+                        'run',
+                        '--filter kind=microtest',
+                        'Unknown run filter dimension: kind At column 15.'
+                    )
+                );
 
                 return scope.assert.collect();
             }

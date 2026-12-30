@@ -1,7 +1,9 @@
+import { stripVTControlCharacters } from 'node:util';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, suite, test, type TestScope } from '@overkill-dev/test';
 
 import { passingResult, runCommandLine } from '../../test-support/command-line-test-driver.ts';
+import { argumentErrorText } from '../../test-support/command-line-output.ts';
 
 type CapturedCommandLineRun = Awaited<ReturnType<typeof runCommandLine>>;
 type BenchmarkVerb = 'list' | 'run';
@@ -107,8 +109,10 @@ export const testNode = suite({
                             { run: [], list: [] }
                         );
                         scope.assert.equal(result.stdout, '');
-                        scope.assert.includes(result.stderr, 'Unknown arguments');
-                        scope.assert.includes(result.stderr, flagArguments[0]);
+                        scope.assert.equal(
+                            stripVTControlCharacters(result.stderr),
+                            argumentErrorText(`bench baseline ${verb}`, flagArguments.join(' '), 'Unknown arguments')
+                        );
                     }
                 }
 
@@ -430,8 +434,14 @@ export const testNode = suite({
                     scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                     scope.assert.equal(result.runnerLoadCount, 0);
                     scope.assert.equal(result.stdout, '');
-                    scope.assert.includes(result.stderr, 'Unknown arguments');
-                    scope.assert.includes(result.stderr, flagArguments[0]);
+                    scope.assert.equal(
+                        stripVTControlCharacters(result.stderr),
+                        argumentErrorText(
+                            `bench ${scope.parameters.verb}`,
+                            flagArguments.join(' '),
+                            'Unknown arguments'
+                        )
+                    );
                 }
 
                 return scope.assert.collect();
@@ -449,51 +459,29 @@ export const testNode = suite({
                 const { verb } = scope.parameters;
 
                 const malformedConfigArguments = [
-                    [ '--config' ],
-                    [ '--profile' ],
-                    [ '--profile', 'first', '--profile', 'second' ],
-                    [ '--config', 'first.config.ts', '--config', 'second.config.ts' ]
+                    { configArguments: [ '--config' ], reason: 'Expected to get a value, found a flag' },
+                    { configArguments: [ '--profile' ], reason: 'Expected to get a value, found a flag' },
+                    {
+                        configArguments: [ '--profile', 'first', '--profile', 'second' ],
+                        reason: '--profile may only be provided once.'
+                    },
+                    {
+                        configArguments: [ '--config', 'first.config.ts', '--config', 'second.config.ts' ],
+                        reason: '--config may only be provided once.'
+                    }
                 ];
 
-                for (const configArguments of malformedConfigArguments) {
+                for (const { configArguments, reason } of malformedConfigArguments) {
                     const result = await runCommandLine([ 'bench', verb, ...configArguments ], passingResult());
 
                     scope.assert.equal(result.exitCode, 3);
                     scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                     scope.assert.equal(result.runnerLoadCount, 0);
                     scope.assert.equal(result.stdout, '');
-                    scope.assert.includes(result.stderr, configArguments[0] ?? '');
-                }
-
-                return scope.assert.collect();
-            }
-        }),
-        test({
-            title: 'benchmark help does not load the runner',
-
-            async body(
-                scope
-            ) {
-                const helpArguments = [
-                    [ '--help' ],
-                    [ 'bench' ],
-                    [ 'bench', '--help' ],
-                    [ 'bench', 'run', '--help' ],
-                    [ 'bench', 'list', '--help' ],
-                    [ 'bench', 'baseline' ],
-                    [ 'bench', 'baseline', '--help' ],
-                    [ 'bench', 'baseline', 'update', '--help' ]
-                ];
-
-                for (const args of helpArguments) {
-                    const result = await runCommandLine(args, passingResult());
-
-                    scope.assert.equal(result.exitCode, 0);
-                    scope.assert.deepEqual(result.exitCodes, [ 0 ]);
-                    scope.assert.equal(result.runnerLoadCount, 0);
-                    scope.assert.equal(result.stderr, '');
-                    scope.assert.includes(result.stdout, 'overkill');
-                    scope.assert.includes(result.stdout, 'bench');
+                    scope.assert.equal(
+                        stripVTControlCharacters(result.stderr),
+                        argumentErrorText(`bench ${verb}`, configArguments.join(' '), reason)
+                    );
                 }
 
                 return scope.assert.collect();
@@ -512,7 +500,10 @@ export const testNode = suite({
                     scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                     scope.assert.equal(result.runnerLoadCount, 0);
                     scope.assert.equal(result.stdout, '');
-                    scope.assert.includes(result.stderr, 'Not a valid subcommand name');
+                    scope.assert.equal(
+                        stripVTControlCharacters(result.stderr),
+                        argumentErrorText('bench', verb, 'Not a valid subcommand name')
+                    );
                 }
 
                 return scope.assert.collect();

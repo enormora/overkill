@@ -1,6 +1,8 @@
+import { stripVTControlCharacters } from 'node:util';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import { passingResult, runCommandLine } from '../../test-support/command-line-test-driver.ts';
+import { argumentErrorText } from '../../test-support/command-line-output.ts';
 
 export const testNode = suite('Overkill CLI ordering', [
     test('parses run order and seed flags', async function (scope: TestScope) {
@@ -40,8 +42,14 @@ export const testNode = suite('Overkill CLI ordering', [
 
         scope.assert.deepEqual(result.exitCodes, [ 3 ]);
         scope.assert.equal(result.runRequests.length, 0);
-        scope.assert.true(result.stderr.includes('Expected one of'));
-        scope.assert.true(result.stderr.includes('plan'));
+        scope.assert.equal(
+            stripVTControlCharacters(result.stderr),
+            argumentErrorText(
+                'run',
+                '--order plan source/a.test.ts',
+                "Invalid value 'plan'. Expected one of: 'seeded', 'lexical'"
+            )
+        );
 
         return scope.assert.collect();
     }),
@@ -50,7 +58,10 @@ export const testNode = suite('Overkill CLI ordering', [
 
         scope.assert.deepEqual(result.exitCodes, [ 3 ]);
         scope.assert.equal(result.runRequests.length, 0);
-        scope.assert.true(result.stderr.includes('Run seed must be a nonnegative base-10 integer: -1'));
+        scope.assert.equal(
+            stripVTControlCharacters(result.stderr),
+            argumentErrorText('run', '--seed -1 source/a.test.ts', 'Run seed must be a nonnegative base-10 integer: -1')
+        );
 
         return scope.assert.collect();
     })
