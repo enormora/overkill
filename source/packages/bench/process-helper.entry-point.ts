@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { withProcessTimeline, type ProcessCheckpoint } from '../../bench/process-timeline.ts';
 import { createStoredValue, type StoredValue } from '../../stored-value.ts';
-import { executeProcessCommand } from '../../bench/process-execution.ts';
+import type { executeProcessCommand } from '../../bench/process-execution.ts';
 import {
     processHelperRequestSchema,
     type ProcessExecution,
@@ -15,6 +15,7 @@ installNodePlatform();
 export const processHelperEntryPointUrl = new URL(import.meta.url);
 type ProcessRunRequest = Extract<ProcessHelperRequest, { readonly kind: 'run'; }>;
 type ProcessHost = {
+    readonly execute: typeof executeProcessCommand;
     readonly running: StoredValue<Promise<void> | null>;
     readonly controller: StoredValue<AbortController | null>;
 };
@@ -39,14 +40,18 @@ async function shutdownHost(host: ProcessHost): Promise<void> {
     }
 }
 
-async function executeRequestedCommand(message: ProcessRunRequest, signal: AbortSignal): Promise<ProcessExecution> {
+async function executeRequestedCommand(
+    execute: typeof executeProcessCommand,
+    message: ProcessRunRequest,
+    signal: AbortSignal
+): Promise<ProcessExecution> {
     const record = message.timeline
         ? function checkpoint(value: ProcessCheckpoint): void {
             sendReply({ ...value, kind: 'checkpoint', id: message.id });
         }
         : null;
     return await withProcessTimeline(record, async function runCommand() {
-        return await executeProcessCommand({
+        return await execute({
             ...message,
             signal,
             environment: process.env,
@@ -59,7 +64,7 @@ async function executeRequestedCommand(message: ProcessRunRequest, signal: Abort
 
 async function executeHostedCommand(host: ProcessHost, message: ProcessRunRequest, signal: AbortSignal): Promise<void> {
     try {
-        const execution = await executeRequestedCommand(message, signal);
+        const execution = await executeRequestedCommand(host.execute, message, signal);
         sendReply({ kind: 'complete', id: message.id, execution });
     } finally {
         host.running.write(null);
@@ -82,8 +87,9 @@ function receiveHostCommand(host: ProcessHost, message: ProcessHelperRequest): v
     }
 }
 
-function startProcessHost(): void {
+function startProcessHost(execute: typeof executeProcessCommand): void {
     const host: ProcessHost = {
+        execute,
         running: createStoredValue<Promise<void> | null>(null),
         controller: createStoredValue<AbortController | null>(null)
     };
@@ -97,5 +103,6 @@ function startProcessHost(): void {
 }
 
 if (process.argv[1] === fileURLToPath(processHelperEntryPointUrl)) {
-    startProcessHost();
+    const { executeProcessCommand: execute } = await import('../../bench/process-execution.ts');
+    startProcessHost(execute);
 }

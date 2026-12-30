@@ -135,6 +135,14 @@ export function captureProcessExhaustionEvidence(
     return processExhaustionError(breach, state);
 }
 
+export function captureProcessExhaustionInterruption(
+    breach: ProcessBudgetBreach,
+    state: SupervisedRunState,
+    previousSample: ProcessUsageSnapshot | null
+): RunnerError {
+    return markRunStop(captureProcessExhaustionEvidence(breach, state, previousSample), 'interrupted');
+}
+
 type CrashCause = {
     readonly activeCases: ReturnType<typeof activeCaseIds>;
     readonly activeWork: ReturnType<typeof activeWorkIds>;

@@ -484,7 +484,11 @@ export function handleWorkerMessage(
     taskRun: WorkerPoolTaskRun,
     runtime: WorkerPoolRunRuntime
 ): void {
-    if (message.kind !== 'task-messages-completed' && message.kind !== 'prepare-resource-artifacts') {
+    if (
+        taskRun.interruptionCause.read() !== 'hedge-cancelled' &&
+        message.kind !== 'task-messages-completed' &&
+        message.kind !== 'prepare-resource-artifacts'
+    ) {
         handleTaskMessage(message, taskRun, runtime);
     }
 }
@@ -532,6 +536,9 @@ export function validateTaskResults(
     task: WorkerPoolTaskRun,
     runtime: WorkerPoolRunRuntime
 ): void {
+    if (task.interruptionCause.read() === 'hedge-cancelled') {
+        task.controller.signal.throwIfAborted();
+    }
     task.state.assertResults(
         output.results.flatMap(function completed(entry) {
             return entry.result.perTest;
