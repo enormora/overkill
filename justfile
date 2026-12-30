@@ -62,6 +62,9 @@ test-properties:
 test-native-process-integration: benchmark-html-browser
     overkill run --profile native-process
 
+install-browsers *OPTIONS:
+    playwright-core install {{OPTIONS}} chromium firefox webkit
+
 test-browser:
     overkill run --profile browser
 
@@ -77,6 +80,12 @@ test-package-smoke: _build-packages
 
 publish-dry-run: _build-packages
     NODE_OPTIONS="${NODE_OPTIONS:-} {{packtory-node-options}}" packtory publish
+
+publish:
+    packtory publish --no-dry-run
+
+release-gate:
+    github-release-gate
 
 benchmark:
     npx --no-install overkill bench run --profile performance --seed 42 --order lexical

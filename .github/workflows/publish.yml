@@ -35,7 +35,7 @@ jobs:
             reason: ${{ steps.force-publish.outputs.reason || steps.release-gate.outputs.reason }}
             approved_commit: ${{ steps.release-gate.outputs.main_head_sha || steps.force-publish.outputs.main_head_sha }}
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/checkout@v7.0.1
               with:
                   ref: main
                   persist-credentials: false
@@ -54,7 +54,7 @@ jobs:
                     "reason=manual publish override confirmed" >> "$GITHUB_OUTPUT"
             - name: Use Node.js from package metadata
               if: ${{ !inputs.publish_now }}
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@v7.1.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -83,7 +83,7 @@ jobs:
               run: |
                   CHECKED_OUT_HEAD_HASH=$(git rev-parse --verify HEAD)
                   export CHECKED_OUT_HEAD_HASH
-                  npx github-release-gate
+                  npx just release-gate
               env:
                   CI_WORKFLOW_FILE: continuous-integration.yml
                   DEFAULT_BRANCH: main
@@ -108,7 +108,7 @@ jobs:
             contents: read # required for actions/checkout to read the workflow source
             id-token: write # required by npm trusted publishing to mint the OIDC token
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/checkout@v7.0.1
               with:
                   ref: ${{ needs.evaluate-gate.outputs.approved_commit }}
                   persist-credentials: false
@@ -122,7 +122,7 @@ jobs:
                     exit 1
                   fi
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@v7.1.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -147,7 +147,7 @@ jobs:
               run: |
                   set -o pipefail
                   mkdir -p target/release
-                  npx packtory publish --no-dry-run 2>&1 | tee target/release/publish.log
+                  npx just publish 2>&1 | tee target/release/publish.log
             - name: Re-publish after a transient sigstore failure
               if: steps.publish-packages.outcome == 'failure'
               run: |
@@ -155,4 +155,4 @@ jobs:
                       exit 1
                   fi
                   sleep 10
-                  npx packtory publish --no-dry-run
+                  npx just publish
