@@ -3,11 +3,9 @@ import {
     lateAssertionDiagnosticId
 } from '../test-backbone/assertion-lifetime.ts';
 import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
-import { mergeLeakDiagnostics, unreportedLeakDiagnostics } from '../engine/run-result.ts';
-import { workIdentityKey } from '../test-backbone/identity.ts';
 import { createRunResultFromCollectedPlan, orderPerTestResultsByPlan } from './collected-run-plan.ts';
 import { currentResourceCheckBroker } from './resource-check-broker.ts';
-import type { PerTestResult, RunArtifact, RunProcessUsage, RunResult, RunnerError } from './run-engine-primitives.ts';
+import type { RunArtifact, RunProcessUsage, RunResult, RunnerError } from './run-engine-primitives.ts';
 import {
     appendRunArtifacts,
     reportResultWithDelivery,
@@ -15,6 +13,7 @@ import {
     resultWithRetainedArtifacts
 } from './run-result-reporting.ts';
 import { measureCaseExecutionWindow } from './supervised-run-state.ts';
+import { taskLeakDiagnostics } from './worker-pool-task-evidence.ts';
 import { workerPoolPlacementTrace, type WorkerPoolRunRuntime, type WorkerPoolTaskRun } from './worker-pool-runtime.ts';
 
 function taskArtifacts(runtime: WorkerPoolRunRuntime): readonly RunArtifact[] {
@@ -46,27 +45,6 @@ function allTaskErrors(
         ...runtime.taskResults.flatMap(function toErrors(result) {
             return result.runnerErrors;
         })
-    ]);
-}
-
-function poolLeakDiagnostics(
-    runtime: WorkerPoolRunRuntime,
-    perTest: readonly PerTestResult[]
-): RunResult['leakDiagnostics'] {
-    const reportedRuns = runtime.taskResults.flatMap(function readRun({ leakDiagnostics, perTest: reported }) {
-        return [ { leakDiagnostics, perTest: reported } ];
-    });
-    const reportedWork = new Set(reportedRuns.flatMap(function readWork(result) {
-        return result.perTest.map(function readKey(test) {
-            return workIdentityKey(test.workId);
-        });
-    }));
-    const unreportedTests = perTest.filter(function isUnreported(test) {
-        return !reportedWork.has(workIdentityKey(test.workId));
-    });
-    return mergeLeakDiagnostics([
-        ...reportedRuns,
-        { leakDiagnostics: unreportedLeakDiagnostics, perTest: unreportedTests }
     ]);
 }
 
@@ -155,7 +133,7 @@ export async function finishWorkerPoolRun(
             allTaskErrors(runtime, completedTaskRuns),
             {
                 completedAtMicroseconds: Number(runtime.dependencies.wallClock.currentMonotonicMicroseconds),
-                leakDiagnostics: poolLeakDiagnostics(runtime, perTest),
+                leakDiagnostics: taskLeakDiagnostics(runtime.taskResults, perTest),
                 planStatus: 'planned',
                 processUsage: finishPoolProcessUsage(runtime),
                 startedAtMicroseconds,
