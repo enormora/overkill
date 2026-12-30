@@ -1,10 +1,7 @@
 import { withRunnerInfrastructure } from '../../execution-ownership.ts';
-import {
-    activeManagedLifecycle,
-    resourceWrapperLifecycleError,
-    type ComposedResourceSession,
-    type LifecycleMessages
-} from '../run/resource-lifecycle.entry-point.ts';
+import { activeManagedLifecycle } from '../../resources/managed-resource-lifecycle.ts';
+import { resourceWrapperLifecycleError } from '../../resources/resource-wrapper-error.ts';
+import type { ComposedResourceSession, LifecycleMessages } from '../../resources/resource-lifecycle-composition.ts';
 import type { ResourceWrapperStep } from './resource-wrapper-data.ts';
 
 export async function acquireComposedResources(

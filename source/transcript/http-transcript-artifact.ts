@@ -1,5 +1,5 @@
 import type { JsonValue, ReadonlyDeep } from 'type-fest';
-import { serializeValue } from '../compare/serialized-value.ts';
+import { serializeValue } from '../packages/engine/resource-binding.entry-point.ts';
 import type {
     HttpTranscriptEntry,
     RecordedHttpBody,

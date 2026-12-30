@@ -1,4 +1,4 @@
-import { workIdentityKey } from '../test-backbone/identity.ts';
+import { workIdentityKey } from '../packages/engine/resource-binding.entry-point.ts';
 import type {
     ResourceCheckOwner,
     ResourceCheckInterval,

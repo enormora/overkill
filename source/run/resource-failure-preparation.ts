@@ -1,4 +1,4 @@
-import type { AnyResourceDefinition } from '../resources/resource-definition-shape.ts';
+import type { AnyResourceDefinition } from '../resources/resources.ts';
 import { runWithTranscriptScope } from '../transcript/transcript-store.ts';
 import { prepareResourceFailureArtifacts, type ResourceFailureCapture } from '../resources/failure-artifacts.ts';
 import { resolvedResourceScenarioBindings } from '../resources/resource-scenario-binding.ts';

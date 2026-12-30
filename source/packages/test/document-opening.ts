@@ -1,6 +1,7 @@
 import type { OpenTestDocument, TestDocument } from '../engine/test-backbone.entry-point.ts';
 import { provisionSelectedDocument } from '../resources/resource-composition.entry-point.ts';
-import { resourceWrapperLifecycleError, runtimeContextForStep } from '../run/resource-lifecycle.entry-point.ts';
+import { resourceWrapperLifecycleError } from '../../resources/resource-wrapper-error.ts';
+import { runtimeContextForStep } from '../../resources/resource-lifecycle-composition.ts';
 import { acquireComposedResources, disposeComposedResources } from './composed-resource-acquisition.ts';
 import { stepRuntimeGraphs, type ResourceWrapperAction } from './resource-wrapper-data.ts';
 

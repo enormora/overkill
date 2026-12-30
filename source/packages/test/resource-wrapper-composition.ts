@@ -21,9 +21,9 @@ import {
     resourceContextForStep,
     runtimeContextForStep,
     type ComposedResourceSession,
-    type LifecycleMessages,
-    resourceWrapperLifecycleError
-} from '../run/resource-lifecycle.entry-point.ts';
+    type LifecycleMessages
+} from '../../resources/resource-lifecycle-composition.ts';
+import { resourceWrapperLifecycleError } from '../../resources/resource-wrapper-error.ts';
 import { acquireComposedResources, disposeComposedResources } from './composed-resource-acquisition.ts';
 import {
     bindResourceWrapperActions,

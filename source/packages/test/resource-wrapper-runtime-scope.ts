@@ -7,7 +7,7 @@ import type {
     RuntimeGraphContext,
     RuntimeScopeContext
 } from '../resources/resource-composition.entry-point.ts';
-import { resourceWrapperLifecycleError } from '../run/resource-lifecycle.entry-point.ts';
+import { resourceWrapperLifecycleError } from '../../resources/resource-wrapper-error.ts';
 
 type ResourceLifecycleScope = Pick<TestScope, 'cleanup' | 'signal'>;
 
