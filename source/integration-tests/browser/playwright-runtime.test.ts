@@ -1,6 +1,4 @@
-import { execFile } from 'node:child_process';
 import { relative } from 'node:path';
-import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { suite, table } from '@overkill-dev/test';
 import type { IntegrationProfileConfig } from '../../config/types.ts';
@@ -13,6 +11,7 @@ import {
     defaultRunRequest,
     isolatedRunStateDirectory
 } from '../../test-support/run-command-factory.ts';
+import { awaitProcessExit } from './support/process-exit.ts';
 
 type BrowserCaseSelection = {
     readonly engine: string;
@@ -27,8 +26,6 @@ const browserSession = relative(
     fileURLToPath(new URL('./support/browser-session.ts', import.meta.url))
 );
 const cleanupMilliseconds = 1000;
-const pollMilliseconds = 100;
-const maximumPolls = 50;
 
 async function runBrowserCases(selection: BrowserCaseSelection): Promise<RunResult> {
     const { engine, caseTitle, retries, hardMilliseconds } = selection;
@@ -72,45 +69,6 @@ function readBrowserProcesses(result: RunResult): readonly [readonly number[], .
         throw new Error(`No browser process was recorded: ${JSON.stringify(result.runnerErrors)}`);
     }
     return [ firstRecord, ...laterRecords ];
-}
-
-async function readProcessState(processId: number): Promise<string> {
-    return await new Promise(function readState(resolve, reject) {
-        execFile('/bin/ps', [ '-o', 'stat=', '-p', String(processId) ], { timeout: 5000 }, function stateRead(
-            error,
-            state,
-            standardError
-        ) {
-            if (error === null) {
-                resolve(state.trim());
-            } else if (error.code === 1 && state.trim() === '' && standardError.trim() === '') {
-                resolve('');
-            } else {
-                reject(new Error(`The process state for ${String(processId)} could not be read.`, { cause: error }));
-            }
-        });
-    });
-}
-
-async function isRunning(processId: number): Promise<boolean> {
-    const state = await readProcessState(processId);
-    return state !== '' && !state.startsWith('Z');
-}
-
-async function selectRunningProcesses(processIds: readonly number[]): Promise<readonly number[]> {
-    const running = await Promise.all(processIds.map(isRunning));
-    return processIds.filter(function stillRunning(_processId, index) {
-        return running[index] === true;
-    });
-}
-
-async function awaitProcessExit(processIds: readonly number[]): Promise<readonly number[]> {
-    let running = await selectRunningProcesses(processIds);
-    for (let poll = 0; poll < maximumPolls && running.length > 0; poll += 1) {
-        await wait(pollMilliseconds);
-        running = await selectRunningProcesses(processIds);
-    }
-    return running;
 }
 
 export const testNode = suite('Playwright runtime in a real browser', [
