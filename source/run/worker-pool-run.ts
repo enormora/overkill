@@ -31,10 +31,8 @@ import {
 import { withWorkerCompileCache } from './worker-compile-cache.ts';
 import { withPreparedWorkerHost } from './prepared-worker-host.ts';
 import type { WorkerPoolCommand } from './worker-pool-protocol.ts';
-import {
-    createEmptyWorkerPoolResult,
-    finishWorkerPoolRun
-} from './worker-pool-results.ts';
+import { createEmptyWorkerPoolResult } from './empty-worker-pool-result.ts';
+import { finishWorkerPoolRun } from './worker-pool-results.ts';
 import {
     createWorkerPoolRuntime,
     createWorkerPoolPlacementTraceRecorder,

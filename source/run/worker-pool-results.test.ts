@@ -2,27 +2,18 @@ import { suite, test } from '@overkill-dev/test';
 
 import { leaksNotChecked } from '../engine/run-result.ts';
 import { summaryRunTimings } from '../engine/run-timings.ts';
-import { defaultRunRequest } from '../test-support/run-command-factory.ts';
 import {
     createCollectedPlan,
     createCollectedPlanWithMissingResult,
     createTaskRun,
-    fakeDependencies,
-    fakeWorkerRuntime,
-    workerPoolResolvedRun
+    fakeWorkerRuntime
 } from '../test-support/worker-pool-execution-state.ts';
 import type { PerTestResult, RunResult } from '../packages/engine/engine.entry-point.ts';
 import { createStoredRunValue, createSupervisedRunState, type SupervisedRunState } from './supervised-run-state.ts';
-import { createEmptyWorkerPoolResult, finishWorkerPoolRun } from './worker-pool-results.ts';
+import { finishWorkerPoolRun } from './worker-pool-results.ts';
 import type { PlacementTrace } from './placement-trace.ts';
 import type { WorkerPoolRunRuntime } from './worker-pool-runtime.ts';
 
-type CollectedRunPlan = WorkerPoolRunRuntime['collectedPlan'];
-type ResolvedRun = WorkerPoolRunRuntime['resolvedRun'];
-type ReportedEvent = Parameters<WorkerPoolRunRuntime['reporterDelivery']['reportEvent']>[0];
-type ReporterEventRecorder = {
-    readonly record: (event: ReportedEvent) => void;
-};
 type TraceCapturingRuntime = {
     readonly placementTraces: readonly PlacementTrace[];
     readonly runtime: WorkerPoolRunRuntime;
@@ -41,39 +32,6 @@ function firstCaseId(): PerTestResult['id'] {
         params: null,
         suite: [ 'integration' ],
         title: 'first'
-    };
-}
-
-function emptyShardResolvedRun(collectedPlan: CollectedRunPlan): ResolvedRun {
-    const resolvedRun = workerPoolResolvedRun({ ...collectedPlan, files: [] });
-    const { placementPlan } = resolvedRun.facts.execution;
-
-    if (placementPlan === null) {
-        throw new Error('Worker-pool fixture requires a placement plan.');
-    }
-
-    return {
-        ...resolvedRun,
-        facts: {
-            ...resolvedRun.facts,
-            execution: {
-                ...resolvedRun.facts.execution,
-                placementPlan: {
-                    ...placementPlan,
-                    assignments: [],
-                    units: []
-                }
-            },
-            reproducibility: {
-                ...resolvedRun.facts.reproducibility,
-                shard: { index: 2, total: 2 }
-            }
-        },
-        request: defaultRunRequest({
-            paths: [ integrationPath ],
-            profile: 'integration',
-            shard: { index: 2, total: 2 }
-        })
     };
 }
 
@@ -131,32 +89,6 @@ function passResult(): PerTestResult {
         verdict: 'pass',
         durationMicroseconds: 0,
         workId: { familyVariant: null, case: id, runtimes: [], workload: null }
-    };
-}
-
-function createRecordingDependencies(recorder: ReporterEventRecorder): WorkerPoolRunRuntime['dependencies'] {
-    return {
-        ...fakeDependencies(),
-        reporterDispatcher: {
-            async createDelivery() {
-                return {
-                    async disposeReporters() {
-                        return [];
-                    },
-                    async reportEvent(event) {
-                        recorder.record(event);
-
-                        return [];
-                    },
-                    async reportResult() {
-                        return [];
-                    }
-                };
-            },
-            async trackRunnerErrorDelivery(work) {
-                return { deliveredRunnerErrors: [], result: await work(), undeliveredRunnerErrors: [] };
-            }
-        }
     };
 }
 
@@ -233,7 +165,6 @@ function prepareFinalizationRuntime(
 }
 
 async function workerPoolFinalizationResults(): Promise<{
-    readonly emptyResult: RunResult;
     readonly placementTrace: PlacementTrace;
     readonly result: RunResult;
 }> {
@@ -244,22 +175,13 @@ async function workerPoolFinalizationResults(): Promise<{
     prepareFinalizationRuntime(runtime, activeState, completedState);
 
     const result = await finishWorkerPoolRun(runtime, [ createTaskRun(completedState) ], 10);
-    const emptyResult = await createEmptyWorkerPoolResult(
-        workerPoolResolvedRun(createCollectedPlan()),
-        runtime.dependencies,
-        createSupervisedRunState('first-failure-and-final'),
-        async function (unreportedResult) {
-            return unreportedResult;
-        }
-    );
-
     const placementTrace = placementTraces[0];
 
     if (placementTrace === undefined) {
         throw new Error('Worker-pool finalization did not provide a placement trace.');
     }
 
-    return { emptyResult, placementTrace, result };
+    return { placementTrace, result };
 }
 
 function completedCaseAt(started: number, ended: number): SupervisedRunState {
@@ -276,9 +198,9 @@ export const testNode = suite({
     children: [
         test({
             ...testCaseMetadata,
-            title: 'worker-pool finalization and empty results aggregate run state',
+            title: 'worker-pool finalization aggregates run state',
             async body(scope) {
-                const { emptyResult, placementTrace, result } = await workerPoolFinalizationResults();
+                const { placementTrace, result } = await workerPoolFinalizationResults();
 
                 scope.assert.equal(result.perTest[0]?.id.title, 'first');
                 scope.assert.deepEqual(placementTrace.entries, []);
@@ -293,7 +215,6 @@ export const testNode = suite({
                     }),
                     [ 'run artifact', 'completed artifact', 'active artifact' ]
                 );
-                scope.assert.equal(emptyResult.summary.planned, 1);
 
                 return scope.assert.collect();
             }
@@ -331,36 +252,6 @@ export const testNode = suite({
 
             scope.assert.equal(result.timings.summary.testExecutionWallTimeMicroseconds, 80);
             return scope.assert.collect();
-        }),
-        test({
-            ...testCaseMetadata,
-            title: 'worker-pool empty shard results report a successful empty shard run',
-            async body(scope) {
-                const events: ReportedEvent[] = [];
-                const result = await createEmptyWorkerPoolResult(
-                    emptyShardResolvedRun(createCollectedPlan()),
-                    createRecordingDependencies({
-                        record(event) {
-                            events.push(event);
-                        }
-                    }),
-                    createSupervisedRunState('first-failure-and-final'),
-                    async function (unreportedResult) {
-                        return unreportedResult;
-                    }
-                );
-
-                scope.assert.equal(result.planStatus, 'empty-shard');
-                scope.assert.equal(result.summary.planned, 0);
-                scope.assert.deepEqual(
-                    events.map(function toKind(event) {
-                        return event.kind;
-                    }),
-                    [ 'run-start', 'run-end' ]
-                );
-
-                return scope.assert.collect();
-            }
         })
     ]
 });
