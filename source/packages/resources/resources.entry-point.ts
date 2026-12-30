@@ -1,6 +1,6 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { createResourcesModule, type ResourcesModule } from '../../resources/resources.ts';
 import { installNodePlatform } from '../../platform/install-node-platform.ts';
 
@@ -25,11 +25,21 @@ export {
 } from '../../resources/local-process-service-resource.ts';
 
 const resourcesModule = createResourcesModule({
-    async createTemporaryDirectory() {
-        return await mkdtemp(join(tmpdir(), 'overkill-temporary-directory-'));
+    async createTemporaryDirectory(_resource, parentDirectory) {
+        const parent = resolve(parentDirectory ?? tmpdir());
+        await mkdir(parent, { recursive: true });
+
+        return await mkdtemp(join(parent, 'overkill-temporary-directory-'));
     },
     async removeDirectory(path) {
         await rm(path, { force: true, recursive: true });
+    },
+    async writeFiles(directory, files) {
+        for (const [ filePath, content ] of Object.entries(files)) {
+            const target = join(directory, filePath);
+            await mkdir(dirname(target), { recursive: true });
+            await writeFile(target, content);
+        }
     }
 });
 
@@ -103,6 +113,11 @@ export type {
     SharedRuntimeMatrixDefinitionInput,
     TemporaryDirectoryHandle
 } from '../../resources/resources.ts';
+export type { TemporaryDirectoryFiles } from '../../resources/temporary-directory-files.ts';
+export type {
+    TemporaryDirectoryOptions,
+    WorkloadTemporaryDirectoryOptions
+} from '../../resources/temporary-directory-resource.ts';
 export type { ResourceHandleExposureContext } from '../../resources/resource-definition-types.ts';
 export type { ResourceScenarioBindingsForTiming } from '../../resources/resource-scenario.ts';
 export type {

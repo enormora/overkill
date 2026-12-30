@@ -56,7 +56,7 @@ import type {
 } from './resource-scenario.ts';
 import { resolvedResourceScenarioBindings as readResourceScenarioBindings } from './resource-scenario-binding.ts';
 import {
-    createTemporaryDirectoryResource,
+    temporaryDirectoryAuthoring,
     type CreateTemporaryDirectoryResource,
     type TemporaryDirectoryHandle as TemporaryDirectoryHandleShape,
     type TemporaryDirectoryStorage
@@ -301,9 +301,7 @@ function composeRuntimeContext(
 export function createResourcesModule(dependencies: TemporaryDirectoryStorage): ResourcesModule {
     return Object.freeze({
         composeRuntimeContext,
-        createTemporaryDirectoryResource(name) {
-            return createTemporaryDirectoryResource(dependencies, name);
-        },
+        createTemporaryDirectoryResource: temporaryDirectoryAuthoring(dependencies),
         composeRuntimes,
         defineResource,
         defineRuntime,

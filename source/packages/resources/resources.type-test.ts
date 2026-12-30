@@ -159,6 +159,16 @@ const aliasedRuntime = defineRuntime({
     requirements: []
 });
 const temporaryDirectory = createTemporaryDirectoryResource('scratch');
+const directoryWithFiles = createTemporaryDirectoryResource('project', { files: { 'package.json': '{}' } });
+type DirectorySize = { readonly size: number; };
+const directoryForWorkload = createTemporaryDirectoryResource('packages', {
+    workload(parameters): DirectorySize {
+        return { size: Number(parameters.size) };
+    },
+    files(input) {
+        return { 'size.txt': input.parameters.size.toFixed(0) };
+    }
+});
 const hiddenDependencyRuntime = defineRuntime({
     name: 'hidden-dependency-api',
     dimensions: {},
@@ -364,6 +374,11 @@ export const testNode = suite('Resource descriptors, scenarios, and attachments'
                 types.equal<IsEqual<ResourceHandle<typeof temporaryDirectory>, TemporaryDirectoryHandle>, true>()
             );
             scope.assert(types.equal<typeof temporaryDirectory.name, 'scratch'>());
+            scope.assert(types.equal<typeof directoryWithFiles.name, 'project'>());
+            scope.assert(types.equal<typeof directoryWithFiles.workload, null>());
+            scope.assert(
+                types.equal<IsEqual<ResourceHandle<typeof directoryForWorkload>, TemporaryDirectoryHandle>, true>()
+            );
             scope.assert(types.equal<
                 IsEqual<TemporaryDirectoryHandle, {
                     readonly path: string;

@@ -1385,7 +1385,8 @@ By profile ([Microtests And Capabilities](../authoring/microtests-and-capabiliti
 Temporary directories are explicit resources, not automatic integration
 defaults. A test or runtime that needs scratch space attaches a temporary
 directory resource with a stable role name; each acquired handle receives a
-unique directory path. Resource disposal owns normal cleanup. Debug retention
+unique directory path. The resource can write initial files, which may depend on
+the workload, before the directory is used. Resource disposal owns normal cleanup. Debug retention
 and failure artifact retention are separate runner policies.
 
 ## Cross-References

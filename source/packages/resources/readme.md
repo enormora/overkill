@@ -141,6 +141,23 @@ whose handle exposes `path` and an empty `transcript`. Each acquisition creates
 a unique directory with an Overkill prefix. Disposal removes that directory
 recursively.
 
+Pass `{ files }` as the second argument to write files before the directory is
+used. Keys are relative paths with forward slashes, values are text or bytes.
+Missing folders are created:
+
+```ts
+const project = createTemporaryDirectoryResource('project', {
+    files: { 'package.json': '{ "type": "module" }', 'source/index.js': 'export {};' },
+    parentDirectory: 'target'
+});
+```
+
+`parentDirectory` replaces the system's temporary directory. Below the checkout,
+the files can import packages from its `node_modules`. A missing parent is
+created and stays in place after disposal. When `files` depends on the workload,
+pass `workload: parseParameters` and a function that receives
+`{ id, parameters }`.
+
 `defineLocalServiceResource(...)` models owned local services with explicit
 `start`, `ready`, and `dispose` phases. Callers declare scope, requirements,
 dependencies, and an explicit address request such as

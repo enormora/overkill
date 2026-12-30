@@ -94,7 +94,10 @@ export type {
     RecordedHttpError,
     TranscriptCaptureErrorEntry,
     TranscriptView,
-    TemporaryDirectoryHandle
+    TemporaryDirectoryFiles,
+    TemporaryDirectoryHandle,
+    TemporaryDirectoryOptions,
+    WorkloadTemporaryDirectoryOptions
 } from '../resources/resources.entry-point.ts';
 export type {
     LocalServiceAddress,
