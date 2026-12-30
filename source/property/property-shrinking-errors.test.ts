@@ -1,6 +1,12 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    diagnosticReasons,
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures,
+    retainedAssertionSummaries
+} from '../test-support/property-execution.ts';
 import { propertyEvidenceSchema } from '../run/property-evidence-schema.ts';
 import { formatPropertyDiagnostics } from '../reporters/failure-summary.ts';
 import { serializeValue, defineReporter, type PropertyCaseEvidence } from '../packages/engine/engine.entry-point.ts';
@@ -80,7 +86,7 @@ export const testNode = suite('shrink failure paths', [
             scope.assert.equal(calls, 2);
             scope.assert.equal(result.summary.failed, 1);
             scope.assert.equal(result.perTest[0]?.property?.invocations[0]?.shrinkStatus, 'shrink-state-unavailable');
-            scope.assert.includes(JSON.stringify(result.perTest[0]?.property), 'original example failure');
+            scope.assert.deepEqual(retainedAssertionSummaries(result), [ 'original example failure' ]);
             return scope.assert.collect();
         }
     ),
@@ -98,8 +104,13 @@ export const testNode = suite('shrink failure paths', [
             reporters: [ rejectPropertyProgress ]
         });
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.runnerErrors), 'Property checkpoint delivery failed.');
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.property), 'retained assertion failure');
+        scope.assert.deepEqual(
+            new Set(result.runnerErrors.map(function readMessage(error) {
+                return error.message;
+            })),
+            new Set([ 'reject property checkpoints: Property checkpoint delivery failed.' ])
+        );
+        scope.assert.deepEqual(retainedAssertionSummaries(result), [ 'retained assertion failure' ]);
         scope.assert.equal(result.perTest[0]?.property?.invocations[0]?.shrinkStatus, 'search-exhausted');
         return scope.assert.collect();
     }),
@@ -124,7 +135,7 @@ export const testNode = suite('shrink failure paths', [
             JSON.stringify(result.perTest[0]?.property?.invocations[0]?.retained?.input),
             JSON.stringify(serializeValue(100))
         );
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.property), 'unrelated-failure');
+        scope.assert.deepEqual(new Set(diagnosticReasons(result)), new Set([ 'unrelated-failure' ]));
         return scope.assert.collect();
     }),
     test('transports diagnostic snapshots and renders grouped failures', async function (scope) {
@@ -151,7 +162,12 @@ export const testNode = suite('shrink failure paths', [
             [ serializeValue(6) ]
         );
         const lines = formatPropertyDiagnostics(withAdapterDiagnostic(evidence));
-        scope.assert.includes(lines[0] ?? '', 'failed run seed=42 property seed=');
+        scope.assert.equal(
+            lines[0],
+            `Property declared-property: failed run seed=42 property seed=${
+                evidence.invocations[0]?.summary?.propertySeed
+            }`
+        );
         scope.assert.deepEqual(lines.slice(-3), [
             `Property declared-property: Unrelated failures observed during shrinking (${count})`,
             'Property declared-property: adapter diagnostic (1)',
@@ -200,7 +216,9 @@ export const testNode = suite('shrink failure paths', [
             );
             scope.assert.equal(calls, 1);
             scope.assert.equal(result.summary.failed, 1);
-            scope.assert.includes(JSON.stringify(result.perTest), 'property-observation');
+            scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+                'property-observation: Failure keys require a nonblank string within an active trial.'
+            ]);
         }
         return scope.assert.collect();
     }),
@@ -220,7 +238,7 @@ export const testNode = suite('shrink failure paths', [
         );
         scope.assert.equal(calls, 1);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'failure-identity-unavailable');
+        scope.assert.deepEqual(diagnosticReasons(result), [ 'failure-identity-unavailable' ]);
         return scope.assert.collect();
     }),
     test('retains errors whose stacks contain no originating location', async function (scope) {
@@ -240,7 +258,7 @@ export const testNode = suite('shrink failure paths', [
         );
         scope.assert.equal(calls, 1);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'failure-identity-unavailable');
+        scope.assert.deepEqual(diagnosticReasons(result), [ 'failure-identity-unavailable' ]);
         return scope.assert.collect();
     }),
     test('retains errors without reliable constructor metadata', async function (scope) {
@@ -262,7 +280,7 @@ export const testNode = suite('shrink failure paths', [
         );
         scope.assert.equal(calls, 1);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'failure-identity-unavailable');
+        scope.assert.deepEqual(diagnosticReasons(result), [ 'failure-identity-unavailable' ]);
         return scope.assert.collect();
     }),
     test('retains the failure when reconstruction exhausts the shrink budget', async function (scope) {
@@ -283,7 +301,7 @@ export const testNode = suite('shrink failure paths', [
         scope.assert.equal(calls, 1);
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.equal(result.summary.inconclusive, 0);
-        scope.assert.includes(JSON.stringify(result.perTest), 'work-exhausted');
+        scope.assert.deepEqual(diagnosticReasons(result), [ 'work-exhausted' ]);
         return scope.assert.collect();
     }),
     test('keeps cleanup failures during confirmation as native outcomes', async function (scope) {
@@ -310,8 +328,11 @@ export const testNode = suite('shrink failure paths', [
         );
         scope.assert.equal(calls, 2);
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.outcome), 'cleanup-error');
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.property), 'original assertion');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'assertion: original assertion',
+            'cleanup-error: confirmation cleanup failed'
+        ]);
+        scope.assert.deepEqual(retainedAssertionSummaries(result), [ 'original assertion' ]);
         return scope.assert.collect();
     }),
     test(
@@ -337,9 +358,11 @@ export const testNode = suite('shrink failure paths', [
             );
             scope.assert.equal(calls, 2);
             scope.assert.equal(result.summary.failed, 1);
-            scope.assert.includes(JSON.stringify(result.perTest[0]?.outcome), 'shrink callback exploded');
-            scope.assert.includes(JSON.stringify(result.perTest[0]?.property), 'execution-error');
-            scope.assert.includes(JSON.stringify(result.perTest[0]?.property), 'original assertion');
+            scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+                'body-error: shrink callback exploded'
+            ]);
+            scope.assert.deepEqual(diagnosticReasons(result), [ 'execution-error' ]);
+            scope.assert.deepEqual(retainedAssertionSummaries(result), [ 'original assertion' ]);
             return scope.assert.collect();
         }
     )

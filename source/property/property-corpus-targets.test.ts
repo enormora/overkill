@@ -1,6 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    diagnosticReasons,
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures
+} from '../test-support/property-execution.ts';
 import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import { emptyPropertyCorpus } from '../test-backbone/property-corpus.ts';
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
@@ -90,7 +95,9 @@ export const testNode = suite('property corpus invocation targets', [
             ),
             { ...propertyExecutionDefaults, replay: saved }
         );
-        scope.assert.includes(JSON.stringify(result.perTest), 'setup failed before target');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'body-error: setup failed before target'
+        ]);
         scope.assert.true(result.runnerErrors.some(function replayError(error) {
             return error.subtype === 'witness-replay';
         }));
@@ -171,9 +178,11 @@ export const testNode = suite('property corpus invocation targets', [
             corpus: { ...emptyPropertyCorpus, localCache: [ saved ] }
         });
         scope.assert.equal(checkedIn.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(checkedIn), 'target was not reached');
+        scope.assert.deepEqual(reportedFailures(checkedIn.perTest[0]?.outcome), [
+            'body-error: Checked-in corpus invocation target was not reached.'
+        ]);
         scope.assert.equal(local.summary.passed, 1);
-        scope.assert.includes(JSON.stringify(local), 'Skipped incompatible local corpus invocation target');
+        scope.assert.deepEqual(diagnosticReasons(local), [ 'Skipped incompatible local corpus invocation target.' ]);
         return scope.assert.collect();
     }),
     test('rejects duplicate explicit invocation keys', async function (scope) {
@@ -196,7 +205,9 @@ export const testNode = suite('property corpus invocation targets', [
             propertyExecutionDefaults
         );
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result), 'keys must be unique');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'property-scope: Nested property keys must be unique within the case.'
+        ]);
         return scope.assert.collect();
     })
 ]);

@@ -1,6 +1,10 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    diagnosticReasons,
+    executePropertyNode,
+    propertyExecutionDefaults
+} from '../test-support/property-execution.ts';
 import type { PropertyWitnessFile } from '../test-backbone/witness-file.ts';
 import { emptyPropertyCorpus } from '../test-backbone/property-corpus.ts';
 
@@ -142,7 +146,9 @@ export const testNode = suite('stored property regressions', [
                 corpus: { ...emptyPropertyCorpus, checkedIn: [ incompatible ] }
             });
             scope.assert.equal(local.summary.passed, 1);
-            scope.assert.includes(JSON.stringify(local), 'Skipped incompatible local');
+            scope.assert.deepEqual(diagnosticReasons(local), [
+                'Skipped incompatible local corpus entry: PropertyCodecError: Property input codec decode failed.'
+            ]);
             scope.assert.equal(checkedIn.summary.passed, 0);
             return scope.assert.collect();
         }

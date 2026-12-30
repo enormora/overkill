@@ -1,6 +1,10 @@
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures
+} from '../test-support/property-execution.ts';
 import { formatPropertyDiagnostics } from '../reporters/failure-summary.ts';
 import { propertyEvidenceSchema } from '../run/property-evidence-schema.ts';
 import { test as subjectTest } from '../packages/test/test.entry-point.ts';
@@ -22,6 +26,14 @@ function casePropertyEvidence(result: RunResult): PropertyCaseEvidence {
         throw new Error('Expected property evidence from the executed case.');
     }
     return evidence;
+}
+
+function propertySeedOf(evidence: PropertyCaseEvidence): string {
+    const summary = evidence.invocations[0]?.summary;
+    if (summary === null || summary === undefined) {
+        throw new Error('Expected a property invocation summary.');
+    }
+    return summary.propertySeed;
 }
 
 function diagnosticProperty(expected: number): SubjectTestNode {
@@ -54,10 +66,11 @@ export const testNode = suite('property diagnostic rendering', [
             );
             const evidence = casePropertyEvidence(result);
             scope.assert.equal(result.summary.inconclusive, 1);
-            scope.assert.includes(
-                formatPropertyDiagnostics(evidence).join('\n'),
-                'Required input coverage positive: 0/0 (unavailable), minimum 100%'
-            );
+            scope.assert.deepEqual(formatPropertyDiagnostics(evidence), [
+                `Property declared-property: work-exhausted run seed=42 property seed=${propertySeedOf(evidence)}`,
+                '  Phases: ; work=1',
+                '  Required input coverage positive: 0/0 (unavailable), minimum 100%'
+            ]);
             return scope.assert.collect();
         }
     ),
@@ -75,10 +88,15 @@ export const testNode = suite('property diagnostic rendering', [
             }),
             { ...propertyExecutionDefaults, policy: { ...propertyExecutionDefaults.policy, maxExhaustiveValues: 10 } }
         );
-        const lines = formatPropertyDiagnostics(casePropertyEvidence(result)).join('\n');
+        const evidence = casePropertyEvidence(result);
         scope.assert.equal(result.summary.passed, 1);
-        scope.assert.includes(lines, 'Exhaustive traversal complete: 2/2');
-        scope.assert.includes(lines, 'Required input coverage positive: 1/2 (50%), minimum 50%');
+        scope.assert.deepEqual(formatPropertyDiagnostics(evidence), [
+            `Property declared-property: completed run seed=42 property seed=${propertySeedOf(evidence)}`,
+            '  Phases: exhaustive=2 rejected=0; work=17',
+            '  Required input coverage positive: 1/2 (50%), minimum 50%',
+            '  Input coverage exhaustive: {"positive":1} / 2; eligible denominator=2',
+            '  Exhaustive traversal complete: 2/2'
+        ]);
         return scope.assert.collect();
     }),
     test('exhaustive completion does not hide unmet input coverage', async function (scope) {
@@ -96,11 +114,14 @@ export const testNode = suite('property diagnostic rendering', [
             { ...propertyExecutionDefaults, policy: { ...propertyExecutionDefaults.policy, maxExhaustiveValues: 10 } }
         );
         const evidence = propertyEvidenceSchema.parse(casePropertyEvidence(result));
-        const lines = formatPropertyDiagnostics(evidence).join('\n');
         scope.assert.equal(result.summary.inconclusive, 1);
-        scope.assert.includes(lines, 'coverage-unmet');
-        scope.assert.includes(lines, 'Exhaustive traversal complete: 1/1');
-        scope.assert.includes(lines, 'Required input coverage positive: 0/1 (0%), minimum 100%');
+        scope.assert.deepEqual(formatPropertyDiagnostics(evidence), [
+            `Property declared-property: coverage-unmet run seed=42 property seed=${propertySeedOf(evidence)}`,
+            '  Phases: exhaustive=1 rejected=0; work=10',
+            '  Required input coverage positive: 0/1 (0%), minimum 100%',
+            '  Input coverage exhaustive: {"positive":0} / 1; eligible denominator=1',
+            '  Exhaustive traversal complete: 1/1'
+        ]);
         return scope.assert.collect();
     }),
     test(
@@ -119,10 +140,10 @@ export const testNode = suite('property diagnostic rendering', [
                 })
             };
             const decoded = propertyEvidenceSchema.parse(historical);
-            const lines = formatPropertyDiagnostics(decoded).join('\n');
             scope.assert.equal(decoded.invocations[0]?.summary, null);
-            scope.assert.includes(lines, 'Shrinking exhausted the candidate search');
-            scope.assert.false(lines.includes('run seed='));
+            scope.assert.deepEqual(formatPropertyDiagnostics(decoded), [
+                'Property declared-property: Shrinking exhausted the candidate search (1)'
+            ]);
             return scope.assert.collect();
         }
     ),
@@ -136,7 +157,13 @@ export const testNode = suite('property diagnostic rendering', [
             const replay = await executePropertyNode(node, { ...propertyExecutionDefaults, replay: witness });
             const evidence = casePropertyEvidence(replay);
             scope.assert.equal(replay.summary.failed, 1);
-            scope.assert.includes(formatPropertyDiagnostics(evidence).join('\n'), `Witness seed=${witness.seed}`);
+            scope.assert.deepEqual(formatPropertyDiagnostics(evidence), [
+                `Property declared-property: failed run seed=42 property seed=${propertySeedOf(evidence)}`,
+                '  Phases: witness=1 rejected=0; work=2',
+                '  Input coverage witness: {} / 1; eligible denominator=0',
+                '  Shrunk counterexample: 1',
+                `  Witness seed=${witness.seed}`
+            ]);
             scope.assert.equal(evidence.invocations[0]?.summary?.accounting.phases.witness.executed, 1);
             return scope.assert.collect();
         }
@@ -157,7 +184,12 @@ export const testNode = suite('property diagnostic rendering', [
             scope.assert.equal(replay.summary.passed, 1);
             scope.assert.equal(evidence.invocations[0]?.original, null);
             scope.assert.equal(evidence.invocations[0]?.retained, null);
-            scope.assert.false(formatPropertyDiagnostics(evidence).join('\n').includes('Shrunk counterexample'));
+            scope.assert.deepEqual(formatPropertyDiagnostics(evidence), [
+                `Property declared-property: completed run seed=42 property seed=${propertySeedOf(evidence)}`,
+                '  Phases: witness=1 rejected=0; work=2',
+                '  Input coverage witness: {} / 1; eligible denominator=0',
+                `  Witness seed=${witness.seed}`
+            ]);
             return scope.assert.collect();
         }
     ),
@@ -185,7 +217,10 @@ export const testNode = suite('property diagnostic rendering', [
             cleanupFailure = new Error('Replay cleanup failed.');
             const replay = await executePropertyNode(node, { ...propertyExecutionDefaults, replay: witness });
             scope.assert.equal(replay.summary.failed, 1);
-            scope.assert.includes(JSON.stringify(replay.perTest[0]?.outcome), 'cleanup-error');
+            scope.assert.deepEqual(reportedFailures(replay.perTest[0]?.outcome), [
+                'assertion: Expected values to be equal.',
+                'cleanup-error: Replay cleanup failed.'
+            ]);
             scope.assert.equal(casePropertyEvidence(replay).invocations[0]?.summary?.status, 'interrupted');
             return scope.assert.collect();
         }
@@ -277,10 +312,9 @@ export const testNode = suite('property diagnostic rendering', [
             { failed: result.summary.failed, calls, errors: result.runnerErrors.length },
             { failed: 1, calls: 0, errors: 0 }
         );
-        scope.assert.includes(
-            JSON.stringify(result.perTest[0]?.outcome),
-            'Property invocation canceled after a scope-contract violation.'
-        );
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'assertion: Property invocation canceled after a scope-contract violation.'
+        ]);
         return scope.assert.collect();
     }),
     test('rejects evidence with only one failure observation', async function (scope) {

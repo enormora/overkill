@@ -5,7 +5,11 @@ import { xoroshiro128plus } from 'pure-rand/generator/xoroshiro128plus';
 import { captureThrownError } from '../test-support/captured-error.ts';
 
 import { generatorContext } from '../test-support/generator-execution.ts';
-import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import {
+    executePropertyNode,
+    propertyExecutionDefaults,
+    reportedFailures
+} from '../test-support/property-execution.ts';
 import type { TestCase as SubjectTestCase } from '../test-backbone/test-node.ts';
 import { property, gen } from '../packages/test/property.entry-point.ts';
 import { trialTargets, propertyLabels } from './property-targets.ts';
@@ -64,7 +68,9 @@ export const testNode = suite('property targeting', [
             propertyExecutionDefaults
         );
         scope.assert.equal(calls, 1);
-        scope.assert.includes(JSON.stringify(result.perTest), 'property-observation');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'property-observation: Property target scores must be finite numbers.'
+        ]);
         return scope.assert.collect();
     }),
     test('guided regeneration preserves dependent bounds', function (scope) {

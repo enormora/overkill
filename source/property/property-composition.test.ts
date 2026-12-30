@@ -50,10 +50,15 @@ const assertUnavailableResourceProperty = defineCompositeAssertion({
             initialChecks,
             check.defined(result.perTest),
             check.equal(result.summary.failed, 1),
-            check.includes(
-                JSON.stringify(result.perTest[0]?.outcome),
-                'Property execution requires resolved collection policy.'
-            )
+            check.partialDeepEqual(result.perTest, [ {
+                outcome: {
+                    kind: 'fail',
+                    failures: [ {
+                        kind: 'body-error',
+                        error: { message: 'Property execution requires resolved collection policy.' }
+                    } ]
+                }
+            } ])
         ]);
     }
 });
