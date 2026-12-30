@@ -54,7 +54,7 @@ export const testNode = suite('property corpus storage policy', [
         const result = await loadPropertyCorpus(fixture.input, fixture.access);
         scope.assert.deepEqual(result.localCache, []);
         scope.assert.equal(result.diagnostics.length, 1);
-        scope.assert.includes(result.diagnostics[0]?.reason ?? '', 'Cannot read cache.');
+        scope.assert.equal(result.diagnostics[0]?.reason, 'Error: Cannot read cache.');
         return scope.assert.collect();
     }),
     test('wraps invalid checked-in witness failures with their source path', async function (scope) {

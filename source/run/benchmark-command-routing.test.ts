@@ -59,7 +59,7 @@ export const testNode = suite('benchmark command routing', [
                 })
                 : await fixture.commands[verb](fixture.request);
             scope.assert.equal(result.exitCode, commandLineExitCodes.internalCrash);
-            scope.assert.includes(result.fallbackDiagnostics.join('\n'), 'Cannot load policy.');
+            scope.assert.deepEqual(result.fallbackDiagnostics, [ 'Overkill internal error: Cannot load policy.' ]);
             scope.assert.deepEqual(fixture.calls, []);
             return scope.assert.collect();
         }
@@ -80,8 +80,10 @@ export const testNode = suite('benchmark command routing', [
                 verb
             });
             scope.assert.equal(result.exitCode, verb === 'diff' ? 1 : 0);
-            scope.assert.includes(result.stdoutLines.join('\n'), 'startup; duration; unit-host');
-            scope.assert.true(result.stdoutLines.includes('write calibration/reference.json'));
+            scope.assert.deepEqual(result.stdoutLines, [
+                'create startup.bench.ts: starts [startup; duration; unit-host]',
+                'write calibration/reference.json'
+            ]);
             scope.assert.deepEqual(
                 fixture.calls.map(function (call) {
                     return { verb: call.verb, profile: call.profile };
@@ -98,8 +100,9 @@ export const testNode = suite('benchmark command routing', [
             request: { configPath: null, cwd: '/project', listRequest: { profile: 'bench', paths: [] } }
         });
         scope.assert.equal(result.exitCode, 0);
-        scope.assert.includes(result.stdoutLines.join('\n'), 'baselines/performance/reference.benchmark.json:');
-        scope.assert.includes(result.stdoutLines.join('\n'), 'startup; duration; unit-host');
+        scope.assert.deepEqual(result.stdoutLines, [
+            'baselines/performance/reference.benchmark.json: startup.bench.ts: starts [startup; duration; unit-host]'
+        ]);
         return scope.assert.collect();
     }),
     test(
@@ -119,8 +122,12 @@ export const testNode = suite('benchmark command routing', [
                 [ run.exitCode, list.exitCode ],
                 [ commandLineExitCodes.internalCrash, commandLineExitCodes.internalCrash ]
             );
-            scope.assert.includes(run.fallbackDiagnostics.join('\n'), 'Cannot load baseline policy.');
-            scope.assert.includes(list.fallbackDiagnostics.join('\n'), 'Cannot load baseline policy.');
+            scope.assert.deepEqual(run.fallbackDiagnostics, [
+                'Overkill internal error: Cannot load baseline policy.'
+            ]);
+            scope.assert.deepEqual(list.fallbackDiagnostics, [
+                'Overkill internal error: Cannot load baseline policy.'
+            ]);
             return scope.assert.collect();
         }
     )

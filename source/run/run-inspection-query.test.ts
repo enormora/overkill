@@ -92,7 +92,11 @@ export const testNode = suite('retained inspection paging', [
             nextCursor: null,
             omittedMatches: 0
         });
-        scope.assert.includes(second.lines.join('\n'), String.raw`second\u{1b}`);
+        scope.assert.deepEqual(second.lines, [
+            'Historical run historical (single) interrupted 2026-01-01T00:00:00Z',
+            'Sections excluded by query: summary, facts, diagnostics, diffs, artifacts.',
+            String.raw`stdout [run] (capture truncated) second\u{1b}`
+        ]);
         return scope.assert.collect();
     }),
     test('marks a summary receipt that cannot fit without losing the next match', async function (scope) {

@@ -113,22 +113,22 @@ export const testNode = suite('Run filter grammar', [
     test('rejects malformed expressions', function (scope) {
         const malformedExpressions: readonly (readonly [string, string])[] = [
             [ ' ', 'Run filter expression must not be empty.' ],
-            [ '=fast', 'Expected a run filter dimension.' ],
-            [ 'kind=microtest', 'Unknown run filter dimension: kind' ],
-            [ 'tag=fast)', 'Unexpected token: )' ],
-            [ 'tag=fast |', 'Expected a filter term.' ],
-            [ '(tag=fast', 'Expected closing parenthesis.' ],
-            [ 'tag=', 'Run filter value must not be empty.' ],
-            [ 'title~""', 'Run filter value must not be empty.' ],
-            [ 'tag fast', 'Expected one of =, ~, or : after run filter dimension.' ],
-            [ 'title~"unterminated', 'Unterminated double quote string.' ],
-            [ 'title~"unterminated\\', 'Unterminated double quote string.' ],
-            [ "suite~'unterminated", 'Unterminated single quote string.' ],
-            [ '()', 'Expected a run filter dimension.' ]
+            [ '=fast', 'Expected a run filter dimension. At column 1.' ],
+            [ 'kind=microtest', 'Unknown run filter dimension: kind At column 15.' ],
+            [ 'tag=fast)', 'Unexpected token: ) At column 9.' ],
+            [ 'tag=fast |', 'Expected a filter term. At column 11.' ],
+            [ '(tag=fast', 'Expected closing parenthesis. At column 10.' ],
+            [ 'tag=', 'Run filter value must not be empty. At column 5.' ],
+            [ 'title~""', 'Run filter value must not be empty. At column 9.' ],
+            [ 'tag fast', 'Expected one of =, ~, or : after run filter dimension. At column 5.' ],
+            [ 'title~"unterminated', 'Unterminated double quote string. At column 20.' ],
+            [ 'title~"unterminated\\', 'Unterminated double quote string. At column 21.' ],
+            [ "suite~'unterminated", 'Unterminated single quote string. At column 20.' ],
+            [ '()', 'Expected a run filter dimension. At column 2.' ]
         ];
 
         for (const [ expression, expectedMessage ] of malformedExpressions) {
-            scope.assert.includes(parseErrorMessage(expression) ?? '', expectedMessage);
+            scope.assert.equal(parseErrorMessage(expression), expectedMessage);
         }
 
         return scope.assert.collect();

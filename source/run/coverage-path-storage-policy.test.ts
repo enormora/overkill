@@ -2,19 +2,33 @@ import { table, suite } from '@overkill-dev/test';
 
 import { coveragePathStorage, coveragePaths } from '../test-support/coverage-path-storage.ts';
 
+const creation = [
+    'create:/project/coverage/raw',
+    'canonical:/project',
+    'canonical:/project/coverage',
+    'canonical:/project/coverage',
+    'canonical:/project/coverage/raw'
+];
+
 export const testNode = suite('coverage directory ownership', [
     table({
         title: 'creates coverage within the project',
-        cases: [ 'ancestor', 'pass' ] as const,
-        caseTitle(scenario) {
+        cases: [
+            {
+                scenario: 'ancestor',
+                lookups: [ 'canonical:/project', 'canonical:/project/coverage', 'canonical:/project' ]
+            },
+            { scenario: 'pass', lookups: [ 'canonical:/project', 'canonical:/project/coverage' ] }
+        ] as const,
+        caseTitle({ scenario }) {
             return scenario;
         },
         async test(scope) {
-            const scenario = scope.parameters;
+            const { scenario, lookups } = scope.parameters;
 
             const fixture = coveragePathStorage(scenario);
             scope.assert.deepEqual(await fixture.create(), coveragePaths);
-            scope.assert.includes(fixture.calls.join(','), 'create:/project/coverage/raw');
+            scope.assert.deepEqual(Array.from(fixture.calls), [ ...lookups, ...creation ]);
             return scope.assert.collect();
         }
     }),

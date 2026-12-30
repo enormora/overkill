@@ -71,7 +71,10 @@ export const testNode = suite('benchmark profile publication', [
         });
         scope.assert.deepEqual(profiled.perTest, measured.perTest);
         scope.assert.deepEqual(files.released, [ '/staging', '/staging' ]);
-        scope.assert.includes(formatBenchmarkProfileReport(profiled).join('\n'), 'Heap profile for');
+        scope.assert.deepEqual(formatBenchmarkProfileReport(profiled), [
+            'CPU profile for example.bench.ts: work [workload="small"]: "retained.cpuprofile"',
+            'Heap profile for example.bench.ts: work [workload="small"]: "retained.heapprofile"'
+        ]);
         const report = readBenchmarkProfileReport(profiled);
         scope.assert.deepEqual(
             report?.profiles.map(function nativePath({ kind, outcome }) {
@@ -84,24 +87,33 @@ export const testNode = suite('benchmark profile publication', [
     table({
         title: 'retains a reason for each diagnostic outcome',
         cases: [
-            { name: 'target unavailable', contents: unsupported, reason: unsupported.reason, status: 'unavailable' },
+            {
+                name: 'target unavailable',
+                contents: unsupported,
+                reason: unsupported.reason,
+                status: 'unavailable',
+                evidence: ''
+            },
             {
                 name: 'unfinished diagnostic',
                 contents: stagedProfile,
                 reason: 'The diagnostic workload did not complete successfully.',
-                status: 'incomplete'
+                status: 'incomplete',
+                evidence: ' ("retained.cpuprofile")'
             },
             {
                 name: 'missing output',
                 contents: null,
                 reason: 'The diagnostic workload did not return a profile.',
-                status: 'unavailable'
+                status: 'unavailable',
+                evidence: ''
             },
             {
                 name: 'retention failure',
                 contents: stagedProfile,
                 reason: 'Artifact quota exhausted.',
-                status: 'incomplete'
+                status: 'incomplete',
+                evidence: ''
             },
             {
                 name: 'interrupted window',
@@ -113,32 +125,36 @@ export const testNode = suite('benchmark profile publication', [
                     path: null
                 },
                 reason: 'Window interrupted.',
-                status: 'incomplete'
+                status: 'incomplete',
+                evidence: ''
             },
             {
                 name: 'diagnostic crash',
                 contents: stagedProfile,
                 reason: 'Diagnostic worker exited.',
-                status: 'incomplete'
+                status: 'incomplete',
+                evidence: ' ("retained.cpuprofile")'
             },
             {
                 name: 'attributed failure',
                 contents: stagedProfile,
                 reason: 'Diagnostic workload failed.',
-                status: 'incomplete'
+                status: 'incomplete',
+                evidence: ' ("retained.cpuprofile")'
             },
             {
                 name: 'cleanup failure',
                 contents: stagedProfile,
                 reason: 'Staging cleanup failed.',
-                status: 'unavailable'
+                status: 'unavailable',
+                evidence: ''
             }
         ],
         caseTitle({ name }) {
             return name;
         },
         async test(scope) {
-            const { name, contents, reason, status } = scope.parameters;
+            const { name, contents, reason, status, evidence } = scope.parameters;
             const files = profileFiles(contents, name === 'cleanup failure');
             const measured = measuredProfileWork(profiledWork);
             const execute = diagnosticExecution(name, reason, measured);
@@ -156,7 +172,9 @@ export const testNode = suite('benchmark profile publication', [
                 status,
                 reason
             });
-            scope.assert.includes(formatBenchmarkProfileReport(result).join('\n'), reason);
+            scope.assert.deepEqual(formatBenchmarkProfileReport(result), [
+                `CPU profile for example.bench.ts: work [workload="small"] ${status}: "${reason}"${evidence}`
+            ]);
             return scope.assert.collect();
         }
     }),
@@ -175,7 +193,9 @@ export const testNode = suite('benchmark profile publication', [
             });
         });
         scope.assert.deepEqual(files.released, []);
-        scope.assert.includes(formatBenchmarkProfileReport(result).join('\n'), 'Skipped by policy.');
+        scope.assert.deepEqual(formatBenchmarkProfileReport(result), [
+            'CPU profile for example.bench.ts: work [workload="small"] unavailable: "Skipped by policy."'
+        ]);
         return scope.assert.collect();
     }),
     test('reports an unavailable artifact store without altering a run', async function (scope) {
@@ -186,7 +206,9 @@ export const testNode = suite('benchmark profile publication', [
         });
         scope.assert.deepEqual(result.perTest, measured.perTest);
         scope.assert.deepEqual(result.runnerErrors, []);
-        scope.assert.includes(formatBenchmarkProfileReport(result).join('\n'), 'Artifact storage is unavailable.');
+        scope.assert.deepEqual(formatBenchmarkProfileReport(result), [
+            'CPU profile for example.bench.ts: work [workload="small"] unavailable: "Artifact storage is unavailable."'
+        ]);
         return scope.assert.collect();
     }),
     test('reports selected workloads that never executed', async function (scope) {
@@ -198,10 +220,9 @@ export const testNode = suite('benchmark profile publication', [
             });
         });
         scope.assert.deepEqual(files.released, []);
-        scope.assert.includes(
-            formatBenchmarkProfileReport(result).join('\n'),
-            'The selected workload did not execute.'
-        );
+        scope.assert.deepEqual(formatBenchmarkProfileReport(result), [
+            'Heap profile for example.bench.ts: work [workload="small"] unavailable: "The selected workload did not execute."'
+        ]);
         return scope.assert.collect();
     }),
     test('keeps older results readable without profile evidence', function (scope) {

@@ -45,7 +45,10 @@ export const testNode = suite('benchmark host reporting', [
         scope.assert.equal(fallback.artifacts.length, 0);
         const metadata = readBenchmarkRunMetadata(fallback.preparationFacts);
         scope.require.defined(metadata?.host);
-        scope.assert.includes(JSON.stringify(metadata.host.snapshot.capacity.cpuModels), 'fixture-cpu');
+        scope.assert.partialDeepEqual<unknown, unknown>(metadata.host.snapshot.capacity.cpuModels, {
+            availability: 'available',
+            value: [ 'fixture-cpu' ]
+        });
         return scope.assert.collect();
     }),
     test('HTML reporting reads host evidence from the report context', function (scope) {

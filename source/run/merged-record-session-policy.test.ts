@@ -21,7 +21,9 @@ export const testNode = suite('merged record persistence and delivery', [
                 'release',
                 'maintain'
             ]);
-            scope.assert.includes(fixture.content() ?? '', '"status":"completed"');
+            scope.assert.partialDeepEqual<unknown, unknown>(JSON.parse(fixture.content() ?? ''), {
+                status: 'completed'
+            });
             return scope.assert.collect();
         }
     ),
@@ -69,7 +71,15 @@ export const testNode = suite('merged record persistence and delivery', [
         const fixture = await mergedRecordSession('history');
         await fixture.storage.persist('started');
         scope.assert.equal(fixture.storage.current().result.status, 'failed');
-        scope.assert.includes(fixture.content() ?? '', 'Failed to');
+        scope.assert.partialDeepEqual<unknown, unknown>(JSON.parse(fixture.content() ?? ''), {
+            result: {
+                status: 'failed',
+                runnerErrors: [ {
+                    message:
+                        'Failed to persist run record during checkpoint: /project/.overkill/runs/merged.json. merged session failed'
+                } ]
+            }
+        });
         scope.assert.deepEqual(Array.from(fixture.events), [ 'begin', 'write', 'write' ]);
         await fixture.storage.release();
         return scope.assert.collect();
