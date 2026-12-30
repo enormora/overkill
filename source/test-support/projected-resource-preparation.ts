@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { createResourceLifecycleSession } from '../run/resource-lifecycle.ts';
-import { withProjectedFailurePreparation } from '../run/worker-pool-worker-resources.ts';
+import { prepareLocalOwnerResources } from '../run/worker-pool-worker-resources.ts';
+import { createWorkerResourceAttemptPolicy } from '../run/worker-resource-attempt-policy.ts';
 import type { WorkerPoolMessage, WorkerTaskPort } from '../run/worker-pool-protocol.ts';
 import type { TestRuntimePolicy } from '../test-backbone/case-execution-context.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
@@ -67,7 +68,7 @@ export function projectedPreparation(scenario: PreparationScenario): ProjectedPr
         }
     };
     const { task } = workerTaskRuntime(null, null);
-    const policy = withProjectedFailurePreparation(session.runtimePolicy, {
+    const policy = createWorkerResourceAttemptPolicy(session.runtimePolicy, {
         ...task,
         lifecycle: { endpoint: null, token: `remote-preparation:${scenario}` },
         port,
@@ -77,7 +78,7 @@ export function projectedPreparation(scenario: PreparationScenario): ProjectedPr
                 payload: null
             } ]
         }
-    });
+    }, prepareLocalOwnerResources);
     return {
         policy,
         testCase,
