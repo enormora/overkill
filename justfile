@@ -62,6 +62,9 @@ test-properties:
 test-native-process-integration: benchmark-html-browser
     overkill run --profile native-process
 
+install-browsers *OPTIONS:
+    playwright-core install {{OPTIONS}} chromium firefox webkit
+
 test-browser:
     overkill run --profile browser
 

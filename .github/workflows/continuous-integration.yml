@@ -135,7 +135,7 @@ jobs:
             - name: Install dependencies
               run: npm ci
             - name: Install browsers
-              run: npx playwright-core install --with-deps chromium firefox webkit
+              run: npx just install-browsers --with-deps
             - name: Run browser integration tests
               run: npx just test-browser
 
