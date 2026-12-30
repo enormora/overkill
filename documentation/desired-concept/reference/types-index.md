@@ -1830,12 +1830,9 @@ type CollectedRun = {
     readonly runWithReporterDelivery: (invocation: CollectedRunInvocation) => Promise<RunReporterDeliveryResult>;
 };
 
-type ResolvedRuntime = {
-    readonly id: RuntimeId;
-    readonly nodeVersion?: string;
-    readonly os?: string;
-    readonly machineClass?: string;
-    readonly adapters: ReadonlyArray<{ name: string; version: string; }>;
+type ResourceVersions = {
+    readonly resource: string;
+    readonly components: ReadonlyArray<{ readonly name: string; readonly version: string | null; }>;
 };
 
 type RunRecordLineage = {
@@ -1924,7 +1921,6 @@ type SingleRunRecord = {
     readonly facts: RunFacts | null;
     readonly identities: ReadonlyArray<WorkId>;
     readonly placementTrace: PlacementTrace | null;
-    readonly runtime: ResolvedRuntime | null;
     readonly versions: { engine: string | null; node: string; packages: Readonly<Record<string, string>>; };
     readonly startedAt: string; // ISO 8601
     readonly result: RunRecordResult | null;
@@ -1939,7 +1935,6 @@ type MergedRunRecord = {
     readonly facts: RunFacts;
     readonly identities: ReadonlyArray<WorkId>;
     readonly lineage: NonEmptyReadonlyArray<RunRecordLineage>;
-    readonly runtime: NonEmptyReadonlyArray<ResolvedRuntime | null>;
     readonly versions: { engine: string | null; packages: Readonly<Record<string, string>>; };
     readonly startedAt: string; // ISO 8601
     readonly result: RunRecordResult;
@@ -2005,6 +2000,7 @@ type CompactOutcomeCounters = {
 
 type RunResult = {
     readonly resourceChecks: ReadonlyArray<ResourceCheckSnapshot>;
+    readonly resourceVersions: ReadonlyArray<ResourceVersions>;
     readonly planStatus: 'planned' | 'empty-selection' | 'empty-shard';
     readonly summary: {
         discovered: number;

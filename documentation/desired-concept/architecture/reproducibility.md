@@ -177,7 +177,6 @@ type SingleRunRecord = {
     readonly facts: RunFacts | null;
     readonly identities: ReadonlyArray<WorkId>;
     readonly placementTrace: PlacementTrace | null;
-    readonly runtime: ResolvedRuntime | null; // see types-index.md
     readonly versions: { engine: string | null; node: string; packages: Readonly<Record<string, string>>; };
     readonly startedAt: string; // ISO 8601
     readonly result: RunRecordResult | null;
@@ -192,7 +191,6 @@ type MergedRunRecord = {
     readonly facts: RunFacts;
     readonly identities: ReadonlyArray<WorkId>;
     readonly lineage: NonEmptyReadonlyArray<{ readonly id: string; readonly path: string; }>;
-    readonly runtime: NonEmptyReadonlyArray<ResolvedRuntime | null>;
     readonly versions: { engine: string | null; packages: Readonly<Record<string, string>>; };
     readonly startedAt: string; // ISO 8601
     readonly result: RunRecordResult;
@@ -209,8 +207,15 @@ have no result. `RunRecordRequest` preserves the request with a decimal string
 seed. `RunRecordResult` preserves result fields while projecting opaque thrown
 values and error causes through bounded diagnostic serialization.
 `RunRecordCoverage` stores the resolved policy and store-relative report and
-raw directories. Microtests without declared runtimes use `runtime: null`;
-unavailable engine versions use `null`.
+raw directories. Unavailable engine versions use `null`.
+
+`RunRecordResult.resourceVersions` lists the component versions that resources
+reported while they were acquired, such as the browser and its controller. Only
+first-party packages report versions. A run can list several entries for one
+resource when its workers or shards used different versions. An unavailable
+component version is `null`. A process that ends before returning its result
+reports no versions. The versions are evidence: they change neither work identity
+nor baseline keys.
 
 Explicitly requested, profile-required, and coverage-required attempts start
 before runner-owned coverage setup or module imports. Artifact-only attempts
@@ -441,11 +446,13 @@ absence. A skipped or inconclusive result is not a recovery. Retries compare fin
 authoritative verdicts while preserving attempt evidence for inspection.
 
 Comparison reports recorded differences in profile, family/version, selection,
-runtime, workload, seed, and execution conditions alongside transitions. It does
-not merge distinct variants, infer renamed cases, certify freshness, or attribute
-failures to source changes. Unknown conditions remain unknown. Missing detailed
-results make comparison unavailable; compact summaries are not substituted for
-work-level evidence. Comparison creates no merged record or new execution result.
+runtime, resource versions, workload, seed, and execution conditions alongside
+transitions. It does not merge distinct variants, infer renamed cases, certify
+freshness, or attribute failures to source changes. Unknown conditions remain
+unknown, including the versions of a run that used runtimes but reported none.
+Missing detailed results make comparison unavailable; compact summaries are not
+substituted for work-level evidence. Comparison creates no merged record or new
+execution result.
 
 CLI commands and read-operation exit behavior are defined in
 [CLI Reference](../reference/cli.md#history). Human output reuses the brief

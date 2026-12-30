@@ -5,7 +5,7 @@ import {
     runOriginSchema,
     supportedRunRecordVersionSchema
 } from '../run-record-header.ts';
-import { workIdSchema, runtimeIdSchema } from '../test-backbone/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { loaderSchema } from '../config/schema.ts';
 import { decodeRecordEvidence } from './record-evidence-wire.ts';
 import { recordedRunResultSchema } from './recorded-run-result-schema.ts';
@@ -14,15 +14,6 @@ import { validateImplementationRecord } from './run-record-format.ts';
 import { runSelectionSchema } from './run-selection-schema.ts';
 import { mergeFactsSchema, recordedEnvironmentSchema } from './merge-facts-schema.ts';
 
-const adaptersSchema = z.array(z.object({ name: z.string(), version: z.string() }));
-const runtimeSchema = z
-    .object({
-        id: runtimeIdSchema,
-        adapters: adaptersSchema,
-        machineClass: z.string().nullable(),
-        nodeVersion: z.string().nullable(),
-        os: z.string().nullable()
-    });
 const versionsSchema = z.object({
     engine: z.string().nullable(),
     node: z.string(),
@@ -38,8 +29,6 @@ const mergeRecordData = z.object({
     id: z.string().min(1),
     facts: mergeFactsSchema,
     identities: z.array(workIdSchema),
-    runtime: runtimeSchema
-        .nullable(),
     versions: versionsSchema,
     failureFollowUp: failureFollowUpSchema,
     result: recordedRunResultSchema
@@ -57,7 +46,7 @@ const artifactSourcesSchema = z.array(z.object({
 const lineageSchema = z
     .tuple([ z.object({ id: z.string().min(1), path: z.string() }) ]);
 const lineage2Schema = z.object({ id: z.string().min(1), path: z.string() });
-const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, versions: true, origin: true }).extend({
+const mergedRecordData = mergeRecordData.omit({ status: true, versions: true, origin: true }).extend({
     version: supportedRunRecordVersionSchema,
     kind: z.literal('merged'),
     outcomeSources: outcomeSourcesSchema,
@@ -66,7 +55,6 @@ const mergedRecordData = mergeRecordData.omit({ status: true, runtime: true, ver
     startedAt: z.iso.datetime({ offset: true }),
     lineage: lineageSchema
         .rest(lineage2Schema),
-    runtime: z.tuple([ mergeRecordData.shape.runtime ]).rest(mergeRecordData.shape.runtime),
     versions: mergeRecordData.shape.versions.omit({ node: true })
 });
 
@@ -82,7 +70,6 @@ const requestSchema = z
     });
 const inspectedSingleRecord = mergeRecordData
     .extend({
-        runtime: mergeRecordData.shape.runtime.default(null),
         versions: mergeRecordData.shape.versions.nullable().default(null),
         loader: loaderSchema.nullable().default(null),
         environment: recordedEnvironmentSchema.nullable().default(null),

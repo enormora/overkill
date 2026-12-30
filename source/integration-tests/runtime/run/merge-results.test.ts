@@ -237,7 +237,6 @@ export const testNode = suite('merge results inputs and CLI', [
                     [ 'first', 'second' ]
                 );
                 scope.assert.equal(merged.result.summary.passed, 5);
-                scope.assert.deepEqual(merged.runtime, [ null, null ]);
 
                 return scope.assert.collect();
             } finally {

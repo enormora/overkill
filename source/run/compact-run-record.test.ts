@@ -183,6 +183,14 @@ export const testNode = suite('compact run evidence', [
         scope.assert.equal(compact.result?.perTest[0]?.verdict, 'fail');
         return scope.assert.collect();
     }),
+    test('keeps the resource versions of the run', function (scope: TestScope) {
+        const original = completedHistoryRecord('versioned');
+        const resourceVersions = [ { resource: 'service', components: [ { name: 'server', version: '1.0.0' } ] } ];
+        const compact = compactRunRecord({ ...original, result: { ...original.result, resourceVersions } });
+        scope.require.defined(compact.result);
+        scope.assert.deepEqual(compact.result.resourceVersions, resourceVersions);
+        return scope.assert.collect();
+    }),
     test('preserves lifecycle summaries when measurement evidence is absent', function (scope: TestScope) {
         const original = completedHistoryRecord('unmeasured');
         const benchmark = benchmarkEvidence();

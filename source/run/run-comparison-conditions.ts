@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { canonicalJson } from '../canonical-identity.ts';
 import { runtimeIdentityKey, workIdentityKey, type WorkId } from '../test-backbone/identity.ts';
 import type { DetailedInspectionRecord } from './merge-results-schema.ts';
-import type { MergeRunFacts, ResolvedRuntime, RunRecordResult, RunRecordVersions } from './run-record-types.ts';
+import type { MergeRunFacts, RunRecordResult, RunRecordVersions } from './run-record-types.ts';
 
 function identitySet<Value>(values: readonly Value[], key: (value: Value) => string): readonly Value[] {
     const entries = new Map(values.map(function byIdentity(value) {
@@ -39,7 +39,7 @@ type ConditionValues = {
     readonly selectedIdentities: readonly WorkId[];
     readonly shard: MergeRunFacts['reproducibility']['shard'];
     readonly runtimes: WorkId['runtimes'];
-    readonly runtimeMetadata: readonly (ResolvedRuntime | null)[];
+    readonly resourceVersions: RunRecordResult['resourceVersions'];
     readonly workloads: readonly NonNullable<WorkId['workload']>[];
     readonly seed: string;
     readonly execution: ExecutionConditions;
@@ -105,9 +105,19 @@ function selectionConditions(record: RecordedResult): RecordedConditions<Selecti
     };
 }
 
-type WorkField = 'runtimeMetadata' | 'runtimes' | 'workloads';
+type WorkField = 'resourceVersions' | 'runtimes' | 'workloads';
 function workload(work: WorkId): readonly NonNullable<WorkId['workload']>[] {
     return work.workload === null ? [] : [ work.workload ];
+}
+
+function reportedVersions(
+    versions: RunRecordResult['resourceVersions'],
+    work: readonly WorkId[]
+): RunRecordResult['resourceVersions'] | null {
+    const usedRuntime = work.some(function selectsRuntime(identity) {
+        return identity.runtimes.length > 0;
+    });
+    return usedRuntime && versions.length === 0 ? null : identitySet(versions, canonicalJson);
 }
 
 function workConditions(record: RecordedResult): RecordedConditions<WorkField> {
@@ -117,16 +127,11 @@ function workConditions(record: RecordedResult): RecordedConditions<WorkField> {
             return test.workId;
         })
     ];
-    const runtimes = record.kind === 'single' ? [ record.runtime ] : record.runtime;
-    const hasMetadata = runtimes.some(function isKnown(runtime) {
-        return runtime !== null;
-    });
-    const runtimeMetadata = hasMetadata ? identitySet(runtimes, canonicalJson) : null;
     if (record.facts === null && work.length === 0) {
-        return { runtimes: null, workloads: null, runtimeMetadata };
+        return { runtimes: null, workloads: null, resourceVersions: null };
     }
     return {
-        runtimeMetadata,
+        resourceVersions: reportedVersions(record.result.resourceVersions, work),
         runtimes: identitySet(
             work.flatMap(function runtimeBindings(identity) {
                 return identity.runtimes;
@@ -223,7 +228,7 @@ export function compareRecordedConditions(
         ...compare('selectedIdentities'),
         ...compare('shard'),
         ...compare('runtimes'),
-        ...compare('runtimeMetadata'),
+        ...compare('resourceVersions'),
         ...compare('workloads'),
         ...compare('seed'),
         ...compare('execution'),

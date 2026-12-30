@@ -26,7 +26,6 @@ export async function mergedRecordSession(scenario: MergedSessionScenario): Prom
         origins: [],
         startedAt: '2026-10-30T00:00:00.000Z',
         lineage: [ { id: 'first', path: 'first.json' } ],
-        runtime: [ null ],
         versions: { engine: null, packages: {} }
     };
     const command: MergeResultsCommand = {

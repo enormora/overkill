@@ -31,6 +31,12 @@ export const testNode = suite('merge compatibility', [
         scope.assert.equal(mergeRecordSchema.parse(historical).facts.diagnosticVolume, 'bounded');
         return scope.assert.collect();
     }),
+    test('decodes records with a runtime slot and no resource versions', function (scope) {
+        const { resourceVersions: _resourceVersions, ...result } = record.result;
+        const historical = { ...record, runtime: null, result };
+        scope.assert.deepEqual(mergeRecordSchema.parse(historical).result.resourceVersions, []);
+        return scope.assert.collect();
+    }),
     test('compares complete identity sets and validates their evidence', function (scope) {
         const first = createDefaultWorkId(createCaseId('file.ts', [], 'first', null));
         const second = createDefaultWorkId(createCaseId('file.ts', [], 'second', null));

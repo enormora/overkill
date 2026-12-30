@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { createCaseId, createDefaultWorkId, type WorkId } from '../test-backbone/identity.ts';
 import type { RunRecordHeader } from '../run-record-header.ts';
 import { recordedRunResult } from '../run/run-record-result.ts';
-import type { MergeRunFacts, ResolvedRuntime, RunRecordResult, RunRecordVersions } from '../run/run-record-types.ts';
+import type { MergeRunFacts, RunRecordResult, RunRecordVersions } from '../run/run-record-types.ts';
 import { mergeRecordFixture } from './merge-record-fixture.ts';
 import { runResultFactory, type RunResultOverrides } from './run-result-factory.ts';
 
@@ -53,7 +53,6 @@ type RetainedRecord = {
     readonly status: 'completed' | 'interrupted';
     readonly facts: MergeRunFacts;
     readonly identities: readonly WorkId[];
-    readonly runtime: ResolvedRuntime | null;
     readonly versions: RunRecordVersions;
     readonly result: RunRecordResult;
 };
