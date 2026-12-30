@@ -1,7 +1,9 @@
+import { stripVTControlCharacters } from 'node:util';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import { passingResult, runCommandLine } from '../../test-support/command-line-test-driver.ts';
+import { argumentErrorText } from '../../test-support/command-line-output.ts';
 import { parseRuntimeSelector } from './run-runtime-selector.ts';
 
 const assertRunRuntimeSelection = defineCompositeAssertion({
@@ -117,6 +119,8 @@ export const testNode = suite({
             async body(
                 scope
             ) {
+                const selectorRule =
+                    'Runtime selector must use <runtime>, <runtime>:<variant>, or <runtime>.<dimension>=<value>';
                 for (const selector of [ '', 'browser:', 'browser.engine=', 'browser=chromium', ':chromium' ]) {
                     const result = await runCommandLine(
                         [ 'run', '--runtime', selector, 'source/a.test.ts' ],
@@ -125,7 +129,14 @@ export const testNode = suite({
 
                     scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                     scope.assert.equal(result.runRequests.length, 0);
-                    scope.assert.true(result.stderr.includes('Runtime selector must use'));
+                    scope.assert.equal(
+                        stripVTControlCharacters(result.stderr),
+                        argumentErrorText(
+                            'run',
+                            `--runtime ${selector} source/a.test.ts`,
+                            `${selectorRule}: ${selector}`
+                        )
+                    );
                 }
 
                 return scope.assert.collect();

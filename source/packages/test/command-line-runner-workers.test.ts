@@ -1,6 +1,8 @@
+import { stripVTControlCharacters } from 'node:util';
 import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import { passingResult, runCommandLine } from '../../test-support/command-line-test-driver.ts';
+import { argumentErrorText } from '../../test-support/command-line-output.ts';
 
 export const testNode = suite({
     title: 'Overkill CLI workers',
@@ -40,7 +42,14 @@ export const testNode = suite({
                     },
                     { exitCodes: [ 3 ], runRequests: [], runnerLoadCount: 0 }
                 );
-                scope.assert.includes(result.stderr, 'Worker count must be a positive safe integer:');
+                scope.assert.equal(
+                    stripVTControlCharacters(result.stderr),
+                    argumentErrorText(
+                        'run',
+                        `--workers ${workers}`,
+                        `Worker count must be a positive safe integer: ${workers}`
+                    )
+                );
 
                 return scope.assert.collect();
             }
@@ -55,8 +64,10 @@ export const testNode = suite({
 
                 scope.assert.deepEqual(result.exitCodes, [ 3 ]);
                 scope.assert.equal(result.listRequests.length, 0);
-                scope.assert.true(result.stderr.includes('Unknown arguments'));
-                scope.assert.true(result.stderr.includes('--workers'));
+                scope.assert.equal(
+                    stripVTControlCharacters(result.stderr),
+                    argumentErrorText('list', '--workers 2', 'Unknown arguments')
+                );
 
                 return scope.assert.collect();
             }
