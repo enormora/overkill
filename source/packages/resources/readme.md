@@ -210,6 +210,9 @@ Attachments require runner-managed integration execution. Standalone
 
 `@overkill-dev/resources/attachment-context` exposes the shared context bridge
 for runner and authoring integrations. Test authors should use `scope.attachments`.
+The `runner`, `check-session`, `definitions`, `managed-lifecycle`, `lifecycle-composition`,
+`authoring/*`, and `wrapper-*` subpaths connect the other Overkill packages to this
+one. They are not meant for tests.
 Runner-managed integration failures automatically retain first-party HTTP
 transcripts, process stdout/stderr, and simulated HTTP scenario witnesses.
 Passing attempts discard this prepared evidence; explicit attachments retain

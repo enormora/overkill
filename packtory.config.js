@@ -83,11 +83,11 @@ export const configuration = {
     checks: {
         typeScriptIntegrity: { enabled: true, declarations: 'all' },
         noDevelopmentDependencyImports: { enabled: true },
-        noUnusedBundleDependencies: { enabled: false },
+        noUnusedBundleDependencies: { enabled: true },
         uniqueTargetPaths: { enabled: true },
         noUnexposedExecutables: { enabled: true },
         nodeEngineCompatibility: { enabled: true },
-        noDuplicatedFiles: { enabled: false },
+        noDuplicatedFiles: { enabled: true, allowList: [ path.join(projectFolder, 'LICENSE') ] },
         requiredFiles: { enabled: true, files: [ 'LICENSE', 'readme.md' ] }
     },
     commonPackageSettings: {
@@ -105,8 +105,13 @@ export const configuration = {
             name: 'engine',
             description: 'Core Overkill engine primitives and execution model.',
             roots: {
+                adapterFacts: moduleRoot('config/adapter-facts'),
                 assertionProtocol: moduleRoot('packages/engine/assertion-protocol.entry-point'),
+                fileStore: moduleRoot('file-store'),
+                htmlEncoding: moduleRoot('html-encoding'),
                 main: moduleRoot('packages/engine/engine.entry-point'),
+                pagePlatform: moduleRoot('platform/install-page-platform'),
+                privateCacheDirectory: moduleRoot('private-cache-directory'),
                 rawComparison: moduleRoot('compare/raw-comparison'),
                 resourceBinding: moduleRoot('packages/engine/resource-binding.entry-point'),
                 testBackbone: moduleRoot('packages/engine/test-backbone.entry-point')
@@ -128,36 +133,31 @@ export const configuration = {
             description: 'ESLint rule and configuration checks, fixtures, and generated properties.',
             packageInterface: { modules: packageModules({ '.': 'main' }) },
             bundleDependencies: [ '@overkill-dev/property' ],
-            bundlePeerDependencies: [
-                '@overkill-dev/engine',
-                '@overkill-dev/assert',
-                '@overkill-dev/simulation',
-                '@overkill-dev/resources',
-                '@overkill-dev/run'
-            ]
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/assert', '@overkill-dev/resources' ]
         },
-        defineEngineAdapterPackage('doubles', 'Explicit Overkill test doubles.'),
+        {
+            name: 'doubles',
+            description: 'Explicit Overkill test doubles.',
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/assert' ]
+        },
         {
             name: 'simulation',
             description: 'Finite simulation descriptors and simulated server launchers for Overkill.',
             roots: {
                 http: moduleRoot('packages/simulation/http.entry-point'),
                 main: moduleRoot('packages/simulation/simulation.entry-point'),
-                nodePlatform: moduleRoot('platform/install-node-platform'),
-                platform: moduleRoot('platform/platform'),
                 transcript: moduleRoot('packages/simulation/transcript.entry-point'),
-                utf8ByteLength: moduleRoot('utf8-byte-length')
+                transcriptStore: moduleRoot('transcript/transcript-store')
             },
             packageInterface: {
                 modules: packageModules({
                     '.': 'main',
                     './http': 'http',
-                    './node-platform': 'nodePlatform',
-                    './platform': 'platform',
                     './transcript': 'transcript',
-                    './utf8-byte-length': 'utf8ByteLength'
+                    './transcript-store': 'transcriptStore'
                 })
-            }
+            },
+            bundlePeerDependencies: [ '@overkill-dev/engine' ]
         },
         {
             name: 'resources',
@@ -165,31 +165,65 @@ export const configuration = {
             roots: {
                 main: moduleRoot('packages/resources/resources.entry-point'),
                 attachmentContext: moduleRoot('packages/resources/attachment-context.entry-point'),
+                authoringInput: moduleRoot('packages/test/authoring-input'),
+                authoringSourceLocations: moduleRoot('packages/test/authoring-source-locations'),
+                authoringTable: moduleRoot('packages/test/table-authoring'),
+                authoringTestData: moduleRoot('packages/test/authoring-test-data'),
+                authoringTestNode: moduleRoot('authoring/test-node-authoring'),
+                checkSession: moduleRoot('resources/resource-checks'),
                 composition: moduleRoot('packages/resources/resource-composition.entry-point'),
+                definitions: moduleRoot('resources/resources'),
                 inPage: moduleRoot('packages/resources/in-page.entry-point'),
                 jsonFrameLimiter: moduleRoot('json-frame-limiter'),
-                packageVersion: moduleRoot('package-version')
+                lifecycleComposition: moduleRoot('resources/resource-lifecycle-composition'),
+                managedLifecycle: moduleRoot('resources/managed-resource-lifecycle'),
+                packageVersion: moduleRoot('package-version'),
+                runner: moduleRoot('packages/resources/runner.entry-point'),
+                wrapperComposition: moduleRoot('packages/test/resource-wrapper-composition'),
+                wrapperData: moduleRoot('packages/test/resource-wrapper-data'),
+                wrapperError: moduleRoot('resources/resource-wrapper-error')
             },
             packageInterface: {
                 modules: packageModules({
                     '.': 'main',
                     './attachment-context': 'attachmentContext',
+                    './authoring/input': 'authoringInput',
+                    './authoring/source-locations': 'authoringSourceLocations',
+                    './authoring/table': 'authoringTable',
+                    './authoring/test-data': 'authoringTestData',
+                    './authoring/test-node': 'authoringTestNode',
+                    './check-session': 'checkSession',
                     './composition': 'composition',
+                    './definitions': 'definitions',
                     './in-page': 'inPage',
                     './json-frame-limiter': 'jsonFrameLimiter',
-                    './package-version': 'packageVersion'
+                    './lifecycle-composition': 'lifecycleComposition',
+                    './managed-lifecycle': 'managedLifecycle',
+                    './package-version': 'packageVersion',
+                    './runner': 'runner',
+                    './wrapper-composition': 'wrapperComposition',
+                    './wrapper-data': 'wrapperData',
+                    './wrapper-error': 'wrapperError'
                 })
             },
-            bundlePeerDependencies: [ '@overkill-dev/simulation' ]
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/simulation' ]
         },
         {
             name: 'run',
             description: 'Overkill run resolution and orchestration.',
-            bundlePeerDependencies: [ '@overkill-dev/engine' ],
+            bundlePeerDependencies: [
+                '@overkill-dev/engine',
+                '@overkill-dev/simulation',
+                '@overkill-dev/resources',
+                '@overkill-dev/baselines',
+                '@overkill-dev/reporter-line',
+                '@overkill-dev/reporter-brief'
+            ],
             roots: {
                 childProcess: { javaScript: 'run/child-process.entry-point.js' },
                 commandLine: moduleRoot('packages/run/command-line.entry-point'),
                 config: moduleRoot('packages/run/config.entry-point'),
+                debugRequest: moduleRoot('run/run-debug'),
                 filters: moduleRoot('packages/run/filters.entry-point'),
                 frozenPolicy: moduleRoot('packages/run/frozen-policy.entry-point'),
                 hostCalibration: moduleRoot('packages/run/benchmark-calibration.entry-point'),
@@ -197,6 +231,7 @@ export const configuration = {
                 main: moduleRoot('packages/run/run.entry-point'),
                 projectStore: moduleRoot('packages/run/project-store.entry-point'),
                 propertyCodec: moduleRoot('packages/run/property-codec.entry-point'),
+                replayOptions: moduleRoot('run/replay-options'),
                 resourceLifecycle: moduleRoot('packages/run/resource-lifecycle.entry-point'),
                 transcriptRecording: moduleRoot('packages/run/transcript-recording.entry-point'),
                 transcriptStore: moduleRoot('packages/run/transcript-store.entry-point'),
@@ -209,10 +244,12 @@ export const configuration = {
                     './benchmark-profile-evidence': 'benchmarkProfileEvidence',
                     './command-line': 'commandLine',
                     './config': 'config',
+                    './debug-request': 'debugRequest',
                     './filters': 'filters',
                     './frozen-policy': 'frozenPolicy',
                     './project-store': 'projectStore',
                     './property-codec': 'propertyCodec',
+                    './replay-options': 'replayOptions',
                     './resource-lifecycle': 'resourceLifecycle',
                     './transcript-recording': 'transcriptRecording',
                     './transcript-store': 'transcriptStore'
@@ -224,6 +261,7 @@ export const configuration = {
             name: 'baselines',
             description: 'Shared Overkill baseline models and performance adapter contracts.',
             roots: {
+                benchmarkEvidence: moduleRoot('packages/baselines/benchmark-evidence.entry-point'),
                 main: moduleRoot('packages/baselines/baselines.entry-point'),
                 executionContext: moduleRoot('packages/baselines/execution-context.entry-point')
             },
@@ -242,8 +280,8 @@ export const configuration = {
             },
             bundlePeerDependencies: [
                 '@overkill-dev/engine',
-                '@overkill-dev/simulation',
                 '@overkill-dev/resources',
+                '@overkill-dev/baselines',
                 '@overkill-dev/run'
             ]
         },
@@ -251,7 +289,7 @@ export const configuration = {
             name: 'type-test',
             description: 'Original-source type assertions for Overkill.',
             packageInterface: { modules: packageModules({ '.': 'main' }) },
-            bundlePeerDependencies: [ '@overkill-dev/engine' ]
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/resources' ]
         },
         {
             name: 'stryker-runner',
@@ -307,12 +345,7 @@ export const configuration = {
             name: 'property',
             description: 'Generator-driven property test authoring for Overkill.',
             packageInterface: { modules: packageModules({ '.': 'main' }) },
-            bundlePeerDependencies: [
-                '@overkill-dev/engine',
-                '@overkill-dev/simulation',
-                '@overkill-dev/resources',
-                '@overkill-dev/run'
-            ]
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/resources', '@overkill-dev/run' ]
         },
         {
             name: 'test',
@@ -372,12 +405,24 @@ export const configuration = {
             }
         },
         defineEngineAdapterPackage('reporter-line', 'Human-readable Overkill line reporter family.'),
-        defineEngineAdapterPackage('reporter-brief', 'Token-conscious Overkill managed stdout reporter.'),
-        defineEngineAdapterPackage('reporter-dot', 'Compact Overkill dot progress reporter.'),
+        {
+            name: 'reporter-brief',
+            description: 'Token-conscious Overkill managed stdout reporter.',
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/reporter-line' ]
+        },
+        {
+            name: 'reporter-dot',
+            description: 'Compact Overkill dot progress reporter.',
+            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/reporter-line' ]
+        },
         {
             name: 'reporter-benchmark-html',
             description: 'Interactive offline HTML reports for Overkill benchmarks.',
-            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/baselines' ],
+            bundlePeerDependencies: [
+                '@overkill-dev/engine',
+                '@overkill-dev/baselines',
+                '@overkill-dev/reporter-line'
+            ],
             additionalFiles: [
                 {
                     inputFilePath: path.join(projectFolder, 'source/packages/reporter-benchmark-html/readme.md'),

@@ -18,8 +18,15 @@ that the engine's main entry also exports. Packtory links such a name to the
 shortest specifier, which would load the whole engine. Use the engine's
 `test-backbone` or `resource-binding` entry instead. Package smoke bundles the
 in-page entries to catch this.
-Keep the complete codec exports on the run package's `property-codec` subpath.
-Packtory uses those exports to link codec types shared by the run and property packages.
+Every module ships in exactly one package. Packages that share a module declare the
+owner in `bundlePeerDependencies`, and Packtory links their imports to it. The pack fails
+when a module ships twice or a declared package is never used. Ownership follows the
+layers `engine`, `simulation`, `resources`, `baselines` and the reporters, `run`, and then
+the packages on top. Give a shared module to the lowest layer that has its dependencies.
+Packages without a `packageInterface` expose their modules automatically. For the others,
+add the shared module itself as a root and export it. Packtory does not find a type that an
+entry point re-exports by name. It does follow `export *`, which is why the run package's
+`property-codec` subpath uses it for the codec types shared with the property package.
 
 All generated assets, package builds, installed smoke consumers, coverage, and
 runner state belong under `target`. Test recipes execute TypeScript sources
