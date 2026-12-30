@@ -2,7 +2,9 @@
 
 Shared feature folders under `source` contain the implementation. Entry points
 under `source/packages` define the published packages assembled by Packtory.
-Register dynamically loaded runner modules as private roots in `packtory.config.js`.
+Packtory follows every literal `import()`, so lazily loaded modules need no entry in
+`packtory.config.js`. Register a private root only for a module that is started from a
+computed URL or whose exports are called by name, such as a worker task.
 Package entry points and the engine run-result model remain import boundaries.
 Use direct source imports for other internal re-exports. Name individual type
 imports and use module type queries for whole export surfaces.
