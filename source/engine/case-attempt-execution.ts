@@ -1,6 +1,11 @@
 import { withDebugAttempt } from './test-debug-context.ts';
 import { caseExecutionArtifacts } from './execution-observation.ts';
-import type { CaseReportingContext, ExecuteCaseInput, ReportedCase } from './case-attempt-context.ts';
+import type {
+    CaseReportingContext,
+    ExecuteCaseInput,
+    ExecutionCaseDependencies,
+    ReportedCase
+} from './case-attempt-context.ts';
 import { observeCaseBody, type ObservedCaseBody } from './case-body-observation.ts';
 import {
     completeCaseWithAsyncLeakPolicy
@@ -10,8 +15,6 @@ import { reportRunnerErrorEvents } from './runner-error-reporting.ts';
 import type { RunnerError, PerTestResult } from './run-result.ts';
 import { retryPolicyAllowsAttempt } from './retry-policy.ts';
 import { appendAttempt, resourceCheckedAttemptResult, caseResultWithPolicyErrors } from './case-attempt-result.ts';
-
-export type ExecutionCaseDependencies = CaseReportingContext['dependencies'];
 
 type ReportTestEndInput = {
     readonly completion: 'final' | 'retry';
