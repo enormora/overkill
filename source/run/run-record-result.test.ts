@@ -8,6 +8,7 @@ import { runResultFactory } from '../test-support/run-result-factory.ts';
 import type { RunResult, TestOutcome } from '../packages/engine/engine.entry-point.ts';
 import { compactRunRecord } from './compact-run-record.ts';
 import { historyRecordSchema, type HistoryRecord } from './history-record.ts';
+import type { RunRecordResult } from './run-record-types.ts';
 import {
     recordedRunResult,
     serializeRunDiagnostics,
@@ -172,6 +173,31 @@ function resultWithOpaqueEvidence(): RunResult {
     };
 }
 
+const recordedCyclicFailure = {
+    kind: 'body-error',
+    error: {
+        thrown: {
+            kind: 'map',
+            entries: [
+                { key: { value: 'self' }, value: { kind: 'circular', reference: 1 } },
+                { key: { value: 'seed' }, value: { kind: 'bigint', value: '42' } }
+            ]
+        }
+    }
+};
+const recordedBigintFailure = { code: 'invalid-plan', actual: { kind: 'bigint', value: '42' } };
+
+type RecordedOutcome = SerializedRunDiagnostics['perTest'][number]['outcome'] | undefined;
+
+function recordedFailure(outcome: RecordedOutcome, index: number): unknown {
+    return outcome?.kind === 'fail' ? outcome.failures[index] : null;
+}
+
+function authoritativeOutcome(result: RunRecordResult): RecordedOutcome {
+    const payload = result.artifacts[0]?.payload;
+    return payload?.kind === 'hedged-conflict' ? payload.authoritative.outcome : null;
+}
+
 type RetainedLateAssertion = {
     readonly detailed: HistoryRecord;
     readonly compact: HistoryRecord;
@@ -214,11 +240,19 @@ export const testNode = suite('Run record result', [
         const encoded = JSON.stringify(diagnostics);
         const restored = parseSerializedRunDiagnostics(JSON.parse(encoded));
         scope.assert.equal(JSON.stringify(restored), encoded);
-        scope.assert.includes(
-            encoded.slice(encoded.indexOf('return[0].children[0]')),
-            '"code":"invalid-assertion-protocol"'
-        );
-        scope.assert.includes(encoded, '"file":"case.test.ts"');
+        scope.assert.partialDeepEqual<unknown, unknown>(recordedFailure(diagnostics.perTest[0]?.outcome, 4), {
+            code: 'invalid-assertion-protocol',
+            actual: {
+                kind: 'object',
+                entries: [
+                    { key: { value: 'path' }, value: { value: 'return[0].children[0]' } },
+                    { key: { value: 'reason' }, value: { value: 'structural cycle' } }
+                ]
+            }
+        });
+        scope.assert.deepEqual<unknown, unknown>(diagnostics.perTest[0]?.definitionLocations, [
+            { kind: 'known', file: 'case.test.ts', line: 1, column: 1 }
+        ]);
         scope.assert.equal(typeof live.perTest[0]?.definitionLocations[0], 'function');
         scope.assert.throws(function rejectRawCause() {
             parseSerializedRunDiagnostics({
@@ -241,9 +275,14 @@ export const testNode = suite('Run record result', [
         function (scope) {
             const live = resultWithOpaqueEvidence();
             const recorded = recordedRunResult(live);
-            const json = JSON.stringify(recorded);
-            scope.assert.includes(json, '"kind":"bigint","value":"42"');
-            scope.assert.includes(json, '"kind":"circular"');
+            scope.assert.partialDeepEqual<unknown, unknown>(
+                recordedFailure(recorded.perTest[0]?.outcome, 1),
+                recordedCyclicFailure
+            );
+            scope.assert.partialDeepEqual<unknown, unknown>(
+                recordedFailure(recorded.perTest[0]?.outcome, 3),
+                recordedBigintFailure
+            );
             scope.assert.equal(recorded.perTest[1]?.outcome, null);
             scope.assert.deepEqual(
                 recorded.artifacts.map(function identity(artifact) {
@@ -261,8 +300,14 @@ export const testNode = suite('Run record result', [
     test('serializes opaque attempt histories without mutating live evidence', function (scope) {
         const live = resultWithOpaqueEvidence();
         const recorded = recordedRunResult(live);
-        scope.assert.includes(JSON.stringify(recorded.perTest[0]?.attempts), '"kind":"bigint","value":"42"');
-        scope.assert.includes(JSON.stringify(recorded.artifacts[0]), '"kind":"circular"');
+        scope.assert.partialDeepEqual<unknown, unknown>(
+            recordedFailure(recorded.perTest[0]?.attempts[0].outcome, 3),
+            recordedBigintFailure
+        );
+        scope.assert.partialDeepEqual<unknown, unknown>(
+            recordedFailure(authoritativeOutcome(recorded), 1),
+            recordedCyclicFailure
+        );
         scope.assert.equal(live.perTest[0]?.attempts[0].outcome?.kind, 'fail');
         return scope.assert.collect();
     })

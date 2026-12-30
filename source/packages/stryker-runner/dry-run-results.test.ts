@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { DryRunStatus, TestStatus } from '@stryker-mutator/api/test-runner';
@@ -38,6 +39,20 @@ function withOutcome(reply: ResultReply, outcome: PerTestResult['outcome']): Res
             })
         }
     };
+}
+
+type Failures = Extract<PerTestResult['outcome'], { readonly kind: 'fail'; }>['failures'];
+
+function inspectedFirstCase(reply: ResultReply, failures: Failures): string {
+    const [ first ] = reply.result.perTest;
+    if (first === undefined) {
+        throw new Error('Missing dry-run case.');
+    }
+    const outcome = inspect(
+        { kind: 'fail', failures },
+        { depth: 4, maxArrayLength: null, breakLength: Number.POSITIVE_INFINITY }
+    );
+    return `${workIdentityKey(first.workId)}: ${outcome}`;
 }
 
 export const testNode = suite('structured dry-run results', [
@@ -238,15 +253,10 @@ export const testNode = suite('structured dry-run results', [
             if (result.status !== DryRunStatus.Error) {
                 throw new Error('Expected cleanup infrastructure error.');
             }
-            scope.assert.includes(
-                result.errorMessage.slice(result.errorMessage.indexOf('delivery sentinel')),
-                'cleanup sentinel'
-            );
-            scope.assert.includes(result.errorMessage, '["first.test.ts",[],"first",null]');
-            for (const failure of scope.parameters) {
-                scope.assert.includes(result.errorMessage, failure.kind);
-            }
-            scope.assert.deepEqual(result, { status: DryRunStatus.Error, errorMessage: result.errorMessage });
+            scope.assert.deepEqual(result, {
+                status: DryRunStatus.Error,
+                errorMessage: `delivery sentinel\n${inspectedFirstCase(reply, scope.parameters)}`
+            });
             return scope.assert.collect();
         }
     }),
@@ -256,58 +266,50 @@ export const testNode = suite('structured dry-run results', [
         if (failed?.outcome?.kind !== 'fail') {
             throw new Error('Missing assertion outcome.');
         }
+        const failures = [
+            failed.outcome.failures[0],
+            ...Array.from({ length: 110 }, function () {
+                return bodyFailure;
+            }),
+            cleanupFailure
+        ] as const;
         const { result } = dryMutationResult(
             '/project',
-            withOutcome(reply, {
-                kind: 'fail',
-                failures: [
-                    failed.outcome.failures[0],
-                    ...Array.from({ length: 110 }, function () {
-                        return bodyFailure;
-                    }),
-                    cleanupFailure
-                ]
-            }),
+            withOutcome(reply, { kind: 'fail', failures }),
             'perTest',
             expectation
         );
-        if (result.status !== DryRunStatus.Error) {
-            throw new Error('Expected cleanup infrastructure error.');
-        }
-        scope.assert.includes(
-            result.errorMessage.slice(result.errorMessage.indexOf('assertion')),
-            'cleanup sentinel'
-        );
-        scope.assert.equal(result.errorMessage.split('body sentinel').length - 1, 110);
+        scope.assert.deepEqual(result, {
+            status: DryRunStatus.Error,
+            errorMessage: inspectedFirstCase(reply, failures)
+        });
         return scope.assert.collect();
     }),
     test('rejects unsupported case failures as infrastructure errors', function (scope) {
         const { reply } = mutationCoverageFixture('off');
+        const failures = [ {
+            kind: 'hedged-duplicate-conflict',
+            summary: 'unsupported sentinel',
+            artifact: {
+                familyVariant: null,
+                attempt: null,
+                runtimes: [],
+                workload: null,
+                sequence: 0,
+                scope: { kind: 'run' },
+                subtype: 'hedged-conflict'
+            }
+        } ] as const;
         const { result } = dryMutationResult(
             '/project',
-            withOutcome(reply, {
-                kind: 'fail',
-                failures: [ {
-                    kind: 'hedged-duplicate-conflict',
-                    summary: 'unsupported sentinel',
-                    artifact: {
-                        familyVariant: null,
-                        attempt: null,
-                        runtimes: [],
-                        workload: null,
-                        sequence: 0,
-                        scope: { kind: 'run' },
-                        subtype: 'hedged-conflict'
-                    }
-                } ]
-            }),
+            withOutcome(reply, { kind: 'fail', failures }),
             'off',
             expectation
         );
-        if (result.status !== DryRunStatus.Error) {
-            throw new Error('Expected an unsupported failure error.');
-        }
-        scope.assert.includes(result.errorMessage, 'unsupported sentinel');
+        scope.assert.deepEqual(result, {
+            status: DryRunStatus.Error,
+            errorMessage: inspectedFirstCase(reply, failures)
+        });
         return scope.assert.collect();
     }),
     test('returns errors for inconclusive and missing outcomes', function (scope) {

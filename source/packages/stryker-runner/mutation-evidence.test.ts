@@ -3,6 +3,7 @@ import { table, suite, test } from '@overkill-dev/test';
 import { MutantRunStatus, type MutantRunResult } from '@stryker-mutator/api/test-runner';
 import type { JsonValue } from 'type-fest';
 
+import { inspectedMutationCase } from '../../test-support/inspected-mutation-case.ts';
 import { createMutationEvidenceFixture } from '../../test-support/mutation-evidence-fixture.ts';
 import { runResultFactory } from '../../test-support/run-result-factory.ts';
 import { workIdentityKey, type RunnerError } from '../run/run.entry-point.ts';
@@ -50,12 +51,12 @@ export const testNode = suite('mutation failure evidence', [
                 fixture.expectation
             );
             scope.assert.equal(translated.status, scope.parameters === 'timeout' ? 'timeout' : 'error');
-            scope.assert.true(diagnostic(translated).includes(workIdentityKey(fixture.first.workId)));
-            scope.assert.includes(diagnostic(translated), 'body-error sentinel');
-            scope.assert.true(
-                diagnostic(translated).startsWith(
-                    scope.parameters === 'failure' ? 'disposal sentinel' : 'Mutant invocation'
-                )
+            const interruption = scope.parameters === 'failure'
+                ? 'disposal sentinel'
+                : 'Mutant invocation exceeded its deadline.';
+            scope.assert.equal(
+                diagnostic(translated),
+                `${interruption}\n${inspectedMutationCase(fixture.failed, [])}`
             );
             return scope.assert.collect();
         }
@@ -77,12 +78,13 @@ export const testNode = suite('mutation failure evidence', [
         const snapshot = mutationLifecycleDataSchema.parse(fixture.lifecycle.snapshot());
         scope.assert.deepEqual(snapshot.infrastructureErrors, []);
         scope.assert.deepEqual(
-            snapshot.caseFailures.map(function classification(failure) {
-                return { id: failure.id, kind: failure.kind };
-            }),
-            [ { id: workIdentityKey(fixture.first.workId), kind: 'killed' } ]
+            snapshot.caseFailures,
+            [ {
+                id: workIdentityKey(fixture.first.workId),
+                kind: 'killed',
+                message: inspectedMutationCase(fixture.first, [ error ])
+            } ]
         );
-        scope.assert.true(snapshot.caseFailures[0]?.message.includes('policy sentinel') === true);
         return scope.assert.collect();
     }),
     test(
@@ -125,10 +127,10 @@ export const testNode = suite('mutation failure evidence', [
                 fixture.expectation
             );
             scope.assert.equal(translated.status, 'error');
-            scope.assert.includes(
-                diagnostic(translated),
-                kind === 'infrastructure' ? 'delivery sentinel' : 'cleanup-error sentinel'
-            );
+            const error = kind === 'infrastructure'
+                ? 'delivery sentinel'
+                : inspectedMutationCase(fixture.cleanupFailed, []);
+            scope.assert.equal(diagnostic(translated), `Mutant invocation exceeded its deadline.\n${error}`);
             return scope.assert.collect();
         }
     }),

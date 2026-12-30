@@ -243,7 +243,10 @@ export const testNode = suite('resource observation session policy', [
         scope.assert.false(fixture.connection.destroyed);
         const error = checkpoint?.snapshot.errors[0];
         scope.assert.equal(error?.target, 'service-target');
-        scope.assert.true(JSON.stringify(error?.cause ?? null).includes('observation failed'));
+        scope.assert.partialDeepEqual<unknown, unknown>(error?.cause, {
+            kind: 'error',
+            message: 'observation failed'
+        });
         return scope.assert.collect();
     }),
     test('destroys the channel when checkpoint delivery fails', function (scope) {

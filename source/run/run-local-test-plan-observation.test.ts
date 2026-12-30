@@ -6,6 +6,8 @@ import { createAsyncLeakMonitor } from '../engine/async-leak-diagnostics.ts';
 import { createDeterministicRunCoordinator } from '../test-support/create-deterministic-run-orchestrator.ts';
 import { defaultMicrotestProfile, defaultRunConfig, defaultRunRequest } from '../test-support/run-command-factory.ts';
 
+const difference = '[{"key":{"kind":"string","value":"defined"},"kind":"property"}]';
+
 export const testNode = test(
     'nested direct collection does not leave a test-owned watchdog promise',
     async function (scope: TestScope) {
@@ -44,7 +46,10 @@ export const testNode = test(
         });
         const [ error ] = delivery.result.runnerErrors;
         scope.require.defined(error);
-        scope.assert.includes(error.message, "runIfMain() argument does not match the module's exported testNode");
+        scope.assert.equal(
+            error.message,
+            `runIfMain() argument does not match the module's exported testNode at ${difference}.`
+        );
         scope.assert.equal(monitor.casePromiseLeakError(testCase), null);
         return scope.assert.collect();
     }

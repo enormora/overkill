@@ -453,7 +453,7 @@ export const testNode = suite('Direct module execution', [
         ]);
         await fixture.runIfMain(fixture.project.meta, passingCase(), { reporters: [] });
 
-        scope.assert.includes(fixture.stderr(), 'Direct collection failed.');
+        scope.assert.equal(fixture.stderr(), 'Overkill runner error: Direct collection failed.\n');
 
         return scope.assert.collect();
     })

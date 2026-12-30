@@ -33,10 +33,11 @@ export const testNode = suite('mutation diagnostic retention policy', [
                     return result;
                 }
             }, fixture.runtime);
-            scope.assert.includes(
-                JSON.stringify(fixture.documents[0]?.failure),
-                withReason ? 'deadline detail' : 'Mutation invocation timed out.'
-            );
+            scope.assert.deepEqual<unknown, unknown>(fixture.documents[0]?.failure, {
+                kind: 'string',
+                value: withReason ? 'deadline detail' : 'Mutation invocation timed out.',
+                truncation: null
+            });
             return scope.assert.collect();
         }
     }),
@@ -59,7 +60,10 @@ export const testNode = suite('mutation diagnostic retention policy', [
                     return survived;
                 }
             }, fixture.runtime);
-            scope.assert.includes(JSON.stringify(fixture.documents[0]?.failure), 'reply failed');
+            scope.assert.partialDeepEqual<unknown, unknown>(fixture.documents[0]?.failure, {
+                kind: 'error',
+                message: 'reply failed'
+            });
             return scope.assert.collect();
         }
     ),
@@ -207,7 +211,11 @@ export const testNode = suite('mutation diagnostic retention policy', [
             }
         }, fixture.runtime);
         scope.assert.equal(fixture.documents.length, 1);
-        scope.assert.includes(JSON.stringify(fixture.documents[0]?.failure), 'Initialization failed.');
+        scope.assert.deepEqual<unknown, unknown>(fixture.documents[0]?.failure, {
+            kind: 'string',
+            value: 'Initialization failed.',
+            truncation: null
+        });
         return scope.assert.collect();
     }),
     test('retains timeout reasons without an execution reply', async function (scope) {
@@ -220,7 +228,11 @@ export const testNode = suite('mutation diagnostic retention policy', [
             }
         }, fixture.runtime);
         scope.assert.equal(fixture.documents.length, 1);
-        scope.assert.includes(JSON.stringify(fixture.documents[0]?.failure), 'Deadline expired.');
+        scope.assert.deepEqual<unknown, unknown>(fixture.documents[0]?.failure, {
+            kind: 'string',
+            value: 'Deadline expired.',
+            truncation: null
+        });
         return scope.assert.collect();
     }),
     test('retains deadline evidence after an otherwise successful result', async function (scope) {
@@ -235,7 +247,10 @@ export const testNode = suite('mutation diagnostic retention policy', [
             }
         }, fixture.runtime);
         scope.assert.equal(fixture.documents.length, 1);
-        scope.assert.includes(JSON.stringify(fixture.documents[0]?.failure), 'InvocationDeadlineExceededError');
+        scope.assert.partialDeepEqual<unknown, unknown>(fixture.documents[0]?.failure, {
+            kind: 'error',
+            name: 'InvocationDeadlineExceededError'
+        });
         return scope.assert.collect();
     }),
     test('does not write empty successful evidence', async function (scope) {
@@ -286,7 +301,11 @@ export const testNode = suite('mutation diagnostic retention policy', [
         }
         scope.require.instanceOf(failure, AggregateError);
         scope.assert.equal(failure.errors[0], failures.execution);
-        scope.assert.includes(String(failure.errors[1]), 'Storage failed.');
+        scope.assert.deepEqual(String(failure.errors[1]).split('\n'), [
+            'Error: Mutation diagnostic persistence failed: Error: Storage failed.',
+            '{"kind":"error","name":"Error","message":"Execution failed.","entries":[],"truncation":null}',
+            ''
+        ]);
         return scope.assert.collect();
     })
 ]);

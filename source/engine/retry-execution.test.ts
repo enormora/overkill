@@ -39,23 +39,6 @@ type RetryProbe = {
     readonly reporter: DefinedReporter;
 };
 
-async function executeBody(body: EngineCaseBody, executionOptions: ExecuteOptions): Promise<RunResult> {
-    const engine = createTestEngine();
-    const plan = engine.createTestPlan(engine.createRoot({
-        annotations: {},
-        controls: {},
-        title: 'retry',
-        children: [ engine.createTestCase({
-            annotations: {},
-            controls: {},
-            definitionLocations: [ { kind: 'unknown' } ],
-            title: 'case',
-            body
-        }) ]
-    }));
-    return await engine.execute(plan, executionOptions);
-}
-
 function retryPlan(engine: Engine, body: EngineCaseBody): TestPlan {
     return engine.createTestPlan(engine.createRoot({
         annotations: {},
@@ -71,6 +54,11 @@ function retryPlan(engine: Engine, body: EngineCaseBody): TestPlan {
             })
         ]
     }));
+}
+
+async function executeBody(body: EngineCaseBody, executionOptions: ExecuteOptions): Promise<RunResult> {
+    const engine = createTestEngine();
+    return await engine.execute(retryPlan(engine, body), executionOptions);
 }
 
 function recordingReporter(record: (event: ReporterEvent) => void): DefinedReporter {
@@ -305,7 +293,9 @@ export const testNode = suite('Retry execution', [
         }, options);
         const { attempts, outcome } = result.perTest[0] ?? { attempts: [], outcome: null };
         scope.assert.equal(attempts.length, 2);
-        scope.assert.includes(JSON.stringify(outcome), '"code":"invalid-returned-builder-assertion"');
+        scope.assert.partialDeepEqual<unknown, unknown>(outcome, {
+            failures: [ { code: 'invalid-returned-builder-assertion' } ]
+        });
         return scope.assert.collect();
     }),
     test('does not retry a caught assertion-contract failure', async function (scope: TestScope) {
@@ -324,7 +314,9 @@ export const testNode = suite('Retry execution', [
         scope.require.defined(first);
         scope.assert.equal(runs, 1);
         scope.assert.equal(first.attempts.length, 1);
-        scope.assert.includes(JSON.stringify(first.outcome), 'invalid-plan');
+        scope.assert.partialDeepEqual<unknown, unknown>(first.outcome, {
+            failures: [ { kind: 'assertion' }, { kind: 'test-contract', code: 'invalid-plan' } ]
+        });
         return scope.assert.collect();
     }),
     test('cooperative soft timeouts reset per attempt after cleanup', async function (scope) {
