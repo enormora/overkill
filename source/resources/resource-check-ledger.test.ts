@@ -131,7 +131,7 @@ export const testNode = suite('resource observation ledger', [
             { failures: [], passing: 0 }
         );
         scope.assert.deepEqual(error.interval, attempt);
-        scope.assert.includes(String(error.cause), 'Resource check arrived after finalization.');
+        scope.assert.equal(String(error.cause), 'Error: Resource check arrived after finalization.');
         return scope.assert.collect();
     }),
     test('marks closed lifetime evidence incomplete when late errors arrive', function (scope) {

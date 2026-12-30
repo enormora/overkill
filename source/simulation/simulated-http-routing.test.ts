@@ -97,7 +97,9 @@ export const testNode = suite('simulated HTTP request routing', [
         const pending = fixture.serve();
         fixture.request.emit('end');
         await pending;
-        scope.assert.includes(responseText(fixture.response.body), '"method":"GET"');
+        scope.assert.partialDeepEqual<unknown, unknown>(JSON.parse(responseText(fixture.response.body)), {
+            method: 'GET'
+        });
         scope.assert.deepEqual(fixture.errors, []);
         return scope.assert.collect();
     }),
@@ -186,7 +188,9 @@ export const testNode = suite('simulated HTTP request routing', [
         const fixture = simulatedHttpRequest(scope.cleanup, simulation);
         fixture.request.method = 'HEAD';
         await fixture.serve();
-        scope.assert.includes(responseText(fixture.response.body), '"method":"HEAD"');
+        scope.assert.partialDeepEqual<unknown, unknown>(JSON.parse(responseText(fixture.response.body)), {
+            method: 'HEAD'
+        });
         scope.assert.deepEqual(fixture.errors, []);
         return scope.assert.collect();
     }),

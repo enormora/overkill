@@ -80,7 +80,12 @@ export const testNode = suite('global execution error ownership', [
                 attributedToWork: fixture.testCase.workId,
                 attributedToAttempt: { index: 2 }
             });
-            scope.assert.includes(error.message, 'Body failed.');
+            scope.assert.equal(
+                error.message,
+                scope.parameters === 'uncaughtException'
+                    ? 'Uncaught exception: Body failed.'
+                    : 'Unhandled rejection: Body failed.'
+            );
             scope.assert.true(fixture.observer.hasFatalError());
             return scope.assert.collect();
         }
@@ -98,7 +103,7 @@ export const testNode = suite('global execution error ownership', [
             { attributedTo: error.attributedTo, subtype: error.subtype },
             { attributedTo: null, subtype: 'unhandled-rejection' }
         );
-        scope.assert.includes(error.message, 'Collection failed.');
+        scope.assert.equal(error.message, 'Unhandled rejection: Collection failed.');
         scope.assert.deepEqual<unknown, unknown>(error.cause, {
             boundary: 'in-process',
             hook: 'unhandledRejection',
@@ -190,7 +195,10 @@ export const testNode = suite('global execution error ownership', [
             scope.require.defined(error);
             scope.assert.equal(error.subtype, 'attribution-drift');
             scope.assert.equal(error.attributedTo, null);
-            scope.assert.includes(error.message, 'Late failure.');
+            scope.assert.equal(
+                error.message,
+                'Async failure could not be attributed safely: Late failure.'
+            );
             return scope.assert.collect();
         }
     )

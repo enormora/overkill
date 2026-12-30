@@ -146,7 +146,7 @@ export const testNode = suite('Stryker result ownership', [
             if (result.status !== MutantRunStatus.Error) {
                 throw new Error('Expected invalid lifecycle evidence.');
             }
-            scope.assert.includes(result.errorMessage, 'Invalid mutation lifecycle data.');
+            scope.assert.equal(result.errorMessage.split('\n', 1)[0], 'Invalid mutation lifecycle data.');
             return scope.assert.collect();
         }
     }),
@@ -261,8 +261,9 @@ export const testNode = suite('Stryker result ownership', [
         if (result.status !== MutantRunStatus.Error) {
             throw new Error('Expected an infrastructure error.');
         }
-        scope.assert.true(result.errorMessage.startsWith('delivery failed\n'));
-        scope.assert.true(result.errorMessage.includes('assertion'));
+        const lines = result.errorMessage.split('\n');
+        scope.assert.deepEqual(lines.slice(0, 2), [ 'delivery failed', '[null,["root"],"passes",null]: {' ]);
+        scope.assert.true(lines.includes("        kind: 'assertion'"));
         return scope.assert.collect();
     }),
     test('keeps tracked hit limits and deadlines ahead of kills', function (scope) {

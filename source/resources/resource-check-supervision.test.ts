@@ -40,7 +40,7 @@ export const testNode = suite('resource observation deadlines', [
         scope.require.defined(result);
         scope.assert.equal(result.status, 'rejected');
         if (result.status === 'rejected') {
-            scope.assert.includes(String(result.reason), 'Resource observation deadline exceeded.');
+            scope.assert.equal(String(result.reason), 'Error: Resource observation deadline exceeded.');
         }
         return scope.assert.collect();
     }),

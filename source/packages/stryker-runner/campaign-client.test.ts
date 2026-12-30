@@ -70,7 +70,7 @@ export const testNode = suite('campaign client protocol ownership', [
         );
         for (const result of settled) {
             if (result.status === 'rejected') {
-                scope.assert.includes(String(result.reason), 'Campaign IPC disconnected.');
+                scope.assert.equal(String(result.reason), 'Error: Campaign IPC disconnected.');
             }
         }
         return scope.assert.collect();

@@ -138,13 +138,15 @@ export const testNode = suite('Double usage', [
             return scope.assert.collect();
         }
     ),
-    test('indexed argument assertions reject subjects without double history', async function (scope) {
+    test('indexed argument assertions reject subjects without double history', async function (scope: TestScope) {
         const result = await executeSingleBody(function (inner) {
             inner.assert(doubleUsage.nthCallWith, {}, 0, []);
             return inner.assert.collect();
         });
         scope.assert.equal(result.summary.failed, 1);
-        scope.assert.includes(JSON.stringify(result.perTest[0]?.outcome), 'Expected an Overkill test double.');
+        const composite = firstComposite(result);
+        scope.require.notNull(composite);
+        scope.assert.deepEqual(childSummaries(composite), [ 'test double: Expected an Overkill test double.' ]);
         return scope.assert.collect();
     }),
     test(
@@ -162,7 +164,7 @@ export const testNode = suite('Double usage', [
             function verifyThrowingPattern(result: RunResult): void {
                 const composite = firstComposite(result);
                 scope.require.notNull(composite);
-                scope.assert.includes(composite.children[0].summary, 'pattern predicate failed');
+                scope.assert.equal(composite.children[0].summary, 'call arguments: pattern predicate failed');
             }
 
             for (const scenario of scenarios) {
