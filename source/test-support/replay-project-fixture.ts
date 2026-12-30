@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { TestScope } from '@overkill-dev/test';
 import { normalizeConfig } from '../config/config.ts';
 import type { ProjectProfileConfig, RunCommand } from '../packages/run/run.entry-point.ts';
 import type { ReplayRunRecord } from '../run/replay-record-types.ts';
 
 import { replayRecordSchema } from '../run/replay-record-schema.ts';
 import { defaultRunRequest } from './run-command-factory.ts';
+import { openTestWorkspace, type WorkspaceCleanup } from './test-workspace.ts';
 import { integrationSdkCli, integrationSdkEntryPoint } from './integration-sdk.ts';
 
 const replayAuthoringEntryPoint = new URL('../packages/test/test.entry-point.ts', import.meta.url);
@@ -16,15 +16,11 @@ export const replayAuthoringUrl = replayAuthoringEntryPoint.href;
 export const replayPropertyUrl = replayPropertyEntryPoint.href;
 export type ReplayProject = { readonly cwd: string; readonly command: RunCommand; };
 export async function createReplayProject(
-    cleanup: TestScope['cleanup'],
+    cleanup: WorkspaceCleanup,
     profile: ProjectProfileConfig,
     renderConfig: (config: string) => string
 ): Promise<ReplayProject> {
-    await mkdir('target', { recursive: true });
-    const cwd = await mkdtemp(path.join(process.cwd(), 'target/replay-'));
-    cleanup(async function removeProject() {
-        await rm(cwd, { recursive: true, force: true });
-    });
+    const cwd = await openTestWorkspace(cleanup);
     const source = { profiles: { cases: profile }, runtimeStateDir: '.overkill' };
     await writeFile(path.join(cwd, 'overkill.config.ts'), renderConfig(JSON.stringify(source)));
     return {
@@ -38,7 +34,7 @@ export async function createReplayProject(
     };
 }
 export async function replayProject(
-    cleanup: TestScope['cleanup'],
+    cleanup: WorkspaceCleanup,
     profile: ProjectProfileConfig
 ): Promise<ReplayProject> {
     return await createReplayProject(cleanup, profile, function renderConfig(config) {

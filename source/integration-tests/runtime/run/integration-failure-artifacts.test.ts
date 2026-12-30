@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 
 import { defineMacro, suite, test, type TestScope } from '@overkill-dev/test';
@@ -19,6 +19,7 @@ import {
 } from '../../../test-support/failure-evidence-fixture.ts';
 import { defaultAttachmentLimits } from '../../../test-backbone/runtime-attachment.ts';
 import { resultWithRuntimeAttachments } from '../../../run/attachment-results.ts';
+import { openTestWorkspace } from '../../../test-support/test-workspace.ts';
 import { defineSimulatedHttpServer } from '../../../packages/simulation/simulation.entry-point.ts';
 
 const evidence = { name: 'evidence', mediaType: 'application/json' };
@@ -225,10 +226,7 @@ export const testNode = suite('Integration failure artifacts', [
         }
     ),
     test('scope cleanup failures preserve files prepared before deletion', async function (scope) {
-        const directory = await mkdtemp('target/failure-evidence-');
-        scope.cleanup(async function removeEvidenceDirectory() {
-            await rm(directory, { recursive: true, force: true });
-        });
+        const directory = await openTestWorkspace(scope.cleanup);
         const file = `${directory}/service.log`;
         const resource = withFailureArtifacts(
             defineResource({

@@ -1,12 +1,10 @@
-import { mkdir, mkdtemp, writeFile, rm, readdir, readFile } from 'node:fs/promises';
+import { writeFile, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
     type CompositeAssertionReturn,
     type CompositeCheckBuilder,
     defineCompositeAssertion
 } from '@overkill-dev/test/assert';
-
-import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import type { Type } from 'typescript-compiler/async';
 import { runNativeProject } from '../../../../test-support/native-type-project.ts';
@@ -18,6 +16,7 @@ import {
     type FrozenProject
 } from '../../../../packages/type-test/frozen-project.ts';
 import { compareRelation } from '../../../../packages/type-test/type-relations.ts';
+import { workspaceTests, type WorkspaceCleanup } from '../../../../test-support/test-workspace.ts';
 import type { TypeAnalysis } from '../../../../packages/type-test/source-analysis-port.ts';
 
 const equal = new Set([
@@ -81,15 +80,6 @@ export type IndexOrderActual = { [key: string]: string; [key: number]: 'number' 
 export type IndexOrderExpected = { [key: number]: 'number'; [key: string]: string };
 `;
 
-async function fixtureDirectory(cleanup: TestScope['cleanup']): Promise<string> {
-    await mkdir('target', { recursive: true });
-    const directory = await mkdtemp(join(process.cwd(), 'target/original-relations-'));
-    cleanup(async function removeFixture() {
-        await rm(directory, { recursive: true, force: true });
-    });
-    return directory;
-}
-
 async function writeFixture(directory: string): Promise<void> {
     const config = {
         compilerOptions: {
@@ -111,10 +101,10 @@ async function writeFixture(directory: string): Promise<void> {
 }
 
 async function originalProject(
-    cleanup: TestScope['cleanup'],
+    directory: string,
+    cleanup: WorkspaceCleanup,
     signal: AbortSignal
-): Promise<{ readonly project: FrozenProject; readonly directory: string; }> {
-    const directory = await fixtureDirectory(cleanup);
+): Promise<FrozenProject> {
     await writeFixture(directory);
     const project = await loadProject(
         join(directory, 'tsconfig.json'),
@@ -124,7 +114,7 @@ async function originalProject(
     cleanup(async function disposeCompiler() {
         await disposeProject(project);
     });
-    return { project, directory };
+    return project;
 }
 
 async function originalTypes(project: FrozenProject, directory: string): Promise<ReadonlyMap<string, Type>> {
@@ -344,9 +334,12 @@ function relationDiagnostics(errors: readonly string[]): readonly string[] {
         });
 }
 
+const { suite, test } = workspaceTests;
+
 export const testNode = suite('original-source relations', [
     test('implements the documented equality rules in the original project', async function (scope) {
-        const { project, directory } = await originalProject(scope.cleanup, scope.signal);
+        const directory = scope.resources.workspace;
+        const project = await originalProject(directory, scope.cleanup, scope.signal);
         const analysis = typeAnalysis(project, scope.signal);
         const types = await originalTypes(project, directory);
         scope.assert.deepEqual(await project.program.getSemanticDiagnostics(), []);

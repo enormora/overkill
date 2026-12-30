@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 
 import { basename, join } from 'node:path';
 import {
@@ -6,7 +6,6 @@ import {
     defineCompositeAssertion,
     type CompositeAssertionReturn
 } from '@overkill-dev/test/assert';
-import { table, suite, type TestScope } from '@overkill-dev/test';
 import { executionTitle } from '../../test-support/execution-profile-title.ts';
 
 import {
@@ -20,6 +19,7 @@ import {
 import type { RunExecutionFacts, BenchmarkExecution, RunCommand } from '../../packages/run/run.entry-point.ts';
 import { configuredStateDirectory, defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import { readBenchmarkRunMetadata } from '../../bench/benchmark-run-report.ts';
+import { workspaceTests } from '../../test-support/test-workspace.ts';
 import {
     benchmarkFixtureRunner,
     benchmarkFixtureUrl,
@@ -328,16 +328,12 @@ const assertBenchmarkFailureExitCode = defineCompositeAssertion({
     }
 });
 
+const { suite, table } = workspaceTests;
 type BenchmarkProject = { readonly observer: BenchmarkObserver; readonly command: RunCommand; };
 async function benchmarkProject(
-    cleanup: TestScope['cleanup'],
+    directory: string,
     execution: BenchmarkExecution
 ): Promise<BenchmarkProject> {
-    await mkdir('target', { recursive: true });
-    const directory = await mkdtemp(join(process.cwd(), 'target/benchmark-'));
-    cleanup(async function () {
-        await rm(directory, { recursive: true, force: true });
-    });
     await mkdir(join(directory, 'state'));
     const original = await readFile(fixtureUrl, 'utf8');
     const source = original
@@ -361,8 +357,8 @@ export const testNode = suite(
         title: 'executes benchmark strategies across process boundaries',
         cases: executions,
         caseTitle: executionTitle,
-        async test({ assert, cleanup, parameters: execution }) {
-            const { observer, command } = await benchmarkProject(cleanup, execution);
+        async test({ assert, resources, parameters: execution }) {
+            const { observer, command } = await benchmarkProject(resources.workspace, execution);
             await assert(assertBenchmarkList, command, observer);
             await assert(assertBenchmarkShards, command);
             await assert(assertBenchmarkResults, command, observer);

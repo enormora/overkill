@@ -6,8 +6,6 @@ import {
     defineCompositeAssertion
 } from '@overkill-dev/test/assert';
 
-import { table, suite, test, type TestScope } from '@overkill-dev/test';
-
 import { z } from 'zod/v4';
 
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
@@ -17,9 +15,11 @@ import {
     defaultRunConfig,
     defaultRunRequest
 } from '../../test-support/run-command-factory.ts';
+import { workspaceTests, type WorkspaceTestScope } from '../../test-support/test-workspace.ts';
 import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
 import { expectRetainedArtifacts } from './support/retained-evidence.ts';
 
+const { suite, table, test } = workspaceTests;
 const resultSchema = z.object({ artifacts: z.array(z.unknown()) });
 const recordSchema = z.object({
     status: z.literal('completed'),
@@ -98,8 +98,7 @@ const completedRecordChecks = async function (
 
 const assertRetryFiles = defineCompositeAssertion({
     name: 'retry files',
-    async assert(check, policy: RetryArtifactPolicy, indexes: readonly number[]) {
-        const stateDirectory = `target/attachment-retry-${policy}`;
+    async assert(check, stateDirectory: string, policy: RetryArtifactPolicy, indexes: readonly number[]) {
         const result = await retentionRun('retries retain their own files', policy, stateDirectory);
         const initialChecks = check.annotated(JSON.stringify(result.runnerErrors)).equal(result.status, 'passed');
         const attachments = result.artifacts.filter(function attachment(artifact) {
@@ -136,15 +135,15 @@ export const testNode = suite('Runner attachment retention', [
         async test(scope) {
             const [ policy, indexes ] = scope.parameters;
 
-            await scope.assert(assertRetryFiles, policy, indexes);
+            await scope.assert(assertRetryFiles, scope.resources.workspace, policy, indexes);
             return scope.assert.collect();
         }
     }),
-    test('unclosed attachment writers fail the runner and preserve text', async function (scope: TestScope) {
+    test('unclosed attachment writers fail the runner and preserve text', async function (scope: WorkspaceTestScope) {
         const result = await retentionRun(
             'unclosed writers retain their prefix',
             'all',
-            'target/attachment-unclosed'
+            scope.resources.workspace
         );
         scope.assert.equal(result.status, 'failed');
         scope.assert.equal(

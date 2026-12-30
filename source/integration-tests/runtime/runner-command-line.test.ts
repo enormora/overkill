@@ -1,5 +1,3 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import {
@@ -23,6 +21,7 @@ import {
     defaultIntegrationProfile,
     isolatedRunStateDirectory
 } from '../../test-support/run-command-factory.ts';
+import { openTestWorkspace } from '../../test-support/test-workspace.ts';
 import {
     type Reporter,
     defineReporter,
@@ -174,20 +173,11 @@ function createDiscoveryConfig(processModel: MicrotestProcessModel): NormalizedC
     };
 }
 
-async function isolatedRunState(cleanup: TestScope['cleanup']): Promise<string> {
-    await mkdir('target', { recursive: true });
-    const directory = await mkdtemp('target/command-line-state-');
-    cleanup(async function removeRunState() {
-        await rm(directory, { recursive: true, force: true });
-    });
-    return directory;
-}
-
 async function runCommandLine(
     cleanup: TestScope['cleanup'],
     paths: readonly string[]
 ): Promise<CommandLineRunnerResult> {
-    const runtimeStateDir = await isolatedRunState(cleanup);
+    const runtimeStateDir = await openTestWorkspace(cleanup);
     const runner = createCommandLineRunner(createRunnerDependencies({ ...defaultConfig, runtimeStateDir }));
 
     return await runner.runTests({

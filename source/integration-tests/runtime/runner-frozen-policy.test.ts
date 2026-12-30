@@ -1,5 +1,5 @@
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { extname, join, resolve } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { createTestFacade, suite } from '@overkill-dev/test';
 import { defineResource } from '@overkill-dev/test/resources';
@@ -7,6 +7,7 @@ import { defineResource } from '@overkill-dev/test/resources';
 import { initializeMutationPolicy } from '../../packages/stryker-runner/mutation-policy-process.ts';
 import { createPlainOutputRenderer, type RunResult } from '../../packages/engine/engine.entry-point.ts';
 import type { Config, ProjectMicrotestProfileConfig } from '../../packages/run/config.entry-point.ts';
+import { testWorkspace } from '../../test-support/test-workspace.ts';
 import { orchestrator, type FrozenMicrotestPolicy, type FrozenRunCommand } from '../../packages/run/run.entry-point.ts';
 
 const engineModule = new URL(`../../packages/engine/engine.entry-point${extname(import.meta.url)}`, import.meta.url);
@@ -81,38 +82,31 @@ const frozenProject = defineResource({
     name: 'frozen mutation policy project',
     scope: 'per-case',
     requirements: [],
-    async acquire(context) {
-        const directory = await mkdtemp(join(resolve('target'), 'frozen-policy-'));
-        try {
-            const cwd = await realpath(directory);
-            return {
-                cwd,
-                async initialize(processModel: ProcessModel) {
-                    await createProject(cwd, processModel);
-                    const policy = await initializeMutationPolicy({
-                        sandbox: null,
-                        cwd,
-                        settings: {
-                            freshState: false,
-                            artifactPersistence: 'off',
-                            seed: '42',
-                            configPath: 'overkill.config.mjs',
-                            paths: [],
-                            profile: null
-                        },
-                        signal: context.signal
-                    });
-                    return { cwd, policy };
-                }
-            };
-        } catch (error) {
-            await rm(directory, { recursive: true, force: true });
-            throw error;
-        }
+    dependencies: { workspace: testWorkspace },
+    acquire(context) {
+        const cwd = context.dependencies.workspace;
+        return {
+            cwd,
+            async initialize(processModel: ProcessModel) {
+                await createProject(cwd, processModel);
+                const policy = await initializeMutationPolicy({
+                    sandbox: null,
+                    cwd,
+                    settings: {
+                        freshState: false,
+                        artifactPersistence: 'off',
+                        seed: '42',
+                        configPath: 'overkill.config.mjs',
+                        paths: [],
+                        profile: null
+                    },
+                    signal: context.signal
+                });
+                return { cwd, policy };
+            }
+        };
     },
-    async dispose(project) {
-        await rm(project.cwd, { recursive: true, force: true });
-    }
+    dispose: null
 });
 const { table } = createTestFacade({ resources: { project: frozenProject } });
 

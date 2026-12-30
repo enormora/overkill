@@ -1,6 +1,7 @@
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { TestScope } from '@overkill-dev/test';
+import { openTestWorkspace } from '../../../test-support/test-workspace.ts';
 
 const fixtureRoot = new URL('../fixtures/', import.meta.url);
 const engineModule = new URL('../../../packages/engine/engine.entry-point.ts', import.meta.url);
@@ -10,11 +11,7 @@ export async function createCoverageCaseProject(
     caseFile: string,
     sourceFile: string
 ): Promise<string> {
-    await mkdir('target', { recursive: true });
-    const directory = await mkdtemp(resolve('target/coverage-case-'));
-    cleanup(async function removeProject() {
-        await rm(directory, { recursive: true, force: true });
-    });
+    const directory = await openTestWorkspace(cleanup);
     const source = await readFile(new URL(caseFile, fixtureRoot), 'utf8');
     const test = source.replace("'../../../packages/engine/engine.entry-point.ts'", function engineImport() {
         return JSON.stringify(engineModule.href);
