@@ -1,7 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 import type { TestDocument } from '../test-backbone/remote-case-body.ts';
 import { defineResource, defineRuntime } from './resources.ts';
-import { defineDocumentRuntime, defineHostRuntime, documentProvisioning } from './runtime-definition.ts';
+import { defineDocumentRuntime, defineBrowserDrivingRuntime, documentProvisioning } from './runtime-definition.ts';
 import { createWorkloadResourceBinding } from './resource-workload-binding.ts';
 import { runtimeMatrixDefinitionApi } from './runtime-matrix-definition.ts';
 import { bindRuntimeWorkload } from './runtime-workload-binding.ts';
@@ -35,7 +35,7 @@ export const testNode = suite('Runtime body', [
         return scope.assert.collect();
     }),
     test('is identified by its declared target', function (scope) {
-        scope.assert.equal(defineHostRuntime(definition).id.bodyTarget, 'host');
+        scope.assert.equal(defineBrowserDrivingRuntime(definition).id.bodyTarget, 'host');
         return scope.assert.collect();
     }),
     test('keeps its target when scenarios are bound', function (scope) {
@@ -65,7 +65,7 @@ export const testNode = suite('Runtime body', [
         return scope.assert.collect();
     }),
     test('provisions nothing for a host body', function (scope) {
-        const hostRuntime = defineHostRuntime(definition);
+        const hostRuntime = defineBrowserDrivingRuntime(definition);
         scope.assert.equal(documentProvisioning(hostRuntime), null);
         return scope.assert.collect();
     })

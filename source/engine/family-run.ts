@@ -1,6 +1,5 @@
 import { isAbsolute } from 'node:path';
 import { workIdentityKey } from '../test-backbone/identity.ts';
-import { hasAttachedResourceDescriptors } from '../test-backbone/test-body-resource-attachment.ts';
 import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import {
     prepareBodyReferences,
@@ -8,6 +7,7 @@ import {
     implementationPlan,
     withImplementationPlan
 } from './body-reference-plan.ts';
+import { validateFamilyCase } from './family-case-validation.ts';
 import { familyRunnerError } from './family-completion.ts';
 import type { RunnerError } from './run-result.ts';
 import { createFamilyLifetime, rejectWithFamilyCleanup, type FamilyLifetime } from './family-lifetime.ts';
@@ -74,28 +74,6 @@ type FamilyExecution = {
 };
 
 export type FamilyExecutionRequest = FamilyExecution & { readonly signal: AbortSignal; };
-
-function validateCasePolicy(testCase: TestPlanCase, family: DefinedTestFamily): void {
-    if (testCase.controls.capture !== null && !family.features.profileOptions.includes('capture')) {
-        throw new TypeError('The selected family does not support capture.');
-    }
-    if (
-        hasAttachedResourceDescriptors(testCase.resourceAttachments) &&
-        !family.features.profileOptions.includes('resources')
-    ) {
-        throw new TypeError('The selected family does not support resources.');
-    }
-}
-
-function validateCase(testCase: TestPlanCase, family: DefinedTestFamily): void {
-    if (testCase.execution.kind === 'skip') {
-        return;
-    }
-    if (testCase.testFamily !== null && testCase.testFamily !== family.id) {
-        throw new TypeError(`Case requires test family "${testCase.testFamily}", not "${family.id}".`);
-    }
-    validateCasePolicy(testCase, family);
-}
 
 function nonEmptyCases(cases: readonly TestPlanCase[]): TestPlan['cases'] {
     const [ first, ...rest ] = cases;
@@ -289,7 +267,7 @@ type FamilyRuns = {
 
 function validatePreparationPlan(plan: TestPlan, family: DefinedTestFamily): void {
     for (const testCase of plan.cases) {
-        validateCase(testCase, family);
+        validateFamilyCase(testCase, family);
         if (testCase.workId.familyVariant !== null) {
             throw new TypeError('Family preparation requires unexpanded family work.');
         }

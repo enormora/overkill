@@ -179,14 +179,14 @@ export function defineRuntime(
     return createRuntimeDefinition(definition, {}, null);
 }
 
-export function defineHostRuntime<
+export function defineBrowserDrivingRuntime<
     const Name extends string,
     const Dimensions extends RuntimeDimensions,
     const Resources extends RuntimeResourceMap
 >(
     definition: RuntimeDefinitionInput<Name, Dimensions, Resources>
 ): RuntimeDefinition<Name, Dimensions, Resources, ResourceMapScenarioSlots<Resources>>;
-export function defineHostRuntime(
+export function defineBrowserDrivingRuntime(
     definition: RuntimeDefinitionInput<string, RuntimeDimensions, RuntimeResourceMap>
 ): RuntimeDefinition {
     return createRuntimeDefinition(definition, {}, { target: 'host' });

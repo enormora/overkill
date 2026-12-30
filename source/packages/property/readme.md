@@ -224,10 +224,10 @@ termination. Process usage policy uses the ordinary `processUsage` surface.
 For generated tests that need files or resources, declare
 `property({ testFamily: 'integration', title, generator, test })` and configure an
 integration profile with an explicit `property` budget. These cases use ordinary
-integration capabilities and support supervised processes or worker pools. They
-can share a profile with ordinary integration cases. Confirmed failures retain
-replayable witnesses; checked-in and learned corpora remain property-profile
-features.
+integration capabilities, except browser runtimes, and support supervised
+processes or worker pools. They can share a profile with ordinary integration
+cases. Confirmed failures retain replayable witnesses; checked-in and learned
+corpora remain property-profile features.
 
 `property({ title, generator, test, settings })` and
 `withProperties(body, settings)` override exploration defaults. All nested

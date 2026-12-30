@@ -1,4 +1,3 @@
-import { hasAttachedResourceDescriptors } from '../test-backbone/test-body-resource-attachment.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import { createCaseId, createDefaultWorkId, type CaseId, type WorkId } from '../test-backbone/identity.ts';
 import { profileFamilyId, type RunOrder, type ProfileConfig } from '../config/types.ts';
@@ -20,10 +19,10 @@ import { noTestsCollected, RunCollectionError } from './run-errors.ts';
 import { orderedRunItems } from './run-ordering.ts';
 import { matchesRunFilter, any, all, caseId } from './run-selection-filters.ts';
 import { createRandomRunSeed } from './run-seed.ts';
+import { assertCollectedCaseMatchesTestFamily, assertPlannedCaseMatchesTestFamily } from './test-family-admission.ts';
 
 type TestPlan = Extract<ResolvedRun['plan'], { readonly kind: 'local'; }>['testPlan'];
 type TestPlanCase = TestPlan['cases'][number];
-type ResourceAttachedRunCase = { readonly resourceAttachments: TestPlanCase['resourceAttachments']; };
 type ProfileControlledRunCase = { readonly controls: TestPlanCase['controls']; };
 
 type SelectedRunCases<Case> = {
@@ -96,32 +95,6 @@ export function createSeededTestPlan(testPlan: TestPlan): OrderedSeededTestPlan 
     };
 }
 
-function invalidFamilyMessage(testFamily: string, expectedFamily: RunTestFamily): string {
-    return `Run profile "${expectedFamily}" cannot run test case authored for "${testFamily}".`;
-}
-
-function assertTestFamily(testFamily: string | null, expectedFamily: RunTestFamily): void {
-    if (testFamily !== null && testFamily !== expectedFamily) {
-        throw new RunCollectionError(invalidFamilyMessage(testFamily, expectedFamily), { cause: null }, 'loader');
-    }
-}
-
-function assertMicrotestCaseHasNoResourceDescriptors(
-    testCase: ResourceAttachedRunCase,
-    expectedFamily: RunTestFamily
-): void {
-    if (
-        (expectedFamily === 'microtest' || expectedFamily === 'property') &&
-        hasAttachedResourceDescriptors(testCase.resourceAttachments)
-    ) {
-        throw new RunCollectionError(
-            `Run profile "${expectedFamily}" cannot run test cases with resource descriptors.`,
-            { cause: null },
-            'loader'
-        );
-    }
-}
-
 function microtestCaptureControlsMessage(): string {
     return 'Run profile "microtest" cannot run test cases with authored capture controls.';
 }
@@ -167,8 +140,7 @@ function assertCaseControlsMatchProfile(testCase: ProfileControlledRunCase, prof
 export function assertTestPlanMatchesTestFamily(testPlan: TestPlan, profile: ProfileConfig | RunTestFamily): void {
     const testFamily = typeof profile === 'string' ? profile : profileFamilyId(profile);
     for (const testCase of testPlan.discoveredCases) {
-        assertTestFamily(testCase.testFamily, testFamily);
-        assertMicrotestCaseHasNoResourceDescriptors(testCase, testFamily);
+        assertPlannedCaseMatchesTestFamily(testCase, testFamily);
     }
 }
 
@@ -179,8 +151,7 @@ export function assertCollectedRunPlanMatchesTestFamily(
     const testFamily = typeof profile === 'string' ? profile : profileFamilyId(profile);
     for (const file of plan.discoveredFiles) {
         for (const testCase of file.cases) {
-            assertTestFamily(testCase.testFamily, testFamily);
-            assertMicrotestCaseHasNoResourceDescriptors(testCase, testFamily);
+            assertCollectedCaseMatchesTestFamily(testCase, testFamily);
         }
     }
 }
