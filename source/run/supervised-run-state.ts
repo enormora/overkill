@@ -1,8 +1,4 @@
 import { lateAssertionDiagnosticId } from '../test-backbone/assertion-lifetime.ts';
-import type { ReporterEvent } from '../engine/reporter.ts';
-import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
-import { resourceCheckSnapshotKey } from '../resource-check-snapshot.ts';
-import { interruptedPropertyEvidence } from '../test-backbone/property-evidence.ts';
 import {
     caseIdentityKey,
     workIdentityKey,
@@ -15,26 +11,23 @@ import {
     markRunStop,
     type PerTestResult,
     type PropertyCaseEvidence,
-    type RunArtifact,
     type RunnerError
 } from '../engine/run-result.ts';
-import { caseAttemptHistory } from '../engine/test-attempt-history.ts';
 import type { RetryArtifactPolicy } from '../config/execution.ts';
 import type { TimeoutPolicy } from '../config/types.ts';
-import { createStoredList, createStoredValue, type StoredValue } from '../stored-value.ts';
-import { trackCaseExecutionWindow, type TimingWindow } from './case-execution-window.ts';
-import { assertRuntimeEvent, assertRuntimeResults } from './runtime-evidence-acceptance.ts';
+import { createStoredValue, type StoredValue } from '../stored-value.ts';
+import { trackCaseExecutionWindow } from './case-execution-window.ts';
 import {
-    createBoundaryArtifactCapture,
-    unknownBoundaryMetadata,
-    type BoundaryArtifactCapture,
-    type SupervisedBoundaryMetadata
-} from './boundary-artifact-capture.ts';
+    createSupervisedCaseResults,
+    type ActiveCaseEvidence,
+    type SupervisedCaseResults
+} from './supervised-case-results.ts';
+import {
+    createSupervisedRunEvidence,
+    type SupervisedEvidenceBoundary,
+    type SupervisedRunEvidence
+} from './supervised-run-evidence.ts';
 import type { RunRequest, CollectedRunPlan } from './run-types.ts';
-import { createSupervisedOutputCapture } from './supervised-output-capture.ts';
-
-// eslint-disable-next-line import/max-dependencies -- This orchestration boundary consumes the resource-check protocol directly.
-import { retainedRetryArtifacts } from './retry-artifact-retention.ts';
 
 function createCollectedCaseCatalog(collectedPlan: CollectedRunPlan): ReadonlyMap<string, SupervisedCase> {
     const entries: [string, SupervisedCase][] = [];
@@ -130,86 +123,63 @@ export type SupervisedCase = {
     readonly workId: WorkId;
 };
 
-export type ActiveSupervisedCase = SupervisedCase & {
-    readonly property: PropertyCaseEvidence | null;
-    readonly benchmark: PerTestResult['benchmark'];
-    readonly attempt: AttemptId;
-    readonly startedAtMicroseconds: number;
-};
+export type ActiveSupervisedCase = ActiveCaseEvidence & SupervisedCase;
 
-export type SupervisedRunState = {
-    readonly assertEvent: (event: ReporterEvent, selected: ReadonlyMap<string, SupervisedCase>) => void;
-    readonly assertResults: (results: readonly PerTestResult[], selected: ReadonlyMap<string, SupervisedCase>) => void;
-    readonly resourceChecks: () => readonly ResourceCheckSnapshot[];
-    readonly recordResourceCheck: (snapshot: ResourceCheckSnapshot) => void;
-    readonly recordPropertyProgress: (key: string, attempt: number, evidence: PropertyCaseEvidence) => void;
-    readonly recordBenchmarkProgress: (key: string, result: NonNullable<PerTestResult['benchmark']>) => void;
-    readonly activeCases: ReadonlyMap<string, ActiveSupervisedCase>;
-    readonly captureMode: (capture: RunRequest['capture']) => RunRequest['capture'];
-    readonly addActiveCase: (
-        key: string,
-        testCase: SupervisedCase,
-        startedAtMicroseconds: number,
-        attempt: AttemptId
-    ) => void;
-    readonly artifacts: () => readonly RunArtifact[];
-    readonly caseArtifacts: (work: WorkId, attempt: AttemptId) => readonly RunArtifact[];
-    readonly recordTestAttemptResult: (
-        key: string,
-        result: PerTestResult,
-        completion: 'final' | 'retry',
-        completedAtMicroseconds: number
-    ) => void;
-    readonly perTestResults: () => readonly PerTestResult[];
-    readonly terminalCases: () => readonly PerTestResult[];
-    readonly beginOutputDraining: () => void;
-    readonly recordCapturedOutput: (
-        stream: 'stderr' | 'stdout',
-        chunk: Uint8Array,
-        capturedAtMicroseconds: number
-    ) => void;
-    readonly recordPerTestResult: (
-        key: string,
-        result: PerTestResult,
-        completedAtMicroseconds: number
-    ) => void;
-    readonly recordBoundaryFailure: BoundaryArtifactCapture['recordFailure'];
-    readonly recordArtifact: (artifact: RunArtifact) => void;
-    readonly recordRunnerError: (error: RunnerError) => void;
-    readonly recordRunInterruption: (error: RunnerError) => void;
-    readonly recordRunnerErrors: (errors: readonly RunnerError[]) => void;
-    readonly recordRuntimePolicyViolation: (capability: string, message: string) => void;
-    readonly recordTerminalActiveCases: (verdict: PerTestResult['verdict'], completedAtMicroseconds: number) => void;
-    readonly removeActiveCase: (key: string) => void;
-    readonly runnerErrors: () => readonly RunnerError[];
-    readonly caseExecutionWindow: () => TimingWindow | null;
-};
+type RunCaseResults = SupervisedCaseResults<ActiveSupervisedCase, SupervisedCase>;
 
-function terminalResult(
-    testCase: ActiveSupervisedCase,
-    verdict: PerTestResult['verdict'],
-    completedAtMicroseconds: number
-): PerTestResult {
-    return {
-        property: interruptedPropertyEvidence(testCase.property),
-        benchmark: testCase.benchmark === null ? null : { ...testCase.benchmark, status: 'incomplete' },
-        attempts: [ {
-            property: interruptedPropertyEvidence(testCase.property),
-            benchmark: testCase.benchmark === null ? null : { ...testCase.benchmark, status: 'incomplete' },
-            attempt: testCase.attempt,
-            durationMicroseconds: Math.max(0, completedAtMicroseconds - testCase.startedAtMicroseconds),
-            outcome: null,
-            verdict
-        } ],
-        retried: null,
-        definitionLocations: testCase.definitionLocations ?? [ { kind: 'unknown' } ],
-        id: testCase.id,
-        outcome: null,
-        verdict,
-        workId: testCase.workId,
-        durationMicroseconds: Math.max(0, completedAtMicroseconds - testCase.startedAtMicroseconds)
+export type SupervisedRunState =
+    Pick<
+        RunCaseResults,
+        'assertEvent' |
+        'assertResults' |
+        'caseExecutionWindow' |
+        'perTestResults' |
+        'recordPerTestResult' |
+        'terminalCases'
+    > &
+    Pick<
+        SupervisedRunEvidence,
+        'artifacts' |
+        'caseArtifacts' |
+        'recordArtifact' |
+        'recordBoundaryFailure' |
+        'recordResourceCheck' |
+        'resourceChecks'
+    > &
+    {
+        readonly recordPropertyProgress: (key: string, attempt: number, evidence: PropertyCaseEvidence) => void;
+        readonly recordBenchmarkProgress: (key: string, result: NonNullable<PerTestResult['benchmark']>) => void;
+        readonly activeCases: ReadonlyMap<string, ActiveSupervisedCase>;
+        readonly captureMode: (capture: RunRequest['capture']) => RunRequest['capture'];
+        readonly addActiveCase: (
+            key: string,
+            testCase: SupervisedCase,
+            startedAtMicroseconds: number,
+            attempt: AttemptId
+        ) => void;
+        readonly recordTestAttemptResult: (
+            key: string,
+            result: PerTestResult,
+            completion: 'final' | 'retry',
+            completedAtMicroseconds: number
+        ) => void;
+        readonly beginOutputDraining: () => void;
+        readonly recordCapturedOutput: (
+            stream: 'stderr' | 'stdout',
+            chunk: Uint8Array,
+            capturedAtMicroseconds: number
+        ) => void;
+        readonly recordRunnerError: (error: RunnerError) => void;
+        readonly recordRunInterruption: (error: RunnerError) => void;
+        readonly recordRunnerErrors: (errors: readonly RunnerError[]) => void;
+        readonly recordRuntimePolicyViolation: (capability: string, message: string) => void;
+        readonly recordTerminalActiveCases: (
+            verdict: PerTestResult['verdict'],
+            completedAtMicroseconds: number
+        ) => void;
+        readonly removeActiveCase: (key: string) => void;
+        readonly runnerErrors: () => readonly RunnerError[];
     };
-}
 
 function singleAttribution<Value>(values: readonly Value[]): Value | null {
     const [ value = null ] = values;
@@ -344,34 +314,29 @@ function outputCases(cases: OutputCaptureState): ReadonlyMap<string, ActiveSuper
 export function createSupervisedRunState(
     artifactPolicy: RetryArtifactPolicy,
     outputLimitBytes = 1_048_576,
-    boundary: () => SupervisedBoundaryMetadata = unknownBoundaryMetadata
+    boundary?: SupervisedEvidenceBoundary
 ): SupervisedRunState {
     const cases = {
         active: new Map<string, ActiveSupervisedCase>(),
         interruptedByPolicy: new Map<string, ActiveSupervisedCase>(),
         outputDraining: new Map<string, ActiveSupervisedCase>(),
-        pendingTerminal: new Set<string>(),
         terminalOutputDraining: false
     };
-    const retainedEvidence = {
-        artifacts: createStoredList<RunArtifact>(),
-        resourceChecks: new Map<string, ResourceCheckSnapshot>()
-    };
-    const captures = {
-        output: createSupervisedOutputCapture(outputLimitBytes),
-        boundary: createBoundaryArtifactCapture(retainedEvidence.artifacts, boundary, function activeBoundaryWork() {
+    const evidence = createSupervisedRunEvidence(
+        artifactPolicy,
+        outputLimitBytes,
+        function activeBoundaryWork() {
             return Array.from(cases.active.values(), function activeWork(active) {
-                return {
-                    work: active.workId,
-                    attempt: active.attempt
-                };
+                return { work: active.workId, attempt: active.attempt };
             });
-        })
-    };
-    const perTest = new Map<string, PerTestResult>();
-    const attemptResults = new Map<string, PerTestResult[]>();
+        },
+        boundary
+    );
+    const results = createSupervisedCaseResults<ActiveSupervisedCase, SupervisedCase>(
+        cases.active,
+        evidence.retainAttemptArtifacts
+    );
     const runnerErrors: RunnerError[] = [];
-    const caseTimings = trackCaseExecutionWindow();
     const recordTerminalActiveCases = function recordTerminalActiveCases(
         verdict: PerTestResult['verdict'],
         completedAtMicroseconds: number
@@ -379,18 +344,7 @@ export function createSupervisedRunState(
         const interrupted = verdict === 'crashed'
             ? new Map([ ...cases.interruptedByPolicy, ...cases.active ])
             : cases.active;
-        for (const [ key, testCase ] of interrupted) {
-            cases.pendingTerminal.add(key);
-            const previous = attemptResults.get(key) ?? [];
-            perTest.set(
-                key,
-                caseAttemptHistory(terminalResult(testCase, verdict, completedAtMicroseconds), [
-                    ...previous,
-                    terminalResult(testCase, verdict, completedAtMicroseconds)
-                ])
-            );
-            caseTimings.observe(testCase.startedAtMicroseconds, completedAtMicroseconds);
-        }
+        results.recordTerminalCases(interrupted, verdict, completedAtMicroseconds);
 
         cases.active.clear();
         if (verdict === 'crashed') {
@@ -398,44 +352,21 @@ export function createSupervisedRunState(
         }
     };
 
-    function recordFinalCaseResult(
-        key: string,
-        result: PerTestResult,
-        activeCase: ActiveSupervisedCase | undefined
-    ): void {
-        perTest.set(key, result);
-        cases.pendingTerminal.delete(key);
-        if (activeCase !== undefined) {
-            cases.outputDraining.set(key, activeCase);
-        }
-    }
-
     return {
-        assertEvent(event, selected) {
-            assertRuntimeEvent(event, selected, { active: cases.active, attempts: attemptResults, completed: perTest });
-        },
-        assertResults(results, selected) {
-            assertRuntimeResults(results, selected, perTest, cases.pendingTerminal);
-        },
-        resourceChecks() {
-            return Array.from(retainedEvidence.resourceChecks.values());
-        },
-        recordResourceCheck(snapshot) {
-            const key = resourceCheckSnapshotKey(snapshot);
-            if ((retainedEvidence.resourceChecks.get(key)?.revision ?? -1) < snapshot.revision) {
-                retainedEvidence.resourceChecks.set(key, snapshot);
-            }
-        },
+        assertEvent: results.assertEvent,
+        assertResults: results.assertResults,
+        resourceChecks: evidence.resourceChecks,
+        recordResourceCheck: evidence.recordResourceCheck,
         captureMode(capture) {
             const captureCases = cases.active.size === 0 ? cases.outputDraining : cases.active;
             const [ captureCase ] = captureCases.values();
 
             return capture === 'live' || captureCases.size !== 1 ? capture : captureCase?.capture ?? capture;
         },
-        recordPropertyProgress(key, attempt, evidence) {
+        recordPropertyProgress(key, attempt, property) {
             const active = cases.active.get(key);
             if (active?.attempt.index === attempt) {
-                cases.active.set(key, { ...active, property: evidence });
+                cases.active.set(key, { ...active, property });
             }
         },
         recordBenchmarkProgress(key, result) {
@@ -451,29 +382,10 @@ export function createSupervisedRunState(
             }
             cases.active.set(key, { ...testCase, property: null, benchmark: null, attempt, startedAtMicroseconds });
         },
-        artifacts() {
-            return retainedEvidence.artifacts.read();
-        },
-        caseArtifacts(work, attempt) {
-            return captures.boundary.forAttempt(work, attempt);
-        },
-        terminalCases() {
-            return Array.from(cases.pendingTerminal).flatMap(function pendingResult(key) {
-                const result = perTest.get(key);
-                return result === undefined ? [] : [ result ];
-            });
-        },
-        perTestResults() {
-            const results = new Map(perTest);
-            for (const [ key, attempts ] of attemptResults) {
-                const last = attempts.at(-1);
-                const doesNotMatchesResults = !results.has(key);
-                if (doesNotMatchesResults && last !== undefined) {
-                    results.set(key, caseAttemptHistory(last, attempts));
-                }
-            }
-            return Array.from(results.values());
-        },
+        artifacts: evidence.artifacts,
+        caseArtifacts: evidence.caseArtifacts,
+        terminalCases: results.terminalCases,
+        perTestResults: results.perTestResults,
         beginOutputDraining() {
             cases.terminalOutputDraining = true;
         },
@@ -482,39 +394,17 @@ export function createSupervisedRunState(
             const activeWork = Array.from(captureWindow.values(), function capturedWork(testCase) {
                 return { attempt: testCase.attempt, work: testCase.workId };
             });
-            retainedEvidence.artifacts.append(
-                captures.output.record(activeWork, stream, chunk, capturedAtMicroseconds)
-            );
+            evidence.recordCapturedOutput(activeWork, stream, chunk, capturedAtMicroseconds);
         },
-        recordBoundaryFailure: captures.boundary.recordFailure,
-        recordArtifact: captures.boundary.recordArtifact,
+        recordBoundaryFailure: evidence.recordBoundaryFailure,
+        recordArtifact: evidence.recordArtifact,
         recordTestAttemptResult(key, result, completion, completedAtMicroseconds) {
-            const previous = attemptResults.get(key) ?? [];
-            const results = [ ...previous, result ];
-            attemptResults.set(key, results);
-            const retained = retainedRetryArtifacts(
-                retainedEvidence.artifacts.read(),
-                [ caseAttemptHistory(result, results) ],
-                artifactPolicy
-            );
-            retainedEvidence.artifacts.write(retained);
-            const activeCase = cases.active.get(key);
-            if (activeCase !== undefined) {
-                caseTimings.observe(activeCase.startedAtMicroseconds, completedAtMicroseconds);
-            }
-            if (completion === 'final') {
-                recordFinalCaseResult(key, caseAttemptHistory(result, results), activeCase);
+            const finishedCase = results.recordTestAttemptResult(key, result, completion, completedAtMicroseconds);
+            if (finishedCase !== undefined) {
+                cases.outputDraining.set(key, finishedCase);
             }
         },
-        recordPerTestResult(key, result, completedAtMicroseconds) {
-            const activeCase = cases.active.get(key);
-
-            if (activeCase !== undefined) {
-                caseTimings.observe(activeCase.startedAtMicroseconds, completedAtMicroseconds);
-            }
-
-            perTest.set(key, result);
-        },
+        recordPerTestResult: results.recordPerTestResult,
         recordRunInterruption(error) {
             runnerErrors.push(markRunStop(error, 'interrupted'));
         },
@@ -539,7 +429,7 @@ export function createSupervisedRunState(
         runnerErrors() {
             return runnerErrors;
         },
-        caseExecutionWindow: caseTimings.window
+        caseExecutionWindow: results.caseExecutionWindow
     };
 }
 
