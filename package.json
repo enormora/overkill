@@ -25,7 +25,7 @@
         "@inquirer/select": "5.3.1",
         "@jridgewell/trace-mapping": "0.3.31",
         "@noble/hashes": "2.5.1",
-        "@schema-hub/zod-error-formatter": "0.0.20",
+        "@schema-hub/zod-error-formatter": "0.0.24",
         "@stdlib/stats-base-dists-binomial-quantile": "0.2.3",
         "@stryker-mutator/api": "10.1.1",
         "@typescript-eslint/scope-manager": "8.74.0",
