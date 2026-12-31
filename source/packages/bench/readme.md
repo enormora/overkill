@@ -593,9 +593,9 @@ resolved policy and collection counts; historical results retain absent GC evide
 A limit states its unit:
 
 - `maximum` and `minimum` use the unit of the metric, for example microseconds or
-  bytes. They compare the raw readings.
+    bytes. They compare the raw readings.
 - `maximumRatio` and `minimumRatio` are multiples of the reference workload in
-  `relativeTo`. They hold on fast and slow machines.
+    `relativeTo`. They hold on fast and slow machines.
 
 ```ts
 import { cpuCalibration } from '@overkill-dev/bench';
