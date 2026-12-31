@@ -1,88 +1,119 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { ESLint, type Linter } from 'eslint';
-import { z } from 'zod';
-import type { ConfigContext, ConfigObservation } from './config-definition.ts';
-import { projectPath } from './config-project.ts';
+import { Linter } from 'eslint';
+import type { ConfigInput, ConfigObservation, ConfigProject, ConfigSource } from './config-definition.ts';
+import { projectPath, projectRoot, trialFiles } from './config-project.ts';
+import { retainLoadedCoreRules } from './core-rules.ts';
+import { loadConfiguredRules } from './plugin-rules.ts';
+import { bindTypeScriptParsers } from './typescript-parser-binding.ts';
+import { readTypeScriptProject } from './typescript-config-project.ts';
 
 export type ConfigExecution = {
-    readonly context: ConfigContext;
+    readonly project: ConfigProject;
+    readonly root: string;
     readonly configs: readonly Linter.Config[];
-    readonly materialized: boolean;
+    readonly unparsedConfigs: readonly Linter.Config[];
 };
-export type ConfigSourceInput = { readonly filename: string; readonly code: string; };
+export type ConfigLintMode = 'fix' | 'lint' | 'parse';
 export type ConfigSourceResult = { readonly output: string; readonly messages: readonly Linter.LintMessage[]; };
-const resolvedConfigSchema = z.object({
-    rules: z.record(z.string(), z.unknown()).default({}),
-    languageOptions: z.record(z.string(), z.unknown()).default({}),
-    settings: z.record(z.string(), z.unknown()).default({})
-});
-export type ResolvedConfig = Readonly<z.infer<typeof resolvedConfigSchema>>;
+export type ConfigSourceLint = (
+    execution: ConfigExecution,
+    input: ConfigInput,
+    mode: ConfigLintMode
+) => ConfigSourceResult;
 
-export function configEngine(execution: ConfigExecution, mode: 'fix' | 'lint' | 'parse'): ESLint {
-    return new ESLint({
-        cwd: execution.context.root,
-        overrideConfigFile: true,
-        overrideConfig: Array.from(execution.configs),
-        fix: mode === 'fix',
-        cache: false,
-        ruleFilter: mode === 'parse'
-            ? function noRules() {
-                return false;
-            }
-            : function allRules() {
-                return true;
-            }
+function withoutLanguageOptions(config: Linter.Config): Linter.Config {
+    return config.languageOptions === undefined ? config : { ...config, languageOptions: {} };
+}
+
+export function createConfigExecution(project: ConfigProject, configs: ConfigSource): ConfigExecution {
+    retainLoadedCoreRules();
+    const loadedConfigs = loadConfiguredRules(configs);
+    return {
+        project,
+        root: projectRoot(project),
+        configs: bindTypeScriptParsers(loadedConfigs, project),
+        unparsedConfigs: loadedConfigs.map(withoutLanguageOptions)
+    };
+}
+
+function rejectAllRules(): boolean {
+    return false;
+}
+
+function acceptAllRules(): boolean {
+    return true;
+}
+
+export function lacksMatchingConfig(messages: readonly Linter.LintMessage[]): boolean {
+    return messages.some(function reportsMissingConfig(message) {
+        return message.ruleId === null && message.line === 0 &&
+            message.message.startsWith('No matching configuration found for ');
     });
 }
 
-export async function resolvedConfig(engine: ESLint, filename: string): Promise<ResolvedConfig | undefined> {
-    const value: unknown = await engine.calculateConfigForFile(filename);
-    return value === undefined ? undefined : resolvedConfigSchema.parse(value);
+function hasMatchingConfig(execution: ConfigExecution, filename: string): boolean {
+    const linter = new Linter({ cwd: execution.root });
+    const options = { filename, ruleFilter: rejectAllRules };
+    return !lacksMatchingConfig(linter.verify('', Array.from(execution.unparsedConfigs), options));
 }
 
-async function prepareSource(execution: ConfigExecution, input: ConfigSourceInput): Promise<string> {
-    execution.context.signal.throwIfAborted();
-    const filename = projectPath(execution.context.root, input.filename);
-    if (execution.materialized) {
-        const segments = path.relative(execution.context.root, filename).toLowerCase().split(path.sep);
-        assert.equal(segments.includes('node_modules'), false, 'Project inputs must not write into node_modules.');
-        await mkdir(path.dirname(filename), { recursive: true });
-        await writeFile(filename, input.code);
+function createFixingLinter(root: string): Linter {
+    const options = {
+        cwd: root,
+        warningService: {
+            emitCircularFixesWarning() {
+                return undefined;
+            }
+        }
+    };
+    return new Linter(options);
+}
+
+function verifySource(execution: ConfigExecution, input: ConfigInput, mode: ConfigLintMode): ConfigSourceResult {
+    const linter = createFixingLinter(execution.root);
+    const options = {
+        filename: projectPath(execution.root, input.filename),
+        fix: mode === 'fix',
+        ruleFilter: mode === 'parse' ? rejectAllRules : acceptAllRules,
+        filterCodeBlock(filename: string) {
+            return hasMatchingConfig(execution, filename);
+        }
+    };
+    return linter.verifyAndFix(input.code, Array.from(execution.configs), options);
+}
+
+export function runConfigSource(
+    execution: ConfigExecution,
+    input: ConfigInput,
+    mode: ConfigLintMode
+): ConfigSourceResult {
+    const files = trialFiles(execution.project, input);
+    if (execution.project.kind === 'virtual') {
+        return verifySource(execution, input, mode);
     }
-    return filename;
+    return readTypeScriptProject(execution.project).withFiles(files, function verify() {
+        return verifySource(execution, input, mode);
+    });
 }
 
-export async function lintConfigSource(
+export function lintConfigSource(
     execution: ConfigExecution,
-    input: ConfigSourceInput,
-    mode: 'fix' | 'lint' | 'parse'
-): Promise<ConfigSourceResult> {
-    const filePath = await prepareSource(execution, input);
-    const engine = configEngine(execution, mode);
-    assert.equal(await engine.isPathIgnored(filePath), false, `Unexpected ignored file: ${input.filename}`);
-    const results = await engine.lintText(input.code, { filePath, warnIgnored: true });
-    execution.context.signal.throwIfAborted();
-    assert.equal(results.length, 1, 'Expected exactly one ESLint result.');
-    const result = results[0];
-    assert.ok(result !== undefined);
-    return { output: result.output ?? input.code, messages: result.messages };
+    input: ConfigInput,
+    mode: ConfigLintMode
+): ConfigSourceResult {
+    const result = runConfigSource(execution, input, mode);
+    assert.equal(lacksMatchingConfig(result.messages), false, `Unexpected ignored file: ${input.filename}`);
+    return result;
 }
 
-export type ConfigSourceLint = (
+export function collectConfigObservation(
     execution: ConfigExecution,
-    input: ConfigSourceInput,
-    mode: 'fix' | 'lint' | 'parse'
-) => Promise<ConfigSourceResult>;
-export async function collectConfigObservation(
-    execution: ConfigExecution,
-    input: ConfigSourceInput,
+    input: ConfigInput,
     fixing: boolean,
     lint: ConfigSourceLint
-): Promise<ConfigObservation> {
-    const linted = await lint(execution, input, 'lint');
-    const fixed = fixing ? await lint(execution, input, 'fix') : linted;
+): ConfigObservation {
+    const linted = lint(execution, input, 'lint');
+    const fixed = fixing ? lint(execution, input, 'fix') : linted;
     return {
         filename: input.filename,
         code: input.code,
@@ -101,12 +132,4 @@ export function stableObservation(observation: ConfigObservation, root: string):
         messages: observation.messages.map(normalize),
         fixedMessages: observation.fixedMessages.map(normalize)
     };
-}
-
-export async function observeConfigSource(
-    execution: ConfigExecution,
-    input: ConfigSourceInput,
-    fixing: boolean
-): Promise<ConfigObservation> {
-    return await collectConfigObservation(execution, input, fixing, lintConfigSource);
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import type { Linter } from 'eslint';
 import type { ConfigDiagnostics, ConfigFileExpectation } from './config-definition.ts';
-import type { ResolvedConfig } from './config-execution.ts';
+import type { ResolvedConfig } from './effective-config.ts';
 import { fatalDiagnostics } from './diagnostic-expectations.ts';
 
 function selectedMessages(

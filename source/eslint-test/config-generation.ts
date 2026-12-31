@@ -21,7 +21,7 @@ export function configInputs(
             filename: generator.filename,
             convergence: { kind: 'disabled' }
         },
-        typeof source === 'function' ? [] : source,
+        source,
         []
     )
         .map(function input(code): ConfigInput {

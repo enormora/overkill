@@ -1,10 +1,16 @@
-import { access } from 'node:fs/promises';
 import type { Linter } from 'eslint';
 import { createRoot, createTestPlan, execute, type TestNode } from '../packages/engine/engine.entry-point.ts';
 
-import type { ConfigDefinition, VirtualConfigProject } from '../packages/eslint-test/eslint-test.entry-point.ts';
+import { retainLoadedCoreRules } from '../eslint-test/core-rules.ts';
+import type {
+    ConfigDefinition,
+    ConfigFixture,
+    VirtualConfigProject
+} from '../packages/eslint-test/eslint-test.entry-point.ts';
 
-export const emptyConfigProject: VirtualConfigProject = { kind: 'virtual', files: {}, dependencies: { kind: 'none' } };
+retainLoadedCoreRules();
+
+export const emptyConfigProject: VirtualConfigProject = { kind: 'virtual', files: {} };
 export function configDefinition(configs: readonly Linter.Config[]): ConfigDefinition<'basic'> {
     return {
         name: 'config contracts',
@@ -16,9 +22,19 @@ export function configDefinition(configs: readonly Linter.Config[]): ConfigDefin
         generation: []
     };
 }
-export async function isMissing(directory: string): Promise<boolean> {
-    const [ result ] = await Promise.allSettled([ access(directory) ]);
-    return result.status === 'rejected' && Reflect.get(new Object(result.reason), 'code') === 'ENOENT';
+export function parserMessageFixture(filename: string, message: string): ConfigFixture<'basic'> {
+    return {
+        title: 'parser message',
+        configs: 'all',
+        source: { kind: 'inline', filename, code: 'const value = 1;' },
+        expect: {
+            kind: 'custom',
+            check(observation, scope) {
+                scope.assert.equal(observation.messages[0]?.message, `Parsing error: ${message}`);
+                return scope.assert.collect();
+            }
+        }
+    };
 }
 export async function executeConfigNode(node: TestNode): Promise<Awaited<ReturnType<typeof execute>>> {
     return await execute(

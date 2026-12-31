@@ -1,24 +1,31 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { captureAssertionFailure } from '../../../test-support/captured-error.ts';
+import { captureAssertionFailure } from '../test-support/captured-error.ts';
 import {
     configInventory,
     configTestOperations,
     runAssembledConfig
-} from '../../../test-support/config-test-operations.ts';
-import { catalogRules, declaredRules, checkInventory } from '../../../eslint-test/config-inventory.ts';
+} from '../test-support/config-test-operations.ts';
+import { catalogRules, declaredRules, checkInventory } from './config-inventory.ts';
 
 function inventoryDifference(difference: Readonly<Record<string, unknown>>): Record<string, unknown> {
     return { missing: [], unknown: [], deprecated: [], ...difference };
 }
 
+const passingOperations = configTestOperations(null, false);
+const passingChecks = passingOperations.tests.checks();
+const failingChecks = configTestOperations(new Error('backend failed'), false).tests.checks();
+
 export const testNode = suite('config test assembly and declared inventories', [
     test('expands selected checks into executable cases', async function (scope) {
-        const fixture = configTestOperations(null, false);
-        const result = await runAssembledConfig(fixture.tests.checks());
+        const result = await runAssembledConfig(passingChecks);
         scope.assert.equal(result.status, 'passed');
         scope.assert.equal(result.perTest.length, 3);
-        scope.assert.deepEqual(fixture.calls, [ 'inventory:inventory', 'inventory:inventory', 'file:input.js' ]);
+        scope.assert.deepEqual(passingOperations.calls, [
+            'inventory:inventory',
+            'inventory:inventory',
+            'file:input.js'
+        ]);
         return scope.assert.collect();
     }),
     table({
@@ -37,8 +44,7 @@ export const testNode = suite('config test assembly and declared inventories', [
         }
     }),
     test('records operation failures as failed checks', async function (scope) {
-        const fixture = configTestOperations(new Error('backend failed'), false);
-        const result = await runAssembledConfig(fixture.tests.checks());
+        const result = await runAssembledConfig(failingChecks);
         scope.assert.equal(result.status, 'failed');
         scope.assert.equal(
             result

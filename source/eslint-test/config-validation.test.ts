@@ -75,13 +75,10 @@ export const testNode = suite('config definition validation', [
             return scope.assert.collect();
         }
     }),
-    test('rejects empty configuration maps and relative existing roots', function (scope) {
+    test('rejects empty configuration maps', function (scope) {
         scope.assert.throws(function noConfigs() {
             validateConfigDefinition({ ...configDefinition([]), configs: {} });
         }, { message: 'Declare at least one named configuration.' });
-        scope.assert.throws(function relativeRoot() {
-            validateConfigDefinition({ ...configDefinition([]), project: { kind: 'existing', root: 'relative' } });
-        }, { message: 'Existing project roots must be absolute.' });
         return scope.assert.collect();
     }),
     test('rejects fake generators and empty or repeated contracts', function (scope) {

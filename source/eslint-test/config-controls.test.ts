@@ -2,34 +2,21 @@ import { suite, test } from '@overkill-dev/test';
 import { captureThrownError } from '../test-support/captured-error.ts';
 
 import { emptyConfigProject } from '../test-support/eslint-config.ts';
-import { ResourceLifecycleError } from '../packages/resources/resources.entry-point.ts';
 import { projectFailure, propagateConfigControls } from './config-errors.ts';
-import { trialCandidates } from './config-seeds.ts';
+import { trialInput } from './config-seeds.ts';
 
 export const testNode = suite('config execution controls', [
-    test('rejects replay references to removed fixtures', async function (scope) {
-        await scope.assert.rejects(async function removed() {
-            await trialCandidates(
+    test('rejects replay references to removed fixtures', function (scope) {
+        scope.assert.throws(function removed() {
+            trialInput(
                 { kind: 'fixture', fixture: 'removed' },
-                { project: emptyConfigProject, sources: [] },
-                scope.signal
+                { project: emptyConfigProject, sources: [] }
             );
         }, { message: 'The replayed fixture no longer exists.' });
         return scope.assert.collect();
     }),
-    test('preserves wrapped permission failures from project resources', function (scope) {
+    test('preserves permission failures wrapped in an error cause', function (scope) {
         const denied = Object.assign(new Error('denied'), { code: 'ERR_ACCESS_DENIED' });
-        const wrapped = new ResourceLifecycleError('acquisition failed', {
-            cause: denied,
-            failures: [ { cause: denied, phase: 'acquire', resourceName: 'project' } ]
-        });
-        scope.assert.equal(
-            captureThrownError(function control() {
-                propagateConfigControls(wrapped, scope.signal);
-            })
-                ?.message,
-            'denied'
-        );
         const ordinary = new Error('outer', { cause: denied });
         scope.assert.equal(
             captureThrownError(function cause() {

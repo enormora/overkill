@@ -1,7 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 import { captureThrownError } from '../test-support/captured-error.ts';
 
-import { ResourceLifecycleError } from '../resources/resource-lifecycle-error.ts';
 import { projectFailure } from './config-errors.ts';
 
 class ConfigBackendError extends Error {
@@ -40,20 +39,6 @@ export const testNode = suite('ESLint config failure propagation', [
         scope.assert.equal(
             captureThrownError(function () {
                 projectFailure(new Error('Wrapper.', { cause: denied }), '/project', scope.signal);
-            }),
-            denied
-        );
-        return scope.assert.collect();
-    }),
-    test('preserves control failures inside resource lifecycle aggregates', function (scope) {
-        const denied = Object.assign(new Error('Permission denied.'), { code: 'ERR_ACCESS_DENIED' });
-        const error = new ResourceLifecycleError('Acquisition failed.', {
-            cause: null,
-            failures: [ { cause: denied, phase: 'acquire', resourceName: 'service' } ]
-        });
-        scope.assert.equal(
-            captureThrownError(function () {
-                projectFailure(error, '/project', scope.signal);
             }),
             denied
         );

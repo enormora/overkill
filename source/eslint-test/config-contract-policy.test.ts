@@ -2,15 +2,16 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import type { Linter } from 'eslint';
 
-import { captureRejectedError, errorSummary } from '../../../test-support/captured-error.ts';
-import { configLintTranscript } from '../../../test-support/config-lint-transcript.ts';
-import { evaluateConfigContract } from '../../../eslint-test/config-contracts.ts';
+import { captureThrownError, errorSummary } from '../test-support/captured-error.ts';
+import { emptyConfigProject } from '../test-support/eslint-config.ts';
+import { configLintTranscript } from '../test-support/config-lint-transcript.ts';
+import { evaluateConfigContract } from './config-contracts.ts';
 import {
     stableObservation,
     type ConfigExecution,
     type ConfigSourceResult
-} from '../../../eslint-test/config-execution.ts';
-import type { ConfigContract } from '../../../eslint-test/config-definition.ts';
+} from './config-execution.ts';
+import type { ConfigContract } from './config-definition.ts';
 
 const input = { filename: 'memory.js', code: 'old', files: {} };
 const original: ConfigSourceResult = { output: 'old', messages: [] };
@@ -46,9 +47,12 @@ const cases: readonly ContractCase[] = [
         output: 'new'
     }
 ];
-function execution(signal: AbortSignal): ConfigExecution {
-    return { context: { root: '/project', signal }, materialized: false, configs: [] };
-}
+const execution: ConfigExecution = {
+    project: emptyConfigProject,
+    root: '/project',
+    configs: [],
+    unparsedConfigs: []
+};
 export const testNode = suite('ESLint config contract policy', [
     table({
         title: 'evaluates contracts through the lint backend',
@@ -56,15 +60,15 @@ export const testNode = suite('ESLint config contract policy', [
         caseTitle(entry) {
             return entry.contract.kind;
         },
-        async test(scope) {
+        test(scope) {
             const entry = scope.parameters;
 
             const fixture = configLintTranscript(entry.replies);
-            const observation = await evaluateConfigContract(
-                execution(scope.signal),
+            const observation = evaluateConfigContract(
+                execution,
                 input,
                 entry.contract,
-                fixture.lint
+                { lint: fixture.lint, signal: scope.signal }
             );
             scope.assert.equal(observation.output, entry.output);
             scope.assert.deepEqual(
@@ -76,7 +80,7 @@ export const testNode = suite('ESLint config contract policy', [
             return scope.assert.collect();
         }
     }),
-    test('parses each suggested edit against the original source', async function (scope) {
+    test('parses each suggested edit against the original source', function (scope) {
         const fixture = configLintTranscript([ {
             ...original,
             messages: [ {
@@ -88,14 +92,24 @@ export const testNode = suite('ESLint config contract policy', [
                 suggestions: [ { desc: 'Replace source', fix: { range: [ 0, 3 ], text: 'new' } } ]
             } ]
         }, fixed ]);
-        await evaluateConfigContract(execution(scope.signal), input, { kind: 'suggestion-syntax' }, fixture.lint);
+        evaluateConfigContract(
+            execution,
+            input,
+            { kind: 'suggestion-syntax' },
+            { lint: fixture.lint, signal: scope.signal }
+        );
         scope.assert.deepEqual(fixture.calls, [ { mode: 'lint', code: 'old' }, { mode: 'parse', code: 'new' } ]);
         return scope.assert.collect();
     }),
-    test('rejects fixes which produce invalid syntax', async function (scope) {
+    test('rejects fixes which produce invalid syntax', function (scope) {
         const fixture = configLintTranscript([ original, fixed, { ...fixed, messages: [ fatal ] } ]);
-        const failure = await captureRejectedError(async function () {
-            await evaluateConfigContract(execution(scope.signal), input, { kind: 'fix-syntax' }, fixture.lint);
+        const failure = captureThrownError(function () {
+            evaluateConfigContract(
+                execution,
+                input,
+                { kind: 'fix-syntax' },
+                { lint: fixture.lint, signal: scope.signal }
+            );
         });
         scope.assert.equal(errorSummary(failure), 'An edit produced invalid syntax.');
         scope.assert.deepEqual(
@@ -106,10 +120,15 @@ export const testNode = suite('ESLint config contract policy', [
         );
         return scope.assert.collect();
     }),
-    test('rejects unexpected parser failures in original source', async function (scope) {
+    test('rejects unexpected parser failures in original source', function (scope) {
         const fixture = configLintTranscript([ { ...original, messages: [ fatal ] } ]);
-        const failure = await captureRejectedError(async function () {
-            await evaluateConfigContract(execution(scope.signal), input, { kind: 'crash-freedom' }, fixture.lint);
+        const failure = captureThrownError(function () {
+            evaluateConfigContract(
+                execution,
+                input,
+                { kind: 'crash-freedom' },
+                { lint: fixture.lint, signal: scope.signal }
+            );
         });
         scope.assert.equal(errorSummary(failure), 'Unexpected parser failure.');
         scope.assert.equal(fixture.calls.length, 1);
@@ -117,14 +136,14 @@ export const testNode = suite('ESLint config contract policy', [
     }),
     test(
         'rejects fixes which do not stabilize within the configured rounds',
-        async function (scope) {
+        function (scope) {
             const fixture = configLintTranscript([ original, fixed, fixed, fixed ]);
-            await scope.assert.rejects(async function () {
-                await evaluateConfigContract(
-                    execution(scope.signal),
+            scope.assert.throws(function () {
+                evaluateConfigContract(
+                    execution,
                     input,
                     { kind: 'fix-stability', maxRounds: 1 },
-                    fixture.lint
+                    { lint: fixture.lint, signal: scope.signal }
                 );
             }, { message: 'Autofixes did not stabilize within 1 complete ESLint fix runs.' });
             scope.assert.deepEqual(
@@ -136,12 +155,20 @@ export const testNode = suite('ESLint config contract policy', [
             return scope.assert.collect();
         }
     ),
-    test('normalizes project paths in backend error messages and stacks', async function (scope) {
+    test('normalizes project paths in backend error messages and stacks', function (scope) {
         const failure = new Error('Failure in /project/source.js');
-        await scope.assert.rejects(async function () {
-            await evaluateConfigContract(execution(scope.signal), input, { kind: 'crash-freedom' }, async function () {
-                throw failure;
-            });
+        scope.assert.throws(function () {
+            evaluateConfigContract(
+                execution,
+                input,
+                { kind: 'crash-freedom' },
+                {
+                    lint() {
+                        throw failure;
+                    },
+                    signal: scope.signal
+                }
+            );
         }, { message: 'Failure in <project>/source.js' });
         return scope.assert.collect();
     }),

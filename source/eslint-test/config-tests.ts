@@ -8,8 +8,8 @@ import type {
     ConfigSelectionSet
 } from './config-definition.ts';
 import { configNames, generationContracts, validateConfigDefinition } from './config-validation.ts';
-import { inventoryCheck, fileCheck } from './config-checks.ts';
-import { fixtureCheck } from './config-fixtures.ts';
+import { prepareFileCheck, prepareInventoryCheck } from './config-checks.ts';
+import { prepareFixtureCheck } from './config-fixtures.ts';
 import { assertConfigOperation } from './config-assertions.ts';
 import { configProperty } from './config-properties.ts';
 import type { ConfigSeeds } from './config-seeds.ts';
@@ -57,26 +57,29 @@ function propertySeeds(
 }
 
 export type ConfigTestOperations = {
-    readonly inventory: typeof inventoryCheck;
-    readonly file: typeof fileCheck;
-    readonly fixture: typeof fixtureCheck;
+    readonly prepareInventory: typeof prepareInventoryCheck;
+    readonly prepareFile: typeof prepareFileCheck;
+    readonly prepareFixture: typeof prepareFixtureCheck;
 };
 function configurationChecks(
     definition: ConfigDefinition<string>,
     operations: ConfigTestOperations
 ): readonly TestCase[] {
+    const { project } = definition;
     const inventories = definition.inventories.flatMap(function inventory(entry) {
         return selectedConfigs(definition, entry.configs).map(function variant([ name, source ]) {
-            return configCase(`${entry.title}: ${name}`, 'Rule inventory', async function run(scope) {
-                await operations.inventory(definition, source, entry, scope);
+            const check = operations.prepareInventory(project, source, entry);
+            return configCase(`${entry.title}: ${name}`, 'Rule inventory', async function run() {
+                await check();
                 return null;
             });
         });
     });
     const files = definition.files.flatMap(function file(entry) {
         return selectedConfigs(definition, entry.configs).map(function variant([ name, source ]) {
-            return configCase(`${entry.title}: ${name}`, 'Effective configuration', async function run(scope) {
-                await operations.file(definition, source, entry, scope);
+            const check = operations.prepareFile(project, source, entry);
+            return configCase(`${entry.title}: ${name}`, 'Effective configuration', async function run() {
+                await check();
                 return null;
             });
         });
@@ -90,9 +93,8 @@ function configurationFixtures(
 ): readonly TestCase[] {
     return definition.fixtures.flatMap(function fixture(entry) {
         return selectedConfigs(definition, entry.configs).map(function variant([ name, source ]) {
-            return configCase(`${entry.title}: ${name}`, 'Config fixture', async function run(scope) {
-                return await operations.fixture(definition, source, entry, scope);
-            });
+            const check = operations.prepareFixture(definition.project, source, entry);
+            return configCase(`${entry.title}: ${name}`, 'Config fixture', check);
         });
     });
 }
@@ -127,5 +129,9 @@ export function createConfigTests<const Name extends string>(
 }
 
 export function defineConfigTests<const Name extends string>(definition: ConfigDefinition<Name>): ConfigTests {
-    return createConfigTests(definition, { inventory: inventoryCheck, file: fileCheck, fixture: fixtureCheck });
+    return createConfigTests(definition, {
+        prepareInventory: prepareInventoryCheck,
+        prepareFile: prepareFileCheck,
+        prepareFixture: prepareFixtureCheck
+    });
 }
