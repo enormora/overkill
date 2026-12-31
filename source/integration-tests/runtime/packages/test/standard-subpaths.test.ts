@@ -355,6 +355,15 @@ const assertResourceWrapperValidation = defineCompositeAssertion({
     ) {
         const body = emptyResourceBody;
         const runtimeBody = resourcesSubpath.withRuntime(runtime, body());
+        const duplicateDatabase = resourcesSubpath.defineResource({
+            name: 'database',
+            scope: 'per-case',
+            requirements: [],
+            acquire() {
+                return { url: 'postgres://duplicate' };
+            },
+            dispose: null
+        });
         const checks = [
             check.throws(function rejectInvalidResource() {
                 invokeWithResource({ name: 'invalid' }, body());
@@ -399,16 +408,6 @@ const assertResourceWrapperValidation = defineCompositeAssertion({
                 resourcesSubpath.withRuntime(runtime, resourcesSubpath.withRuntime(runtime, body()));
             }, { message: 'Runtime scope "api" is attached multiple times.' }),
             check.throws(function rejectDuplicateNames() {
-                const duplicateDatabase = resourcesSubpath.defineResource({
-                    name: 'database',
-                    scope: 'per-case',
-                    requirements: [],
-                    acquire() {
-                        return { url: 'postgres://duplicate' };
-                    },
-                    dispose: null
-                });
-
                 resourcesSubpath.withResources({ database, duplicateDatabase }, body());
             }, { message: 'Resource name "database" is used by multiple descriptors.' }),
             check.throws(function rejectCycles() {

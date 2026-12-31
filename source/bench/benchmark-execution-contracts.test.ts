@@ -72,11 +72,11 @@ export const testNode = suite('benchmark execution contracts', [
         scope.assert.throws(function () {
             return createBenchmarkTestCase({ ...options, workloads: [] });
         }, { message: 'Benchmark must declare at least one workload.' });
+        const node = createBenchmarkTestCase({
+            ...options,
+            definition: { ...execution.definition, workloads: [] }
+        });
         scope.assert.throws(function () {
-            const node = createBenchmarkTestCase({
-                ...options,
-                definition: { ...execution.definition, workloads: [] }
-            });
             return createTestPlan(createRoot({ ...metadata, children: [ node ] }));
         }, { message: 'Benchmark workload is absent from its definition.' });
         return scope.assert.collect();

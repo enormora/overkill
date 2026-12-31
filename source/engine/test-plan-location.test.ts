@@ -198,15 +198,16 @@ export const testNode = suite('Test plan location', [
             { family: 'microtest', definition: null }
         );
 
+        const node = engine.createPropertyTestCase({
+            annotations: {},
+            controls: {},
+            definitionLocations: [ { kind: 'unknown' } ],
+            title: 'conflicting property',
+            body,
+            definition: { kind: 'nested', settingsDeclarations: [ { kind: 'profile-default' } ] }
+        });
+
         scope.assert.throws(function planConflictingFamily() {
-            const node = engine.createPropertyTestCase({
-                annotations: {},
-                controls: {},
-                definitionLocations: [ { kind: 'unknown' } ],
-                title: 'conflicting property',
-                body,
-                definition: { kind: 'nested', settingsDeclarations: [ { kind: 'profile-default' } ] }
-            });
             engine.createTestPlan(engine.createRoot({
                 annotations: {},
                 controls: {},

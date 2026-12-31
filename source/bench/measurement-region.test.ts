@@ -167,8 +167,8 @@ export const testNode = suite('measurement regions and collectors', [
                 });
             }, { type: TypeError });
         }
+        const lifecycle = createUnitMeasurementSample(strategy, scope.signal);
         scope.assert.throws(function () {
-            const lifecycle = createUnitMeasurementSample(strategy, scope.signal);
             Reflect.apply(lifecycle.sample.measure, undefined, [ 1, null ]);
         }, { type: TypeError });
         scope.assert.deepEqual(events, []);

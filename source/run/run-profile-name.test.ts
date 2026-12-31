@@ -70,14 +70,14 @@ export const testNode = suite('Run profile name', [
         await scope.assert.rejects(async function resolveInvalidRequestProfileName() {
             await runOrchestrator.resolve(runCommand('backend/http'));
         }, { message: invalidProfileSyntaxMessage });
+        const invalidConfigCommand = runCommand(
+            'microtest',
+            defaultRunConfig({
+                profiles: { 'backend/http': defaultMicrotestProfile() }
+            })
+        );
         await scope.assert.rejects(async function resolveInvalidConfigProfileName() {
-            const command2 = runCommand(
-                'microtest',
-                defaultRunConfig({
-                    profiles: { 'backend/http': defaultMicrotestProfile() }
-                })
-            );
-            await runOrchestrator.resolve(command2);
+            await runOrchestrator.resolve(invalidConfigCommand);
         }, { message: invalidProfileSyntaxMessage });
         return scope.assert.collect();
     })
