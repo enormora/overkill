@@ -1,9 +1,8 @@
-import type { MessagePort as NodeMessagePort } from 'node:worker_threads';
 import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { collectedWorkloadInputs } from './collected-run-plan.ts';
+import { placementLaneLifecycles } from './worker-pool-construction.ts';
 import {
-    placementLaneLifecycles,
     workerPoolPlacementPlan,
     type WorkerPoolTaskRun,
     type WorkerPoolRunRuntime
@@ -17,7 +16,7 @@ import {
     type WorkerPoolBatchCommand
 } from './worker-pool-command.ts';
 import type { WorkerPoolLeaseMember } from './worker-pool-dispatch-state.ts';
-import { resourceTaskChannel, runResourceTask } from './worker-pool-resource-task.ts';
+import { resourceTaskChannel, runResourceTask, type WorkerPoolTaskChannel } from './worker-pool-resource-task.ts';
 import {
     createWorkerPoolMessageChannel,
     type WorkerPoolPrepareResourcesTask,
@@ -358,14 +357,14 @@ async function runOwnerCompletionTask(
     runtime: WorkerPoolRunRuntime,
     lane: string,
     boundaryKeys: readonly string[],
-    port: NodeMessagePort
+    channel: WorkerPoolTaskChannel
 ): Promise<void> {
     const output = await runResourceTask(runtime, {
         boundaryKeys,
         kind: 'complete-resource-owner-work',
         lane,
         lifecycle: runtime.lifecycle,
-        port
+        port: channel.port
     }, collectionTimeoutMilliseconds(runtime));
 
     if (!isWorkerPoolDisposeResourceOutput(output)) {
@@ -389,7 +388,7 @@ async function completeOwnerBoundaries(
     const channel = resourceTaskChannel();
 
     try {
-        await runOwnerCompletionTask(runtime, ownerLane, boundaryKeys, channel.port);
+        await runOwnerCompletionTask(runtime, ownerLane, boundaryKeys, channel);
     } catch (error: unknown) {
         recordResourceLifecycleFailure(runtime, 'Worker-pool resource owner completion failed.', error);
         runtime.terminalFailure.write(true);

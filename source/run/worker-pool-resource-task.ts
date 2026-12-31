@@ -7,7 +7,7 @@ import type { WorkerPoolRunRuntime } from './worker-pool-runtime.ts';
 
 type WorkerPoolResourceTask = Exclude<WorkerPoolTask, { readonly kind: 'collect' | 'run'; }>;
 
-type WorkerPoolTaskChannel = {
+export type WorkerPoolTaskChannel = {
     readonly close: () => void;
     readonly port: NodeMessagePort;
 };
