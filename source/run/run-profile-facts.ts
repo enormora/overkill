@@ -18,7 +18,7 @@ import { invalidRequest } from './run-errors.ts';
 import { currentExecutionSession } from './execution-session-context.ts';
 
 export function profilePropertyPolicy(profile: ProfileConfig): PropertyPolicy | null {
-    return profile.testFamily === 'property' || profile.testFamily === 'integration' ? profile.property : null;
+    return profile.testFamily === 'property' ? profile.property : null;
 }
 
 export function resolveRunScheduling(request: RunRequest, profile: ProfileConfig): Scheduling {

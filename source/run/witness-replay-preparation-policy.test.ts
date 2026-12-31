@@ -112,7 +112,7 @@ export const testNode = suite('fixed witness replay preparation', [
     }),
     table({
         title: 'resolves requested replay policies',
-        cases: [ null, 'integration' ] as const,
+        cases: [ null, 'laws' ] as const,
         caseTitle: String,
         async test(scope) {
             const profile = scope.parameters;
@@ -131,7 +131,7 @@ export const testNode = suite('fixed witness replay preparation', [
                 command: {
                     engine: command.engine,
                     request: {
-                        profile: 'integration',
+                        profile: 'laws',
                         seed: { value: 7n },
                         capture: 'live',
                         record: false,
@@ -149,7 +149,7 @@ export const testNode = suite('fixed witness replay preparation', [
         async function (scope: TestScope) {
             const fixture = witnessReplayAccess(replayPropertyWitness, null);
             const command = propertyReplayCommand(null);
-            const profile = command.config.profiles.integration;
+            const profile = command.config.profiles.laws;
             scope.require.defined(profile);
             await scope.assert.rejects(async function () {
                 await resolvePropertyReplay({

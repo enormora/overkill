@@ -46,16 +46,14 @@ function browserBenchmarkPlan(): TestPlan {
     }));
 }
 
-function integrationBrowserPropertyPlan(): TestPlan {
+function browserPropertyPlan(): TestPlan {
     const plan = planFor(engine.createPropertyTestCase({
         ...metadata,
-        testFamily: 'integration',
         title: 'browser property',
         definition: { kind: 'property', settingsDeclarations: [ { kind: 'profile-default' } ] },
         body: withRuntime(browser, unexpectedBody)
     }));
     return resolveTestPlanPropertyPolicy(plan, {
-        testFamily: 'integration',
         propertyPolicy: defaultPropertyPolicy,
         timeoutMilliseconds: 1000
     });
@@ -74,17 +72,17 @@ export const testNode = suite('Test family admission', [
         scope.assert.equal(plan.discoveredFiles.length, 1);
         return scope.assert.collect();
     }),
-    test('rejects planned integration properties that use a browser', function (scope) {
-        const plan = integrationBrowserPropertyPlan();
+    test('rejects planned properties that use a browser', function (scope) {
+        const plan = browserPropertyPlan();
         scope.assert.throws(function admitProperty() {
-            assertTestPlanMatchesTestFamily(plan, 'integration');
+            assertTestPlanMatchesTestFamily(plan, 'property');
         }, propertyRejection);
         return scope.assert.collect();
     }),
-    test('rejects collected integration properties that use a browser', function (scope) {
-        const plan = collectedRunPlanFromTestPlan(integrationBrowserPropertyPlan());
+    test('rejects collected properties that use a browser', function (scope) {
+        const plan = collectedRunPlanFromTestPlan(browserPropertyPlan());
         scope.assert.throws(function admitProperty() {
-            assertCollectedRunPlanMatchesTestFamily(plan, 'integration');
+            assertCollectedRunPlanMatchesTestFamily(plan, 'property');
         }, propertyRejection);
         return scope.assert.collect();
     })

@@ -6,21 +6,12 @@ import { resolvedPlanLocations } from './test-plan-locations.ts';
 import { calibrationCapturePlan } from './benchmark-calibration-plan.ts';
 
 type PropertyRunPolicy = { readonly policy: PropertyPolicy; readonly timeoutMilliseconds: number; };
-type PropertyFamilyPolicy = PropertyRunPolicy & { readonly testFamily: 'integration' | 'property'; };
 
 export type TestPlanCollectionPolicy = {
     readonly runtimeMatrices: boolean;
     readonly benchmarkCalibration: boolean;
-    readonly property: PropertyFamilyPolicy | PropertyRunPolicy | null;
+    readonly property: PropertyRunPolicy | null;
 };
-
-function propertyCollectionFamily(policy: PropertyFamilyPolicy | PropertyRunPolicy): 'integration' | 'property' {
-    const family: unknown = Object.hasOwn(policy, 'testFamily') ? Reflect.get(policy, 'testFamily') : 'property';
-    if (family !== 'integration' && family !== 'property') {
-        throw new TypeError('Property collection requires a property or integration family.');
-    }
-    return family;
-}
 
 function applyPlanCollectionPolicy(plan: TestPlan, policy: TestPlanCollectionPolicy | null): TestPlan {
     if (policy === null) {
@@ -32,7 +23,6 @@ function applyPlanCollectionPolicy(plan: TestPlan, policy: TestPlanCollectionPol
     return property === null
         ? expanded
         : resolveTestPlanPropertyPolicy(expanded, {
-            testFamily: propertyCollectionFamily(property),
             propertyPolicy: property.policy,
             timeoutMilliseconds: property.timeoutMilliseconds
         });

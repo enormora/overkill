@@ -43,7 +43,6 @@ function hostCollectionPolicy(command: HostPlanCommand): TestPlanCollectionPolic
         runtimeMatrices: true,
         benchmarkCalibration: command.benchmarkNormalization?.mode === 'capture',
         property: command.propertyPolicy === null ? null : {
-            testFamily: command.testFamily === 'integration' ? 'integration' : 'property',
             policy: command.propertyPolicy,
             timeoutMilliseconds: command.timeoutMilliseconds
         }

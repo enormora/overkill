@@ -159,10 +159,7 @@ export async function createResolvedRunFromCollection(
     input: CollectionResolvedRunInput,
     signal: Readonly<AbortSignal> | null = null
 ): Promise<ResolvedRun> {
-    if (
-        input.profile.testFamily === 'property' ||
-        input.profile.testFamily === 'integration' && input.profile.property !== null
-    ) {
+    if (input.profile.testFamily === 'property') {
         assertCollectedRunPlanCasesMatchProfilePolicy(input.collection.collectedPlan, input.profile);
     }
     const collectedPlan = selectedCollectedRunPlan(input.collection.collectedPlan, input.request.selection);

@@ -13,7 +13,6 @@ import { property, withProperties } from '../packages/test/property.entry-point.
 import { resolveTestPlanPropertyPolicy, testCasePropertyPolicy } from './property-collection.ts';
 
 const collectionPolicy = {
-    testFamily: 'integration',
     propertyPolicy: defaultPropertyPolicy,
     timeoutMilliseconds: 1000
 } as const;
@@ -23,10 +22,9 @@ function unexpectedBody(): never {
 function planFor(node: SubjectTestNode): TestPlan {
     return createTestPlan(createRoot({ annotations: {}, controls: {}, title: 'root', children: [ node ] }));
 }
-function integrationPropertyBody(): EngineCaseBody {
+function declaredPropertyBody(): EngineCaseBody {
     const selected = planFor(property({
-        testFamily: 'integration',
-        title: 'project property',
+        title: 'declared property',
         generator: unexecutedGenerator<number>(),
         test: unexpectedBody
     }))
@@ -39,23 +37,19 @@ function integrationPropertyBody(): EngineCaseBody {
     }
     return selected.execution.body;
 }
-export const testNode = suite('Integration property wrapper families', [
+export const testNode = suite('Property wrapper families', [
     test(
         'preserves the family and rejects conflicting settings',
         function (scope) {
-            const body = integrationPropertyBody();
-            const policy = { ...collectionPolicy, testFamily: 'integration' } as const;
+            const body = declaredPropertyBody();
             const plan = planFor(subjectTest('wrapped', withProperties(body)));
-            const resolved = resolveTestPlanPropertyPolicy(
-                plan,
-                policy
-            );
+            const resolved = resolveTestPlanPropertyPolicy(plan, collectionPolicy);
 
-            scope.assert.equal(resolved.cases[0].testFamily, 'integration');
+            scope.assert.equal(resolved.cases[0].testFamily, 'property');
             scope.assert.deepEqual<unknown, unknown>(testCasePropertyPolicy(resolved.cases[0]), defaultPropertyPolicy);
             const configuredPlan = planFor(subjectTest('configured', withProperties(body, { maxWork: 1 })));
             scope.assert.throws(function rejectReconfiguration() {
-                resolveTestPlanPropertyPolicy(configuredPlan, policy);
+                resolveTestPlanPropertyPolicy(configuredPlan, collectionPolicy);
             }, {
                 message:
                     'Invalid property policy for "configured": withProperties() cannot reconfigure an existing property declaration.'

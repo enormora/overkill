@@ -53,19 +53,17 @@ export const testNode = suite('Property authoring, previews, and relations', [
             scope.assert(types.equal<typeof inferredResult2, true>());
             return scope.assert.collect();
         }),
-        test('integration properties retain input inference', function (scope) {
-            const node = leafProperty({
-                testFamily: 'integration',
-                title: 'project inputs',
-                generator: numberGenerator,
-                test(value, sample) {
-                    scope.assert(types.equal<typeof value, number>());
-                    scope.assert(types.equal<IsEqual<typeof sample, PropertySampleScope<number>>, true>());
-                    sample.assert.equal(value, 1);
-                    return sample.assert.collect();
-                }
+        test('rejects test family selection', function (scope) {
+            scope.assert(types.rejectsCall('argument-type'), function () {
+                leafProperty({
+                    title: 'project inputs',
+                    testFamily: 'integration',
+                    generator: numberGenerator,
+                    test(_value, sample) {
+                        return sample.assert.collect();
+                    }
+                });
             });
-            scope.assert(types.equal<IsEqual<typeof node, TestCase>, true>());
             return scope.assert.collect();
         }),
         test('infers custom codec values on both entry points', function (scope) {

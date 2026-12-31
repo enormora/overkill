@@ -287,7 +287,6 @@ export type ProjectAttachmentLimits = z.input<typeof attachmentLimitsSchema>;
 const runRecords2Schema = z.optional(z.strictObject({ persist: z.enum([ 'on-demand', 'always' ]) }));
 export const integrationProfileSchema = z
     .strictObject({
-        property: z.optional(propertySettingsSchema),
         baselines: z.optional(ordinaryBaselinePolicySchema),
         attachments: attachmentLimitsSchema,
         execution: z.optional(integrationExecutionSchema),

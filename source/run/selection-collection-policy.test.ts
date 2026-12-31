@@ -12,7 +12,7 @@ import {
 } from '../packages/engine/engine.entry-point.ts';
 
 import { unexecutedGenerator } from '../test-support/property-generator.ts';
-import { property } from '../packages/test/property.entry-point.ts';
+import { property, withProperties } from '../packages/test/property.entry-point.ts';
 import { assertCollectedRunPlanHasCases, resolveTestPlanCollectionPolicy } from './run-selection.ts';
 
 const policy = { testFamily: 'integration', propertyPolicy: null, timeoutMilliseconds: 1000, replay: null } as const;
@@ -51,18 +51,24 @@ export const testNode = suite('collection policy admission', [
         scope.assert.equal(resolveTestPlanCollectionPolicy(plan, policy), plan);
         return scope.assert.collect();
     }),
-    test('requires a profile policy for collected integration property declarations', function (scope) {
+    test('rejects property declarations in integration profiles', function (scope) {
         const plan = planFor(
             property({
                 title: 'declaration',
-                testFamily: 'integration',
                 generator: unexecutedGenerator<number>(),
                 test: unexpectedBody
             })
         );
         scope.assert.throws(function () {
             resolveTestPlanCollectionPolicy(plan, policy);
-        }, { message: 'Property collection requires profile policy.' });
+        }, { message: 'Run profile "integration" cannot run test case authored for "property".' });
+        return scope.assert.collect();
+    }),
+    test('rejects nested properties in integration profiles', function (scope) {
+        const plan = planFor(createTestCase({ ...metadata, body: withProperties(unexpectedBody) }));
+        scope.assert.throws(function () {
+            resolveTestPlanCollectionPolicy(plan, policy);
+        }, { message: 'Run profile "integration" cannot run test case authored for "property".' });
         return scope.assert.collect();
     }),
     test('preserves ordinary integration cases when no property policy applies', function (scope) {

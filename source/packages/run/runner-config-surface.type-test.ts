@@ -204,7 +204,6 @@ export const testNode = suite('Runner profile and execution policy configuration
         >());
         scope.assert(types.equal<
             [{
-                readonly property: null;
                 readonly baselines: OrdinaryBaselinePolicy;
                 readonly attachments: AttachmentLimits;
                 readonly failureArtifacts: FailureArtifactPolicy;
