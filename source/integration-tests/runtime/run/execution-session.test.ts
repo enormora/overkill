@@ -351,11 +351,9 @@ export const testNode = suite('public execution session boundaries', [
                 signal: null
             });
             scope.assert.equal(JSON.stringify(failed).includes(`Lifecycle ${scope.parameters.data} failed.`), true);
-            if (failed.kind === 'result') {
-                scope.assert.equal(failed.result.status, 'failed');
-            } else {
-                scope.assert.equal(failed.kind, 'failure');
-            }
+            scope.assert.true(
+                failed.kind === 'failure' || failed.kind === 'result' && failed.result.status === 'failed'
+            );
             const completed = await session.run({ data: 'pass', timeoutMilliseconds: 30_000, signal: null });
             requirePassedExecution(completed);
             return scope.assert.collect();

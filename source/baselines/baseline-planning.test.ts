@@ -67,8 +67,8 @@ export const testNode = suite('baseline contracts', [
     }),
     test('updates existing records only in replacement modes', function (scope) {
         const modes: readonly BaselineUpdateMode[] = [ 'apply', 'bootstrap', 'diff', 'update' ];
-        for (const mode of modes) {
-            const change = planBaselineChange({
+        const changes = modes.map(function planReplacement(mode) {
+            return planBaselineChange({
                 mode,
                 existing: 'old',
                 propose() {
@@ -76,15 +76,13 @@ export const testNode = suite('baseline contracts', [
                 },
                 equals: Object.is
             });
-            if (mode === 'bootstrap') {
-                scope.assert.equal(change, null);
-            } else {
-                if (change === null) {
-                    throw new Error('Missing baseline update');
-                }
-                scope.assert.deepEqual(change, { kind: 'update', baseline: 'new', previous: 'old' });
-            }
-        }
+        });
+        scope.assert.deepEqual(changes, [
+            { kind: 'update', baseline: 'new', previous: 'old' },
+            null,
+            { kind: 'update', baseline: 'new', previous: 'old' },
+            { kind: 'update', baseline: 'new', previous: 'old' }
+        ]);
         return scope.assert.collect();
     }),
     test('canonicalizes contexts and distinguishes identity dimensions', function (scope) {

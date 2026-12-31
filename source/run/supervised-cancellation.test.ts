@@ -18,8 +18,9 @@ const command = {
     engine: { kind: 'default' },
     request: defaultRunRequest({ paths: [ file ] })
 } as const;
-const phases = [ 'startup', 'collection', 'resolution', 'active', 'draining', 'completed' ] as const;
-type Phase = typeof phases[number];
+const phasesBeforeCollection = [ 'startup', 'collection' ] as const;
+const phasesAfterCollection = [ 'resolution', 'active', 'draining', 'completed' ] as const;
+type Phase = typeof phasesAfterCollection[number] | typeof phasesBeforeCollection[number];
 
 async function cancelAt(phase: Phase): Promise<EngineRunResult> {
     const controller = new AbortController();
@@ -103,37 +104,39 @@ async function cancelAt(phase: Phase): Promise<EngineRunResult> {
     return completion;
 }
 
-export const testNode = suite(
-    'supervised invocation cancellation',
-    [ table({
-        title: 'cancellation during respects child completion',
-        cases: phases,
+export const testNode = suite('supervised invocation cancellation', [
+    table({
+        title: 'rejects the run when cancelled before collection completes',
+        cases: phasesBeforeCollection,
+        caseTitle: String,
+        async test(scope) {
+            await scope.assert.rejects(async function cancelCollection() {
+                return await cancelAt(scope.parameters);
+            }, { type: SupervisedCollectionError });
+            return scope.assert.collect();
+        }
+    }),
+    table({
+        title: 'respects child completion when cancelled after collection',
+        cases: phasesAfterCollection,
         caseTitle: String,
         async test(scope) {
             const phase = scope.parameters;
 
-            if (phase === 'startup' || phase === 'collection') {
-                await scope.assert.rejects(async function cancelCollection() {
-                    return await cancelAt(phase);
-                }, { type: SupervisedCollectionError });
-            } else {
-                const result = await cancelAt(phase);
-                scope.assert.equal(result.status, phase === 'completed' ? 'passed' : 'failed');
-                scope.assert.deepEqual(
-                    result.runnerErrors.map(function cancellationDiagnostic(error) {
-                        return { message: error.message, attribution: error.attributedTo, subtype: error.subtype };
-                    }),
-                    phase === 'completed' ? [] : [ {
-                        message: supervisedCancellationMessage,
-                        attribution: null,
-                        subtype: 'crash'
-                    } ]
-                );
-                if (phase === 'active') {
-                    scope.assert.equal(result.summary.crashed, 1);
-                }
-            }
+            const result = await cancelAt(phase);
+            scope.assert.equal(result.status, phase === 'completed' ? 'passed' : 'failed');
+            scope.assert.deepEqual(
+                result.runnerErrors.map(function cancellationDiagnostic(error) {
+                    return { message: error.message, attribution: error.attributedTo, subtype: error.subtype };
+                }),
+                phase === 'completed' ? [] : [ {
+                    message: supervisedCancellationMessage,
+                    attribution: null,
+                    subtype: 'crash'
+                } ]
+            );
+            scope.assert.equal(result.summary.crashed, phase === 'active' ? 1 : 0);
             return scope.assert.collect();
         }
-    }) ]
-);
+    })
+]);

@@ -1,4 +1,4 @@
-import { suite, test } from '@overkill-dev/test';
+import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createTestEngine } from '../test-support/create-test-engine.ts';
 import type { TestNode as SubjectTestNode } from '../packages/engine/engine.entry-point.ts';
@@ -123,27 +123,23 @@ export const testNode = suite('Test module loading', [
     }),
     test(
         'reports module import failures as collection errors',
-        async function (scope) {
+        async function (scope: TestScope) {
             const loadRunTestModules = createVirtualRunTestModuleLoader({});
 
-            try {
-                await loadRunTestModules([ discoveredFile(throwsOnImportFixturePath) ], defaultRunEngine);
-                scope.assert.fail({ message: 'Expected module import to fail.' });
-            } catch (error: unknown) {
-                if (!(error instanceof RunCollectionError)) {
-                    throw error;
-                }
-
-                scope.assert.deepEqual(error.runnerError(), {
-                    attributedToAttempt: null,
-                    attributedTo: null,
-                    attributedToWork: null,
-                    cause: error.cause,
-                    diagnostics: [],
-                    message: `Failed to load test module: ${throwsOnImportFixturePath}`,
-                    subtype: 'loader'
-                });
-            }
+            const [ load ] = await Promise.allSettled([
+                loadRunTestModules([ discoveredFile(throwsOnImportFixturePath) ], defaultRunEngine)
+            ]);
+            const error: unknown = load.status === 'rejected' ? load.reason : null;
+            scope.require.instanceOf(error, RunCollectionError);
+            scope.assert.deepEqual(error.runnerError(), {
+                attributedToAttempt: null,
+                attributedTo: null,
+                attributedToWork: null,
+                cause: error.cause,
+                diagnostics: [],
+                message: `Failed to load test module: ${throwsOnImportFixturePath}`,
+                subtype: 'loader'
+            });
 
             return scope.assert.collect();
         }

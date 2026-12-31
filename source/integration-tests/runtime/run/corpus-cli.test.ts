@@ -129,12 +129,10 @@ export const testNode = suite('corpus CLI', [
                 }
             )
         ]);
-        for (const result of results) {
-            if (result.kind !== 'command-result') {
-                throw new Error('Expected an argument error result.');
-            }
-            scope.assert.equal(result.result.exitCode, 3);
-        }
+        const exitCodes = results.map(function readExitCode(result) {
+            return result.kind === 'command-result' ? result.result.exitCode : null;
+        });
+        scope.assert.deepEqual(exitCodes, [ 3, 3 ]);
         return scope.assert.collect();
     })
 ]);

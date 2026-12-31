@@ -60,14 +60,15 @@ export const testNode = suite('native measurement regions', [
             ) {
                 scope.assert.equal(measured.metrics[name]?.provenance[field], expected);
             }
-            for (const reading of Object.values(measured.metrics)) {
-                scope.assert.deepEqual(
-                    Object.keys(reading.provenance).toSorted(function (left, right) {
+            const provenanceFields = Object.values(measured.metrics).map(function describeFields({ provenance }) {
+                return Object
+                    .keys(provenance)
+                    .toSorted(function (left, right) {
                         return left.localeCompare(right);
-                    }),
-                    [ 'collector', 'scope', 'unit' ]
-                );
-            }
+                    })
+                    .join(', ');
+            });
+            scope.assert.deepEqual(new Set(provenanceFields), new Set([ 'collector, scope, unit' ]));
             return scope.assert.collect();
         }
     ),

@@ -255,9 +255,10 @@ export const testNode = suite('Run selection filters', [
 
         scope.assert.deepEqual(copy, selection);
         scope.assert.notEqual(copy, selection);
-        if (copy.kind === 'filter') {
-            scope.assert.notEqual(copy.filter, selection.filter);
+        if (copy.kind !== 'filter') {
+            throw new Error('Expected a filter selection.');
         }
+        scope.assert.notEqual(copy.filter, selection.filter);
         scope.assert.deepEqual(copyRunSelection({ kind: 'all' }), { kind: 'all' });
 
         return scope.assert.collect();

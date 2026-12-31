@@ -88,13 +88,21 @@ function describeEnding(result: RunResult, testTitle: string): string {
     return [ String(ended?.verdict), ...errors ].join(' with ');
 }
 
-const documentEndings = {
-    'known to the host only': /^inconclusive with loader: The page could not load the test: The page has no test/u,
-    'leaves an error uncaught': /^crashed with uncaught-exception: Uncaught exception: test uncaught error$/u,
-    'loses its page to a navigation':
-        /^crashed with crash: The page was closed or replaced before its test finished\.$/u,
-    'uses the globals of the page': /^pass$/u
-};
+const documentEndings = [
+    [
+        'known to the host only',
+        /^inconclusive with loader: The page could not load the test: The page has no test/u
+    ],
+    [
+        'leaves an error uncaught',
+        /^crashed with uncaught-exception: Uncaught exception: test uncaught error$/u
+    ],
+    [
+        'loses its page to a navigation',
+        /^crashed with crash: The page was closed or replaced before its test finished\.$/u
+    ],
+    [ 'uses the globals of the page', /^pass$/u ]
+] as const;
 
 export const testNode = suite('Page runtime in a real browser', [
     test('gives a test the same outcome in every engine as on the host', async function (scope) {
@@ -118,7 +126,7 @@ export const testNode = suite('Page runtime in a real browser', [
                 filter: all([ runtimeVariant('page', scope.parameters), inSuite('document') ]),
                 retries: null
             });
-            for (const [ testTitle, ending ] of Object.entries(documentEndings)) {
+            for (const [ testTitle, ending ] of documentEndings) {
                 scope.assert.match(describeEnding(result, testTitle), ending);
             }
             return scope.assert.collect();

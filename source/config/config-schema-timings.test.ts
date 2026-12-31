@@ -9,9 +9,7 @@ const assertValidationFailure = defineMacro(function (title: string, data: unkno
         const result = safeParse(timingProfilePolicySchema, data);
 
         if (result.success) {
-            scope.assert.fail({ message: 'Validation succeeded but a failure was expected' });
-
-            return scope.assert.collect();
+            throw new Error('Expected a rejected timing policy.');
         }
 
         scope.assert.deepEqual(result.error.issues, expectedIssues);
@@ -29,10 +27,10 @@ export const testNode = suite('Timing profile schema', [
         },
         test(scope) {
             const result = safeParse(timingProfilePolicySchema, { collection: scope.parameters });
-            scope.assert.true(result.success);
-            if (result.success) {
-                scope.assert.deepEqual(result.data, { collection: scope.parameters });
+            if (!result.success) {
+                throw new Error('Expected a valid timing policy.');
             }
+            scope.assert.deepEqual(result.data, { collection: scope.parameters });
             return scope.assert.collect();
         }
     }),

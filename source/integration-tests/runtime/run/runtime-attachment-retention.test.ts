@@ -89,13 +89,16 @@ const assertConcurrentOwners = defineMacro(function (title: string) {
                 });
             })
         );
-        for (const artifact of store.artifacts()) {
-            if (artifact.id.scope.kind !== 'case' || artifact.payload.content.kind !== 'text') {
+        const evidence = store.artifacts().map(function readOwnedText({ id, payload }) {
+            if (id.scope.kind !== 'case' || payload.content.kind !== 'text') {
                 throw new Error('Expected owned text.');
             }
-            scope.assert.equal(artifact.payload.content.text, artifact.id.scope.case.title);
-        }
-        scope.assert.equal(store.artifacts().length, 2);
+            return { owner: id.scope.case.title, text: payload.content.text };
+        });
+        scope.assert.equal(evidence.length, 2);
+        scope.assert.true(evidence.every(function belongsToOwner({ owner, text }) {
+            return text === owner;
+        }));
 
         return scope.assert.collect();
     });

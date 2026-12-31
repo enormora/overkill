@@ -5,7 +5,7 @@ import type { Writable } from 'type-fest';
 import { generatorContext, shrinkDescendants, retainedGeneratorInput } from '../test-support/generator-execution.ts';
 
 import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
-import type { PropertyInvocationEvidence } from '../packages/engine/engine.entry-point.ts';
+import type { PropertyInvocationEvidence, RunResult } from '../packages/engine/engine.entry-point.ts';
 import {
     gen,
     property,
@@ -56,16 +56,26 @@ function cyclicTrace(): readonly TraceOperation[] {
     return trace;
 }
 
-const assertEnabledTrace = defineCompositeAssertion({
-    name: 'enabled trace',
-    assert(check, trace: readonly number[]) {
-        const initialChecks = check.between(trace.length, 1, 4);
-        let state = 0;
+function bodyErrorMessage(result: RunResult): string | null {
+    const outcome = result.perTest[0]?.outcome;
+    const failure = outcome?.kind === 'fail' ? outcome.failures[0] : null;
+    return failure?.kind === 'body-error' ? failure.error.message : null;
+}
+
+const assertEnabledTraces = defineCompositeAssertion({
+    name: 'enabled traces',
+    assert(check, traces: readonly (readonly number[])[]) {
         return check.group([
-            initialChecks,
-            ...trace.map(function (operation) {
-                state += operation;
-                return check.between(state, 0, 3);
+            check.notEmpty(traces),
+            ...traces.map(function checkTrace(trace) {
+                let state = 0;
+                return check.group([
+                    check.between(trace.length, 1, 4),
+                    ...trace.map(function (operation) {
+                        state += operation;
+                        return check.between(state, 0, 3);
+                    })
+                ]);
             })
         ]);
     }
@@ -172,11 +182,12 @@ export const testNode = suite('model contracts', [
         const traces = Array.from({ length: 10 }, function (_value, seed) {
             return inspectShrinkTraces(scenario.generator, seed);
         });
-        for (const coverage of traces) {
-            for (const trace of coverage.values) {
-                scope.assert(assertEnabledTrace, trace);
-            }
-        }
+        scope.assert(
+            assertEnabledTraces,
+            traces.flatMap(function visitedTraces({ values }) {
+                return values;
+            })
+        );
         scope.assert.equal(
             traces.some(function (trace) {
                 return trace.examined > 0;
@@ -249,14 +260,7 @@ export const testNode = suite('model contracts', [
             scope.assert.deepEqual(events.slice(0, expected.length), expected);
             scope.assert.equal(events.at(-1), 'cleanup');
             scope.assert.equal(result.summary.failed, mode === 'success' ? 0 : 1);
-            if (mode === 'throw') {
-                scope.assert.partialDeepEqual(result.perTest, [ {
-                    outcome: {
-                        kind: 'fail',
-                        failures: [ { kind: 'body-error', error: { message: 'operation failed' } } ]
-                    }
-                } ]);
-            }
+            scope.assert.equal(bodyErrorMessage(result), mode === 'throw' ? 'operation failed' : null);
             return scope.assert.collect();
         }
     }),

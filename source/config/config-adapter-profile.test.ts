@@ -43,7 +43,11 @@ function registeredProfile(config: NormalizedConfig): DefinedFamilyProfile {
     }
     return profile;
 }
-const unsupportedPolicies = Object.entries({ coverage: {}, retries: { maxAttempts: 2 }, attachments: {} });
+const unsupportedPolicies = [
+    [ 'coverage', {} ],
+    [ 'retries', { maxAttempts: 2 } ],
+    [ 'attachments', {} ]
+] as const;
 
 export const testNode = suite('imported analysis profile configuration', [
     test('rejects missing, forged, and mismatched normalized settings bindings', function (scope) {

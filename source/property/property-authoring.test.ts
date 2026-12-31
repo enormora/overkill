@@ -222,14 +222,11 @@ export const testNode = suite('property authoring', [
         });
         const node = macro();
         planFor(node);
-        scope.assert.equal(node.definitionLocations.length, 2);
-        for (const location of node.definitionLocations) {
+        const files = node.definitionLocations.map(function definitionFile(location) {
             const resolved = resolveSourceLocation(location);
-            scope.assert.equal(resolved.kind, 'known');
-            if (resolved.kind === 'known') {
-                scope.assert.equal(resolved.file, import.meta.filename);
-            }
-        }
+            return resolved.kind === 'known' ? resolved.file : null;
+        });
+        scope.assert.deepEqual(files, [ import.meta.filename, import.meta.filename ]);
         return scope.assert.collect();
     }),
     test('existing profiles reject property declarations during collection', function (scope) {

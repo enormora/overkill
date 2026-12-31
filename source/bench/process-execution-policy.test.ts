@@ -8,16 +8,16 @@ export const testNode = suite('process measurement ownership', [
     test('measures command output and releases the child once', async (scope) => {
         const fixture = processMeasurement(processMeasurementScenario);
         const result = await measureProcessCommand(fixture.request, fixture.runtime);
-        scope.assert.equal(result.status, 'measured');
-        if (result.status === 'measured') {
-            scope.assert.deepEqual(result.result.value.completion, { kind: 'exit', code: 0 });
-            scope.assert.deepEqual(result.result.metrics.durationMicroseconds, {
-                availability: 'available',
-                value: 100,
-                provenance: { collector: 'process-wall-clock-v1', scope: 'process', unit: 'microseconds' }
-            });
-            scope.assert.equal(result.cleanupFailure, null);
+        if (result.status !== 'measured') {
+            throw new Error('Expected a completed measurement.');
         }
+        scope.assert.deepEqual(result.result.value.completion, { kind: 'exit', code: 0 });
+        scope.assert.deepEqual(result.result.metrics.durationMicroseconds, {
+            availability: 'available',
+            value: 100,
+            provenance: { collector: 'process-wall-clock-v1', scope: 'process', unit: 'microseconds' }
+        });
+        scope.assert.equal(result.cleanupFailure, null);
         scope.assert.deepEqual(fixture.events, [ 'prepare', 'started:42', 'dispose' ]);
         scope.assert.deepEqual(
             fixture.launched.map(function launchContext(launch) {
@@ -30,10 +30,10 @@ export const testNode = suite('process measurement ownership', [
     test('instruments node children and retains final probe evidence', async (scope) => {
         const fixture = processMeasurement(processMeasurementScenario);
         const result = await measureProcessCommand({ ...fixture.request, instrumentation: 'node' }, fixture.runtime);
-        scope.assert.equal(result.status, 'measured');
-        if (result.status === 'measured') {
-            scope.assert.equal(result.result.value.metadata.runtime, 'unit-node');
+        if (result.status !== 'measured') {
+            throw new Error('Expected a completed measurement.');
         }
+        scope.assert.equal(result.result.value.metadata.runtime, 'unit-node');
         scope.assert.deepEqual(fixture.events, [
             'prepare',
             'probe',
@@ -71,40 +71,40 @@ export const testNode = suite('process measurement ownership', [
         const fixture = processMeasurement(processMeasurementScenario);
         fixture.controller.abort(new Error('Cancelled command.'));
         const result = await measureProcessCommand(fixture.request, fixture.runtime);
-        scope.assert.equal(result.status, 'failed');
-        if (result.status === 'failed') {
-            scope.assert.equal(result.message, 'Cancelled command.');
+        if (result.status !== 'failed') {
+            throw new Error('Expected a failed measurement.');
         }
+        scope.assert.equal(result.message, 'Cancelled command.');
         scope.assert.deepEqual(fixture.events, []);
         return scope.assert.collect();
     }),
     test('reports unexpected exit codes and still releases output', async function (scope) {
         const fixture = processMeasurement({ ...processMeasurementScenario, exitCode: 3 });
         const result = await measureProcessCommand(fixture.request, fixture.runtime);
-        scope.assert.equal(result.status, 'failed');
-        if (result.status === 'failed') {
-            scope.assert.equal(result.message, 'Process exited unexpectedly: code 3, signal null.');
+        if (result.status !== 'failed') {
+            throw new Error('Expected a failed measurement.');
         }
+        scope.assert.equal(result.message, 'Process exited unexpectedly: code 3, signal null.');
         scope.assert.true(fixture.events.includes('dispose'));
         return scope.assert.collect();
     }),
     test('retains launch failures and releases an already prepared probe', async function (scope) {
         const fixture = processMeasurement({ ...processMeasurementScenario, launchError: new Error('Launch failed.') });
         const result = await measureProcessCommand({ ...fixture.request, instrumentation: 'node' }, fixture.runtime);
-        scope.assert.equal(result.status, 'failed');
-        if (result.status === 'failed') {
-            scope.assert.equal(result.message, 'Launch failed.');
+        if (result.status !== 'failed') {
+            throw new Error('Expected a failed measurement.');
         }
+        scope.assert.equal(result.message, 'Launch failed.');
         scope.assert.deepEqual(fixture.events, [ 'prepare', 'probe', 'probe-dispose' ]);
         return scope.assert.collect();
     }),
     test('reports probe preparation failure without launching children', async function (scope) {
         const fixture = processMeasurement({ ...processMeasurementScenario, probeError: new Error('Probe failed.') });
         const result = await measureProcessCommand({ ...fixture.request, instrumentation: 'node' }, fixture.runtime);
-        scope.assert.equal(result.status, 'failed');
-        if (result.status === 'failed') {
-            scope.assert.equal(result.message, 'Probe failed.');
+        if (result.status !== 'failed') {
+            throw new Error('Expected a failed measurement.');
         }
+        scope.assert.equal(result.message, 'Probe failed.');
         scope.assert.deepEqual(fixture.launched, []);
         return scope.assert.collect();
     }),
@@ -126,10 +126,10 @@ export const testNode = suite('process measurement ownership', [
             pid: null
         });
         const result = await measureProcessCommand(fixture.request, fixture.runtime);
-        scope.assert.equal(result.status, 'failed');
-        if (result.status === 'failed') {
-            scope.assert.equal(result.message, 'Child error.');
+        if (result.status !== 'failed') {
+            throw new Error('Expected a failed measurement.');
         }
+        scope.assert.equal(result.message, 'Child error.');
         scope.assert.deepEqual(fixture.events, [ 'prepare', 'dispose' ]);
         return scope.assert.collect();
     })

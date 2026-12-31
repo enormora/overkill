@@ -196,17 +196,17 @@ export const testNode = suite('calibration sampling lifetimes', [
                 ...input,
                 lifecycle: { ...input.lifecycle, warmupSamples: 2 }
             });
-            scope.assert.equal(result.kind, 'comparable');
             scope.assert.equal(calls, 18);
             scope.assert.equal(cleaned, 18);
-            if (result.kind === 'comparable') {
-                scope.assert.deepEqual(
-                    result.snapshot.samples,
-                    Array.from({ length: 16 }, function () {
-                        return 200;
-                    })
-                );
+            if (result.kind !== 'comparable') {
+                throw new Error('Expected a comparable calibration.');
             }
+            scope.assert.deepEqual(
+                result.snapshot.samples,
+                Array.from({ length: 16 }, function () {
+                    return 200;
+                })
+            );
             return scope.assert.collect();
         }
     ),

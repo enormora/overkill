@@ -34,8 +34,8 @@ const collectionError = {
     message: 'Collection failed before planning.',
     subtype: 'loader'
 } as const;
-const phases = [ 'before-collection', 'active-attempt', 'missing-results', 'collection-error' ] as const;
-type Phase = typeof phases[number] | 'collection-timing';
+const reportedPhases = [ 'active-attempt', 'missing-results', 'collection-error' ] as const;
+type Phase = typeof reportedPhases[number] | 'before-collection' | 'collection-timing';
 
 async function executeProtocolPhase(phase: Phase): Promise<RunResult> {
     const resolved = await createUnitRunOrchestrator().resolve(command);
@@ -125,7 +125,7 @@ async function executeProtocolPhase(phase: Phase): Promise<RunResult> {
 
 const protocolFailure = defineCompositeAssertion({
     name: 'attributes protocol violations to the correct phase',
-    assert(check, completed: Awaited<ReturnType<typeof executeProtocolPhase>>, phase: typeof phases[number]) {
+    assert(check, completed: Awaited<ReturnType<typeof executeProtocolPhase>>, phase: typeof reportedPhases[number]) {
         const error = completed.runnerErrors[0];
         if (error === undefined) {
             return check.defined(error);
@@ -141,21 +141,21 @@ const protocolFailure = defineCompositeAssertion({
     }
 });
 export const testNode = suite('supervised child protocol order', [
+    test('rejects results sent before collection', async function (scope) {
+        await scope.assert.rejects(async function rejectPrematureResult() {
+            return await executeProtocolPhase('before-collection');
+        }, { message: 'Invalid supervised child IPC lifecycle.' });
+        return scope.assert.collect();
+    }),
     table({
         title: 'validates messages during each protocol phase',
-        cases: phases,
+        cases: reportedPhases,
         caseTitle(phase) {
             return phase;
         },
         async test(scope) {
             const phase = scope.parameters;
-            if (phase === 'before-collection') {
-                await scope.assert.rejects(async function rejectPrematureResult() {
-                    return await executeProtocolPhase(phase);
-                }, { message: 'Invalid supervised child IPC lifecycle.' });
-            } else {
-                scope.assert(protocolFailure, await executeProtocolPhase(phase), phase);
-            }
+            scope.assert(protocolFailure, await executeProtocolPhase(phase), phase);
 
             return scope.assert.collect();
         }

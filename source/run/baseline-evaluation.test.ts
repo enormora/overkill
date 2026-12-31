@@ -71,12 +71,12 @@ export const testNode = suite('ordinary baseline evaluation', [
             mode: 'none',
             existing
         });
-        scope.assert.equal(result.kind, 'evaluated');
-        if (result.kind === 'evaluated') {
-            scope.assert.deepEqual(result.identity.work, work);
-            scope.assert.equal(result.checks.length, 1);
-            scope.assert.equal(result.change, null);
+        if (result.kind !== 'evaluated') {
+            throw new Error('Expected an evaluated baseline.');
         }
+        scope.assert.deepEqual(result.identity.work, work);
+        scope.assert.equal(result.checks.length, 1);
+        scope.assert.equal(result.change, null);
         return scope.assert.collect();
     })
 ]);

@@ -288,11 +288,15 @@ test('excluded',scope=>{
         scope.assert.equal(initial.status, 'passed', { message: initial.errors.join('\n') });
         scope.assert.equal(repeat.status, 'passed', { message: repeat.errors.join('\n') });
         scope.assert.true(initial.events.includes('project-diagnostics'));
-        scope.assert.equal(repeat.events.includes('project-diagnostics'), !Object.hasOwn(process, 'getuid'));
+        const reusesEvidence = Object.hasOwn(process, 'getuid');
+        scope.assert.equal(repeat.events.includes('project-diagnostics'), !reusesEvidence);
         scope.assert.deepEqual<unknown, unknown>(repeat.checkerFacts, initial.checkerFacts);
-        if (Object.hasOwn(process, 'getuid')) {
-            scope.assert.deepEqual(repeat.durations, [ 0 ]);
-        }
+        scope.assert.deepEqual(
+            repeat.durations.map(function isReused(duration) {
+                return duration === 0;
+            }),
+            [ reusesEvidence ]
+        );
         scope.assert(rejectsEditedDependency, drift, changed);
         return scope.assert.collect();
     }),

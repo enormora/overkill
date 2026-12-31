@@ -14,16 +14,19 @@ function filesFor(workload: PerformanceCase['workload']): ReadonlyMap<string, st
 
 export const testNode = suite('performance consumer fixtures', [
     test('generate the declared cases for every workload', function (scope) {
-        for (const spec of performanceCases) {
-            const files = consumerCaseFiles(spec);
-            const actual = Array.from(files.values(), function caseCount(source) {
+        const generated = performanceCases.map(function countGeneratedCases(spec) {
+            const files = Array.from(consumerCaseFiles(spec).values(), function caseCount(source) {
                 return Array.from(source.matchAll(/"case \d+"/gu)).length;
             });
-            const expected = Array.from({ length: spec.files }, function casesPerFile() {
+            return { workload: spec.id, files };
+        });
+        const declared = performanceCases.map(function countDeclaredCases(spec) {
+            const files = Array.from({ length: spec.files }, function casesPerFile() {
                 return spec.suitesPerFile * spec.casesPerSuite;
             });
-            scope.assert.deepEqual({ workload: spec.id, files: actual }, { workload: spec.id, files: expected });
-        }
+            return { workload: spec.id, files };
+        });
+        scope.assert.deepEqual(generated, declared);
         return scope.assert.collect();
     }),
     test('keeps package imports and TypeScript assertions in compiler fixtures', function (scope: TestScope) {

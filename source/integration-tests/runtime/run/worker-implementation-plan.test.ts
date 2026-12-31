@@ -92,17 +92,15 @@ export const testNode = suite('worker implementation lifetimes', [
         const primary = new Error('work failed');
         await project(scope.signal, async function verify(root) {
             const plan = await referencePlan(root, 'cleanup-failure', scope.signal);
-            let failure: unknown = null;
-            try {
-                await withWorkerImplementations(root, plan, async function execute() {
+            const [ execution ] = await Promise.allSettled([
+                withWorkerImplementations(root, plan, async function execute() {
                     await scope.assert.rejects(async function deniedImport() {
                         await importProbe()('./outside.mjs');
                     }, { message: 'Implementation import is outside the frozen graph: ./outside.mjs' });
                     throw primary;
-                });
-            } catch (error: unknown) {
-                failure = error;
-            }
+                })
+            ]);
+            const failure: unknown = execution.status === 'rejected' ? execution.reason : null;
             scope.require.instanceOf(failure, AggregateError);
             scope.assert.equal(failure.message, 'Implementation execution and cleanup failed.');
             scope.assert.equal(failure.errors.length, 2);

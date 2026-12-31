@@ -31,8 +31,9 @@ import {
     type BenchmarkMeasureContext
 } from '../../../packages/bench/bench.entry-point.ts';
 
-const modes = [ 'success', 'missing', 'duplicate', 'caught-failure', 'cleanup-failure', 'budget-failure' ] as const;
-type Mode = typeof modes[number];
+const completedModes = [ 'success', 'budget-failure' ] as const;
+const interruptedModes = [ 'missing', 'duplicate', 'caught-failure', 'cleanup-failure' ] as const;
+type Mode = typeof completedModes[number] | typeof interruptedModes[number];
 type Context = BenchmarkMeasureContext<Readonly<Record<string, never>>, ModuleSample>;
 
 async function moduleRequest(cleanup: TestScope['cleanup'], mode: Mode): Promise<ModuleImportRequest> {
@@ -207,28 +208,40 @@ const completedModuleEvidence = defineCompositeAssertion({
     }
 });
 
-export const testNode = suite(
-    'public module strategy contracts',
-    [ table({
+type ObservedModule = { readonly result: RunResult; readonly lifecycle: readonly string[]; };
+
+async function observeModule(cleanup: TestScope['cleanup'], mode: Mode): Promise<ObservedModule> {
+    const request = await moduleRequest(cleanup, mode);
+    const lifecycle: string[] = [];
+    const result = await runModule(request, function recordLifecycle(event) {
+        lifecycle.push(event);
+    }, mode);
+    return { result, lifecycle };
+}
+
+export const testNode = suite('public module strategy contracts', [
+    table({
         title: 'preserves lifecycle and budget outcomes',
-        cases: modes,
+        cases: completedModes,
         caseTitle(mode) {
             return mode;
         },
         async test(scope) {
-            const mode = scope.parameters;
-
-            const request = await moduleRequest(scope.cleanup, mode);
-            const lifecycle: string[] = [];
-            const result = await runModule(request, function recordLifecycle(event) {
-                lifecycle.push(event);
-            }, mode);
-            if (mode === 'success' || mode === 'budget-failure') {
-                scope.assert(completedModuleEvidence, result, lifecycle, mode);
-            } else {
-                scope.assert(assertInterrupted, result, lifecycle, mode);
-            }
+            const { result, lifecycle } = await observeModule(scope.cleanup, scope.parameters);
+            scope.assert(completedModuleEvidence, result, lifecycle, scope.parameters);
             return scope.assert.collect();
         }
-    }) ]
-);
+    }),
+    table({
+        title: 'reports interrupted measurements as incomplete',
+        cases: interruptedModes,
+        caseTitle(mode) {
+            return mode;
+        },
+        async test(scope) {
+            const { result, lifecycle } = await observeModule(scope.cleanup, scope.parameters);
+            scope.assert(assertInterrupted, result, lifecycle, scope.parameters);
+            return scope.assert.collect();
+        }
+    })
+]);

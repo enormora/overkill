@@ -116,9 +116,7 @@ export const testNode = suite(
             });
             scope.assert.deepEqual(original.runnerErrors, []);
             scope.assert.equal(original.status, 'passed');
-            if (original.status === 'passed') {
-                await scope.assert(assertFamilyReplay, project);
-            }
+            await scope.assert(assertFamilyReplay, project);
             return scope.assert.collect();
         }
     }) ]

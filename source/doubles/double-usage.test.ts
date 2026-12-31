@@ -161,12 +161,6 @@ export const testNode = suite('Double usage', [
                 { value: 1, negative: true, throwing: true, failed: 1 }
             ];
 
-            function verifyThrowingPattern(result: RunResult): void {
-                const composite = firstComposite(result);
-                scope.require.notNull(composite);
-                scope.assert.equal(composite.children[0].summary, 'call arguments: pattern predicate failed');
-            }
-
             for (const scenario of scenarios) {
                 const result = await executeSingleBody(function testBody(testScope) {
                     testScope.plan(1);
@@ -188,9 +182,10 @@ export const testNode = suite('Double usage', [
 
                 scope.assert.equal(result.summary.failed, scenario.failed);
                 scope.assert.equal(result.summary.passed, 1 - scenario.failed);
-                if (scenario.throwing) {
-                    verifyThrowingPattern(result);
-                }
+                scope.assert.equal(
+                    scenario.throwing ? firstComposite(result)?.children[0].summary : null,
+                    scenario.throwing ? 'call arguments: pattern predicate failed' : null
+                );
             }
             return scope.assert.collect();
         }

@@ -215,11 +215,11 @@ export const testNode = suite('family lifetime', [
             await scope.assert.rejects(async function () {
                 await prepared.collect(selection(prepared));
             }, { message: 'Family value has already been consumed or disposed.' });
-            if (run !== null) {
-                await scope.assert.rejects(async function () {
-                    await engine.execute(run, options);
-                }, { message: 'Family value has already been consumed or disposed.' });
-            }
+            const [ execution ] = await Promise.allSettled([ run === null ? null : engine.execute(run, options) ]);
+            scope.assert.equal(
+                execution.status === 'rejected' ? String(execution.reason) : null,
+                run === null ? null : 'TypeError: Family value has already been consumed or disposed.'
+            );
             return scope.assert.collect();
         }
     }),

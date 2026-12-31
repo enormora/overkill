@@ -161,6 +161,17 @@ const changes = [
     { domain: 'loader', config: {}, loader: { sourceMaps: true, stripMode: 'strip-only' } }
 ] as const;
 
+async function writeChangedPolicy(
+    cwd: string,
+    processModel: 'in-process' | 'supervised-process',
+    change: typeof changes[number]
+): Promise<void> {
+    await writePolicy(cwd, {
+        loader: change.loader,
+        profiles: { microtest: { ...profile(processModel), ...change.config } }
+    });
+}
+
 export const testNode = suite(
     'frozen campaign policy',
     [
@@ -178,32 +189,32 @@ export const testNode = suite(
             }
         }),
         table({
-            title: 'rejects policy changes before importing tests',
-            cases: ([ 'in-process', 'supervised-process' ] as const).flatMap(function processModelTests(processModel) {
-                return changes.map(function changedPolicyTest(change) {
-                    return { processModel, change };
-                });
-            }),
-            caseTitle({ processModel, change }) {
-                return `${processModel}, ${change.domain}`;
+            title: 'rejects in-process runs after policy changes',
+            cases: changes,
+            caseTitle({ domain }) {
+                return domain;
             },
             async test(scope) {
-                const { processModel, change } = scope.parameters;
-
-                const { cwd, policy } = await scope.resources.project.initialize(scope.parameters.processModel);
+                const { cwd, policy } = await scope.resources.project.initialize('in-process');
                 await scope.assert(assertResolverReaped, cwd);
-                await writePolicy(cwd, {
-                    loader: change.loader,
-                    profiles: { microtest: { ...profile(processModel), ...change.config } }
-                });
-                if (processModel === 'in-process') {
-                    await scope.assert.rejects(async function runChangedPolicy() {
-                        await orchestrator.run(invocation(policy));
-                    }, { message: `Frozen policy changed: ${change.domain}.` });
-                } else {
-                    const result = await orchestrator.run(invocation(policy));
-                    scope.assert(rejectsDrift, result, change.domain);
-                }
+                await writeChangedPolicy(cwd, 'in-process', scope.parameters);
+                await scope.assert.rejects(async function runChangedPolicy() {
+                    await orchestrator.run(invocation(policy));
+                }, { message: `Frozen policy changed: ${scope.parameters.domain}.` });
+                return scope.assert.collect();
+            }
+        }),
+        table({
+            title: 'fails supervised runs after policy changes before importing tests',
+            cases: changes,
+            caseTitle({ domain }) {
+                return domain;
+            },
+            async test(scope) {
+                const { cwd, policy } = await scope.resources.project.initialize('supervised-process');
+                await scope.assert(assertResolverReaped, cwd);
+                await writeChangedPolicy(cwd, 'supervised-process', scope.parameters);
+                scope.assert(rejectsDrift, await orchestrator.run(invocation(policy)), scope.parameters.domain);
                 return scope.assert.collect();
             }
         })

@@ -57,11 +57,10 @@ export const testNode = suite('bounded process probe reports', [
 
             const fixture = processProbeReportStorage(scenario);
             const storage = await fixture.prepare();
-            if (scenario === 'read-error') {
-                await scope.assert.rejects(storage.read, { exact: fixture.failure });
-            } else {
-                await scope.assert.rejects(storage.read, invalidReportMatchers[scenario]);
-            }
+            await scope.assert.rejects(
+                storage.read,
+                scenario === 'read-error' ? { exact: fixture.failure } : invalidReportMatchers[scenario]
+            );
             scope.assert.deepEqual(Array.from(fixture.calls), [ 'directory', 'open:/reports/report.json', 'close' ]);
             await storage.dispose();
             return scope.assert.collect();

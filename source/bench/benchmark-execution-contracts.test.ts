@@ -1,4 +1,4 @@
-import { suite, test } from '@overkill-dev/test';
+import { type TestScope, suite, test } from '@overkill-dev/test';
 import { executeEngineCase } from '../test-support/create-test-engine.ts';
 
 import { benchmarkDefinitionSchema } from '../run/benchmark-definition-schema.ts';
@@ -87,7 +87,7 @@ export const testNode = suite('benchmark execution contracts', [
         }, { message: 'Benchmark requires a measure function.' });
         return scope.assert.collect();
     }),
-    test('rejects skipped and throwing cases as builder bodies', function (scope) {
+    test('rejects skipped and throwing cases as builder bodies', function (scope: TestScope) {
         const plan = createTestPlan(createRoot({
             ...metadata,
             children: [
@@ -100,7 +100,9 @@ export const testNode = suite('benchmark execution contracts', [
                 })
             ]
         }));
-        for (const testCase of plan.cases) {
+        const [ skipped, throwing ] = plan.cases;
+        scope.require.defined(throwing);
+        for (const testCase of [ skipped, throwing ]) {
             const attempt = createBenchmarkAttempt(testCase, async function () {
                 return undefined;
             }, null);

@@ -63,16 +63,20 @@ const assertUnavailableResourceProperty = defineCompositeAssertion({
     }
 });
 
-const assertNestedPropertyDeclaration = defineCompositeAssertion({
-    name: 'nested property declaration',
-    assert(check, planned: TestPlanCase, body: EngineCaseBody) {
-        const initialChecks = check.equal(planned.testFamily, 'property');
-        if (planned.execution.kind !== 'body') {
-            throw new Error('Expected an executable property declaration.');
-        }
+const assertNestedPropertyDeclarations = defineCompositeAssertion({
+    name: 'nested property declarations',
+    assert(check, cases: readonly TestPlanCase[], body: EngineCaseBody) {
         return check.group([
-            initialChecks,
-            check.equal(readTestBodyFamily(planned.execution.body)?.definition, readTestBodyFamily(body)?.definition)
+            check.length(cases, 2),
+            ...cases.map(function checkDeclaration({ testFamily, execution }) {
+                if (execution.kind !== 'body') {
+                    throw new Error('Expected an executable property declaration.');
+                }
+                return check.group([
+                    check.equal(testFamily, 'property'),
+                    check.equal(readTestBodyFamily(execution.body)?.definition, readTestBodyFamily(body)?.definition)
+                ]);
+            })
         ]);
     }
 });
@@ -174,11 +178,7 @@ export const testNode = suite('property composition', [
             })
         ];
         for (const node of nodes) {
-            const plan = planFor(node);
-            scope.assert.equal(plan.cases.length, 2);
-            for (const planned of plan.cases) {
-                scope.assert(assertNestedPropertyDeclaration, planned, body);
-            }
+            scope.assert(assertNestedPropertyDeclarations, planFor(node).cases, body);
         }
         return scope.assert.collect();
     }),
