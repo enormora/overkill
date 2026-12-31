@@ -235,10 +235,11 @@ export const testNode = suite('first failure shrinking', [
         scope.assert.equal(seen[1], 100);
         const evidence = firstPropertyEvidence(result);
         scope.assert.equal(JSON.stringify(evidence?.retained?.input), JSON.stringify(serializeValue(6)));
-        scope.assert.true(
+        scope.assert.equal(
             evidence?.diagnostics.some(function unrelated(entry) {
                 return entry.reason === 'unrelated-failure';
-            }) === true
+            }),
+            true
         );
         return scope.assert.collect();
     }),

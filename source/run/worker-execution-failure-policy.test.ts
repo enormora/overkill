@@ -102,7 +102,7 @@ export const testNode = suite('worker execution failure policy', [
         const fixture = failingPool('cancelled');
         const completed = await executeWorkerPoolUnits(fixture.runtime, placementPlan(), 0);
         scope.assert.equal(fixture.calls(), 1);
-        scope.assert.true(completed[0]?.endedByParent.read() === true);
+        scope.assert.equal(completed[0]?.endedByParent.read(), true);
         scope.assert.equal(completed[0]?.state.runnerErrors()[0]?.message, 'Task cancelled.');
         return scope.assert.collect();
     })

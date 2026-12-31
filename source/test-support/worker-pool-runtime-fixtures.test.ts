@@ -65,7 +65,7 @@ const assertStorageAndOutputFakes = defineCompositeAssertion({
         dependencies.liveOutput.stderr.write(Buffer.from('stderr'));
         dependencies.liveOutput.stdout.write(Buffer.from('stdout'));
         await dependencies.runtimeStateStore.write('/history', '{}');
-        return check.group([ check.equal(await dependencies.runtimeStateStore.read('/history') === null, true) ]);
+        return check.group([ check.null(await dependencies.runtimeStateStore.read('/history')) ]);
     }
 });
 

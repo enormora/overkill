@@ -28,7 +28,7 @@ export const testNode = suite('native measurement regions', [
         });
         scope.assert.true(returned instanceof Promise);
         const measured = await returned;
-        scope.assert.true(measured.value === 7);
+        scope.assert.equal(measured.value, 7);
         lifecycle.ensureMeasured();
         return scope.assert.collect();
     }),

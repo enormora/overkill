@@ -202,7 +202,7 @@ export const testNode = suite('Supervised child processes', [
         });
         const [ forkCall ] = fixture.forkCalls();
 
-        scope.assert.equal(Object.is(child, fixture.child), true);
+        scope.assert.equal(child, fixture.child);
         scope.require.defined(forkCall);
         scope.assert.equal(
             forkCall.modulePath,

@@ -21,7 +21,7 @@ export const testNode = suite('ordinary baseline command routing', [
             );
             scope.assert.deepEqual(fixture.calls, [ `${verb}:unit` ]);
             scope.assert.equal(result.stdoutLines[0], 'baseline warning');
-            scope.assert.true(result.stdoutLines[1]?.startsWith('create ') === true);
+            scope.assert.equal(result.stdoutLines[1]?.startsWith('create '), true);
             return scope.assert.collect();
         }
     }),
@@ -57,7 +57,7 @@ export const testNode = suite('ordinary baseline command routing', [
             listRequest: { paths: [], profile: 'unit' }
         });
         scope.assert.equal(result.exitCode, commandLineExitCodes.pass);
-        scope.assert.true(result.stdoutLines[0]?.startsWith('baselines/snapshot.baseline.json: ') === true);
+        scope.assert.equal(result.stdoutLines[0]?.startsWith('baselines/snapshot.baseline.json: '), true);
         scope.assert.deepEqual(fixture.calls, [ 'list' ]);
         return scope.assert.collect();
     }),
