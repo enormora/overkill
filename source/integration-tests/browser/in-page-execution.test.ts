@@ -6,7 +6,7 @@ import type { AuthoredFile } from './support/authored-files.ts';
 import { startSourceSite, servedPath } from './support/source-site.ts';
 import { pageRunsSchema, testSummariesSchema, type PageRun, type TestSummary } from './support/test-run-summary.ts';
 
-type Scope = Pick<TestScope, 'cleanup' | 'signal'>;
+type Cleanup = TestScope['cleanup'];
 type TestSite = { readonly page: Page; readonly url: string; };
 type TestSelection = { readonly file: AuthoredFile; readonly titles: readonly string[] | null; };
 
@@ -18,16 +18,16 @@ function engineName(engine: BrowserType): string {
     return engine.name();
 }
 
-async function serveSources(scope: Scope): Promise<string> {
+async function serveSources(cleanup: Cleanup): Promise<string> {
     const site = await startSourceSite();
-    scope.cleanup(site.close);
+    cleanup(site.close);
     return site.url;
 }
 
-async function openTestSite(engine: BrowserType, scope: Scope): Promise<TestSite> {
-    const url = await serveSources(scope);
+async function openTestSite(engine: BrowserType, cleanup: Cleanup): Promise<TestSite> {
+    const url = await serveSources(cleanup);
     const browser = await engine.launch({ handleSIGHUP: false, handleSIGINT: false, handleSIGTERM: false });
-    scope.cleanup(async function closeBrowser() {
+    cleanup(async function closeBrowser() {
         await browser.close();
     });
     return { page: await browser.newPage(), url };
@@ -94,7 +94,7 @@ export const testNode = suite('Tests inside a browser page', [
         async test(scope) {
             const file = 'portable-tests.ts';
             const [ site, expected ] = await Promise.all([
-                openTestSite(scope.parameters, scope),
+                openTestSite(scope.parameters, scope.cleanup),
                 runOnHost(file, scope.signal)
             ]);
             const runs = await runInNewDocument(site, { file, titles: null });
@@ -107,7 +107,7 @@ export const testNode = suite('Tests inside a browser page', [
         cases: engines,
         caseTitle: engineName,
         async test(scope) {
-            const site = await openTestSite(scope.parameters, scope);
+            const site = await openTestSite(scope.parameters, scope.cleanup);
             const [ run ] = await runInNewDocument(site, { file: 'portable-tests.ts', titles: [ 'passes' ] });
             scope.assert.equal(run?.location, `${site.url}${browserTestsPath}/fixtures/portable-tests.ts:17`);
             return scope.assert.collect();
@@ -118,7 +118,7 @@ export const testNode = suite('Tests inside a browser page', [
         cases: engines,
         caseTitle: engineName,
         async test(scope) {
-            const site = await openTestSite(scope.parameters, scope);
+            const site = await openTestSite(scope.parameters, scope.cleanup);
             for (const { title, ...expected } of pageCases) {
                 const [ run ] = await runInNewDocument(site, { file: 'page-tests.ts', titles: [ title ] });
                 scope.assert.deepEqual({ errors: run?.errors, verdict: run?.summary.verdict }, expected);

@@ -14,7 +14,7 @@ import {
     type RunOrchestrator
 } from '../../packages/run/run.entry-point.ts';
 
-import { observeRecordedPartialRun } from './support/partial-run-history.ts';
+import { assertRetainedPartialRun, observeRecordedPartialRun } from './support/partial-run-history.ts';
 
 const passing = 'source/integration-tests/runtime/fixtures/passing.test.ts';
 const wedged = 'source/integration-tests/runtime/fixtures/cancellation-cases.test.ts';
@@ -144,10 +144,11 @@ export const testNode = suite('public supervised cancellation', [
             processIds.push(pid);
         });
         const invocation = command(wedged, 'supervised-process', [ cancelAtWedgedCase(controller) ]);
-        const result = await observeRecordedPartialRun(scope.assert, runner, invocation, controller.signal);
+        const recorded = await observeRecordedPartialRun(runner, invocation, controller.signal);
+        scope.assert(assertRetainedPartialRun, recorded);
         scope.assert(assertReaped, processIds);
         scope.assert.deepEqual(
-            result.perTest.map(function verdict(entry) {
+            recorded.result.perTest.map(function verdict(entry) {
                 return [ entry.id.title, entry.verdict ];
             }),
             [ [ 'earlier failure', 'fail' ], [ 'wedged case', 'crashed' ] ]

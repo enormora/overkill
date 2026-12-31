@@ -1,6 +1,6 @@
-import type { ThrownMatcher } from '@overkill-dev/test/assert';
-import { type TestScope, suite, test } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 
+import type { AssertAssertionFacade } from '../test-backbone/assertion-facade.ts';
 import {
     createAsyncControlState,
     registerCleanup,
@@ -10,13 +10,17 @@ import {
     type AsyncControlState
 } from '../test-backbone/async-control.ts';
 
-type RejectionChecks = {
-    readonly rejects: (thunk: () => PromiseLike<unknown>, matcher: ThrownMatcher) => Promise<void>;
+type RecordedRejection = { readonly matcher: unknown; readonly reason: unknown; };
+type RejectionRecorder = Pick<AssertAssertionFacade, 'rejects'> & {
+    readonly recorded: readonly RecordedRejection[];
 };
-function rejectionAssertions(rejects: TestScope['assert']['rejects']): RejectionChecks {
+function createRejectionRecorder(): RejectionRecorder {
+    const recorded: RecordedRejection[] = [];
     return {
+        recorded,
         async rejects(thunk, matcher) {
-            await rejects<ThrownMatcher>(thunk, matcher);
+            const [ outcome ] = await Promise.allSettled([ thunk() ]);
+            recorded.push({ matcher, reason: outcome.status === 'rejected' ? outcome.reason : null });
         }
     };
 }
@@ -68,7 +72,7 @@ export const testNode = suite('asynchronous task ownership', [
             });
         }, { message: 'scope.cleanup() cannot be called after test cleanup has started.' });
         scope.assert.throws(function () {
-            startInFlight(state, rejectionAssertions(scope.assert.rejects), async function () {
+            startInFlight(state, createRejectionRecorder(), async function () {
                 return 42;
             });
         }, { message: 'scope.startInFlight() cannot be called after test cleanup has started.' });
@@ -77,7 +81,7 @@ export const testNode = suite('asynchronous task ownership', [
     }),
     test('tracks a successful task until it is awaited', async function (scope) {
         const state = createAsyncControlState();
-        const task = startInFlight(state, rejectionAssertions(scope.assert.rejects), async function () {
+        const task = startInFlight(state, createRejectionRecorder(), async function () {
             return 42;
         });
         scope.assert.equal(await task.wait(), 42);
@@ -88,18 +92,22 @@ export const testNode = suite('asynchronous task ownership', [
     }),
     test('records assertions about task rejections as observation', async function (scope) {
         const state = createAsyncControlState();
-        const task = startInFlight(state, rejectionAssertions(scope.assert.rejects), async function () {
-            throw new Error('Task failed.');
+        const failure = new Error('Task failed.');
+        const matcher = { type: Error, message: 'Task failed.' };
+        const assertions = createRejectionRecorder();
+        const task = startInFlight(state, assertions, async function () {
+            throw failure;
         });
-        await task.rejects({ type: Error, message: 'Task failed.' });
+        await task.rejects(matcher);
         await settleRecords(state);
+        scope.assert.deepEqual(assertions.recorded, [ { matcher, reason: failure } ]);
         scope.assert.deepEqual(validateInFlightTasks(state), []);
         return scope.assert.collect();
     }),
     test('retains synchronous operation failures through the task promise', async function (scope) {
         const state = createAsyncControlState();
         const failure = new Error('Operation failed.');
-        const task = startInFlight(state, rejectionAssertions(scope.assert.rejects), function () {
+        const task = startInFlight(state, createRejectionRecorder(), function () {
             throw failure;
         });
         await scope.assert.rejects(async function () {
@@ -111,7 +119,7 @@ export const testNode = suite('asynchronous task ownership', [
     }),
     test('reports a settled task which was never observed', async function (scope) {
         const state = createAsyncControlState();
-        startInFlight(state, rejectionAssertions(scope.assert.rejects), async function () {
+        startInFlight(state, createRejectionRecorder(), async function () {
             return 42;
         });
         await settleRecords(state);
@@ -125,7 +133,7 @@ export const testNode = suite('asynchronous task ownership', [
     test('reports pending tasks and releases the retained ownership records', async function (scope) {
         const state = createAsyncControlState();
         const completion = Promise.withResolvers<number>();
-        const task = startInFlight(state, rejectionAssertions(scope.assert.rejects), async function () {
+        const task = startInFlight(state, createRejectionRecorder(), async function () {
             return completion.promise;
         });
         scope.assert.partialDeepEqual<unknown, unknown>(validateInFlightTasks(state), [ {

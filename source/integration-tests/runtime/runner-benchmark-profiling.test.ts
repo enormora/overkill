@@ -2,6 +2,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { suite, table, test, type TestScope } from '@overkill-dev/test';
+import {
+    defineCompositeAssertion,
+    type CompositeAssertionReturn,
+    type CompositeCheckBuilder
+} from '@overkill-dev/test/assert';
 import { z } from 'zod/v4';
 import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
 import {
@@ -74,44 +79,52 @@ async function isNativeProfile(path: string, kind: 'cpu' | 'heap'): Promise<bool
     return nativeProfile.safeParse(JSON.parse(bytes)).success;
 }
 
-async function verifyProfile(
-    assert: TestScope['assert'],
-    command: RunCommand,
-    profile: BenchmarkProfileReport['profiles'][number],
-    scenario: ProfileCase
-): Promise<void> {
+type RecordedProfile = BenchmarkProfileReport['profiles'][number];
+
+async function checkProfile(
+    check: CompositeCheckBuilder<'assert'>,
+    profile: RecordedProfile,
+    target: ProfileCase['target']
+): Promise<CompositeAssertionReturn<'assert'>> {
     const { kind, outcome } = profile;
     if (outcome.status !== 'captured') {
-        assert.equal(outcome.status, 'unavailable');
-        assert.includes(outcome.reason, 'requires Node process instrumentation');
-        return;
+        return check.group([
+            check.equal(outcome.status, 'unavailable'),
+            check.includes(outcome.reason, 'requires Node process instrumentation')
+        ]);
     }
-    assert.equal(outcome.target.kind, scenario.target);
-    assert.true(outcome.path.endsWith(kind === 'cpu' ? '.cpuprofile' : '.heapprofile'));
-    assert.true(await isNativeProfile(resolve(command.cwd, outcome.path), kind));
+    const nativeProfile = await isNativeProfile(resolve(process.cwd(), outcome.path), kind);
+    return check.group([
+        check.equal(outcome.target.kind, target),
+        check.true(outcome.path.endsWith(kind === 'cpu' ? '.cpuprofile' : '.heapprofile')),
+        check.true(nativeProfile)
+    ]);
 }
 
-function verifyReport(
-    assert: TestScope['assert'],
-    result: RunnerResult,
-    scenario: ProfileCase
-): BenchmarkProfileReport['profiles'] {
-    const report = readBenchmarkProfileReport(result);
-    if (report === null) {
-        throw new Error('Missing profiling report.');
+const assertCapturedProfiles = defineCompositeAssertion({
+    name: 'captured profiles',
+    async assert(check, result: RunnerResult, scenario: ProfileCase) {
+        const report = readBenchmarkProfileReport(result);
+        if (report === null) {
+            throw new Error('Missing profiling report.');
+        }
+        const captured = report.profiles.filter(function (entry) {
+            return entry.outcome.status === 'captured';
+        });
+        return check.group([
+            check.equal(result.status, 'passed'),
+            check.deepEqual(result.runnerErrors, []),
+            check.true(result.perTest.every(function (entry) {
+                return entry.benchmark?.samples === 2;
+            })),
+            check.length(report.profiles, scenario.expected + scenario.unavailable),
+            check.length(captured, scenario.expected),
+            ...await Promise.all(report.profiles.map(async function checkRecordedProfile(profile) {
+                return await checkProfile(check, profile, scenario.target);
+            }))
+        ]);
     }
-    assert.equal(result.status, 'passed');
-    assert.deepEqual(result.runnerErrors, []);
-    assert.true(result.perTest.every(function (entry) {
-        return entry.benchmark?.samples === 2;
-    }));
-    const captured = report.profiles.filter(function (entry) {
-        return entry.outcome.status === 'captured';
-    });
-    assert.equal(report.profiles.length, scenario.expected + scenario.unavailable);
-    assert.equal(captured.length, scenario.expected);
-    return report.profiles;
-}
+});
 
 function limitArtifactSize(command: RunCommand): RunCommand {
     const profile = command.config.profiles.profiling;
@@ -145,10 +158,7 @@ export const testNode = suite('benchmark workload profiles', [
                 timing: null,
                 profiling: { kinds: [ 'cpu', 'heap' ] }
             });
-            const profiles = verifyReport(scope.assert, result, scenario);
-            for (const profile of profiles) {
-                await verifyProfile(scope.assert, command, profile, scenario);
-            }
+            await scope.assert(assertCapturedProfiles, result, scenario);
             return scope.assert.collect();
         }
     }),

@@ -1,6 +1,10 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { TestScope } from '@overkill-dev/test';
+import {
+    defineCompositeAssertion,
+    type CompositeAssertionReturn,
+    type CompositeCheckBuilder
+} from '@overkill-dev/test/assert';
 import { workIdentityKey } from '../../../test-backbone/identity.ts';
 import {
     inspectRun,
@@ -20,6 +24,8 @@ import {
     type CommandOutput
 } from '../../../test-support/overkill-command-fixture.ts';
 
+type CheckBuilder = CompositeCheckBuilder<'assert'>;
+type CheckResult = CompositeAssertionReturn<'assert'>;
 type InspectionTarget = { readonly runtimeStateDir: string; readonly runId: string; };
 type InspectionProject = InspectionTarget & { readonly cwd: string; };
 
@@ -33,7 +39,7 @@ const inspectionQuery: RunInspectionQuery = {
     cursor: null
 };
 
-async function assertMixedOperands(assert: TestScope['assert'], target: InspectionTarget): Promise<void> {
+async function checkMixedOperands(check: CheckBuilder, target: InspectionTarget): Promise<CheckResult> {
     const page = await inspectRun({ ...target, query: { ...inspectionQuery, sections: [ 'diffs' ] } });
     if (page.kind !== 'detailed') {
         throw new Error('Expected retained comparison operands.');
@@ -43,15 +49,17 @@ async function assertMixedOperands(assert: TestScope['assert'], target: Inspecti
             ? [ [ entry.owner.work.case.title, entry.check.actual ] as const ]
             : [];
     }));
-    assert.partialDeepEqual(operands, {
-        'repeat one': { kind: 'number', value: 1 },
-        'repeat two': { kind: 'number', value: 1 },
-        distinct: { kind: 'number', value: 2 },
-        'long one': { kind: 'string', truncation: { reason: 'string-bytes' } },
-        'long two': { kind: 'string', truncation: { reason: 'string-bytes' } },
-        cycle: { kind: 'array', entries: [ { value: { kind: 'circular', reference: 1 } } ] }
-    });
-    assert.deepEqual([ operands['long one'] ], [ operands['long two'] ]);
+    return check.group([
+        check.partialDeepEqual(operands, {
+            'repeat one': { kind: 'number', value: 1 },
+            'repeat two': { kind: 'number', value: 1 },
+            distinct: { kind: 'number', value: 2 },
+            'long one': { kind: 'string', truncation: { reason: 'string-bytes' } },
+            'long two': { kind: 'string', truncation: { reason: 'string-bytes' } },
+            cycle: { kind: 'array', entries: [ { value: { kind: 'circular', reference: 1 } } ] }
+        }),
+        check.deepEqual([ operands['long one'] ], [ operands['long two'] ])
+    ]);
 }
 
 type SelectedPages = {
@@ -108,48 +116,52 @@ async function readSelectedPages(
     return { first, next, cliFirst, cliNext, cursor, work };
 }
 
-async function assertSelectedPages(
-    assert: TestScope['assert'],
+async function checkSelectedPages(
+    check: CheckBuilder,
     project: InspectionProject,
     failure: FailureEntry
-): Promise<void> {
+): Promise<CheckResult> {
     const { key, owner } = failure;
     if (owner.kind !== 'work') {
         throw new Error('Expected a work-owned failure.');
     }
     const { first, next, cliFirst, cliNext, cursor, work } = await readSelectedPages(project, owner, key);
-    assert.partialDeepEqual(first, { entries: [ { kind: 'failure', key, owner } ], omittedMatches: 1 });
-    assert.partialDeepEqual(next, {
-        entries: [ { kind: 'diff', key, owner, check: { actual: { kind: 'number', value: 1 } } } ],
-        nextCursor: null,
-        omittedMatches: 0
-    });
-    assert.deepEqual(
-        {
-            codes: [ cliFirst.code, cliNext.code ],
-            cursor: cliFirst.stdout.includes(`Continue with --cursor ${cursor}`),
-            diagnostic: cliFirst.stdout.includes(`failure ${key} [${work} attempt 0]`),
-            grouped: cliFirst.stdout.includes('occurrences=2'),
-            diff: cliNext.stdout.includes(`diff ${key} [${work} attempt 0]`)
-        },
-        { codes: [ 0, 0 ], cursor: true, diagnostic: true, grouped: false, diff: true }
-    );
+    return check.group([
+        check.partialDeepEqual(first, { entries: [ { kind: 'failure', key, owner } ], omittedMatches: 1 }),
+        check.partialDeepEqual(next, {
+            entries: [ { kind: 'diff', key, owner, check: { actual: { kind: 'number', value: 1 } } } ],
+            nextCursor: null,
+            omittedMatches: 0
+        }),
+        check.deepEqual(
+            {
+                codes: [ cliFirst.code, cliNext.code ],
+                cursor: cliFirst.stdout.includes(`Continue with --cursor ${cursor}`),
+                diagnostic: cliFirst.stdout.includes(`failure ${key} [${work} attempt 0]`),
+                grouped: cliFirst.stdout.includes('occurrences=2'),
+                diff: cliNext.stdout.includes(`diff ${key} [${work} attempt 0]`)
+            },
+            { codes: [ 0, 0 ], cursor: true, diagnostic: true, grouped: false, diff: true }
+        )
+    ]);
 }
 
 type FailureEntry = Extract<RunInspectionEntry, { readonly kind: 'failure'; }>;
 type WorkFailureOwner = Extract<FailureEntry['owner'], { readonly kind: 'work'; }>;
 
-function assertMixedMembership(assert: TestScope['assert'], failures: readonly FailureEntry[]): FailureEntry {
-    assert.deepEqual(
-        failures
-            .map(function membership({ owner }) {
-                return owner.kind === 'work' ? `${owner.work.case.title}:${owner.attempt}` : owner.kind;
-            })
-            .toSorted(function alphabetical(left, right) {
-                return left.localeCompare(right);
-            }),
+function checkMixedMembership(check: CheckBuilder, failures: readonly FailureEntry[]): CheckResult {
+    const members = failures.map(function membership({ owner }) {
+        return owner.kind === 'work' ? `${owner.work.case.title}:${owner.attempt}` : owner.kind;
+    });
+    return check.deepEqual(
+        members.toSorted(function alphabetical(left, right) {
+            return left.localeCompare(right);
+        }),
         [ 'cycle:0', 'distinct:0', 'long one:0', 'long two:0', 'repeat one:0', 'repeat two:0' ]
     );
+}
+
+function findRepeatedFailure(failures: readonly FailureEntry[]): FailureEntry {
     const member = failures.find(function firstRepeat({ owner }) {
         return owner.kind === 'work' && owner.work.case.title === 'repeat one';
     });
@@ -159,50 +171,60 @@ function assertMixedMembership(assert: TestScope['assert'], failures: readonly F
     return member;
 }
 
-async function assertMixedPreview(assert: TestScope['assert'], project: InspectionProject): Promise<void> {
+async function checkMixedPreview(check: CheckBuilder, project: InspectionProject): Promise<CheckResult> {
     const { cwd, runId } = project;
     const preview = await executeOverkillCommand([ 'history', 'show', runId ], { cwd });
-    assert.equal(preview.code, 0);
-    assert.deepEqual(preview.stdout.match(/occurrences=\d+/gu) ?? [], [ 'occurrences=2' ]);
+    return check.group([
+        check.equal(preview.code, 0),
+        check.deepEqual(preview.stdout.match(/occurrences=\d+/gu) ?? [], [ 'occurrences=2' ])
+    ]);
 }
 
-async function readMixedMember(assert: TestScope['assert'], target: InspectionTarget): Promise<FailureEntry> {
+async function readMixedFailures(target: InspectionTarget): Promise<readonly FailureEntry[]> {
     const query: RunInspectionQuery = { ...inspectionQuery, sections: [ 'diagnostics' ] };
     const page = await inspectRun({ ...target, query });
     if (page.kind !== 'detailed') {
         throw new Error('Expected retained mixed failures.');
     }
-    const failures = page.entries.filter(function failure(entry) {
+    return page.entries.filter(function failure(entry) {
         return entry.kind === 'failure';
     });
-    return assertMixedMembership(assert, failures);
 }
 
-async function assertMixedHistory(assert: TestScope['assert'], project: InspectionProject): Promise<void> {
+async function checkMixedHistory(check: CheckBuilder, project: InspectionProject): Promise<CheckResult> {
     const { cwd, runtimeStateDir } = project;
     const before = await snapshotRuntimeState(runtimeStateDir);
-    await assertMixedPreview(assert, project);
-    const member = await readMixedMember(assert, project);
-    await assertMixedOperands(assert, project);
-    await assertSelectedPages(assert, project, member);
+    const failures = await readMixedFailures(project);
+    const preview = await checkMixedPreview(check, project);
+    const operands = await checkMixedOperands(check, project);
+    const pages = await checkSelectedPages(check, project, findRepeatedFailure(failures));
     const files = await readdir(cwd);
-    assert.deepEqual(
-        {
-            imported: files.includes('test-imported'),
-            state: await snapshotRuntimeState(runtimeStateDir)
-        },
-        { imported: false, state: before }
-    );
+    const observed = {
+        imported: files.includes('test-imported'),
+        state: await snapshotRuntimeState(runtimeStateDir)
+    };
+    return check.group([
+        checkMixedMembership(check, failures),
+        preview,
+        operands,
+        pages,
+        check.deepEqual(observed, { imported: false, state: before })
+    ]);
 }
 
-export async function assertRecordedMixedFailures(assert: TestScope['assert']): Promise<void> {
-    await inHistoryProject(async function inspectMixedFailures(cwd) {
-        await writeMixedFailureProject(cwd);
-        const live = await executeCheckoutOverkillBinary([ 'run', '--record', 'example.ts' ], { cwd }, 60_000);
-        assert.equal(live.code, 1);
-        assert.deepEqual(live.stdout.match(/occurrences=\d+/gu) ?? [], [ 'occurrences=2' ]);
-        const runId = await readRecordedRunId(cwd);
-        await markUnexpectedTestImport(cwd, 'example.ts');
-        await assertMixedHistory(assert, { cwd, runtimeStateDir: join(cwd, '.overkill'), runId });
-    });
-}
+export const assertRecordedMixedFailures = defineCompositeAssertion({
+    name: 'recorded mixed failures',
+    async assert(check) {
+        return await inHistoryProject(async function inspectMixedFailures(cwd) {
+            await writeMixedFailureProject(cwd);
+            const live = await executeCheckoutOverkillBinary([ 'run', '--record', 'example.ts' ], { cwd }, 60_000);
+            const runId = await readRecordedRunId(cwd);
+            await markUnexpectedTestImport(cwd, 'example.ts');
+            return check.group([
+                check.equal(live.code, 1),
+                check.deepEqual(live.stdout.match(/occurrences=\d+/gu) ?? [], [ 'occurrences=2' ]),
+                await checkMixedHistory(check, { cwd, runtimeStateDir: join(cwd, '.overkill'), runId })
+            ]);
+        });
+    }
+});

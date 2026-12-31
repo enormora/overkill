@@ -28,7 +28,10 @@ export const testNode = suite('runtime wrapper scope composition', [
         return scope.assert.collect();
     }),
     test('composes every runtime in a shared graph', function (scope) {
-        const context = composeRuntimeScope(scope, composed, { api: { value: 'api' }, worker: { value: 'worker' } });
+        const context = composeRuntimeScope({ cleanup: scope.cleanup, signal: scope.signal }, composed, {
+            api: { value: 'api' },
+            worker: { value: 'worker' }
+        });
         scope.assert.deepEqual(context.runtimes, { api: { value: 'api' }, worker: { value: 'worker' } });
         return scope.assert.collect();
     }),
@@ -70,14 +73,22 @@ export const testNode = suite('runtime wrapper scope composition', [
     test('rejects missing handles for individual and composed runtimes', function (scope) {
         scope.assert.equal(
             captureThrownError(function () {
-                Reflect.apply(composeRuntimeScope, undefined, [ scope, api, undefined ]);
+                Reflect.apply(composeRuntimeScope, undefined, [
+                    { cleanup: scope.cleanup, signal: scope.signal },
+                    api,
+                    undefined
+                ]);
             })
                 ?.message,
             'Runtime scope composition failed.'
         );
         scope.assert.equal(
             captureThrownError(function () {
-                Reflect.apply(composeRuntimeScope, undefined, [ scope, composed, { api: { value: 'api' } } ]);
+                Reflect.apply(composeRuntimeScope, undefined, [
+                    { cleanup: scope.cleanup, signal: scope.signal },
+                    composed,
+                    { api: { value: 'api' } }
+                ]);
             })
                 ?.message,
             'Runtime scope composition failed.'

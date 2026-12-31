@@ -1,4 +1,5 @@
-import { type TestNode, test, type TestScope } from '@overkill-dev/test';
+import { type TestNode, test } from '@overkill-dev/test';
+import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 
 import { resolvePackagedExport } from './support/packaged-module.ts';
 
@@ -10,32 +11,37 @@ type PageRequest = {
     readonly title: string;
 };
 
-async function assertStartupModule(assert: TestScope['assert'], pageUrl: string, html: string): Promise<void> {
+async function fetchStartupModule(pageUrl: string, html: string): Promise<Response> {
     const reference = /<script type="module" src="(?<reference>[^"]+)"><\/script>/u.exec(html)?.groups?.reference;
     if (reference === undefined) {
         throw new Error('The installed HTML response omitted the startup module.');
     }
-    const module = await fetch(new URL(reference, pageUrl));
-    assert.equal(module.headers.get('content-type'), 'text/javascript');
-    assert.equal(await module.text(), startupSource);
+    return await fetch(new URL(reference, pageUrl));
 }
 
-async function assertPage(assert: TestScope['assert'], page: PageRequest): Promise<void> {
-    const response = await fetch(page.url);
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8');
-    const html = await response.text();
-    assert.includes(html, `<main>${page.title}</main>`);
-    await assertStartupModule(assert, page.url, html);
-    const api = await fetch(new URL('api', page.url));
-    assert.deepEqual(await api.json(), { scenario: page.scenario });
-}
-
-async function assertMissingScenario(assert: TestScope['assert'], routedBaseUrl: string): Promise<void> {
-    const response = await fetch(new URL('/', routedBaseUrl));
-    assert.equal(response.status, 400);
+async function fetchStatus(url: URL): Promise<number> {
+    const response = await fetch(url);
     await response.text();
+    return response.status;
 }
+
+const assertPage = defineCompositeAssertion({
+    name: 'served page',
+    async assert(check, page: PageRequest) {
+        const response = await fetch(page.url);
+        const html = await response.text();
+        const module = await fetchStartupModule(page.url, html);
+        const api = await fetch(new URL('api', page.url));
+        return check.group([
+            check.equal(response.status, 200),
+            check.equal(response.headers.get('content-type'), 'text/html; charset=utf-8'),
+            check.includes(html, `<main>${page.title}</main>`),
+            check.equal(module.headers.get('content-type'), 'text/javascript'),
+            check.equal(await module.text(), startupSource),
+            check.deepEqual(await api.json(), { scenario: page.scenario })
+        ]);
+    }
+});
 
 export const testNode: TestNode = test('serves app pages from the installed HTTP package', async function (scope) {
     const { defineSimulatedHttpServer } = await import(
@@ -73,8 +79,8 @@ export const testNode: TestNode = test('serves app pages from the installed HTTP
         { url: fixed.baseUrl, scenario: 'payments-500', title: 'Unavailable' }
     ];
     for (const page of pages) {
-        await assertPage(scope.assert, page);
+        await scope.assert(assertPage, page);
     }
-    await assertMissingScenario(scope.assert, routed.baseUrl);
+    scope.assert.equal(await fetchStatus(new URL('/', routed.baseUrl)), 400);
     return scope.assert.collect();
 });
