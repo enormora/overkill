@@ -1,4 +1,4 @@
-import { writeFile, readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
     type CompositeAssertionReturn,
@@ -9,14 +9,9 @@ import {
 import type { Type } from 'typescript-compiler/async';
 import { runNativeProject } from '../../../../test-support/native-type-project.ts';
 import { relationSource } from '../../../../test-support/type-test-relation-project.ts';
-import {
-    loadProject,
-    disposeProject,
-    typeAnalysis,
-    type FrozenProject
-} from '../../../../packages/type-test/frozen-project.ts';
 import { compareRelation } from '../../../../packages/type-test/type-relations.ts';
-import { workspaceTests, type WorkspaceCleanup } from '../../../../test-support/test-workspace.ts';
+import { openOriginalProject } from '../../../../test-support/original-type-project.ts';
+import { workspaceTests } from '../../../../test-support/test-workspace.ts';
 import type { TypeAnalysis } from '../../../../packages/type-test/source-analysis-port.ts';
 
 const equal = new Set([
@@ -79,57 +74,6 @@ export type MappedOptionalExpected = { value: string | undefined };
 export type IndexOrderActual = { [key: string]: string; [key: number]: 'number' };
 export type IndexOrderExpected = { [key: number]: 'number'; [key: string]: string };
 `;
-
-async function writeFixture(directory: string): Promise<void> {
-    const config = {
-        compilerOptions: {
-            strict: true,
-            skipLibCheck: true,
-            noEmit: true,
-            target: 'ESNext',
-            lib: [ 'ESNext' ],
-            module: 'NodeNext',
-            moduleResolution: 'NodeNext'
-        },
-        files: [ 'relations.ts' ]
-    };
-    await Promise.all([
-        writeFile(join(directory, 'relations.ts'), fixtureSource),
-        writeFile(join(directory, 'dependency.ts'), 'export type Value = { readonly value: string };'),
-        writeFile(join(directory, 'tsconfig.json'), JSON.stringify(config))
-    ]);
-}
-
-async function originalProject(
-    directory: string,
-    cleanup: WorkspaceCleanup,
-    signal: AbortSignal
-): Promise<FrozenProject> {
-    await writeFixture(directory);
-    const project = await loadProject(
-        join(directory, 'tsconfig.json'),
-        process.cwd(),
-        signal
-    );
-    cleanup(async function disposeCompiler() {
-        await disposeProject(project);
-    });
-    return project;
-}
-
-async function originalTypes(project: FrozenProject, directory: string): Promise<ReadonlyMap<string, Type>> {
-    const source = await project.program.getSourceFile(join(directory, 'relations.ts'));
-    if (source === undefined) {
-        throw new Error('Missing original fixture.');
-    }
-    const types = new Map<string, Type>();
-    for (const statement of source.statements) {
-        if (project.compiler.syntax.isTypeAliasDeclaration(statement)) {
-            types.set(statement.name.text, await project.checker.getTypeFromTypeNode(statement.type));
-        }
-    }
-    return types;
-}
 
 function operands(types: ReadonlyMap<string, Type>, name: string): readonly [Type, Type] {
     const actual = types.get(`${name}Actual`);
@@ -339,10 +283,13 @@ const { suite, test } = workspaceTests;
 export const testNode = suite('original-source relations', [
     test('implements the documented equality rules in the original project', async function (scope) {
         const directory = scope.resources.workspace;
-        const project = await originalProject(directory, scope.cleanup, scope.signal);
-        const analysis = typeAnalysis(project, scope.signal);
-        const types = await originalTypes(project, directory);
-        scope.assert.deepEqual(await project.program.getSemanticDiagnostics(), []);
+        const { analysis, program, types } = await openOriginalProject({
+            directory,
+            relations: fixtureSource,
+            cleanup: scope.cleanup,
+            signal: scope.signal
+        });
+        scope.assert.deepEqual(await program.getSemanticDiagnostics(), []);
         await scope.assert(assertRelations, analysis, types);
         await scope.assert(assertOriginalFiles, directory);
         return scope.assert.collect();
