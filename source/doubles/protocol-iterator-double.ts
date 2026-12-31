@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-type-assertion, functional/prefer-tacit, max-lines, restricted-syntax-typescript/no-inline-signature-type-literal, sonarjs/no-identical-functions -- TypeScript cannot model the Iterator.from and sync-or-async source bridge precisely. */
+/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-type-assertion, functional/prefer-tacit, max-lines, restricted-syntax-typescript/no-inline-signature-type-literal, sonarjs/no-identical-functions -- TypeScript cannot model the Iterator.from and sync-or-async source bridge precisely. */
 import type { DoubleIteratorEvent } from './double-history-record.ts';
 import type { UnknownFunction } from './double-behavior.ts';
 import { disposeSymbol } from './disposal-symbol.ts';
