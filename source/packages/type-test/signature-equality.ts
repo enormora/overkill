@@ -1,5 +1,5 @@
 import type { Signature, Symbol as CompilerSymbol, TypeParameter } from 'typescript-compiler/async';
-import { all, established, type RelationEvidence } from './relation-evidence.ts';
+import { combinedEvidence, established, type RelationEvidence } from './relation-evidence.ts';
 import { sourceDeclarations } from './source-analysis.ts';
 import { compareOptionalTypes, unsupported, type Comparison } from './type-comparison.ts';
 
@@ -51,17 +51,45 @@ async function parameterShape(context: Comparison, symbol: CompilerSymbol): Prom
     ]);
 }
 
+async function compareParameterShapes(
+    context: Comparison,
+    actual: CompilerSymbol,
+    expected: CompilerSymbol
+): Promise<RelationEvidence> {
+    const shape = await parameterShape(context, actual);
+    const targetShape = await parameterShape(context, expected);
+    return shape === null || targetShape === null ? unsupported : established(shape === targetShape);
+}
+
+async function compareParameterTypes(
+    context: Comparison,
+    actual: Signature,
+    expected: Signature,
+    index: number
+): Promise<RelationEvidence> {
+    return await context.compare(
+        context,
+        await context.analysis.checker.getParameterType(actual, index),
+        await context.analysis.checker.getParameterType(expected, index)
+    );
+}
+
 async function binder(context: Comparison, actual: TypeParameter, expected: TypeParameter): Promise<RelationEvidence> {
     const leftConst = await constParameter(context, actual);
     const rightConst = await constParameter(context, expected);
     if (leftConst === null || rightConst === null) {
         return unsupported;
     }
-    return await all([
-        Promise.resolve(established(leftConst === rightConst)),
-        compareOptionalTypes(context, await actual.getConstraint(), await expected.getConstraint()),
-        compareOptionalTypes(context, await actual.getDefault(), await expected.getDefault())
-    ]);
+    if (leftConst !== rightConst) {
+        return established(false);
+    }
+    const bounds = [
+        { left: await actual.getConstraint(), right: await expected.getConstraint() },
+        { left: await actual.getDefault(), right: await expected.getDefault() }
+    ];
+    return await combinedEvidence(bounds, async function compareBound({ left, right }) {
+        return await compareOptionalTypes(context, left, right);
+    });
 }
 
 async function genericParameters(
@@ -71,10 +99,10 @@ async function genericParameters(
 ): Promise<RelationEvidence> {
     const left = await actual.getTypeParameters();
     const right = await expected.getTypeParameters();
-    return await all(left.map(async function (type, position) {
+    return await combinedEvidence(left, async function compareBinder(type, position) {
         const target = right[position];
         return target === undefined ? established(false) : await binder(context, type, target);
-    }));
+    });
 }
 
 async function parameter(
@@ -88,19 +116,10 @@ async function parameter(
     if (left === undefined || right === undefined) {
         return established(false);
     }
-    const shape = await parameterShape(context, left);
-    const targetShape = await parameterShape(context, right);
-    if (shape === null || targetShape === null) {
-        return unsupported;
-    }
-    return await all([
-        Promise.resolve(established(shape === targetShape)),
-        context.compare(
-            context,
-            await context.analysis.checker.getParameterType(actual, index),
-            await context.analysis.checker.getParameterType(expected, index)
-        )
-    ]);
+    const shapes = await compareParameterShapes(context, left, right);
+    return shapes.kind === 'established' && shapes.holds
+        ? await compareParameterTypes(context, actual, expected, index)
+        : shapes;
 }
 
 async function parameters(context: Comparison, actual: Signature, expected: Signature): Promise<RelationEvidence> {
@@ -109,9 +128,9 @@ async function parameters(context: Comparison, actual: Signature, expected: Sign
     if (left.length !== right.length) {
         return established(false);
     }
-    return await all(left.map(async function (_symbol, index) {
+    return await combinedEvidence(left, async function compareParameter(_symbol, index) {
         return await parameter(context, actual, expected, index);
-    }));
+    });
 }
 
 async function thisParameter(context: Comparison, actual: Signature, expected: Signature): Promise<RelationEvidence> {
@@ -130,11 +149,29 @@ async function predicates(context: Comparison, actual: Signature, expected: Sign
     if (left === undefined || right === undefined) {
         return established(left === right);
     }
-    return await all([
-        Promise.resolve(established(left.kind === right.kind && left.parameterIndex === right.parameterIndex)),
-        compareOptionalTypes(context, left.type, right.type)
-    ]);
+    if (left.kind !== right.kind || left.parameterIndex !== right.parameterIndex) {
+        return established(false);
+    }
+    return await compareOptionalTypes(context, left.type, right.type);
 }
+
+async function returnType(context: Comparison, actual: Signature, expected: Signature): Promise<RelationEvidence> {
+    return await context.compare(
+        context,
+        await context.analysis.checker.getReturnTypeOfSignature(actual),
+        await context.analysis.checker.getReturnTypeOfSignature(expected)
+    );
+}
+
+type SignatureComparison = (context: Comparison, actual: Signature, expected: Signature) => Promise<RelationEvidence>;
+
+const signatureComparisons: readonly SignatureComparison[] = [
+    genericParameters,
+    parameters,
+    thisParameter,
+    predicates,
+    returnType
+];
 
 export async function compareSignatures(
     context: Comparison,
@@ -145,15 +182,7 @@ export async function compareSignatures(
     if (paired === null) {
         return established(false);
     }
-    return await all([
-        genericParameters(paired, actual, expected),
-        parameters(paired, actual, expected),
-        thisParameter(paired, actual, expected),
-        predicates(paired, actual, expected),
-        context.compare(
-            paired,
-            await context.analysis.checker.getReturnTypeOfSignature(actual),
-            await context.analysis.checker.getReturnTypeOfSignature(expected)
-        )
-    ]);
+    return await combinedEvidence(signatureComparisons, async function compareSignaturePart(comparePart) {
+        return await comparePart(paired, actual, expected);
+    });
 }
