@@ -37,6 +37,7 @@ export async function prepareBenchmarkNormalization(
     const context: BenchmarkNormalizationContext = {
         executionId: randomUUID(),
         mode: input.benchmarkPurpose,
+        comparesBaselines: input.profile.baselines.adapters.length > 0,
         profile: input.request.profile,
         machine,
         references: references

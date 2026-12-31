@@ -86,12 +86,7 @@ export function benchmarkResourceEnvelope(
                     locations
                 };
                 const normalization = profiling === undefined
-                    ? await collectBenchmarkNormalization(
-                        scope,
-                        Reflect.get(context, 'resources'),
-                        definition.normalization,
-                        definition.summary.policy
-                    )
+                    ? await collectBenchmarkNormalization(scope, Reflect.get(context, 'resources'), definition)
                     : null;
                 return await sampleBenchmark({ ...input, normalization });
             },

@@ -24,6 +24,9 @@ function normalizedResult(): BenchmarkExecutionResult {
     };
     return {
         ...result,
+        budgets: result.budgets.map(function relativeToReference(budget) {
+            return { ...budget, relativeTo: actual.identity };
+        }),
         normalization: {
             version: 1,
             comparability: { kind: 'comparable' },
@@ -124,6 +127,23 @@ export const testNode = suite('normalization summaries', [
             }
         );
         scope.assert.equal(result.metrics.latency?.median, 2.5);
+        return scope.assert.collect();
+    }),
+    test('keeps limits in the unit of their metric out of the normalized display', function (scope: TestScope) {
+        const plain = benchmarkHtmlFixture('plain limits').perTest[0]?.benchmark;
+        scope.require.defined(plain);
+        const evidence = summarizeNormalization({ ...normalizedResult(), budgets: plain.budgets }, 1);
+        scope.assert.equal(evidence?.metrics.latency?.budgets.length, 0);
+        return scope.assert.collect();
+    }),
+    test('shows limits in the unit of their metric next to the raw observations', function (scope: TestScope) {
+        const fixture = benchmarkHtmlFixture('plain limits');
+        const measured = fixture.perTest[0];
+        scope.require.defined(measured);
+        scope.require.defined(measured.benchmark);
+        const benchmark = { ...incompleteDisplay('summary'), budgets: measured.benchmark.budgets };
+        const groups = benchmarkMetricGroups({ ...fixture, perTest: [ { ...measured, benchmark } ] });
+        scope.assert.deepEqual({ budgets: groups[0]?.rows[0]?.budgets }, { budgets: measured.benchmark.budgets });
         return scope.assert.collect();
     }),
     test('retains absent metrics and observations instead of inventing summaries', function (scope) {

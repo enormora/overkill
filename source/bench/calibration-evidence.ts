@@ -1,6 +1,5 @@
 import { z } from 'zod/v4';
 import type {
-    CalibrationIdentity,
     CalibrationSnapshot,
     SavedCalibration,
     BenchmarkNormalizationContext,
@@ -8,17 +7,16 @@ import type {
     BenchmarkNormalizationEvidence
 } from '../engine/benchmark-result.ts';
 import { maximumRetainedSamples, minimumInferentialSamples } from '../engine/benchmark-limits.ts';
-import { workloadIdSchema, workIdSchema } from '../test-backbone/identity-schema.ts';
+import { workIdSchema } from '../test-backbone/identity-schema.ts';
 import { samplingPolicySchema, benchmarkLifecyclePolicySchema } from '../run/benchmark-policy-schema.ts';
-import { metricSummarySchema, benchmarkBudgetResultSchema } from './benchmark-statistics-schema.ts';
+import {
+    calibrationIdentitySchema,
+    metricSummarySchema,
+    benchmarkBudgetResultSchema
+} from './benchmark-statistics-schema.ts';
 
 const checkpointGrowth = 2;
 
-const calibrationIdentitySchema: z.ZodType<CalibrationIdentity> = z.strictObject({
-    workload: workloadIdSchema,
-    version: z.string().min(1),
-    unit: z.string().min(1)
-});
 const executionSchema = z.strictObject({ nodeVersion: z.string(), nodeArguments: z.array(z.string()) });
 export const calibrationSnapshotSchema: z.ZodType<CalibrationSnapshot> = z
     .strictObject({
@@ -58,6 +56,7 @@ const savedCalibrationSchema: z.ZodType<SavedCalibration> = z.union([
 export const benchmarkNormalizationContextSchema: z.ZodType<BenchmarkNormalizationContext> = z.strictObject({
     executionId: z.string().min(1).nullable().default(null),
     mode: z.enum([ 'capture', 'compare' ]),
+    comparesBaselines: z.boolean(),
     profile: z.string().min(1),
     machine: z.strictObject({ machineClass: z.string().min(1), metadata: z.json() }),
     references: z.array(calibrationSnapshotSchema),

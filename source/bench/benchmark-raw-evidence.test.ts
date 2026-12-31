@@ -44,6 +44,7 @@ export const testNode = suite('benchmark raw evidence', [
             statistic: { kind: 'observed-minimum' },
             minimum: 2,
             maximum: null,
+            relativeTo: null,
             estimate: 1,
             interval: { lower: null, upper: null },
             decision: 'undecided',

@@ -1,3 +1,4 @@
+import type { BenchmarkTimeline } from '../engine/benchmark-timeline.ts';
 import type {
     MeasurementInvocation,
     MeasurementTargetIdentity,
@@ -78,4 +79,9 @@ export type AsyncMeasurementSample = {
         <Value>(operation: () => Promise<Value> | Value): Promise<Measured<Value>>;
         <Value>(operations: number, operation: () => Promise<Value> | Value): Promise<Measured<Value>>;
     };
+};
+
+export type BenchmarkSample<Sample> = Sample & {
+    readonly timeline: BenchmarkTimeline;
+    readonly cleanup: (callback: () => Promise<void> | void) => void;
 };

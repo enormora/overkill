@@ -38,7 +38,7 @@ export type BenchmarkDefinitionSummary = {
     };
     readonly diagnostics: readonly string[];
     readonly budgets: Readonly<
-        Record<string, readonly Pick<BenchmarkBudgetResult, 'maximum' | 'metric' | 'minimum' | 'statistic'>[]>
+        Record<string, readonly BenchmarkBudgetDefinition[]>
     >;
     readonly policy: SamplingPolicy;
 };
@@ -59,11 +59,15 @@ type BudgetStatistics = {
 };
 export type BudgetStatistic = BudgetStatistics[keyof BudgetStatistics];
 
-export type BenchmarkBudgetResult = {
+export type BenchmarkBudgetDefinition = {
     readonly metric: string;
     readonly statistic: BudgetStatistic;
     readonly minimum: number | null;
     readonly maximum: number | null;
+    readonly relativeTo: CalibrationIdentity | null;
+};
+
+export type BenchmarkBudgetResult = BenchmarkBudgetDefinition & {
     readonly estimate: number | null;
     readonly interval: { readonly lower: number | null; readonly upper: number | null; };
     readonly precise: boolean;
@@ -183,6 +187,7 @@ export type SavedCalibration = {
 export type BenchmarkNormalizationContext = {
     readonly executionId: string | null;
     readonly mode: 'capture' | 'compare';
+    readonly comparesBaselines: boolean;
     readonly profile: string;
     readonly machine: { readonly machineClass: string; readonly metadata: ReadonlyDeep<JsonValue>; };
     readonly references: readonly CalibrationSnapshot[];

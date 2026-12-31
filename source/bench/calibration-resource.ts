@@ -5,7 +5,7 @@ import type { CalibrationResult } from '../engine/benchmark-result.ts';
 import { resolveBenchmarkLifecyclePolicy } from './benchmark-lifecycle-policy.ts';
 import { defaultSamplingPolicy, validateSamplingPolicy } from './sampling-policy.ts';
 import { createCalibrationSampler } from './calibration-sampling.ts';
-import type { UncalibratedMeasurement } from './measurement-definition.ts';
+import type { BenchmarkMeasurement } from './measurement-definition.ts';
 import type {
     CalibrationDefinition,
     CalibrationResource,
@@ -16,7 +16,7 @@ import { workloadIdentity, workload } from './workload.ts';
 
 export function defineCalibrationResource<
     const Dependencies extends ResourceDependencies,
-    Strategy extends UncalibratedMeasurement
+    Strategy extends BenchmarkMeasurement
 >(
     definition: CalibrationDefinition<Dependencies, Strategy>,
     ...configuration: readonly [] | readonly [CalibrationOptions]
@@ -29,10 +29,7 @@ export function defineCalibrationResource<
     const lifecycle = resolveBenchmarkLifecyclePolicy(options.lifecycle);
     const referenceWorkload = workload(definition.workload.name, definition.workload.parameters);
     const { measure } = definition;
-    if (
-        Object.hasOwn(definition.measurement, 'kind') || definition.version.trim().length === 0 ||
-        definition.unit.trim().length === 0
-    ) {
+    if (definition.version.trim().length === 0 || definition.unit.trim().length === 0) {
         throw new TypeError('Calibration requires an explicit version and unit.');
     }
     const calibration = createCalibrationSampler(Object.freeze({

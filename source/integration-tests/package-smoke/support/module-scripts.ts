@@ -4,7 +4,7 @@ const coldSmokeModule = new URL('./cold-smoke.cjs', import.meta.url);
 writeFileSync(coldSmokeModule, 'module.exports = () => { throw new Error("export invoked"); };');
 const coldSmokeNode = bench.benchmark('cold package import', {
     kind: 'startup', workloads: [bench.workload('one', {})],
-    measurement: bench.rawMeasurement(bench.timelineMeasurement(bench.moduleMeasurement(), {maximumEvents: 64})),
+    measurement: bench.timelineMeasurement(bench.moduleMeasurement(), {maximumEvents: 64}),
     async measure({sample}) {
         sample.timeline.mark('packed import');
         const imported = await sample.importModule({

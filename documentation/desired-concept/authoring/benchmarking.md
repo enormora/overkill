@@ -703,16 +703,18 @@ owns its persistence version.
 
 ## Calibration And Normalization
 
-Built-in duration, throughput, and native CPU metrics normalize automatically
-against `cpuCalibration()`. Byte and count metrics remain raw. Use `rawMeasurement`
-to opt out, or `calibratedMeasurement` to select representative reference workloads
-and proportional or inverse scaling for other domains. `defineCalibrationResource`
-supports custom workloads and ordinary resource dependencies. Calibration runs
-before benchmark warmup and is cached within an execution context.
+A limit states its unit. `maximum` and `minimum` always use the unit of the metric.
+`maximumRatio` and `minimumRatio` are multiples of the reference workload named by
+`relativeTo`, for example `cpuCalibration()`. Throughput scales inversely, every other
+metric proportionally. `defineCalibrationResource` supports custom workloads and
+ordinary resource dependencies.
 
-Budgets use reference-workload units: a proportional value is the measured value
-divided by the local calibration median. Equivalent work can share one budget
-across machines. Saved expectations retain that budget basis. Optional captures
+The limits decide about calibration. It runs for metrics with a ratio limit, and for
+duration, throughput, and native CPU metrics when the profile has baseline adapters.
+Calibration runs before benchmark warmup and is cached within an execution context.
+
+A ratio is the measured value divided by the local calibration median. Equivalent work
+can share one ratio limit across machines. Saved expectations retain that budget basis. Optional captures
 from `overkill bench calibrate` change display units without changing the gate;
 ordinary runs require no captured files. Performance adapters receive normalized
 benchmark samples while persisted artifacts retain raw observations.

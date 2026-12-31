@@ -38,6 +38,7 @@ export function calibrationScope(
             garbageCollection: { kind: 'unavailable', reason: 'GC unavailable' },
             normalization: {
                 mode: 'compare',
+                comparesBaselines: false,
                 executionId: null,
                 profile: 'bench',
                 machine: {

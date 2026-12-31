@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 import { normalizationRuleSummarySchema } from '../bench/calibration-evidence.ts';
 import type { BenchmarkDefinitionSummary } from '../engine/benchmark-result.ts';
-import { budgetStatisticSchema } from '../bench/benchmark-statistics-schema.ts';
+import { benchmarkBudgetDefinitionSchema } from '../bench/benchmark-statistics-schema.ts';
 import { benchmarkTimelinePolicySchema } from '../bench/timeline-schema.ts';
 import { samplingPolicySchema, benchmarkLifecyclePolicySchema } from './benchmark-policy-schema.ts';
 
@@ -39,16 +39,7 @@ const measurementSchema = z.union([
     z.strictObject({ mode: z.literal('process'), instrumentation: z.enum([ 'node', 'off' ]) }),
     z.strictObject({ mode: z.literal('module') })
 ]);
-const budgetsVariantSchema = z.array(z.strictObject({
-    metric: z.string(),
-    statistic: budgetStatisticSchema,
-    minimum: z.number().nullable(),
-    maximum: z.number().nullable()
-}));
-const budgetsSchema = z.record(
-    z.string(),
-    budgetsVariantSchema
-);
+const budgetsSchema = z.record(z.string(), z.array(benchmarkBudgetDefinitionSchema));
 export const benchmarkDefinitionSchema: z.ZodType<BenchmarkDefinitionSummary> = z.strictObject({
     timeline: benchmarkTimelinePolicySchema.nullable().default(null),
     normalization: z.record(z.string(), normalizationRuleSummarySchema).default({}),

@@ -1,8 +1,12 @@
 import binomialQuantile from '@stdlib/stats-base-dists-binomial-quantile';
-import type { BenchmarkBudgetResult, BudgetStatistic, SamplingPolicy } from '../engine/benchmark-result.ts';
+import type {
+    BenchmarkBudgetDefinition,
+    BenchmarkBudgetResult,
+    BudgetStatistic,
+    SamplingPolicy
+} from '../engine/benchmark-result.ts';
 import { minimumInferentialSamples } from '../engine/benchmark-limits.ts';
 import { observationMean, observationQuantile, observationVariance } from './statistical-primitives.ts';
-import type { NormalizedMetricBudget } from './benchmark-budget-definition.ts';
 import { MeasurementContractError } from './measurement-contract-error.ts';
 
 type MeanObservationRange = { readonly minimum: number; readonly maximum: number; };
@@ -106,7 +110,7 @@ function boundDecision(
 
 function intervalDecision(
     interval: StatisticalInterval,
-    budget: NormalizedMetricBudget
+    budget: BenchmarkBudgetDefinition
 ): BenchmarkBudgetResult['decision'] {
     const decisions = [
         boundDecision(budget.minimum, interval.lower, interval.upper, function aboveMinimum(value, threshold) {
@@ -127,20 +131,20 @@ function intervalDecision(
 
 function sufficientlyPrecise(
     interval: StatisticalInterval,
-    budget: NormalizedMetricBudget,
+    budget: BenchmarkBudgetDefinition,
     policy: SamplingPolicy
 ): boolean {
-    const tolerance = Math.max(
-        Math.abs(interval.estimate) * policy.relativePrecision,
-        Object.hasOwn(policy.absolutePrecision, budget.metric) ? policy.absolutePrecision[budget.metric] ?? 0 : 0
-    );
+    const absolutePrecision = budget.relativeTo === null && Object.hasOwn(policy.absolutePrecision, budget.metric)
+        ? policy.absolutePrecision[budget.metric] ?? 0
+        : 0;
+    const tolerance = Math.max(Math.abs(interval.estimate) * policy.relativePrecision, absolutePrecision);
     return interval.lower !== null && interval.upper !== null &&
         (interval.upper - interval.lower) / twoSidedIntervalCount <= tolerance;
 }
 
 export function evaluateBudgetInterval(
     interval: StatisticalInterval,
-    budget: NormalizedMetricBudget,
+    budget: BenchmarkBudgetDefinition,
     policy: SamplingPolicy
 ): BenchmarkBudgetResult {
     return {
@@ -152,25 +156,32 @@ export function evaluateBudgetInterval(
     };
 }
 
+export function unavailableBudget(budget: BenchmarkBudgetDefinition): BenchmarkBudgetResult {
+    return {
+        ...budget,
+        estimate: null,
+        interval: { lower: null, upper: null },
+        precise: false,
+        decision: 'unavailable'
+    };
+}
+
 export function evaluateMetricBudget(
     values: readonly number[],
-    budget: NormalizedMetricBudget,
+    budget: BenchmarkBudgetDefinition,
     policy: SamplingPolicy,
     delta: number
 ): BenchmarkBudgetResult {
     if (values.length === 0) {
-        return {
-            ...budget,
-            estimate: null,
-            interval: { lower: null, upper: null },
-            precise: false,
-            decision: 'unavailable'
-        };
+        return unavailableBudget(budget);
     }
     return evaluateBudgetInterval(statisticInterval(values, budget.statistic, delta), budget, policy);
 }
 
-export function inferentialTargetKey(budget: NormalizedMetricBudget): string | null {
+export function inferentialTargetKey(budget: BenchmarkBudgetDefinition): string | null {
+    if (budget.relativeTo !== null) {
+        return JSON.stringify([ budget.metric, budget.statistic, budget.relativeTo ]);
+    }
     return budget.statistic.kind === 'mean' || budget.statistic.kind === 'quantile'
         ? JSON.stringify([ budget.metric, budget.statistic ])
         : null;

@@ -73,6 +73,7 @@ export const testNode = suite('adaptive benchmark planning', [
                                         metric: 'durationMicroseconds',
                                         maximum: 100,
                                         minimum: null,
+                                        relativeTo: null,
                                         statistic: { kind: 'observed-maximum' as const }
                                     } ]
                                 }

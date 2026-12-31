@@ -14,7 +14,6 @@ import {
     type TestCase,
     benchmark,
     workload,
-    rawMeasurement,
     withMeasurementTarget,
     type MeasurementTarget,
     wallClockMeasurement,
@@ -25,7 +24,7 @@ import {
 import { createMeasurementSample } from './measurement-region.ts';
 import { defaultMeasurementTarget, readMeasurementTarget } from './measurement-target.ts';
 
-import { resolveCalibratedMeasurement } from './calibrated-measurement.ts';
+import { resolveMeasurement } from './measurement-resolution.ts';
 import { currentMeasurementContext } from './measurement-context.ts';
 
 const sampling = { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 };
@@ -126,28 +125,13 @@ export const testNode = suite('measurement targets and attribution', [
         scope.assert.partialDeepEqual(measured.metrics.durationMicroseconds, { availability: 'available', value: 25 });
         return scope.assert.collect();
     }),
-    test('preserves explicit targets through raw normalization resolution', function (scope) {
+    test('preserves explicit targets when resolving a measurement', function (scope) {
         const target = targetWithClock(function readTargetClock() {
             return 0;
         });
         const wallClockMeasurement2 = wallClockMeasurement();
-        const resolved = resolveCalibratedMeasurement(
-            rawMeasurement(withMeasurementTarget(target, wallClockMeasurement2)),
-            new Set([ 'durationMicroseconds' ])
-        );
-        scope.assert.true(readMeasurementTarget(resolved.measurement) === target);
-        scope.assert.deepEqual(resolved.normalization, {});
-        return scope.assert.collect();
-    }),
-    test('does not apply CPU normalization to an unrelated target', function (scope) {
-        const target = targetWithClock(function readTargetClock() {
-            return 0;
-        });
-        const resolved = resolveCalibratedMeasurement(
-            withMeasurementTarget(target, wallClockMeasurement()),
-            new Set([ 'durationMicroseconds' ])
-        );
-        scope.assert.deepEqual(resolved.normalization, {});
+        const resolved = resolveMeasurement(withMeasurementTarget(target, wallClockMeasurement2));
+        scope.assert.true(readMeasurementTarget(resolved) === target);
         return scope.assert.collect();
     }),
     test('applies GC and cooldown to the target after cleanup for every invocation', async function (scope: TestScope) {
@@ -177,7 +161,7 @@ export const testNode = suite('measurement targets and attribution', [
         const result = await runBenchmark(benchmark('target lifecycle', {
             kind: 'runtime',
             workloads: [ workload('one', {}) ],
-            measurement: rawMeasurement(timedMeasurement),
+            measurement: timedMeasurement,
             measure({ sample }) {
                 sample.cleanup(function cleanupSample() {
                     events.push('cleanup');
@@ -226,7 +210,7 @@ export const testNode = suite('measurement targets and attribution', [
         const benchmark3 = benchmark('unsupported settling', {
             kind: 'runtime',
             workloads: [ workload('one', {}) ],
-            measurement: rawMeasurement(timedMeasurement),
+            measurement: timedMeasurement,
             measure({ sample }) {
                 return {
                     value: sample
@@ -265,7 +249,7 @@ export const testNode = suite('measurement targets and attribution', [
             const benchmark4 = benchmark('historical', {
                 kind: 'runtime',
                 workloads: [ workload('one', {}) ],
-                measurement: rawMeasurement(wallClockMeasurement()),
+                measurement: wallClockMeasurement(),
                 measure({ sample }) {
                     return {
                         value: sample

@@ -89,6 +89,7 @@ export function benchmarkHtmlFixture(title: string): RunResult {
             statistic: { kind: 'quantile', probability: 0.5 },
             minimum: null,
             maximum: 5,
+            relativeTo: null,
             estimate: 2.5,
             interval: { lower: 1, upper: 4 },
             precise: true,

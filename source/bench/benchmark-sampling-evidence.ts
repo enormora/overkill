@@ -67,6 +67,15 @@ export async function recordRawSamples(
     return { ...result, rawSamples: await recordObservationSamples('benchmark-samples', observations) };
 }
 
+function describeRange(lower: number | null, upper: number | null): string {
+    return `[${lower ?? '-unbounded'}, ${upper ?? 'unbounded'}]`;
+}
+
+function describeLimit(budget: BenchmarkBudgetResult): string {
+    const range = describeRange(budget.minimum, budget.maximum);
+    return budget.relativeTo === null ? range : `${range} relative to ${budget.relativeTo.workload.name}`;
+}
+
 export function generatedBudgetAssertions(
     results: readonly BenchmarkBudgetResult[],
     input: BudgetAssertionContext
@@ -75,11 +84,11 @@ export function generatedBudgetAssertions(
         return {
             actual: budget.decision === 'pass' || budget.decision === 'undecided',
             check: 'true' as const,
-            message: `${input.workload.name}: ${budget.metric} ${budget.statistic.kind} budget [${
-                budget.minimum ?? '-unbounded'
-            }, ${budget.maximum ?? 'unbounded'}]: ${budget.decision}; estimate ${budget.estimate}, interval [${
-                budget.interval.lower ?? '-unbounded'
-            }, ${budget.interval.upper ?? 'unbounded'}].`,
+            message: `${input.workload.name}: ${budget.metric} ${budget.statistic.kind} budget ${
+                describeLimit(budget)
+            }: ${budget.decision}; estimate ${budget.estimate}, interval ${
+                describeRange(budget.interval.lower, budget.interval.upper)
+            }.`,
             source: 'assert' as const,
             sourceLocations: input.locations
         };

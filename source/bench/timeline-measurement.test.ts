@@ -4,17 +4,14 @@ import { captureTimeline, authoredEvents } from '../test-support/benchmark-timel
 
 import {
     wallClockMeasurement,
-    cpuCalibration,
     moduleMeasurement,
-    timelineMeasurement,
-    rawMeasurement,
-    calibratedMeasurement
+    timelineMeasurement
 } from '../packages/test/bench.entry-point.ts';
 import { measurementTimelinePolicy } from './timeline-measurement.ts';
 import { withBenchmarkTimeline } from './timeline-execution.ts';
 import { sampleTimeline, timelineContext } from './timeline-context.ts';
 
-import { resolveCalibratedMeasurement } from './calibrated-measurement.ts';
+import { resolveMeasurement } from './measurement-resolution.ts';
 
 const recordAuthoredEvents = defineCompositeAssertion({
     name: 'record authored events',
@@ -164,24 +161,12 @@ export const testNode = suite('benchmark timelines', [
         return scope.assert.collect();
     }),
     test(
-        'preserves timeline policies through raw and calibrated wrappers in either order',
+        'preserves timeline policies when resolving a measurement and rejects a second policy',
         function (scope) {
             const policy = { maximumEvents: 4096 };
-            const rules = { durationMicroseconds: { calibration: cpuCalibration(), scaling: 'proportional' as const } };
-            const strategies = [
-                rawMeasurement(timelineMeasurement(moduleMeasurement(), policy)),
-                timelineMeasurement(rawMeasurement(moduleMeasurement()), policy),
-                calibratedMeasurement(timelineMeasurement(moduleMeasurement(), policy), rules),
-                timelineMeasurement(calibratedMeasurement(moduleMeasurement(), rules), policy)
-            ];
-            for (const strategy of strategies) {
-                const resolved = resolveCalibratedMeasurement(strategy, new Set([ 'durationMicroseconds' ]));
-                scope.assert.equal(resolved.measurement.mode, 'module');
-                scope.assert.equal(
-                    measurementTimelinePolicy(resolved.measurement)?.maximumEvents,
-                    policy.maximumEvents
-                );
-            }
+            const resolved = resolveMeasurement(timelineMeasurement(moduleMeasurement(), policy));
+            scope.assert.equal(resolved.mode, 'module');
+            scope.assert.equal(measurementTimelinePolicy(resolved)?.maximumEvents, policy.maximumEvents);
             scope.assert.throws(function () {
                 timelineMeasurement(timelineMeasurement(wallClockMeasurement(), policy), policy);
             }, { type: TypeError });

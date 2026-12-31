@@ -4,8 +4,6 @@ import { types } from '@overkill-dev/type-test';
 import {
     type readBenchmarkTimeline,
     timelineMeasurement,
-    rawMeasurement,
-    calibratedMeasurement,
     moduleMeasurement,
     benchmark,
     workload
@@ -13,33 +11,17 @@ import {
 import {
     type readBenchmarkTimeline as benchReadBenchmarkTimeline,
     timelineMeasurement as benchTimelineMeasurement,
-    rawMeasurement as benchRawMeasurement,
     type ModuleSample,
     moduleMeasurement as benchModuleMeasurement,
     type MeasuredModuleImport,
     benchmark as benchBenchmark,
     workload as benchWorkload,
-    cpuCalibration,
     type BenchmarkSample
 } from './bench.entry-point.ts';
 
-const calibration = cpuCalibration();
-const strategies = [
-    timelineMeasurement(rawMeasurement(moduleMeasurement()), { maximumEvents: 64 }),
-    timelineMeasurement(
-        calibratedMeasurement(moduleMeasurement(), {
-            durationMicroseconds: { calibration, scaling: 'proportional' }
-        }),
-        { maximumEvents: 64 }
-    ),
-    calibratedMeasurement(timelineMeasurement(moduleMeasurement(), { maximumEvents: 64 }), {
-        durationMicroseconds: { calibration, scaling: 'proportional' }
-    })
-] as const;
-
 export const testNode = suite('Public benchmark authoring exports', [
     test('preserves module sample inference through composed standard exports', function (scope) {
-        const measurement = strategies[0] as typeof strategies[number];
+        const measurement = timelineMeasurement(moduleMeasurement(), { maximumEvents: 64 });
         benchmark('composed import', {
             kind: 'startup',
             workloads: [ workload('one', {}) ],
@@ -66,7 +48,7 @@ export const testNode = suite('Public benchmark authoring exports', [
         benchBenchmark('cold import', {
             kind: 'startup',
             workloads: [ benchWorkload('one', {}) ],
-            measurement: benchRawMeasurement(timeline),
+            measurement: timeline,
             async measure({ sample }) {
                 scope.assert(types.equal<IsEqual<typeof sample, BenchmarkSample<ModuleSample>>, true>());
                 scope.assert(types.lacksKey<typeof sample, 'measure'>());

@@ -7,11 +7,11 @@ import { resolveMeasurementTarget } from './measurement-target.ts';
 import { processMeasurement } from './process-measurement.ts';
 import { moduleMeasurement } from './module-measurement.ts';
 import { wallClockMeasurement } from './measurement-strategy.ts';
-import type { UncalibratedMeasurement } from './measurement-definition.ts';
+import type { BenchmarkMeasurement } from './measurement-definition.ts';
 
 installNodePlatform();
 
-function recordingFor(strategy: UncalibratedMeasurement): MeasurementRecording {
+function recordingFor(strategy: BenchmarkMeasurement): MeasurementRecording {
     const context = currentMeasurementContext();
     return createMeasurementRecording(
         {
