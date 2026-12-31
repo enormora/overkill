@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-type-assertion -- TypeScript cannot see native symbol installation through computed runtime keys. */
 import {
     asyncDisposeSymbol,
     disposeSymbol
@@ -32,7 +31,7 @@ export function createTestDisposable(
     const dispose = configuration[0] === undefined
         ? testDouble.returns<() => void>()
         : testDouble(configuration[0].dispose);
-    const disposable = ({ dispose, [disposeSymbol]: dispose }) as unknown as TestDisposable;
+    const disposable = { dispose, [disposeSymbol]: dispose };
 
     installProtocolMetadata(disposable, {
         disposeMethod() {
@@ -53,7 +52,7 @@ export function createTestAsyncDisposable(
     const asyncDispose = configuration[0] === undefined
         ? testDouble.resolves<() => Promise<void>>(undefined)
         : testDouble(configuration[0].asyncDispose);
-    const disposable = ({ asyncDispose, [asyncDisposeSymbol]: asyncDispose }) as unknown as TestAsyncDisposable;
+    const disposable = { asyncDispose, [asyncDisposeSymbol]: asyncDispose };
 
     installProtocolMetadata(disposable, {
         disposeMethod() {
