@@ -60,6 +60,18 @@ async function runBrowserCases(selection: BrowserCaseSelection): Promise<RunResu
     });
 }
 
+async function startBrowserOnce(engine: string): Promise<void> {
+    const result = await runBrowserCases({
+        engine,
+        caseTitle: 'attaches the version of the running browser',
+        retries: null,
+        hardMilliseconds: 65_000
+    });
+    if (result.status !== 'passed') {
+        throw new Error(`The browser did not start: ${JSON.stringify(result.runnerErrors)}`);
+    }
+}
+
 function readTextAttachments(result: RunResult): readonly string[] {
     return result.artifacts.flatMap(function readText({ payload }) {
         return payload.kind === 'runtime-attachment' && payload.content.kind === 'text' ? payload.content.text : [];
@@ -167,6 +179,7 @@ export const testNode = suite('Playwright runtime in a real browser', [
             return engine;
         },
         async test(scope) {
+            await startBrowserOnce(scope.parameters);
             const result = await runBrowserCases({
                 engine: scope.parameters,
                 caseTitle: 'blocks until the runner terminates the worker',
