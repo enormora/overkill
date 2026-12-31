@@ -7,6 +7,25 @@ export function established(holds: boolean): RelationEvidence {
     return { kind: 'established', holds };
 }
 
+export function provesDifference(evidence: RelationEvidence): boolean {
+    return evidence.kind === 'established' && !evidence.holds;
+}
+
+export async function combinedEvidence<Entry>(
+    entries: readonly Entry[],
+    compareEntry: (entry: Entry, index: number) => Promise<RelationEvidence>
+): Promise<RelationEvidence> {
+    let combined = established(true);
+    for (const [ index, entry ] of entries.entries()) {
+        const evidence = await compareEntry(entry, index);
+        if (provesDifference(evidence)) {
+            return evidence;
+        }
+        combined = combined.kind === 'inconclusive' ? combined : evidence;
+    }
+    return combined;
+}
+
 type ComparisonMatrix = readonly (readonly RelationEvidence[])[];
 
 function availableColumn(

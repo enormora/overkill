@@ -44,5 +44,48 @@ const nodes = [test('recursive aliases', scope => {
         scope.assert.equal(result.summary.passed, 1);
         scope.assert.equal(result.checkerFacts?.compilers[0]?.evidence?.length, 2);
         return scope.assert.collect();
+    }),
+    test('treats containers as equal when their separately written elements are equal', async function (scope) {
+        const definitions = `type Named = { readonly name: string };
+interface Tagged<Tag> { readonly label: string; readonly next: Tagged<Tag> | undefined }
+const nodes = [test('equal containers', scope => {
+    scope.assert(types.of<readonly Named[]>().equal<readonly { readonly name: string }[]>());
+    scope.assert(types.of<Set<Named>>().equal<Set<{ readonly name: string }>>());
+    scope.assert(types.of<{ readonly names: Named[] }>().equal<{ readonly names: { readonly name: string }[] }>());
+    scope.assert(types.of<Tagged<string>>().equal<Tagged<number>>());
+    return scope.assert.collect();
+})];`;
+        const result = await runNativeProject(scope.cleanup, definitions, null);
+        scope.assert.deepEqual(result.errors, []);
+        scope.assert.deepEqual(result.completions, [ { title: 'equal containers', verdict: 'pass' } ]);
+        return scope.assert.collect();
+    }),
+    test('distinguishes containers whose elements differ', async function (scope) {
+        const definitions = `type Named = { readonly name: string };
+type Mutable = { name: string };
+type ListValues = <T>(value: T) => readonly { readonly value: T }[];
+type ListMutableValues = <U>(value: U) => readonly { value: U }[];
+const nodes = [test('different containers', scope => {
+    scope.assert(types.of<readonly Named[]>().notEqual<readonly Mutable[]>());
+    scope.assert(types.of<Set<Named>>().notEqual<Set<Mutable>>());
+    scope.assert(types.of<readonly (readonly Named[])[]>().notEqual<readonly (readonly Mutable[])[]>());
+    scope.assert(types.of<ListValues>().notEqual<ListMutableValues>());
+    return scope.assert.collect();
+})];`;
+        const result = await runNativeProject(scope.cleanup, definitions, null);
+        scope.assert.deepEqual(result.errors, []);
+        scope.assert.deepEqual(result.completions, [ { title: 'different containers', verdict: 'pass' } ]);
+        return scope.assert.collect();
+    }),
+    test('leaves containers undecided when their elements are undecided', async function (scope) {
+        const definitions = `type ListKinds = <T>(value: T) => readonly { readonly kind: T extends string ? 1 : 2 }[];
+type ListSameKinds = <U>(value: U) => readonly { readonly kind: U extends string ? 1 : 2 }[];
+const nodes = [test('undecided containers', scope => {
+    scope.assert(types.of<ListKinds>().equal<ListSameKinds>());
+    return scope.assert.collect();
+})];`;
+        const result = await runNativeProject(scope.cleanup, definitions, null);
+        scope.assert.deepEqual(result.completions, [ { title: 'undecided containers', verdict: 'inconclusive' } ]);
+        return scope.assert.collect();
     })
 ]);
