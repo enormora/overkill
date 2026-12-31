@@ -41,6 +41,10 @@ function installContext(cleanup: TestScope['cleanup'], context: unknown): void {
     });
 }
 
+function setActiveMutant(mutant: string): void {
+    environment[activeEnvironment] = mutant;
+}
+
 function staleContext(cleanup: TestScope['cleanup']): CoveredContext {
     const context = {
         activeMutant: 'old-mutant',
@@ -148,7 +152,7 @@ export const testNode = suite('invocation instrumentation ownership', [
         const invocation = createInvocationInstrumentation();
         invocation.activate('next', 0);
         invocation.context.currentTestId = 'case';
-        environment[activeEnvironment] = 'next';
+        setActiveMutant('next');
         invocation.dispose();
         invocation.dispose();
         scope.assert.deepEqual(context, { mutantCoverage: { static: {}, perTest: {} } });
@@ -238,7 +242,7 @@ export const testNode = suite('invocation instrumentation ownership', [
             currentTestId: { value: 'case', configurable: false, enumerable: true },
             hitLimit: { configurable: false }
         });
-        environment[activeEnvironment] = 'mutant';
+        setActiveMutant('mutant');
         assert.throws(invocation.dispose, assertBlockedProperties);
         scope.assert.deepEqual(context, {
             currentTestId: 'case',
