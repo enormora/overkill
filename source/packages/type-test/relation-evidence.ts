@@ -7,6 +7,15 @@ export function established(holds: boolean): RelationEvidence {
     return { kind: 'established', holds };
 }
 
+export async function all(comparisons: readonly Promise<RelationEvidence>[]): Promise<RelationEvidence> {
+    const results = await Promise.all(comparisons);
+    return results.find(function unequal(result) {
+        return result.kind === 'established' && !result.holds;
+    }) ?? results.find(function uncertain(result) {
+        return result.kind === 'inconclusive';
+    }) ?? established(true);
+}
+
 type ComparisonMatrix = readonly (readonly RelationEvidence[])[];
 
 function availableColumn(

@@ -4,24 +4,13 @@ import { sameAliasArguments } from './alias-equality.ts';
 import { resolveForwardingAlias } from './forwarding-alias.ts';
 import { invalidOperand } from './operand-evidence.ts';
 import { sameNominalMember, sameNominalSymbols } from './nominal-evidence.ts';
-import { sourceDeclarations } from './source-analysis.ts';
+import { compareSignatures } from './signature-equality.ts';
 import type { TypeAnalysis } from './source-analysis-port.ts';
 
-import { established, matchingEvidence, unorderedEvidence, type RelationEvidence } from './relation-evidence.ts';
+import { all, established, matchingEvidence, unorderedEvidence, type RelationEvidence } from './relation-evidence.ts';
+import { unsupported, type Comparison } from './type-comparison.ts';
 
 const maximumComparisonDepth = 256;
-
-const unsupported: RelationEvidence = {
-    kind: 'inconclusive',
-    reason: 'Public compiler evidence does not establish structural equivalence for this type.'
-};
-
-type Comparison = {
-    readonly analysis: TypeAnalysis;
-    readonly compare: (context: Comparison, actual: Type, expected: Type) => Promise<RelationEvidence>;
-    readonly binders: ReadonlyMap<number, number>;
-    readonly active: ReadonlySet<string>;
-};
 
 type ComparisonResult = RelationEvidence | null;
 
@@ -34,34 +23,6 @@ type ComparisonRule = (
 function hasCompilerFlag(value: number, flag: number): boolean {
     // eslint-disable-next-line no-bitwise -- Compiler APIs encode public type and symbol metadata as bit flags.
     return (value & flag) !== 0;
-}
-
-async function all(comparisons: readonly Promise<RelationEvidence>[]): Promise<RelationEvidence> {
-    const results = await Promise.all(comparisons);
-    return results.find(function unequal(result) {
-        return result.kind === 'established' && !result.holds;
-    }) ?? results.find(function uncertain(result) {
-        return result.kind === 'inconclusive';
-    }) ?? established(true);
-}
-
-function binders(
-    context: Comparison,
-    actual: readonly TypeParameter[],
-    expected: readonly TypeParameter[]
-): Comparison | null {
-    if (actual.length !== expected.length) {
-        return null;
-    }
-    const correspondence = new Map(context.binders);
-    for (const [ index, binding ] of actual.entries()) {
-        const target = expected[index];
-        if (target === undefined) {
-            return null;
-        }
-        correspondence.set(binding.id, target.id);
-    }
-    return { ...context, binders: correspondence };
 }
 
 function structured(type: Type): boolean {
@@ -87,35 +48,6 @@ function binderIdentity(context: Comparison, actual: TypeParameter, expected: Ty
         return established(target === expected.id);
     }
     return actual.id === expected.id ? established(true) : unsupported;
-}
-
-async function signatureParameter(callSignature: Signature, index: number): Promise<CompilerSymbol | undefined> {
-    const declaredParameters = await callSignature.getParameters();
-    return declaredParameters[index];
-}
-
-async function constParameter(context: Comparison, binding: TypeParameter): Promise<boolean | null> {
-    const symbol = await binding.getSymbol();
-    if (symbol === undefined) {
-        return null;
-    }
-    const declarations = await sourceDeclarations(symbol);
-    const declaration = declarations.find(context.analysis.compiler.isTypeParameterDeclaration);
-    if (declaration === undefined) {
-        return null;
-    }
-    return declaration.modifiers?.some(function constModifier(modifier) {
-        return modifier.kind === context.analysis.compiler.SyntaxKind.ConstKeyword;
-    }) ?? false;
-}
-
-async function parameterShape(context: Comparison, symbol: CompilerSymbol): Promise<string | null> {
-    const declarations = await sourceDeclarations(symbol);
-    const declaration = declarations.find(context.analysis.compiler.isParameterDeclaration);
-    return declaration === undefined ? null : JSON.stringify([
-        declaration.questionToken !== undefined || declaration.initializer !== undefined,
-        declaration.dotDotDotToken !== undefined
-    ]);
 }
 
 function intrinsic(_context: Comparison, actual: Type, expected: Type): RelationEvidence | null {
@@ -187,16 +119,6 @@ function comparisonBoundary(context: Comparison, key: string): RelationEvidence 
     return null;
 }
 
-async function optionalType(
-    context: Comparison,
-    actual: Type | undefined,
-    expected: Type | undefined
-): Promise<RelationEvidence> {
-    return actual === undefined || expected === undefined
-        ? established(actual === expected)
-        : await context.compare(context, actual, expected);
-}
-
 async function member(
     context: Comparison,
     actual: CompilerSymbol,
@@ -257,109 +179,6 @@ async function indexes(context: Comparison, actual: Type, expected: Type): Promi
         }));
     }));
     return matchingEvidence(matrix, unsupported);
-}
-
-async function binder(context: Comparison, actual: TypeParameter, expected: TypeParameter): Promise<RelationEvidence> {
-    const leftConst = await constParameter(context, actual);
-    const rightConst = await constParameter(context, expected);
-    if (leftConst === null || rightConst === null) {
-        return unsupported;
-    }
-    return await all([
-        Promise.resolve(established(leftConst === rightConst)),
-        optionalType(context, await actual.getConstraint(), await expected.getConstraint()),
-        optionalType(context, await actual.getDefault(), await expected.getDefault())
-    ]);
-}
-
-async function genericParameters(
-    context: Comparison,
-    actual: Signature,
-    expected: Signature
-): Promise<RelationEvidence> {
-    const left = await actual.getTypeParameters();
-    const right = await expected.getTypeParameters();
-    return await all(left.map(async function (type, position) {
-        const target = right[position];
-        return target === undefined ? established(false) : await binder(context, type, target);
-    }));
-}
-
-async function parameter(
-    context: Comparison,
-    actual: Signature,
-    expected: Signature,
-    index: number
-): Promise<RelationEvidence> {
-    const left = await signatureParameter(actual, index);
-    const right = await signatureParameter(expected, index);
-    if (left === undefined || right === undefined) {
-        return established(false);
-    }
-    const shape = await parameterShape(context, left);
-    const targetShape = await parameterShape(context, right);
-    if (shape === null || targetShape === null) {
-        return unsupported;
-    }
-    return await all([
-        Promise.resolve(established(shape === targetShape)),
-        context.compare(
-            context,
-            await context.analysis.checker.getParameterType(actual, index),
-            await context.analysis.checker.getParameterType(expected, index)
-        )
-    ]);
-}
-
-async function parameters(context: Comparison, actual: Signature, expected: Signature): Promise<RelationEvidence> {
-    const left = await actual.getParameters();
-    const right = await expected.getParameters();
-    if (left.length !== right.length) {
-        return established(false);
-    }
-    return await all(left.map(async function (_symbol, index) {
-        return await parameter(context, actual, expected, index);
-    }));
-}
-
-async function thisParameter(context: Comparison, actual: Signature, expected: Signature): Promise<RelationEvidence> {
-    const left = await actual.getThisParameter();
-    const right = await expected.getThisParameter();
-    return await optionalType(
-        context,
-        left === undefined ? undefined : await context.analysis.checker.getTypeOfSymbol(left),
-        right === undefined ? undefined : await context.analysis.checker.getTypeOfSymbol(right)
-    );
-}
-
-async function predicates(context: Comparison, actual: Signature, expected: Signature): Promise<RelationEvidence> {
-    const left = await context.analysis.checker.getTypePredicateOfSignature(actual);
-    const right = await context.analysis.checker.getTypePredicateOfSignature(expected);
-    if (left === undefined || right === undefined) {
-        return established(left === right);
-    }
-    return await all([
-        Promise.resolve(established(left.kind === right.kind && left.parameterIndex === right.parameterIndex)),
-        optionalType(context, left.type, right.type)
-    ]);
-}
-
-async function signature(context: Comparison, actual: Signature, expected: Signature): Promise<RelationEvidence> {
-    const paired = binders(context, await actual.getTypeParameters(), await expected.getTypeParameters());
-    if (paired === null) {
-        return established(false);
-    }
-    return await all([
-        genericParameters(paired, actual, expected),
-        parameters(paired, actual, expected),
-        thisParameter(paired, actual, expected),
-        predicates(paired, actual, expected),
-        context.compare(
-            paired,
-            await context.analysis.checker.getReturnTypeOfSignature(actual),
-            await context.analysis.checker.getReturnTypeOfSignature(expected)
-        )
-    ]);
 }
 
 async function orderedEvidence<Entry>(
@@ -427,7 +246,7 @@ async function sameReferenceArguments(context: Comparison, actual: Type, expecte
 
 async function objectStructure(context: Comparison, actual: Type, expected: Type): Promise<RelationEvidence> {
     async function compareSignature(left: Signature, right: Signature): Promise<RelationEvidence> {
-        return await signature(context, left, right);
+        return await compareSignatures(context, left, right);
     }
     return await all([
         members(context, actual, expected),
