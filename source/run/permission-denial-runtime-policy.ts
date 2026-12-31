@@ -149,6 +149,9 @@ export function createPermissionDenialRuntimePolicy(options: PermissionDiagnosti
         resourceChecks() {
             return [];
         },
+        resourceVersions() {
+            return [];
+        },
         async prepareAttempt() {
             return undefined;
         },

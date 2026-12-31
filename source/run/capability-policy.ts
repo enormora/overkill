@@ -386,6 +386,9 @@ export function createRuntimeCapabilityPolicy(options: CapabilityPolicyOptions):
         resourceChecks() {
             return [];
         },
+        resourceVersions() {
+            return [];
+        },
         recordViolation(capability, message, strictness) {
             if (!observation.open()) {
                 return;

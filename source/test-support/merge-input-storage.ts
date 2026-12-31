@@ -63,7 +63,6 @@ export function mergedInputDocument(): string {
         kind: 'merged',
         startedAt: '2026-10-30T00:00:00.000Z',
         lineage: [ { id: 'first', path: 'first.json' } ],
-        runtime: [ null ],
         versions: { engine: null, packages: {} }
     });
 }

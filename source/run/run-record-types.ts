@@ -1,7 +1,7 @@
 import type { Except } from 'type-fest';
 import type { OutcomeSources, RunOrigin, RunRecordHeader } from '../run-record-header.ts';
 import type { WitnessFile } from '../test-backbone/witness-file.ts';
-import type { RuntimeId, WorkId } from '../test-backbone/identity.ts';
+import type { WorkId } from '../test-backbone/identity.ts';
 import type { RunnerError, RunResult, FailureFollowUp, BaselineReportSummary } from '../engine/run-result.ts';
 import type { SerializedValue } from '../compare/serialized-value-shape.ts';
 import type { CoveragePolicy, LoaderConfig, ProfileConfig } from '../config/types.ts';
@@ -27,14 +27,6 @@ export type RunRecordVersions = {
     readonly engine: string | null;
     readonly node: string;
     readonly packages: Readonly<Record<string, string>>;
-};
-
-export type ResolvedRuntime = {
-    readonly adapters: readonly { readonly name: string; readonly version: string; }[];
-    readonly id: RuntimeId;
-    readonly machineClass: string | null;
-    readonly nodeVersion: string | null;
-    readonly os: string | null;
 };
 
 type RecordedTestResult = Except<RunResult['perTest'][number], 'attempts' | 'outcome'> & {
@@ -69,7 +61,6 @@ type RunRecordInputs = Except<RunRecordHeader<'single'>, 'detail' | 'status'> & 
     readonly loader: LoaderConfig;
     readonly placementTrace: PlacementTrace | null;
     readonly request: RunRecordRequest;
-    readonly runtime: ResolvedRuntime | null;
     readonly seed: string;
     readonly versions: RunRecordVersions;
     readonly replayPlan: CollectedRunPlan | null;
@@ -100,7 +91,6 @@ type MergedRunFields = Except<RunRecordHeader<'merged'>, 'detail' | 'status'> & 
     readonly identities: readonly WorkId[];
     readonly outcomeSources?: OutcomeSources;
     readonly lineage: readonly [MergedRecordLineage, ...(readonly MergedRecordLineage[])];
-    readonly runtime: readonly [ResolvedRuntime | null, ...readonly (ResolvedRuntime | null)[]];
     readonly versions: Pick<RunRecordVersions, 'engine' | 'packages'>;
     readonly result: RunRecordResult;
 };
@@ -119,6 +109,7 @@ export type CompactRunResult = {
     readonly summary: RunRecordResult['summary'];
     readonly preparationFacts: RunRecordResult['preparationFacts'];
     readonly resourceChecks: RunRecordResult['resourceChecks'];
+    readonly resourceVersions: RunRecordResult['resourceVersions'];
     readonly timings: Pick<RunRecordResult['timings'], 'summary'>;
     readonly runnerErrors: RunResult['runnerErrors'];
     readonly baselineReports: readonly BaselineReportSummary[];

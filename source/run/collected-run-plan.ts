@@ -336,6 +336,7 @@ export function createRunResultFromCollectedPlan(
         preparationFacts: null,
         baselineReports: [],
         resourceChecks: [],
+        resourceVersions: [],
         artifacts: [],
         bySuite: countSuites(plan, perTest),
         leakDiagnostics: timing.leakDiagnostics,

@@ -1,7 +1,9 @@
 import { suite, table, test } from '@overkill-dev/test';
 import { defineRuntimeMatrix } from '../packages/resources/resources.entry-point.ts';
+import { collectComponentVersions, type ComponentVersion } from '../resource-versions.ts';
 import { startRuntime } from '../resources/host-resource-sessions.ts';
 import { createPlaywrightLibrary, type PlaywrightLibraryFixture } from '../test-support/playwright-library.ts';
+import type { BrowserEngine } from './browser-provisioning.ts';
 import { createPlaywrightRuntimeFactory, type DefinePlaywrightRuntime } from './playwright-runtime.ts';
 
 const browserInput = {
@@ -17,10 +19,30 @@ function continueUninterrupted(): undefined {
     return undefined;
 }
 
-const uninterrupted = { whenLoaded: continueUninterrupted, whenLaunched: continueUninterrupted };
+const uninterrupted = {
+    version: '1.66.0',
+    whenLoaded: continueUninterrupted,
+    whenLaunched: continueUninterrupted
+};
 
 function createRuntimeFactory(library: PlaywrightLibraryFixture): DefinePlaywrightRuntime {
     return createPlaywrightRuntimeFactory(library.loadPlaywright);
+}
+
+async function collectSessionVersions(
+    library: PlaywrightLibraryFixture,
+    engine: BrowserEngine
+): Promise<readonly ComponentVersion[]> {
+    const runtime = createRuntimeFactory(library)({ ...browserInput, engine });
+    const { signal } = new AbortController();
+    const versions: ComponentVersion[] = [];
+    const session = await collectComponentVersions(function collect(components) {
+        versions.push(...components);
+    }, async function startSession() {
+        return await startRuntime({ runtime, signal });
+    });
+    await session.disposeOnce({ signal });
+    return versions;
 }
 
 export const testNode = suite('Playwright runtime', [
@@ -46,6 +68,28 @@ export const testNode = suite('Playwright runtime', [
             scope.assert.equal(library.launches[0]?.engine, engine);
             return scope.assert.collect();
         }
+    }),
+    table({
+        title: 'reports the versions of Playwright and the launched engine',
+        cases: [ 'chromium', 'firefox', 'webkit' ] as const,
+        caseTitle(engine) {
+            return engine;
+        },
+        async test(scope) {
+            const engine = scope.parameters;
+            const versions = await collectSessionVersions(createPlaywrightLibrary(uninterrupted), engine);
+            scope.assert.deepEqual(versions, [
+                { name: 'playwright-core', version: '1.66.0' },
+                { name: engine, version: `${engine} version` }
+            ]);
+            return scope.assert.collect();
+        }
+    }),
+    test('reports an unknown Playwright version as null', async function (scope) {
+        const library = createPlaywrightLibrary({ ...uninterrupted, version: null });
+        const [ playwright ] = await collectSessionVersions(library, 'chromium');
+        scope.assert.deepEqual<unknown, unknown>(playwright, { name: 'playwright-core', version: null });
+        return scope.assert.collect();
     }),
     test('adds the engine to the declared dimensions', function (scope) {
         const library = createPlaywrightLibrary(uninterrupted);

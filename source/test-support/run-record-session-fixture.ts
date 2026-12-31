@@ -56,7 +56,6 @@ const snapshotSchema = z
         status: z.string(),
         startedAt: z.string(),
         facts: z.unknown(),
-        runtime: z.unknown(),
         execution: z.unknown(),
         request: requestSchema,
         versions: z.looseObject({ engine: z.string().nullable() }),

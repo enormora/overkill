@@ -40,7 +40,6 @@ function source(id: string, span: RunTimingSpan): MergeSource {
             id,
             facts,
             identities: [],
-            runtime: null,
             versions: { engine: null, node: '26', packages: {} },
             result: recordedRunResult({ ...result, timings: { ...result.timings, precise } })
         })

@@ -1,6 +1,6 @@
 import type { Browser, BrowserContext, BrowserContextOptions, BrowserType, LaunchOptions, Page } from 'playwright-core';
 import type { Except } from 'type-fest';
-import { defineResource } from '../packages/resources/resource-composition.entry-point.ts';
+import { defineResource, recordComponentVersions } from '../packages/resources/resource-composition.entry-point.ts';
 import type {
     EmptyResourceDependencies,
     ResourceDefinition,
@@ -9,7 +9,8 @@ import type {
 
 export type BrowserEngine = 'chromium' | 'firefox' | 'webkit';
 export type PlaywrightLibrary = Readonly<Record<BrowserEngine, Pick<BrowserType, 'launch'>>>;
-export type LoadPlaywright = () => Promise<PlaywrightLibrary>;
+export type LoadedPlaywright = { readonly library: PlaywrightLibrary; readonly version: string | null; };
+export type LoadPlaywright = () => Promise<LoadedPlaywright>;
 
 type SignalOption = 'handleSIGHUP' | 'handleSIGINT' | 'handleSIGTERM';
 export type BrowserLaunchOptions = Except<LaunchOptions, SignalOption>;
@@ -44,13 +45,17 @@ async function launchBrowser(
     launch: BrowserLaunch,
     signal: AbortSignal
 ): Promise<Browser> {
-    const playwright = await loadPlaywright();
+    const { library, version } = await loadPlaywright();
     signal.throwIfAborted();
-    const browser = await playwright[launch.engine].launch({ ...launch.options, ...runnerOwnedSignals });
+    const browser = await library[launch.engine].launch({ ...launch.options, ...runnerOwnedSignals });
     if (signal.aborted) {
         await browser.close();
         signal.throwIfAborted();
     }
+    recordComponentVersions([
+        { name: 'playwright-core', version },
+        { name: launch.engine, version: browser.version() }
+    ]);
     return browser;
 }
 

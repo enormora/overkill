@@ -56,6 +56,9 @@ export function composeRunRuntimePolicies(
         resourceChecks() {
             return [ ...firstPolicy.resourceChecks(), ...secondPolicy.resourceChecks() ];
         },
+        resourceVersions() {
+            return [ ...firstPolicy.resourceVersions(), ...secondPolicy.resourceVersions() ];
+        },
         async prepareAttempt(testCase, attempt) {
             await secondPolicy.prepareAttempt(testCase, attempt);
             await firstPolicy.prepareAttempt(testCase, attempt);

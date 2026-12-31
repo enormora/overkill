@@ -26,6 +26,9 @@ function retainRecords(records: Readonly<Record<string, unknown>>): RetainedReco
 }
 
 const [ before, after ] = recordsWithRetry();
+const chromium = { resource: 'browser process', components: [ { name: 'chromium', version: '140.0' } ] };
+const newerChromium = { resource: 'browser process', components: [ { name: 'chromium', version: '141.0' } ] };
+const firefox = { resource: 'other browser process', components: [ { name: 'firefox', version: '142.0' } ] };
 const request = { runtimeStateDir: '/state', beforeId: 'before', afterId: 'after' };
 const pruned = { ...completedHistoryRecord('pruned'), detail: 'compact', detailAvailability: 'pruned' };
 const started = { ...after, id: 'started', status: 'started', result: null };
@@ -36,19 +39,36 @@ const interrupted = {
     request: { profile: 'unprepared', selection: { kind: 'none' } },
     seed: '11',
     identities: [],
-    runtime: null,
     versions: null,
     result: { ...after.result, perTest: [] }
 };
 
 type ComparedRun = Extract<Awaited<ReturnType<typeof compareRetainedRuns>>, { readonly kind: 'compared'; }>;
 
-async function comparedSnapshots(): Promise<ComparedRun> {
-    const comparison = await compareRetainedRuns(retainRecords({ before, after }), request);
+type RetainedRun = typeof before;
+
+async function compareSnapshots(previous: RetainedRun, current: RetainedRun): Promise<ComparedRun> {
+    const comparison = await compareRetainedRuns(retainRecords({ before: previous, after: current }), request);
     if (comparison.kind !== 'compared') {
         throw new Error('Expected both retained snapshots to be available.');
     }
     return comparison;
+}
+
+async function comparedSnapshots(): Promise<ComparedRun> {
+    return await compareSnapshots(before, after);
+}
+
+type ResourceVersions = RetainedRun['result']['resourceVersions'];
+
+function withResourceVersions(run: RetainedRun, resourceVersions: ResourceVersions): RetainedRun {
+    return { ...run, result: { ...run.result, resourceVersions } };
+}
+
+function resourceVersionConditions(comparison: ComparedRun): ComparedRun['conditions'] {
+    return comparison.conditions.filter(function comparesResourceVersions(condition) {
+        return condition.field === 'resourceVersions';
+    });
 }
 
 export const testNode = suite('retained comparison policy', [
@@ -84,11 +104,41 @@ export const testNode = suite('retained comparison policy', [
                 conditions.get('seed'),
                 conditions.get('runtimes')?.kind,
                 conditions.get('workloads')?.kind,
-                conditions.get('runtimeMetadata')?.kind,
+                conditions.get('resourceVersions')?.kind,
                 conditions.has('selectedIdentities')
             ],
             [ { field: 'seed', kind: 'changed', before: '42', after: '99' }, 'changed', 'changed', 'unknown', false ]
         );
+        return scope.assert.collect();
+    }),
+    test('reports resource versions that differ', async function (scope) {
+        const comparison = await compareSnapshots(
+            withResourceVersions(before, [ chromium ]),
+            withResourceVersions(after, [ newerChromium ])
+        );
+        scope.assert.deepEqual(resourceVersionConditions(comparison), [
+            { field: 'resourceVersions', kind: 'changed', before: [ chromium ], after: [ newerChromium ] }
+        ]);
+        return scope.assert.collect();
+    }),
+    test('ignores the order of recorded resource versions', async function (scope) {
+        const comparison = await compareSnapshots(
+            withResourceVersions(before, [ chromium, firefox ]),
+            withResourceVersions(after, [ firefox, chromium ])
+        );
+        scope.assert.deepEqual(resourceVersionConditions(comparison), []);
+        return scope.assert.collect();
+    }),
+    test('keeps versions unknown for a run whose runtimes reported none', async function (scope) {
+        const comparison = await compareSnapshots(before, withResourceVersions(after, [ chromium ]));
+        scope.assert.deepEqual(resourceVersionConditions(comparison), [
+            { field: 'resourceVersions', kind: 'unknown', before: null, after: [ chromium ] }
+        ]);
+        return scope.assert.collect();
+    }),
+    test('reports no version difference between runs without runtimes', async function (scope) {
+        const comparison = await compareSnapshots({ ...after, id: before.id }, after);
+        scope.assert.deepEqual(resourceVersionConditions(comparison), []);
         return scope.assert.collect();
     }),
     test('preserves skip and inconclusive transitions in comparison evidence', async function (scope) {
@@ -147,35 +197,18 @@ export const testNode = suite('retained comparison policy', [
         }
         return scope.assert.collect();
     }),
-    test('reports merged reference conditions and recorded runtime metadata', async function (scope) {
-        const runtime = {
-            id: { name: 'node', variantId: null, bodyTarget: null, dimensions: {}, scenarios: {} },
-            nodeVersion: '26.9.0',
-            machineClass: null,
-            os: null,
-            adapters: []
-        };
+    test('reports merged reference conditions', async function (scope) {
         const merged = {
             ...after,
             id: 'merged',
             kind: 'merged',
             lineage: [ { id: 'after', path: 'after.json' } ],
-            runtime: [ null, runtime ],
             facts: { ...after.facts, execution: { ...after.facts.execution, testFamily: 'benchmark' } }
         };
         const comparison = await compareRetainedRuns(retainRecords({ before, merged }), {
             ...request,
             afterId: 'merged'
         });
-        scope.assert.equal(comparison.kind, 'compared');
-        if (comparison.kind === 'compared') {
-            scope.assert.deepEqual(
-                comparison.conditions.filter(function (condition) {
-                    return condition.field === 'runtimeMetadata';
-                }),
-                [ { field: 'runtimeMetadata', kind: 'unknown', before: null, after: [ runtime, null ] } ]
-            );
-        }
         scope.assert.true(
             reportRunComparison(comparison).stdoutLines.some(function (line) {
                 return line.includes('conditions include merged reference facts');

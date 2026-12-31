@@ -1,4 +1,5 @@
 import type { FailedCheck, NonEmptyReadonlyArray } from './assertion-protocol/assertion-node-shape.ts';
+import type { ResourceVersions } from './resource-versions.ts';
 import type { WorkId, AttemptId } from './test-backbone/identity.ts';
 
 export type ResourceCheckInterval = {
@@ -68,4 +69,9 @@ export type ResourceCheckFailure = {
     readonly resource: string;
     readonly interval: Extract<ResourceCheckInterval, { readonly kind: 'attempt'; }>;
     readonly failures: NonEmptyReadonlyArray<{ readonly target: string | null; readonly check: FailedCheck; }>;
+};
+
+export type ResourceEvidence = {
+    readonly resourceChecks: readonly ResourceCheckSnapshot[];
+    readonly resourceVersions: readonly ResourceVersions[];
 };

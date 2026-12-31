@@ -30,6 +30,7 @@ export const historyResultSchema = z.object({
     baselineReports: runObservationFields.baselineReports.or(baselineReportSummariesSchema).default([]),
     preparationFacts: z.record(z.string(), z.unknown()).nullable().default(null),
     resourceChecks: runObservationFields.resourceChecks,
+    resourceVersions: runObservationFields.resourceVersions,
     status: z.enum([ 'passed', 'failed' ]).default('passed'),
     runnerErrors: runObservationFields.runnerErrors.readonly(),
     summary: runObservationFields.summary,

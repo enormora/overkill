@@ -146,7 +146,6 @@ export async function prepareProfileInspection(cwd: string): Promise<InspectionF
         ...record,
         kind: 'merged',
         lineage: [ { id: 'first', path: 'first.json' }, { id: 'second', path: 'second.json' } ],
-        runtime: [ null, null ],
         versions: { engine: null, packages: {} },
         result: {
             ...record.result,

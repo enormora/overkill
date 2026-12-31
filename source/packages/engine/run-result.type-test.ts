@@ -67,6 +67,7 @@ type RunResultKeys = readonly [
     'planStatus',
     'processUsage',
     'resourceChecks',
+    'resourceVersions',
     'runnerErrors',
     'status',
     'summary',

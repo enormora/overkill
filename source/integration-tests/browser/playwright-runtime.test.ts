@@ -1,8 +1,7 @@
-import { execFile } from 'node:child_process';
 import { relative } from 'node:path';
-import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { suite, table } from '@overkill-dev/test';
+import playwrightManifest from 'playwright-core/package.json' with { type: 'json' };
 import type { IntegrationProfileConfig } from '../../config/types.ts';
 import type { RunResult } from '../../packages/engine/engine.entry-point.ts';
 import { orchestrator } from '../../run/run-orchestrator.entry-point.ts';
@@ -13,6 +12,7 @@ import {
     defaultRunRequest,
     isolatedRunStateDirectory
 } from '../../test-support/run-command-factory.ts';
+import { awaitProcessExit } from './support/process-exit.ts';
 
 type BrowserCaseSelection = {
     readonly engine: string;
@@ -27,8 +27,6 @@ const browserSession = relative(
     fileURLToPath(new URL('./support/browser-session.ts', import.meta.url))
 );
 const cleanupMilliseconds = 1000;
-const pollMilliseconds = 100;
-const maximumPolls = 50;
 
 async function runBrowserCases(selection: BrowserCaseSelection): Promise<RunResult> {
     const { engine, caseTitle, retries, hardMilliseconds } = selection;
@@ -62,55 +60,20 @@ async function runBrowserCases(selection: BrowserCaseSelection): Promise<RunResu
     });
 }
 
+function readTextAttachments(result: RunResult): readonly string[] {
+    return result.artifacts.flatMap(function readText({ payload }) {
+        return payload.kind === 'runtime-attachment' && payload.content.kind === 'text' ? payload.content.text : [];
+    });
+}
+
 function readBrowserProcesses(result: RunResult): readonly [readonly number[], ...(readonly number[])[]] {
-    const [ firstRecord, ...laterRecords ] = result.artifacts.flatMap(function readRecord({ payload }) {
-        return payload.kind === 'runtime-attachment' && payload.content.kind === 'text' && payload.content.text !== ''
-            ? [ payload.content.text.split('\n').map(Number) ]
-            : [];
+    const [ firstRecord, ...laterRecords ] = readTextAttachments(result).flatMap(function readRecord(text) {
+        return text === '' ? [] : [ text.split('\n').map(Number) ];
     });
     if (firstRecord === undefined) {
         throw new Error(`No browser process was recorded: ${JSON.stringify(result.runnerErrors)}`);
     }
     return [ firstRecord, ...laterRecords ];
-}
-
-async function readProcessState(processId: number): Promise<string> {
-    return await new Promise(function readState(resolve, reject) {
-        execFile('/bin/ps', [ '-o', 'stat=', '-p', String(processId) ], { timeout: 5000 }, function stateRead(
-            error,
-            state,
-            standardError
-        ) {
-            if (error === null) {
-                resolve(state.trim());
-            } else if (error.code === 1 && state.trim() === '' && standardError.trim() === '') {
-                resolve('');
-            } else {
-                reject(new Error(`The process state for ${String(processId)} could not be read.`, { cause: error }));
-            }
-        });
-    });
-}
-
-async function isRunning(processId: number): Promise<boolean> {
-    const state = await readProcessState(processId);
-    return state !== '' && !state.startsWith('Z');
-}
-
-async function selectRunningProcesses(processIds: readonly number[]): Promise<readonly number[]> {
-    const running = await Promise.all(processIds.map(isRunning));
-    return processIds.filter(function stillRunning(_processId, index) {
-        return running[index] === true;
-    });
-}
-
-async function awaitProcessExit(processIds: readonly number[]): Promise<readonly number[]> {
-    let running = await selectRunningProcesses(processIds);
-    for (let poll = 0; poll < maximumPolls && running.length > 0; poll += 1) {
-        await wait(pollMilliseconds);
-        running = await selectRunningProcesses(processIds);
-    }
-    return running;
 }
 
 export const testNode = suite('Playwright runtime in a real browser', [
@@ -131,6 +94,31 @@ export const testNode = suite('Playwright runtime in a real browser', [
                 { errors: result.runnerErrors, passed: result.summary.passed, status: result.status },
                 { errors: [], passed: 1, status: 'passed' }
             );
+            return scope.assert.collect();
+        }
+    }),
+    table({
+        title: 'records the versions of Playwright and the browser',
+        cases: engines,
+        caseTitle(engine) {
+            return engine;
+        },
+        async test(scope) {
+            const engine = scope.parameters;
+            const result = await runBrowserCases({
+                engine,
+                caseTitle: 'attaches the version of the running browser',
+                retries: null,
+                hardMilliseconds: 65_000
+            });
+            const [ browserVersion = 'no attached version' ] = readTextAttachments(result);
+            const recordedComponents = result.resourceVersions.map(function readComponents({ components }) {
+                return components;
+            });
+            scope.assert.deepEqual(recordedComponents, [ [
+                { name: 'playwright-core', version: playwrightManifest.version },
+                { name: engine, version: browserVersion }
+            ] ]);
             return scope.assert.collect();
         }
     }),

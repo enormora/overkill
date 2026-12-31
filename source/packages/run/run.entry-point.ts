@@ -259,7 +259,6 @@ export type {
     RunStringFilterField
 } from '../../run/run-request-types.ts';
 export type {
-    ResolvedRuntime,
     RunRecord,
     CompactRunRecord,
     CompactRunResult,

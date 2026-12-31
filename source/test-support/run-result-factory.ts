@@ -445,6 +445,7 @@ function buildRunResult(overrides: RunResultOverrides = {}): RunResult {
         preparationFacts: null,
         baselineReports: [],
         resourceChecks: [],
+        resourceVersions: [],
         artifacts: values.artifacts,
         bySuite: values.bySuite,
         leakDiagnostics: values.leakDiagnostics,

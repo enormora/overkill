@@ -23,7 +23,6 @@ export function mergeRecordFixture(id: string, index: number, passed: number): M
         id,
         facts: { ...facts, reproducibility: { ...facts.reproducibility, shard: { index, total: 2 } } },
         identities: [],
-        runtime: null,
         versions: { engine: null, node: '26', packages: {} },
         result: recordedRunResult({
             ...result,

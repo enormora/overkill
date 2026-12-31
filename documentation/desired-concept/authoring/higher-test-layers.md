@@ -1338,9 +1338,15 @@ them for missing capabilities.
 Use provider-native action/locator APIs with prominent provider identity in
 types and documentation, such as Playwright's `Page`. Overkill owns lifecycle,
 guards, checks, measurements, results, and artifacts rather than a universal
-action/locator DSL. Cross-controller source compatibility is not a requirement.
+action/locator DSL. Actions, locators, and their waiting semantics stay with the
+provider. Cross-controller source compatibility is not a requirement.
 Avoid unnecessary breaking changes after adoption even without a semantic
 versioning promise.
+
+Run results name the provider and browser versions they used as
+[resource versions](../architecture/reproducibility.md#record-envelope). Timing a
+provider action from the host measures that command, including the provider's
+waiting, and never stands for input latency inside the page.
 
 First-party scope excludes a Classic WebDriver command adapter. Necessary
 provider/session setup for BiDi remains possible. Assess Playwright's supported

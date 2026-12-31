@@ -116,6 +116,7 @@ function selectRunResult(
 
     return {
         ...parentResult,
+        resourceVersions: completedResult.resourceVersions,
         leakDiagnostics: completedResult.leakDiagnostics,
         processUsage: completedResult.processUsage,
         runnerErrors,

@@ -56,6 +56,18 @@ export const testNode = suite('merged run results', [
         scope.assert.equal(merged.status, 'failed');
         return scope.assert.collect();
     }),
+    test('lists the resource versions of every shard once', function (scope) {
+        const older = { resource: 'service', components: [ { name: 'server', version: '1.0.0' } ] };
+        const newer = { resource: 'service', components: [ { name: 'server', version: '2.0.0' } ] };
+        const first = mergeRecordFixture('first', 1, 1);
+        const second = mergeRecordFixture('second', 2, 1);
+        const result = mergedRunResult([
+            { path: '/first', record: { ...first, result: { ...first.result, resourceVersions: [ older ] } } },
+            { path: '/second', record: { ...second, result: { ...second.result, resourceVersions: [ older, newer ] } } }
+        ]);
+        scope.assert.deepEqual(result.resourceVersions, [ older, newer ]);
+        return scope.assert.collect();
+    }),
     test('retains global counts and sums shard-local counts and timings', function (scope) {
         const result = mergedRunResult([
             { path: '/first', record: mergeRecordFixture('first', 1, 2) },

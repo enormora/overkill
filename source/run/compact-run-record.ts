@@ -77,6 +77,7 @@ export function compactHistoryRecord(record: HistoryRecord): CompactRunRecord {
             summary: record.result.summary,
             timings: { summary: record.result.timings.summary },
             resourceChecks: record.result.resourceChecks,
+            resourceVersions: record.result.resourceVersions,
             runnerErrors: record.result.runnerErrors,
             perTest: record.result.perTest.map(function outcome(test) {
                 return {

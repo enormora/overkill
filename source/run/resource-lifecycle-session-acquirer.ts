@@ -45,6 +45,7 @@ import {
 type TestPlanCase = Parameters<ManagedLifecycleState['completeCase']>[0];
 
 export type ManagedResourceLifecycleTiming = ResourceHandleRequest['timing'];
+type ResourceVersions = Parameters<ResourceHandleRequest['recordVersions']>[0];
 
 export type ManagedResourceRecord = {
     readonly releaseOwner: () => void;
@@ -73,6 +74,8 @@ export type ManagedLifecycleStores = {
     readonly takePendingRunErrors: () => readonly ManagedRunnerError[];
     readonly takeRunErrors: () => readonly ManagedRunnerError[];
     readonly checks: ResourceSessionContract<ResourceContext<ResourceMap>>['resourceChecks'];
+    readonly recordVersions: ResourceHandleRequest['recordVersions'];
+    readonly resourceVersions: () => readonly ResourceVersions[];
     readonly publishRecord: (record: ManagedResourceRecord) => void;
     readonly readyRecords: () => readonly ManagedResourceRecord[];
     readonly records: () => readonly ManagedResourceRecord[];
@@ -112,6 +115,7 @@ export function createManagedStores(options: ResourceLifecycleStoreOptions): Man
     const records = new Map<string, ManagedResourceRecord>();
     const ready = new Map<string, ManagedResourceRecord>();
     const runErrors: ManagedRunnerError[] = [];
+    const versions: ResourceVersions[] = [];
 
     return {
         deleteAcquisition(boundaryKey) {
@@ -152,6 +156,12 @@ export function createManagedStores(options: ResourceLifecycleStoreOptions): Man
             return Array.from(observations).flatMap(function (observation) {
                 return observation.snapshots();
             });
+        },
+        recordVersions(entry) {
+            versions.push(entry);
+        },
+        resourceVersions() {
+            return Array.from(versions);
         },
         rememberRecord(boundaryKey, record) {
             if (record.checks !== null) {
@@ -388,7 +398,8 @@ export function createManagedResourceAcquirer(
             testCase,
             signal,
             dependencies: dependencyContext,
-            timing: options.timing
+            timing: options.timing,
+            recordVersions: stores.recordVersions
         });
         const record = {
             checks: createManagedResourceCheckSession(resource, acquisition.value, function getConsumers() {

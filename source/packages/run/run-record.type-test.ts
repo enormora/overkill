@@ -17,7 +17,6 @@ import type {
     SingleRunRecord,
     RunRecordRequest,
     RunRecordResult,
-    ResolvedRuntime,
     MergedRunRecord,
     InspectRunRequest,
     RunInspection,
@@ -135,7 +134,16 @@ export const testNode = types.table({
                 types.equal<IsEqual<RunFacts['coveragePolicy'], CoveragePolicy | null>, true>(),
                 types.equal<IsEqual<RunRecordRequest['seed'], { readonly value: string; }>, true>(),
                 types.equal<NonNullable<RunRecord['versions']>['engine'], string | null>(),
-                types.equal<IsEqual<SingleRunRecord['runtime'], ResolvedRuntime | null>, true>(),
+                types.equal<
+                    IsEqual<
+                        RunRecordResult['resourceVersions'][number],
+                        {
+                            readonly resource: string;
+                            readonly components: readonly { readonly name: string; readonly version: string | null; }[];
+                        }
+                    >,
+                    true
+                >(),
                 types.equal<
                     IsEqual<
                         Extract<RunRecord, { readonly status: 'completed'; }>['result'],

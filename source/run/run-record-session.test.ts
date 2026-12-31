@@ -31,13 +31,11 @@ const assertStartedRecord = defineCompositeAssertion({
         return check.group([
             check.deepEqual({
                 facts: record.facts,
-                runtime: record.runtime,
                 seed: record.request.seed,
                 startedAt: record.startedAt,
                 version: record.versions.engine
             }, {
                 facts: null,
-                runtime: null,
                 seed: { value: '42' },
                 startedAt: '1970-01-01T00:00:00.000Z',
                 version: null

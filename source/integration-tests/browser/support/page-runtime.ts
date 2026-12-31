@@ -1,11 +1,10 @@
+import { loadInstalledPlaywright } from '../../../browser/installed-playwright.ts';
 import { openTestDocument } from '../../../browser/page-document.ts';
 import { createPageRuntimeFactory, type DefinePageRuntime } from '../../../browser/page-runtime.ts';
 import { servedPath, startSourceSite } from './source-site.ts';
 
 export const definePageRuntime: DefinePageRuntime = createPageRuntimeFactory({
-    async loadPlaywright() {
-        return await import('playwright-core');
-    },
+    loadPlaywright: loadInstalledPlaywright,
     openDocument: openTestDocument,
     async startHarness() {
         const { close, url } = await startSourceSite();

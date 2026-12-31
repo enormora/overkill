@@ -56,6 +56,7 @@ export function completedHistoryRecord(id: string): CompletedHistoryFixture {
             preparationFacts: null,
             baselineReports: [],
             resourceChecks: [],
+            resourceVersions: [],
             status: 'passed',
             runnerErrors: [],
             summary: {

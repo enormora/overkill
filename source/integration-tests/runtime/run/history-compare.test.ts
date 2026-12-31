@@ -240,8 +240,7 @@ export const testNode = suite('retained run comparison', [
                 ...after,
                 id: 'merged',
                 kind: 'merged',
-                lineage: [ { id: 'after', path: 'after.json' } ],
-                runtime: [ null ]
+                lineage: [ { id: 'after', path: 'after.json' } ]
             };
             await writeRecord('merged', merged);
             await assertMergedComparison(scope.assert, cwd, runtimeStateDir);

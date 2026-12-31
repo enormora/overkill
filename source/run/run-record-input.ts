@@ -101,7 +101,6 @@ export function initialRecord(
         placementTrace: null,
         request: { ...input.request, seed: { value: seed } },
         result: null,
-        runtime: null,
         seed,
         startedAt: startedAt.toISOString(),
         status: 'started',

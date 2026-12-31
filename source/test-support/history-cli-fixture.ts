@@ -87,8 +87,7 @@ async function writeRetainedCaseRecords(runs: string, mergedPath: string): Promi
         ...mergeRecordFixture('merged', 1, 2),
         kind: 'merged',
         startedAt,
-        lineage: [ { id: 'shard', path: 'shard.json' } ],
-        runtime: [ null ]
+        lineage: [ { id: 'shard', path: 'shard.json' } ]
     };
     const ordinary = { ...completedHistoryRecord('ordinary'), detail: 'compact', detailAvailability: 'not-recorded' };
     const legacy = { ...completedHistoryRecord('legacy'), detail: 'compact' };

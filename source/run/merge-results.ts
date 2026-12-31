@@ -63,12 +63,6 @@ async function aggregateMergeResults(command: MergeResultsCommand): Promise<Merg
                 return { id: source.record.id, path: source.path };
             })
         ],
-        runtime: [
-            record.runtime,
-            ...remaining.map(function runtime(source) {
-                return source.record.runtime;
-            })
-        ],
         versions: { engine: record.versions.engine, packages: record.versions.packages },
         result: {
             ...result,

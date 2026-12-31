@@ -198,6 +198,9 @@ function failingCompletionPolicy(completed: () => void): NonNullable<ExecuteOpti
         resourceChecks() {
             return [];
         },
+        resourceVersions() {
+            return [];
+        },
         async runLoad(run) {
             return await run();
         },

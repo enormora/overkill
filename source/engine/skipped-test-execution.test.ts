@@ -58,6 +58,9 @@ function createRuntimePolicyProbe(): RuntimePolicyProbe {
             resourceChecks() {
                 return [];
             },
+            resourceVersions() {
+                return [];
+            },
             async prepareAttempt() {
                 return undefined;
             },
