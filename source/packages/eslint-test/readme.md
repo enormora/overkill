@@ -124,7 +124,7 @@ import { config } from './config.ts';
 export const configTests = defineConfigTests({
     name: 'project policy',
     configs: { base: config },
-    project: { kind: 'virtual', files: {}, dependencies: { kind: 'none' } },
+    project: { kind: 'virtual', files: {} },
     inventories: [],
     files: [ {
         title: 'JavaScript policy',
@@ -152,9 +152,9 @@ export const configTests = defineConfigTests({
 ```
 
 Export suite factories from separate test modules to select profiles independently.
-Construction performs no project I/O. Named configurations are flat config arrays
-or async factories receiving `{ root, signal }`. ESLint owns matching, validation,
-merging, and autofixing. Ambient config discovery is disabled.
+Checks and fixtures run in memory, so a microtest profile is enough. Named
+configurations are flat config arrays. ESLint owns matching, validation, merging,
+and autofixing. Ambient config discovery is disabled.
 
 Inventories declare `title`, `configs`, `target`, `catalog`, `completeness`,
 `deprecated`, and `exclusions`. Targets are `{ kind: 'declared' }` or
@@ -183,32 +183,75 @@ output is `{ kind: 'text', text }` or `{ kind: 'file', filename }`.
 `expect: { kind: 'custom', check(observation, scope) }` supports ordinary assertions
 and existing Overkill snapshots. Return the callback's assertion result, as in a
 normal test body. Observations contain original and fixed
-diagnostics, code, output, and a relative filename. Temporary roots in diagnostic
-text normalize to `<project>`. Authored fixture files are never overwritten.
+diagnostics, code, output, and a relative filename. The project root in diagnostic
+text normalizes to `<project>`.
 
-## Project contexts and generated config properties
+## Projects
 
-Existing projects use `{ kind: 'existing', root: absolutePath }` and stay read-only.
-Virtual projects declare relative file paths and contents, including supporting
-modules and `tsconfig.json` when needed. To reuse installed dependencies, select
-`dependencies: { kind: 'from-project', root: absolutePath }`. This links existing
-`node_modules` without installing packages. Files cannot escape the project or
-declare `node_modules`. Acquisition and cleanup use Overkill resources and normal
-profile filesystem capabilities. Config factories can use `root` for parser
-settings such as `tsconfigRootDir`.
+A virtual project declares relative file paths and contents:
+`{ kind: 'virtual', files: { 'source/example.js': 'debugger;' } }`. Nothing is
+written to disk. Files cannot escape the project or declare `node_modules`.
 
-Generation targets declare `title`, `configs`, `project` (virtual), and `generator`.
+Type-aware configurations need a project from `loadTypeScriptProject`. Await it
+during collection:
+
+```ts
+import { defineConfigTests, loadTypeScriptProject } from '@overkill-dev/eslint-test';
+import { config } from './config.ts';
+
+const project = await loadTypeScriptProject({
+    root: import.meta.dirname,
+    files: [ 'tsconfig.json', 'source/api.ts' ],
+    packages: [ '@types/node' ],
+    virtualFiles: { 'source/example.ts': 'export const answer = 42;' }
+});
+
+export const configTests = defineConfigTests({
+    name: 'typed policy',
+    configs: { base: config },
+    project,
+    inventories: [],
+    files: [],
+    fixtures: [],
+    generation: [ {
+        title: 'typed source',
+        configs: 'all',
+        project,
+        generator: { kind: 'syntax', syntax: 'typescript', filename: 'source/example.ts' }
+    } ]
+});
+```
+
+- `root` is the real, absolute project directory, so a config can keep
+    `tsconfigRootDir: import.meta.dirname`.
+- `files` are read from disk. Name each file exactly, without globs. A file that
+    is not named does not exist for the tests.
+- `packages` provide types. Their declarations, dependencies, and installed peers
+    are read too.
+- `virtualFiles` add or replace files.
+
+Missing files, missing packages, and invalid TSConfig files fail while loading.
+
+`parserOptions.projectService` and `parserOptions.project` both work, also for
+parsers that nest `@typescript-eslint/parser`, such as `vue-eslint-parser`. Prefer
+`projectService`: loading prepares it, so the first trial is fast. `project`
+accepts `true` or exact file names, not globs.
+
+Two setups do not work in memory. Use an integration test that calls ESLint
+directly for them:
+
+- Rules that read the disk or load modules while linting, such as some import rules.
+- Type-aware `astro-eslint-parser` configs. That parser always builds its own
+    TypeScript program from disk. Astro configs without type information work.
+
+## Generated config properties
+
+Generation targets declare `title`, `configs`, `project`, and `generator`.
 Built-in generation uses
 `{ kind: 'syntax', syntax: 'javascript' | 'typescript', filename }`.
 Custom generation uses `{ kind: 'custom', input }`, where an Overkill generator
 returns `{ filename, code, files }`; `files` contains generated companion files.
-Every trial gets a fresh project and ESLint instance. Source is written before
-parsing so TypeScript project services observe the actual trial.
-
-For `@typescript-eslint/parser`, use `parserOptions.projectService` or set
-`parserOptions.disallowAutomaticSingleRunInference: true` with `project`.
-Config contracts parse and lint each input separately; single-run inference in
-CI otherwise switches later passes to an isolated program without companion types.
+Every trial sees the project's files plus its own, and nothing from other trials.
 
 Defaults are crash freedom, autofix syntax safety, and suggestion syntax safety.
 Explicit `contracts` replace the defaults:
@@ -224,32 +267,36 @@ contracts: [
 ```
 
 Fix stability counts complete native autofix runs. Repeatability compares
-diagnostics and output across fresh projects; imported plugin module state is
-shared. Syntax safety retains the configured language and processors with rules
-disabled. These contracts do not establish semantic equivalence.
+diagnostics and output of two runs; imported plugin module state is shared. Syntax
+safety retains the configured language and processors with rules disabled. These
+contracts do not establish semantic equivalence.
 
 Each contract is a separate property case. Applicable fixtures seed properties
-without transferring diagnostic expectations. Async project parsing selects a
-valid input from a batch of eight ordinary generated candidates. Keep `maxSize`
-at least eight to permit the batch. Generation uses normal work budgets; a trial
-with no accepted candidate is inconclusive. Configuration and rule exceptions
-fail instead of becoming rejected candidates. Profiles own trial and shrink
-budgets. Replays store relative inputs and fixture identities, never temporary roots.
+without transferring diagnostic expectations. Generators drop source that the
+configured parser rejects. Configuration and rule exceptions fail instead of
+becoming rejected candidates. Profiles own trial and shrink budgets. Replays store
+relative inputs and fixture identities, never absolute paths.
 
-Export config properties into a dedicated integration-profile module. They need
-filesystem access to create trial projects and explicit property budgets:
+Export config properties into a dedicated property-profile module. They need no
+file access after collection. Linting costs more than the property defaults
+assume, and loading a TypeScript project takes a moment, so raise the timeouts:
 
 ```ts
 profiles: {
     configLaws: {
-        testFamily: 'integration',
+        testFamily: 'property',
         files: { include: [ 'test/config-laws.test.ts' ] },
-        execution: { processModel: 'supervised-process' },
-        property: { newTrials: 50, maxWork: 100_000 },
-        timeouts: { softMilliseconds: 10_000, hardMilliseconds: 15_000 }
+        property: {
+            newTrials: 50,
+            maxAutomaticEdges: 8,
+            maxExhaustiveValues: 0,
+            maxWork: 100_000,
+            maxShrinkWork: 10_000
+        },
+        timeouts: { collectionMilliseconds: 10_000, softMilliseconds: 20_000, hardMilliseconds: 25_000 }
     }
 }
 ```
 
-Worker pools are also supported. Confirmed failures retain ordinary property
-witnesses for `overkill replay-witness`; replay creates a fresh trial project.
+Confirmed failures retain ordinary property witnesses for
+`overkill replay-witness`.
