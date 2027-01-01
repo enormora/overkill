@@ -30,7 +30,7 @@ export const testNode = suite('compiler evidence', [
         scope.assert.equal(result.status, 'passed', { message: result.errors.join('\n') });
         scope.assert.equal(result.summary.passed, 2);
         scope.assert.equal(result.logicalCaseCount, 2);
-        scope.assert.deepEqual(result.compilerVersions, [ '7.1.1-rc', '7.1.1-rc' ]);
+        scope.assert.deepEqual(result.compilerVersions, [ '7.1.2', '7.1.2' ]);
         scope.assert.equal(result.bodyCalls, 0);
         return scope.assert.collect();
     }),
