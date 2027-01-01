@@ -145,7 +145,7 @@ assert.equal(paths.length,1);
 const record=JSON.parse(await readFile(join('parity-state/runs',paths[0]),'utf8'));
 assert.deepEqual(record.facts.family,directEvents[0].family);
 const {preparation,collection}=record.facts.family;
-assert.equal(preparation.compilers[0].version,'7.1.1-rc');
+assert.equal(preparation.compilers[0].version,'7.1.2');
 assert.ok(preparation.compilers[0].projectFingerprint);
 assert.deepEqual(collection.compilers[0].assertions.map(site=>site.owners),workIds.slice(0,2).map(id=>[id]));
 assert.deepEqual(record.result.perTest.map(item=>[item.workId,item.verdict]),

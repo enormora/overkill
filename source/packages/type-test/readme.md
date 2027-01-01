@@ -81,7 +81,7 @@ compiler project and its dependency graph.
 configuration. TypeScript uses its options, inherited configuration, project
 references, and module resolution.
 
-Overkill installs and uses TypeScript 7.1.1 RC for type tests. To migrate an
+Overkill installs and uses TypeScript 7.1.2 for type tests. To migrate an
 existing profile, delete `settings.compiler`. If you installed a TypeScript
 alias solely for Overkill, remove that dependency from your project.
 
