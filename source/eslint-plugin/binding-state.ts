@@ -1,4 +1,3 @@
-import { match } from 'ts-pattern';
 import type { TSESLint, TSESTree as Tree } from '@typescript-eslint/utils';
 import { type BindingOrigin, coversOrigin, sameOrigin } from './binding-origin.ts';
 import type { OperandIdentity, OperandSlot } from './operand-identity.ts';
@@ -10,7 +9,8 @@ type LocalObject = { readonly kind: 'object'; readonly allocation: Allocation; }
 type OriginValue = { readonly kind: 'origin'; readonly origin: BindingOrigin; };
 type PossibleObjects = { readonly kind: 'possible-objects'; readonly allocations: ReadonlySet<Allocation>; };
 type Scalar = LocalObject | OriginValue | PossibleObjects | StaticKey;
-type Value = Scalar | { readonly kind: 'alternatives'; readonly values: readonly Scalar[]; };
+type Alternatives = { readonly kind: 'alternatives'; readonly values: readonly Scalar[]; };
+type Value = Alternatives | Scalar;
 
 export function alternatives(value: Value | undefined): readonly Scalar[] {
     if (value === undefined) {
@@ -95,32 +95,42 @@ export function originValue(root: BindingOrigin['root'], path: readonly string[]
     return { kind: 'origin', origin: { root, path, builderOnly: false, preboundOperands: false, annotation: null } };
 }
 
+function sameAllocations(left: PossibleObjects, right: PossibleObjects): boolean {
+    return left.allocations.size === right.allocations.size && left.allocations.isSubsetOf(right.allocations);
+}
+
+function sameLocalValue(left: LocalObject | StaticKey, right: Value): boolean {
+    if (left.kind === 'object') {
+        return right.kind === 'object' && left.allocation === right.allocation;
+    }
+    return right.kind === 'key' && left.key === right.key;
+}
+
+function sameScalar(left: Scalar, right: Value): boolean {
+    if (left.kind === 'origin') {
+        return right.kind === 'origin' && sameOrigin(left.origin, right.origin);
+    }
+    if (left.kind === 'possible-objects') {
+        return right.kind === 'possible-objects' && sameAllocations(left, right);
+    }
+    return sameLocalValue(left, right);
+}
+
+function sameAlternatives(left: Alternatives, right: Alternatives): boolean {
+    return left.values.length === right.values.length && left.values.every(function (value) {
+        return right.values.some(function (other) {
+            return sameScalar(value, other);
+        });
+    });
+}
+
 export function sameValue(left: Value, right: Value): boolean {
-    return match(left)
-        .with({ kind: 'origin' }, function (matched) {
-            return right.kind === 'origin' && sameOrigin(matched.origin, right.origin);
-        })
-        .with({ kind: 'object' }, function (matched) {
-            return right.kind === 'object' && matched.allocation === right.allocation;
-        })
-        .with({ kind: 'possible-objects' }, function (matched) {
-            return right.kind === 'possible-objects' && matched.allocations.size === right.allocations.size &&
-                Array.from(matched.allocations).every(function (allocation) {
-                    return right.allocations.has(allocation);
-                });
-        })
-        .with({ kind: 'alternatives' }, function (matched) {
-            return right.kind === 'alternatives' && matched.values.length === right.values.length &&
-                matched.values.every(function (value) {
-                    return right.values.some(function (other) {
-                        return sameValue(value, other);
-                    });
-                });
-        })
-        .with({ kind: 'key' }, function (matched) {
-            return right.kind === 'key' && matched.key === right.key;
-        })
-        .exhaustive();
+    if (left === right) {
+        return true;
+    }
+    return left.kind === 'alternatives'
+        ? right.kind === 'alternatives' && sameAlternatives(left, right)
+        : sameScalar(left, right);
 }
 
 export function possibleValues(values: readonly (Value | undefined)[]): Value | undefined {
@@ -138,21 +148,20 @@ export function possibleValues(values: readonly (Value | undefined)[]): Value | 
 }
 
 export function allocationsOf(value: Value | undefined): Iterable<Allocation> {
-    if (value?.kind === 'alternatives') {
-        return value.values.flatMap(function (item) {
-            return Array.from(allocationsOf(item));
-        });
+    if (value === undefined) {
+        return [];
     }
-    return match(value)
-        .with({ kind: 'object' }, function (matched) {
-            return [ matched.allocation ];
+    if (value.kind === 'object') {
+        return [ value.allocation ];
+    }
+    if (value.kind === 'possible-objects') {
+        return value.allocations;
+    }
+    return value.kind === 'alternatives'
+        ? value.values.flatMap(function (item) {
+            return Array.from(allocationsOf(item));
         })
-        .with({ kind: 'possible-objects' }, function (matched) {
-            return matched.allocations;
-        })
-        .otherwise(function () {
-            return [];
-        });
+        : [];
 }
 
 function possibleObjects(values: Iterable<Value | undefined>): Value | undefined {
@@ -372,28 +381,32 @@ function readOriginProperty(state: State, receiver: BindingOrigin, key: string):
     return written ? undefined : { kind: 'origin', origin };
 }
 
+function originProperty(state: State, origin: BindingOrigin, key: string): Value | undefined {
+    if (state.trackAlternatives && origin.path.length >= maximumAlternativePathLength) {
+        return state.trackOwnership ? originValue(origin.root, origin.path) : undefined;
+    }
+    return readOriginProperty(state, origin, key);
+}
+
+function ownProperty(state: State, allocation: Allocation, key: string): Value | undefined {
+    return state.objects.get(allocation)?.get(key);
+}
+
 export function propertyOf(state: State, value: Value | undefined, key: string | undefined): Value | undefined {
-    if (key === undefined) {
+    if (key === undefined || value === undefined) {
         return possibleProperty(state, value, key);
     }
-    if (value?.kind === 'alternatives') {
+    if (value.kind === 'alternatives') {
         return possibleValues(value.values.map(function (item) {
             return propertyOf(state, item, key);
         }));
     }
-    return match(value)
-        .with({ kind: 'origin' }, function ({ origin }) {
-            if (state.trackAlternatives && origin.path.length >= maximumAlternativePathLength) {
-                return state.trackOwnership ? originValue(origin.root, origin.path) : undefined;
-            }
-            return readOriginProperty(state, origin, key);
-        })
-        .with({ kind: 'object' }, function ({ allocation }) {
-            return state.objects.get(allocation)?.get(key);
-        })
-        .otherwise(function () {
-            return possibleProperty(state, value, key);
-        });
+    if (value.kind === 'origin') {
+        return originProperty(state, value.origin, key);
+    }
+    return value.kind === 'object'
+        ? ownProperty(state, value.allocation, key)
+        : possibleProperty(state, value, key);
 }
 
 export function forgetObject(state: State, value: Value | undefined): void {

@@ -2,7 +2,8 @@ import { AST_NODE_TYPES as NodeType, TSESLint, type TSESTree as Tree } from '@ty
 import { match } from 'ts-pattern';
 import { isFunction } from './binding-origin.ts';
 import { emptyState, type OperandFacts, originValue, type State, type Value, type Variable } from './binding-state.ts';
-import { bindIteration, bindPattern, transfer } from './binding-transfer.ts';
+import { bindIteration, bindPattern } from './binding-patterns.ts';
+import { transfer } from './binding-transfer.ts';
 import type { BindingEvent, Frame } from './reaching-bindings.ts';
 
 type PreservesCaptures = (call: Tree.CallExpression) => boolean;

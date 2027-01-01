@@ -1,9 +1,9 @@
-import { match } from 'ts-pattern';
 import { AST_NODE_TYPES as NodeType, type TSESTree as Tree } from '@typescript-eslint/utils';
 import type { AssertionCall } from './assertion-pair-observations.ts';
 import type { BindingAnalysis } from './binding-analysis.ts';
 import { type BindingOrigin, enclosingFunction } from './binding-origin.ts';
 import type { AssertionMethod } from './assertion-methods.ts';
+import { handleNode, type NodeHandlers } from './node-handlers.ts';
 import { unwrapExpression } from './semantic-assertion-operand.ts';
 
 type Node = Readonly<Tree.Node>;
@@ -87,34 +87,34 @@ export function collectAdjacentAssertionCalls(): AdjacentCalls {
         }
     }
 
+    const collectors: NodeHandlers<null, void> = {
+        [NodeType.CallExpression](call) {
+            calls.push(call);
+        },
+        [NodeType.BlockStatement](block) {
+            addStatements(block.body);
+        },
+        [NodeType.SwitchCase](branch) {
+            addStatements(branch.consequent);
+        },
+        [NodeType.SequenceExpression](sequence) {
+            addSequence(sequence.expressions.map(directCall), 'body');
+        },
+        [NodeType.ArrayExpression](array) {
+            addSequence(
+                array.elements.map(function readElement(element) {
+                    return element?.type === NodeType.SpreadElement ? null : directCall(element);
+                }),
+                'group'
+            );
+        },
+        [NodeType.VariableDeclaration](declaration) {
+            addSequence(declaration.declarations.map(declarationCall), 'group');
+        }
+    };
+
     function visit(node: Node): void {
-        match(node)
-            .with({ type: NodeType.CallExpression }, function collect(call) {
-                calls.push(call);
-            })
-            .with({ type: NodeType.BlockStatement }, function collect(block) {
-                addStatements(block.body);
-            })
-            .with({ type: NodeType.SwitchCase }, function collect(branch) {
-                addStatements(branch.consequent);
-            })
-            .with({ type: NodeType.SequenceExpression }, function collect(sequence) {
-                addSequence(sequence.expressions.map(directCall), 'body');
-            })
-            .with({ type: NodeType.ArrayExpression }, function collect(array) {
-                addSequence(
-                    array.elements.map(function readElement(element) {
-                        return element?.type === NodeType.SpreadElement ? null : directCall(element);
-                    }),
-                    'group'
-                );
-            })
-            .with({ type: NodeType.VariableDeclaration }, function collect(declaration) {
-                addSequence(declaration.declarations.map(declarationCall), 'group');
-            })
-            .otherwise(function ignore() {
-                return undefined;
-            });
+        handleNode(collectors, node, null);
     }
 
     function groupedCalls(analysis: BindingAnalysis, resolveMethod: ResolveMethod): ReadonlySet<AssertionCall> {

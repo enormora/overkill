@@ -1,4 +1,3 @@
-import { match } from 'ts-pattern';
 import { AST_NODE_TYPES as NodeType, type TSESTree as Tree } from '@typescript-eslint/utils';
 import {
     type Allocation,
@@ -14,124 +13,10 @@ import {
     type Value,
     type Variable
 } from './binding-state.ts';
-import { type BindingOrigin, isFunction } from './binding-origin.ts';
-import { branchResult, fieldRead, ownFields, propertyKey, recordFields, recordOperand } from './binding-expressions.ts';
-import type { OperandSlot } from './operand-identity.ts';
-
-export type Variables = ReadonlyMap<Tree.Node, Variable>;
-
-function isArrayObject(value: Value | undefined): boolean {
-    return value?.kind === 'object' && value.allocation.type === NodeType.ArrayExpression;
-}
-
-function writableProperty(receiver: Value | undefined, key: string): boolean {
-    if (key === '__proto__' || receiver?.kind === 'possible-objects') {
-        return false;
-    }
-    return key !== 'length' || !isArrayObject(receiver);
-}
-
-type BindingInput = {
-    readonly value: Value | undefined;
-    readonly source: OperandSlot | null;
-};
-
-const unknownInput: BindingInput = { value: undefined, source: null };
-
-function recordMemberWrite(state: State, origin: Value | undefined, key: string | undefined): void {
-    if (state.operands === null || origin?.kind !== 'origin' || origin.origin.root.kind !== 'parameter') {
-        return;
-    }
-    const receiver = origin.origin;
-    const write = key === undefined ? receiver : { ...receiver, path: [ ...receiver.path, key ] };
-    state.operands.writeOrigin(write);
-}
-
-function writeFieldIdentity(state: State, receiver: Value | undefined, key: string, input: BindingInput): void {
-    const slot = fieldRead(state, receiver, key);
-    if (slot !== null) {
-        state.operands?.identity.assign(slot, input.source);
-    } else if (state.operands !== null) {
-        forgetObject(state, input.value);
-    }
-}
-
-function writeOwnField(state: State, receiver: Value | undefined, key: string, input: BindingInput): void {
-    const properties = receiver?.kind === 'object' ? state.objects.get(receiver.allocation) : undefined;
-    if (properties === undefined) {
-        forgetObject(state, input.value);
-        return;
-    }
-    properties.store(key, input.value);
-    writeFieldIdentity(state, receiver, key, input);
-}
-
-function writeMember(state: State, target: Readonly<Tree.MemberExpression>, input: BindingInput): void {
-    const receiver = state.expressions.get(target.object);
-    const key = propertyKey(state, target.property, target.computed);
-    recordMemberWrite(state, receiver, key);
-    if (key === undefined || !writableProperty(receiver, key)) {
-        forgetObject(state, receiver);
-        forgetObject(state, input.value);
-    } else {
-        writeOwnField(state, receiver, key, input);
-    }
-}
-
-export function bindPattern(
-    state: State,
-    variables: Variables,
-    target: Tree.Node,
-    input: BindingInput
-): void {
-    const { value, source } = input;
-    match(target)
-        .with({ type: NodeType.Identifier }, function (matched) {
-            const variable = variables.get(matched);
-            if (variable === undefined) {
-                forgetObject(state, value);
-            } else {
-                state.bindings.store(variable, value);
-                state.operands?.identity.assign(variable, source);
-            }
-        })
-        .with({ type: NodeType.MemberExpression }, function (matched) {
-            writeMember(state, matched, input);
-        })
-        .with({ type: NodeType.ObjectPattern }, function (matched) {
-            for (const property of matched.properties) {
-                if (property.type === NodeType.RestElement) {
-                    forgetObject(state, propertyOf(state, value, undefined));
-                    bindPattern(state, variables, property.argument, unknownInput);
-                } else {
-                    const key = propertyKey(state, property.key, property.computed);
-                    bindPattern(state, variables, property.value, {
-                        value: propertyOf(state, value, key),
-                        source: fieldRead(state, value, key)
-                    });
-                }
-            }
-        })
-        .with({ type: NodeType.ArrayPattern }, function (matched) {
-            for (const [ index, element ] of matched.elements.entries()) {
-                if (element !== null) {
-                    bindPattern(state, variables, element, {
-                        value: propertyOf(state, value, String(index)),
-                        source: null
-                    });
-                }
-            }
-        })
-        .with({ type: NodeType.AssignmentPattern }, function (matched) {
-            bindPattern(state, variables, matched.left, unknownInput);
-        })
-        .with({ type: NodeType.RestElement }, function (matched) {
-            bindPattern(state, variables, matched.argument, unknownInput);
-        })
-        .otherwise(function () {
-            return undefined;
-        });
-}
+import { bindPattern, unknownInput, type Variables } from './binding-patterns.ts';
+import type { BindingOrigin, FunctionNode } from './binding-origin.ts';
+import { branchResult, ownFields, propertyKey, recordFields, recordOperand } from './binding-expressions.ts';
+import { handleNode, type NodeHandlers, type WrapperExpression } from './node-handlers.ts';
 
 function allocateObject(state: State, node: Allocation, properties: ReadonlyMap<string, Value>): Value | undefined {
     state.expressions.store(node, undefined);
@@ -351,68 +236,72 @@ function callResult(state: State, call: Tree.CallExpression): Value | undefined 
         : derived[0] ?? originValue({ kind: 'call', node: call }, []);
 }
 
-function expressionValue(
-    state: State,
-    variables: Variables,
-    node: Tree.Node,
-    trackOwnership: boolean
-): Value | undefined {
-    return match(node)
-        .with({ type: NodeType.Identifier }, function (matched) {
-            const variable = variables.get(matched);
-            return variable === undefined ? undefined : state.bindings.get(variable);
-        })
-        .with({ type: NodeType.Literal }, function (matched) {
-            return typeof matched.value === 'string' || typeof matched.value === 'number'
-                ? { kind: 'key' as const, key: String(matched.value) }
-                : undefined;
-        })
-        .with({ type: NodeType.MemberExpression }, function (matched) {
-            return propertyOf(
-                state,
-                state.expressions.get(matched.object),
-                propertyKey(state, matched.property, matched.computed)
-            );
-        })
-        .with({ type: NodeType.ConditionalExpression }, { type: NodeType.LogicalExpression }, function (matched) {
-            return state.expressions.get(matched);
-        })
-        .with({ type: NodeType.CallExpression }, function (matched) {
-            return callResult(state, matched);
-        })
-        .with({ type: NodeType.NewExpression }, function (matched) {
-            return trackOwnership ? originValue({ kind: 'construction', node: matched }, []) : undefined;
-        })
-        .with({ type: NodeType.AssignmentExpression }, function (matched) {
-            return assignedValue(state, matched);
-        })
-        .with({ type: NodeType.ArrayExpression }, function (matched) {
-            return arrayLiteral(state, matched);
-        })
-        .with({ type: NodeType.ObjectExpression }, function (matched) {
-            return objectLiteral(state, matched);
-        })
-        .with(
-            { type: NodeType.TSAsExpression },
-            { type: NodeType.TSInstantiationExpression },
-            { type: NodeType.TSNonNullExpression },
-            { type: NodeType.TSSatisfiesExpression },
-            { type: NodeType.TSTypeAssertion },
-            { type: NodeType.ChainExpression },
-            function (matched) {
-                return state.expressions.get(matched.expression);
-            }
-        )
-        .with({ type: NodeType.SequenceExpression }, function (matched) {
-            const last = matched.expressions.at(-1);
-            return last === undefined ? undefined : state.expressions.get(last);
-        })
-        .otherwise(function (matched) {
-            return isFunction(matched)
-                ? originValue({ kind: 'function', node: matched }, [])
-                : undefined;
-        });
+type ValueContext = { readonly state: State; readonly variables: Variables; };
+type ValueReaders = NodeHandlers<ValueContext, Value | undefined>;
+
+function functionValue(node: FunctionNode): Value {
+    return originValue({ kind: 'function', node }, []);
 }
+
+function wrappedValue(node: Readonly<WrapperExpression>, context: ValueContext): Value | undefined {
+    return context.state.expressions.get(node.expression);
+}
+
+function branchValue(
+    node: Readonly<Tree.ConditionalExpression | Tree.LogicalExpression>,
+    context: ValueContext
+): Value | undefined {
+    return context.state.expressions.get(node);
+}
+
+const valueReaders: ValueReaders = {
+    [NodeType.Identifier](node, { state, variables }) {
+        const variable = variables.get(node);
+        return variable === undefined ? undefined : state.bindings.get(variable);
+    },
+    [NodeType.Literal]({ value }) {
+        return typeof value === 'string' || typeof value === 'number'
+            ? { kind: 'key', key: String(value) }
+            : undefined;
+    },
+    [NodeType.MemberExpression](node, { state }) {
+        return propertyOf(
+            state,
+            state.expressions.get(node.object),
+            propertyKey(state, node.property, node.computed)
+        );
+    },
+    [NodeType.ConditionalExpression]: branchValue,
+    [NodeType.LogicalExpression]: branchValue,
+    [NodeType.CallExpression](node, { state }) {
+        return callResult(state, node);
+    },
+    [NodeType.NewExpression](node, { state }) {
+        return state.trackOwnership ? originValue({ kind: 'construction', node }, []) : undefined;
+    },
+    [NodeType.AssignmentExpression](node, { state }) {
+        return assignedValue(state, node);
+    },
+    [NodeType.ArrayExpression](node, { state }) {
+        return arrayLiteral(state, node);
+    },
+    [NodeType.ObjectExpression](node, { state }) {
+        return objectLiteral(state, node);
+    },
+    [NodeType.TSAsExpression]: wrappedValue,
+    [NodeType.TSInstantiationExpression]: wrappedValue,
+    [NodeType.TSNonNullExpression]: wrappedValue,
+    [NodeType.TSSatisfiesExpression]: wrappedValue,
+    [NodeType.TSTypeAssertion]: wrappedValue,
+    [NodeType.ChainExpression]: wrappedValue,
+    [NodeType.SequenceExpression](node, { state }) {
+        const last = node.expressions.at(-1);
+        return last === undefined ? undefined : state.expressions.get(last);
+    },
+    [NodeType.ArrowFunctionExpression]: functionValue,
+    [NodeType.FunctionExpression]: functionValue,
+    [NodeType.FunctionDeclaration]: functionValue
+};
 
 function forgetCapturedObjects(state: State, captured: ReadonlySet<Variable>): void {
     if (state.operands !== null) {
@@ -423,20 +312,6 @@ function forgetCapturedObjects(state: State, captured: ReadonlySet<Variable>): v
     }
     for (const variable of captured) {
         forgetObject(state, state.bindings.get(variable));
-    }
-}
-
-export function bindIteration(
-    state: State,
-    variables: Variables,
-    node: Tree.ForInStatement | Tree.ForOfStatement
-): void {
-    if (node.left.type === NodeType.VariableDeclaration) {
-        for (const declaration of node.left.declarations) {
-            bindPattern(state, variables, declaration.id, unknownInput);
-        }
-    } else {
-        bindPattern(state, variables, node.left, unknownInput);
     }
 }
 
@@ -465,70 +340,77 @@ type CapturedBindings = {
     readonly preservesCaptures: ((call: Tree.CallExpression) => boolean) | null;
 };
 
+type TransferContext = CapturedBindings & ValueContext & { readonly value: Value | undefined; };
+
+function forgetResult(
+    node: Readonly<Tree.ReturnStatement | Tree.ThrowStatement>,
+    context: TransferContext
+): void {
+    const { state } = context;
+    if (node.argument !== null) {
+        forgetObject(state, state.expressions.get(node.argument));
+    }
+}
+
+function forgetSuspendedObjects(
+    _node: Readonly<Tree.AwaitExpression | Tree.YieldExpression>,
+    context: TransferContext
+): void {
+    const { state, captured } = context;
+    if (state.operands !== null) {
+        forgetCapturedObjects(state, captured);
+    }
+}
+
+const transferEffects: NodeHandlers<TransferContext, void> = {
+    [NodeType.VariableDeclarator](node, { state, variables }) {
+        if (node.init !== null) {
+            bindPattern(state, variables, node.id, { value: state.expressions.get(node.init), source: node.init });
+        }
+    },
+    [NodeType.AssignmentExpression](node, { state, variables, value }) {
+        bindPattern(state, variables, node.left, { value, source: node.operator === '=' ? node.right : null });
+    },
+    [NodeType.UpdateExpression](node, { state, variables }) {
+        bindPattern(state, variables, node.argument, unknownInput);
+    },
+    [NodeType.UnaryExpression](node, { state, variables }) {
+        if (node.operator === 'delete') {
+            if (state.operands !== null && node.argument.type === NodeType.MemberExpression) {
+                forgetObject(state, state.expressions.get(node.argument.object));
+            }
+            bindPattern(state, variables, node.argument, unknownInput);
+        }
+    },
+    [NodeType.CallExpression](node, { state, captured, preservesCaptures }) {
+        escapeArguments(state, node, captured, preservesCaptures?.(node) === true);
+    },
+    [NodeType.NewExpression](node, { state, captured }) {
+        escapeArguments(state, node, captured, false);
+    },
+    [NodeType.MemberExpression](node, { state, captured }) {
+        if (state.operands?.identity.isRead(node) === false) {
+            forgetCapturedObjects(state, captured);
+        }
+    },
+    [NodeType.AwaitExpression]: forgetSuspendedObjects,
+    [NodeType.YieldExpression]: forgetSuspendedObjects,
+    [NodeType.ReturnStatement]: forgetResult,
+    [NodeType.ThrowStatement]: forgetResult
+};
+
 export function transfer(
     state: State,
     variables: Variables,
     node: Tree.Node,
     captures: CapturedBindings
 ): void {
-    const { captured, preservesCaptures } = captures;
-    const value = expressionValue(state, variables, node, state.trackOwnership);
+    const value = handleNode(valueReaders, node, { state, variables });
     state.expressions.store(node, value);
     recordOperand(state, variables, node);
     const result = branchResult(node);
     if (result !== undefined) {
         state.expressions.store(result, value);
     }
-    match(node)
-        .with({ type: NodeType.VariableDeclarator }, function (matched) {
-            if (matched.init !== null) {
-                bindPattern(state, variables, matched.id, {
-                    value: state.expressions.get(matched.init),
-                    source: matched.init
-                });
-            }
-        })
-        .with({ type: NodeType.AssignmentExpression }, function (matched) {
-            bindPattern(state, variables, matched.left, {
-                value,
-                source: matched.operator === '=' ? matched.right : null
-            });
-        })
-        .with({ type: NodeType.UpdateExpression }, function (matched) {
-            bindPattern(state, variables, matched.argument, unknownInput);
-        })
-        .with({ type: NodeType.UnaryExpression }, function (matched) {
-            if (matched.operator === 'delete') {
-                if (state.operands !== null && matched.argument.type === NodeType.MemberExpression) {
-                    forgetObject(state, state.expressions.get(matched.argument.object));
-                }
-                bindPattern(state, variables, matched.argument, unknownInput);
-            }
-        })
-        .with({ type: NodeType.CallExpression }, { type: NodeType.NewExpression }, function (matched) {
-            escapeArguments(
-                state,
-                matched,
-                captured,
-                matched.type === NodeType.CallExpression && preservesCaptures?.(matched) === true
-            );
-        })
-        .with({ type: NodeType.MemberExpression }, function (member) {
-            if (state.operands?.identity.isRead(member) === false) {
-                forgetCapturedObjects(state, captured);
-            }
-        })
-        .with({ type: NodeType.AwaitExpression }, { type: NodeType.YieldExpression }, function () {
-            if (state.operands !== null) {
-                forgetCapturedObjects(state, captured);
-            }
-        })
-        .with({ type: NodeType.ReturnStatement }, { type: NodeType.ThrowStatement }, function (matched) {
-            if (matched.argument !== null) {
-                forgetObject(state, state.expressions.get(matched.argument));
-            }
-        })
-        .otherwise(function () {
-            return undefined;
-        });
+    handleNode(transferEffects, node, { ...captures, state, variables, value });
 }
