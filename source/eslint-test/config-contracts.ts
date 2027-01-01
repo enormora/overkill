@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { Linter } from 'eslint';
 import type { ConfigContract, ConfigInput, ConfigObservation } from './config-definition.ts';
 import {
     lacksMatchingConfig,
@@ -12,18 +13,33 @@ import { fatalDiagnostics } from './diagnostic-expectations.ts';
 import { applyRuleEdits } from './rule-fixes.ts';
 import { projectFailure } from './config-errors.ts';
 
-export function acceptsConfigInput(execution: ConfigExecution, input: ConfigInput): boolean {
-    const parsed = runConfigSource(execution, input, 'parse');
-    const fatal = fatalDiagnostics(parsed.messages);
+function assertParserSetup(fatal: readonly Linter.LintMessage[]): void {
     for (const message of fatal) {
         assert.ok(Number.isFinite(message.line) && message.line > 0, `Parser setup failed: ${message.message}`);
     }
+}
+
+export function acceptsConfigInput(execution: ConfigExecution, input: ConfigInput): boolean {
+    const parsed = runConfigSource(execution, input, 'parse');
+    const fatal = fatalDiagnostics(parsed.messages);
+    assertParserSetup(fatal);
     return fatal.length === 0 && !lacksMatchingConfig(parsed.messages);
 }
 
 function assertSyntax(execution: ConfigExecution, input: ConfigInput, lint: ConfigSourceLint): void {
     const parsed = lint(execution, input, 'parse');
     assert.deepEqual(fatalDiagnostics(parsed.messages), [], 'An edit produced invalid syntax.');
+}
+
+function checkFixes(
+    execution: ConfigExecution,
+    input: ConfigInput,
+    observation: ConfigObservation,
+    lint: ConfigSourceLint
+): void {
+    if (observation.output !== input.code) {
+        assertSyntax(execution, { ...input, code: observation.output }, lint);
+    }
 }
 
 function stableFixes(
@@ -74,9 +90,11 @@ function observeContract(
         [ 'fix-syntax', 'fix-stability', 'repeatability' ].includes(contract.kind),
         lint
     );
-    assert.deepEqual(fatalDiagnostics(observation.messages), [], 'Unexpected parser failure.');
+    const fatal = fatalDiagnostics(observation.messages);
+    assertParserSetup(fatal);
+    assert.deepEqual(fatal, [], 'Unexpected parser failure.');
     if (contract.kind === 'fix-syntax') {
-        assertSyntax(execution, { ...input, code: observation.output }, lint);
+        checkFixes(execution, input, observation, lint);
     } else if (contract.kind === 'suggestion-syntax') {
         checkSuggestions(execution, input, observation, lint);
     } else if (contract.kind === 'fix-stability') {

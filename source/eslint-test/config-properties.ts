@@ -13,19 +13,33 @@ type ConfigPropertyRequest = {
     readonly source: ConfigSource;
     readonly contract: ConfigContract;
 };
-type PreparedConfigProperty = ConfigPropertyRequest & { readonly execution: ConfigExecution; };
+type InputAcceptance = (input: ConfigInput) => boolean;
+type PreparedConfigProperty = ConfigPropertyRequest & {
+    readonly execution: ConfigExecution;
+    readonly acceptsInput: InputAcceptance;
+};
 
-function rejectsInput(execution: ConfigExecution, input: ConfigInput): boolean {
+function rememberInputAcceptance(execution: ConfigExecution): InputAcceptance {
+    const acceptanceByInput = new Map<string, boolean>();
+    return function acceptsInput(input) {
+        const content = JSON.stringify(input);
+        const isAccepted = acceptanceByInput.get(content) ?? acceptsConfigInput(execution, input);
+        acceptanceByInput.set(content, isAccepted);
+        return isAccepted;
+    };
+}
+
+function rejectsInput(acceptsInput: InputAcceptance, input: ConfigInput): boolean {
     try {
-        return !acceptsConfigInput(execution, input);
+        return !acceptsInput(input);
     } catch {
         return false;
     }
 }
 
 function checkInput(request: PreparedConfigProperty, input: ConfigInput, signal: AbortSignal): boolean {
-    const { contract, execution } = request;
-    if (!acceptsConfigInput(execution, input)) {
+    const { acceptsInput, contract, execution } = request;
+    if (!acceptsInput(input)) {
         return false;
     }
     const first = stableObservation(checkConfigContract(execution, input, contract, signal), execution.root);
@@ -56,11 +70,12 @@ async function checkTrial(
 export function configProperty(request: ConfigPropertyRequest, variant: string, seeds: ConfigSeeds): TestCase {
     const { generation, source, contract } = request;
     const execution = createConfigExecution(generation.project, source);
+    const acceptsInput = rememberInputAcceptance(execution);
     return property({
         title: `${generation.title}: ${variant}: ${contract.kind}`,
         generator: configInputs(generation, source)
             .filter(function acceptedInput(input) {
-                return !rejectsInput(execution, input);
+                return !rejectsInput(acceptsInput, input);
             })
             .map(function trial(input): ConfigTrial {
                 return { kind: 'generated', input };
@@ -72,7 +87,7 @@ export function configProperty(request: ConfigPropertyRequest, variant: string, 
         }),
         async test(trial, scope) {
             scope.failureKey(`${variant}:${contract.kind}`);
-            await checkTrial({ ...request, execution }, seeds, trial, scope);
+            await checkTrial({ ...request, execution, acceptsInput }, seeds, trial, scope);
             return scope.assert.collect();
         }
     });

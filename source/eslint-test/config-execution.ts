@@ -4,13 +4,14 @@ import type { ConfigInput, ConfigObservation, ConfigProject, ConfigSource } from
 import { projectPath, projectRoot, trialFiles } from './config-project.ts';
 import { retainLoadedCoreRules } from './core-rules.ts';
 import { loadConfiguredRules } from './plugin-rules.ts';
-import { bindTypeScriptParsers } from './typescript-parser-binding.ts';
+import { bindSyntaxParsers, bindTypedParsers } from './typescript-parser-binding.ts';
 import { readTypeScriptProject } from './typescript-config-project.ts';
 
 export type ConfigExecution = {
     readonly project: ConfigProject;
     readonly root: string;
     readonly configs: readonly Linter.Config[];
+    readonly syntaxConfigs: readonly Linter.Config[];
     readonly unparsedConfigs: readonly Linter.Config[];
 };
 export type ConfigLintMode = 'fix' | 'lint' | 'parse';
@@ -31,7 +32,8 @@ export function createConfigExecution(project: ConfigProject, configs: ConfigSou
     return {
         project,
         root: projectRoot(project),
-        configs: bindTypeScriptParsers(loadedConfigs, project),
+        configs: bindTypedParsers(loadedConfigs, project),
+        syntaxConfigs: bindSyntaxParsers(loadedConfigs, project),
         unparsedConfigs: loadedConfigs.map(withoutLanguageOptions)
     };
 }
@@ -79,7 +81,8 @@ function verifySource(execution: ConfigExecution, input: ConfigInput, mode: Conf
             return hasMatchingConfig(execution, filename);
         }
     };
-    return linter.verifyAndFix(input.code, Array.from(execution.configs), options);
+    const configs = mode === 'parse' ? execution.syntaxConfigs : execution.configs;
+    return linter.verifyAndFix(input.code, Array.from(configs), options);
 }
 
 export function runConfigSource(
@@ -88,7 +91,7 @@ export function runConfigSource(
     mode: ConfigLintMode
 ): ConfigSourceResult {
     const files = trialFiles(execution.project, input);
-    if (execution.project.kind === 'virtual') {
+    if (mode === 'parse' || execution.project.kind === 'virtual') {
         return verifySource(execution, input, mode);
     }
     return readTypeScriptProject(execution.project).withFiles(files, function verify() {
@@ -106,6 +109,12 @@ export function lintConfigSource(
     return result;
 }
 
+function offersFixes(messages: readonly Linter.LintMessage[]): boolean {
+    return messages.some(function offersFix(message) {
+        return message.fix !== undefined;
+    });
+}
+
 export function collectConfigObservation(
     execution: ConfigExecution,
     input: ConfigInput,
@@ -113,7 +122,7 @@ export function collectConfigObservation(
     lint: ConfigSourceLint
 ): ConfigObservation {
     const linted = lint(execution, input, 'lint');
-    const fixed = fixing ? lint(execution, input, 'fix') : linted;
+    const fixed = fixing && offersFixes(linted.messages) ? lint(execution, input, 'fix') : linted;
     return {
         filename: input.filename,
         code: input.code,
