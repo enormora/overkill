@@ -166,10 +166,17 @@ export const testNode = suite('generator reconstruction work', [
         );
         const children = Iterator.from(root.shrink()).take(5).toArray();
         scope.assert.equal(children.length > 1, true);
-        for (const child of children) {
-            child.reconstruct().value = 'changed';
-            scope.assert.deepEqual(child.reconstruct(), { value: 'same' });
-        }
+        const reconstructed = children.map(function reconstructAfterMutation(child) {
+            const mutated = child.reconstruct();
+            mutated.value = 'changed';
+            return child.reconstruct();
+        });
+        scope.assert.deepEqual(
+            reconstructed,
+            children.map(function originalOutput() {
+                return { value: 'same' };
+            })
+        );
         return scope.assert.collect();
     })
 ]);

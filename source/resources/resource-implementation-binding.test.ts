@@ -111,9 +111,9 @@ export const testNode = suite('resource implementation binding', [
             }
         });
         scope.assert.equal(callbacks.exposeHandle, null);
+        const payload = { url: 'file:///native' };
+        Object.setPrototypeOf(payload, URL.prototype);
         scope.assert.throws(function () {
-            const payload = { url: 'file:///native' };
-            Object.setPrototypeOf(payload, URL.prototype);
             return callbacks.deserializeHandle(payload, fixture.context);
         }, { message: 'Portable inputs require lossless, acyclic JSON.' });
         return scope.assert.collect();

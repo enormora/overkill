@@ -128,10 +128,10 @@ export const testNode = suite('Test node construction', [
 
         scope.assert.equal(isTestNode(testCase), true);
         scope.assert.equal(testCase.kind, 'test');
-        scope.assert.equal(testCase.execution.kind, 'body');
-        if (testCase.execution.kind === 'body') {
-            scope.assert.equal(testCase.execution.bodyMode, 'builder');
+        if (testCase.execution.kind !== 'body') {
+            throw new Error('Expected a body execution.');
         }
+        scope.assert.equal(testCase.execution.bodyMode, 'builder');
         scope.assert.equal(testCase.title, 'passes');
 
         return scope.assert.collect();
@@ -150,10 +150,10 @@ export const testNode = suite('Test node construction', [
 
         scope.assert.equal(isTestNode(testCase), true);
         scope.assert.equal(testCase.kind, 'test');
-        scope.assert.equal(testCase.execution.kind, 'body');
-        if (testCase.execution.kind === 'body') {
-            scope.assert.equal(testCase.execution.bodyMode, 'throwing');
+        if (testCase.execution.kind !== 'body') {
+            throw new Error('Expected a body execution.');
         }
+        scope.assert.equal(testCase.execution.bodyMode, 'throwing');
         scope.assert.equal(testCase.title, 'passes');
 
         return scope.assert.collect();

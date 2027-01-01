@@ -159,12 +159,10 @@ export const testNode = suite('property graph codecs', [
         if (!hasGraphFields(restored)) {
             throw new TypeError('Expected graph fields.');
         }
-        if (hasGraphFields(restored)) {
-            scope.assert.true(restored.shared === restored.again);
-            scope.assert.true(viewSharesBuffer(restored.view, restored.buffer));
-            scope.assert.true(restored.map instanceof Map && restored.map.get(restored.shared) === restored);
-            scope.assert.true(hasThreeHoles(restored.sparse));
-        }
+        scope.assert.true(restored.shared === restored.again);
+        scope.assert.true(viewSharesBuffer(restored.view, restored.buffer));
+        scope.assert.true(restored.map instanceof Map && restored.map.get(restored.shared) === restored);
+        scope.assert.true(hasThreeHoles(restored.sparse));
         return scope.assert.collect();
     }),
     test('rejects accessors without invoking them', function (scope) {

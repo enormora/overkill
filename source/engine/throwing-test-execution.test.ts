@@ -319,9 +319,7 @@ export const testNode = suite('Throwing test execution', [
             scope.require.notNull(outcome);
             const failure = outcome.failures[0];
             if (failure.kind !== 'body-error') {
-                scope.assert.equal(failure.kind, 'body-error');
-
-                return scope.assert.collect();
+                throw new Error('Expected a body error.');
             }
 
             scope.assert.equal(failure.error.message, 'boom');

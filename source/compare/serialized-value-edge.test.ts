@@ -5,15 +5,17 @@ import { serializeValue, serializeValueWithBudget } from './serialized-value.ts'
 
 installNodePlatform();
 
-const callableCallback = function callable(): null {
-    return null;
-};
+function createCallable(): () => null {
+    return function callable() {
+        return null;
+    };
+}
 
 export const testNode = suite('Serialized value edge cases', [
     test(
         'preserves repeated function references when function names are absent',
         function (scope) {
-            const callable = callableCallback;
+            const callable = createCallable();
             Reflect.deleteProperty(callable, 'name');
             Object.setPrototypeOf(callable, null);
             scope.assert.deepEqual(serializeValue([ callable, callable ]), {

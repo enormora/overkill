@@ -96,19 +96,20 @@ const assertGarbageCollectionRun = defineCompositeAssertion({
     }
 });
 
-const assertShardHost = defineCompositeAssertion({
-    name: 'shard host',
-    assert(check, facts: RunFacts) {
-        const needsGc = facts.cases.some(function (entry) {
-            return entry.id.title === 'after-sample';
-        });
-        const { execution } = facts;
-        if (execution.processModel !== 'worker-pool') {
-            throw new Error('Expected worker-pool facts.');
-        }
-        return check.group([ check.equal(execution.hostProcess.kind, needsGc ? 'child' : 'direct') ]);
+function selectedHostKind(facts: RunFacts): 'child' | 'direct' {
+    const needsGc = facts.cases.some(function (entry) {
+        return entry.id.title === 'after-sample';
+    });
+    return needsGc ? 'child' : 'direct';
+}
+
+function recordedHostKind(facts: RunFacts): string {
+    const { execution } = facts;
+    if (execution.processModel !== 'worker-pool') {
+        throw new Error('Expected worker-pool facts.');
     }
-});
+    return execution.hostProcess.kind;
+}
 
 const assertDisabledCollection = defineCompositeAssertion({
     name: 'disabled collection',
@@ -160,17 +161,16 @@ export const testNode = suite('benchmark GC process boundaries', [
                 { timing: null }
             );
         }));
-        for (const shard of listed) {
-            scope.assert(assertShardHost, shard.facts);
-        }
-        const hostedShards = listed.filter(function (shard) {
-            const { execution } = shard.facts;
-            if (execution.processModel !== 'worker-pool') {
-                return false;
-            }
-            return execution.hostProcess.kind === 'child';
+        const hosts = listed.map(function readHost({ facts }) {
+            return recordedHostKind(facts);
         });
-        scope.assert.equal(hostedShards.length, 1);
+        scope.assert.deepEqual(
+            hosts,
+            listed.map(function expectedHost({ facts }) {
+                return selectedHostKind(facts);
+            })
+        );
+        scope.assert.deepEqual(new Set(hosts), new Set([ 'child', 'direct' ]));
         return scope.assert.collect();
     }),
     table({

@@ -107,11 +107,11 @@ export const testNode = suite('execution session ownership', [
             }
         });
         const result = await session.run(invocation);
-        scope.assert.equal(result.kind, 'failure');
         scope.assert.deepEqual<unknown, unknown>(result.data, { value: 1 });
-        if (result.kind === 'failure') {
-            scope.assert.equal(result.failure.message, 'Execution failed.');
+        if (result.kind !== 'failure') {
+            throw new Error('Expected a failed execution.');
         }
+        scope.assert.equal(result.failure.message, 'Execution failed.');
         await session.dispose();
         return scope.assert.collect();
     }),
@@ -130,10 +130,10 @@ export const testNode = suite('execution session ownership', [
             }
         });
         const result = await session.run(invocation);
-        scope.assert.equal(result.kind, 'result');
-        if (result.kind === 'result') {
-            scope.assert.true(result.deadlineExceeded);
+        if (result.kind !== 'result') {
+            throw new Error('Expected an execution result.');
         }
+        scope.assert.true(result.deadlineExceeded);
         await session.dispose();
         return scope.assert.collect();
     }),
@@ -192,10 +192,10 @@ export const testNode = suite('execution session ownership', [
             }
         });
         const result = await session.run(invocation);
-        scope.assert.equal(result.kind, 'failure');
-        if (result.kind === 'failure') {
-            scope.assert.equal(result.failure.message, 'Initialization failed.');
+        if (result.kind !== 'failure') {
+            throw new Error('Expected a failed execution.');
         }
+        scope.assert.equal(result.failure.message, 'Initialization failed.');
         scope.assert.deepEqual(fixture.calls, []);
         await session.dispose();
         return scope.assert.collect();
@@ -205,14 +205,14 @@ export const testNode = suite('execution session ownership', [
         const failure = new Error('Cancelled.');
         const session = createManagedExecutionSession(fixture.options, fixture.runtime);
         const result = await session.run({ ...invocation, signal: AbortSignal.abort(failure) });
-        scope.assert.equal(result.kind, 'failure');
         scope.assert.deepEqual(
             { calls: fixture.calls, initialized: fixture.initialized },
             { calls: [], initialized: [] }
         );
-        if (result.kind === 'failure') {
-            scope.assert.equal(result.failure.message, failure.message);
+        if (result.kind !== 'failure') {
+            throw new Error('Expected a failed execution.');
         }
+        scope.assert.equal(result.failure.message, failure.message);
         await session.dispose();
         return scope.assert.collect();
     })

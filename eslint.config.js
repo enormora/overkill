@@ -1,9 +1,9 @@
 import { baseConfig } from '@enormora/eslint-config-base';
 import { browserConfig } from '@enormora/eslint-config-browser';
 import { nodeConfig, nodeConfigFileConfig, nodeEntryPointFileConfig } from '@enormora/eslint-config-node';
+import { overkillConfig, overkillMicrotestConfig } from '@enormora/eslint-config-overkill';
 import { testSupportConfig } from '@enormora/eslint-config-test-base';
 import { typescriptConfig } from '@enormora/eslint-config-typescript';
-import { noLooseAssertions } from './source/eslint-plugin/no-loose-assertions.ts';
 import { publishedAuthorNames } from './source/eslint-plugin/published-author-names.ts';
 import { publishedTestRoot } from './source/eslint-plugin/published-test-root.ts';
 import { typeQueryUses } from './source/eslint-plugin/type-query-uses.ts';
@@ -85,13 +85,21 @@ export default [
     },
     {
         ...testSupportConfig,
-        files: [ '**/*.test.ts', 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ]
+        files: [ 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ]
+    },
+    {
+        ...overkillConfig,
+        files: [ 'source/integration-tests/**/*.test.ts', 'source/**/*.type-test.ts' ]
+    },
+    {
+        ...overkillMicrotestConfig,
+        files: [ 'source/**/*.test.ts' ],
+        ignores: [ 'source/integration-tests/**' ]
     },
     {
         plugins: {
-            overkill: {
+            'overkill-repository': {
                 rules: {
-                    'no-loose-assertions': noLooseAssertions,
                     'published-author-names': publishedAuthorNames,
                     'published-test-root': publishedTestRoot,
                     'type-query-uses': typeQueryUses
@@ -102,14 +110,9 @@ export default [
     {
         files: [ 'source/**/*.test.ts', 'source/**/*.type-test.ts' ],
         rules: {
-            'overkill/published-test-root': 'error',
-            'overkill/published-author-names': 'error'
+            'overkill-repository/published-test-root': 'error',
+            'overkill-repository/published-author-names': 'error'
         }
-    },
-    {
-        files: [ 'source/**/*.test.ts' ],
-        ignores: [ 'source/integration-tests/**' ],
-        rules: { 'overkill/no-loose-assertions': 'error' }
     },
     {
         files: [ 'source/**/*.ts' ],
@@ -127,7 +130,7 @@ export default [
     {
         files: [ 'source/**/*.type-test.ts' ],
         rules: {
-            'overkill/type-query-uses': 'error',
+            'overkill-repository/type-query-uses': 'error',
             '@typescript-eslint/no-restricted-imports': [ 'error', {
                 patterns: [ {
                     regex: String.raw`^\..*/type-test\.entry-point\.[jt]s$`,
@@ -141,7 +144,7 @@ export default [
     {
         files: [ 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ],
         ignores: [ '**/*.test.ts', '**/*.type-test.ts' ],
-        rules: { 'overkill/published-author-names': [ 'error', 'support' ] }
+        rules: { 'overkill-repository/published-author-names': [ 'error', 'support' ] }
     },
     {
         files: [ 'source/**/*.test.ts', 'source/test-support/**/*.ts', 'source/integration-tests/*/support/**/*.ts' ],

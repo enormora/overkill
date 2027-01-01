@@ -15,8 +15,10 @@ import { coverageSubject } from './support/coverage-subject.ts';
 import { expectRetainedArtifacts, type PortableCoverageRecord } from './support/retained-evidence.ts';
 
 const fixtureRoot = 'source/integration-tests/runtime/fixtures/';
-const scenarios = [ 'unloaded', 'threshold', 'types-only', 'missing-sources', 'broken-map' ] as const;
-type CoverageScenario = typeof scenarios[number];
+const processModels = [ 'in-process', 'supervised-process' ] as const;
+const reportedScenarios = [ 'unloaded', 'threshold' ] as const;
+const unreportedScenarios = [ 'types-only', 'missing-sources', 'broken-map' ] as const;
+type CoverageScenario = typeof reportedScenarios[number] | typeof unreportedScenarios[number];
 type RecordedCoverageResult = {
     readonly directory: string;
     readonly record: PortableCoverageRecord;
@@ -174,41 +176,54 @@ const assertCoverageReportingError = defineCompositeAssertion({
 
 const { table } = createTestFacade({ resources: { workspace: checkoutWorkspace } });
 
-export const testNode = suite(
-    'Runner coverage sources',
-    [ table({
-        title: 'coverage records source selection',
-        cases: ([ 'in-process', 'supervised-process' ] as const).flatMap(function processModelCases(model) {
-            return scenarios.map(function sourceScenario(scenario) {
+export const testNode = suite('Runner coverage sources', [
+    table({
+        title: 'reports coverage for selected executable sources',
+        cases: processModels.flatMap(function processModelCases(model) {
+            return reportedScenarios.map(function sourceScenario(scenario) {
                 return { model, scenario };
             });
         }),
         caseTitle({ model, scenario }) {
-            return [ model, scenario ].map(String).join(', ');
+            return `${model}, ${scenario}`;
         },
         async test({ resources, assert, parameters: { model, scenario } }) {
             const recorded = await executeCoverageScenario(resources.workspace, model, scenario);
 
             await assert(assertCoverageRecord, scenario, recorded);
-            const coverageOutcomeResult = recorded.result;
-            if (scenario === 'unloaded' || scenario === 'threshold') {
-                assert(assertCoverageArtifact, coverageOutcomeResult);
-            } else {
-                assert(assertCoverageReportingError, scenario, coverageOutcomeResult);
-            }
-            if (scenario === 'threshold') {
-                const coverageOutcomeErrors = coverageOutcomeResult.runnerErrors.filter(
-                    function coverageError(candidate): candidate is CoverageRunnerError {
-                        return candidate.subtype === 'coverage';
-                    }
-                );
-
-                assert.true(coverageOutcomeErrors.some(function thresholdFailure(error) {
+            assert(assertCoverageArtifact, recorded.result);
+            const coverageErrors = recorded.result.runnerErrors.filter(
+                function coverageError(candidate): candidate is CoverageRunnerError {
+                    return candidate.subtype === 'coverage';
+                }
+            );
+            assert.equal(
+                coverageErrors.some(function thresholdFailure(error) {
                     return error.cause.kind === 'coverage-threshold';
-                }));
-            }
+                }),
+                scenario === 'threshold'
+            );
 
             return assert.collect();
         }
-    }) ]
-);
+    }),
+    table({
+        title: 'reports an error when the selection yields no usable sources',
+        cases: processModels.flatMap(function processModelCases(model) {
+            return unreportedScenarios.map(function sourceScenario(scenario) {
+                return { model, scenario };
+            });
+        }),
+        caseTitle({ model, scenario }) {
+            return `${model}, ${scenario}`;
+        },
+        async test({ resources, assert, parameters: { model, scenario } }) {
+            const recorded = await executeCoverageScenario(resources.workspace, model, scenario);
+
+            await assert(assertCoverageRecord, scenario, recorded);
+            assert(assertCoverageReportingError, scenario, recorded.result);
+
+            return assert.collect();
+        }
+    })
+]);

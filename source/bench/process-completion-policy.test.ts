@@ -1,4 +1,4 @@
-import { table, type TestScope, suite, test } from '@overkill-dev/test';
+import { table, suite, test } from '@overkill-dev/test';
 
 import { completionProcess } from '../test-support/process-completion.ts';
 import { completeProcess } from './process-interactions.ts';
@@ -76,7 +76,7 @@ export const testNode = suite('process completion and timeline policy', [
     ),
     test(
         'measures interaction completion and preserves the metric name and provenance',
-        async function (scope: TestScope) {
+        async function (scope) {
             const fixture = completionProcess(1, null);
             const result = await completeProcess(
                 {
@@ -94,14 +94,14 @@ export const testNode = suite('process completion and timeline policy', [
             );
             scope.assert.deepEqual({ exit: result.exit, readiness: result.readiness }, { exit: null, readiness: null });
             const reading = result.interactions['interaction.lookup.durationMicroseconds'];
-            scope.require.defined(reading);
+            if (reading?.availability !== 'available') {
+                throw new Error('Expected an available reading.');
+            }
             scope.assert.partialDeepEqual(reading, {
                 availability: 'available',
                 provenance: { collector: 'process-interaction-v1', scope: 'process', unit: 'microseconds' }
             });
-            if (reading.availability === 'available') {
-                scope.assert.true(reading.value >= 0);
-            }
+            scope.assert.true(reading.value >= 0);
             scope.assert.deepEqual(fixture.calls, [ 'write:query' ]);
             return scope.assert.collect();
         }

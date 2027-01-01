@@ -201,13 +201,13 @@ export const testNode = suite('differential lifecycle', [
             scope.assert.equal(controlFlow.continued, 0);
             scope.assert.true(controlFlow.propagated > 0 && controlFlow.original === controlFlow.propagated);
             scope.assert.equal(result.summary.inconclusive, kind === 'inconclusive' ? 1 : 0);
-            if (kind === 'permission') {
-                scope.assert.true(result.runnerErrors.some(function permission(error) {
+            scope.assert.equal(
+                result.runnerErrors.some(function permission(error) {
                     return error.subtype === 'permission';
-                }));
-            } else {
-                scope.assert.equal(result.summary.failed, kind === 'inconclusive' ? 0 : 1);
-            }
+                }),
+                kind === 'permission'
+            );
+            scope.assert.equal(result.summary.failed, kind === 'inconclusive' || kind === 'permission' ? 0 : 1);
             return scope.assert.collect();
         }
     }),

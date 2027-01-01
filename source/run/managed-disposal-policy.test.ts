@@ -24,13 +24,13 @@ export const testNode = suite('managed resource cleanup policy', [
 
             const fixture = managedDisposal(fails ? 'dispose-error' : 'clean', observed);
             const request = { signal: freshDisposalSignal(), timing: null, testCases: [ fixture.testCase ] };
-            if (fails) {
-                await scope.assert.rejects(async function () {
-                    await disposeBoundary(fixture.stores, fixture.record.boundary.key, request);
-                }, { message: 'dispose failed' });
-            } else {
-                await disposeBoundary(fixture.stores, fixture.record.boundary.key, request);
-            }
+            const [ disposal ] = await Promise.allSettled([
+                disposeBoundary(fixture.stores, fixture.record.boundary.key, request)
+            ]);
+            scope.assert.equal(
+                disposal.status === 'rejected' ? String(disposal.reason) : null,
+                fails ? 'Error: dispose failed' : null
+            );
             scope.assert.deepEqual(
                 fixture.calls,
                 observed ? [ 'close', 'dispose', 'release' ] : [ 'dispose', 'release' ]

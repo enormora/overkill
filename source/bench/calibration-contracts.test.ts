@@ -147,11 +147,11 @@ export const testNode = suite('calibration contracts', [
             [ 63 ]
         );
         const result = observations.result();
-        scope.assert.equal(result.kind, 'comparable');
-        if (result.kind === 'comparable') {
-            scope.assert.equal(result.snapshot.checkpoint, 3);
-            scope.assert.deepEqual(result.snapshot.samples, samples);
+        if (result.kind !== 'comparable') {
+            throw new Error('Expected a comparable calibration.');
         }
+        scope.assert.equal(result.snapshot.checkpoint, 3);
+        scope.assert.deepEqual(result.snapshot.samples, samples);
         return scope.assert.collect();
     }),
     table({

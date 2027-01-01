@@ -106,13 +106,12 @@ export const testNode = suite('Page platform', [
     }),
     test('forgets an attempt value when its operation throws', function (scope) {
         const ambient = createTestPlatform().createAmbientValue<string>(Symbol('test value'), 'attempt');
-        try {
+        scope.assert.throws(function failOperation() {
             ambient.runWith('current', function fail() {
                 throw new Error('test failure');
             });
-        } catch {
-            scope.assert.undefined(ambient.read());
-        }
+        }, { message: 'test failure' });
+        scope.assert.undefined(ambient.read());
         return scope.assert.collect();
     }),
     test('keeps the inner attempt value when the outer operation settles first', async function (scope) {

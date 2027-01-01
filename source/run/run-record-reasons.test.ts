@@ -77,7 +77,7 @@ export const testNode = suite('recording requirements and failures', [
             reasons: [ 'last-failed' ]
         });
         await executeRecordedRun('/project', input, fixture.dependencies, async function execute(record) {
-            scope.assert.equal(record !== null, true);
+            scope.assert.notNull(record);
             return runResultFactory.build({ status: 'passed' });
         });
         scope.assert.equal(fixture.writes.at(-1)?.status, 'completed');

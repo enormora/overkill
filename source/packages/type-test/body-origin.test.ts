@@ -68,9 +68,10 @@ export const testNode = suite('checker body ownership', [
     test('preserves shared table callback ownership without invoking rows', function (scope) {
         const source: EngineCaseBody = sourceCallback3;
         const rows = table({ title: 'rows', cases: [ 1, 2 ], test: source });
-        for (const row of rows.cases) {
-            scope.assert.equal(readTestBodyOrigin(row.body)?.body, source);
-        }
+        const sharedBodies = rows.cases.map(function sharesSource(row) {
+            return readTestBodyOrigin(row.body)?.body === source;
+        });
+        scope.assert.deepEqual(sharedBodies, [ true, true ]);
         scope.assert.equal(readTestBodyOrigin(source), null);
         return scope.assert.collect();
     }),

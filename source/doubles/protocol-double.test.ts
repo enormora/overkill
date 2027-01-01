@@ -181,7 +181,7 @@ export const testNode = suite('Protocol double', [
         {
             using value = resource;
 
-            scope.assert.equal(value, resource);
+            scope.assert.equal(value.dispose.callCount, 0);
         }
 
         scope.assert.equal(resource.dispose.callCount, 1);
@@ -194,7 +194,7 @@ export const testNode = suite('Protocol double', [
         {
             await using value = resource;
 
-            scope.assert.equal(value, resource);
+            scope.assert.equal(value.asyncDispose.callCount, 0);
         }
 
         scope.assert.equal(resource.asyncDispose.callCount, 1);

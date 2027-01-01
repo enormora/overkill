@@ -1,4 +1,4 @@
-import { suite, test, type TestScope } from '@overkill-dev/test';
+import { suite, test } from '@overkill-dev/test';
 import {
     createRoot,
     createTestPlan,
@@ -42,7 +42,7 @@ function integrationPropertyBody(): EngineCaseBody {
 export const testNode = suite('Integration property wrapper families', [
     test(
         'preserves the family and rejects conflicting settings',
-        function (scope: TestScope) {
+        function (scope) {
             const body = integrationPropertyBody();
             const policy = { ...collectionPolicy, testFamily: 'integration' } as const;
             const plan = planFor(subjectTest('wrapped', withProperties(body)));
@@ -50,16 +50,12 @@ export const testNode = suite('Integration property wrapper families', [
                 plan,
                 policy
             );
-            const resolvedPolicy = testCasePropertyPolicy(resolved.cases[0]);
-            scope.require.notNull(resolvedPolicy);
+
             scope.assert.equal(resolved.cases[0].testFamily, 'integration');
-            scope.assert.deepEqual(resolvedPolicy, defaultPropertyPolicy);
+            scope.assert.deepEqual<unknown, unknown>(testCasePropertyPolicy(resolved.cases[0]), defaultPropertyPolicy);
+            const configuredPlan = planFor(subjectTest('configured', withProperties(body, { maxWork: 1 })));
             scope.assert.throws(function rejectReconfiguration() {
-                const plan2 = planFor(subjectTest('configured', withProperties(body, { maxWork: 1 })));
-                resolveTestPlanPropertyPolicy(
-                    plan2,
-                    policy
-                );
+                resolveTestPlanPropertyPolicy(configuredPlan, policy);
             }, {
                 message:
                     'Invalid property policy for "configured": withProperties() cannot reconfigure an existing property declaration.'

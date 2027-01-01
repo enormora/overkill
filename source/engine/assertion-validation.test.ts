@@ -13,11 +13,17 @@ const leaf: AssertAssertionNode = {
     sourceLocations: [ unknownSourceLocation ]
 };
 
-function failures(result: RunResult): readonly Extract<NonNullable<RunResult['perTest'][number]['outcome']>, {
+type Failure = Extract<NonNullable<RunResult['perTest'][number]['outcome']>, {
     readonly kind: 'fail';
-}>['failures'][number][] {
+}>['failures'][number];
+
+function failures(result: RunResult): readonly Failure[] {
     const outcome = result.perTest[0]?.outcome;
     return outcome?.kind === 'fail' ? outcome.failures : [];
+}
+
+function contractCode(failure: Failure): string | null {
+    return failure.kind === 'test-contract' ? failure.code : null;
 }
 
 function malformedValues(): readonly unknown[] {
@@ -41,15 +47,16 @@ function cyclicComparison(): DeepEqualAssertionNode<'assert'> {
 
 export const testNode = suite('Assertion protocol validation', [
     test('rejects malformed assertion structure', async function (scope) {
-        for (const malformed of malformedValues()) {
-            const result = await executeEngineCase(function () {
-                return malformed as AssertAssertionNode;
-            });
-            const [ failure ] = failures(result);
-            scope.assert.equal(failures(result).length, 1);
-            scope.assert.equal(failure?.kind === 'test-contract' ? failure.code : null, 'invalid-assertion-protocol');
-            scope.assert.equal(result.runnerErrors.length, 0);
-        }
+        const outcomes = await Promise.all(
+            malformedValues().map(async function executeMalformed(malformed) {
+                const result = await executeEngineCase(function () {
+                    return malformed as AssertAssertionNode;
+                });
+                return [ ...failures(result).map(contractCode), result.runnerErrors.length ].join(', ');
+            })
+        );
+        const rejected = 'invalid-assertion-protocol, 0';
+        scope.assert.deepEqual(outcomes, [ rejected, rejected, rejected, rejected ]);
         return scope.assert.collect();
     }),
     test('rejects protocol accessors without executing them', async function (scope) {
@@ -126,10 +133,10 @@ export const testNode = suite('Assertion protocol validation', [
             };
         });
         const [ assertion ] = failures(result);
-        scope.assert.equal(assertion?.kind, 'assertion');
-        if (assertion?.kind === 'assertion') {
-            scope.assert.deepEqual(assertion.checks[0].sourceLocations, [ unknownSourceLocation ]);
+        if (assertion?.kind !== 'assertion') {
+            throw new Error('Expected an assertion failure.');
         }
+        scope.assert.deepEqual(assertion.checks[0].sourceLocations, [ unknownSourceLocation ]);
         return scope.assert.collect();
     })
 ]);

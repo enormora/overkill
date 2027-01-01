@@ -198,15 +198,16 @@ export const testNode = suite('Test plan location', [
             { family: 'microtest', definition: null }
         );
 
+        const node = engine.createPropertyTestCase({
+            annotations: {},
+            controls: {},
+            definitionLocations: [ { kind: 'unknown' } ],
+            title: 'conflicting property',
+            body,
+            definition: { kind: 'nested', settingsDeclarations: [ { kind: 'profile-default' } ] }
+        });
+
         scope.assert.throws(function planConflictingFamily() {
-            const node = engine.createPropertyTestCase({
-                annotations: {},
-                controls: {},
-                definitionLocations: [ { kind: 'unknown' } ],
-                title: 'conflicting property',
-                body,
-                definition: { kind: 'nested', settingsDeclarations: [ { kind: 'profile-default' } ] }
-            });
             engine.createTestPlan(engine.createRoot({
                 annotations: {},
                 controls: {},
@@ -243,11 +244,10 @@ export const testNode = suite('Test plan location', [
             title: 'table fallback',
             children: [ { ...table, bodyOrigins: [] } ]
         }));
-        scope.assert.equal(plan.cases.length, 2);
-        for (const row of plan.cases) {
-            scope.require.notNull(row.bodyOrigin);
-            scope.assert.deepEqual(resolveSourceLocation(row.bodyOrigin.location), location);
-        }
+        const bodyLocations = plan.cases.map(function resolveBodyLocation({ bodyOrigin }) {
+            return bodyOrigin === null ? null : resolveSourceLocation(bodyOrigin.location);
+        });
+        scope.assert.deepEqual(bodyLocations, [ location, location ]);
         return scope.assert.collect();
     })
 ]);

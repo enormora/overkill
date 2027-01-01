@@ -80,13 +80,15 @@ const modelMismatchChecks = function (
     ]);
 };
 
-async function captureModelWitnesses(project: ReplayProject): Promise<readonly SavedModelWitness[]> {
+async function captureModelWitnesses(
+    project: ReplayProject
+): Promise<readonly [direct: SavedModelWitness, nested: SavedModelWitness]> {
     await writeReplayCase(project, modelSource('capture'));
     const captured = await orchestrator.run(project.command);
     if (captured.summary.failed !== modelTitles.length || captured.runnerErrors.length > 0) {
         throw new Error('Expected both model contracts to capture failures.');
     }
-    return await Promise.all(modelTitles.map(async function saveModelWitness(title) {
+    async function saveModelWitness(title: ModelTitle): Promise<SavedModelWitness> {
         const result = captured.perTest.find(function matchesModel(entry) {
             return entry.id.title === title;
         });
@@ -100,7 +102,8 @@ async function captureModelWitnesses(project: ReplayProject): Promise<readonly S
         const file = path.join(project.cwd, `${title.replaceAll(' ', '-')}.witness.json`);
         await writeFile(file, JSON.stringify(witness));
         return { title, file };
-    }));
+    }
+    return await Promise.all([ saveModelWitness(directModelTitle), saveModelWitness(nestedModelTitle) ]);
 }
 
 const verifyCorpus = defineCompositeAssertion({
@@ -223,14 +226,14 @@ export const testNode = suite(
                 property: { newTrials: 1, maxAutomaticEdges: 0, maxExhaustiveValues: 0, maxSize: 0 },
                 timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 5000, hardMilliseconds: 10_000 }
             });
-            const witnesses = await captureModelWitnesses(project);
+            const [ direct, nested ] = await captureModelWitnesses(project);
             await writeReplayCase(project, modelSource('replay'));
-            for (const witness of witnesses) {
+            for (const witness of [ direct, nested ]) {
                 await scope.assert(verifyReplay, project, witness);
             }
-            await scope.assert(verifyCorpus, project, witnesses);
+            await scope.assert(verifyCorpus, project, [ direct, nested ]);
             await writeReplayCase(project, modelSource('invalid'));
-            for (const witness of witnesses) {
+            for (const witness of [ direct, nested ]) {
                 await scope.assert(verifyInvalidTrace, project, witness);
             }
             return scope.assert.collect();

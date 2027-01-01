@@ -40,6 +40,7 @@ type RecordingScenario = {
     readonly failedWrites: readonly number[];
     readonly status: 'failed' | 'passed';
     readonly passed: number;
+    readonly runnerErrors: readonly string[];
 };
 
 function recordedInvocation(fixture: CoverageRecordFixture): RecordedInvocation {
@@ -111,9 +112,12 @@ const assertRecordedRun = defineMacro(function (title: string, scenario: Recordi
             scope.assert.equal(result.status, scenario.status);
             scope.assert.equal(result.summary.passed, scenario.passed);
             scope.assert(assertRecordingSnapshots, fixture, scenario.status);
-            if (scenario.failedWrites.length > 0) {
-                scope.assert.equal(result.runnerErrors[0]?.subtype, 'runtime-state');
-            }
+            scope.assert.deepEqual<unknown, unknown>(
+                result.runnerErrors.map(function readSubtype({ subtype }) {
+                    return subtype;
+                }),
+                scenario.runnerErrors
+            );
         });
 
         return scope.assert.collect();
@@ -232,25 +236,29 @@ export const testNode = suite('ordinary and reusable recording invocations', [
         file: passingFile,
         failedWrites: [],
         status: 'passed',
-        passed: 1
+        passed: 1,
+        runnerErrors: []
     }),
     assertRecordedRun('import failures complete the started record', {
         file: importFailure,
         failedWrites: [],
         status: 'failed',
-        passed: 0
+        passed: 0,
+        runnerErrors: [ 'loader' ]
     }),
     assertRecordedRun('facts write failures stop execution and complete with a runner error', {
         file: passingFile,
         failedWrites: [ 2 ],
         status: 'failed',
-        passed: 0
+        passed: 0,
+        runnerErrors: [ 'runtime-state' ]
     }),
     assertRecordedRun('final write failures change a passing execution into a failed command', {
         file: passingFile,
         failedWrites: [ 4 ],
         status: 'failed',
-        passed: 1
+        passed: 1,
+        runnerErrors: [ 'runtime-state' ]
     }),
     test('empty selections retain complete facts and a failed result', async function (scope) {
         await withMemoryCoverageRecordFixture(config, [], async function execute(fixture) {

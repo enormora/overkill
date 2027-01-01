@@ -1,37 +1,9 @@
 import { stripVTControlCharacters } from 'node:util';
-import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import { passingResult, runCommandLine } from '../../test-support/command-line-test-driver.ts';
 import { argumentErrorText } from '../../test-support/command-line-output.ts';
 import { parseRuntimeSelector } from './run-runtime-selector.ts';
-
-const assertRunRuntimeSelection = defineCompositeAssertion({
-    name: 'run runtime selection',
-    assert(check, selection: unknown) {
-        return check.group([ check.deepEqual(selection, {
-            filter: {
-                filters: [
-                    { kind: 'runtime', runtime: 'app' },
-                    {
-                        kind: 'runtime-variant',
-                        runtime: 'browser',
-                        variantId: 'chromium'
-                    },
-                    {
-                        dimension: 'engine',
-                        kind: 'runtime-dimension',
-                        runtime: 'ui.browser',
-                        value: 'firefox'
-                    },
-                    { field: 'tag', kind: 'equals', value: 'fast' }
-                ],
-                kind: 'all'
-            },
-            kind: 'filter'
-        }) ]);
-    }
-});
 
 export const testNode = suite({
     title: 'Overkill CLI runtime selection',
@@ -79,7 +51,23 @@ export const testNode = suite({
 
                 scope.require.defined(request);
                 scope.assert.deepEqual(result.exitCodes, [ 0 ]);
-                scope.assert(assertRunRuntimeSelection, request.runRequest.selection);
+                scope.assert.deepEqual<unknown, unknown>(request.runRequest.selection, {
+                    filter: {
+                        filters: [
+                            { kind: 'runtime', runtime: 'app' },
+                            { kind: 'runtime-variant', runtime: 'browser', variantId: 'chromium' },
+                            {
+                                dimension: 'engine',
+                                kind: 'runtime-dimension',
+                                runtime: 'ui.browser',
+                                value: 'firefox'
+                            },
+                            { field: 'tag', kind: 'equals', value: 'fast' }
+                        ],
+                        kind: 'all'
+                    },
+                    kind: 'filter'
+                });
 
                 return scope.assert.collect();
             }
