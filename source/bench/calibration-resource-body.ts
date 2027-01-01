@@ -12,10 +12,11 @@ import {
 import type { ResolvedBenchmarkDefinition } from './benchmark-definition-resolution.ts';
 import { collectBenchmarkNormalization, calibrationResourceKey } from './benchmark-normalization.ts';
 import type { MetricNormalization } from './calibration-definition.ts';
+import type { CalibrationRules } from './calibration-rules.ts';
 
 export function attachCalibrationResources(
     body: BodyImplementation<never, unknown>,
-    rules: Readonly<Record<string, MetricNormalization>>
+    rules: CalibrationRules
 ): BodyImplementation<never, unknown> {
     if (Object.keys(rules).length === 0) {
         return body;
@@ -28,7 +29,7 @@ export function attachCalibrationResources(
         }
         resources[key] = rule.calibration;
     }
-    return attachComposedResourceActions([ { kind: 'resources', resources } ], body, 'calibratedMeasurement');
+    return attachComposedResourceActions([ { kind: 'resources', resources } ], body, 'benchmark');
 }
 
 function calibrationCaptureBody(
@@ -47,8 +48,7 @@ function calibrationCaptureBody(
                     const normalization = await collectBenchmarkNormalization(
                         scope,
                         Reflect.get(context, 'resources'),
-                        definition.normalization,
-                        definition.summary.policy
+                        definition
                     );
                     await scope.updateResult({
                         timeline: null,

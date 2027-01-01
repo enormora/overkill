@@ -1,5 +1,9 @@
-import { table, suite, type TestScope } from '@overkill-dev/test';
-import { defineCompositeAssertion } from '@overkill-dev/test/assert';
+import { table, suite } from '@overkill-dev/test';
+import {
+    defineCompositeAssertion,
+    type CompositeAssertionReturn,
+    type CompositeCheckBuilder
+} from '@overkill-dev/test/assert';
 
 import {
     captureReplayWitnesses,
@@ -57,46 +61,52 @@ const verifyCorpus = defineCompositeAssertion({
     }
 });
 
-const verifyReplay = defineCompositeAssertion({
-    name: 'replays one comparison through the API and CLI',
-    async assert(check, project: ReplayProject, { file, title }: SavedReplayWitness, fixed: boolean) {
-        const result = await orchestrator.replayWitness({
-            diagnosticVolume: 'bounded',
-            debug: { mode: 'off', selectors: [] },
-            cwd: project.cwd,
-            config: project.command.config,
-            signal: null,
-            path: file,
-            profile: 'cases'
-        });
-        const replayed = result.perTest.map(function comparisonName(entry) {
-            return entry.id.title;
-        });
-        const evidence = JSON.stringify(result);
-        const cli = await runReplayWitnessCommand(project, file);
-        return check.group([
-            check.deepEqual(replayed, [ title ]),
-            check.deepEqual(result.runnerErrors, []),
-            check.equal(result.summary.failed, fixed ? 0 : 1),
-            check.equal(result.summary.passed, fixed ? 1 : 0),
-            check.false(evidence.includes('unexpected generation')),
-            check.false(evidence.includes('corrupted input')),
-            check.equal(cli.code, fixed ? 0 : 1)
-        ]);
+type ReplayMode = 'fixed' | 'replay';
+
+async function checkReplay(
+    check: CompositeCheckBuilder<'assert'>,
+    project: ReplayProject,
+    witness: SavedReplayWitness,
+    mode: ReplayMode
+): Promise<CompositeAssertionReturn<'assert'>> {
+    const { file, title } = witness;
+    const fixed = mode === 'fixed';
+    const result = await orchestrator.replayWitness({
+        diagnosticVolume: 'bounded',
+        debug: { mode: 'off', selectors: [] },
+        cwd: project.cwd,
+        config: project.command.config,
+        signal: null,
+        path: file,
+        profile: 'cases'
+    });
+    const replayed = result.perTest.map(function comparisonName(entry) {
+        return entry.id.title;
+    });
+    const evidence = JSON.stringify(result);
+    const cli = await runReplayWitnessCommand(project, file);
+    return check.group([
+        check.deepEqual(replayed, [ title ]),
+        check.deepEqual(result.runnerErrors, []),
+        check.equal(result.summary.failed, fixed ? 0 : 1),
+        check.equal(result.summary.passed, fixed ? 1 : 0),
+        check.false(evidence.includes('unexpected generation')),
+        check.false(evidence.includes('corrupted input')),
+        check.equal(cli.code, fixed ? 0 : 1)
+    ]);
+}
+
+const verifyReplays = defineCompositeAssertion({
+    name: 'replays every comparison through the API and CLI',
+    async assert(check, project: ReplayProject, witnesses: readonly SavedReplayWitness[], mode: ReplayMode) {
+        const replays: CompositeAssertionReturn<'assert'>[] = [];
+        for (const witness of witnesses) {
+            await writeReplayCase(project, comparisonWitnessReplaySource(witness.title, mode));
+            replays.push(await checkReplay(check.annotated(`${mode} ${witness.title}`), project, witness, mode));
+        }
+        return check.group([ check.notEmpty(witnesses), ...replays ]);
     }
 });
-
-async function verifyWitnesses(
-    assert: TestScope['assert'],
-    project: ReplayProject,
-    witnesses: readonly SavedReplayWitness[],
-    mode: 'fixed' | 'replay'
-): Promise<void> {
-    for (const witness of witnesses) {
-        await writeReplayCase(project, comparisonWitnessReplaySource(witness.title, mode));
-        await assert(verifyReplay, project, witness, mode === 'fixed');
-    }
-}
 
 export const testNode = suite('runner comparison replay contracts', [
     table({
@@ -121,8 +131,8 @@ export const testNode = suite('runner comparison replay contracts', [
             scope.assert(capturedPropertyFailure, result, comparisonReplayTitles.length);
             await writeReplayCase(project, comparisonReplaySource('replay'));
             await scope.assert(verifyCorpus, project, witnesses);
-            await verifyWitnesses(scope.assert, project, witnesses, 'replay');
-            await verifyWitnesses(scope.assert, project, witnesses, 'fixed');
+            await scope.assert(verifyReplays, project, witnesses, 'replay');
+            await scope.assert(verifyReplays, project, witnesses, 'fixed');
             return scope.assert.collect();
         }
     })

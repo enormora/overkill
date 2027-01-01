@@ -7,10 +7,12 @@ import {
     type CompositeCheckBuilder
 } from '@overkill-dev/test/assert';
 
-import { createLineReporter } from '../../packages/reporter-line/reporter-line.entry-point.ts';
-import { defaultRunRequest } from '../../test-support/run-command-factory.ts';
+import {
+    runPublishedBenchmark,
+    type PublishedBenchmarkMetrics,
+    type PublishedBenchmarkResult
+} from '../../test-support/published-benchmark-run.ts';
 import type { MutationMode } from '../runtime/fixtures/mutation-evidence/mutation-project.test.ts';
-import { normalizeConfig, orchestrator, type PerTestResult } from '../../packages/run/run.entry-point.ts';
 
 const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
 const benchmarkUrl = new URL(
@@ -38,11 +40,9 @@ export const testNode = createMutationCostSuite(checkoutMutationCostRuntime, 2, 
     return { file, directory };
 }
 
-type CostMetrics = NonNullable<PerTestResult['benchmark']>['metrics'];
-
 function costMetricChecks(
     check: CompositeCheckBuilder<'assert'>,
-    reading: CostMetrics[string] | undefined
+    reading: PublishedBenchmarkMetrics[string] | undefined
 ): CompositeAssertionReturn<'assert'> {
     if (reading === undefined) {
         return check.defined(reading);
@@ -55,7 +55,7 @@ function costMetricChecks(
 
 function freshHostMetricChecks(
     check: CompositeCheckBuilder<'assert'>,
-    reading: CostMetrics[string] | undefined,
+    reading: PublishedBenchmarkMetrics[string] | undefined,
     fresh: boolean
 ): CompositeAssertionReturn<'assert'> {
     if (reading === undefined) {
@@ -69,7 +69,7 @@ function freshHostMetricChecks(
 
 function hostBootstrapChecks(
     check: CompositeCheckBuilder<'assert'>,
-    metrics: CostMetrics,
+    metrics: PublishedBenchmarkMetrics,
     mode: MutationMode
 ): CompositeAssertionReturn<'assert'> {
     const fresh = mode.freshState || mode.processModel === 'supervised-process';
@@ -94,7 +94,7 @@ const executionSessionPhases = [
 const campaignPhases = [ 'campaignMicroseconds', 'workers', 'configResolutions', 'reloadRequests', 'executedCases' ];
 const mutationCostEvidence = defineCompositeAssertion({
     name: 'mutation measurements retain every cost phase and bootstrap sample',
-    assert(check, result: Awaited<ReturnType<typeof orchestrator.bench.run>>, mode: MutationMode) {
+    assert(check, result: PublishedBenchmarkResult, mode: MutationMode) {
         return check.group([
             check.deepEqual(result.runnerErrors, []),
             check.equal(result.summary.passed, 1),
@@ -143,30 +143,7 @@ export const testNode = suite(
         },
         async test({ cleanup, assert: assertContext, parameters: { mode, workload } }) {
             const { file, directory } = await costFixture(cleanup, mode);
-            const config = normalizeConfig({
-                profiles: {
-                    costs: {
-                        testFamily: 'benchmark',
-                        files: { include: [ file ] },
-                        timeouts: { collectionMilliseconds: 30_000, softMilliseconds: 55_000, hardMilliseconds: 60_000 }
-                    }
-                },
-                reporters: [ createLineReporter() ],
-                runtimeStateDir: join(directory, 'state')
-            });
-            const result = await orchestrator.bench.run(
-                {
-                    config,
-                    cwd: process.cwd(),
-                    engine: { kind: 'default' },
-                    request: defaultRunRequest({
-                        profile: 'costs',
-                        order: 'lexical',
-                        selection: { kind: 'filter', filter: { kind: 'equals', field: 'workload', value: workload } }
-                    })
-                },
-                { timing: null }
-            );
+            const result = await runPublishedBenchmark({ directory, file, workload });
             assertContext(mutationCostEvidence, result, mode);
             return assertContext.collect();
         }

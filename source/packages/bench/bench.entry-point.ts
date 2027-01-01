@@ -63,13 +63,13 @@ export type {
     BenchmarkKind,
     BenchmarkMeasureContext,
     BenchmarkMetrics,
-    BenchmarkOptions,
-    BenchmarkSample
+    BenchmarkOptions
 } from '../../bench/benchmark-definition.ts';
 export type { MetricBudget, BudgetThreshold } from '../../bench/benchmark-budget-definition.ts';
 export type {
     AsyncCollectorSession,
     AsyncMeasurementSample,
+    BenchmarkSample,
     AsyncMeasurementStrategy,
     AsyncMetricCollector,
     CollectorSession,
@@ -100,17 +100,14 @@ export {
     defaultRuntimeCooldownPolicy
 } from '../../bench/benchmark-lifecycle-policy.ts';
 
-export { calibratedMeasurement, rawMeasurement } from '../../bench/calibrated-measurement.ts';
 export { cpuCalibration } from '../../bench/cpu-calibration.ts';
 export { defineCalibrationResource } from '../../bench/calibration-resource.ts';
 export type {
-    MetricNormalization,
     CalibrationResource,
     CalibrationOptions,
     CalibrationDefinition,
     CalibrationMeasureContext
 } from '../../bench/calibration-definition.ts';
-export type { CalibratedMeasurement } from '../../bench/calibrated-measurement.ts';
 export type {
     CalibrationSnapshot,
     CalibrationResult,

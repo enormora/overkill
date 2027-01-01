@@ -1,7 +1,6 @@
 import {
     benchmark,
     defaultSamplingPolicy,
-    rawMeasurement,
     timelineMeasurement,
     wallClockMeasurement,
     workload
@@ -10,7 +9,7 @@ import {
 export const testNode = benchmark('timeline failure', {
     kind: 'runtime',
     workloads: [ workload('one', {}) ],
-    measurement: rawMeasurement(timelineMeasurement(wallClockMeasurement(), { maximumEvents: 64 })),
+    measurement: timelineMeasurement(wallClockMeasurement(), { maximumEvents: 64 }),
     measure({ sample }) {
         sample.cleanup(function reset() {
             sample.timeline.mark('failure cleanup');

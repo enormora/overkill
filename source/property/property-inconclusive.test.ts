@@ -139,10 +139,10 @@ export const testNode = suite('property inconclusive control', [
             throw new Error('Expected the invalid reason to fail.');
         }
         const failure = outcome.failures[0];
-        scope.assert.equal(failure.kind, 'body-error');
-        if (failure.kind === 'body-error') {
-            scope.assert.equal(failure.error.name, 'TypeError');
+        if (failure.kind !== 'body-error') {
+            throw new Error('Expected a body error.');
         }
+        scope.assert.equal(failure.error.name, 'TypeError');
         return scope.assert.collect();
     })
 ]);

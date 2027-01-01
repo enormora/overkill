@@ -141,15 +141,15 @@ export const testNode = suite('child process payload schemas', [
                     root: { title: 'root', annotations, controls }
                 }
             });
-            scope.assert.equal(message?.kind, 'collected');
-            if (message?.kind === 'collected') {
-                const work = message.collectedPlan.files[0]?.cases[0]?.workId;
-                scope.require.defined(work);
-                scope.assert.deepEqual(
-                    work,
-                    createDefaultWorkId({ file: file.file, params: null, suite: [ 'suite' ], title: 'case' })
-                );
+            if (message?.kind !== 'collected') {
+                throw new Error('Expected a collected message.');
             }
+            const work = message.collectedPlan.files[0]?.cases[0]?.workId;
+            scope.require.defined(work);
+            scope.assert.deepEqual(
+                work,
+                createDefaultWorkId({ file: file.file, params: null, suite: [ 'suite' ], title: 'case' })
+            );
             return scope.assert.collect();
         }
     ),

@@ -117,14 +117,24 @@ export const testNode = suite('automatic generator edges', [
             .from(readGeneratorEdges(generator)(generatorContext(8, 3, 100_000)))
             .take(20)
             .toArray();
-        for (const recipe of recipes) {
+        const edges = recipes.map(function mutateFirstInput(recipe) {
             const [ values, index ] = recipe();
-            const snapshot = Array.from(values);
-            scope.assert.true(index >= 0 && index < values.length);
+            const original = Array.from(values);
             values.push(100);
-            scope.assert.deepEqual(recipe()[0], snapshot);
-        }
-        scope.assert.true(recipes.length > 3);
+            return { index, original, reconstructed: recipe()[0] };
+        });
+        scope.assert.true(edges.length > 3);
+        scope.assert.true(edges.every(function selectsElement({ index, original }) {
+            return index >= 0 && index < original.length;
+        }));
+        scope.assert.deepEqual(
+            edges.map(function ({ reconstructed }) {
+                return reconstructed;
+            }),
+            edges.map(function ({ original }) {
+                return original;
+            })
+        );
         return scope.assert.collect();
     }),
     test('filters automatic edges without rejecting valid exploration domains', function (scope) {

@@ -128,10 +128,16 @@ export const testNode = suite('generator previews', [
                 }
             });
         const values = sampleGenerator(generator, request);
-        for (const value of values) {
-            scope.assert.equal(value.values.length, value.length);
-            scope.assert.equal(value.length <= 3, true);
-        }
+        const lengths = values.map(function declaredLength({ length }) {
+            return length;
+        });
+        scope.assert.deepEqual(
+            values.map(function actualLength(value) {
+                return value.values.length;
+            }),
+            lengths
+        );
+        scope.assert.true(Math.max(...lengths) <= 3);
         return scope.assert.collect();
     })
 ]);

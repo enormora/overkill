@@ -115,10 +115,13 @@ export const testNode = suite('property targeting', [
             generatorContext(8, 3, 100),
             1
         );
+        function acceptNextCandidate(): void {
+            const candidate = search.next();
+            search.accept(candidate, new Map([ [ 'constant', candidate.input.reconstruct() ] ]));
+        }
         scope.assert.throws(function exhaust() {
             for (let trial = 0; trial < 1000; trial += 1) {
-                const candidate = search.next();
-                search.accept(candidate, new Map([ [ 'constant', candidate.input.reconstruct() ] ]));
+                acceptNextCandidate();
             }
         }, { message: 'Generator work exhausted.' });
         return scope.assert.collect();

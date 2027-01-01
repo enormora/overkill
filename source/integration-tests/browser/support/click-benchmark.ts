@@ -1,6 +1,5 @@
 import {
     benchmark,
-    rawMeasurement,
     wallClockMeasurement,
     workload
 } from '../../../packages/bench/bench.entry-point.ts';
@@ -20,7 +19,7 @@ const countingButton = '<button onclick="this.textContent = Number(this.textCont
 export const testNode = benchmark('native click', {
     kind: 'browser-performance',
     workloads: [ workload('counting-button', {}) ],
-    measurement: rawMeasurement(wallClockMeasurement()),
+    measurement: wallClockMeasurement(),
     measure: withRuntime(
         browser,
         async function measureClick({ runtimes, sample }) {

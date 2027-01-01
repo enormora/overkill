@@ -18,7 +18,6 @@ import { createExecute, type ExecutionDriver } from '../engine/execution.ts';
 import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
 import {
     benchmark,
-    calibratedMeasurement,
     defineCalibrationResource,
     wallClockMeasurement,
     workload,
@@ -111,21 +110,22 @@ export async function measuredMachine(
     const node = benchmark('portable storage budget', {
         kind: 'runtime',
         workloads: [ workload('one', {}) ],
-        measurement: calibratedMeasurement(wallClockMeasurement(), {
-            value: { calibration, scaling: 'proportional' },
-            throughput: { calibration, scaling: 'inverse' }
-        }),
+        measurement: wallClockMeasurement(),
         measure({ sample }) {
             const measured = sample.measure(function () {
                 return value;
             });
-            return { value: measured.value, throughput: referenceThroughput / cost, bytes: 17 };
+            return { value: measured.value, operationsPerSecond: referenceThroughput / cost, bytes: 17 };
         },
         diagnosticMetrics: [],
         budgets: {
             one: {
-                value: { maximum: 12, statistic: { kind: 'observed-maximum' } },
-                throughput: { minimum: 300, statistic: { kind: 'observed-minimum' } },
+                value: { maximumRatio: 12, relativeTo: calibration, statistic: { kind: 'observed-maximum' } },
+                operationsPerSecond: {
+                    minimumRatio: 300,
+                    relativeTo: calibration,
+                    statistic: { kind: 'observed-minimum' }
+                },
                 bytes: { maximum: 20, statistic: { kind: 'observed-maximum' } }
             }
         }
@@ -135,6 +135,7 @@ export async function measuredMachine(
         garbageCollection: { kind: 'unavailable', reason: 'Not requested.' },
         normalization: {
             mode: 'compare',
+            comparesBaselines: false,
             executionId: null,
             profile: 'bench',
             machine: { machineClass, metadata: {} },

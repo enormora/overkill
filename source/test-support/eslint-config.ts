@@ -1,3 +1,4 @@
+import { access } from 'node:fs/promises';
 import type { Linter } from 'eslint';
 import { createRoot, createTestPlan, execute, type TestNode } from '../packages/engine/engine.entry-point.ts';
 
@@ -14,6 +15,10 @@ export function configDefinition(configs: readonly Linter.Config[]): ConfigDefin
         fixtures: [],
         generation: []
     };
+}
+export async function isMissing(directory: string): Promise<boolean> {
+    const [ result ] = await Promise.allSettled([ access(directory) ]);
+    return result.status === 'rejected' && Reflect.get(new Object(result.reason), 'code') === 'ENOENT';
 }
 export async function executeConfigNode(node: TestNode): Promise<Awaited<ReturnType<typeof execute>>> {
     return await execute(

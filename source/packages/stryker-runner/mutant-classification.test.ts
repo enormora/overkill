@@ -198,10 +198,10 @@ export const testNode = suite('mutant case classification', [
                 const result = caseResult(null, 'runtime-policy');
                 const retained = { ...result, attempts: [ { ...result.attempts[0], outcome } ] } as const;
                 const mutant = translate(retained, [ policyError(result, 'permission') ]);
-                scope.assert.equal(mutant.status, 'error');
-                if (mutant.status === MutantRunStatus.Error) {
-                    scope.assert.equal(mutant.errorMessage.split('\n', 1)[0], 'policy sentinel');
+                if (mutant.status !== MutantRunStatus.Error) {
+                    throw new Error('Expected an errored mutant.');
                 }
+                scope.assert.equal(mutant.errorMessage.split('\n', 1)[0], 'policy sentinel');
             }
             return scope.assert.collect();
         }

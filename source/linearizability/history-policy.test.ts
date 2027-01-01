@@ -85,36 +85,41 @@ export const testNode = suite('linearizability history policy', [
         const schedules = permutations([ 0, 1, 2, 3 ]).filter(function valid(events) {
             return events.indexOf(2) > events.indexOf(0) && events.indexOf(3) > events.indexOf(1);
         });
-        for (const events of schedules) {
-            for (const pending of [ true, false ]) {
-                for (const value of [ 0, 1, 2 ]) {
-                    const history = recordedEvents(events, pending, value);
-                    const result = await check(history, 1000);
-                    scope.assert.equal(
-                        result.kind,
-                        oracle(history, pending, value) ? 'linearizable' : 'not-linearizable'
-                    );
-                }
-            }
-        }
+        const scenarios = schedules.flatMap(function pendingScenarios(events) {
+            return [ true, false ].flatMap(function valueScenarios(pending) {
+                return [ 0, 1, 2 ].map(function recordScenario(value) {
+                    return { history: recordedEvents(events, pending, value), pending, value };
+                });
+            });
+        });
+        const verdicts = await Promise.all(scenarios.map(async function checkScenario({ history }) {
+            const { kind } = await check(history, 1000);
+            return kind;
+        }));
+        scope.assert.deepEqual<unknown, unknown>(
+            verdicts,
+            scenarios.map(function expectedVerdict({ history, pending, value }) {
+                return oracle(history, pending, value) ? 'linearizable' : 'not-linearizable';
+            })
+        );
         return scope.assert.collect();
     }),
     test('enforces real-time precedence and backtracks overlapping operations', async function (scope) {
         const stale = await check([ write, response('write', 1), read, response('read', 0) ], 100);
         scope.assert.equal(stale.kind, 'not-linearizable');
         const overlapping = await check([ write, read, response('write', 1), response('read', 0) ], 100);
-        scope.assert.equal(overlapping.kind, 'linearizable');
-        if (overlapping.kind === 'linearizable') {
-            scope.assert.deepEqual(overlapping.order, [ 'read', 'write' ]);
+        if (overlapping.kind !== 'linearizable') {
+            throw new Error('Expected a linearizable history.');
         }
+        scope.assert.deepEqual(overlapping.order, [ 'read', 'write' ]);
         return scope.assert.collect();
     }),
     test('includes necessary pending writes and omits irrelevant pending calls', async function (scope) {
         const included = await check([ write, read, response('read', 1) ], 100);
-        scope.assert.equal(included.kind, 'linearizable');
-        if (included.kind === 'linearizable') {
-            scope.assert.deepEqual(included.order, [ 'write', 'read' ]);
+        if (included.kind !== 'linearizable') {
+            throw new Error('Expected a linearizable history.');
         }
+        scope.assert.deepEqual(included.order, [ 'write', 'read' ]);
         scope.assert.deepEqual(await check([ write ], 1), { kind: 'linearizable', order: [], work: 0 });
         scope.assert.deepEqual(await check([], 1), { kind: 'linearizable', order: [], work: 0 });
         return scope.assert.collect();
@@ -134,10 +139,10 @@ export const testNode = suite('linearizability history policy', [
             signal: freshSignal(),
             maxWork: 100
         });
-        scope.assert.equal(result.kind, 'linearizable');
-        if (result.kind === 'linearizable') {
-            scope.assert.deepEqual(result.order, [ 'write', 'read' ]);
+        if (result.kind !== 'linearizable') {
+            throw new Error('Expected a linearizable history.');
         }
+        scope.assert.deepEqual(result.order, [ 'write', 'read' ]);
         return scope.assert.collect();
     }),
     test('backtracks alternative pending effects', async function (scope) {

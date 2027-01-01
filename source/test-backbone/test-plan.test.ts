@@ -247,19 +247,18 @@ export const testNode = suite('Test plan construction', [
                 }
             });
         }, { message: 'Test file identity must not be empty.' });
+        const foreignEngine = createEngine();
+        const foreignTestNode = foreignEngine.createTestCase({
+            annotations: {},
+            controls: {},
+            definitionLocations: [ { kind: 'unknown' as const } ],
+            body(testScope) {
+                testScope.assert.true(true);
+                return testScope.assert.collect();
+            },
+            title: 'foreign'
+        });
         scope.assert.throws(function createPlanWithForeignFileTestNode() {
-            const foreignEngine = createEngine();
-            const foreignTestNode = foreignEngine.createTestCase({
-                annotations: {},
-                controls: {},
-                definitionLocations: [ { kind: 'unknown' as const } ],
-                body(testScope) {
-                    testScope.assert.true(true);
-                    return testScope.assert.collect();
-                },
-                title: 'foreign'
-            });
-
             engine.createTestPlanFromTestFiles({
                 files: [ {
                     file: 'source/users.test.ts',

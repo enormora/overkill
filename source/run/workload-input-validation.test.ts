@@ -101,15 +101,13 @@ export const testNode = suite('workload input validation', [
                     workload('small', { packages: 5 }),
                     workload('large', { packages: 5 })
                 ]);
-                for (const name of [ 'fixture', 'consumer', 'registry' ]) {
-                    const keys = plan.cases.map(function boundaryKey(testCase) {
+                for (
+                    const [ name, distinctKeys ] of [ [ 'fixture', 2 ], [ 'consumer', 2 ], [ 'registry', 1 ] ] as const
+                ) {
+                    const keys = new Set(plan.cases.map(function boundaryKey(testCase) {
                         return resourceBoundaryKey(testCase, name);
-                    });
-                    if (name === 'registry') {
-                        scope.assert.equal(keys[0], keys[1]);
-                    } else {
-                        scope.assert.notEqual(keys[0], keys[1]);
-                    }
+                    }));
+                    scope.assert.equal(keys.size, distinctKeys);
                 }
             }
             return scope.assert.collect();

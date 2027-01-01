@@ -147,10 +147,12 @@ export const testNode = suite('Reporter timing delivery', [
                 ...finalPreciseReports(finalResultReporter)
             ];
 
-            scope.assert.equal(deliveredReports.length, 3);
-            for (const deliveredReport of deliveredReports) {
-                scope.assert.equal(deliveredReport, precise);
-            }
+            scope.assert.deepEqual(
+                deliveredReports.map(function isOriginalReport(deliveredReport) {
+                    return deliveredReport === precise;
+                }),
+                [ true, true, true ]
+            );
 
             return scope.assert.collect();
         }

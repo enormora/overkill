@@ -20,10 +20,30 @@ const drainedLinearizabilityLanes = defineCompositeAssertion({
     }
 });
 
+const interruptions = [ 'cancellation', 'permission', 'control' ] as const;
+
+const reportedInterruption = defineCompositeAssertion({
+    name: 'reported interruption',
+    assert(check, result: RunnerResult, reason: typeof interruptions[number]) {
+        if (reason === 'control') {
+            return check.annotated(JSON.stringify(result)).equal(result.summary.inconclusive, 1);
+        }
+        if (reason === 'permission') {
+            return check.true(result.runnerErrors.some(function permission(error) {
+                return error.subtype === 'permission';
+            }));
+        }
+        return check.group([
+            check.equal(result.summary.failed, 1),
+            check.includes(JSON.stringify(result.perTest), 'timeout')
+        ]);
+    }
+});
+
 export const testNode = suite('linearizability supervision', [
     table({
         title: 'drains cooperative lanes on interruption',
-        cases: [ 'cancellation', 'permission', 'control' ],
+        cases: interruptions,
         caseTitle(reason) {
             return reason;
         },
@@ -71,16 +91,7 @@ export const testNode = suite('linearizability supervision', [
             const result = await replayWitnessRunner.run(project.command);
 
             assert(drainedLinearizabilityLanes, result);
-            if (reason === 'control') {
-                assert.equal(result.summary.inconclusive, 1, { message: JSON.stringify(result) });
-            } else if (reason === 'permission') {
-                assert.true(result.runnerErrors.some(function permission(error) {
-                    return error.subtype === 'permission';
-                }));
-            } else {
-                assert.equal(result.summary.failed, 1);
-                assert.includes(JSON.stringify(result.perTest), 'timeout');
-            }
+            assert(reportedInterruption, result, reason);
 
             return assert.collect();
         }

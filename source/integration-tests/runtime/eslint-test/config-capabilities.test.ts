@@ -1,11 +1,16 @@
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { eslintTypeScriptParser as parser } from '../../../test-support/eslint-typescript-parser.ts';
 import { createTemporaryDirectoryResource, startResources } from '../../../packages/resources/resources.entry-point.ts';
 
-import { configDefinition, emptyConfigProject, executeConfigNode } from '../../../test-support/eslint-config.ts';
+import {
+    configDefinition,
+    emptyConfigProject,
+    executeConfigNode,
+    isMissing
+} from '../../../test-support/eslint-config.ts';
 import { executePropertyNode, integrationPropertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import { gen } from '../../../packages/property/property.entry-point.ts';
 import {
@@ -111,12 +116,7 @@ export const testNode = suite('config project capabilities', [
             });
             const result = await executeConfigNode(definitions.checks());
             scope.assert.equal(result.summary.passed, shouldFail ? 0 : 1);
-            scope.assert.equal(roots.length, 1);
-            for (const root of roots) {
-                await scope.assert.rejects(async function removed() {
-                    await access(root);
-                }, { code: 'ENOENT' });
-            }
+            scope.assert.deepEqual(await Promise.all(roots.map(isMissing)), [ true ]);
             return scope.assert.collect();
         }
     }),

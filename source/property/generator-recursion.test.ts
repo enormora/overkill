@@ -67,11 +67,12 @@ export const testNode = suite('recursive generators', [
                 const root = generatedCandidate(domain, seed);
                 return { root, candidates: shrinkCandidates(domain, root, 100) };
             });
-            for (const { root, candidates } of traversals) {
-                for (const candidate of [ root, ...candidates ]) {
-                    scope.assert.equal(treeDepth(candidate.value) <= maximum, true);
-                }
-            }
+            const depths = traversals.flatMap(function candidateDepths({ root, candidates }) {
+                return [ root, ...candidates ].map(function candidateDepth(candidate) {
+                    return treeDepth(candidate.value);
+                });
+            });
+            scope.assert.true(Math.max(...depths) <= maximum);
             scope.assert.equal(
                 traversals.some(function expanded(value) {
                     return value.root.value !== null;

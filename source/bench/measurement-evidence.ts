@@ -3,7 +3,7 @@ import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { CaseRunnerError } from '../engine/run-result.ts';
 import type { MeasurementEvidence, MeasurementInvocationEvidence } from '../engine/measurement-evidence.ts';
 import type { BenchmarkScope } from '../engine/benchmark-node.ts';
-import type { UncalibratedMeasurement } from './measurement-definition.ts';
+import type { BenchmarkMeasurement } from './measurement-definition.ts';
 import { nativeCollectorTiming, type MeasurementContext } from './measurement-context.ts';
 import type { MeasurementTarget } from './measurement-target.ts';
 
@@ -16,7 +16,7 @@ export type MeasurementRecording = {
 export function createMeasurementRecording(
     scope: Pick<BenchmarkScope, 'attemptId' | 'reportError' | 'workId'>,
     target: MeasurementTarget,
-    strategy: UncalibratedMeasurement
+    strategy: BenchmarkMeasurement
 ): MeasurementRecording {
     const identity = {
         target: {

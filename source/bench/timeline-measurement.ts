@@ -1,12 +1,12 @@
 import type { BenchmarkTimelinePolicy } from '../engine/benchmark-timeline.ts';
 import { benchmarkTimelinePolicySchema } from './timeline-schema.ts';
-import type { UncalibratedMeasurement } from './measurement-definition.ts';
+import type { BenchmarkMeasurement } from './measurement-definition.ts';
 
-export type TimelineMeasurement<Strategy extends UncalibratedMeasurement = UncalibratedMeasurement> = Strategy & {
+export type TimelineMeasurement<Strategy extends BenchmarkMeasurement = BenchmarkMeasurement> = Strategy & {
     readonly timeline: BenchmarkTimelinePolicy;
 };
 
-export function timelineMeasurement<Strategy extends UncalibratedMeasurement>(
+export function timelineMeasurement<Strategy extends BenchmarkMeasurement>(
     strategy: Strategy,
     policy: BenchmarkTimelinePolicy
 ): TimelineMeasurement<Strategy> {
@@ -18,7 +18,7 @@ export function timelineMeasurement<Strategy extends UncalibratedMeasurement>(
     return traced;
 }
 
-export function measurementTimelinePolicy(strategy: UncalibratedMeasurement): BenchmarkTimelinePolicy | null {
+export function measurementTimelinePolicy(strategy: BenchmarkMeasurement): BenchmarkTimelinePolicy | null {
     return Object.hasOwn(strategy, 'timeline')
         ? Object.freeze(benchmarkTimelinePolicySchema.parse(Reflect.get(strategy, 'timeline')))
         : null;

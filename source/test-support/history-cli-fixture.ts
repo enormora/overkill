@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { TestScope } from '@overkill-dev/test';
+import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import type { LegacyCompactHistory } from '../run/compact-history-schema.ts';
 import { completedHistoryRecord } from './history-record-fixture.ts';
 import { mergeRecordFixture } from './merge-record-fixture.ts';
@@ -140,20 +140,20 @@ export async function execute(
 
 type HistoryContinuationSource = { readonly file: string; readonly source: string; };
 
-export async function assertCliContinuation(
-    assert: TestScope['assert'],
-    cwd: string,
-    args: readonly string[],
-    fixture: HistoryContinuationSource
-): Promise<void> {
-    const continuation = await executeOverkillCommand(args, { cwd });
-    assert.equal(continuation.code, 0);
-    assert.includes(continuation.stdout, 'stdout [run] (capture truncated) retained text');
-    assert.false(continuation.stdout.includes('Continue with'));
-    const mismatch = await executeOverkillCommand([ ...args, '--attempt', '0' ], { cwd });
-    assert.equal(mismatch.code, 3);
-    await writeFile(fixture.file, `${fixture.source}\n`);
-    const stale = await executeOverkillCommand(args, { cwd });
-    assert.equal(stale.code, 3);
-    assert.includes(stale.stderr, 'cursor is stale');
-}
+export const assertCliContinuation = defineCompositeAssertion({
+    name: 'CLI continuation',
+    async assert(check, cwd: string, args: readonly string[], fixture: HistoryContinuationSource) {
+        const continuation = await executeOverkillCommand(args, { cwd });
+        const mismatch = await executeOverkillCommand([ ...args, '--attempt', '0' ], { cwd });
+        await writeFile(fixture.file, `${fixture.source}\n`);
+        const stale = await executeOverkillCommand(args, { cwd });
+        return check.group([
+            check.equal(continuation.code, 0),
+            check.includes(continuation.stdout, 'stdout [run] (capture truncated) retained text'),
+            check.false(continuation.stdout.includes('Continue with')),
+            check.equal(mismatch.code, 3),
+            check.equal(stale.code, 3),
+            check.includes(stale.stderr, 'cursor is stale')
+        ]);
+    }
+});

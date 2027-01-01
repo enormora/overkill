@@ -141,13 +141,15 @@ export const testNode = suite('mutation catalog contract', [
         const { catalog, workById } = eligibleMutationCatalog(root, plan, null);
         scope.assert.equal(catalog.length, 2);
         scope.assert.notEqual(catalog[0]?.id, catalog[1]?.id);
-        for (const variant of variants) {
-            const id = workIdentityKey(canonicalWork(root, variant));
-            scope.assert.deepEqual(exactMutationSelection(workById, [ id ]), {
-                kind: 'filter',
-                filter: { kind: 'any', filters: [ { kind: 'work-id', id: variant } ] }
-            });
-        }
+        const selections = variants.map(function selectVariant(variant) {
+            return exactMutationSelection(workById, [ workIdentityKey(canonicalWork(root, variant)) ]);
+        });
+        scope.assert.deepEqual<unknown, unknown>(
+            selections,
+            variants.map(function expectedSelection(variant) {
+                return { kind: 'filter', filter: { kind: 'any', filters: [ { kind: 'work-id', id: variant } ] } };
+            })
+        );
         return scope.assert.collect();
     }),
     test('ignores runtime record insertion order', function (scope) {

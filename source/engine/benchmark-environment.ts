@@ -29,6 +29,7 @@ export function directBenchmarkExecutionEnvironment(
         normalization: {
             executionId: withRunnerInfrastructure(randomUUID),
             mode: 'compare',
+            comparesBaselines: false,
             profile: 'direct',
             machine: readBenchmarkMachine(),
             references: [],

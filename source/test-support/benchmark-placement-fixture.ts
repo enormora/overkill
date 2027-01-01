@@ -64,7 +64,13 @@ export function definition(): BenchmarkDefinitionSummary {
         measurement: { mode: 'sync', target: null, collectors: [] },
         diagnostics: [],
         budgets: {
-            small: [ { metric: 'outputBytes', maximum: 100, minimum: null, statistic: { kind: 'observed-maximum' } } ]
+            small: [ {
+                metric: 'outputBytes',
+                maximum: 100,
+                minimum: null,
+                relativeTo: null,
+                statistic: { kind: 'observed-maximum' }
+            } ]
         },
         policy: {
             confidenceLevel: 0.95,

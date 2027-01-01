@@ -39,6 +39,7 @@ export const testNode = suite(
         test('reads historical saved calibration references', function (scope: TestScope) {
             const restored = benchmarkNormalizationContextSchema.parse({
                 mode: 'compare',
+                comparesBaselines: false,
                 profile: 'bench',
                 machine: { machineClass: actual.machineClass, metadata: {} },
                 references: [],
@@ -65,6 +66,7 @@ export const testNode = suite(
                     work,
                     context: {
                         mode: 'compare',
+                        comparesBaselines: false,
                         executionId: null,
                         profile: 'bench',
                         machine: { machineClass: actual.machineClass, metadata: {} },

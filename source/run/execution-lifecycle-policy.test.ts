@@ -119,29 +119,26 @@ export const testNode = suite('execution lifecycle policy', [
         );
         return scope.assert.collect();
     }),
-    test('retains both failures when execution and disposal fail', async function (scope) {
+    test('retains both failures when execution and disposal fail', async function (scope: TestScope) {
         const disposal = new Error('Disposal failed.');
         const failure = new Error('Execution failed.');
         const fixture = executionLifecycle(disposal);
-        try {
-            await runExecutionLifecycle({
+        const [ execution ] = await Promise.allSettled([
+            runExecutionLifecycle({
                 transport: fixture.transport,
                 boundary: null,
                 observation: fixture.observation,
                 load: fixture.load
             }, async function () {
                 throw failure;
-            });
-            scope.assert.fail();
-        } catch (error: unknown) {
-            if (!(error instanceof AggregateError)) {
-                throw error;
-            }
-            scope.assert.deepEqual<unknown, unknown>(
-                { errors: error.errors, cause: error.cause },
-                { errors: [ failure, disposal ], cause: failure }
-            );
-        }
+            })
+        ]);
+        const error: unknown = execution.status === 'rejected' ? execution.reason : null;
+        scope.require.instanceOf(error, AggregateError);
+        scope.assert.deepEqual<unknown, unknown>(
+            { errors: error.errors, cause: error.cause },
+            { errors: [ failure, disposal ], cause: failure }
+        );
         return scope.assert.collect();
     }),
     test('rejects missing factories and invalid lifecycle instances', async function (scope) {

@@ -1,11 +1,16 @@
-import { access, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { table, suite, test } from '@overkill-dev/test';
 
 import { ESLintUtils } from '@typescript-eslint/utils';
 import { eslintTypeScriptParser as parser } from '../../../test-support/eslint-typescript-parser.ts';
 
-import { configDefinition, emptyConfigProject, executeConfigNode } from '../../../test-support/eslint-config.ts';
+import {
+    configDefinition,
+    emptyConfigProject,
+    executeConfigNode,
+    isMissing
+} from '../../../test-support/eslint-config.ts';
 import { executePropertyNode, integrationPropertyExecutionDefaults } from '../../../test-support/property-execution.ts';
 import { nativeRule } from '../../../eslint-test/rule-implementation.ts';
 import { gen } from '../../../packages/property/property.entry-point.ts';
@@ -83,11 +88,8 @@ export const testNode = suite('config project contexts', [
             policy: { ...integrationPropertyExecutionDefaults.policy, newTrials: 1 }
         });
         scope.assert.equal(result.summary.passed, 1);
-        for (const root of roots) {
-            await scope.assert.rejects(async function removed() {
-                await access(root);
-            }, { code: 'ENOENT' });
-        }
+        const missingRoots = await Promise.all(roots.map(isMissing));
+        scope.assert.deepEqual(new Set(missingRoots), new Set([ true ]));
         return scope.assert.collect();
     }),
     test('reads existing projects without altering authored files', async function (scope) {

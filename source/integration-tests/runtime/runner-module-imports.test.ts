@@ -93,13 +93,15 @@ export const testNode = suite(
             );
             const result = await orchestrator.bench.run(command, { timing: null });
             scope.assert.equal(result.summary.passed, 0);
-            scope.assert.true(result.runnerErrors.length > 0);
-            for (const error of result.runnerErrors) {
-                scope.assert.partialDeepEqual(error, {
-                    subtype: 'measurement',
-                    message: 'The external measured process does not expose target settling or GC capabilities.'
-                });
-            }
+            const errors = result.runnerErrors.map(function describeError({ subtype, message }) {
+                return `${subtype}: ${message}`;
+            });
+            scope.assert.deepEqual(
+                new Set(errors),
+                new Set([
+                    'measurement: The external measured process does not expose target settling or GC capabilities.'
+                ])
+            );
             scope.assert.partialDeepEqual(result.perTest[0]?.benchmark ?? {}, { samples: 0, status: 'incomplete' });
             return scope.assert.collect();
         }),

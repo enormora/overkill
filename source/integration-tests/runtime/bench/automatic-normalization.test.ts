@@ -7,11 +7,12 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import {
     benchmark,
-    calibratedMeasurement,
+    cpuCalibration,
     wallClockMeasurement,
     moduleMeasurement,
     timelineMeasurement,
-    workload
+    workload,
+    type MetricBudget
 } from '../../../packages/bench/bench.entry-point.ts';
 import {
     options,
@@ -29,7 +30,14 @@ import {
     createTestPlan
 } from '../../../packages/engine/engine.entry-point.ts';
 
-function createDurationBenchmark(): TestCase {
+const portableDuration = {
+    maximumRatio: 5000,
+    relativeTo: cpuCalibration(),
+    statistic: { kind: 'observed-maximum' }
+} as const;
+const plainDuration = { maximum: 5_000_000, statistic: { kind: 'observed-maximum' } } as const;
+
+function createDurationBenchmark(limit: MetricBudget): TestCase {
     return benchmark('automatic duration', {
         kind: 'runtime',
         workloads: [ workload('one', {}) ],
@@ -41,7 +49,7 @@ function createDurationBenchmark(): TestCase {
             return { durationMicroseconds: measured.metrics.durationMicroseconds };
         },
         diagnosticMetrics: [],
-        budgets: { one: { durationMicroseconds: { maximum: 1000, statistic: { kind: 'observed-maximum' } } } }
+        budgets: { one: { durationMicroseconds: limit } }
     }, options);
 }
 async function moduleImportBenchmark(cleanup: TestScope['cleanup']): Promise<TestCase> {
@@ -65,7 +73,7 @@ async function moduleImportBenchmark(cleanup: TestScope['cleanup']): Promise<Tes
             return { durationMicroseconds: imported.metrics.durationMicroseconds };
         },
         diagnosticMetrics: [],
-        budgets: { one: { durationMicroseconds: { maximum: 5_000_000, statistic: { kind: 'observed-maximum' } } } }
+        budgets: { one: { durationMicroseconds: portableDuration } }
     }, {
         ...options,
         lifecycle: { ...options.lifecycle, warmupSamples: 1 },
@@ -123,7 +131,7 @@ export const testNode = suite('automatic benchmark normalization', [
         'normalizes cold imports and runtime measurements using one direct CPU reference',
         async function (scope) {
             const cold = await moduleImportBenchmark(scope.cleanup);
-            const duration = createDurationBenchmark();
+            const duration = createDurationBenchmark(portableDuration);
             const result = await executeDirectBenchmarkFixture(createTestPlan(createRoot({
                 title: 'direct normalization',
                 annotations: {},
@@ -135,19 +143,51 @@ export const testNode = suite('automatic benchmark normalization', [
             return scope.assert.collect();
         }
     ),
+    test('does not calibrate when every limit uses the unit of its metric', async function (scope) {
+        const root = createRoot({
+            title: 'plain limits',
+            annotations: {},
+            controls: {},
+            children: [ createDurationBenchmark(plainDuration) ]
+        });
+        const result = await executeDirectBenchmarkFixture(createTestPlan(root));
+        const measured = firstBenchmark(result);
+        scope.assert.equal(result.status, 'passed');
+        scope.assert.equal(measured.normalization, null);
+        scope.assert.equal(measured.budgets[0]?.relativeTo, null);
+        return scope.assert.collect();
+    }),
+    test('calibrates for baselines while judging plain limits by raw values', async function (scope) {
+        const result = await executeMachine(createDurationBenchmark(plainDuration), {
+            profileGarbageCollection: 'off',
+            garbageCollection: { kind: 'unavailable', reason: 'Not requested.' },
+            normalization: {
+                mode: 'compare',
+                comparesBaselines: true,
+                executionId: null,
+                profile: 'bench',
+                machine: { machineClass: 'fast-mac', metadata: {} },
+                references: [],
+                saved: []
+            }
+        });
+        const measured = firstBenchmark(result);
+        scope.assert.equal(result.status, 'passed');
+        scope.assert.equal(measured.normalization?.calibrations.length, 1);
+        scope.assert.equal(measured.normalization?.metrics.durationMicroseconds?.budgets.length, 0);
+        scope.assert.equal(measured.budgets[0]?.estimate, measured.metrics.durationMicroseconds?.maximum);
+        return scope.assert.collect();
+    }),
     test('refreshes shared direct calibration for the next execution', async function (scope) {
         let samples = 0;
         const calibration = referenceResource(10, function observe() {
             samples += 1;
         });
-        const measurement = calibratedMeasurement(wallClockMeasurement(), {
-            value: { calibration, scaling: 'proportional' }
-        });
         const nodes = [ 'first', 'second' ].map(function (title) {
             return benchmark(title, {
                 kind: 'runtime',
                 workloads: [ workload('one', {}) ],
-                measurement,
+                measurement: wallClockMeasurement(),
                 measure({ sample }) {
                     return {
                         value: sample
@@ -158,7 +198,11 @@ export const testNode = suite('automatic benchmark normalization', [
                     };
                 },
                 diagnosticMetrics: [],
-                budgets: { one: { value: { maximum: 10, statistic: { kind: 'observed-maximum' } } } }
+                budgets: {
+                    one: {
+                        value: { maximumRatio: 10, relativeTo: calibration, statistic: { kind: 'observed-maximum' } }
+                    }
+                }
             }, options);
         });
         const plan = createTestPlan(
@@ -189,9 +233,7 @@ export const testNode = suite('automatic benchmark normalization', [
                 {
                     kind: 'runtime',
                     workloads: [ workload('one', {}) ],
-                    measurement: calibratedMeasurement(wallClockMeasurement(), {
-                        value: { calibration, scaling: 'proportional' }
-                    }),
+                    measurement: wallClockMeasurement(),
                     measure({ sample }) {
                         return {
                             value: sample
@@ -202,7 +244,15 @@ export const testNode = suite('automatic benchmark normalization', [
                         };
                     },
                     diagnosticMetrics: [],
-                    budgets: { one: { value: { maximum: 10, statistic: { kind: 'observed-maximum' } } } }
+                    budgets: {
+                        one: {
+                            value: {
+                                maximumRatio: 10,
+                                relativeTo: calibration,
+                                statistic: { kind: 'observed-maximum' }
+                            }
+                        }
+                    }
                 },
                 { ...options, lifecycle: { ...options.lifecycle, garbageCollection: 'after-sample' } }
             );

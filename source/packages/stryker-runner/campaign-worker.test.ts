@@ -117,10 +117,10 @@ export const testNode = suite('campaign worker authority', [
             policy: fixture.policy
         });
         const repeated = await fixture.worker.respond(request, signal, null);
-        scope.assert.equal(repeated.kind, 'failure');
-        if (repeated.kind === 'failure') {
-            scope.assert.equal(repeated.failure.message, 'Campaign policy registration is invalid.');
+        if (repeated.kind !== 'failure') {
+            throw new Error('Expected a failure reply.');
         }
+        scope.assert.equal(repeated.failure.message, 'Campaign policy registration is invalid.');
 
         return scope.assert.collect();
     }),
@@ -137,10 +137,10 @@ export const testNode = suite('campaign worker authority', [
             signal,
             null
         );
-        scope.assert.equal(result.kind, 'failure');
-        if (result.kind === 'failure') {
-            scope.assert.equal(result.failure.message, failure.message);
+        if (result.kind !== 'failure') {
+            throw new Error('Expected a failure reply.');
         }
+        scope.assert.equal(result.failure.message, failure.message);
 
         return scope.assert.collect();
     }),

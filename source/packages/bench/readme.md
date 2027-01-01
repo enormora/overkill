@@ -197,9 +197,9 @@ External-process and cold-module strategies reject requested target settling or
 GC because their measured processes do not expose those capabilities. Explicit
 GC remains off by default; ambient host exposure does not enable it.
 
-Targets with `normalization: 'raw'` receive no default CPU calibration. Select
+Targets with `normalization: 'raw'` are never compared with the CPU reference by default. Select
 `'node-cpu'` only for a target compatible with that calibration model. Target
-selection survives raw, calibrated, and timeline wrappers.
+selection survives timeline wrappers.
 
 Lifecycle evidence records warmup/measured invocation identity, collector
 completeness, target facts, errors, and separate measured/lifecycle durations.
@@ -432,7 +432,7 @@ bootstrap and finishes when `import()` settles. Process startup, IPC, and
 teardown are excluded. Filesystem and operating-system caches are not cleared.
 
 ```ts
-measurement: rawMeasurement(moduleMeasurement()),
+measurement: moduleMeasurement(),
 async measure({ sample }) {
     const imported = await sample.importModule({
         url: new URL('./application.ts', import.meta.url),
@@ -454,8 +454,7 @@ handles opened by imported modules.
 Metrics include import `durationMicroseconds`, `operationsPerSecond`, separate
 `processStartupMilliseconds`, and `outputBytes`. Startup is observed from the
 launch request to child import readiness, including helper startup and IPC.
-Return budgeted metrics and declare other returned metrics as diagnostics. Duration and throughput normalize
-automatically unless wrapped in `rawMeasurement`; custom calibration also works.
+Return budgeted metrics and declare other returned metrics as diagnostics.
 Retained process evidence records the URL, Node version and arguments, import
 duration, startup, output, and import failures. Module measurements stay serial
 and use the existing Linux/macOS process cancellation and deadline policy.
@@ -464,7 +463,7 @@ and use the existing Linux/macOS process cancellation and deadline policy.
 
 Wrap a strategy with `timelineMeasurement(strategy, { maximumEvents: 4096 })`
 to record a bounded timeline. Recording is off by default. The wrapper composes
-with raw and calibrated measurements in either order.
+with every built-in strategy.
 
 `sample.timeline.mark(name)` records an instant. `sample.timeline.span(name,
 callback)` records a named interval and returns the callback's value or promise,
@@ -591,39 +590,42 @@ resolved policy and collection counts; historical results retain absent GC evide
 
 ### Calibration and normalization
 
-Built-in duration, throughput, and native CPU metrics normalize automatically using
-`cpuCalibration()`. Byte and count metrics remain raw. Use
-`rawMeasurement(wallClockMeasurement())` for explicit raw timing budgets.
-Use `calibratedMeasurement` to select another domain's representative workload or
-to declare scaling for custom metrics:
+A limit states its unit:
+
+- `maximum` and `minimum` use the unit of the metric, for example microseconds or
+    bytes. They compare the raw readings.
+- `maximumRatio` and `minimumRatio` are multiples of the reference workload in
+    `relativeTo`. They hold on fast and slow machines.
 
 ```ts
-import {
-    benchmark,
-    calibratedMeasurement,
-    cpuCalibration,
-    wallClockMeasurement
-} from '@overkill-dev/bench';
+import { cpuCalibration } from '@overkill-dev/bench';
 
-const measurement = calibratedMeasurement(wallClockMeasurement(), {
-    durationMicroseconds: { calibration: cpuCalibration(), scaling: 'proportional' }
-});
+const budgets = {
+    small: {
+        peakResidentSetBytes: { maximum: 90_000_000 },
+        durationMicroseconds: { maximumRatio: 2, relativeTo: cpuCalibration() }
+    }
+};
 ```
 
-Use `measurement` in the benchmark definition. Proportional scaling multiplies
-readings by reference median / actual median. Inverse scaling uses actual median /
-reference median, for metrics such as throughput. Only positive, finite calibration
-readings in the declared unit are accepted.
+Here `durationMicroseconds` may take twice as long as the CPU reference workload.
+`operationsPerSecond` scales inversely, so a faster machine does not make
+`minimumRatio` easier to reach. Every other metric scales proportionally. A ratio
+without `relativeTo`, `relativeTo` without a ratio, and mixing both kinds in one limit
+are type errors. A list can hold limits of both kinds for one metric. All ratio limits
+of one metric in a benchmark share the same calibration resource. Use
+`defineCalibrationResource` for work that a CPU reference does not represent, such as
+storage. Only positive, finite calibration readings in the declared unit are accepted.
 
-Ordinary runs need no captured files. Budgets use reference-workload units:
-proportional readings divide by the local calibration median, while inverse
-readings multiply by it. Equivalent workloads can share budgets across machines.
-For example, a normalized duration budget of `2` allows twice the CPU reference
-workload's duration, regardless of the host's absolute speed.
+Calibration runs only when it is needed: for metrics with a ratio limit, and for
+duration, throughput, and native CPU metrics when the profile has baseline adapters.
+Limits in the unit of the metric always compare raw readings, even when calibration ran.
 
-When migrating raw timing budgets, convert thresholds to reference-workload units
-and update performance expectations. Use `rawMeasurement` to retain existing raw
-thresholds or an adapter that already normalizes samples.
+Earlier versions read `maximum` and `minimum` of duration, throughput, and native CPU
+metrics as multiples of the CPU reference, and provided `calibratedMeasurement` and
+`rawMeasurement` to change that. To migrate, replace `{ maximum: 75 }` with
+`{ maximumRatio: 75, relativeTo: cpuCalibration() }`. Remove `rawMeasurement(...)` and
+keep its limits. Move the resource passed to `calibratedMeasurement` into `relativeTo`.
 
 Optionally run `overkill bench calibrate` to capture display references for the
 selected profile and machine class. Commit the generated `calibration/*.calibration.json` files under
@@ -658,9 +660,8 @@ match across hardware by calibration identity and scaling. Legacy expectations
 remain readable and machine scoped.
 
 Budget inference includes uncertainty in both calibration medians, with confidence
-allocated across budget targets and sampling checkpoints. Budget thresholds and
-absolute precision use canonical reference-workload units; mean support bounds stay in raw
-units. Calibration precision can limit a run even when workload readings are
+allocated across budget targets and sampling checkpoints. Absolute precision applies
+to limits in the unit of the metric. Mean support bounds stay in raw units. Calibration precision can limit a run even when workload readings are
 stable. Insufficient, invalid, or incompatible evidence fails measurement and blocks
 baseline writes. Comparisons require compatible workload identities, versions,
 units, and execution arguments. Portability depends on representative reference

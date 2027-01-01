@@ -63,16 +63,11 @@ export const testNode = suite('campaign client protocol ownership', [
         fixture.socket.destroy();
         const settled = await pending;
         scope.assert.deepEqual(
-            settled.map(function (result) {
-                return result.status;
+            settled.map(function describeRejection(result) {
+                return result.status === 'rejected' ? String(result.reason) : result.status;
             }),
-            [ 'rejected', 'rejected' ]
+            [ 'Error: Campaign IPC disconnected.', 'Error: Campaign IPC disconnected.' ]
         );
-        for (const result of settled) {
-            if (result.status === 'rejected') {
-                scope.assert.equal(String(result.reason), 'Error: Campaign IPC disconnected.');
-            }
-        }
         return scope.assert.collect();
     }),
     test('rejects new requests after disposal', async function (scope: TestScope) {

@@ -55,13 +55,10 @@ export const testNode = suite('Coverage map content', [
 
                 scope.assert.includes(lcov, 'unrelated.mjs');
                 scope.assert.false(lcov.includes('compiled.mjs'));
-                if (scenario === 'missing-content') {
-                    scope.assert.includes(lcov, 'value.ts');
-                    scope.assert.equal(result.summary.functions.covered, 1);
-                } else {
-                    scope.assert.false(lcov.includes('value.ts'));
-                    scope.assert.equal(result.summary.lines.total, 1);
-                }
+                const { functions, lines } = result.summary;
+                const recoversOriginal = scenario === 'missing-content';
+                scope.assert.equal(lcov.includes('value.ts'), recoversOriginal);
+                scope.assert.equal(recoversOriginal ? functions.covered : lines.total, 1);
             });
             return scope.assert.collect();
         }

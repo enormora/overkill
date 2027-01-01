@@ -24,7 +24,7 @@ export const testNode = suite('generator primitives', [
         scope.assert.deepEqual(new Set(booleans), new Set([ true, false ]));
         for (const value of [ null, undefined, false, 'fixed', 3n, -0, Number.NaN ]) {
             const [ generated ] = generatedValues(gen.constant(value), 1, generatorContext(10, 2, 100));
-            scope.assert.equal(Object.is(generated, value), true);
+            scope.assert.equal(generated, value);
         }
         return scope.assert.collect();
     }),

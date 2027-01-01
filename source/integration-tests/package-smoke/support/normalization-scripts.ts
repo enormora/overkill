@@ -14,7 +14,7 @@ export const config = defineConfig({
 
 export const normalizedBenchFixtureScript = `
 import {
-    availableMetric, benchmark, calibratedMeasurement, defaultSamplingPolicy,
+    availableMetric, benchmark, defaultSamplingPolicy,
     defineCalibrationResource, wallClockMeasurement, workload
 } from '@overkill-dev/test/bench';
 const lifecycle = { warmupSamples: 0, cooldown: { mode: 'off' }, garbageCollection: 'off' };
@@ -28,12 +28,10 @@ const reference = defineCalibrationResource({
 }, { sampling: { ...defaultSamplingPolicy, minimumSamples: 128, maximumSamples: 128 }, lifecycle });
 export const testNode = benchmark('normalized metric', {
     kind: 'runtime', workloads: [workload('one', {})],
-    measurement: calibratedMeasurement(wallClockMeasurement(), {
-        value: { calibration: reference, scaling: 'proportional' }
-    }),
+    measurement: wallClockMeasurement(),
     measure({ sample }) { return { value: sample.measure(() => 100).value }; },
     diagnosticMetrics: [],
-    budgets: { one: { value: { maximum: 0.75, statistic: { kind: 'observed-maximum' } } } }
+    budgets: { one: { value: { maximumRatio: 0.75, relativeTo: reference, statistic: { kind: 'observed-maximum' } } } }
 }, { sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
     lifecycle, annotations: {}, controls: {} });
 `;

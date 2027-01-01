@@ -46,11 +46,9 @@ function rawMetricRow(
     samples: BenchmarkSampleEvidence
 ): MetricRow {
     const retained = samples.kind === 'available' ? samples.metrics : {};
-    const budgets = metricNormalizationEvidence(test.benchmark.normalization ?? null, name) === null
-        ? test.benchmark.budgets.filter(function matchingBudget(budget) {
-            return budget.metric === name;
-        })
-        : [];
+    const budgets = test.benchmark.budgets.filter(function limitsRawMetric(budget) {
+        return budget.metric === name && budget.relativeTo === null;
+    });
     return { test, name, summary, values: retained[name] ?? [], note: sampleNote(samples), scale: 'raw', budgets };
 }
 function normalizedMetricRow(row: MetricRow): MetricRow | null {

@@ -644,10 +644,11 @@ visible and may be restricted further by calibration. Configured unavailable
 signals block execution. See [Host conditions](../bench/readme.md#host-conditions) for limits, formulas, probe availability, and
 snapshot timing. Baseline normalization remains in `benchmarkCalibration`.
 
-Built-in timing and CPU metrics normalize automatically. Custom domains select
-representative workloads with `calibratedMeasurement`. Calibration is cached within
-an execution context; ordinary runs require no captured files. Normalized budgets
-and snapshots use a shared reference-workload scale across hardware.
+Limits with `maximumRatio` or `minimumRatio` are multiples of the reference workload in
+`relativeTo`. Calibration runs for these limits, and for timing and CPU metrics when the
+profile has baseline adapters. It is cached within an execution context; ordinary runs
+require no captured files. Ratio limits and snapshots use a shared reference-workload
+scale across hardware.
 
 `overkill bench calibrate` optionally captures display references for the selected
 benchmark profile. `orchestrator.bench.calibrate(command, { timing: null })` exposes

@@ -39,9 +39,11 @@ export const testNode = suite('injected capability observation', [
             fixture.ipc('IPC blocked');
         });
         const errors = fixture.policy.takeAttemptErrors(testCase, { index: 2 });
+
         scope.assert.equal(errors.length, 2);
-        for (const error of errors) {
-            scope.assert.partialDeepEqual(error, {
+        const [ processViolation, childViolation ] = errors;
+        for (const violation of [ processViolation, childViolation ]) {
+            scope.assert.partialDeepEqual<unknown, unknown>(violation, {
                 attributedTo: testCase.id,
                 attributedToAttempt: { index: 2 },
                 cause: { phase: 'body' }

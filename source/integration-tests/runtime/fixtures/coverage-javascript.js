@@ -1,3 +1,5 @@
-export function unloadedJavaScriptValue() {
+function unloadedJavaScriptValue() {
     return 'unloaded';
 }
+
+unloadedJavaScriptValue();

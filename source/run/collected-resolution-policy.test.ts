@@ -61,6 +61,7 @@ function normalizedCollection(purpose: CollectionResolvedRunInput['benchmarkPurp
     const context: CollectionResolvedRunInput['benchmarkNormalization'] = {
         executionId: null,
         mode: purpose,
+        comparesBaselines: false,
         profile: 'sizes',
         machine: { machineClass: 'unit', metadata: {} },
         references: [],

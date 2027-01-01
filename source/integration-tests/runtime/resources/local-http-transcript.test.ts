@@ -356,16 +356,16 @@ export const testNode = suite('Local HTTP transcript', [
         const entry = session.context.app.transcript.firstEntry;
 
         scope.require.defined(entry);
-        scope.assert.equal(entry[0], 'http');
-        if (entry[0] === 'http') {
-            scope.assert.equal(entry[1].request.url, `${session.context.app.baseUrl}/raw`);
-            scope.assert.deepEqual(
-                entry[1].request.headers.filter(function isSetCookie([ name ]) {
-                    return name === 'set-cookie';
-                }),
-                [ [ 'set-cookie', 'one=1' ], [ 'set-cookie', 'two=2' ] ]
-            );
+        if (entry[0] !== 'http') {
+            throw new Error('Expected an HTTP entry.');
         }
+        scope.assert.equal(entry[1].request.url, `${session.context.app.baseUrl}/raw`);
+        scope.assert.deepEqual(
+            entry[1].request.headers.filter(function isSetCookie([ name ]) {
+                return name === 'set-cookie';
+            }),
+            [ [ 'set-cookie', 'one=1' ], [ 'set-cookie', 'two=2' ] ]
+        );
 
         await session.disposeOnce({ signal: testSignal });
 

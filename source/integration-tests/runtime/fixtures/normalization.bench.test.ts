@@ -4,7 +4,6 @@ import {
     type BenchmarkMetrics,
     availableMetric,
     benchmark as subjectBenchmark,
-    calibratedMeasurement,
     defaultSamplingPolicy,
     defineCalibrationResource,
     suite as subjectSuite,
@@ -42,7 +41,7 @@ function referenceCalibration(name: string): CalibrationResource {
 }
 const calibration = referenceCalibration('reference ticks');
 const secondCalibration = referenceCalibration('second reference ticks');
-const measurement = calibratedMeasurement(wallClockMeasurement(), { value: { calibration, scaling: 'proportional' } });
+const measurement = wallClockMeasurement();
 const unrelated = defineResource({
     name: 'unrelated benchmark fixture',
     scope: 'per-case',
@@ -73,7 +72,11 @@ export const testNode = subjectSuite('normalization', [
             };
         },
         diagnosticMetrics: [],
-        budgets: { one: { value: { maximum: 0.75, statistic: { kind: 'observed-maximum' } } } }
+        budgets: {
+            one: {
+                value: { maximumRatio: 0.75, relativeTo: calibration, statistic: { kind: 'observed-maximum' } }
+            }
+        }
     }, options),
     subjectBenchmark('mixed normalized and raw metrics', {
         kind: 'runtime',
@@ -90,7 +93,7 @@ export const testNode = subjectSuite('normalization', [
         diagnosticMetrics: [],
         budgets: {
             one: {
-                value: { maximum: 0.75, statistic: { kind: 'observed-maximum' } },
+                value: { maximumRatio: 0.75, relativeTo: calibration, statistic: { kind: 'observed-maximum' } },
                 constructor: { maximum: 150, statistic: { kind: 'observed-maximum' as const } }
             }
         }
@@ -98,10 +101,7 @@ export const testNode = subjectSuite('normalization', [
     subjectBenchmark('capture multiple references', {
         kind: 'runtime',
         workloads: [ workload('one', {}) ],
-        measurement: calibratedMeasurement(wallClockMeasurement(), {
-            value: { calibration, scaling: 'proportional' },
-            second: { calibration: secondCalibration, scaling: 'proportional' }
-        }),
+        measurement,
         measure({ sample }) {
             const value = sample
                 .measure(function measuredValue() {
@@ -111,7 +111,12 @@ export const testNode = subjectSuite('normalization', [
             return { value, second: value };
         },
         diagnosticMetrics: [],
-        budgets: { one: { value: { maximum: 0.75 }, second: { maximum: 0.75 } } }
+        budgets: {
+            one: {
+                value: { maximumRatio: 0.75, relativeTo: calibration },
+                second: { maximumRatio: 0.75, relativeTo: secondCalibration }
+            }
+        }
     }, options),
     subjectBenchmark('capture skips benchmark fixtures', {
         kind: 'runtime',
@@ -130,6 +135,6 @@ export const testNode = subjectSuite('normalization', [
             }
         ),
         diagnosticMetrics: [],
-        budgets: { one: { value: { maximum: 0.75 } } }
+        budgets: { one: { value: { maximumRatio: 0.75, relativeTo: calibration } } }
     }, options)
 ]);

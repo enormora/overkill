@@ -160,15 +160,15 @@ export const testNode = suite('retained comparison policy', [
     }),
     test('compares a snapshot to itself without changing its unfinished work', async function (scope) {
         const comparison = await compareRetainedRuns(retainRecords({ after }), { ...request, beforeId: 'after' });
-        scope.assert.equal(comparison.kind, 'compared');
-        if (comparison.kind === 'compared') {
-            scope.assert.deepEqual(comparison.unfinished, [ {
-                workId: comparisonWork.unfinished,
-                before: { kind: 'unfinished' },
-                after: { kind: 'unfinished' }
-            } ]);
-            scope.assert.deepEqual(comparison.newlyFailing, []);
+        if (comparison.kind !== 'compared') {
+            throw new Error('Expected compared runs.');
         }
+        scope.assert.deepEqual(comparison.unfinished, [ {
+            workId: comparisonWork.unfinished,
+            before: { kind: 'unfinished' },
+            after: { kind: 'unfinished' }
+        } ]);
+        scope.assert.deepEqual(comparison.newlyFailing, []);
         return scope.assert.collect();
     }),
     test('keeps unprepared facts unknown and uses the recorded request', async function (scope) {
@@ -176,25 +176,25 @@ export const testNode = suite('retained comparison policy', [
             ...request,
             afterId: 'interrupted'
         });
-        scope.assert.equal(comparison.kind, 'compared');
-        if (comparison.kind === 'compared') {
-            scope.assert.deepEqual(
-                comparison.conditions.filter(function (condition) {
-                    return condition.field === 'profile';
-                }),
-                [ { field: 'profile', kind: 'changed', before: 'microtest', after: 'unprepared' } ]
-            );
-            scope.assert.equal(
-                comparison
-                    .conditions
-                    .find(function (condition) {
-                        return condition.field === 'execution';
-                    })
-                    ?.after,
-                null
-            );
-            scope.assert.equal(comparison.oneSided.length, before.result.perTest.length);
+        if (comparison.kind !== 'compared') {
+            throw new Error('Expected compared runs.');
         }
+        scope.assert.deepEqual(
+            comparison.conditions.filter(function (condition) {
+                return condition.field === 'profile';
+            }),
+            [ { field: 'profile', kind: 'changed', before: 'microtest', after: 'unprepared' } ]
+        );
+        scope.assert.equal(
+            comparison
+                .conditions
+                .find(function (condition) {
+                    return condition.field === 'execution';
+                })
+                ?.after,
+            null
+        );
+        scope.assert.equal(comparison.oneSided.length, before.result.perTest.length);
         return scope.assert.collect();
     }),
     test('reports merged reference conditions', async function (scope) {
@@ -233,15 +233,15 @@ export const testNode = suite('retained comparison policy', [
                 beforeId,
                 afterId
             });
-            scope.assert.equal(comparison.kind, 'unavailable');
-            if (comparison.kind === 'unavailable') {
-                scope.assert.deepEqual(
-                    comparison.sides.map(function (side) {
-                        return side.reason;
-                    }),
-                    reasons
-                );
+            if (comparison.kind !== 'unavailable') {
+                throw new Error('Expected an unavailable comparison.');
             }
+            scope.assert.deepEqual(
+                comparison.sides.map(function (side) {
+                    return side.reason;
+                }),
+                reasons
+            );
             scope.assert.equal(reportRunComparison(comparison).exitCode, 2);
             return scope.assert.collect();
         }

@@ -28,12 +28,13 @@ export const testNode = suite('interrupted mutation adapter replies', [
                 mutationLifecycleDataSchema.safeParse(data)
             );
             scope.assert.equal(result.status, confirmedKill ? MutantRunStatus.Timeout : MutantRunStatus.Error);
-            if (result.status === MutantRunStatus.Error) {
-                scope.assert.deepEqual(result.errorMessage.split('\n'), [
+            scope.assert.deepEqual(
+                result.status === MutantRunStatus.Error ? result.errorMessage.split('\n') : [],
+                confirmedKill ? [] : [
                     'Execution stopped without a confirmed eligible failure.',
                     'Mutant invocation exceeded its deadline.'
-                ]);
-            }
+                ]
+            );
             return scope.assert.collect();
         }
     }),

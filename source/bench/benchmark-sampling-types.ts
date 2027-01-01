@@ -1,4 +1,5 @@
 import type {
+    BenchmarkBudgetDefinition,
     BenchmarkNormalizationEvidence,
     ResolvedBenchmarkLifecyclePolicy,
     BenchmarkWorkload,
@@ -6,8 +7,7 @@ import type {
 } from '../engine/benchmark-result.ts';
 import type { ResolvableSourceLocations } from '../assertion-protocol/assertion-node-shape.ts';
 import type { BenchmarkScope } from '../test-backbone/test-node.ts';
-import type { UncalibratedMeasurement } from './measurement-definition.ts';
-import type { NormalizedMetricBudget } from './benchmark-budget-definition.ts';
+import type { BenchmarkMeasurement } from './measurement-definition.ts';
 
 export type SamplingSessionInput = {
     readonly normalization: BenchmarkNormalizationEvidence | null;
@@ -16,8 +16,8 @@ export type SamplingSessionInput = {
     readonly context: Readonly<Record<string, unknown>>;
     readonly scope: BenchmarkScope;
     readonly workload: BenchmarkWorkload;
-    readonly measurement: UncalibratedMeasurement;
-    readonly budgets: readonly NormalizedMetricBudget[];
+    readonly measurement: BenchmarkMeasurement;
+    readonly budgets: readonly BenchmarkBudgetDefinition[];
     readonly diagnostics: readonly string[];
     readonly policy: SamplingPolicy;
     readonly locations: ResolvableSourceLocations;

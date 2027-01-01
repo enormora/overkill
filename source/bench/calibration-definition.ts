@@ -12,8 +12,8 @@ import type {
     ResourceCreationContext,
     ResourceDependencies
 } from '../packages/resources/resources.entry-point.ts';
-import type { UncalibratedMeasurement, SampleForStrategy } from './measurement-definition.ts';
-import type { BenchmarkSample } from './benchmark-definition.ts';
+import type { BenchmarkMeasurement, SampleForStrategy } from './measurement-definition.ts';
+import type { BenchmarkSample } from './measurement-types.ts';
 import type { Workload } from './workload.ts';
 
 export type CalibrationSession = {
@@ -35,17 +35,16 @@ export type CalibrationMeasureContext<Dependencies extends ResourceDependencies,
     readonly cleanup: BenchmarkScope['cleanup'];
     readonly sample: BenchmarkSample<Sample>;
 };
-export type CalibrationDefinition<Dependencies extends ResourceDependencies, Strategy extends UncalibratedMeasurement> =
-    {
-        readonly workload: Workload;
-        readonly version: string;
-        readonly unit: string;
-        readonly dependencies: Dependencies;
-        readonly measurement: Strategy;
-        readonly measure: (
-            context: CalibrationMeasureContext<Dependencies, SampleForStrategy<Strategy>>
-        ) => MetricReading | Promise<MetricReading>;
-    };
+export type CalibrationDefinition<Dependencies extends ResourceDependencies, Strategy extends BenchmarkMeasurement> = {
+    readonly workload: Workload;
+    readonly version: string;
+    readonly unit: string;
+    readonly dependencies: Dependencies;
+    readonly measurement: Strategy;
+    readonly measure: (
+        context: CalibrationMeasureContext<Dependencies, SampleForStrategy<Strategy>>
+    ) => MetricReading | Promise<MetricReading>;
+};
 
 export type MetricNormalization = {
     readonly calibration: CalibrationResource;

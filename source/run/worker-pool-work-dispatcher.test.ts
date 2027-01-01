@@ -295,11 +295,16 @@ function pullRequiredLease(
     return lease;
 }
 
-const assertUnsplitLease = defineCompositeAssertion({
-    name: 'unsplit lease',
-    assert(check, plan: PlacementPlan) {
-        const lease = pullRequiredLease(createWorkDispatcher(fakeWorkerRuntime(plan), plan), firstLane(plan));
-        return check.group([ check.equal(lease.unit.work.length, 2), check.deepEqual(lease.traceUnit, lease.unit.id) ]);
+const assertUnsplitLeases = defineCompositeAssertion({
+    name: 'unsplit leases',
+    assert(check, variants: readonly NoSplitVariant[]) {
+        return check.group([
+            check.notEmpty(variants),
+            ...variants.map(function checkUnsplitLease({ plan }) {
+                const lease = pullRequiredLease(createWorkDispatcher(fakeWorkerRuntime(plan), plan), firstLane(plan));
+                return check.deepEqual([ lease.unit.work.length, lease.traceUnit ], [ 2, lease.unit.id ]);
+            })
+        ]);
     }
 });
 
@@ -513,9 +518,7 @@ export const testNode = suite({
             ...testCaseMetadata,
             title: 'keeps ineligible units whole',
             body(scope) {
-                for (const variant of noSplitVariants()) {
-                    scope.assert(assertUnsplitLease, variant.plan);
-                }
+                scope.assert(assertUnsplitLeases, noSplitVariants());
 
                 return scope.assert.collect();
             }

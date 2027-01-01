@@ -73,6 +73,7 @@ export const testNode = suite('adaptive benchmark placement policy', [
                             metric: 'operationsPerSecond',
                             maximum: 100,
                             minimum: null,
+                            relativeTo: null,
                             statistic: { kind: 'observed-maximum' as const }
                         } ]
                     }

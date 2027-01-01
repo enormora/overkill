@@ -422,14 +422,14 @@ export const testNode = suite('Run selection', [
     }),
     test('orchestrator.resolve() rejects local filters that match no cases', async function (scope) {
         const runOrchestrator = createUnitRunOrchestrator();
+        const command = createRunCommand({
+            config: localSelectionConfig,
+            cwd: '/project',
+            engine: { kind: 'default' },
+            request: selectionRequest(title('missing'))
+        });
 
         await scope.assert.rejects(async function resolveMissingSelection() {
-            const command = createRunCommand({
-                config: localSelectionConfig,
-                cwd: '/project',
-                engine: { kind: 'default' },
-                request: selectionRequest(title('missing'))
-            });
             await runOrchestrator.resolve(command);
         }, { message: 'Run selection matched no test cases.' });
 

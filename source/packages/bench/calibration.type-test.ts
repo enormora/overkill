@@ -1,16 +1,16 @@
 import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
-import type { calibratedMeasurement } from '../test/bench.entry-point.ts';
 import { defineResource } from '../resources/resources.entry-point.ts';
 import {
-    calibratedMeasurement as benchCalibratedMeasurement,
     wallClockMeasurement,
     asyncMeasurementStrategy,
     cpuCalibration,
     benchmark,
     workload,
     type BenchmarkSample,
+    type CalibrationResource,
+    type MetricBudget,
     type MeasurementSample,
     type AsyncMeasurementSample,
     processMeasurement,
@@ -18,15 +18,15 @@ import {
     defineCalibrationResource
 } from './bench.entry-point.ts';
 
-export const testNode = suite('calibrated measurement inference', [
+type Reference = { readonly relativeTo: CalibrationResource; };
+type IsMetricBudget<Limit> = Limit extends MetricBudget ? true : false;
+
+export const testNode = suite('sample inference with ratio limits', [
     test('preserves synchronous sample inference', function (scope) {
-        const measurement = benchCalibratedMeasurement(wallClockMeasurement(), {
-            durationMicroseconds: { calibration: cpuCalibration(), scaling: 'proportional' }
-        });
         benchmark('calibrated', {
             kind: 'runtime',
             workloads: [ workload('one', {}) ],
-            measurement,
+            measurement: wallClockMeasurement(),
             measure({ sample }) {
                 scope.assert(
                     types.equal<IsEqual<typeof sample, BenchmarkSample<MeasurementSample>>, true>()
@@ -38,22 +38,15 @@ export const testNode = suite('calibrated measurement inference', [
                     .metrics;
             },
             diagnosticMetrics: [],
-            budgets: { one: { durationMicroseconds: { maximum: 100 } } }
+            budgets: { one: { durationMicroseconds: { maximumRatio: 100, relativeTo: cpuCalibration() } } }
         });
-        scope.assert(
-            types.equal<IsEqual<typeof calibratedMeasurement, typeof benchCalibratedMeasurement>, true>()
-        );
         return scope.assert.collect();
     }),
     test('preserves asynchronous and process sample inference', function (scope) {
-        const calibration = cpuCalibration();
-        const asyncStrategy = benchCalibratedMeasurement(asyncMeasurementStrategy([]), {
-            value: { calibration, scaling: 'inverse' }
-        });
         benchmark('async', {
             kind: 'runtime',
             workloads: [ workload('one', {}) ],
-            measurement: asyncStrategy,
+            measurement: asyncMeasurementStrategy([]),
             measure({ sample }) {
                 scope.assert(
                     types.equal<IsEqual<typeof sample, BenchmarkSample<AsyncMeasurementSample>>, true>()
@@ -61,22 +54,30 @@ export const testNode = suite('calibrated measurement inference', [
                 return { value: 1 };
             },
             diagnosticMetrics: [],
-            budgets: { one: { value: { maximum: 100 } } }
-        });
-        const processStrategy = benchCalibratedMeasurement(processMeasurement({ instrumentation: 'off' }), {
-            durationMicroseconds: { calibration, scaling: 'proportional' }
+            budgets: { one: { value: { maximumRatio: 100, relativeTo: cpuCalibration() } } }
         });
         benchmark('process', {
             kind: 'startup',
             workloads: [ workload('one', {}) ],
-            measurement: processStrategy,
+            measurement: processMeasurement({ instrumentation: 'off' }),
             measure({ sample }) {
                 scope.assert(types.equal<IsEqual<typeof sample, BenchmarkSample<ProcessSample>>, true>());
                 return { durationMicroseconds: 1 };
             },
             diagnosticMetrics: [],
-            budgets: { one: { durationMicroseconds: { maximum: 100 } } }
+            budgets: { one: { durationMicroseconds: { maximumRatio: 100, relativeTo: cpuCalibration() } } }
         });
+        return scope.assert.collect();
+    }),
+    test('requires a limit to be either in the unit of its metric or relative to a reference', function (scope) {
+        scope.assert(types.equal<IsMetricBudget<{ readonly maximum: 1; }>, true>());
+        scope.assert(types.equal<IsMetricBudget<Reference & { readonly maximumRatio: 1; }>, true>());
+        scope.assert(types.equal<IsMetricBudget<{ readonly maximumRatio: 1; }>, false>());
+        scope.assert(types.equal<IsMetricBudget<Reference>, false>());
+        scope.assert(types.equal<IsMetricBudget<Reference & { readonly maximum: 1; }>, false>());
+        scope.assert(
+            types.equal<IsMetricBudget<Reference & { readonly maximum: 1; readonly minimumRatio: 1; }>, false>()
+        );
         return scope.assert.collect();
     }),
     test('infers ordinary calibration dependencies', function (scope) {

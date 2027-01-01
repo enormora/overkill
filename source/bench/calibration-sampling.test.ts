@@ -1,23 +1,17 @@
 import { getEventListeners } from 'node:events';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
-import { captureRejectedError } from '../test-support/captured-error.ts';
 import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import { calibrationScope, calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import {
     availableMetric,
-    defineCalibrationResource,
     processMeasurement,
     wallClockMeasurement,
     workload,
-    type CalibrationResource,
     type BenchmarkMeasureContext,
-    type BenchmarkExecutionResult,
     type MetricReading
 } from '../packages/bench/bench.entry-point.ts';
-import { startResources } from '../packages/resources/resources.entry-point.ts';
 import { sampleCalibration, createCalibrationSampler, type CalibrationSamplingInput } from './calibration-sampling.ts';
-import { calibrationResourceKey, collectBenchmarkNormalization } from './benchmark-normalization.ts';
 import { benchmarkNormalizationContextSchema } from './calibration-evidence.ts';
 
 const reference = calibrationSnapshot(Array.from({ length: 128 }, function () {
@@ -59,21 +53,6 @@ function samplingInput(
         diagnostics: [ 'reference' ],
         policy: { ...policy, minimumSamples, maximumSamples: minimumSamples }
     };
-}
-function referenceResource(): CalibrationResource {
-    return defineCalibrationResource(
-        {
-            workload: workload('reference', {}),
-            version: '1',
-            unit: 'ticks',
-            dependencies: {},
-            measurement: wallClockMeasurement(),
-            measure(context) {
-                return measuredReference({ ...context, workload: workload('reference', {}) }).reference;
-            }
-        },
-        { sampling: policy, lifecycle: reference.lifecycle }
-    );
 }
 function referenceExecution(input: CalibrationSamplingInput, executionId: string): CalibrationSamplingInput {
     const environment = input.scope.benchmarkEnvironment;
@@ -196,17 +175,17 @@ export const testNode = suite('calibration sampling lifetimes', [
                 ...input,
                 lifecycle: { ...input.lifecycle, warmupSamples: 2 }
             });
-            scope.assert.equal(result.kind, 'comparable');
             scope.assert.equal(calls, 18);
             scope.assert.equal(cleaned, 18);
-            if (result.kind === 'comparable') {
-                scope.assert.deepEqual(
-                    result.snapshot.samples,
-                    Array.from({ length: 16 }, function () {
-                        return 200;
-                    })
-                );
+            if (result.kind !== 'comparable') {
+                throw new Error('Expected a comparable calibration.');
             }
+            scope.assert.deepEqual(
+                result.snapshot.samples,
+                Array.from({ length: 16 }, function () {
+                    return 200;
+                })
+            );
             return scope.assert.collect();
         }
     ),
@@ -315,93 +294,5 @@ export const testNode = suite('calibration sampling lifetimes', [
             { kind: 'non-comparable', reason: 'GC unavailable', samples: [] }
         );
         return scope.assert.collect();
-    }),
-    test('retains non-Error cancellation reasons from calibration sessions', async function (scope) {
-        const calibration = referenceResource();
-        const rules = { value: { calibration, scaling: 'proportional' as const } };
-        const cancellation = AbortSignal.abort('reference cancelled');
-        const handles = {
-            [calibrationResourceKey(rules.value)]: {
-                async collect() {
-                    cancellation.throwIfAborted();
-                    return { kind: 'comparable', snapshot: reference };
-                }
-            }
-        };
-        const retained: BenchmarkExecutionResult[] = [];
-        const failure = await captureRejectedError(async function () {
-            return await collectBenchmarkNormalization(
-                {
-                    ...calibrationScope(reference, scope.cleanup, scope.signal),
-                    async updateResult(result) {
-                        retained.push(result);
-                    }
-                },
-                handles,
-                rules,
-                policy
-            );
-        });
-        scope.assert.equal(failure?.message, 'reference cancelled');
-        scope.assert.deepEqual(
-            retained.map(function (result) {
-                return { status: result.status, comparability: result.normalization?.comparability };
-            }),
-            [ { status: 'incomplete', comparability: { kind: 'non-comparable', reason: 'reference cancelled' } } ]
-        );
-        return scope.assert.collect();
-    }),
-    table({
-        title: 'retains calibration evidence after losing runner context',
-        cases: [ false, true ],
-        caseTitle(cached) {
-            return cached ? 'cached' : 'new';
-        },
-        async test(scope) {
-            const rules = { value: { calibration: referenceResource(), scaling: 'proportional' as const } };
-            await using resources = await startResources({
-                resources: { calibration: rules.value.calibration },
-                signal: scope.signal
-            });
-            const handles = { [calibrationResourceKey(rules.value)]: resources.context.calibration };
-            if (scope.parameters) {
-                await collectBenchmarkNormalization(
-                    calibrationScope(reference, scope.cleanup, scope.signal),
-                    handles,
-                    rules,
-                    policy
-                );
-            }
-            const retained: BenchmarkExecutionResult[] = [];
-            const failure = await captureRejectedError(async function () {
-                return await collectBenchmarkNormalization(
-                    {
-                        ...calibrationScope(reference, scope.cleanup, scope.signal),
-                        benchmarkEnvironment: null,
-                        async updateResult(result) {
-                            retained.push(result);
-                        }
-                    },
-                    handles,
-                    rules,
-                    policy
-                );
-            });
-            scope.assert.equal(
-                failure?.message,
-                scope.parameters
-                    ? 'Normalization requires a benchmark runner reference context.'
-                    : 'Calibration requires a benchmark runner reference context.'
-            );
-            scope.assert.deepEqual(
-                retained.map(function (result) {
-                    return { status: result.status, samples: result.normalization?.calibrations.length };
-                }),
-                [
-                    { status: 'incomplete', samples: scope.parameters ? 1 : 0 }
-                ]
-            );
-            return scope.assert.collect();
-        }
     })
 ]);

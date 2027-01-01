@@ -137,9 +137,10 @@ export const testNode = suite('mutation result precedence', [
                 deadlineExceeded: false
             }, expectation);
             scope.assert.equal(result.status, cancelled ? 'error' : 'timeout');
-            if (cancelled) {
-                scope.assert.equal(diagnostic(result), 'independent cancellation sentinel');
-            }
+            scope.assert.equal(
+                result.status === MutantRunStatus.Error ? result.errorMessage : null,
+                cancelled ? 'independent cancellation sentinel' : null
+            );
             return scope.assert.collect();
         }
     }),
@@ -252,21 +253,18 @@ export const testNode = suite('mutation result precedence', [
         const { reply, expectation } = mutationInvocation([]);
         const data = { ...mutationLifecycleDataSchema.parse(reply.data), hitLimitExceeded: true };
         const { direct, valid, invalid } = hitLimitFailures();
-        for (const failure of valid) {
-            scope.assert.deepEqual(
-                mutantExecutionResult(root, { artifacts: [], kind: 'failure', data, failure }, expectation),
-                {
-                    status: MutantRunStatus.Timeout,
-                    reason: 'Mutant exceeded its hit limit.'
-                }
-            );
+        function classify(failure: RunExecutionFailure): MutantRunResult {
+            return mutantExecutionResult(root, { artifacts: [], kind: 'failure', data, failure }, expectation);
         }
-        for (const failure of invalid) {
-            scope.assert.equal(
-                mutantExecutionResult(root, { artifacts: [], kind: 'failure', data, failure }, expectation).status,
-                'error'
-            );
-        }
+        const validReasons = valid.map(function classifyReason(failure) {
+            const result = classify(failure);
+            return result.status === MutantRunStatus.Timeout ? result.reason : result.status;
+        });
+        scope.assert.deepEqual(validReasons, [ 'Mutant exceeded its hit limit.', 'Mutant exceeded its hit limit.' ]);
+        const invalidStatuses = new Set(invalid.map(function classifyStatus(failure) {
+            return classify(failure).status;
+        }));
+        scope.assert.deepEqual(invalidStatuses, new Set([ MutantRunStatus.Error ]));
         scope.assert.equal(
             mutantExecutionResult(root, { artifacts: [], kind: 'failure', data: null, failure: direct }, expectation)
                 .status,

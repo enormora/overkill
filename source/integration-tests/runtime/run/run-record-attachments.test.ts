@@ -98,14 +98,11 @@ const assertSharedRecord = defineMacro(function (title: string, fail: boolean) {
     return test(title, async function (scope) {
         const fixture = await localAttachmentRunFixture(scope.cleanup);
         const record = await startedParentRecord(fixture);
-        let result: RunResult | null = null;
-        if (fail) {
-            await scope.assert.rejects(async function () {
-                await captureAttachments(fixture, record, fail);
-            }, { message: 'Execution escaped.' });
-        } else {
-            result = await captureAttachments(fixture, record, fail);
-        }
+        const [ capture ] = await Promise.allSettled([ captureAttachments(fixture, record, fail) ]);
+        scope.assert.equal(
+            capture.status === 'rejected' ? String(capture.reason) : null,
+            fail ? 'Error: Execution escaped.' : null
+        );
         scope.assert(defineCompositeAssertion({
             name: 'keeps the invocation record started during attachment capture',
             assert(check) {
@@ -115,7 +112,7 @@ const assertSharedRecord = defineMacro(function (title: string, fail: boolean) {
                 ]);
             }
         }));
-        await finalizeParent(record, result);
+        await finalizeParent(record, capture.status === 'fulfilled' ? capture.value : null);
         scope.assert(finalizedParent, fixture, fail);
 
         return scope.assert.collect();

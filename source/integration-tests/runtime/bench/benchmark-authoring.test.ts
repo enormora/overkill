@@ -19,7 +19,6 @@ import {
     wallClockMeasurement,
     defaultRuntimeCooldownPolicy,
     defaultSamplingPolicy,
-    rawMeasurement,
     timelineMeasurement,
     workload,
     type BenchmarkMeasureContext
@@ -135,7 +134,7 @@ export const testNode = suite('benchmark authoring and sampling', [
         const result = await executeBenchmark(benchmark('bounded timeline', {
             kind: 'runtime',
             workloads: [ workload('one', {}) ],
-            measurement: rawMeasurement(measurement),
+            measurement,
             measure({ sample }) {
                 sample.cleanup(function reset() {
                     cleanups += 1;

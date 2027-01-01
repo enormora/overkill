@@ -174,10 +174,8 @@ export const testNode = suite('Deep assertion operands', [
         async function (scope: TestScope) {
             const primitiveExpectedMember = defineCompositeAssertion({
                 async assert(check) {
-                    const expected: readonly unknown[] = [ 1 ];
-
                     await Promise.resolve();
-                    return check.membersPartialDeepEqual([ { id: 1 } ], expected);
+                    return check.membersPartialDeepEqual([ { id: 1 } ], [ 1 ] as readonly unknown[]);
                 },
                 name: 'primitiveExpectedMember'
             });

@@ -71,25 +71,28 @@ export const testNode = suite('Runtime attachment worker', [
                 { phase: 'teardown' }
             );
         });
-        scope.assert.equal(store.artifacts().length, 2);
-        for (const artifact of store.artifacts()) {
-            scope.assert(
-                defineCompositeAssertion({
-                    name: 'shared resource teardown keeps its attachment channel across worker tasks',
-                    assert(check) {
-                        return check.group([
-                            check.equal(artifact.id.scope.kind, 'run'),
-                            check.deepEqual(artifact.payload.producer, { kind: 'resource', name: 'shared-service' }),
-                            check.deepEqual(artifact.payload.content, {
-                                byteLength: artifact.payload.name === 'setup' ? 17 : 20,
-                                kind: 'json',
-                                value: { phase: artifact.payload.name }
-                            })
-                        ]);
-                    }
-                })
-            );
-        }
+        const artifacts = store.artifacts();
+        scope.assert(
+            defineCompositeAssertion({
+                name: 'shared resource teardown keeps its attachment channel across worker tasks',
+                assert(check) {
+                    return check.group([
+                        check.length(artifacts, 2),
+                        ...artifacts.map(function checkSharedArtifact({ id, payload }) {
+                            return check.group([
+                                check.equal(id.scope.kind, 'run'),
+                                check.deepEqual(payload.producer, { kind: 'resource', name: 'shared-service' }),
+                                check.deepEqual(payload.content, {
+                                    byteLength: payload.name === 'setup' ? 17 : 20,
+                                    kind: 'json',
+                                    value: { phase: payload.name }
+                                })
+                            ]);
+                        })
+                    ]);
+                }
+            })
+        );
 
         return scope.assert.collect();
     })

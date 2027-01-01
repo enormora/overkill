@@ -3,7 +3,6 @@ import {
     defaultBenchmarkLifecyclePolicy,
     defaultSamplingPolicy,
     processMeasurement,
-    rawMeasurement,
     suite,
     wallClockMeasurement,
     workload,
@@ -26,7 +25,7 @@ export const testNode = suite('workload profiling', [
     benchmark('worker measurements', {
         kind: 'runtime',
         workloads: [ workload('small', {}), workload('large', {}) ],
-        measurement: rawMeasurement(wallClockMeasurement()),
+        measurement: wallClockMeasurement(),
         diagnosticMetrics: [],
         budgets: { small: budget, large: budget },
         measure({ sample }) {
@@ -37,7 +36,7 @@ export const testNode = suite('workload profiling', [
     benchmark('external command', {
         kind: 'startup',
         workloads: [ workload('small', {}) ],
-        measurement: rawMeasurement(processMeasurement({ instrumentation: 'off' })),
+        measurement: processMeasurement({ instrumentation: 'off' }),
         diagnosticMetrics: [],
         budgets: { small: budget },
         async measure({ sample }) {

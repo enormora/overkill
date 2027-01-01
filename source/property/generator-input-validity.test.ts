@@ -94,7 +94,9 @@ const recursiveGenerator = gen.recursive<Tree>({
     },
     maxDepth: 3
 });
-function indexedCandidates(seed: number): readonly GeneratedInput<IndexedInput>[] {
+type Candidates<Input> = readonly [root: GeneratedInput<Input>, ...descendants: GeneratedInput<Input>[]];
+
+function indexedCandidates(seed: number): Candidates<IndexedInput> {
     const root = generateInput(
         indexedGenerator,
         new Random(xoroshiro128plus(seed)),
@@ -108,7 +110,7 @@ function indexedCandidates(seed: number): readonly GeneratedInput<IndexedInput>[
         })
     ];
 }
-function recursiveCandidates(maxDepth: number, seed: number): readonly GeneratedInput<Tree>[] {
+function recursiveCandidates(maxDepth: number, seed: number): Candidates<Tree> {
     const context = { ...generatorContext(3, maxDepth, 100_000) };
     const root = generateInput(recursiveGenerator, new Random(xoroshiro128plus(seed)), undefined, context);
     Object.assign(context, { maxDepth: 10, maxSize: 10 });
@@ -119,6 +121,17 @@ function recursiveCandidates(maxDepth: number, seed: number): readonly Generated
         })
     ];
 }
+const assertSameCandidates = defineCompositeAssertion({
+    name: 'same candidates',
+    assert(check, actual: readonly unknown[], expected: readonly unknown[]) {
+        return check.group([
+            check.length(actual, expected.length),
+            ...actual.map(function checkCandidate(candidate, index) {
+                return check.deepEqual(candidate, expected[index]);
+            })
+        ]);
+    }
+});
 const recursiveBounds = defineCompositeAssertion({
     name: 'retained recursive limits',
     assert(check, candidate: GeneratedInput<Tree>, maxDepth: number) {
@@ -152,12 +165,7 @@ export const testNode = suite('reconstructed generator validity', [
             .map(function input(candidate) {
                 return candidate.reconstruct();
             });
-        scope.assert.equal(actual.length, expected.length);
-        actual.forEach(function expectedCandidate(value, index) {
-            const expectedInput = expected[index];
-            scope.require.defined(expectedInput);
-            scope.assert.deepEqual(value, expectedInput);
-        });
+        scope.assert(assertSameCandidates, actual, expected);
         scope.assert.equal(actual.length > 10, true);
         return scope.assert.collect();
     }),
@@ -168,7 +176,8 @@ export const testNode = suite('reconstructed generator validity', [
             return `seed ${seed}`;
         },
         test({ assert, parameters: seed }) {
-            for (const candidate of indexedCandidates(seed)) {
+            const [ root, ...descendants ] = indexedCandidates(seed);
+            for (const candidate of [ root, ...descendants ]) {
                 const value = candidate.reconstruct();
                 assert(assertIndexedDomain, value);
                 Reflect.set(value.values, 'length', 0);
@@ -199,7 +208,8 @@ export const testNode = suite('reconstructed generator validity', [
             return `depth ${maxDepth}, seed ${seed}`;
         },
         test({ assert, parameters: { maxDepth, seed } }) {
-            for (const candidate of recursiveCandidates(maxDepth, seed)) {
+            const [ root, ...descendants ] = recursiveCandidates(maxDepth, seed);
+            for (const candidate of [ root, ...descendants ]) {
                 assert(recursiveBounds, candidate, maxDepth);
             }
             return assert.collect();

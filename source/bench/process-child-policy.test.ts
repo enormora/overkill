@@ -42,21 +42,17 @@ export const testNode = suite('process transport ownership', [
     }),
     table({
         title: 'propagates child-process failures',
-        cases: [ 'child', 'input', 'write' ] as const,
+        cases: [ 'child', 'input' ] as const,
         caseTitle(failure) {
             return failure;
         },
         async test(scope) {
             const error = new Error(scope.parameters);
-            const fixture = pipeProcess(scope.parameters === 'write' ? error : null, 42);
+            const fixture = pipeProcess(null, 42);
             const exit = scope.assert.rejects(async function () {
                 return await fixture.child.exit;
             }, { exact: error });
-            if (scope.parameters === 'write') {
-                await scope.assert.rejects(async function () {
-                    await fixture.child.write('input');
-                }, { exact: error });
-            } else if (scope.parameters === 'input') {
+            if (scope.parameters === 'input') {
                 fixture.stdin.emit('error', error);
             } else {
                 fixture.events.emit('error', error);
@@ -65,6 +61,19 @@ export const testNode = suite('process transport ownership', [
             await Promise.all([ exit, fixture.child.closed ]);
             return scope.assert.collect();
         }
+    }),
+    test('propagates write failures to the writer and the exit', async function (scope) {
+        const error = new Error('write');
+        const fixture = pipeProcess(error, 42);
+        const exit = scope.assert.rejects(async function () {
+            return await fixture.child.exit;
+        }, { exact: error });
+        await scope.assert.rejects(async function () {
+            await fixture.child.write('input');
+        }, { exact: error });
+        fixture.events.emit('close');
+        await Promise.all([ exit, fixture.child.closed ]);
+        return scope.assert.collect();
     }),
     test(
         'propagates synchronous launcher failures before creating pending observations',
@@ -187,13 +196,9 @@ export const testNode = suite('process transport ownership', [
                     return await value;
                 }
             });
-            if (scope.parameters === 'error' || scope.parameters === 'close-error') {
-                await scope.assert.rejects(async function () {
-                    await pending;
-                }, { exact: error });
-            } else {
-                await pending;
-            }
+            const [ shutdown ] = await Promise.allSettled([ pending ]);
+            const fails = scope.parameters === 'error' || scope.parameters === 'close-error';
+            scope.assert.equal(shutdown.status === 'rejected' ? shutdown.reason : null, fails ? error : null);
             scope.assert.equal(deadlines, scope.parameters === 'error' ? 1 : 2);
             scope.assert.deepEqual(
                 calls.filter(function (value) {

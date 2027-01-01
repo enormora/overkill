@@ -320,8 +320,7 @@ export const testNode = suite({
                     }
                 ];
 
-                const selected = scope.parameters.verb === 'run' ? scenarios : scenarios.slice(-1);
-                for (const scenario of selected) {
+                for (const scenario of scenarios) {
                     const result = await runCommandLine(scenario.arguments, passingResult());
 
                     scope.assert.deepEqual(benchmarkRequests(result, scope.parameters.verb), [ {

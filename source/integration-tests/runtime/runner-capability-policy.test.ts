@@ -337,26 +337,19 @@ export const testNode = suite('Runner capability policy', [
             const capabilities = runnerErrorCapabilities(result);
 
             await cleanupPolicyFixture(fixture.path);
+            const reports = capabilityCount(capabilities, fixture.expectedCapability[model.processModel]);
             assertContext(defineCompositeAssertion({
                 name: 'enforces microtest capability restrictions',
                 assert(check) {
                     return check.group([
                         check.equal(testResult?.verdict, 'runtime-policy'),
-                        check.equal(result.summary.runtimePolicy, 1)
+                        check.equal(result.summary.runtimePolicy, 1),
+                        fixture.path === envPolicyFixturePath
+                            ? check.equal(reports, 1)
+                            : check.greaterThan(reports, 0)
                     ]);
                 }
             }));
-            assertContext.equal(capabilities.includes(fixture.expectedCapability[model.processModel]), true);
-            const consolidatedProcessEnvironmentErrorsModel: MicrotestProcessModel = model.processModel;
-            if (fixture.path === envPolicyFixturePath) {
-                assertContext.equal(
-                    capabilityCount(
-                        capabilities,
-                        fixture.expectedCapability[consolidatedProcessEnvironmentErrorsModel]
-                    ),
-                    1
-                );
-            }
 
             return assertContext.collect();
         }

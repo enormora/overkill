@@ -125,7 +125,7 @@ export const testNode = suite('compact run evidence', [
         const capturedSettings = snapshotPortableValue(input);
         input.files[0] = { path: 'changed.ts' };
         const retained = compactRunRecord(familyHistoryRecord(capturedSettings)).facts?.family?.settings;
-        scope.assert.true(Object.is(retained, capturedSettings));
+        scope.assert.equal(retained, capturedSettings);
         scope.assert.deepEqual<unknown, unknown>(retained, { files: [ { path: 'test.ts' } ] });
         return scope.assert.collect();
     }),

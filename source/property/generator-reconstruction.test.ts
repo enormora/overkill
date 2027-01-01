@@ -138,7 +138,7 @@ export const testNode = suite('generator reconstruction', [
                 assert(check) {
                     return check.group([
                         check.equal(descendants.length > 3, true),
-                        check.equal(root.reconstruct().read() !== -1, true)
+                        check.notEqual(root.reconstruct().read(), -1)
                     ]);
                 }
             })

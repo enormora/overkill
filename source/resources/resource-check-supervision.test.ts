@@ -38,10 +38,10 @@ export const testNode = suite('resource observation deadlines', [
         );
         const [ result ] = await Promise.allSettled([ completion ]);
         scope.require.defined(result);
-        scope.assert.equal(result.status, 'rejected');
-        if (result.status === 'rejected') {
-            scope.assert.equal(String(result.reason), 'Error: Resource observation deadline exceeded.');
+        if (result.status !== 'rejected') {
+            throw new Error('Expected a rejected completion.');
         }
+        scope.assert.equal(String(result.reason), 'Error: Resource observation deadline exceeded.');
         return scope.assert.collect();
     }),
     test('attempts zero-budget cleanup with an aborted signal', async function (scope: TestScope) {
@@ -74,10 +74,10 @@ export const testNode = suite('resource observation deadlines', [
         );
         const [ result ] = await Promise.allSettled([ completion ]);
         scope.require.defined(result);
-        scope.assert.equal(result.status, 'rejected');
-        if (result.status === 'rejected') {
-            scope.assert.equal(result.reason, failure);
+        if (result.status !== 'rejected') {
+            throw new Error('Expected a rejected completion.');
         }
+        scope.assert.equal(result.reason, failure);
         clock.advanceByMilliseconds(20);
         return scope.assert.collect();
     }),
@@ -100,10 +100,10 @@ export const testNode = suite('resource observation deadlines', [
         controller.abort(new Error('Owner stopped.'));
         const [ result ] = await Promise.allSettled([ completion ]);
         scope.require.defined(result);
-        scope.assert.equal(result.status, 'rejected');
-        if (result.status === 'rejected') {
-            scope.assert.equal(result.reason, controller.signal.reason);
+        if (result.status !== 'rejected') {
+            throw new Error('Expected a rejected completion.');
         }
+        scope.assert.equal(result.reason, controller.signal.reason);
         return scope.assert.collect();
     })
 ]);
