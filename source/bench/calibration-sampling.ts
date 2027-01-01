@@ -6,7 +6,7 @@ import type {
 } from '../engine/benchmark-result.ts';
 import { createBenchmarkLifecycle, type BenchmarkLifecycle } from './benchmark-lifecycle.ts';
 import { measureBenchmarkInvocation } from './benchmark-sample-lifetime.ts';
-import { createProcessSamplingSession, type ProcessSamplingSession } from './process-sampling.ts';
+import type { AsyncMeasurementStrategy, MeasurementStrategy } from './measurement-types.ts';
 import { createCalibrationObservations, type CalibrationObservations } from './calibration-observations.ts';
 import type { SamplingSessionInput } from './benchmark-sampling-types.ts';
 
@@ -16,10 +16,12 @@ async function yieldCalibrationTurn(index: number, signal: AbortSignal): Promise
         await yieldToNextTurn(undefined, { signal });
     }
 }
-export type CalibrationSamplingInput = Pick<
-    SamplingSessionInput,
-    'body' | 'budgets' | 'context' | 'diagnostics' | 'lifecycle' | 'measurement' | 'policy' | 'scope' | 'workload'
->;
+export type CalibrationSamplingInput =
+    Pick<
+        SamplingSessionInput,
+        'body' | 'budgets' | 'context' | 'diagnostics' | 'lifecycle' | 'policy' | 'scope'
+    > &
+    { readonly measurement: AsyncMeasurementStrategy | MeasurementStrategy; };
 function calibrationMachine(input: CalibrationSamplingInput): BenchmarkNormalizationContext['machine'] {
     const machine = input.scope.benchmarkEnvironment?.normalization?.machine;
     if (machine === undefined) {
@@ -29,11 +31,13 @@ function calibrationMachine(input: CalibrationSamplingInput): BenchmarkNormaliza
 }
 async function warmReference(
     input: CalibrationSamplingInput,
-    lifecycle: BenchmarkLifecycle,
-    processes: ProcessSamplingSession | null
+    lifecycle: BenchmarkLifecycle
 ): Promise<void> {
     for (let index = 0; index < input.lifecycle.warmupSamples; index += 1) {
-        await measureBenchmarkInvocation(input, lifecycle.observeWarmup, lifecycle, { processes, phase: 'warmup' });
+        await measureBenchmarkInvocation(input, lifecycle.observeWarmup, lifecycle, {
+            processes: null,
+            phase: 'warmup'
+        });
         await lifecycle.settle();
         await yieldCalibrationTurn(index, input.scope.signal);
     }
@@ -41,11 +45,13 @@ async function warmReference(
 async function measuredReference(
     input: CalibrationSamplingInput,
     lifecycle: BenchmarkLifecycle,
-    processes: ProcessSamplingSession | null,
     observations: CalibrationObservations
 ): Promise<CalibrationResult> {
     for (let index = 0; index < input.policy.maximumSamples; index += 1) {
-        await measureBenchmarkInvocation(input, observations.observe, lifecycle, { processes, phase: 'measured' });
+        await measureBenchmarkInvocation(input, observations.observe, lifecycle, {
+            processes: null,
+            phase: 'measured'
+        });
         await lifecycle.settle();
         await yieldCalibrationTurn(index, input.scope.signal);
         if (observations.checkpoint()) {
@@ -60,18 +66,8 @@ async function runCalibration(
 ): Promise<CalibrationResult> {
     const lifecycle = createBenchmarkLifecycle(input);
     lifecycle.validate();
-    await using disposal = new AsyncDisposableStack();
-    const processes = input.measurement.mode === 'process' || input.measurement.mode === 'module'
-        ? createProcessSamplingSession(
-            input.measurement.mode === 'module' ? { mode: 'process', instrumentation: 'off' } : input.measurement,
-            input.scope.signal
-        )
-        : null;
-    disposal.defer(async function disposeCalibrationProcesses() {
-        await processes?.dispose();
-    });
-    await warmReference(input, lifecycle, processes);
-    return await measuredReference(input, lifecycle, processes, observations);
+    await warmReference(input, lifecycle);
+    return await measuredReference(input, lifecycle, observations);
 }
 export async function sampleCalibration(
     identity: CalibrationIdentity,

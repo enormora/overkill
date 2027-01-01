@@ -37,8 +37,7 @@ import {
     type BenchmarkGarbageCollectionResult,
     table as standardTable,
     defineParameterizedTestBody as standardDefineParameterizedTestBody,
-    test as standardTest,
-    workload
+    test as standardTest
 } from '../test/bench.entry-point.ts';
 import {
     type AuthoringAnnotations as benchAuthoringAnnotations,
@@ -62,8 +61,7 @@ import {
     suite as benchSuite2,
     table as benchTable,
     defineMacro as benchDefineMacro,
-    defineParameterizedTestBody as benchDefineParameterizedTestBody,
-    workload as benchWorkload
+    defineParameterizedTestBody as benchDefineParameterizedTestBody
 } from './bench.entry-point.ts';
 
 const parameterValue = 3;
@@ -103,41 +101,8 @@ type SuiteCallSignatures = {
     (...input: readonly [title: string, children: readonly benchTestNode[]]): benchSuite;
 };
 
-const preservesNamedJSONInputsDeepSuite = suite('preserves named JSON inputs and deep immutability', [
-    test('preserves literal JSON inputs', function (scope) {
-        const packages = 5;
-        const firstValue = 1;
-        const secondValue = 2;
-        const small = benchWorkload('small', { packages, nested: { values: [ firstValue, secondValue ] } });
-        scope.assert(types.equal<typeof small.name, 'small'>());
-        scope.assert(types.equal<IsEqual<typeof small.parameters.packages, typeof packages>, true>());
-        scope.assert(
-            types.equal<
-                IsEqual<
-                    typeof small.parameters.nested.values,
-                    readonly [typeof firstValue, typeof secondValue]
-                >,
-                true
-            >()
-        );
-        return scope.assert.collect();
-    }),
-    test('makes mutable JSON inputs readonly', function (scope) {
-        const firstValue = 1;
-        const secondValue = 2;
-        const mutable = { nested: { values: [ firstValue, secondValue ] } };
-        const snapshot = workload('mutable', mutable);
-        scope.assert(types.equal<IsEqual<typeof snapshot.parameters.nested.values, readonly number[]>, true>());
-        return scope.assert.collect();
-    })
-]);
-
-function workloadCallback(): number {
-    return 1;
-}
-
-export const testNode = suite('Benchmark authoring and workload contracts', [
-    suite('Benchmark suites, cases, and workloads', [
+export const testNode = suite('Benchmark authoring contracts', [
+    suite('Benchmark suites and cases', [
         test('exports explicit GC request and resolved policy types through both bench surfaces', function (scope) {
             scope.assert(
                 types.equal<
@@ -306,22 +271,6 @@ export const testNode = suite('Benchmark authoring and workload contracts', [
                 standardTest('parameterized', body(parameterValue))
             );
             scope.assert(types.equal<typeof inferredResult8, true>());
-            return scope.assert.collect();
-        })
-    ]),
-    suite('workload types', [
-        preservesNamedJSONInputsDeepSuite,
-        test('rejects non-JSON input types and non-string names', function (scope) {
-            const invalidName = 42;
-            scope.assert(types.rejectsCall('argument-type'), function () {
-                return benchWorkload('bad', { callback: workloadCallback });
-            });
-            scope.assert(types.rejectsCall('argument-type'), function () {
-                return benchWorkload('bad', []);
-            });
-            scope.assert(types.rejectsCall('argument-type'), function () {
-                return benchWorkload(invalidName, {});
-            });
             return scope.assert.collect();
         })
     ])

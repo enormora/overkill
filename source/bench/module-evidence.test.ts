@@ -7,6 +7,7 @@ import { installNodePlatform } from '../platform/install-node-platform.ts';
 import { createProcessEvidence, processEvidenceSchema } from './process-evidence.ts';
 import { moduleImportResult } from './module-import-result.ts';
 import { processOutput } from './process-output.ts';
+import type { MeasuredModuleImport } from './module-measurement.ts';
 
 installNodePlatform();
 
@@ -18,6 +19,14 @@ const observation = {
     processStartupMilliseconds: 2,
     failure: null
 };
+
+function silentPipeOutput(): MeasuredModuleImport['output'] {
+    const output = processOutput('pipes', 0).snapshot();
+    if (output.kind !== 'pipes') {
+        throw new Error('Expected pipe output.');
+    }
+    return output;
+}
 
 const oversizedModuleUrl = `file:///${'x'.repeat(4096)}`;
 
@@ -54,7 +63,7 @@ function retainedEvidence(fixture: AttachmentFixture): ReturnType<typeof process
 
 export const testNode = suite('module import evidence', [
     test('keeps zero-duration imports explicit without infinite throughput', function (scope) {
-        const result = moduleImportResult(observation, processOutput('pipes', 0).snapshot(), {
+        const result = moduleImportResult(observation, silentPipeOutput(), {
             availability: 'available',
             value: 0,
             provenance: { collector: 'process-output-v1', scope: 'process', unit: 'bytes' }

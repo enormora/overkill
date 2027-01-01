@@ -2,14 +2,18 @@ import { type TestScope, suite, test, testDouble } from '@overkill-dev/test';
 
 import { captureRejectedError, captureThrownError } from '../test-support/captured-error.ts';
 import { observationCase } from '../test-support/observation-lifetime.ts';
+import { createWorkRecorder } from '../test-support/work-recorder.ts';
+import { createBenchmarkChecks } from '../test-backbone/benchmark-checks.ts';
 import type { BenchmarkScope } from '../engine/benchmark-node.ts';
 import { defaultMeasurementTarget } from './measurement-target.ts';
 import { createBenchmarkGarbageCollection } from './benchmark-garbage-collection.ts';
 
 function collectionScope(cleanup: TestScope['cleanup'], signal: AbortSignal): BenchmarkScope {
+    const { workId } = observationCase();
     return {
-        workId: observationCase().workId,
+        workId,
         attemptId: { index: 0 },
+        checks: createBenchmarkChecks(createWorkRecorder(workId)),
         workload: { name: 'one', params: {} },
         signal,
         cleanup,

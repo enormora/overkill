@@ -6,21 +6,18 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import {
+    moduleBenchmark,
     benchmark,
     cpuCalibration,
-    wallClockMeasurement,
-    moduleMeasurement,
-    timelineMeasurement,
-    workload,
     type MetricBudget
 } from '../../../packages/bench/bench.entry-point.ts';
 import {
-    options,
     measuredMachine,
     firstBenchmark,
     executeMachine,
     executeDirectBenchmarkFixture,
-    referenceResource
+    referenceResource,
+    options
 } from '../../../test-support/normalized-machine.ts';
 import {
     type BenchmarkExecutionResult,
@@ -38,19 +35,17 @@ const portableDuration = {
 const plainDuration = { maximum: 5_000_000, statistic: { kind: 'observed-maximum' } } as const;
 
 function createDurationBenchmark(limit: MetricBudget): TestCase {
-    return benchmark('automatic duration', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement: wallClockMeasurement(),
-        measure({ sample }) {
-            const measured = sample.measure(function () {
+    return benchmark({
+        title: 'automatic duration',
+        ...options,
+        budgets: { durationMicroseconds: limit },
+        run(context) {
+            const measured = context.measure(function () {
                 return 1;
             });
             return { durationMicroseconds: measured.metrics.durationMicroseconds };
-        },
-        diagnosticMetrics: [],
-        budgets: { one: { durationMicroseconds: limit } }
-    }, options);
+        }
+    });
 }
 async function moduleImportBenchmark(cleanup: TestScope['cleanup']): Promise<TestCase> {
     const directory = await mkdtemp(join(tmpdir(), 'overkill-normalized-import-'));
@@ -59,25 +54,17 @@ async function moduleImportBenchmark(cleanup: TestScope['cleanup']): Promise<Tes
     });
     const filename = join(directory, 'entry.cjs');
     await writeFile(filename, 'module.exports = () => { throw new Error("Export must not be called."); };');
-    return benchmark('automatic cold import', {
-        kind: 'startup',
-        workloads: [ workload('one', {}) ],
-        measurement: timelineMeasurement(moduleMeasurement(), { maximumEvents: 128 }),
-        async measure({ sample }) {
-            const imported = await sample.importModule({
-                url: pathToFileURL(filename),
-                cwd: process.cwd(),
-                env: null,
-                nodeArguments: []
-            });
-            return { durationMicroseconds: imported.metrics.durationMicroseconds };
-        },
-        diagnosticMetrics: [],
-        budgets: { one: { durationMicroseconds: portableDuration } }
-    }, {
+    return moduleBenchmark({
+        title: 'automatic cold import',
+        timeline: { maximumEvents: 128 },
         ...options,
         lifecycle: { ...options.lifecycle, warmupSamples: 1 },
-        sampling: { ...options.sampling, minimumSamples: 2, maximumSamples: 2 }
+        sampling: { ...options.sampling, minimumSamples: 2, maximumSamples: 2 },
+        budgets: { durationMicroseconds: portableDuration },
+        async run(context) {
+            const imported = await context.measure({ kind: 'import', url: pathToFileURL(filename) });
+            return { durationMicroseconds: imported.metrics.durationMicroseconds };
+        }
     });
 }
 
@@ -184,26 +171,22 @@ export const testNode = suite('automatic benchmark normalization', [
             samples += 1;
         });
         const nodes = [ 'first', 'second' ].map(function (title) {
-            return benchmark(title, {
-                kind: 'runtime',
-                workloads: [ workload('one', {}) ],
-                measurement: wallClockMeasurement(),
-                measure({ sample }) {
+            return benchmark({
+                title,
+                ...options,
+                budgets: {
+                    value: { maximumRatio: 10, relativeTo: calibration, statistic: { kind: 'observed-maximum' } }
+                },
+                run(context) {
                     return {
-                        value: sample
+                        value: context
                             .measure(function () {
                                 return 6;
                             })
                             .value
                     };
-                },
-                diagnosticMetrics: [],
-                budgets: {
-                    one: {
-                        value: { maximumRatio: 10, relativeTo: calibration, statistic: { kind: 'observed-maximum' } }
-                    }
                 }
-            }, options);
+            });
         });
         const plan = createTestPlan(
             createRoot({ title: 'direct calibration', annotations: {}, controls: {}, children: nodes })
@@ -228,34 +211,27 @@ export const testNode = suite('automatic benchmark normalization', [
             const calibration = referenceResource(10, function observe() {
                 references += 1;
             });
-            const measured = benchmark(
-                'runtime garbage collection',
-                {
-                    kind: 'runtime',
-                    workloads: [ workload('one', {}) ],
-                    measurement: wallClockMeasurement(),
-                    measure({ sample }) {
-                        return {
-                            value: sample
-                                .measure(function () {
-                                    return 60;
-                                })
-                                .value
-                        };
-                    },
-                    diagnosticMetrics: [],
-                    budgets: {
-                        one: {
-                            value: {
-                                maximumRatio: 10,
-                                relativeTo: calibration,
-                                statistic: { kind: 'observed-maximum' }
-                            }
-                        }
+            const measured = benchmark({
+                title: 'runtime garbage collection',
+                ...options,
+                lifecycle: { ...options.lifecycle, garbageCollection: 'after-sample' },
+                budgets: {
+                    value: {
+                        maximumRatio: 10,
+                        relativeTo: calibration,
+                        statistic: { kind: 'observed-maximum' }
                     }
                 },
-                { ...options, lifecycle: { ...options.lifecycle, garbageCollection: 'after-sample' } }
-            );
+                run(context) {
+                    return {
+                        value: context
+                            .measure(function () {
+                                return 60;
+                            })
+                            .value
+                    };
+                }
+            });
             const result = await executeMachine(measured, {
                 normalization: null,
                 profileGarbageCollection: 'off',

@@ -2,16 +2,12 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 import { captureTimeline, authoredEvents } from '../test-support/benchmark-timeline-fixture.ts';
 
-import {
-    wallClockMeasurement,
-    moduleMeasurement,
-    timelineMeasurement
-} from '../packages/test/bench.entry-point.ts';
-import { measurementTimelinePolicy } from './timeline-measurement.ts';
+import { measurementTimelinePolicy, timelineMeasurement } from './timeline-measurement.ts';
 import { withBenchmarkTimeline } from './timeline-execution.ts';
 import { sampleTimeline, timelineContext } from './timeline-context.ts';
 
-import { resolveMeasurement } from './measurement-resolution.ts';
+import { wallClockMeasurement } from './measurement-strategy.ts';
+import { moduleMeasurement } from './module-measurement.ts';
 
 const recordAuthoredEvents = defineCompositeAssertion({
     name: 'record authored events',
@@ -161,10 +157,10 @@ export const testNode = suite('benchmark timelines', [
         return scope.assert.collect();
     }),
     test(
-        'preserves timeline policies when resolving a measurement and rejects a second policy',
+        'attaches a timeline policy to a measurement and rejects a second policy',
         function (scope) {
             const policy = { maximumEvents: 4096 };
-            const resolved = resolveMeasurement(timelineMeasurement(moduleMeasurement(), policy));
+            const resolved = timelineMeasurement(moduleMeasurement(), policy);
             scope.assert.equal(resolved.mode, 'module');
             scope.assert.equal(measurementTimelinePolicy(resolved)?.maximumEvents, policy.maximumEvents);
             scope.assert.throws(function () {

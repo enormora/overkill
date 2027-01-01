@@ -2,33 +2,37 @@ import { resolveBenchmarkGarbageCollection } from '../engine/benchmark-garbage-c
 import { defineResource, type ResourceDependencies } from '../packages/resources/resources.entry-point.ts';
 import { canonicalIdentityJson } from '../canonical-identity.ts';
 import type { CalibrationResult } from '../engine/benchmark-result.ts';
-import { resolveBenchmarkLifecyclePolicy } from './benchmark-lifecycle-policy.ts';
+import { defaultBenchmarkLifecyclePolicy, resolveBenchmarkLifecyclePolicy } from './benchmark-lifecycle-policy.ts';
 import { defaultSamplingPolicy, validateSamplingPolicy } from './sampling-policy.ts';
 import { createCalibrationSampler } from './calibration-sampling.ts';
-import type { BenchmarkMeasurement } from './measurement-definition.ts';
-import type {
-    CalibrationDefinition,
-    CalibrationResource,
-    CalibrationOptions,
-    CalibrationSession
-} from './calibration-definition.ts';
+import {
+    functionMeasurement,
+    type FunctionCollector,
+    type FunctionMeasure,
+    type FunctionMeasurementSettings,
+    type WithCollectors,
+    type WithoutCollectors
+} from './function-measurement.ts';
+import type { CalibrationDefinition, CalibrationResource, CalibrationSession } from './calibration-definition.ts';
 import { workloadIdentity, workload } from './workload.ts';
 
 export function defineCalibrationResource<
     const Dependencies extends ResourceDependencies,
-    Strategy extends BenchmarkMeasurement
+    Collector extends FunctionCollector
 >(
-    definition: CalibrationDefinition<Dependencies, Strategy>,
-    ...configuration: readonly [] | readonly [CalibrationOptions]
+    definition: CalibrationDefinition<Dependencies, FunctionMeasure<Collector>> & WithCollectors<Collector>
+): CalibrationResource;
+export function defineCalibrationResource<const Dependencies extends ResourceDependencies>(
+    definition: CalibrationDefinition<Dependencies, FunctionMeasure<never>> & WithoutCollectors
+): CalibrationResource;
+export function defineCalibrationResource(
+    definition: CalibrationDefinition<ResourceDependencies, never> & FunctionMeasurementSettings
 ): CalibrationResource {
-    const options = configuration[0] ?? {
-        sampling: defaultSamplingPolicy,
-        lifecycle: resolveBenchmarkLifecyclePolicy(undefined)
-    };
-    const policy = validateSamplingPolicy(options.sampling);
-    const lifecycle = resolveBenchmarkLifecyclePolicy(options.lifecycle);
+    const policy = validateSamplingPolicy(definition.sampling ?? defaultSamplingPolicy);
+    const lifecycle = resolveBenchmarkLifecyclePolicy(definition.lifecycle ?? defaultBenchmarkLifecyclePolicy);
     const referenceWorkload = workload(definition.workload.name, definition.workload.parameters);
-    const { measure } = definition;
+    const measurement = functionMeasurement(definition);
+    const { run } = definition;
     if (definition.version.trim().length === 0 || definition.unit.trim().length === 0) {
         throw new TypeError('Calibration requires an explicit version and unit.');
     }
@@ -55,13 +59,12 @@ export function defineCalibrationResource<
                                 scope.benchmarkEnvironment?.profileGarbageCollection ?? 'off'
                             )
                         },
-                        body: async function readReference(measureContext: never) {
-                            return { reference: await measure(measureContext) };
+                        body: async function readReference(calibrationContext: never) {
+                            return { reference: await run(calibrationContext) };
                         },
                         context: { dependencies: context.dependencies, attachments: context.attachments },
                         scope,
-                        workload: referenceWorkload,
-                        measurement: definition.measurement,
+                        measurement,
                         budgets: [],
                         diagnostics: [ 'reference' ],
                         policy

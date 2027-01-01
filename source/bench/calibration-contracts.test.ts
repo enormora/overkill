@@ -2,32 +2,26 @@ import { table, suite, test } from '@overkill-dev/test';
 
 import { calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import {
-    benchmark,
-    processMeasurement,
+    commandBenchmark,
     availableMetric,
     unavailableMetric,
     defineCalibrationResource,
-    wallClockMeasurement,
-    workload,
-    type CalibrationDefinition,
-    type MeasurementStrategy
+    type CalibrationResource
 } from '../packages/bench/bench.entry-point.ts';
 import { createCalibrationObservations, type CalibrationObservations } from './calibration-observations.ts';
 import { attachCalibrationResources } from './calibration-resource-body.ts';
 
-type ReferenceDefinition = CalibrationDefinition<Readonly<Record<string, never>>, MeasurementStrategy>;
 const provenance = { collector: 'reference', scope: 'custom', unit: 'ticks' } as const;
-function referenceDefinition(version: string, unit: string): ReferenceDefinition {
-    return {
-        workload: workload('reference', {}),
+function referenceResource(version: string, unit: string): CalibrationResource {
+    return defineCalibrationResource({
+        workload: { name: 'reference', parameters: {} },
         version,
         unit,
         dependencies: {},
-        measurement: wallClockMeasurement(),
-        measure() {
+        run() {
             return availableMetric(200, provenance);
         }
-    };
+    });
 }
 function observeValues(observations: CalibrationObservations, values: readonly number[]): readonly boolean[] {
     return values.map(function checkpointReading(value) {
@@ -42,21 +36,14 @@ const invalidObservations = [
     { name: 'zero readings', returned: { reference: availableMetric(0, provenance) } },
     { name: 'negative readings', returned: { reference: availableMetric(-1, provenance) } }
 ];
-const benchmarkDefinition = {
-    kind: 'runtime' as const,
-    workloads: [ workload('one', {}) ],
-    measure() {
-        return { value: 100 };
-    },
-    diagnosticMetrics: []
-};
 export const testNode = suite('calibration contracts', [
-    test('preserves process strategies in benchmark definitions with ratio limits', function (scope) {
-        const calibration = defineCalibrationResource(referenceDefinition('1', 'ticks'));
-        const { execution } = benchmark('normalized process metric', {
-            ...benchmarkDefinition,
-            measurement: processMeasurement({ instrumentation: 'off' }),
-            budgets: { one: { value: { maximumRatio: 2, relativeTo: calibration } } }
+    test('keeps the process measurement of commands with ratio limits', function (scope) {
+        const { execution } = commandBenchmark({
+            title: 'normalized process metric',
+            run() {
+                return { value: 100 };
+            },
+            budgets: { value: { maximumRatio: 2, relativeTo: referenceResource('1', 'ticks') } }
         });
         if (execution.kind !== 'body' || execution.bodyMode !== 'benchmark') {
             throw new Error('Expected benchmark execution.');
@@ -166,7 +153,7 @@ export const testNode = suite('calibration contracts', [
             require.defined(version);
             require.defined(unit);
             scope.assert.throws(function () {
-                return defineCalibrationResource(referenceDefinition(version, unit));
+                return referenceResource(version, unit);
             }, {
                 message: 'Calibration requires an explicit version and unit.'
             });
@@ -174,8 +161,8 @@ export const testNode = suite('calibration contracts', [
         }
     }),
     test('rejects distinct resource definitions sharing one calibration identity', function (scope) {
-        const first = defineCalibrationResource(referenceDefinition('1', 'ticks'));
-        const second = defineCalibrationResource(referenceDefinition('1', 'ticks'));
+        const first = referenceResource('1', 'ticks');
+        const second = referenceResource('1', 'ticks');
         scope.assert.throws(function () {
             return attachCalibrationResources(function () {
                 return undefined;

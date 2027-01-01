@@ -22,7 +22,7 @@ function isRegionMeasurement(
     return measurement.mode === 'sync' || measurement.mode === 'async';
 }
 function parallelMeasurement(definition: BenchmarkDefinitionSummary | null): boolean {
-    if (definition?.kind !== 'bundle-size') {
+    if (definition?.kind !== 'artifact-size') {
         return false;
     }
     const { measurement } = definition;

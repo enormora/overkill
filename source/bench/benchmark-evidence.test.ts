@@ -1,21 +1,12 @@
 import { suite, test } from '@overkill-dev/test';
-
-import { createRoot, createTestPlan, type RunResult, type TestCase } from '../packages/engine/engine.entry-point.ts';
+import { runBenchmark } from '../test-support/run-benchmark.ts';
 
 import { runResultSchema } from '../run/run-result-schema.ts';
-import { createTestEngine } from '../test-support/create-test-engine.ts';
 import { runResultFactory } from '../test-support/run-result-factory.ts';
-import { benchmark } from './benchmark-authoring.ts';
-import { wallClockMeasurement } from './measurement-strategy.ts';
 import { defaultSamplingPolicy } from './sampling-policy.ts';
 import { unavailableMetric } from './metric-reading.ts';
 import { workload, workloadIdentity } from './workload.ts';
-
-async function runBenchmark(node: TestCase): Promise<RunResult> {
-    return await createTestEngine().execute(
-        createTestPlan(createRoot({ title: 'root', children: [ node ], annotations: {}, controls: {} }))
-    );
-}
+import { benchmark } from './function-benchmark.ts';
 
 export const testNode = suite('benchmark evidence contracts', [
     test('workload identities retain values beyond diagnostic serialization limits', function (scope) {
@@ -38,24 +29,18 @@ export const testNode = suite('benchmark evidence contracts', [
     test('keeps established failures when another target remains unresolved', async function (scope) {
         let index = 0;
         const result = await runBenchmark(
-            benchmark(
-                'mixed targets',
-                {
-                    kind: 'runtime',
-                    workloads: [ workload('one', {}) ],
-                    measurement: wallClockMeasurement(),
-                    measure({ sample }) {
-                        const measured = sample.measure(function () {
-                            index += 1;
-                            return index;
-                        });
-                        return { failed: 2, overlapping: measured.value % 2 };
-                    },
-                    diagnosticMetrics: [],
-                    budgets: { one: { failed: { maximum: 1 }, overlapping: { maximum: 0.5 } } }
+            benchmark({
+                title: 'mixed targets',
+                sampling: { ...defaultSamplingPolicy, maximumSamples: 128 },
+                run(context) {
+                    const measured = context.measure(function () {
+                        index += 1;
+                        return index;
+                    });
+                    return { failed: 2, overlapping: measured.value % 2 };
                 },
-                { annotations: {}, controls: {}, sampling: { ...defaultSamplingPolicy, maximumSamples: 128 } }
-            )
+                budgets: { failed: { maximum: 1 }, overlapping: { maximum: 0.5 } }
+            })
         );
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.equal(result.runnerErrors[0]?.subtype, 'measurement');
@@ -75,24 +60,19 @@ export const testNode = suite('benchmark evidence contracts', [
     test('diagnostics do not extend finite-run extrema sampling', async function (scope) {
         let index = 0;
         const result = await runBenchmark(
-            benchmark(
-                'diagnostics',
-                {
-                    kind: 'memory',
-                    workloads: [ workload('one', {}) ],
-                    measurement: wallClockMeasurement(),
-                    measure({ sample }) {
-                        sample.measure(function () {
-                            index += 1;
-                            return index;
-                        });
-                        return { size: 4, noise: index % 2 };
-                    },
-                    diagnosticMetrics: [ 'noise' ],
-                    budgets: { one: { size: { maximum: 4, statistic: { kind: 'observed-maximum' } } } }
+            benchmark({
+                title: 'diagnostics',
+                sampling: { ...defaultSamplingPolicy, minimumSamples: 2 },
+                run(context) {
+                    context.measure(function () {
+                        index += 1;
+                        return index;
+                    });
+                    return { size: 4, noise: index % 2 };
                 },
-                { annotations: {}, controls: {}, sampling: { ...defaultSamplingPolicy, minimumSamples: 2 } }
-            )
+                diagnosticMetrics: [ 'noise' ],
+                budgets: { size: { maximum: 4, statistic: { kind: 'observed-maximum' } } }
+            })
         );
         scope.assert.equal(index, 34);
         scope.assert.equal(result.summary.passed, 1);
@@ -101,19 +81,16 @@ export const testNode = suite('benchmark evidence contracts', [
     }),
     test('retains the confirmed prefix after invalid metric data', async function (scope) {
         let index = 0;
-        const result = await runBenchmark(benchmark('prefix', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                sample.measure(function () {
+        const result = await runBenchmark(benchmark({
+            title: 'prefix',
+            run(context) {
+                context.measure(function () {
                     index += 1;
                     return index;
                 });
                 return { value: index === 161 ? Number.NaN : index % 2 };
             },
-            diagnosticMetrics: [],
-            budgets: { one: { value: { maximum: 0.5 } } }
+            budgets: { value: { maximum: 0.5 } }
         }));
         scope.assert.equal(result.summary.inconclusive, 1);
         const measurement = result.perTest[0]?.benchmark;
@@ -123,12 +100,10 @@ export const testNode = suite('benchmark evidence contracts', [
         return scope.assert.collect();
     }),
     test('fails unavailable budget metrics with an explicit reason', async function (scope) {
-        const result = await runBenchmark(benchmark('unsupported', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                sample.measure(function () {
+        const result = await runBenchmark(benchmark({
+            title: 'unsupported',
+            run(context) {
+                context.measure(function () {
                     return 1;
                 });
                 return {
@@ -139,8 +114,7 @@ export const testNode = suite('benchmark evidence contracts', [
                     })
                 };
             },
-            diagnosticMetrics: [],
-            budgets: { one: { counter: { maximum: 1 } } }
+            budgets: { counter: { maximum: 1 } }
         }));
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.deepEqual(result.perTest[0]?.benchmark?.metrics.counter?.unavailableReasons ?? [], [

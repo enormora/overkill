@@ -63,7 +63,7 @@ function snapshotParameters(value: unknown): ReadonlyDeep<JsonValue> {
     try {
         return snapshotValidatedJsonValue(value, validateParameterValue);
     } catch (error: unknown) {
-        throw new TypeError('workload() requires lossless, acyclic JSON parameters with depth at most 64.', {
+        throw new TypeError('Workload parameters must be lossless, acyclic JSON with depth at most 64.', {
             cause: error
         });
     }
@@ -72,7 +72,7 @@ function snapshotParameters(value: unknown): ReadonlyDeep<JsonValue> {
 export function snapshotWorkloadParameters(value: unknown): WorkloadParameters {
     const snapshot = snapshotParameters(value);
     if (!isParameterRecord(snapshot)) {
-        throw new TypeError('workload() requires a JSON parameter record.');
+        throw new TypeError('Workload parameters must be a JSON record.');
     }
     return snapshot;
 }

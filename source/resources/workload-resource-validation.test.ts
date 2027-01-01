@@ -3,7 +3,7 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 import { snapshotWorkloadInput } from '../test-backbone/workload-input.ts';
 
 import { defineResource, startResources, ResourceLifecycleError } from '../packages/resources/resources.entry-point.ts';
-import { workload } from '../packages/bench/bench.entry-point.ts';
+import { workload } from '../bench/workload.ts';
 import { defineLocalServiceResource } from './local-service-resource.ts';
 
 async function rejectedResourceAcquisition(acquire: () => Promise<unknown>): Promise<unknown> {

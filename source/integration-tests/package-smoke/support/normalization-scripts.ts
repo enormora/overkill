@@ -15,23 +15,22 @@ export const config = defineConfig({
 export const normalizedBenchFixtureScript = `
 import {
     availableMetric, benchmark, defaultSamplingPolicy,
-    defineCalibrationResource, wallClockMeasurement, workload
+    defineCalibrationResource
 } from '@overkill-dev/test/bench';
 const lifecycle = { warmupSamples: 0, cooldown: { mode: 'off' }, garbageCollection: 'off' };
 const reference = defineCalibrationResource({
-    workload: workload('reference', {}), version: '1', unit: 'ticks', dependencies: {},
-    measurement: wallClockMeasurement(),
-    measure({ sample }) {
-        const measured = sample.measure(() => 200);
+    workload: { name: 'reference', parameters: {} }, version: '1', unit: 'ticks', dependencies: {},
+    sampling: { ...defaultSamplingPolicy, minimumSamples: 128, maximumSamples: 128 }, lifecycle,
+    run(context) {
+        const measured = context.measure(() => 200);
         return availableMetric(measured.value, { collector: 'reference', scope: 'region', unit: 'ticks' });
     }
-}, { sampling: { ...defaultSamplingPolicy, minimumSamples: 128, maximumSamples: 128 }, lifecycle });
-export const testNode = benchmark('normalized metric', {
-    kind: 'runtime', workloads: [workload('one', {})],
-    measurement: wallClockMeasurement(),
-    measure({ sample }) { return { value: sample.measure(() => 100).value }; },
-    diagnosticMetrics: [],
-    budgets: { one: { value: { maximumRatio: 0.75, relativeTo: reference, statistic: { kind: 'observed-maximum' } } } }
-}, { sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
-    lifecycle, annotations: {}, controls: {} });
+});
+export const testNode = benchmark({
+    title: 'normalized metric',
+    sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
+    lifecycle,
+    run(context) { return { value: context.measure(() => 100).value }; },
+    budgets: { value: { maximumRatio: 0.75, relativeTo: reference, statistic: { kind: 'observed-maximum' } } }
+});
 `;

@@ -2,22 +2,17 @@ export const moduleBenchmarkScript = `
 import { writeFileSync } from 'node:fs';
 const coldSmokeModule = new URL('./cold-smoke.cjs', import.meta.url);
 writeFileSync(coldSmokeModule, 'module.exports = () => { throw new Error("export invoked"); };');
-const coldSmokeNode = bench.benchmark('cold package import', {
-    kind: 'startup', workloads: [bench.workload('one', {})],
-    measurement: bench.timelineMeasurement(bench.moduleMeasurement(), {maximumEvents: 64}),
-    async measure({sample}) {
-        sample.timeline.mark('packed import');
-        const imported = await sample.importModule({
-            url: coldSmokeModule, cwd: process.cwd(), env: null, nodeArguments: []
-        });
-        return {durationMicroseconds: imported.metrics.durationMicroseconds};
+const coldSmokeNode = bench.moduleBenchmark({
+    title: 'cold package import',
+    timeline: {maximumEvents: 64},
+    lifecycle: {...bench.freshProcessLifecyclePolicy, warmupSamples: 0},
+    sampling: {...bench.freshProcessSamplingPolicy, minimumSamples: 2, maximumSamples: 2},
+    async run(context) {
+        context.timeline.mark('packed import');
+        const imported = await context.measure({kind: 'import', url: coldSmokeModule});
+        return imported.metrics;
     },
-    diagnosticMetrics: [],
-    budgets: {one: {durationMicroseconds: {maximum: 5000000, statistic: {kind: 'observed-maximum'}}}}
-}, {
-    annotations: {}, controls: {},
-    lifecycle: {...bench.defaultBenchmarkLifecyclePolicy, warmupSamples: 0},
-    sampling: {...bench.defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2}
+    budgets: {durationMicroseconds: {maximum: 5000000, statistic: {kind: 'observed-maximum'}}}
 });
 const coldSmokeResult = await execute(createTestPlan(createRoot({
     annotations: {}, controls: {}, title: 'cold imports', children: [coldSmokeNode]

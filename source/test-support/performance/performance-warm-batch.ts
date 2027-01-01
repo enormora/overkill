@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { getHeapSpaceStatistics, type HeapSpaceInfo } from 'node:v8';
-import { processCpuCollector, measurementStrategy, type Measured } from '../../packages/test/bench.entry-point.ts';
+import { processCpuCollector, type Measured } from '../../packages/test/bench.entry-point.ts';
+import { measurementStrategy } from '../../bench/measurement-strategy.ts';
 import { createMeasurementSample } from '../../bench/measurement-region.ts';
 
 const batchSize = 24;

@@ -4,14 +4,15 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
     benchmark,
+    defaultBenchmarkLifecyclePolicy,
     defaultSamplingPolicy,
     suite,
-    wallClockMeasurement,
-    workload,
-    type BenchmarkMeasureContext,
-    type BenchmarkMetrics,
+    type SynchronousMeasure,
+    type WorkloadBenchmarkDefinition,
     type WorkloadParameters
 } from '../../../packages/bench/bench.entry-point.ts';
+import { authorBenchmark } from '../../../bench/benchmark-authoring.ts';
+import { functionMeasurement } from '../../../bench/function-measurement.ts';
 import { defineResource, withResource } from '../../../packages/test/resources.entry-point.ts';
 
 const barrier = defineResource({
@@ -50,15 +51,26 @@ async function waitForPeer(directory: string, name: string, signal: AbortSignal)
 
 const placementSamples = 8;
 
-function placementBenchmark(title: string, overlap: boolean, kind: 'bundle-size' | 'runtime') {
-    return benchmark(title, {
-        kind,
-        workloads: [ workload('left', {}), workload('right', {}) ],
-        measurement: wallClockMeasurement(),
-        measure: withResource<typeof barrier, BenchmarkMeasureContext<WorkloadParameters>, Promise<BenchmarkMetrics>>(
+type PlacementDefinition = WorkloadBenchmarkDefinition<
+    SynchronousMeasure,
+    { readonly outputBytes: number; },
+    string,
+    WorkloadParameters
+>;
+
+function placementDefinition(title: string, overlap: boolean): PlacementDefinition {
+    return {
+        title,
+        sampling: { ...defaultSamplingPolicy, minimumSamples: placementSamples, maximumSamples: placementSamples },
+        lifecycle: { garbageCollection: 'off', warmupSamples: 0, cooldown: { mode: 'off' } },
+        workloads: [
+            { name: 'left', parameters: {}, budgets: { outputBytes: { maximum: 200 } } },
+            { name: 'right', parameters: {}, budgets: { outputBytes: { maximum: 200 } } }
+        ],
+        run: withResource(
             barrier,
-            async (context) => {
-                const measured = await context.sample.measure(async () => {
+            async function (context) {
+                const measured = await context.measure(async function () {
                     const directory = context.resources.placementBarrier;
                     if (overlap) {
                         await waitForPeer(directory, context.workload.name, context.signal);
@@ -76,19 +88,21 @@ function placementBenchmark(title: string, overlap: boolean, kind: 'bundle-size'
                 });
                 return { outputBytes: measured.value };
             }
-        ),
-        diagnosticMetrics: [],
-        budgets: { left: { outputBytes: { maximum: 200 } }, right: { outputBytes: { maximum: 200 } } }
-    }, {
-        annotations: {},
-        controls: {},
-        sampling: { ...defaultSamplingPolicy, minimumSamples: placementSamples, maximumSamples: placementSamples },
-        lifecycle: { garbageCollection: 'off', warmupSamples: 0, cooldown: { mode: 'off' } }
+        )
+    };
+}
+
+function sizeBenchmark(definition: PlacementDefinition) {
+    return authorBenchmark(definition, {
+        kind: 'artifact-size',
+        measurement: functionMeasurement({}),
+        lifecycle: defaultBenchmarkLifecyclePolicy,
+        sampling: defaultSamplingPolicy
     });
 }
 
 export const testNode = suite('benchmark placement', [
-    placementBenchmark('parallel sizes', true, 'bundle-size'),
-    placementBenchmark('serial sizes', false, 'bundle-size'),
-    placementBenchmark('sensitive work', false, 'runtime')
+    sizeBenchmark(placementDefinition('parallel sizes', true)),
+    sizeBenchmark(placementDefinition('serial sizes', false)),
+    benchmark(placementDefinition('sensitive work', false))
 ]);

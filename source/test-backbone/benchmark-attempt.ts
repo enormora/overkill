@@ -1,5 +1,7 @@
 import type { BenchmarkExecutionEnvironment } from '../engine/benchmark-environment.ts';
 import type { BenchmarkExecutionResult } from '../engine/benchmark-result.ts';
+import type { AssertionRecorder } from './assertion-recorder.ts';
+import { createBenchmarkChecks } from './benchmark-checks.ts';
 import type { AttemptId } from './identity.ts';
 import { executableBody } from './test-body.ts';
 import type { CaseRunnerError, RunnerError } from './runner-error.ts';
@@ -51,7 +53,8 @@ export function createBenchmarkAttempt(
 export function builderBodyForAttempt(
     testCase: TestPlanCase,
     attempt: BenchmarkAttempt,
-    attemptId: AttemptId
+    attemptId: AttemptId,
+    recorder: AssertionRecorder
 ): TestBody {
     const { execution } = testCase;
     if (execution.kind !== 'body' || execution.bodyMode === 'throwing') {
@@ -69,6 +72,7 @@ export function builderBodyForAttempt(
             workId: testCase.workId,
             attemptId,
             benchmarkEnvironment: attempt.benchmarkEnvironment,
+            checks: createBenchmarkChecks(recorder),
             reportCleanupError: attempt.reportCleanupError,
             cleanup: scope.cleanup,
             signal: scope.signal,

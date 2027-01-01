@@ -1,5 +1,5 @@
 import { createStoredValue } from '../stored-value.ts';
-import type { ModuleSample, ModuleImportRequest, MeasuredModuleImport } from './module-measurement.ts';
+import type { ModuleMeasure, ModuleImportRequest, MeasuredModuleImport } from './module-measurement.ts';
 import type { ProcessSamplingSession } from './process-sampling.ts';
 import type { ProcessPhase } from './process-evidence.ts';
 import { MeasurementContractError } from './measurement-contract-error.ts';
@@ -7,7 +7,7 @@ import { timelineSpan } from './timeline-context.ts';
 import { importInProcess } from './module-import-execution.ts';
 
 export type ModuleSampleLifetime = {
-    readonly sample: ModuleSample;
+    readonly sample: { readonly measure: ModuleMeasure; };
     readonly ensureMeasured: () => void;
     readonly dispose: () => Promise<void>;
 };
@@ -40,7 +40,7 @@ export function createModuleSample(processes: ProcessSamplingSession, phase: Pro
     }
     return {
         sample: {
-            async importModule(request) {
+            async measure(request) {
                 const pending = importOnce(request);
                 if (state.pending === null) {
                     state.pending = pending;

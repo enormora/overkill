@@ -1,7 +1,7 @@
 import type { ModuleImportSession } from './module-import-session.ts';
 import type { MeasuredModuleImport, ModuleImportObservation } from './module-measurement.ts';
+import { markMeasuredReadings } from './measurement-attribution.ts';
 import { availableMetric, unavailableMetric } from './metric-reading.ts';
-import type { ProcessObservation } from './process-observation.ts';
 import { microsecondsPerSecond } from './measurement-units.ts';
 import { timelineContext } from './timeline-context.ts';
 
@@ -37,19 +37,17 @@ export function recordModuleTimeline(observation: ModuleImportObservation): void
 
 export function moduleImportResult(
     observation: ModuleImportObservation,
-    output: ProcessObservation['output'],
+    output: MeasuredModuleImport['output'],
     outputBytes: MeasuredModuleImport['metrics']['outputBytes']
 ): MeasuredModuleImport {
     const provenance = { collector: 'module-import-v1', scope: 'process' as const, unit: 'microseconds' };
     const throughput = { ...provenance, unit: 'operations/second' };
     return {
-        value: {
-            url: observation.url,
-            nodeVersion: observation.nodeVersion,
-            nodeArguments: observation.nodeArguments,
-            output
-        },
-        metrics: {
+        url: observation.url,
+        nodeVersion: observation.nodeVersion,
+        nodeArguments: observation.nodeArguments,
+        output,
+        metrics: markMeasuredReadings({
             durationMicroseconds: availableMetric(observation.durationMicroseconds, provenance),
             operationsPerSecond: observation.durationMicroseconds === 0
                 ? unavailableMetric('Measured duration is zero.', throughput)
@@ -59,6 +57,6 @@ export function moduleImportResult(
                 unit: 'milliseconds'
             }),
             outputBytes
-        }
+        })
     };
 }

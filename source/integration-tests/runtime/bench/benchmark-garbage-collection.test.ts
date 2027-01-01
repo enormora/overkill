@@ -66,16 +66,16 @@ export const testNode = suite('explicit benchmark garbage collection', [
         async function (scope) {
             const events: string[] = [];
             const node = garbageCollectionBenchmark(
-                function ({ sample }) {
+                function (context) {
                     events.push('prepare');
-                    sample.cleanup(function () {
+                    context.cleanup(function () {
                         events.push('first cleanup');
                     });
-                    sample.cleanup(function () {
+                    context.cleanup(function () {
                         events.push('second cleanup');
                     });
                     return {
-                        value: sample
+                        value: context
                             .measure(function () {
                                 events.push('measure');
                                 return 1;
@@ -158,10 +158,10 @@ export const testNode = suite('explicit benchmark garbage collection', [
     test('rejects requested GC before invoking a direct engine benchmark', async function (scope) {
         let calls = 0;
         const node = garbageCollectionBenchmark(
-            function ({ sample }) {
+            function (context) {
                 calls += 1;
                 return {
-                    value: sample
+                    value: context
                         .measure(function () {
                             return 1;
                         })
@@ -188,15 +188,15 @@ export const testNode = suite('explicit benchmark garbage collection', [
             const events: string[] = [];
             const result = await executeGarbageCollectionBenchmark(
                 garbageCollectionBenchmark(
-                    function ({ sample }) {
-                        sample.cleanup(function () {
+                    function (context) {
+                        context.cleanup(function () {
                             events.push('cleanup');
                             throw new Error('cleanup failed');
                         });
-                        sample.cleanup(function () {
+                        context.cleanup(function () {
                             events.push('remaining cleanup');
                         });
-                        sample.measure(function () {
+                        context.measure(function () {
                             return 1;
                         });
                         throw new Error('body failed');
@@ -224,9 +224,9 @@ export const testNode = suite('explicit benchmark garbage collection', [
     test('retains validated readings when collection fails', async function (scope) {
         const result = await executeGarbageCollectionBenchmark(
             garbageCollectionBenchmark(
-                function ({ sample }) {
+                function (context) {
                     return {
-                        value: sample
+                        value: context
                             .measure(function () {
                                 return 1;
                             })
@@ -259,12 +259,12 @@ export const testNode = suite('explicit benchmark garbage collection', [
         let collections = 0;
         const result = await executeGarbageCollectionBenchmark(
             garbageCollectionBenchmark(
-                function ({ sample, signal }) {
-                    sample.cleanup(async function () {
-                        await delay(1000, undefined, { signal });
+                function (context) {
+                    context.cleanup(async function () {
+                        await delay(1000, undefined, { signal: context.signal });
                     });
                     return {
-                        value: sample
+                        value: context
                             .measure(function () {
                                 return 1;
                             })
@@ -292,9 +292,9 @@ export const testNode = suite('explicit benchmark garbage collection', [
     test('rejects lifecycle evidence without explicit GC observations', async function (scope: TestScope) {
         const result = await executeGarbageCollectionBenchmark(
             garbageCollectionBenchmark(
-                function ({ sample }) {
+                function (context) {
                     return {
-                        value: sample
+                        value: context
                             .measure(function () {
                                 return 1;
                             })

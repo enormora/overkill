@@ -59,7 +59,7 @@ export function definition(): BenchmarkDefinitionSummary {
         timeline: null,
         normalization: {},
         lifecycle: null,
-        kind: 'bundle-size',
+        kind: 'artifact-size',
         workloads: [ { name: 'small', parameters: {} } ],
         measurement: { mode: 'sync', target: null, collectors: [] },
         diagnostics: [],

@@ -1,4 +1,3 @@
-import type { BenchmarkTimeline } from '../engine/benchmark-timeline.ts';
 import type {
     MeasurementInvocation,
     MeasurementTargetIdentity,
@@ -7,7 +6,7 @@ import type {
 
 import type { MetricProvenance, MetricReading } from '../engine/benchmark-metrics.ts';
 
-export type MetricDeclaration = MetricProvenance & { readonly name: string; };
+export type MetricDeclaration<Metric extends string = string> = MetricProvenance & { readonly name: Metric; };
 export type MetricReadings = Readonly<Record<string, MetricReading>>;
 export type CollectorContext = {
     readonly invocation: MeasurementInvocation;
@@ -35,18 +34,18 @@ export type AsyncCollectorSession = {
     readonly stop: (context: CollectorFinalizationContext) => Promise<void> | void;
     readonly finalize: (context: CollectorFinalizationContext) => CollectorResult | Promise<CollectorResult>;
 };
-export type MetricCollector = {
+export type MetricCollector<Metric extends string = string> = {
     readonly version: string;
     readonly name: string;
     readonly mode: 'sync';
-    readonly metrics: readonly MetricDeclaration[];
+    readonly metrics: readonly MetricDeclaration<Metric>[];
     readonly prepare: (context: CollectorPreparationContext) => CollectorSession;
 };
-export type AsyncMetricCollector = {
+export type AsyncMetricCollector<Metric extends string = string> = {
     readonly version: string;
     readonly name: string;
     readonly mode: 'async';
-    readonly metrics: readonly MetricDeclaration[];
+    readonly metrics: readonly MetricDeclaration<Metric>[];
     readonly prepare: (context: AsyncCollectorPreparationContext) => Promise<AsyncCollectorSession>;
 };
 export type MeasurementStrategy = {
@@ -57,31 +56,22 @@ export type AsyncMeasurementStrategy = {
     readonly mode: 'async';
     readonly collectors: readonly (AsyncMetricCollector | MetricCollector)[];
 };
-export type Measured<Value> = {
+type RegionMetric = 'durationMicroseconds' | 'operationsPerSecond';
+export type Measured<Value, Metric extends string = string> = {
     readonly value: Value;
-    readonly metrics: MetricReadings & {
-        readonly durationMicroseconds: MetricReading;
-        readonly operationsPerSecond: MetricReading;
-    };
+    readonly metrics: Readonly<Record<Metric, MetricReading>> & Readonly<Record<RegionMetric, MetricReading>>;
 };
-export type MeasurementSample = {
-    readonly measure: {
-        (operation: () => never): never;
-        (operations: number, operation: () => never): never;
-        <Value>(operation: () => Promise<Value>): Promise<Measured<Value>>;
-        <Value>(operation: () => Value): Measured<Value>;
-        <Value>(operations: number, operation: () => Promise<Value>): Promise<Measured<Value>>;
-        <Value>(operations: number, operation: () => Value): Measured<Value>;
-    };
+export type SynchronousMeasure<Metric extends string = string> = {
+    (operation: () => never): never;
+    (operations: number, operation: () => never): never;
+    <Value>(operation: () => Promise<Value>): Promise<Measured<Value, Metric>>;
+    <Value>(operation: () => Value): Measured<Value, Metric>;
+    <Value>(operations: number, operation: () => Promise<Value>): Promise<Measured<Value, Metric>>;
+    <Value>(operations: number, operation: () => Value): Measured<Value, Metric>;
 };
-export type AsyncMeasurementSample = {
-    readonly measure: {
-        <Value>(operation: () => Promise<Value> | Value): Promise<Measured<Value>>;
-        <Value>(operations: number, operation: () => Promise<Value> | Value): Promise<Measured<Value>>;
-    };
+export type AsynchronousMeasure<Metric extends string = string> = {
+    <Value>(operation: () => Promise<Value> | Value): Promise<Measured<Value, Metric>>;
+    <Value>(operations: number, operation: () => Promise<Value> | Value): Promise<Measured<Value, Metric>>;
 };
-
-export type BenchmarkSample<Sample> = Sample & {
-    readonly timeline: BenchmarkTimeline;
-    readonly cleanup: (callback: () => Promise<void> | void) => void;
-};
+export type MeasurementSample = { readonly measure: SynchronousMeasure; };
+export type AsyncMeasurementSample = { readonly measure: AsynchronousMeasure; };

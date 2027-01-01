@@ -7,7 +7,7 @@ import the same authoring surface from `@overkill-dev/test/bench`; advanced
 consumers can install and import `@overkill-dev/bench` directly. Bench code
 stays outside root `@overkill-dev/test` imports and ordinary microtest startup.
 
-The current facade exports `workload`, `test`, `skippedTest`, `suite`, `table`,
+The current facade exports the benchmark constructors, `test`, `skippedTest`, `suite`, `table`,
 `defineMacro`, and `defineParameterizedTestBody`. These are the same
 family-neutral constructors used by `@overkill-dev/test`, with the same
 assertion, validation, and source-location behavior.
@@ -27,29 +27,6 @@ export const testNode = suite('fixture validation', [
 
 Nodes compose with ordinary `@overkill-dev/test` suites, tables, and macros.
 Creating a node does not execute its body or select a test family.
-
-`workload(name, parameters)` snapshots a named JSON parameter record:
-
-```ts
-import { workload } from '@overkill-dev/test/bench';
-
-const small = workload('small', { packages: 5 });
-```
-
-`small.parameters` preserves inferred fields and is deeply immutable. The
-caller-owned input stays mutable. `small.id` is its structured `WorkloadId`;
-each parameter is encoded as canonical JSON, so numbers and strings remain
-distinct. Names preserve their spelling and reject blank strings and control
-characters. Parameters reject lossy values, classes, accessors, cycles,
-non-JSON properties, and nesting beyond the shared JSON depth limit of 64.
-
-Advanced DSL authors can pass `{ id: small.id, parameters: small.parameters, body }` entries to
-`createWorkloadTestCase` from `@overkill-dev/engine`. It requires at least one
-workload and unique workload names. Planning produces one executable `WorkId`
-per workload, sharing the logical `CaseId`. Runtime matrices expand each
-workload independently. Bodies retain ordinary resource/runtime descriptors.
-Use `--filter 'workload=small'` to select a named workload; a case filter
-selects every workload of that case.
 
 Resources declare workload dependence with a pure synchronous parser:
 
@@ -76,7 +53,8 @@ const fixture = defineResource({
 `withResource` and `withRuntime` inject handles as usual. Collection and list
 validate parsers without acquiring resources. Acquisition and disposal receive
 the same parsed value through `context.workload`; independent resources receive
-`null`. Direct `startResources` and `startRuntime` sessions accept `workload: small`.
+`null`. Direct `startResources` and `startRuntime` sessions accept a `workload` with
+`id` and `parameters`.
 The low-level identity-only `{ id, body }` form remains valid for independent resources.
 
 Workload-dependent resources and their consumers share within their declared
@@ -86,6 +64,12 @@ placement requirements, startup budgets, and attachment attribution use the
 existing lifecycle. Executors verify original parameter snapshots against
 collection. Equal canonical identities with different original parameters
 cannot share a resource boundary.
+
+Advanced DSL authors can pass `{ id, parameters, body }` entries to
+`createWorkloadTestCase` from `@overkill-dev/engine`. It requires at least one
+workload and unique workload names. Planning produces one executable `WorkId`
+per workload, sharing the logical `CaseId`. Runtime matrices expand each
+workload independently. Bodies retain ordinary resource/runtime descriptors.
 
 Advanced DSLs can snapshot inputs with `snapshotWorkloadInput` and
 `snapshotWorkloadParameters` from `@overkill-dev/engine`. Descriptor graph
@@ -119,48 +103,85 @@ Benchmarks use the regular resource lifecycle, assertion results, attachments,
 and configured reporters. Listing imports definitions but does not run bodies,
 acquire resources, instantiate reporters, or write run history.
 Execution defaults to a reused worker pool with serial scheduling within each
-worker. Adaptive placement may use multiple lanes for collector-free
-`bundle-size` measurements without timing budgets or diagnostics. Other work
-resolves one lane. Worker requests and profile caps remain visible in execution
+worker. Benchmarks resolve one lane, because parallel work would distort their
+readings. Worker requests and profile caps remain visible in execution
 facts. Supervised execution and fresh workers are
 also supported. Hedging and concurrent groups are rejected.
 Default timeouts are 5000 ms for collection, 40000 ms soft, and 60000 ms hard.
 Overrides must keep soft at or below hard.
 
-`benchmark(...)` expands named, immutable JSON workloads before selection and
-sharding. Each workload requires at least one metric budget. Return every
-metric used by a budget; declare other returned metrics in `diagnosticMetrics`.
+## Authoring benchmarks
+
+The constructor says what is measured:
+
+| Constructor        | Measures                       | Where it runs                       |
+| ------------------ | ------------------------------ | ----------------------------------- |
+| `benchmark`        | A function, repeated and warm  | In the current process              |
+| `moduleBenchmark`  | The import of a module         | In a fresh Node process per sample  |
+| `commandBenchmark` | A program or command line tool | The program itself, once per sample |
 
 ```ts
-import { benchmark, wallClockMeasurement, workload } from '@overkill-dev/test/bench';
+import { benchmark } from '@overkill-dev/test/bench';
 
-export const testNode = benchmark('serialize', {
-    kind: 'runtime',
-    workloads: [ workload('small', { entries: 10 }) ],
-    measurement: wallClockMeasurement(),
-    measure({ workload, sample }) {
-        const input = Array.from({ length: workload.parameters.entries }, (_, index) => index);
-        const measured = sample.measure(() => JSON.stringify(input));
-        return { durationMicroseconds: measured.metrics.durationMicroseconds };
+const entries = Array.from({ length: 10 }, (_, index) => index);
+
+export const testNode = benchmark({
+    title: 'serialize',
+    run(context) {
+        return context.measure(() => JSON.stringify(entries)).metrics;
     },
-    diagnosticMetrics: [],
-    budgets: { small: { durationMicroseconds: { maximum: 100 } } }
+    budgets: { durationMicroseconds: { maximum: 100 } }
 });
 ```
 
-Call `sample.measure(callback)` exactly once per sample, or
-`sample.measure(operationCount, callback)` for a known positive integer count.
-The result contains the callback's `value` and collector `metrics`, including
-`durationMicroseconds` and `operationsPerSecond`. Synchronous callbacks stay
-synchronous with synchronous collectors. Async callbacks and async strategies
-return a promise which must be awaited. Preparation, collector completion,
-resource acquisition, and teardown are outside the measured callback.
+`run` describes one sample. `context.measure(...)` is its timed part and is called
+exactly once. Everything around it is untimed. `run` returns the metrics. Overkill's
+own readings without a limit become diagnostics. Name additional numbers without a
+limit in `diagnosticMetrics`.
 
-`measurementStrategy([...])` accepts synchronous collectors;
-`asyncMeasurementStrategy([...])` also accepts asynchronous collectors.
+`context` offers `measure`, `assert`, `require`, `cleanup`, `timeline`, and `signal`,
+plus `workload` and `resources` where they exist. A failed check stops the benchmark.
+Narrowing through `context.require` needs an annotated parameter, for example
+`run(context: BenchmarkContext<SynchronousMeasure>)`.
+
+Replace `budgets` with `workloads` to measure several inputs. Each workload has its own
+limits:
+
+```ts
+export const testNode = benchmark({
+    title: 'serialize',
+    workloads: [
+        { name: 'small', parameters: { entries: 10 }, budgets: { durationMicroseconds: { maximum: 100 } } },
+        { name: 'large', parameters: { entries: 1000 }, budgets: { durationMicroseconds: { maximum: 5000 } } }
+    ],
+    run(context) {
+        const input = Array.from({ length: context.workload.parameters.entries }, (_, index) => index);
+        return context.measure(() => JSON.stringify(input)).metrics;
+    }
+});
+```
+
+Workloads expand before selection and sharding. `--filter 'workload=small'` selects one
+by name; a case filter selects all workloads of that case. Names preserve their
+spelling and reject blank strings and control characters. Parameters are copied, deeply
+immutable JSON. They reject lossy values, classes, accessors, cycles, non-JSON
+properties, and nesting beyond the shared JSON depth limit of 64. Every benchmark and
+every workload needs at least one limit.
+
+`sampling`, `lifecycle`, `timeline`, `annotations`, and `controls` are optional.
+`benchmark` also accepts `collectors` and `target`, and `commandBenchmark` accepts
+`instrumentation`.
+
+Pass a positive operation count before the callback, `context.measure(1000, callback)`,
+when one call repeats the work. The result contains the callback's `value` and
+`metrics`, including `durationMicroseconds` and `operationsPerSecond`. Synchronous
+callbacks stay synchronous with synchronous collectors. Async callbacks and async
+collectors return a promise which must be awaited. Resource acquisition and teardown
+are outside the measured callback.
+
 Built-in collectors are `threadCpuCollector`, `processCpuCollector`,
 `memoryCollector`, `processResourceCollector`, and `runtimeHealthCollector`.
-Runtime health needs an async strategy to prime and drain its observers.
+Runtime health is asynchronous, because it primes and drains its observers.
 Custom collectors declare `name`, `version`, `mode`, and metric names, units,
 and scopes. `prepare(context)` acknowledges readiness and returns `start`,
 `stop`, and `finalize`. Register allocation release with
@@ -182,8 +203,7 @@ Cancellation uses a fresh cleanup signal. Stop, finalization, and release share
 one two-second deadline per invocation; late results cannot enter another sample.
 Synchronous hooks cannot be forcibly preempted within their executing thread.
 
-`withMeasurementTarget(target, strategy)` selects a `MeasurementTarget` for
-sync or async strategies. It supplies a synchronous local monotonic clock and
+The `target` option of `benchmark` selects a `MeasurementTarget`. It supplies a synchronous local monotonic clock and
 explicit cooldown and GC capabilities. Its identity declares name, version,
 scope, clock domain, and semantic facts such as instrumentation, endpoints, and
 reset/cache policy. Instance and document identities attribute concrete readings;
@@ -193,13 +213,12 @@ unsupported.
 
 Without an explicit target, function regions measure the executing Node runtime.
 Requested cooldown or GC must exist on the selected target before warmup starts.
-External-process and cold-module strategies reject requested target settling or
-GC because their measured processes do not expose those capabilities. Explicit
+`commandBenchmark` and `moduleBenchmark` reject requested target settling or GC,
+because their measured processes do not expose those capabilities. Explicit
 GC remains off by default; ambient host exposure does not enable it.
 
 Targets with `normalization: 'raw'` are never compared with the CPU reference by default. Select
-`'node-cpu'` only for a target compatible with that calibration model. Target
-selection survives timeline wrappers.
+`'node-cpu'` only for a target compatible with that calibration model.
 
 Lifecycle evidence records warmup/measured invocation identity, collector
 completeness, target facts, errors, and separate measured/lifecycle durations.
@@ -228,10 +247,10 @@ array. Bounds are inclusive. Observed extrema describe only this finite run.
 Means require finite, ordered bounds with a finite span; observations outside
 that declared range invalidate measurement.
 
-Sampling assumes independent, stationary observations. Defaults are 95%
-confidence, 5% relative precision, 128 minimum samples, and 65536 maximum samples.
-Pass a complete third argument with `annotations`, `controls`, and `sampling`
-to override them; `defaultSamplingPolicy` supplies a starting point.
+Sampling assumes independent, stationary observations. `defaultSamplingPolicy` uses
+95% confidence, 5% relative precision, 128 minimum samples, and 65536 maximum samples.
+`commandBenchmark` and `moduleBenchmark` use `freshProcessSamplingPolicy` with exactly
+20 samples and 25% relative precision. Pass a complete `sampling` policy to override it.
 `absolutePrecision` maps metric names to tolerances near zero. Checkpoints grow
 geometrically and share error probability across all distinct budgeted targets
 and checkpoints within each workload. Quantile estimates use linear interpolation (type 7), with
@@ -239,25 +258,22 @@ binomial order-statistic intervals; means use
 bounded empirical Bernstein intervals. Diagnostic metrics do not delay stopping.
 Measured samples are retained separately from warmup observations.
 
-Warmup runs automatically: 32 invocations of the same `measure(...)` callback
-precede measured sampling for each workload and runtime variant. No additional
-authoring is required. Warmup uses the same resources, collectors, and sample
+Warmup runs automatically: 32 invocations of `run` precede measured sampling for each
+workload and runtime variant, and one invocation for `commandBenchmark` and
+`moduleBenchmark`. No additional authoring is required. Warmup uses the same resources, collectors, and sample
 cleanup, but its readings never contribute to measured counts, intervals, or
 budgets. A fixed count does not establish optimization or statistical stationarity.
 
-The third argument accepts `lifecycle` alongside `annotations`, `controls`,
-and `sampling`. Existing options without `lifecycle` use
-`defaultBenchmarkLifecyclePolicy`. Set `lifecycle.warmupSamples` to zero for
+Pass a complete `lifecycle` policy to change that. `defaultBenchmarkLifecyclePolicy` and
+`freshProcessLifecyclePolicy` supply starting points. Set `warmupSamples` to zero for
 cold-start measurements; counts from zero through 65536 are supported.
 
-Register invocation-owned resets with `sample.cleanup(callback)`. Callbacks
+Register invocation-owned resets with `context.cleanup(callback)`. Callbacks
 may be synchronous or asynchronous, run in reverse order after every warmup
 or measured invocation, and finish before the next invocation. They also run
 when preparation, measurement, or metric validation fails. Registration after
 cleanup starts is rejected. Preparation, cleanup, and cooldown remain outside
-`sample.measure(...)`. `context.cleanup(...)` keeps its attempt lifetime and
-runs after the attempt signal is aborted. Sample cleanup runs while that
-signal remains live unless the attempt has already been cancelled.
+`context.measure(...)`. Use a resource for work that should happen once per attempt.
 
 Cooldown is off by default. Set `lifecycle.cooldown` to
 `defaultRuntimeCooldownPolicy` to wait for two consecutive 50 ms windows with
@@ -277,14 +293,22 @@ preserving established failures. The existing case timeout also applies.
 
 Resource and runtime wrappers surround the entire sampling session, so fixtures
 are acquired once per attempt, surrounding warmup and measured sampling.
-Attempt cleanup callbacks run after the attempt.
 `workload: parseParameters` opts a resource into workload-specific acquisition
 and cache identity. Acquisition and disposal receive parsed parameters and
 identity through `context.workload`; independent resources receive `null` and
 keep their existing sharing rules. Runtime matrices multiply the workload plan.
-For TypeScript resource/runtime wrappers, pass
-`BenchmarkMeasureContext<Parameters>` as `Scope` and `BenchmarkMetrics` (or a
-narrower metric object) as `Result`. Wrapper defaults describe ordinary assertions.
+`withResource` and `withRuntime` infer the benchmark context, also when nested:
+
+```ts
+export const testNode = benchmark({
+    title: 'query',
+    run: withResource(databaseResource, async (context) => {
+        const measured = await context.measure(async () => context.resources.database.query('select 1'));
+        return measured.metrics;
+    }),
+    budgets: { durationMicroseconds: { maximum: 500 } }
+});
+```
 
 Results and attempts contain nullable `benchmark` summaries with policy,
 sample count, metric provenance, budget estimates, intervals, and decisions.
@@ -341,42 +365,37 @@ the legacy context. Avoid applying it again to already normalized samples.
 
 ## External processes and terminals
 
-Use `processMeasurement({ instrumentation: 'off' })` for commands on Linux or
-macOS. Each warmup and measured invocation must await exactly one
-`sample.process(...)`. Commands run directly without a shell, in a fresh owned
-process group. `env: null` inherits the environment; a record replaces it.
+Use `commandBenchmark` for commands on Linux or macOS. Each warmup and measured
+invocation must await exactly one `context.measure(...)`. Commands run directly without
+a shell, in a fresh owned process group.
 
 ```ts
-import { benchmark, processMeasurement, workload } from '@overkill-dev/test/bench';
+import { commandBenchmark } from '@overkill-dev/test/bench';
 
-export const testNode = benchmark('CLI startup', {
-    kind: 'startup',
-    workloads: [ workload('one', {}) ],
-    measurement: processMeasurement({ instrumentation: 'off' }),
-    async measure({ sample }) {
-        const child = await sample.process({
-            command: [ 'node', 'cli.js' ],
-            cwd: '.',
-            env: null,
-            io: { kind: 'pipes' },
+export const testNode = commandBenchmark({
+    title: 'CLI startup',
+    async run(context) {
+        const measured = await context.measure({
+            command: 'node',
+            arguments: [ 'cli.js' ],
             completion: {
                 kind: 'ready',
                 marker: { stream: 'stdout', text: 'Ready' }
             }
         });
-        return { startupMilliseconds: child.metrics.startupMilliseconds };
+        return measured.metrics;
     },
-    diagnosticMetrics: [],
-    budgets: { one: { startupMilliseconds: { maximum: 500 } } }
+    budgets: { startupMilliseconds: { maximum: 500 } }
 });
 ```
 
-Import `benchmark`, `workload`, and `processMeasurement` from
-`@overkill-dev/test/bench` or `@overkill-dev/bench`.
+Only `command` is required. Defaults are pipes, exit code 0, the current
+`workingDirectory`, and the inherited `environment`; an environment record replaces it.
+The result contains `completion`, `output`, `metadata`, and `metrics`.
 
 `completion.kind` selects exit, readiness, or the final scripted interaction.
-Exit completion declares `expectedExitCodes`, nullable `readiness`, and `steps`.
-Interaction completion declares nullable `readiness` and a nonempty script
+Exit completion accepts `expectedExitCodes`, `readiness`, and `steps`.
+Interaction completion accepts `readiness` and requires a nonempty script
 ending with `expect` or a named `interaction`. Steps support `write`, literal
 `expect`, `interaction`, pipe `close-input`, and terminal `resize`. Interaction steps use
 `name`, `input`, and `marker` and expose
@@ -391,7 +410,7 @@ output limits. First output and explicit readiness are separate metrics.
 reports child CPU, memory, and event loop readings with a separate observation
 window. CPU totals and peak RSS cover the child lifetime; event loop observation
 starts when the probe loads. Delay readings stay unavailable until an event loop
-observation exists. Instrumentation off returns these readings as unavailable.
+observation exists. Without instrumentation these readings are not offered.
 Wall time starts at target launch and ends at the selected checkpoint; teardown is outside
 that interval. Cancellation and completion terminate the owned process group,
 with forced termination after a bounded grace period.
@@ -426,46 +445,47 @@ Use `readBenchmarkProfileReport` from `@overkill-dev/run` for structured results
 
 ## Cold-module imports
 
-`moduleMeasurement()` gives each warmup and measured invocation a fresh Node
-process and user-module graph. Import timing starts inside the child after its
-bootstrap and finishes when `import()` settles. Process startup, IPC, and
-teardown are excluded. Filesystem and operating-system caches are not cleared.
+`moduleBenchmark` gives each warmup and measured invocation a fresh Node process and
+user-module graph. A second import in the same process would be cached and measure
+nothing. Import timing starts inside the child after its bootstrap and finishes when
+`import()` settles. Process startup, IPC, and teardown are excluded. Filesystem and
+operating-system caches are not cleared.
 
 ```ts
-measurement: moduleMeasurement(),
-async measure({ sample }) {
-    const imported = await sample.importModule({
-        url: new URL('./application.ts', import.meta.url),
-        cwd: process.cwd(),
-        env: null,
-        nodeArguments: []
-    });
-    return { durationMicroseconds: imported.metrics.durationMicroseconds };
-}
+import { moduleBenchmark } from '@overkill-dev/test/bench';
+
+export const testNode = moduleBenchmark({
+    title: 'import application',
+    async run(context) {
+        const url = new URL('./application.ts', import.meta.url);
+        const imported = await context.measure({ kind: 'import', url });
+        return imported.metrics;
+    },
+    budgets: { durationMicroseconds: { maximum: 50_000 } }
+});
 ```
 
 Each invocation must await exactly one successful import. The URL must use
 `file:`; Node supplies ESM, CommonJS, and supported TypeScript loading.
-`env: null` inherits the environment. Explicit Node arguments configure the
-child independently of the runner. Module exports are not transported.
+`workingDirectory`, `environment`, and `nodeArguments` are optional. Explicit Node
+arguments configure the child independently of the runner. Module exports are not
+transported.
 The harness terminates the process group after import completion, including
 handles opened by imported modules.
 
 Metrics include import `durationMicroseconds`, `operationsPerSecond`, separate
 `processStartupMilliseconds`, and `outputBytes`. Startup is observed from the
 launch request to child import readiness, including helper startup and IPC.
-Return budgeted metrics and declare other returned metrics as diagnostics.
 Retained process evidence records the URL, Node version and arguments, import
 duration, startup, output, and import failures. Module measurements stay serial
 and use the existing Linux/macOS process cancellation and deadline policy.
 
 ## Benchmark timelines
 
-Wrap a strategy with `timelineMeasurement(strategy, { maximumEvents: 4096 })`
-to record a bounded timeline. Recording is off by default. The wrapper composes
-with every built-in strategy.
+Set `timeline: { maximumEvents: 4096 }` on any benchmark to record a bounded timeline.
+Recording is off by default.
 
-`sample.timeline.mark(name)` records an instant. `sample.timeline.span(name,
+`context.timeline.mark(name)` records an instant. `context.timeline.span(name,
 callback)` records a named interval and returns the callback's value or promise,
 preserving synchronous execution and failures. Calls are inert when recording
 is off. Names must be nonblank and contain no control characters.
@@ -557,11 +577,9 @@ change conditions afterward. Sampling does not recheck host conditions.
 ### Adaptive placement
 
 `RunFacts.benchmarkPlacement` records policy `conservative-size-only-v1`,
-`maximumWorkers`, and bounded `limits` with reason and ceiling pairs. Custom
-returned metrics in `bundle-size` benchmarks are trusted to describe artifact
-sizes; no unit declaration or new authoring option is needed. Any collector,
-timing metric budget/diagnostic, other kind, or missing metadata makes the
-selected run serial. Filtering and sharding happen before this decision.
+`maximumWorkers`, and bounded `limits` with reason and ceiling pairs. Only
+measurements of artifact sizes may run in parallel. The constructors above measure
+time, so they make the selected run serial. Filtering and sharding happen before this decision.
 
 Host capacity can reduce the ceiling further. The runner reserves one CPU and
 subtracts the larger of observed busy CPU equivalents and available one-minute
@@ -601,10 +619,8 @@ A limit states its unit:
 import { cpuCalibration } from '@overkill-dev/bench';
 
 const budgets = {
-    small: {
-        peakResidentSetBytes: { maximum: 90_000_000 },
-        durationMicroseconds: { maximumRatio: 2, relativeTo: cpuCalibration() }
-    }
+    processMaximumResidentSetBytes: { maximum: 90_000_000 },
+    durationMicroseconds: { maximumRatio: 2, relativeTo: cpuCalibration() }
 };
 ```
 
@@ -618,7 +634,8 @@ of one metric in a benchmark share the same calibration resource. Use
 storage. Only positive, finite calibration readings in the declared unit are accepted.
 
 Calibration runs only when it is needed: for metrics with a ratio limit, and for
-duration, throughput, and native CPU metrics when the profile has baseline adapters.
+duration, throughput, and native CPU metrics that have a limit or are listed in
+`diagnosticMetrics` when the profile has baseline adapters.
 Limits in the unit of the metric always compare raw readings, even when calibration ran.
 
 Earlier versions read `maximum` and `minimum` of duration, throughput, and native CPU
@@ -636,11 +653,11 @@ Capture selection prefers the current machine, then compatible captures from oth
 machines. Incompatible workload versions or Node arguments fall back to canonical
 units. Saved expectations still require comparable calibration inputs.
 
-`defineCalibrationResource` accepts `workload`, `version`, `unit`, `dependencies`,
-`measurement`, and `measure`. The callback receives `dependencies`, `attachments`,
-`sample`, `signal`, and `cleanup`, and returns one `MetricReading`. Its optional
-configuration supplies both `sampling` and `lifecycle`. Calibration absolute
-precision uses the `reference` key in `sampling.absolutePrecision`. Change `version` when the
+`defineCalibrationResource` accepts `workload` with `name` and `parameters`, `version`,
+`unit`, `dependencies`, and `run`. `run` calls `context.measure(...)` once and returns one
+`MetricReading`. Its context offers `dependencies`, `attachments`, `signal`, and
+`cleanup`. `sampling` and `lifecycle` are optional. Calibration absolute precision uses
+the `reference` key in `sampling.absolutePrecision`. Change `version` when the
 reference workload changes. Calibration samples are cached within an execution
 context and collected before benchmark warmup in the executing process. Reused
 workers keep the same reference across batches of one run and refresh it for a new

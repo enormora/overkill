@@ -6,7 +6,7 @@ import type {
 import { settleMeasurementTarget } from './measurement-target-cooldown.ts';
 import { createBenchmarkGarbageCollection, type BenchmarkGarbageCollection } from './benchmark-garbage-collection.ts';
 import type { SamplingSessionInput } from './benchmark-sampling-types.ts';
-import { commitObservation, createObservationSet, summarizeObservations } from './benchmark-observation-set.ts';
+import { createObservationSet, summarizeObservations } from './benchmark-observation-set.ts';
 import { recordObservationSamples } from './benchmark-sampling-evidence.ts';
 import { createMeasurementRecording, type MeasurementRecording } from './measurement-evidence.ts';
 import { resolveMeasurementTarget, validateTargetCooldown } from './measurement-target.ts';
@@ -71,7 +71,7 @@ export function createBenchmarkLifecycle(
             return samples;
         },
         observeWarmup(returned) {
-            commitObservation(returned, observations);
+            observations.commit(returned);
             samples += 1;
         },
         recordCleanup(result) {
@@ -99,14 +99,18 @@ export function createBenchmarkLifecycle(
             retained = true;
             rawSamples = samples === 0
                 ? { status: 'omitted', reference: null, reason: 'No warmup observations were collected.' }
-                : await recordObservationSamples('benchmark-warmup-samples', observations);
+                : await recordObservationSamples('benchmark-warmup-samples', observations.metrics());
         },
         snapshot() {
             return {
                 measurement: measurement.snapshot(),
                 garbageCollection: garbageCollection.snapshot(),
                 policy: input.lifecycle,
-                warmup: { samples, metrics: summarizeObservations(observations), rawSamples: { ...rawSamples } },
+                warmup: {
+                    samples,
+                    metrics: summarizeObservations(observations.metrics()),
+                    rawSamples: { ...rawSamples }
+                },
                 cleanup: { ...cleanup },
                 cooldown: { ...cooldown.read() }
             };

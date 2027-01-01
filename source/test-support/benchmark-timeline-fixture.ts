@@ -1,9 +1,10 @@
-import { defaultAttachmentLimits, type AttachmentLimits } from '../test-backbone/runtime-attachment.ts';
+import { type AttachmentLimits, defaultAttachmentLimits } from '../test-backbone/runtime-attachment.ts';
 import { runWithAttachmentExecution } from '../run/resource-lifecycle-state.ts';
 import { withBenchmarkTimeline } from '../bench/timeline-execution.ts';
 import { benchmarkTimelineReportSchema } from '../bench/timeline-schema.ts';
 import type { BenchmarkTimelineEvent } from '../packages/bench/bench.entry-point.ts';
-import { timelineMeasurement, wallClockMeasurement } from '../packages/test/bench.entry-point.ts';
+import { timelineMeasurement } from '../bench/timeline-measurement.ts';
+import { wallClockMeasurement } from '../bench/measurement-strategy.ts';
 import { inlineAttachmentFixture, attachmentWork, type AttachmentFixture } from './attachment-fixture.ts';
 
 export async function captureTimeline(

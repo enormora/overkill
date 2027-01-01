@@ -1,7 +1,9 @@
+import { defaultSamplingPolicy } from '../bench/sampling-policy.ts';
 import type { BenchmarkScope } from '../test-backbone/test-node.ts';
+import { createBenchmarkChecks } from '../test-backbone/benchmark-checks.ts';
 import { createCaseId, createDefaultWorkId } from '../test-backbone/identity.ts';
 import type { CalibrationSnapshot } from '../engine/benchmark-result.ts';
-import { defaultSamplingPolicy } from '../bench/sampling-policy.ts';
+import { createWorkRecorder } from './work-recorder.ts';
 
 export function calibrationSnapshot(samples: readonly number[]): CalibrationSnapshot {
     return {
@@ -30,6 +32,7 @@ export function calibrationScope(
     return {
         workId,
         attemptId: { index: 0 },
+        checks: createBenchmarkChecks(createWorkRecorder(workId)),
         workload: selectedWorkload,
         signal,
         cleanup,

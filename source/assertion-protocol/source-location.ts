@@ -26,6 +26,7 @@ export function projectDiagnosticLocation(location: SourceLocation): SourceLocat
 const stackFramePattern = /^\s*at (?:.+? \()?(?<file>.+):(?<line>\d+):(?<column>\d+)\)?$/u;
 
 const internalModulePatterns = [
+    /\/bench\/(?:benchmark-authoring|command-benchmark|function-benchmark|module-benchmark)\.[cm]?[jt]s$/u,
     /\/packages\/type-test\/type-table\.[cm]?[jt]s$/u,
     /\/model\/model-authoring\.[cm]?[jt]s$/u,
     /\/test-backbone\/(?:test-body|test-node)\.[cm]?[jt]s$/u,

@@ -21,11 +21,11 @@ import {
 } from '../../../packages/property/property.entry-point.ts';
 import {
     benchmark,
-    workload,
-    wallClockMeasurement,
-    type BenchmarkMeasureContext,
+    type WorkloadBenchmarkContext,
+    type SynchronousMeasure,
     type BenchmarkMetrics
 } from '../../../packages/bench/bench.entry-point.ts';
+import { workload } from '../../../bench/workload.ts';
 
 function reference<Scope, Result>(directory: string, name: string): BodyReference<Scope, Result> {
     const module = pathToFileURL(join(directory, 'bodies.mjs'));
@@ -137,17 +137,21 @@ export const testNode = suite('referenced body family composition', [
     }),
     test('resolves measurement implementations before benchmark sampling', async function (scope) {
         await withReferenceFamilyProject(async function execute(directory) {
-            const body = reference<BenchmarkMeasureContext<{ readonly size: 42; }>, BenchmarkMetrics>(
+            const body = reference<
+                WorkloadBenchmarkContext<SynchronousMeasure, 'large', { readonly size: 42; }>,
+                BenchmarkMetrics
+            >(
                 directory,
                 'measurement'
             );
-            const node = benchmark('benchmark', {
-                kind: 'runtime',
-                workloads: [ workload('large', { size: 42 }) ],
-                measurement: wallClockMeasurement(),
-                measure: body,
-                diagnosticMetrics: [],
-                budgets: { large: { size: { maximum: 42, minimum: 42, statistic: { kind: 'observed-maximum' } } } }
+            const node = benchmark({
+                title: 'benchmark',
+                workloads: [ {
+                    name: 'large',
+                    parameters: { size: 42 },
+                    budgets: { size: { maximum: 42, minimum: 42, statistic: { kind: 'observed-maximum' } } }
+                } ],
+                run: body
             });
             const result = await executeReferenceFamily(directory, 'benchmark', [ node ]);
             scope.assert.deepEqual(result.runnerErrors, []);

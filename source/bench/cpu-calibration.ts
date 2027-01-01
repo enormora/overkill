@@ -3,32 +3,28 @@ import {
     runCpuCalibrationWorkload
 } from '../packages/run/benchmark-calibration.entry-point.ts';
 import { defineCalibrationResource } from './calibration-resource.ts';
-import type { CalibrationOptions, CalibrationResource } from './calibration-definition.ts';
-import { measurementStrategy } from './measurement-strategy.ts';
+import type { CalibrationPolicies, CalibrationResource } from './calibration-definition.ts';
 import { threadCpuCollector } from './native-metric-collectors.ts';
-import { workload } from './workload.ts';
 
-function createCpuCalibration(configuration: readonly [] | readonly [CalibrationOptions]): CalibrationResource {
+function createCpuCalibration(policies: CalibrationPolicies): CalibrationResource {
     return defineCalibrationResource({
-        workload: workload('integer-mix', { iterations: 2_000_000 }),
+        ...policies,
+        workload: { name: 'integer-mix', parameters: { iterations: 2_000_000 } },
         version: '2',
         unit: 'microseconds',
         dependencies: {},
-        measurement: measurementStrategy([ threadCpuCollector() ]),
-        measure({ sample }) {
-            const measured = sample.measure(runCpuCalibrationWorkload);
+        collectors: [ threadCpuCollector() ],
+        run(context) {
+            const measured = context.measure(runCpuCalibrationWorkload);
             if (measured.value !== expectedCpuCalibrationChecksum) {
                 throw new TypeError('CPU calibration checksum changed.');
             }
-            const reading = measured.metrics.threadCpuTotalMicroseconds;
-            if (reading === undefined) {
-                throw new TypeError('CPU calibration collector did not return CPU time.');
-            }
-            return reading;
+            return measured.metrics.threadCpuTotalMicroseconds;
         }
-    }, ...configuration);
+    });
 }
-const defaultCpuCalibration = createCpuCalibration([]);
-export function cpuCalibration(...configuration: readonly [] | readonly [CalibrationOptions]): CalibrationResource {
-    return configuration.length === 0 ? defaultCpuCalibration : createCpuCalibration(configuration);
+const defaultCpuCalibration = createCpuCalibration({});
+export function cpuCalibration(...configuration: readonly [] | readonly [CalibrationPolicies]): CalibrationResource {
+    const [ policies ] = configuration;
+    return policies === undefined ? defaultCpuCalibration : createCpuCalibration(policies);
 }

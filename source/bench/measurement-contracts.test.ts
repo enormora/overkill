@@ -1,69 +1,20 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { observationVariance } from './statistical-primitives.ts';
-import { resolveBenchmarkDefinition } from './benchmark-definition-resolution.ts';
 import { normalizeMetricBudget } from './benchmark-budget-definition.ts';
 import { createMetricObservations, normalizeBenchmarkMetrics, observationSummary } from './benchmark-observations.ts';
 import { availableMetric, unavailableMetric } from './metric-reading.ts';
-import { measurementStrategy, wallClockMeasurement } from './measurement-strategy.ts';
-import { defaultSamplingPolicy } from './sampling-policy.ts';
-import { workload } from './workload.ts';
+import { measurementStrategy } from './measurement-strategy.ts';
 import type { MetricCollector } from './measurement-types.ts';
 
 const schemaError = { name: 'ZodError' };
 const provenance = { collector: 'custom', scope: 'custom' as const, unit: 'bytes' };
-const options = { annotations: {}, controls: {}, sampling: defaultSamplingPolicy };
-const definition = {
-    kind: 'memory' as const,
-    workloads: [ workload('one', {}) ],
-    measurement: wallClockMeasurement(),
-    diagnosticMetrics: [],
-    budgets: { one: { value: { maximum: 2 } } }
-};
 
 export const testNode = suite('measurement contracts', [
     test('rejects variance overflow instead of returning a non-finite interval', function (scope) {
         scope.assert.throws(function () {
             return observationVariance([ Number.MAX_VALUE, -Number.MAX_VALUE ]);
         }, { message: 'Statistic sampleVariance did not produce a finite value.' });
-        return scope.assert.collect();
-    }),
-    test('rejects workloads without a unique budget assignment', function (scope) {
-        const invalid = [
-            [ { ...definition, workloads: [] }, 'Benchmark requires unique workloads.' ],
-            [
-                { ...definition, workloads: [ workload('one', {}), workload('one', {}) ] },
-                'Benchmark requires unique workloads.'
-            ],
-            [ { ...definition, budgets: {} }, 'Workload one requires at least one budget.' ],
-            [ { ...definition, budgets: { one: {} } }, 'Workload one requires at least one budget.' ],
-            [
-                { ...definition, budgets: { ...definition.budgets, unknown: { value: { maximum: 2 } } } },
-                'Budget references an unknown workload.'
-            ],
-            [ { ...definition, budgets: { one: { value: [] } } }, 'Metric value requires a budget.' ],
-            [ { ...definition, diagnosticMetrics: [ 'value' ] }, 'A budgeted metric cannot also be diagnostic.' ]
-        ] as const;
-        for (const [ candidate, message ] of invalid) {
-            scope.assert.throws(function () {
-                return resolveBenchmarkDefinition(candidate, options);
-            }, { message });
-        }
-        return scope.assert.collect();
-    }),
-    test('normalizes multiple budgets and retains asynchronous strategies', function (scope) {
-        const resolved = resolveBenchmarkDefinition({
-            ...definition,
-            measurement: { mode: 'async', collectors: [] },
-            budgets: { one: { value: [ { minimum: 1 }, { maximum: 2 } ] } }
-        }, options);
-        scope.assert.equal(resolved.measurement.mode, 'async');
-        scope.assert.deepEqual(
-            (resolved.budgets.get('one') ?? []).map(function threshold(budget) {
-                return [ budget.minimum, budget.maximum ];
-            }),
-            [ [ 1, null ], [ null, 2 ] ]
-        );
         return scope.assert.collect();
     }),
     test('rejects empty, reversed, unknown, and invalid statistical bounds', function (scope) {

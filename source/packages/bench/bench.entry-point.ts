@@ -1,21 +1,15 @@
-export { workload } from '../../bench/workload.ts';
-export { processMeasurement } from '../../bench/process-measurement.ts';
-export { moduleMeasurement } from '../../bench/module-measurement.ts';
+export { benchmark } from '../../bench/function-benchmark.ts';
+export { commandBenchmark } from '../../bench/command-benchmark.ts';
+export { moduleBenchmark } from '../../bench/module-benchmark.ts';
+export type { MeasuredModuleImport, ModuleImportRequest, ModuleMeasure } from '../../bench/module-measurement.ts';
+export type { CommandMeasure, MeasuredCommand } from '../../bench/command-measurement.ts';
 export type {
-    ModuleMeasurementStrategy,
-    ModuleImportRequest,
-    ModuleSample,
-    MeasuredModuleImport
-} from '../../bench/module-measurement.ts';
-export type {
-    ProcessInstrumentation,
-    ProcessMeasurementStrategy,
-    ProcessSample
-} from '../../bench/process-measurement.ts';
-export type { ProcessRequest } from '../../bench/process-command.ts';
-export type { ProcessCompletion, ProcessMarker, ProcessStep } from '../../bench/process-script.ts';
-export type { MeasuredProcess, ProcessObservation } from '../../bench/process-observation.ts';
-export type { Workload } from '../../bench/workload.ts';
+    CommandRequest,
+    PipeCommandRequest,
+    TerminalCommandRequest
+} from '../../bench/command-request.ts';
+export type { ProcessInstrumentation } from '../../bench/process-measurement.ts';
+export type { PipeCompletion, ProcessMarker, ProcessStep, TerminalCompletion } from '../../bench/process-script.ts';
 export type { WorkloadParameters } from '../../test-backbone/workload-parameters.ts';
 export {
     defineMacro,
@@ -43,13 +37,7 @@ export type {
     TestScope,
     TestScopeAssertContext
 } from '../engine/engine.entry-point.ts';
-export { benchmark } from '../../bench/benchmark-authoring.ts';
-export { defaultSamplingPolicy } from '../../bench/sampling-policy.ts';
-export {
-    measurementStrategy,
-    asyncMeasurementStrategy,
-    wallClockMeasurement
-} from '../../bench/measurement-strategy.ts';
+export { defaultSamplingPolicy, freshProcessSamplingPolicy } from '../../bench/sampling-policy.ts';
 export {
     memoryCollector,
     processCpuCollector,
@@ -59,26 +47,25 @@ export {
 export { runtimeHealthCollector } from '../../bench/runtime-health-collector.ts';
 export { availableMetric, unavailableMetric } from '../../bench/metric-reading.ts';
 export type {
-    BenchmarkDefinition,
-    BenchmarkKind,
-    BenchmarkMeasureContext,
+    BenchmarkContext,
     BenchmarkMetrics,
-    BenchmarkOptions
+    BenchmarkWorkloadDefinition,
+    MetricBudgets,
+    SingleBenchmarkDefinition,
+    WorkloadBenchmarkContext,
+    WorkloadBenchmarkDefinition
 } from '../../bench/benchmark-definition.ts';
 export type { MetricBudget, BudgetThreshold } from '../../bench/benchmark-budget-definition.ts';
 export type {
     AsyncCollectorSession,
-    AsyncMeasurementSample,
-    BenchmarkSample,
-    AsyncMeasurementStrategy,
+    AsynchronousMeasure,
     AsyncMetricCollector,
     CollectorSession,
     Measured,
-    MeasurementSample,
-    MeasurementStrategy,
     MetricCollector,
     MetricDeclaration,
-    MetricReadings
+    MetricReadings,
+    SynchronousMeasure
 } from '../../bench/measurement-types.ts';
 export type {
     BenchmarkGarbageCollectionPolicy,
@@ -97,16 +84,17 @@ export type { MetricProvenance, MetricReading } from '../../engine/benchmark-met
 
 export {
     defaultBenchmarkLifecyclePolicy,
-    defaultRuntimeCooldownPolicy
+    defaultRuntimeCooldownPolicy,
+    freshProcessLifecyclePolicy
 } from '../../bench/benchmark-lifecycle-policy.ts';
 
 export { cpuCalibration } from '../../bench/cpu-calibration.ts';
 export { defineCalibrationResource } from '../../bench/calibration-resource.ts';
 export type {
     CalibrationResource,
-    CalibrationOptions,
+    CalibrationPolicies,
     CalibrationDefinition,
-    CalibrationMeasureContext
+    CalibrationContext
 } from '../../bench/calibration-definition.ts';
 export type {
     CalibrationSnapshot,
@@ -116,8 +104,6 @@ export type {
 
 export { readCalibrationReferenceReport } from '../run/benchmark-calibration.entry-point.ts';
 export type { CalibrationReferenceReport } from '../run/benchmark-calibration.entry-point.ts';
-export { timelineMeasurement } from '../../bench/timeline-measurement.ts';
-export type { TimelineMeasurement } from '../../bench/timeline-measurement.ts';
 export { readBenchmarkTimeline } from '../../bench/timeline-report.ts';
 export type {
     BenchmarkTimeline,
@@ -127,8 +113,7 @@ export type {
     BenchmarkTimelineReport
 } from '../../engine/benchmark-timeline.ts';
 
-export { withMeasurementTarget } from '../../bench/measurement-target.ts';
-export type { MeasurementTarget, TargetedMeasurement } from '../../bench/measurement-target.ts';
+export type { MeasurementTarget } from '../../bench/measurement-target.ts';
 export type {
     CollectorContext,
     CollectorPreparationContext,
