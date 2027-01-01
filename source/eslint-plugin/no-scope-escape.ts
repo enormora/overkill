@@ -3,6 +3,7 @@ import { match } from 'ts-pattern';
 import { bindingAnalysis, type BindingAnalysis } from './binding-analysis.ts';
 import { enclosingFunction, type BindingOrigin, type FunctionNode } from './binding-origin.ts';
 import { scopeParameters } from './authoring-contracts.ts';
+import { handleNode, type NodeHandlers } from './node-handlers.ts';
 
 type Node = Readonly<Tree.Node>;
 type Call = Readonly<Tree.CallExpression | Tree.NewExpression>;
@@ -82,23 +83,27 @@ function writeTargets(node: Node): readonly Node[] {
     return targets;
 }
 
+function completionValues(node: Readonly<Tree.ReturnStatement | Tree.ThrowStatement>): readonly Node[] {
+    return node.argument === null ? [] : [ node.argument ];
+}
+
+const transferReaders: NodeHandlers<null, readonly Node[]> = {
+    [NodeType.CallExpression]: argumentsOf,
+    [NodeType.NewExpression]: argumentsOf,
+    [NodeType.AssignmentExpression](write) {
+        return [
+            write.right,
+            ...writeTargets(write.left).flatMap(function (target) {
+                return target.type === NodeType.MemberExpression ? [ target.object ] : [];
+            })
+        ];
+    },
+    [NodeType.ReturnStatement]: completionValues,
+    [NodeType.ThrowStatement]: completionValues
+};
+
 function transferValues(node: Node): readonly Node[] {
-    return match(node)
-        .with({ type: NodeType.CallExpression }, { type: NodeType.NewExpression }, argumentsOf)
-        .with({ type: NodeType.AssignmentExpression }, function (write) {
-            return [
-                write.right,
-                ...writeTargets(write.left).flatMap(function (target) {
-                    return target.type === NodeType.MemberExpression ? [ target.object ] : [];
-                })
-            ];
-        })
-        .with({ type: NodeType.ReturnStatement }, { type: NodeType.ThrowStatement }, function (statement) {
-            return statement.argument === null ? [] : [ statement.argument ];
-        })
-        .otherwise(function () {
-            return [];
-        });
+    return handleNode(transferReaders, node, null) ?? [];
 }
 
 function query(node: Node): readonly Node[] {

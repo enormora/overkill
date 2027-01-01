@@ -1,6 +1,7 @@
 import { AST_NODE_TYPES as NodeType, ASTUtils, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import { match } from 'ts-pattern';
 import { isAllocationReceiver, type Receiver } from './binding-analysis.ts';
+import { handleNode, type NodeHandlers } from './node-handlers.ts';
 import { hasUnmodifiedIntrinsics, readMemberName } from './semantic-assertion-operand.ts';
 
 type Node = Readonly<Tree.Node>;
@@ -85,31 +86,35 @@ function callWrites(source: Source, call: Call): readonly Write[] {
     return [ { kind: 'call', call, receiver: object, method } ];
 }
 
-export function sharedStateWrites(source: Source, node: Node): readonly Write[] {
-    if (node.type === NodeType.CallExpression) {
+type Assignment = Tree.AssignmentExpression | Tree.ForInStatement | Tree.ForOfStatement;
+
+function targetWrites(node: Node): readonly Write[] {
+    return targets(node).map(function (target) {
+        return { kind: 'target', target };
+    });
+}
+
+function assignmentWrites(node: Readonly<Assignment>): readonly Write[] {
+    return targetWrites(node.left);
+}
+
+const writeReaders: NodeHandlers<Source, readonly Write[]> = {
+    [NodeType.CallExpression](node, source) {
         return callWrites(source, node);
+    },
+    [NodeType.AssignmentExpression]: assignmentWrites,
+    [NodeType.ForOfStatement]: assignmentWrites,
+    [NodeType.ForInStatement]: assignmentWrites,
+    [NodeType.UpdateExpression](node) {
+        return targetWrites(node.argument);
+    },
+    [NodeType.UnaryExpression](node) {
+        return node.operator === 'delete' ? targetWrites(node.argument) : [];
     }
-    return match(node)
-        .with(
-            { type: NodeType.AssignmentExpression },
-            { type: NodeType.ForOfStatement },
-            { type: NodeType.ForInStatement },
-            function ({ left }) {
-                return targets(left);
-            }
-        )
-        .with({ type: NodeType.UpdateExpression }, function ({ argument }) {
-            return targets(argument);
-        })
-        .with({ type: NodeType.UnaryExpression, operator: 'delete' }, function ({ argument }) {
-            return targets(argument);
-        })
-        .otherwise(function (): readonly Target[] {
-            return [];
-        })
-        .map(function (target) {
-            return { kind: 'target', target };
-        });
+};
+
+export function sharedStateWrites(source: Source, node: Node): readonly Write[] {
+    return handleNode(writeReaders, node, source) ?? [];
 }
 
 export function receiverOf(write: Write): Node | null {
