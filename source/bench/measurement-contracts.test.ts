@@ -70,7 +70,7 @@ export const testNode = suite('measurement contracts', [
         for (
             const [ budget, matcher ] of [
                 [ {}, schemaError ],
-                [ { maximum: 2, unrelated: true }, { message: 'Unknown budget field for value.' } ],
+                [ { maximum: 2, unrelated: true }, { message: 'Unknown budget field unrelated for value.' } ],
                 [ { minimum: 3, maximum: 2 }, schemaError ],
                 [ { maximum: Number.POSITIVE_INFINITY }, schemaError ],
                 [ { maximum: 2, statistic: { kind: 'quantile', probability: 0 } }, schemaError ],

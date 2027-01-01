@@ -66,7 +66,7 @@ function normalizedSummaries(
                     budgets: result
                         .budgets
                         .filter(function metricBudget(budget) {
-                            return budget.metric === name;
+                            return budget.metric === name && budget.relativeTo !== null;
                         })
                         .map(function displayBudget(budget) {
                             return scaledBudget(budget, budgetFactor);

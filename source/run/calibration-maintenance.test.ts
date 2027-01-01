@@ -43,6 +43,7 @@ function maintenance(remove: MaintenanceInput['store']['remove']): MaintenanceIn
             benchmarkCalibration: null,
             benchmarkNormalization: {
                 mode: 'compare',
+                comparesBaselines: false,
                 executionId: null,
                 profile: 'bench',
                 machine: { machineClass: snapshot.machineClass, metadata: {} },

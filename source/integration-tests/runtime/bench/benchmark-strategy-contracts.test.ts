@@ -22,7 +22,6 @@ import {
     moduleMeasurement,
     type ModuleImportRequest,
     type ModuleSample,
-    rawMeasurement,
     timelineMeasurement,
     workload,
     defaultSamplingPolicy,
@@ -87,7 +86,7 @@ async function runModule(
     record: (event: string) => void,
     mode: Mode
 ): Promise<RunResult> {
-    const startupMeasurement = rawMeasurement(moduleMeasurement());
+    const startupMeasurement = moduleMeasurement();
     const node = benchmark('module contract', {
         kind: 'startup',
         workloads: [ workload('one', {}) ],

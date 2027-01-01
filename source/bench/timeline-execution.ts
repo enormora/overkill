@@ -1,10 +1,10 @@
-import type { UncalibratedMeasurement } from './measurement-definition.ts';
+import type { BenchmarkMeasurement } from './measurement-definition.ts';
 import { createTimelineRecording } from './timeline-recording.ts';
 import { timelineContext } from './timeline-context.ts';
 import { measurementTimelinePolicy } from './timeline-measurement.ts';
 
 export async function withBenchmarkTimeline<Value>(
-    measurement: UncalibratedMeasurement,
+    measurement: BenchmarkMeasurement,
     operation: () => Promise<Value>
 ): Promise<Value> {
     const policy = measurementTimelinePolicy(measurement);

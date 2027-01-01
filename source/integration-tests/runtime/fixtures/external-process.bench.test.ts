@@ -2,7 +2,6 @@ import {
     benchmark,
     defaultSamplingPolicy,
     processMeasurement,
-    rawMeasurement,
     suite,
     workload,
     type BenchmarkOptions
@@ -33,7 +32,7 @@ export const testNode = suite('external process benchmarks', [
     benchmark('pipe child probe', {
         kind: 'startup',
         workloads: [ workload('one', {}) ],
-        measurement: rawMeasurement(processMeasurement({ instrumentation: 'node' })),
+        measurement: processMeasurement({ instrumentation: 'node' }),
         async measure({ sample }) {
             const run = await sample.process({
                 command: [
@@ -55,7 +54,7 @@ export const testNode = suite('external process benchmarks', [
     benchmark('terminal interaction', {
         kind: 'responsiveness',
         workloads: [ workload('one', {}) ],
-        measurement: rawMeasurement(processMeasurement({ instrumentation: 'node' })),
+        measurement: processMeasurement({ instrumentation: 'node' }),
         async measure({ sample }) {
             const run = await sample.process({
                 command: [process.execPath, '--disable-warning=PERM0004', '-e', terminalProgram],

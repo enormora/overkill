@@ -132,7 +132,7 @@ for (const api of [bench, standard]) {
     for (const kind of ['pipes', 'pty']) {
         const processNode = api.benchmark('packaged process', {
             kind: 'startup', workloads: [api.workload('one', {})],
-            measurement: api.rawMeasurement(api.processMeasurement({instrumentation: 'node'})),
+            measurement: api.processMeasurement({instrumentation: 'node'}),
             async measure({sample}) {
                 const child = await sample.process({
                     command: [

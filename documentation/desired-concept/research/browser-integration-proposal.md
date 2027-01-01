@@ -544,7 +544,7 @@ Illustrative use of the ordinary facade:
 benchmark('checkout response', {
     kind: 'responsiveness',
     workloads: [ workload('declined', { cartItems: 3 }) ],
-    measurement: rawMeasurement(checkoutMeasurement),
+    measurement: checkoutMeasurement,
     measure: withRuntime(checkoutRuntime.scenario({ payments: 'declined' }), async (context) => {
         const page = await context.runtimes.browser.context.newPage();
         context.sample.cleanup(() => page.close());
@@ -563,8 +563,7 @@ benchmark('checkout response', {
 });
 ```
 
-`checkoutMeasurement` is a proposed strategy; `rawMeasurement` is existing
-shared benchmark authoring. Here the duration is explicitly
+`checkoutMeasurement` is a proposed strategy. Here the duration is explicitly
 host-command-to-DOM-condition, not native input-to-paint. A browser-local
 strategy uses the same facade with differently identified metrics. A fresh
 page does not reset context/backend state; this example alone cannot promise

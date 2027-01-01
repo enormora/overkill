@@ -4,14 +4,13 @@ import {
     defaultBenchmarkLifecyclePolicy,
     moduleMeasurement,
     timelineMeasurement,
-    rawMeasurement,
     workload
 } from '../../../packages/bench/bench.entry-point.ts';
 
 export const testNode = benchmark('cold module graph', {
     kind: 'startup',
     workloads: [ workload('one', {}) ],
-    measurement: rawMeasurement(timelineMeasurement(moduleMeasurement(), { maximumEvents: 4096 })),
+    measurement: timelineMeasurement(moduleMeasurement(), { maximumEvents: 4096 }),
     async measure({ sample }) {
         sample.timeline.mark('prepared');
         sample.cleanup(function () {

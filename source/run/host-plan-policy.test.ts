@@ -52,6 +52,7 @@ export const testNode = suite('host execution plan policy', [
             calibrationCapturePlan(plan, {
                 executionId: null,
                 mode: 'capture',
+                comparesBaselines: false,
                 profile: 'bench',
                 machine: { machineClass: 'unit', metadata: {} },
                 references: [],

@@ -1,6 +1,5 @@
 import { z } from 'zod/v4';
 import type {
-    SamplingPolicy,
     BenchmarkNormalizationEvidence,
     CalibrationSnapshot
 } from '../engine/benchmark-result.ts';
@@ -9,6 +8,8 @@ import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import { CaseRunnerError, isCaseRunnerError } from '../engine/run-result.ts';
 import { retainCalibrationFailure } from './calibration-failure.ts';
 import type { CalibrationSession, MetricNormalization } from './calibration-definition.ts';
+import type { CalibrationRules } from './calibration-rules.ts';
+import type { ResolvedBenchmarkDefinition } from './benchmark-definition-resolution.ts';
 import { selectCalibrationReference } from './calibration-references.ts';
 
 const sessionSchema = z.strictObject({
@@ -48,7 +49,7 @@ function referenceEvidence(
 async function collectNormalization(
     scope: BenchmarkScope,
     resources: unknown,
-    rules: Readonly<Record<string, MetricNormalization>>,
+    rules: CalibrationRules,
     record: (snapshot: CalibrationSnapshot) => void
 ): Promise<BenchmarkNormalizationEvidence['metrics']> {
     const handles = z.record(z.string(), z.unknown()).parse(resources);
@@ -63,12 +64,32 @@ async function collectNormalization(
     }
     return Object.fromEntries(metrics);
 }
+function measurementFailure(error: unknown): CaseRunnerError {
+    return isCaseRunnerError(error)
+        ? error
+        : new CaseRunnerError(error instanceof Error ? error.message : String(error), {
+            subtype: 'measurement',
+            cause: error
+        });
+}
+function requiredCalibrationRules(scope: BenchmarkScope, definition: ResolvedBenchmarkDefinition): CalibrationRules {
+    const budgets = definition.budgets.get(scope.workload.name) ?? [];
+    const comparesBaselines = scope.benchmarkEnvironment?.normalization?.comparesBaselines === true;
+    return Object.fromEntries(
+        Object.entries(definition.normalization).filter(function isRequired([ metric ]) {
+            return comparesBaselines || budgets.some(function limitsRatio(budget) {
+                return budget.metric === metric && budget.relativeTo !== null;
+            });
+        })
+    );
+}
+
 export async function collectBenchmarkNormalization(
     scope: BenchmarkScope,
     resources: unknown,
-    rules: Readonly<Record<string, MetricNormalization>>,
-    policy: SamplingPolicy
+    definition: ResolvedBenchmarkDefinition
 ): Promise<BenchmarkNormalizationEvidence | null> {
+    const rules = requiredCalibrationRules(scope, definition);
     if (Object.keys(rules).length === 0) {
         return null;
     }
@@ -84,13 +105,10 @@ export async function collectBenchmarkNormalization(
             metrics
         };
     } catch (error: unknown) {
-        await retainCalibrationFailure(scope, policy, { error, calibrations: Array.from(calibrations.values()) });
-        if (isCaseRunnerError(error)) {
-            throw error;
-        }
-        throw new CaseRunnerError(error instanceof Error ? error.message : String(error), {
-            subtype: 'measurement',
-            cause: error
+        await retainCalibrationFailure(scope, definition.summary.policy, {
+            error,
+            calibrations: Array.from(calibrations.values())
         });
+        throw measurementFailure(error);
     }
 }

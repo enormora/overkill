@@ -6,13 +6,10 @@ import {
     processMeasurement,
     availableMetric,
     unavailableMetric,
-    calibratedMeasurement,
-    rawMeasurement,
     defineCalibrationResource,
     wallClockMeasurement,
     workload,
     type CalibrationDefinition,
-    type MetricNormalization,
     type MeasurementStrategy
 } from '../packages/bench/bench.entry-point.ts';
 import { createCalibrationObservations, type CalibrationObservations } from './calibration-observations.ts';
@@ -51,35 +48,15 @@ const benchmarkDefinition = {
     measure() {
         return { value: 100 };
     },
-    diagnosticMetrics: [],
-    budgets: { one: { value: { maximum: 200 } } }
+    diagnosticMetrics: []
 };
 export const testNode = suite('calibration contracts', [
-    test('rejects repeated raw measurement wrappers', function (scope) {
-        scope.assert.throws(function () {
-            return rawMeasurement(rawMeasurement(wallClockMeasurement()));
-        }, { message: 'Raw measurement requires an uncalibrated strategy.' });
-        return scope.assert.collect();
-    }),
-    test('rejects normalization rules for undeclared benchmark metrics', function (scope) {
-        const calibration = defineCalibrationResource(referenceDefinition('1', 'ticks'));
-        scope.assert.throws(function () {
-            benchmark('undeclared metric', {
-                ...benchmarkDefinition,
-                measurement: calibratedMeasurement(wallClockMeasurement(), {
-                    other: { calibration, scaling: 'proportional' }
-                })
-            });
-        }, { message: 'Normalization references an undeclared metric.' });
-        return scope.assert.collect();
-    }),
-    test('preserves process strategies in calibrated benchmark definitions', function (scope) {
+    test('preserves process strategies in benchmark definitions with ratio limits', function (scope) {
         const calibration = defineCalibrationResource(referenceDefinition('1', 'ticks'));
         const { execution } = benchmark('normalized process metric', {
             ...benchmarkDefinition,
-            measurement: calibratedMeasurement(processMeasurement({ instrumentation: 'off' }), {
-                value: { calibration, scaling: 'proportional' }
-            })
+            measurement: processMeasurement({ instrumentation: 'off' }),
+            budgets: { one: { value: { maximumRatio: 2, relativeTo: calibration } } }
         });
         if (execution.kind !== 'body' || execution.bodyMode !== 'benchmark') {
             throw new Error('Expected benchmark execution.');
@@ -195,60 +172,6 @@ export const testNode = suite('calibration contracts', [
             });
             return scope.assert.collect();
         }
-    }),
-    test('rejects recursively calibrated reference workloads', function (scope) {
-        const definition = referenceDefinition('1', 'ticks');
-        const calibration = defineCalibrationResource(definition);
-        const measurement = calibratedMeasurement(wallClockMeasurement(), {
-            value: { calibration, scaling: 'proportional' }
-        });
-        scope.assert.throws(function () {
-            return defineCalibrationResource({ ...definition, measurement });
-        }, {
-            message: 'Calibration requires an explicit version and unit.'
-        });
-        return scope.assert.collect();
-    }),
-    test('requires named rules and prevents repeated normalization', function (scope) {
-        const calibration = defineCalibrationResource(referenceDefinition('1', 'ticks'));
-        const rule = { calibration, scaling: 'proportional' } as const;
-        const strategy = wallClockMeasurement();
-        scope.assert.throws(function () {
-            return calibratedMeasurement(strategy, {});
-        }, {
-            message: 'Calibrated measurement requires metric rules and an uncalibrated strategy.'
-        });
-        scope.assert.throws(function () {
-            return calibratedMeasurement(strategy, { ' ': rule });
-        }, {
-            message: 'Normalization requires named metrics and proportional or inverse scaling.'
-        });
-        scope.assert.throws(
-            function () {
-                return calibratedMeasurement(calibratedMeasurement(strategy, { value: rule }), { value: rule });
-            },
-            {
-                message: 'Calibrated measurement requires metric rules and an uncalibrated strategy.'
-            }
-        );
-        return scope.assert.collect();
-    }),
-    test('rejects unknown scaling supplied by JavaScript callers', function (scope) {
-        const calibration = defineCalibrationResource(referenceDefinition('1', 'ticks'));
-        scope.assert.throws(function () {
-            Reflect.apply(calibratedMeasurement, undefined, [ wallClockMeasurement(), {
-                value: { calibration, scaling: 'quadratic' }
-            } ]);
-        }, { message: 'Normalization requires named metrics and proportional or inverse scaling.' });
-        return scope.assert.collect();
-    }),
-    test('captures metric rules independently of later caller mutations', function (scope) {
-        const calibration = defineCalibrationResource(referenceDefinition('1', 'ticks'));
-        const rules: Record<string, MetricNormalization> = { value: { calibration, scaling: 'proportional' } };
-        const measurement = calibratedMeasurement(wallClockMeasurement(), rules);
-        rules.value = { calibration, scaling: 'inverse' };
-        scope.assert.equal(measurement.normalization.value?.scaling, 'proportional');
-        return scope.assert.collect();
     }),
     test('rejects distinct resource definitions sharing one calibration identity', function (scope) {
         const first = defineCalibrationResource(referenceDefinition('1', 'ticks'));

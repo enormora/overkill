@@ -133,7 +133,7 @@ function innerBenchmark(title: string, workload: PerformanceCase['workload']): s
     const kind = workload === 'artifact' ? 'bundle-size' : 'runtime';
     return `bench.benchmark(${title}, {
         kind: '${kind}', workloads: [bench.workload('fixed', { size: 4096 })],
-        measurement: bench.rawMeasurement(bench.measurementStrategy([])),
+        measurement: bench.measurementStrategy([]),
         measure({ sample, workload }) {
             const measured = sample.measure(() => Buffer.alloc(workload.parameters.size).byteLength);
             return { bytes: measured.value };

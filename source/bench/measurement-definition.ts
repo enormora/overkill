@@ -15,17 +15,17 @@ type MeasurementStrategies = {
     readonly process: ProcessMeasurementStrategy;
     readonly module: ModuleMeasurementStrategy;
 };
-export type UncalibratedMeasurement = MeasurementStrategies[keyof MeasurementStrategies];
+export type BenchmarkMeasurement = MeasurementStrategies[keyof MeasurementStrategies];
 type StrategySamples = {
     readonly async: AsyncMeasurementSample;
     readonly sync: MeasurementSample;
     readonly process: ProcessSample;
     readonly module: ModuleSample;
 };
-export type SampleForStrategy<Measurement extends UncalibratedMeasurement> = StrategySamples[Measurement['mode']];
+export type SampleForStrategy<Measurement extends BenchmarkMeasurement> = StrategySamples[Measurement['mode']];
 
 export function summarizeMeasurement(
-    measurement: UncalibratedMeasurement
+    measurement: BenchmarkMeasurement
 ): BenchmarkDefinitionSummary['measurement'] {
     if (measurement.mode === 'module') {
         return moduleMeasurement();
