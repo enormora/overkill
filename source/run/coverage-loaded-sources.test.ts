@@ -99,6 +99,19 @@ export const testNode = suite('loaded coverage source selection', [
             return scope.assert.collect();
         }
     }),
+    test('ignores compiled scripts whose source map points to no original code', async function (scope) {
+        const memory = memoryCoverageSources({ '/project/compiled.js': 'export {};' });
+        const map = { ...coverageSourceMap([ 'source/value.js' ], [ source ]), mappings: '' };
+        const result = await prepareLoadedCoverageSources({
+            cache: memory.cache,
+            projectRoot: '/project',
+            includeSource,
+            excludedFiles: new Set(),
+            batches: [ { entries: [ { url: compiledUrl } ], sourceMaps: { [compiledUrl]: { data: map } } } ]
+        });
+        scope.assert.deepEqual(Array.from(result.entries), []);
+        return scope.assert.collect();
+    }),
     test('prefers an inline source map over cached mappings', async function (scope) {
         const inline = coverageSourceMap([ 'source/value.js' ], [ source ]);
         const memory = memoryCoverageSources({
