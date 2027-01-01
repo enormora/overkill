@@ -141,7 +141,7 @@ export const testNode = benchmark('linting a test file with every plugin rule', 
     },
     diagnosticMetrics: [],
     budgets: {
-        'straight-line cases': { ruleMicroseconds: { maximum: 3 } },
-        'branching cases': { ruleMicroseconds: { maximum: 10 } }
+        'straight-line cases': { ruleMicroseconds: { maximum: 1.5 } },
+        'branching cases': { ruleMicroseconds: { maximum: 5 } }
     }
 }, performanceOptions);
