@@ -1,12 +1,8 @@
 import { AST_NODE_TYPES as NodeType, ASTUtils, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import { authorResolver, scopeParameters } from './authoring-contracts.ts';
-import {
-    type BindingAnalysis,
-    isAllocationReceiver,
-    observeBindingOwnership,
-    type Receiver
-} from './binding-analysis.ts';
+import { type BindingAnalysis, observeBindingOwnership } from './binding-analysis.ts';
 import { enclosingFunction, type FunctionNode, sameOrigin } from './binding-origin.ts';
+import { isAllocationReceiver, type Receiver } from './binding-passes.ts';
 import { readMemberName } from './semantic-assertion-operand.ts';
 import { mutatesReceiver, receiverOf, sharedStateWrites, type Write } from './shared-state-writes.ts';
 

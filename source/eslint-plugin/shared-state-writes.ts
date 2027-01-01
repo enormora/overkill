@@ -1,6 +1,6 @@
 import { AST_NODE_TYPES as NodeType, ASTUtils, type TSESLint, type TSESTree as Tree } from '@typescript-eslint/utils';
 import { match } from 'ts-pattern';
-import { isAllocationReceiver, type Receiver } from './binding-analysis.ts';
+import { isAllocationReceiver, type Receiver } from './binding-passes.ts';
 import { handleNode, type NodeHandlers } from './node-handlers.ts';
 import { hasUnmodifiedIntrinsics, readMemberName } from './semantic-assertion-operand.ts';
 
