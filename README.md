@@ -73,8 +73,9 @@ npx just benchmark
 
 The measured CLI, engine, and Stryker workloads use the checkout's TypeScript
 sources. Type-test workloads still measure the compiler. Each reference workload
-takes 20 samples. The full matrix needs a C compiler for descendant CPU and
-memory readings. Run records and attachments are under `target/overkill`. CI
+takes 20 samples, and up to 80 while its limits are undecided or its readings
+are too noisy. The full matrix needs a C compiler for descendant CPU and memory
+readings. Run records and attachments are under `target/overkill`. CI
 builds the report's chart assets and renders the HTML after measurement. To render
 a local record, replace `<run-id>` with the ID from `overkill history list`:
 

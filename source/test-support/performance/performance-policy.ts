@@ -14,7 +14,7 @@ const median = { kind: 'quantile', probability: 0.5 } as const;
 const sampling = {
     ...defaultSamplingPolicy,
     minimumSamples: 20,
-    maximumSamples: 20,
+    maximumSamples: 80,
     relativePrecision: 0.25,
     absolutePrecision: { retainedObjectBytes: 65_536 }
 };
