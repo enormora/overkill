@@ -8,6 +8,7 @@ import {
     createTaskFailureContext,
     handleTaskFailure,
     stopAfterHostRunnerErrors,
+    stopAfterSurvivingChildProcess,
     type TaskFailureContext
 } from './worker-pool-task-failure.ts';
 import { createTaskRun, runFileUnit } from './worker-pool-task-run.ts';
@@ -84,6 +85,7 @@ async function recordCompletedTaskRun(
     if (!taskRun.reporterEventsBuffered) {
         await completeWorkerPoolResourceMembers(context.runtime, context.resourceLifecycle, taskRun.members);
     }
+    stopAfterSurvivingChildProcess(output, context);
 }
 
 function finishAfterHostRunnerErrors(

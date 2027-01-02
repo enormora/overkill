@@ -1,3 +1,4 @@
+import { createDeterministicClock } from '@enormora/clock';
 import { suite, table, test } from '@overkill-dev/test';
 
 import { observationCase, observationError } from '../test-support/observation-lifetime.ts';
@@ -70,6 +71,7 @@ export const testNode = suite('case leak attribution policy', [
                     return scope.parameters.ambiguous ? [ 'UnitResource' ] : [];
                 },
                 dependencies: {
+                    wallClock: createDeterministicClock({ initialUnixEpochMicroseconds: 0n }),
                     asyncLeakMonitor: createDisabledAsyncLeakMonitor(),
                     readActiveResourceTypes() {
                         return [ 'UnitResource' ];
@@ -106,6 +108,7 @@ export const testNode = suite('case leak attribution policy', [
                 testCase: observationCase(),
                 includeActiveResourceLeaks,
                 dependencies: {
+                    wallClock: createDeterministicClock({ initialUnixEpochMicroseconds: 0n }),
                     asyncLeakMonitor: createDisabledAsyncLeakMonitor(),
                     readActiveResourceTypes() {
                         return allocated ? [ 'UnitResource' ] : [];
@@ -126,6 +129,7 @@ export const testNode = suite('case leak attribution policy', [
             testCase: pageCase(),
             includeActiveResourceLeaks: true,
             dependencies: {
+                wallClock: createDeterministicClock({ initialUnixEpochMicroseconds: 0n }),
                 asyncLeakMonitor: createDisabledAsyncLeakMonitor(),
                 readActiveResourceTypes() {
                     return Array.from(allocated);
@@ -155,6 +159,7 @@ export const testNode = suite('case leak attribution policy', [
                 return [];
             },
             dependencies: {
+                wallClock: createDeterministicClock({ initialUnixEpochMicroseconds: 0n }),
                 asyncLeakMonitor: {
                     ...createDisabledAsyncLeakMonitor(),
                     casePromiseLeakError: observationError

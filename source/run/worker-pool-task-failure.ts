@@ -1,5 +1,7 @@
+import { leavesChildProcessRunning } from '../engine/child-process-leak.ts';
 import { createStoredRunValue, isLateAssertionDiagnostic, type StoredRunValue } from './supervised-run-state.ts';
 import type { WorkerPoolLeaseMember, WorkerPoolWorkDispatcher } from './worker-pool-dispatch-state.ts';
+import type { WorkerPoolRunOutput } from './worker-pool-protocol.ts';
 import { workerPoolWorkHasStarted } from './worker-pool-resource-lifecycle-execution.ts';
 import type { WorkerPoolRunRuntime, WorkerPoolTaskRun } from './worker-pool-runtime.ts';
 import {
@@ -118,6 +120,16 @@ function handleHostRunnerErrors(
 
 export function stopAfterHostRunnerErrors(context: TaskFailureContext): boolean {
     return handleHostRunnerErrors(context.runtime.pool.takeHostRunnerErrors?.() ?? [], context);
+}
+
+export function stopAfterSurvivingChildProcess(output: WorkerPoolRunOutput, context: TaskFailureContext): void {
+    const surviving = output
+        .results
+        .flatMap(function toRunnerErrors({ result }) {
+            return result.runnerErrors;
+        })
+        .filter(leavesChildProcessRunning);
+    handleHostRunnerErrors(surviving, context);
 }
 
 function handleParentEndedFailure(

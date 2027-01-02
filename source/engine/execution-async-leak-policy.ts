@@ -1,3 +1,4 @@
+import type { Clock } from '@enormora/clock';
 import { settleAsyncWork } from '../test-backbone/async-control.ts';
 import { runsInBrowserDocument } from '../test-backbone/body-placement.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
@@ -9,6 +10,8 @@ import {
     type ActiveResourceLeakInput,
     type AsyncLeakMonitor
 } from './async-leak-diagnostics.ts';
+import { childProcessLeakError } from './child-process-leak.ts';
+import { terminateLeftoverChildProcesses } from './child-process-ownership.ts';
 import type { ConcurrentCase } from './execution-supervision.ts';
 import type { RunnerError, TestContractFailure } from './run-result.ts';
 
@@ -17,6 +20,7 @@ export type AsyncLeakDiagnostics = 'disabled' | 'enabled';
 export type AsyncLeakDependencies = {
     readonly asyncLeakMonitor: AsyncLeakMonitor;
     readonly readActiveResourceTypes: () => readonly string[];
+    readonly wallClock: Clock;
 };
 
 export type AsyncLeakCheckedCase = {
@@ -87,6 +91,16 @@ function caseActiveResourceLeak(input: CaseAsyncLeakPolicyInput): RunnerError | 
     });
 }
 
+async function caseChildProcessLeaks(
+    testCase: TestPlanCase,
+    dependencies: AsyncLeakDependencies
+): Promise<readonly RunnerError[]> {
+    const leftovers = await terminateLeftoverChildProcesses(dependencies);
+    return leftovers.map(function toLeakError(leftover) {
+        return childProcessLeakError(testCase, leftover);
+    });
+}
+
 export async function caseWithAsyncLeakPolicy(input: CaseAsyncLeakPolicyInput): Promise<AsyncLeakCheckedCase> {
     if (input.executedCase.result.outcome === null || runsInBrowserDocument(input.testCase.workId)) {
         return {
@@ -96,12 +110,13 @@ export async function caseWithAsyncLeakPolicy(input: CaseAsyncLeakPolicyInput): 
     }
 
     await settleAsyncWork();
+    const childProcessErrors = await caseChildProcessLeaks(input.testCase, input.dependencies);
 
     const promiseLeakError = hasPromiseTrackingContractFailure(input.executedCase)
         ? null
         : input.dependencies.asyncLeakMonitor.casePromiseLeakError(input.testCase);
     const activeLeakError = caseActiveResourceLeak(input);
-    const runnerErrors = [ promiseLeakError, activeLeakError ].filter(function isRunnerError(
+    const runnerErrors = [ ...childProcessErrors, promiseLeakError, activeLeakError ].filter(function isRunnerError(
         error
     ): error is RunnerError {
         return error !== null;
@@ -139,8 +154,9 @@ function completedCaseLeak(input: CaseCompletionInput, observed: CompletedCaseOb
 export async function completeCaseWithAsyncLeakPolicy(input: CaseCompletionInput): Promise<readonly RunnerError[]> {
     const observed = await observeCaseResourceOwners(input.dependencies.readActiveResourceTypes, input.complete);
     await settleAsyncWork();
+    const childProcessErrors = await caseChildProcessLeaks(input.testCase, input.dependencies);
     const leak = completedCaseLeak(input, observed);
-    return leak === null ? observed.result : [ ...observed.result, leak ];
+    return [ ...observed.result, ...childProcessErrors, ...leak === null ? [] : [ leak ] ];
 }
 
 export async function observeConcurrentResourceLeaks<Value>(

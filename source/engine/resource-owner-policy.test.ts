@@ -25,7 +25,7 @@ export const testNode = suite('resource owner acquisition policy', [
         const observed = await observeCaseResourceOwners(function () {
             return [ 'server' ];
         }, async function () {
-            releaseResourceOwner({ resources: [ 'socket' ] });
+            releaseResourceOwner({ childProcesses: new Set(), resources: [ 'socket' ] });
         });
         scope.assert.deepEqual(observed.baseline, [ 'server' ]);
         return scope.assert.collect();

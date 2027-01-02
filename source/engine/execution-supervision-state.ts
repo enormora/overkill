@@ -2,6 +2,7 @@ import type { Clock } from '@enormora/clock';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
+import { leavesChildProcessRunning } from './child-process-leak.ts';
 import { createBoundaryFailureArtifact, type BoundaryFailure } from './run-artifact.ts';
 import {
     boundaryArtifacts,
@@ -96,6 +97,9 @@ export function createExecutionSupervision(): ExecutionSupervision {
         },
         recordRunnerError(error) {
             runnerErrors.push(error);
+            if (leavesChildProcessRunning(error)) {
+                acceptsNewCases = false;
+            }
         },
         removeActiveCase(key) {
             activeCases.delete(key);
