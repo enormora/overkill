@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { TraceMap } from '@jridgewell/trace-mapping';
+import { decodedMappings, type TraceMap } from '@jridgewell/trace-mapping';
 import { normalizedSourceMap } from '../source-map-data.ts';
 import { isPathInside } from './path-containment.ts';
 import type { CoverageNativeBatch } from './coverage-native-data.ts';
@@ -137,6 +137,12 @@ async function originalSourceContent(
     return { content, filePath: hasRuntime ? filePath : null };
 }
 
+function pointsToOriginalCode(map: TraceMap): boolean {
+    return decodedMappings(map).some(function hasSegments(line) {
+        return line.length > 0;
+    });
+}
+
 async function selectLoadedEntry(
     entry: LoadedCoverageEntry,
     request: LoadedCoverageRequest
@@ -147,6 +153,9 @@ async function selectLoadedEntry(
             : null;
     }
     const { map } = entry;
+    if (!pointsToOriginalCode(map)) {
+        return null;
+    }
     const originals = await Promise.all(map.resolvedSources.map(async function resolveOriginal(url, index) {
         return await originalSourceContent({ content: map.sourcesContent?.[index] ?? null, url }, request);
     }));
