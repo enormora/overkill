@@ -6,6 +6,7 @@ import { packAllPackages } from 'packtory';
 import { z } from 'zod/v4';
 import { sealConsumerDependencies } from './consumer-resolution-boundary.ts';
 import { installConsumerTypes, installTypeTestNativeCompiler } from './consumer-types.ts';
+import { prepareTypeTestInstallations } from './type-test-installation.ts';
 
 const { configuration } = z.object({ configuration: z.unknown() }).parse(
     await import(pathToFileURL(resolve('packtory.config.js')).href)
@@ -25,6 +26,7 @@ if (outcome.result.isErr) {
 
 await Promise.all([ installConsumerTypes(), installTypeTestNativeCompiler() ]);
 await sealConsumerDependencies(directory);
+await prepareTypeTestInstallations();
 
 await writeFile(
     join(directory, 'resolver.mjs'),
