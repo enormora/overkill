@@ -38,8 +38,8 @@ import {
     createSupervisedChildTestPlan,
     withChildAnalysisOwnership,
     validateSupervisedPolicy,
-    runnerErrorFromSupervisedChildFailure,
     runObservedSupervisedChildCommand,
+    sendSupervisedChildFailure,
     type SupervisedChildTestPlanDependencies
 } from './supervised-child-test-plan.ts';
 import {
@@ -342,16 +342,6 @@ async function run(
     return result;
 }
 
-function sendFailure(error: unknown, host: SupervisedChildHost): void {
-    host.send({
-        event: {
-            error: runnerErrorFromSupervisedChildFailure(error),
-            kind: 'runner-error'
-        },
-        kind: 'event'
-    });
-}
-
 async function runSupervisedSession(
     command: Extract<SupervisedRunCommand, { readonly kind: 'run-session'; }>,
     host: SupervisedChildHost,
@@ -404,7 +394,7 @@ async function runReceivedCommand(
             await completeReceivedCommand(command, host, dependencies, stopObserving);
         });
     } catch (error: unknown) {
-        sendFailure(error, host);
+        sendSupervisedChildFailure(error, host.send);
         host.setExitCode(1);
     } finally {
         await host.disconnect();

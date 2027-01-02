@@ -115,9 +115,39 @@ export const testNode = suite('Test module loading', [
         await scope.assert.rejects(async function loadExtraExports() {
             await loadRunTestModules([ discoveredFile(passingFixturePath) ], defaultRunEngine);
         }, {
-            name: 'RunResolutionError',
+            type: RunCollectionError,
             message: `Test module must export only testNode: ${passingFixturePath} ${unexpected}`
         });
+
+        return scope.assert.collect();
+    }),
+    test('reports every invalid test module in discovery order', async function (scope: TestScope) {
+        const loadRunTestModules = createVirtualRunTestModuleLoader({
+            [`virtual:${missingTestNodeFixturePath}`]: {},
+            [`virtual:${passingFixturePath}`]: { testNode: createPassingTestNode('passes') },
+            [`virtual:${plainTestNodeFixturePath}`]: { testNode: {} }
+        });
+
+        const [ load ] = await Promise.allSettled([
+            loadRunTestModules([
+                discoveredFile(missingTestNodeFixturePath),
+                discoveredFile(passingFixturePath),
+                discoveredFile(throwsOnImportFixturePath),
+                discoveredFile(plainTestNodeFixturePath)
+            ], defaultRunEngine)
+        ]);
+        const error: unknown = load.status === 'rejected' ? load.reason : null;
+        scope.require.instanceOf(error, RunCollectionError);
+        scope.assert.deepEqual(
+            error.runnerErrors().map(function toMessage(runnerError) {
+                return runnerError.message;
+            }),
+            [
+                `Test module must export testNode: ${missingTestNodeFixturePath}`,
+                `Failed to load test module: ${throwsOnImportFixturePath}`,
+                `Test module testNode must be created by the selected engine: ${plainTestNodeFixturePath}`
+            ]
+        );
 
         return scope.assert.collect();
     }),

@@ -2,6 +2,7 @@ import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { workerTaskRuntime } from '../test-support/worker-task-runtime.ts';
 
+import { ReportedCollectionError, RunCollectionError } from './run-errors.ts';
 import type { WorkerPoolCollection } from './worker-pool-protocol.ts';
 import { runWorkerPoolTask } from './worker-pool-worker.ts';
 
@@ -21,11 +22,11 @@ export const testNode = suite('worker task dispatch and ownership', [
     test(
         'restores collection output and closes the channel after collection failure',
         async function (scope) {
-            const error = new Error('collection failed');
-            const fixture = workerTaskRuntime(error, null);
-            await scope.assert.rejects(async function () {
-                return await runWorkerPoolTask({ ...fixture.task, kind: 'collect' }, fixture.runtime);
-            }, { exact: error });
+            const fixture = workerTaskRuntime(new Error('collection failed'), null);
+            const result = await runWorkerPoolTask({ ...fixture.task, kind: 'collect' }, fixture.runtime);
+            scope.assert.partialDeepEqual<unknown, unknown>(result, {
+                collectionErrors: [ { message: 'collection failed', subtype: 'loader' } ]
+            });
             scope.assert.deepEqual(Array.from(fixture.events), [ 'capture', 'collect', 'restore-capture', 'close' ]);
             scope.assert.partialDeepEqual<unknown, unknown>(fixture.messages.at(-2), {
                 kind: 'timing',
@@ -34,6 +35,34 @@ export const testNode = suite('worker task dispatch and ownership', [
             return scope.assert.collect();
         }
     ),
+    test('reports every collection error with causes that survive both transports', async function (scope) {
+        const functionCarrier = {
+            callback() {
+                return null;
+            }
+        };
+        const firstFailure = new RunCollectionError('first', { cause: new TypeError('root cause') }, 'loader');
+        const runnerError = firstFailure.runnerError();
+        const fixture = workerTaskRuntime(
+            new ReportedCollectionError([
+                runnerError,
+                { ...runnerError, message: 'second', cause: functionCarrier },
+                { ...runnerError, message: 'third', cause: { reason: 'plain data' } }
+            ], { cause: null }),
+            null
+        );
+        const result = await runWorkerPoolTask({ ...fixture.task, kind: 'collect' }, fixture.runtime);
+        const hostMessage = JSON.stringify(structuredClone(result));
+        const transported: unknown = JSON.parse(hostMessage);
+        scope.assert.partialDeepEqual<unknown, unknown>(transported, {
+            collectionErrors: [
+                { message: 'first', cause: { name: 'TypeError', message: 'root cause' } },
+                { message: 'second', cause: 'Non-error diagnostic' },
+                { message: 'third', cause: { reason: 'plain data' } }
+            ]
+        });
+        return scope.assert.collect();
+    }),
     test('returns an empty assignment without capturing execution output', async function (scope) {
         const fixture = workerTaskRuntime(null, null);
         const result = await runWorkerPoolTask({ ...fixture.task, assignedUnits: [] }, fixture.runtime);

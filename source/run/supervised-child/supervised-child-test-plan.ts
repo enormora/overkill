@@ -9,7 +9,7 @@ import {
     resolveHostEngine,
     type HostEngineLoading
 } from '../host-test-plan.ts';
-import { runExecutionFailure } from '../execution-failure.ts';
+import { runnerErrorsFromFailure } from '../failure-runner-errors.ts';
 import type { RunnerError, TestPlan } from '../run-engine-primitives.ts';
 import { RunCollectionError } from '../run-errors.ts';
 import {
@@ -21,6 +21,7 @@ import { withFileModuleBoundary } from '../file-module-boundary.ts';
 import {
     frozenSupervisedPolicy,
     type SupervisedChildCommand,
+    type SupervisedChildMessage,
     type CollectSupervisedAnalysis
 } from '../supervised-protocol.ts';
 
@@ -54,22 +55,13 @@ async function waitForObservedChildError(observer: ExecutionGlobalErrorObserver)
     throw firstObservedChildError(observer);
 }
 
-export function runnerErrorFromSupervisedChildFailure(error: unknown): RunnerError {
-    if (error instanceof RunCollectionError) {
-        return error.runnerError();
+export function sendSupervisedChildFailure(
+    failure: unknown,
+    send: (message: SupervisedChildMessage) => void
+): void {
+    for (const error of runnerErrorsFromFailure(failure)) {
+        send({ event: { error, kind: 'runner-error' }, kind: 'event' });
     }
-
-    return {
-        attributedToAttempt: null,
-        attributedTo: null,
-        attributedToWork: null,
-        cause: error instanceof AggregateError
-            ? { cause: runExecutionFailure(error.cause), errors: error.errors.map(runExecutionFailure) }
-            : error,
-        diagnostics: [],
-        message: error instanceof Error ? error.message : String(error),
-        subtype: 'loader'
-    };
 }
 
 export async function runObservedSupervisedChildCommand(
