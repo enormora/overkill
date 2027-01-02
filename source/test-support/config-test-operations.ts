@@ -38,29 +38,32 @@ export function configTestOperations(
     custom: boolean
 ): ConfigTestOperationsFixture {
     const calls: string[] = [];
+    function recordCall(call: string): void {
+        calls.push(call);
+        if (failure !== null) {
+            throw failure;
+        }
+    }
     const operations: ConfigTestOperations = {
-        async inventory(_definition, _source, entry) {
-            calls.push(`inventory:${entry.title}`);
-            if (failure !== null) {
-                throw failure;
-            }
+        prepareInventory(_project, _source, entry) {
+            return async function recordInventory() {
+                recordCall(`inventory:${entry.title}`);
+            };
         },
-        async file(_definition, _source, entry) {
-            calls.push(`file:${entry.filename}`);
-            if (failure !== null) {
-                throw failure;
-            }
+        prepareFile(_project, _source, entry) {
+            return async function recordFile() {
+                recordCall(`file:${entry.filename}`);
+            };
         },
-        async fixture(_definition, _source, entry, scope) {
-            calls.push(`fixture:${entry.source.filename}`);
-            if (failure !== null) {
-                throw failure;
-            }
-            if (custom) {
-                scope.assert.equal(entry.source.filename, 'input.js');
-                return scope.assert.collect();
-            }
-            return null;
+        prepareFixture(_project, _source, entry) {
+            return async function recordFixture(scope) {
+                recordCall(`fixture:${entry.source.filename}`);
+                if (custom) {
+                    scope.assert.equal(entry.source.filename, 'input.js');
+                    return scope.assert.collect();
+                }
+                return null;
+            };
         }
     };
     return { calls, tests: createConfigTests(configTestDefinition(), operations) };

@@ -1,8 +1,8 @@
 import { table, suite, test } from '@overkill-dev/test';
 
-import { schemaIssueMessage } from '../../../test-support/schema-issue-message.ts';
-import { configDefinition, executeConfigNode } from '../../../test-support/eslint-config.ts';
-import { defineConfigTests, type ConfigInventory } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
+import { schemaIssueMessage } from '../test-support/schema-issue-message.ts';
+import { configDefinition, executeConfigNode } from '../test-support/eslint-config.ts';
+import { defineConfigTests, type ConfigInventory } from '../packages/eslint-test/eslint-test.entry-point.ts';
 
 const inventory: ConfigInventory<'basic'> = {
     title: 'catalog',
@@ -30,15 +30,29 @@ const cases = [
     }
 ] as const;
 
+const ignoredInventory = defineConfigTests({
+    ...configDefinition([ { ignores: [ '**/ignored.js' ] } ]),
+    inventories: [ { ...inventory, target: { kind: 'effective', filename: 'ignored.js' } } ]
+})
+    .checks();
+const filenameSpecificConfig = configDefinition([
+    { files: [ '**/*.js' ], rules: { 'no-debugger': 'off' } },
+    { files: [ '**/*.ts' ], rules: { 'no-alert': 'off' } }
+]);
+const applicableInventory = defineConfigTests({
+    ...filenameSpecificConfig,
+    inventories: [ inventory, {
+        ...inventory,
+        title: 'effective',
+        target: { kind: 'effective', filename: 'test.js' }
+    } ]
+})
+    .checks();
+
 export const testNode = suite('config inventories', [
     test('allows retained deprecated entries and can require their absence', async function (scope) {
         const definition = defineConfigTests({
-            ...configDefinition([]),
-            configs: {
-                basic() {
-                    return [ { rules: { 'alias/old': 'off' } } ];
-                }
-            },
+            ...configDefinition([ { rules: { 'alias/old': 'off' } } ]),
             inventories: [
                 {
                     ...inventory,
@@ -58,11 +72,7 @@ export const testNode = suite('config inventories', [
         return scope.assert.collect();
     }),
     test('rejects effective inventories for ignored files', async function (scope) {
-        const definition = defineConfigTests({
-            ...configDefinition([ { ignores: [ '**/ignored.js' ] } ]),
-            inventories: [ { ...inventory, target: { kind: 'effective', filename: 'ignored.js' } } ]
-        });
-        const result = await executeConfigNode(definition.checks());
+        const result = await executeConfigNode(ignoredInventory);
         scope.assert.equal(result.summary.failed, 1);
         return scope.assert.collect();
     }),
@@ -121,23 +131,11 @@ export const testNode = suite('config inventories', [
     test(
         'validates exclusions and distinguishes declaration from filename applicability',
         async function (scope) {
-            const base = configDefinition([
-                { files: [ '**/*.js' ], rules: { 'no-debugger': 'off' } },
-                { files: [ '**/*.ts' ], rules: { 'no-alert': 'off' } }
-            ]);
-            const definitions = defineConfigTests({
-                ...base,
-                inventories: [ inventory, {
-                    ...inventory,
-                    title: 'effective',
-                    target: { kind: 'effective', filename: 'test.js' }
-                } ]
-            });
-            const result = await executeConfigNode(definitions.checks());
+            const result = await executeConfigNode(applicableInventory);
             scope.assert.deepEqual([ result.summary.passed, result.summary.failed ], [ 1, 1 ]);
             scope.assert.throws(function invalidExclusion() {
                 defineConfigTests({
-                    ...base,
+                    ...filenameSpecificConfig,
                     inventories: [ { ...inventory, exclusions: [ { ruleId: 'no-alert', reason: '' } ] } ]
                 });
             }, {

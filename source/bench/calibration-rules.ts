@@ -3,12 +3,11 @@ import { readMeasurementTarget } from './measurement-target.ts';
 import type { MetricDeclaration } from './measurement-types.ts';
 import type { BenchmarkMeasurement } from './measurement-definition.ts';
 import type { MetricNormalization } from './calibration-definition.ts';
-import type { MetricBudget } from './benchmark-budget-definition.ts';
+import { metricLimits, type AuthoredBudgets } from './benchmark-budget-resolution.ts';
 import { processCpuCollector, threadCpuCollector } from './native-metric-collectors.ts';
 import { cpuCalibration } from './cpu-calibration.ts';
 
 export type CalibrationRules = Readonly<Record<string, MetricNormalization>>;
-type AuthoredLimits = Readonly<Record<string, MetricBudget | readonly MetricBudget[]>>;
 type RatioReference = {
     readonly metric: string;
     readonly calibration: MetricNormalization['calibration'];
@@ -16,14 +15,15 @@ type RatioReference = {
 type CalibratedDefinition = {
     readonly measurement: BenchmarkMeasurement;
     readonly metrics: ReadonlySet<string>;
-    readonly limits: readonly AuthoredLimits[];
+    readonly limits: readonly AuthoredBudgets[];
 };
 
 const throughputMetric = 'operationsPerSecond';
 const timingMetrics = [ 'durationMicroseconds', throughputMetric ];
-const cpuMetrics = [ processCpuCollector(), threadCpuCollector() ].flatMap(function cpuDeclarations(collector) {
-    return collector.metrics;
-});
+const cpuMetrics: readonly MetricDeclaration[] = [
+    ...processCpuCollector().metrics,
+    ...threadCpuCollector().metrics
+];
 function nativeCollectorMetrics(measurement: BenchmarkMeasurement): readonly MetricDeclaration[] {
     if (measurement.mode === 'process') {
         return cpuMetrics.filter(function processMetric(metric) {
@@ -57,17 +57,16 @@ function processorBoundMetrics(measurement: BenchmarkMeasurement): readonly stri
     return [ ...timingMetrics, ...nativeMetrics ];
 }
 
-function ratioReferences(limits: readonly AuthoredLimits[]): readonly RatioReference[] {
-    return limits.flatMap(Object.entries<AuthoredLimits[string]>).flatMap(function metricReferences(entry) {
-        const [ metric, limit ] = entry;
-        const budgets: readonly MetricBudget[] = [ limit ].flat();
-        return budgets.flatMap(function ratioReference(budget) {
+function ratioReferences(limits: readonly AuthoredBudgets[]): readonly RatioReference[] {
+    return limits.flatMap(Object.entries<AuthoredBudgets[string]>).flatMap(function metricReferences(entry) {
+        const [ metric, authored ] = entry;
+        return metricLimits(authored).flatMap(function ratioReference(budget) {
             return budget.relativeTo === undefined ? [] : { metric, calibration: budget.relativeTo };
         });
     });
 }
 
-function ratioRules(limits: readonly AuthoredLimits[]): ReadonlyMap<string, MetricNormalization> {
+function ratioRules(limits: readonly AuthoredBudgets[]): ReadonlyMap<string, MetricNormalization> {
     const rules = new Map<string, MetricNormalization>();
     for (const { metric, calibration } of ratioReferences(limits)) {
         const previous = rules.get(metric);

@@ -1,6 +1,12 @@
 import { z } from 'zod/v4';
 import type { Except, ReadonlyDeep } from 'type-fest';
-import { pipeCompletionSchema, terminalCompletionSchema, validateInteractionNames } from './process-script.ts';
+import {
+    pipeCompletionSchema,
+    terminalCompletionSchema,
+    validateInteractionNames,
+    type PipeCompletion,
+    type TerminalCompletion
+} from './process-script.ts';
 
 const argument = z.string().refine(function containsNoNull(value) {
     return !value.includes('\0');
@@ -30,8 +36,12 @@ export const processRequestSchema = z.discriminatedUnion('kind', [
 export type ProcessCommand = ReadonlyDeep<z.infer<typeof processRequestSchema>>;
 type PipeCommand = Extract<ProcessCommand, { readonly kind: 'pipes'; }>;
 type TerminalCommand = Extract<ProcessCommand, { readonly kind: 'pty'; }>;
-type PipeRequest = Except<PipeCommand, 'kind'> & { readonly io: { readonly kind: 'pipes'; }; };
-type TerminalRequest = Except<TerminalCommand, 'columns' | 'kind' | 'name' | 'rows'> & {
+type PipeRequest = Except<PipeCommand, 'completion' | 'kind'> & {
+    readonly completion: PipeCompletion;
+    readonly io: { readonly kind: 'pipes'; };
+};
+type TerminalRequest = Except<TerminalCommand, 'columns' | 'completion' | 'kind' | 'name' | 'rows'> & {
+    readonly completion: TerminalCompletion;
     readonly io: { readonly kind: 'pty'; readonly name: string; readonly columns: number; readonly rows: number; };
 };
 export type ProcessRequest = PipeRequest | TerminalRequest;

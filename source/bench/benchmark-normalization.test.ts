@@ -3,11 +3,9 @@ import { suite, table, test } from '@overkill-dev/test';
 import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import { calibrationScope, calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import { captureRejectedError } from '../test-support/captured-error.ts';
-import { options, referenceResource } from '../test-support/normalized-machine.ts';
+import { referenceResource, options } from '../test-support/normalized-machine.ts';
 import {
     cpuCalibration,
-    wallClockMeasurement,
-    workload,
     type BenchmarkExecutionResult,
     type CalibrationResource,
     type MetricBudget
@@ -15,6 +13,7 @@ import {
 import { startResources } from '../packages/resources/resources.entry-point.ts';
 import { resolveBenchmarkDefinition, type ResolvedBenchmarkDefinition } from './benchmark-definition-resolution.ts';
 import { calibrationResourceKey, collectBenchmarkNormalization } from './benchmark-normalization.ts';
+import { wallClockMeasurement } from './measurement-strategy.ts';
 
 const reference = calibrationSnapshot(Array.from({ length: 128 }, function () {
     return 100;
@@ -26,12 +25,13 @@ function createReference(): CalibrationResource {
 }
 function definitionWithLimits(limits: Readonly<Record<string, MetricBudget>>): ResolvedBenchmarkDefinition {
     return resolveBenchmarkDefinition({
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
+        ...options,
+        kind: 'function',
+        selection: { kind: 'named', workloads: [ { name: 'one', parameters: {}, budgets: limits } ] },
         measurement: wallClockMeasurement(),
-        diagnosticMetrics: [],
-        budgets: { one: limits }
-    }, options);
+        timeline: null,
+        diagnosticMetrics: []
+    });
 }
 function withBaselines(scope: BenchmarkScope): BenchmarkScope {
     const environment = scope.benchmarkEnvironment;

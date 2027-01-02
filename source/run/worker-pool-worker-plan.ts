@@ -13,9 +13,10 @@ import {
     runDiscovery
 } from './node-run-dependencies.entry-point.ts';
 import { createRunTestPlan } from './run-test-plan.ts';
-import { RunCollectionError } from './run-errors.ts';
+import { observedWorkerErrors, workerPoolCollectionFailure } from './worker-pool-collection-failure.ts';
 import type {
     WorkerPoolCollection,
+    WorkerPoolCollectionOutput,
     WorkerRunTask as WorkerPoolRunTask,
     WorkerPoolCommand,
     WorkerPoolRunOutput
@@ -30,29 +31,10 @@ export type CollectedWorkerPoolTestPlan = {
 };
 
 type AssignedWork = readonly WorkId[];
-const missingObservedWorkerError: RunnerError = {
-    attributedToAttempt: null,
-    attributedTo: null,
-    attributedToWork: null,
-    cause: null,
-    diagnostics: [],
-    message: 'Worker-pool worker failed after a process-level runtime error.',
-    subtype: 'crash'
-};
-
-function firstObservedWorkerError(observer: ExecutionGlobalErrorObserver): RunCollectionError {
-    const [ error ] = [ ...observer.takeErrors(), missingObservedWorkerError ];
-
-    return new RunCollectionError(
-        error.message,
-        { cause: error },
-        error.subtype
-    );
-}
 
 async function waitForObservedWorkerError(observer: ExecutionGlobalErrorObserver): Promise<never> {
     await observer.fatalSignal();
-    throw firstObservedWorkerError(observer);
+    throw observedWorkerErrors(observer);
 }
 
 export async function runObservedWorkerCollection<Value>(collect: () => Promise<Value>): Promise<Value> {
@@ -72,11 +54,21 @@ export async function runObservedWorkerCollection<Value>(collect: () => Promise<
     }
 }
 
+export async function collectOrReportFailure(
+    collect: () => Promise<WorkerPoolCollection>
+): Promise<WorkerPoolCollectionOutput> {
+    try {
+        return await collect();
+    } catch (error: unknown) {
+        return workerPoolCollectionFailure(error);
+    }
+}
+
 async function createWorkerPoolTestPlan(command: WorkerPoolCommand): Promise<TestPlan> {
     const engine = await resolveHostEngine(command.engine, { loadRunEngineModule });
     return await createHostTestPlan({
         processModel: 'worker-pool',
-        command,
+        command: { ...command, propertyPolicy: null },
         engine,
         async collect(policy, replay) {
             return await createRunTestPlan({

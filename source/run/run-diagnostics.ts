@@ -39,11 +39,7 @@ export function runHasAttachmentScopes(resolved: ResolvedRun): boolean {
     if (!runSupportsAttachments(resolved)) {
         return false;
     }
-    if (
-        snapshotsEnabled(resolved) || resolved.facts.cases.some(function generatedCase(testCase) {
-            return testCase.propertyPolicy !== null;
-        })
-    ) {
+    if (snapshotsEnabled(resolved)) {
         return true;
     }
     const selected = new Set(resolved.facts.cases.map(function selectedWork(entry) {

@@ -1,7 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { configDefinition, executeConfigNode, emptyConfigProject } from '../../../test-support/eslint-config.ts';
-import { defineConfigTests, type ConfigFixture } from '../../../packages/eslint-test/eslint-test.entry-point.ts';
+import { configDefinition, executeConfigNode, emptyConfigProject } from '../test-support/eslint-config.ts';
+import { reportedFailures } from '../test-support/property-execution.ts';
+import { defineConfigTests, type ConfigFixture } from '../packages/eslint-test/eslint-test.entry-point.ts';
 
 function fixture(title: string, code: string, expect: ConfigFixture<'basic'>['expect']): ConfigFixture<'basic'> {
     return { title, configs: 'all', source: { kind: 'inline', filename: 'sample.js', code }, expect };
@@ -34,7 +35,9 @@ export const testNode = suite('config fixture regressions', [
         });
         const result = await executeConfigNode(definition.fixtures());
         scope.assert.deepEqual([ result.summary.passed, result.summary.failed ], [ 1, 1 ]);
-        scope.assert.includes(JSON.stringify(result.perTest), 'different.js');
+        scope.assert.deepEqual(reportedFailures(result.perTest[0]?.outcome), [
+            'assertion: Expected values to be equal.'
+        ]);
         return scope.assert.collect();
     }),
     test('compares exact diagnostic text', async function (scope) {
@@ -128,16 +131,9 @@ export const testNode = suite('config fixture regressions', [
         scope.assert.equal(result3.summary.failed, 1);
         return scope.assert.collect();
     }),
-    test('supports observation callbacks and creates independent suites lazily', async function (scope) {
-        let resolutions = 0;
+    test('supports observation callbacks and creates independent suites', async function (scope) {
         const definitions = defineConfigTests({
             ...configDefinition([]),
-            configs: {
-                basic() {
-                    resolutions += 1;
-                    return [];
-                }
-            },
             fixtures: [
                 fixture('custom', 'value;', {
                     kind: 'custom',
@@ -150,10 +146,8 @@ export const testNode = suite('config fixture regressions', [
         });
         const first = definitions.fixtures();
         scope.assert.notEqual(first, definitions.fixtures());
-        scope.assert.equal(resolutions, 0);
         const result4 = await executeConfigNode(first);
         scope.assert.equal(result4.summary.passed, 1);
-        scope.assert.equal(resolutions, 1);
         return scope.assert.collect();
     })
 ]);

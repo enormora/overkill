@@ -44,20 +44,23 @@ function endingWithCheckpoint<Step, Checkpoint extends Step>(
 
 const pipeExit = z.strictObject({
     kind: z.literal('exit'),
-    readiness: pipeMarker.nullable(),
-    steps: z.array(pipeStep),
-    expectedExitCodes: z.tuple([ z.number().int().nonnegative() ]).rest(z.number().int().nonnegative())
+    readiness: pipeMarker.nullable().default(null),
+    steps: z.array(pipeStep).default([]),
+    expectedExitCodes: z.tuple([ z.number().int().nonnegative() ]).rest(z.number().int().nonnegative()).default([ 0 ])
 });
-const terminalExit = pipeExit.extend({ readiness: terminalMarker.nullable(), steps: z.array(terminalStep) });
+const terminalExit = pipeExit.extend({
+    readiness: terminalMarker.nullable().default(null),
+    steps: z.array(terminalStep).default([])
+});
 const pipeInteractionCompletion = z.strictObject({
     kind: z.literal('interaction'),
-    readiness: pipeMarker.nullable(),
+    readiness: pipeMarker.nullable().default(null),
     steps: z.array(pipeStep).transform(function finalPipeCheckpoint(steps, context) {
         return endingWithCheckpoint(steps, pipeCheckpoint, context);
     })
 });
 const terminalInteractionCompletion = pipeInteractionCompletion.extend({
-    readiness: terminalMarker.nullable(),
+    readiness: terminalMarker.nullable().default(null),
     steps: z.array(terminalStep).transform(function finalTerminalCheckpoint(steps, context) {
         return endingWithCheckpoint(steps, terminalCheckpoint, context);
     })
@@ -74,6 +77,8 @@ export const terminalCompletionSchema = z.discriminatedUnion('kind', [
 ]);
 export type ProcessMarker = ReadonlyDeep<z.infer<typeof pipeMarker | typeof terminalMarker>>;
 export type ProcessStep = ReadonlyDeep<z.infer<typeof pipeStep | typeof terminalStep>>;
+export type PipeCompletion = ReadonlyDeep<z.input<typeof pipeCompletionSchema>>;
+export type TerminalCompletion = ReadonlyDeep<z.input<typeof terminalCompletionSchema>>;
 export type ProcessCompletion = ReadonlyDeep<z.infer<typeof pipeCompletionSchema | typeof terminalCompletionSchema>>;
 
 export function validateInteractionNames(completed: ProcessCompletion): void {

@@ -1,16 +1,11 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { referenceResource } from '../test-support/normalized-machine.ts';
-import {
-    cpuCalibration,
-    measurementStrategy,
-    processCpuCollector,
-    processMeasurement,
-    wallClockMeasurement,
-    withMeasurementTarget
-} from '../packages/bench/bench.entry-point.ts';
-import { defaultMeasurementTarget } from './measurement-target.ts';
+import { cpuCalibration, processCpuCollector } from '../packages/bench/bench.entry-point.ts';
 import { resolveCalibrationRules } from './calibration-rules.ts';
+import { measurementStrategy, wallClockMeasurement } from './measurement-strategy.ts';
+import { processMeasurement } from './process-measurement.ts';
+import { withMeasurementTarget, defaultMeasurementTarget } from './measurement-target.ts';
 
 const calibration = referenceResource(100, function () {
     return undefined;

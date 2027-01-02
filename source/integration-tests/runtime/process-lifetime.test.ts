@@ -1,7 +1,8 @@
 import { suite, test } from '@overkill-dev/test';
 
 import { createProcessSamplingSession } from '../../bench/process-sampling.ts';
-import { processMeasurement, type ProcessRequest } from '../../packages/bench/bench.entry-point.ts';
+import { processMeasurement } from '../../bench/process-measurement.ts';
+import type { ProcessRequest } from '../../bench/process-command.ts';
 
 const request: ProcessRequest = {
     command: [

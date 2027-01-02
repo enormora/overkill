@@ -1,13 +1,14 @@
 export { defineRuleTests, defineTypeScriptRuleTests } from '../../eslint-test/rule-tests.ts';
 export { defineConfigTests } from '../../eslint-test/config-tests.ts';
+export { loadTypeScriptProject } from '../../eslint-test/typescript-project-loader.ts';
 export type {
     ConfigDefinition,
     ConfigTests,
     ConfigProject,
     VirtualConfigProject,
-    ConfigProjectDependencies,
+    TypeScriptConfigProject,
+    TypeScriptProjectSources,
     ConfigSource,
-    ConfigContext,
     ConfigSelectionSet,
     ConfigInventory,
     ConfigRuleCatalog,

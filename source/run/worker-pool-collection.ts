@@ -2,7 +2,8 @@ import {
     MessageChannel as NodeMessageChannel,
     type MessagePort as NodeMessagePort
 } from 'node:worker_threads';
-import { RunCollectionError } from './run-errors.ts';
+import { runnerErrorsFromFailure } from './failure-runner-errors.ts';
+import { ReportedCollectionError, RunCollectionError } from './run-errors.ts';
 import type {
     CreatedWorkerPool,
     RunOrchestratorDependencies
@@ -14,6 +15,7 @@ import {
 } from './supervised-run-state.ts';
 import type { RunnerError } from './run-engine-primitives.ts';
 import type { CollectedRunPlan } from './run-types.ts';
+import { isWorkerPoolCollectionFailure } from './worker-pool-collection-failure.ts';
 import type {
     WorkerPoolCollection,
     WorkerPoolCommand,
@@ -50,13 +52,26 @@ function recordCollectionOutput(message: WorkerPoolMessage, input: WorkerPoolCol
     }
 }
 
-function collectionError(error: unknown, runState: SupervisedRunState): RunCollectionError {
-    const [ firstError ] = runState.runnerErrors();
+function collectionError(
+    error: unknown,
+    runState: SupervisedRunState,
+    pool: CreatedWorkerPool
+): ReportedCollectionError {
+    const failureErrors = runnerErrorsFromFailure(error);
+    const [ firstObserved, ...remainingObserved ] = [
+        ...runState.runnerErrors(),
+        ...pool.takeHostRunnerErrors?.() ?? []
+    ];
 
-    return new RunCollectionError(
-        firstError?.message ?? 'Worker-pool collection failed.',
-        { cause: firstError ?? error },
-        'loader'
+    if (firstObserved === undefined) {
+        return new ReportedCollectionError(failureErrors, { cause: failureErrors[0].cause });
+    }
+
+    const workerErrors = error instanceof ReportedCollectionError ? failureErrors : [];
+
+    return new ReportedCollectionError(
+        [ firstObserved, ...remainingObserved, ...workerErrors ],
+        { cause: firstObserved.cause }
     );
 }
 
@@ -127,8 +142,18 @@ async function runCollectionTask(
         transferList: portTransferList(port)
     });
 
+    if (isWorkerPoolCollectionFailure(collection)) {
+        throw new ReportedCollectionError(collection.collectionErrors, {
+            cause: collection.collectionErrors[0].cause
+        });
+    }
+
     if (!isWorkerPoolCollection(collection)) {
-        throw new RunCollectionError('Worker-pool collection failed.', { cause: collection }, 'loader');
+        throw new RunCollectionError(
+            'Worker-pool collection returned an invalid result.',
+            { cause: collection },
+            'loader'
+        );
     }
 
     return collection;
@@ -263,7 +288,7 @@ export async function collectInWorkerPool(
     try {
         return await collectWithRuntime(input, runtime);
     } catch (error: unknown) {
-        throw collectionError(error, input.runState);
+        throw collectionError(error, input.runState, runtime.pool);
     } finally {
         await destroyCollectionRuntime(input, runtime);
     }

@@ -76,17 +76,15 @@ assert.equal(result.summary.skipped, 1);
 assert.equal(result.summary.defined, 6);
 assert.deepEqual(result.runnerErrors, []);
 let sampleCleanups = 0;
-const measurementNode = standard.benchmark('measurement', {
-    kind: 'runtime',
-    workloads: [standard.workload('one', {size: 3})],
-    measurement: standard.measurementStrategy([standard.threadCpuCollector()]),
-    measure({sample, workload}) {
-        sample.cleanup(() => { sampleCleanups += 1; });
-        const measured = sample.measure(() => workload.parameters.size);
+const measurementNode = standard.benchmark({
+    title: 'measurement',
+    collectors: [standard.threadCpuCollector()],
+    workloads: [{name: 'one', parameters: {size: 3}, budgets: {size: {minimum: 3, maximum: 3}}}],
+    run(context) {
+        context.cleanup(() => { sampleCleanups += 1; });
+        const measured = context.measure(() => context.workload.parameters.size);
         return {size: measured.value, cpu: measured.metrics.threadCpuTotalMicroseconds};
-    },
-    diagnosticMetrics: ['cpu'],
-    budgets: {one: {size: {minimum: 3, maximum: 3}}}
+    }
 });
 const measurementResult = await execute(createTestPlan(createRoot({
     annotations: {}, controls: {}, title: 'measurements', children: [measurementNode]
@@ -100,7 +98,7 @@ assert.equal(measurementResult.perTest[0].benchmark.lifecycle.cleanup.callbacks,
 assert.equal(sampleCleanups, 160);
 assert.equal(measurementResult.perTest[0].benchmark.metrics.cpu.provenance.scope, 'thread');
 assert.equal(measurementResult.perTest[0].attempts[0].benchmark.status, 'complete');
-const small = standard.workload('small', { packages: 5 });
+const small = { id: { name: 'small', params: { packages: '5' } }, parameters: { packages: 5 } };
 let acquisitions = 0;
 let disposedPackages = null;
 const fixture = defineResource({
@@ -130,35 +128,32 @@ assert.equal(acquisitions, 1);
 assert.equal(disposedPackages, 5);
 for (const api of [bench, standard]) {
     for (const kind of ['pipes', 'pty']) {
-        const processNode = api.benchmark('packaged process', {
-            kind: 'startup', workloads: [api.workload('one', {})],
-            measurement: api.processMeasurement({instrumentation: 'node'}),
-            async measure({sample}) {
-                const child = await sample.process({
-                    command: [
-                        process.execPath, '-e',
+        const processNode = api.commandBenchmark({
+            title: 'packaged process',
+            instrumentation: 'node',
+            sampling: {...api.defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2},
+            lifecycle: {garbageCollection: 'off', warmupSamples: 0, cooldown: {mode: 'off'}},
+            async run(context) {
+                const child = await context.measure({
+                    command: process.execPath,
+                    arguments: [
+                        '-e',
                         'process.stdout.write("Ready "+Boolean(process.stdout.isTTY));process.exit(0)'
                     ],
-                    cwd: process.cwd(), env: null,
-                    io: kind === 'pipes' ? {kind} : {kind, name: 'xterm', columns: 80, rows: 24},
-                    completion: {kind: 'exit', readiness: null, steps: [], expectedExitCodes: [0]}
+                    io: kind === 'pipes' ? {kind} : {kind, name: 'xterm', columns: 80, rows: 24}
                 });
                 assert.equal(child.metrics.processCpuTotalMicroseconds.availability, 'available');
-                assert.equal(child.value.metadata.runtime, process.version);
-                assert.equal(child.value.metadata.backend, kind);
-                const output = child.value.output;
+                assert.equal(child.metadata.runtime, process.version);
+                assert.equal(child.metadata.backend, kind);
+                const output = child.output;
                 assert.equal(output.kind, kind === 'pipes' ? 'pipes' : 'terminal');
                 assert.equal(
                     output.kind === 'pipes' ? output.stdout.text : output.terminal.text,
                     'Ready ' + (kind === 'pty')
                 );
-                return {durationMicroseconds: child.metrics.durationMicroseconds};
-            }, diagnosticMetrics: [],
-            budgets: {one: {durationMicroseconds: {maximum: 60000000, statistic: {kind: 'observed-maximum'}}}}
-        }, {
-            annotations: {}, controls: {},
-            sampling: {...api.defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2},
-            lifecycle: {garbageCollection: 'off', warmupSamples: 0, cooldown: {mode: 'off'}}
+                return child.metrics;
+            },
+            budgets: {durationMicroseconds: {maximum: 60000000, statistic: {kind: 'observed-maximum'}}}
         });
         const processResult = await execute(createTestPlan(createRoot({
             annotations: {}, controls: {}, title: 'packaged processes', children: [processNode]

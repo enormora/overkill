@@ -1045,8 +1045,10 @@ Recommended direction:
     TypeScript wrapper does not expose every ESLint 10 rule-context API in its types
 - use Overkill generators and TypeScript syntax tools for source construction;
     let ESLint validate generated option candidates
-- use ESLint's project APIs for configuration resolution and fixture execution,
-    with fresh virtual projects for generated type-aware inputs
+- use the public `ESLint` class only to resolve effective configurations, and
+    `Linter` for fixtures and generated inputs
+- serve type-aware inputs from an in-memory TypeScript host through
+    `@typescript-eslint/project-service`
 
 ## HTML, XML, And Machine-Readable Reporting
 

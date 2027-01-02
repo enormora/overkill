@@ -1,20 +1,11 @@
-import {
-    benchmark,
-    defaultSamplingPolicy,
-    processMeasurement,
-    suite,
-    workload,
-    type BenchmarkOptions
-} from '../../../packages/bench/bench.entry-point.ts';
+import { commandBenchmark, suite, defaultSamplingPolicy } from '../../../packages/bench/bench.entry-point.ts';
 
-const options: BenchmarkOptions = {
-    annotations: {},
-    controls: {},
+const options = {
     sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
     lifecycle: { garbageCollection: 'off', warmupSamples: 1, cooldown: { mode: 'off' } }
-};
+} as const;
 const budgets = {
-    one: { durationMicroseconds: { maximum: 60_000_000, statistic: { kind: 'observed-maximum' } } }
+    durationMicroseconds: { maximum: 60_000_000, statistic: { kind: 'observed-maximum' } }
 } as const;
 
 const terminalProgram = `
@@ -29,37 +20,34 @@ process.stdout.write('Ready ' + process.stdin.isTTY + ' ' + process.stdout.colum
 `;
 
 export const testNode = suite('external process benchmarks', [
-    benchmark('pipe child probe', {
-        kind: 'startup',
-        workloads: [ workload('one', {}) ],
-        measurement: processMeasurement({ instrumentation: 'node' }),
-        async measure({ sample }) {
-            const run = await sample.process({
-                command: [
-                    process.execPath,
+    commandBenchmark({
+        title: 'pipe child probe',
+        instrumentation: 'node',
+        ...options,
+        budgets,
+        diagnosticMetrics: [ 'outputBytes' ],
+        async run(context) {
+            const run = await context.measure({
+                command: process.execPath,
+                arguments: [
                     '--disable-warning=PERM0004',
                     '-e',
                     'process.stdout.write(String(process.pid)); process.stderr.write("diagnostic"); process.exit(0)'
-                ],
-                cwd: process.cwd(),
-                env: null,
-                io: { kind: 'pipes' },
-                completion: { kind: 'exit', readiness: null, steps: [], expectedExitCodes: [ 0 ] }
+                ]
             });
             return { durationMicroseconds: run.metrics.durationMicroseconds, outputBytes: run.metrics.outputBytes };
-        },
-        diagnosticMetrics: [ 'outputBytes' ],
-        budgets
-    }, options),
-    benchmark('terminal interaction', {
-        kind: 'responsiveness',
-        workloads: [ workload('one', {}) ],
-        measurement: processMeasurement({ instrumentation: 'node' }),
-        async measure({ sample }) {
-            const run = await sample.process({
-                command: [process.execPath, '--disable-warning=PERM0004', '-e', terminalProgram],
-                cwd: process.cwd(),
-                env: null,
+        }
+    }),
+    commandBenchmark({
+        title: 'terminal interaction',
+        instrumentation: 'node',
+        ...options,
+        budgets,
+        diagnosticMetrics: [ 'startupMilliseconds' ],
+        async run(context) {
+            const run = await context.measure({
+                command: process.execPath,
+                arguments: [ '--disable-warning=PERM0004', '-e', terminalProgram ],
                 io: { kind: 'pty', name: 'xterm-256color', columns: 80, rows: 24 },
                 completion: {
                     kind: 'interaction',
@@ -80,8 +68,6 @@ export const testNode = suite('external process benchmarks', [
                 durationMicroseconds: run.metrics.durationMicroseconds,
                 startupMilliseconds: run.metrics.startupMilliseconds
             };
-        },
-        diagnosticMetrics: [ 'startupMilliseconds' ],
-        budgets
-    }, options)
+        }
+    })
 ]);

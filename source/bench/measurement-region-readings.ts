@@ -1,7 +1,7 @@
 import type { Measured, MetricReadings } from './measurement-types.ts';
 import { availableMetric, unavailableMetric } from './metric-reading.ts';
 import { microsecondsPerSecond } from './measurement-units.ts';
-import { attributeReading } from './measurement-attribution.ts';
+import { attributeReading, markMeasuredReadings } from './measurement-attribution.ts';
 
 export function regionMetrics(
     duration: number,
@@ -26,5 +26,5 @@ export function regionMetrics(
     Object.values(metrics).forEach(function attributeMetric(reading) {
         attributeReading(reading);
     });
-    return metrics;
+    return markMeasuredReadings(metrics);
 }

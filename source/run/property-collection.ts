@@ -31,9 +31,7 @@ function assertCollectedPropertyPolicy(
 export function assertCollectedPropertyPolicies(plan: CollectedRunPlan, settings: PropertyCollectionPolicy): void {
     for (const file of plan.discoveredFiles) {
         for (const testCase of file.cases) {
-            if (settings.testFamily !== 'integration' || testCase.property !== null) {
-                assertCollectedPropertyPolicy(testCase, settings);
-            }
+            assertCollectedPropertyPolicy(testCase, settings);
         }
     }
 }

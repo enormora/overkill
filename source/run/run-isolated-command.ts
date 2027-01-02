@@ -263,7 +263,6 @@ export function createWorkerPoolCommand(
     const processUsagePolicy = resolveProcessUsagePolicy(input.command.request, input.profile);
 
     return {
-        propertyPolicy: profilePropertyPolicy(input.profile),
         capture: input.command.request.capture,
         snapshots: currentSnapshotRun(),
         family: freezeProfileFamily({

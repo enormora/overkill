@@ -358,14 +358,17 @@ native autofix output. Fatal parser failures cannot disappear through rule
 filtering. Custom observations use ordinary assertions and existing snapshots.
 ESLint owns configuration resolution, matching, ignores, validation, and fixing.
 
-Existing projects remain read-only. Virtual projects use scoped temporary
-resources and can include TypeScript configuration and supporting modules.
-Generated trials materialize fresh projects so parser services see the tested
-source. Default properties check crash freedom and syntax safety of fixes and
-suggestions; fix stability and repeatability are explicit contracts. Profiles
-own capabilities, work budgets, shrinking, and replay. Config properties use
-integration profiles with explicit property budgets, preserving filesystem
-access and resource lifetimes under supervised processes and worker pools.
+Projects live in memory, and nothing is written to disk. Type-aware
+configurations need `loadTypeScriptProject(...)`, which reads the named files and
+packages once during collection. Parser services then get their programs from an
+in-memory TypeScript host. Each generated trial replaces the previous trial's
+files. Rules that read the disk themselves need an ordinary integration test that
+calls ESLint directly.
+
+Default properties check crash freedom and syntax safety of fixes and
+suggestions; fix stability and repeatability are explicit contracts. Profiles own
+capabilities, work budgets, shrinking, and replay. Config properties follow the
+[property family boundary](#contract-boundaries) and run in property profiles.
 
 ### Static Authoring Rules
 
@@ -1809,6 +1812,18 @@ deterministic reproduction, witnesses, and reuse by `@overkill-dev/model`.
 The property family is separate from microtests, with microtest-like capability
 restrictions.
 
+Properties run only in property profiles. A property case in an integration
+profile is a family error. Exploration repeats a body hundreds of times, and
+confirmation and shrinking rely on every repetition giving the same outcome.
+Files, services, and other shared resources make trials slow and
+nondeterministic, so a failure may not reproduce and shrinking can follow noise.
+
+To vary the inputs of an integration test, use an ordinary integration table
+over a fixed number of seeded `sampleGenerator(...)` values. Every input is then
+a normal case with its own resources, timeout, and retry policy, without
+shrinking or a corpus. Test stateful systems against an in-memory implementation
+when the property itself matters.
+
 ### Authoring And Generators
 
 Public generators use fluent composition. Primitive constructors live under
@@ -2282,8 +2297,8 @@ shrink state do not become the public generator or durable replay contract.
 The decision assumes pure generator callbacks, reconstructible inputs, and
 bounded repeated property execution. Reconsider it if required custom
 generators cannot meet those constraints, or all evaluated backends exceed
-acceptable memory or runtime costs. An adapter for effectful property tests
-must define trial isolation before claiming the same guarantees.
+acceptable memory or runtime costs. Effectful bodies stay outside the family, as
+described in [Contract Boundaries](#contract-boundaries).
 
 Compatibility validation requires fresh trial state,
 dependency-preserving array/index shrinking, changing dependent element bounds,

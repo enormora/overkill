@@ -17,6 +17,23 @@ function validateObservation(request: ModuleImportRequest, observation: ModuleIm
     }
 }
 
+async function receiveObservation(
+    request: ModuleImportRequest,
+    session: ModuleImportSession,
+    record: ModuleRecorder
+): Promise<ModuleImportObservation> {
+    const report = await withinProcessDeadline(
+        session.report(),
+        reportDeadlineMilliseconds,
+        'Module exited without an import report.'
+    );
+    const observation = moduleObservation(report, session.startupMilliseconds());
+    record(observation);
+    recordModuleTimeline(observation);
+    validateObservation(request, observation);
+    return observation;
+}
+
 async function measureImport(
     request: ModuleImportRequest,
     sample: ProcessSampleLifetime,
@@ -27,26 +44,22 @@ async function measureImport(
     const processResult = await sample.sample.process({
         command: [
             process.execPath,
-            ...request.nodeArguments,
+            ...request.nodeArguments ?? [],
             fileURLToPath(moduleImportEntryPointUrl),
             ...session.arguments,
             request.url.href
         ],
-        cwd: request.cwd,
-        env: request.env,
+        cwd: request.workingDirectory ?? '.',
+        env: request.environment ?? null,
         io: { kind: 'pipes' },
-        completion: { kind: 'exit', readiness: null, steps: [], expectedExitCodes: [ 0, 1 ] }
+        completion: { kind: 'exit', expectedExitCodes: [ 0, 1 ] }
     });
-    const report = await withinProcessDeadline(
-        session.report(),
-        reportDeadlineMilliseconds,
-        'Module exited without an import report.'
-    );
-    const observation = moduleObservation(report, session.startupMilliseconds());
-    record(observation);
-    recordModuleTimeline(observation);
-    validateObservation(request, observation);
-    return moduleImportResult(observation, processResult.value.output, processResult.metrics.outputBytes);
+    const observation = await receiveObservation(request, session, record);
+    const { output } = processResult.value;
+    if (output.kind !== 'pipes') {
+        throw new MeasurementContractError('Module imports require piped output.', {});
+    }
+    return moduleImportResult(observation, output, processResult.metrics.outputBytes);
 }
 
 export async function importInProcess(

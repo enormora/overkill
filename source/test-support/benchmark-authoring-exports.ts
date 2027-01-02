@@ -1,7 +1,7 @@
 export const benchmarkAuthoringExports = [
-    'asyncMeasurementStrategy',
     'availableMetric',
     'benchmark',
+    'commandBenchmark',
     'cpuCalibration',
     'defaultBenchmarkLifecyclePolicy',
     'defaultRuntimeCooldownPolicy',
@@ -9,11 +9,11 @@ export const benchmarkAuthoringExports = [
     'defineCalibrationResource',
     'defineMacro',
     'defineParameterizedTestBody',
-    'measurementStrategy',
+    'freshProcessLifecyclePolicy',
+    'freshProcessSamplingPolicy',
     'memoryCollector',
-    'moduleMeasurement',
+    'moduleBenchmark',
     'processCpuCollector',
-    'processMeasurement',
     'processResourceCollector',
     'readBenchmarkTimeline',
     'readCalibrationReferenceReport',
@@ -24,9 +24,5 @@ export const benchmarkAuthoringExports = [
     'table',
     'test',
     'threadCpuCollector',
-    'timelineMeasurement',
-    'unavailableMetric',
-    'wallClockMeasurement',
-    'withMeasurementTarget',
-    'workload'
+    'unavailableMetric'
 ] as const;

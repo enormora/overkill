@@ -6,6 +6,7 @@ import { recursiveTypeAssertionCount, recursiveTypeFixture } from './recursive-t
 import type { PerformanceCase } from './performance-cases.ts';
 
 const warmBatchModule = new URL('../test-support/performance/performance-warm-batch.ts', import.meta.url);
+const benchmarkAuthoringModule = new URL('../bench/benchmark-authoring.ts', import.meta.url);
 const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
 const sourceImports = new Map([
     [ '@overkill-dev/engine', 'engine/engine.entry-point.ts' ],
@@ -47,9 +48,16 @@ const imports = {
     resources: "import { defineResource, withResource } from '@overkill-dev/test/resources';",
     engine: "import { createTestCase, type TestScope } from '@overkill-dev/engine';",
     typeTest: "import { types } from '@overkill-dev/type-test';",
-    benchmark: "import * as bench from '@overkill-dev/test/bench';"
+    benchmark: "import * as bench from '@overkill-dev/test/bench';",
+    artifactSize: `import { authorBenchmark } from '${benchmarkAuthoringModule.href}';`
 };
 
+const artifactSizeDefaults = `{
+    kind: 'artifact-size',
+    measurement: { mode: 'sync', collectors: [] },
+    lifecycle: bench.defaultBenchmarkLifecyclePolicy,
+    sampling: bench.defaultSamplingPolicy
+}`;
 const slowCaseMilliseconds = 80;
 const regularCaseMilliseconds = 1;
 const passingBody = 'scope.assert.equal(42, 42); return scope.assert.collect();';
@@ -130,21 +138,23 @@ function propertyCase(title: string, workload: PerformanceCase['workload']): str
 }
 
 function innerBenchmark(title: string, workload: PerformanceCase['workload']): string {
-    const kind = workload === 'artifact' ? 'bundle-size' : 'runtime';
-    return `bench.benchmark(${title}, {
-        kind: '${kind}', workloads: [bench.workload('fixed', { size: 4096 })],
-        measurement: bench.measurementStrategy([]),
-        measure({ sample, workload }) {
-            const measured = sample.measure(() => Buffer.alloc(workload.parameters.size).byteLength);
-            return { bytes: measured.value };
-        },
-        diagnosticMetrics: [],
-        budgets: {fixed: { bytes: { maximum: 4096, statistic: { kind: 'observed-maximum' } } }}
-    }, {
-        annotations: {}, controls: {},
+    const definition = `{
+        title: ${title},
         sampling: { ...bench.defaultSamplingPolicy, minimumSamples: ${innerSamples}, maximumSamples: ${innerSamples} },
-        lifecycle: { warmupSamples: 0, cooldown: { mode: 'off' }, garbageCollection: 'off' }
-    })`;
+        lifecycle: { warmupSamples: 0, cooldown: { mode: 'off' }, garbageCollection: 'off' },
+        workloads: [ {
+            name: 'fixed',
+            parameters: { size: 4096 },
+            budgets: { bytes: { maximum: 4096, statistic: { kind: 'observed-maximum' } } }
+        } ],
+        run(context) {
+            const measured = context.measure(() => Buffer.alloc(context.workload.parameters.size).byteLength);
+            return { bytes: measured.value };
+        }
+    }`;
+    return workload === 'artifact'
+        ? `authorBenchmark(${definition}, ${artifactSizeDefaults})`
+        : `bench.benchmark(${definition})`;
 }
 
 function resourceDeclarations(value: string): readonly string[] {
@@ -165,6 +175,9 @@ function declarations(spec: PerformanceCase): readonly string[] {
         })
         .with({ family: 'type-test' }, function typeTestImports() {
             return [ imports.suite, imports.engine, imports.typeTest ];
+        })
+        .with({ workload: 'artifact' }, function artifactSizeImports() {
+            return [ imports.ordinary, imports.benchmark, imports.artifactSize ];
         })
         .with({ family: 'benchmark' }, function benchmarkImports() {
             return [ imports.ordinary, imports.benchmark ];

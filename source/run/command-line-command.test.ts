@@ -2,7 +2,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import { runResultFactory } from '../test-support/run-result-factory.ts';
 import { createCommandLineErrorResultFromUnknown, readExitCodeFromRunResult } from './command-line-command.ts';
-import { RunCollectionError, RunResolutionError } from './run-errors.ts';
+import { ReportedCollectionError, RunCollectionError, RunResolutionError } from './run-errors.ts';
 
 export const testNode = suite('CLI error results', [
     test('maps no tests collected errors', function (scope) {
@@ -27,6 +27,20 @@ export const testNode = suite('CLI error results', [
             'Overkill runner error: Collection failed.'
         ]);
         scope.assert.deepEqual(result.stdoutLines, []);
+
+        return scope.assert.collect();
+    }),
+    test('lists every collection error', function (scope) {
+        const first = new RunCollectionError('First failure.', { cause: null }, 'loader');
+        const second = new RunCollectionError('Second failure.', { cause: null }, 'loader');
+        const result = createCommandLineErrorResultFromUnknown(
+            new ReportedCollectionError([ first.runnerError(), second.runnerError() ], { cause: null })
+        );
+
+        scope.assert.deepEqual(result.fallbackDiagnostics, [
+            'Overkill runner error: First failure.',
+            'Overkill runner error: Second failure.'
+        ]);
 
         return scope.assert.collect();
     }),

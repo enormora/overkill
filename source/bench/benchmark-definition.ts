@@ -1,48 +1,64 @@
-import type { BodyImplementation } from '../test-backbone/test-body.ts';
+import type { BodyReference } from '../test-backbone/body-reference.ts';
+import type { AssertAssertionFacade } from '../test-backbone/assertion-facade.ts';
+import type { RequireAssertionFacade } from '../test-backbone/require-assertion-facade.ts';
 import type { WorkloadParameters } from '../test-backbone/workload-parameters.ts';
-import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import type { BenchmarkLifecyclePolicy, SamplingPolicy } from '../engine/benchmark-result.ts';
+import type { BenchmarkTimeline, BenchmarkTimelinePolicy } from '../engine/benchmark-timeline.ts';
 import type { MetricReading } from '../engine/benchmark-metrics.ts';
 import type { AuthoringAnnotations, AuthoringControls } from '../packages/test/authoring-test-data.ts';
-import type { BenchmarkSample, MeasurementSample, MeasurementStrategy } from './measurement-types.ts';
 import type { MetricBudget } from './benchmark-budget-definition.ts';
-import type { Workload } from './workload.ts';
 
-type BenchmarkKinds = {
-    readonly runtime: 'runtime';
-    readonly throughput: 'throughput';
-    readonly responsiveness: 'responsiveness';
-    readonly startup: 'startup';
-    readonly bundleSize: 'bundle-size';
-    readonly browserPerformance: 'browser-performance';
-    readonly memory: 'memory';
-};
-export type BenchmarkKind = BenchmarkKinds[keyof BenchmarkKinds];
 export type BenchmarkMetrics = Readonly<Record<string, MetricReading | number>>;
-export type BenchmarkMeasureContext<Parameters extends WorkloadParameters, Sample = MeasurementSample> = {
-    readonly workload: Workload<string, Parameters>;
-    readonly sample: BenchmarkSample<Sample>;
+export type BenchmarkContext<Measure> = {
+    readonly assert: AssertAssertionFacade;
+    readonly cleanup: (callback: () => Promise<void> | void) => void;
+    readonly measure: Measure;
+    readonly require: RequireAssertionFacade;
     readonly signal: AbortSignal;
-    readonly cleanup: BenchmarkScope['cleanup'];
+    readonly timeline: BenchmarkTimeline;
 };
-export type BenchmarkDefinition<
+export type WorkloadBenchmarkContext<Measure, Name extends string, Parameters extends WorkloadParameters> =
+    BenchmarkContext<Measure> &
+    { readonly workload: { readonly name: Name; readonly parameters: Parameters; }; };
+export type MetricBudgets<Metric extends string> = Readonly<
+    Partial<Record<Metric, MetricBudget | readonly MetricBudget[]>>
+>;
+export type BenchmarkWorkloadDefinition<
+    Name extends string,
     Parameters extends WorkloadParameters,
-    Sample = MeasurementSample,
-    Strategy = MeasurementStrategy
+    Metric extends string
 > = {
-    readonly kind: BenchmarkKind;
-    readonly workloads: readonly Workload<string, Parameters>[];
-    readonly measurement: Strategy;
-    readonly measure: BodyImplementation<
-        BenchmarkMeasureContext<Parameters, Sample>,
-        BenchmarkMetrics | Promise<BenchmarkMetrics>
-    >;
-    readonly diagnosticMetrics: readonly string[];
-    readonly budgets: Readonly<Record<string, Readonly<Record<string, MetricBudget | readonly MetricBudget[]>>>>;
+    readonly name: Name;
+    readonly parameters: Parameters;
+    readonly budgets: MetricBudgets<Metric>;
 };
-export type BenchmarkOptions = {
+
+type MetricName<Metrics extends BenchmarkMetrics> = NoInfer<string & keyof Metrics>;
+type BenchmarkSettings<Metrics extends BenchmarkMetrics> = {
+    readonly title: string;
+    readonly annotations?: AuthoringAnnotations;
+    readonly controls?: AuthoringControls;
+    readonly diagnosticMetrics?: readonly MetricName<Metrics>[];
     readonly lifecycle?: BenchmarkLifecyclePolicy;
-    readonly annotations: AuthoringAnnotations;
-    readonly controls: AuthoringControls;
-    readonly sampling: SamplingPolicy;
+    readonly sampling?: SamplingPolicy;
+    readonly timeline?: BenchmarkTimelinePolicy;
+};
+type BenchmarkBody<Context, Metrics extends BenchmarkMetrics> =
+    BodyReference<Context, BenchmarkMetrics | Promise<BenchmarkMetrics>> |
+    ((context: Context) => Metrics | Promise<Metrics>);
+
+export type SingleBenchmarkDefinition<Measure, Metrics extends BenchmarkMetrics> = BenchmarkSettings<Metrics> & {
+    readonly budgets: MetricBudgets<MetricName<Metrics>>;
+    readonly run: BenchmarkBody<BenchmarkContext<Measure>, Metrics>;
+    readonly workloads?: never;
+};
+export type WorkloadBenchmarkDefinition<
+    Measure,
+    Metrics extends BenchmarkMetrics,
+    Name extends string,
+    Parameters extends WorkloadParameters
+> = BenchmarkSettings<Metrics> & {
+    readonly budgets?: never;
+    readonly run: BenchmarkBody<WorkloadBenchmarkContext<Measure, Name, Parameters>, Metrics>;
+    readonly workloads: readonly BenchmarkWorkloadDefinition<Name, Parameters, MetricName<Metrics>>[];
 };

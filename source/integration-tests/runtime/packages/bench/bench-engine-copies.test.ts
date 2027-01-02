@@ -10,7 +10,7 @@ import {
 } from '../../../../packages/engine/engine.entry-point.ts';
 
 import { test as subjectTest } from '../../../../packages/test/test.entry-point.ts';
-import { benchmark, wallClockMeasurement, workload } from '../../../../packages/bench/bench.entry-point.ts';
+import { benchmark } from '../../../../packages/bench/bench.entry-point.ts';
 
 type PassingBodyAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'true'>; };
 
@@ -49,18 +49,18 @@ function passingBody(
 export const testNode = suite('Bench engine copies', [
     test('default engine copies share benchmark ownership and workload planning', async function (scope) {
         const alternate = await anotherDefaultEngineCopy();
-        const node = benchmark('owned benchmark', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}), workload('two', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                sample.measure(function () {
+        const node = benchmark({
+            title: 'owned benchmark',
+            workloads: [
+                { name: 'one', parameters: {}, budgets: { value: { maximum: 2 } } },
+                { name: 'two', parameters: {}, budgets: { value: { maximum: 2 } } }
+            ],
+            run(context) {
+                context.measure(function () {
                     return 1;
                 });
                 return { value: 1 };
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { value: { maximum: 2 } }, two: { value: { maximum: 2 } } }
+            }
         });
         const plan = alternate.createTestPlan(
             alternate.createRoot({ title: 'root', children: [ node ], annotations: {}, controls: {} })

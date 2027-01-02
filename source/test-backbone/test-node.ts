@@ -173,12 +173,9 @@ export type TestCaseOptions = TestCaseDefinition & {
     readonly body: BuilderBody;
 };
 
-type PropertyCaseDefinition = TestCaseOptions & {
+export type PropertyTestCaseOptions = TestCaseOptions & {
     readonly definition: PropertyTestCaseExecution['definition'];
 };
-
-type IntegrationPropertyCaseDefinition = PropertyCaseDefinition & { readonly testFamily: 'integration'; };
-export type PropertyTestCaseOptions = IntegrationPropertyCaseDefinition | PropertyCaseDefinition;
 
 export type ThrowingTestCaseOptions = TestCaseDefinition & {
     readonly body: ThrowingBody;
@@ -512,16 +509,10 @@ export function createTestNodeFactory(factoryOptions: TestNodeFactoryOptions): T
     return {
         createPropertyTestCase(options: PropertyTestCaseOptions): TestCase {
             ensureTestBody(options.body);
-            const family: unknown = Object.hasOwn(options, 'testFamily')
-                ? Reflect.get(options, 'testFamily')
-                : 'property';
-            if (family !== 'property' && family !== 'integration') {
-                throw new TypeError('Property cases require a property or integration test family.');
-            }
             return createExecutableTestCase(
                 options,
                 propertyExecutionForDefinition(options.body, options.definition),
-                family
+                'property'
             );
         },
         createBenchmarkTestCase(options: BenchmarkTestCaseOptions): TestCase {

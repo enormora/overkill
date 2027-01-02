@@ -1,12 +1,5 @@
 import { appendFile } from 'node:fs/promises';
-import {
-    benchmark,
-    wallClockMeasurement,
-    workload,
-    type BenchmarkMeasureContext,
-    type BenchmarkMetrics,
-    type WorkloadParameters
-} from '../../../packages/bench/bench.entry-point.ts';
+import { benchmark } from '../../../packages/bench/bench.entry-point.ts';
 import {
     defineResource,
     defineRuntime,
@@ -25,7 +18,7 @@ const fixture = defineResource({
     scope: 'per-run',
     requirements: [],
     workload(parameters) {
-        const size = parameters['size'];
+        const { size } = parameters;
         if (typeof size !== 'number') {
             throw new TypeError('Fixture requires workload size.');
         }
@@ -67,25 +60,28 @@ const matrix = defineRuntimeMatrix({
         })
     }
 });
-type Context = BenchmarkMeasureContext<WorkloadParameters>;
-const measure = withResource<typeof fixture, Context, BenchmarkMetrics>(fixture, (context) => {
-    const fixture = context.resources['workload-fixture'];
-    if (fixture.active) {
-        throw new Error('Previous sample was not cleaned up.');
-    }
-    fixture.active = true;
-    context.sample.cleanup(() => {
-        fixture.active = false;
-    });
-    const measured = context.sample.measure(() => fixture.size);
-    return { size: measured.value, durationMicroseconds: measured.metrics.durationMicroseconds ?? 0 };
-});
-
-export const testNode = benchmark('measurement fixture', {
-    kind: 'runtime',
-    workloads: [ workload('small', { size: 1 }), workload('large', { size: 2 }) ],
-    measurement: wallClockMeasurement(),
-    measure: withRuntime<typeof matrix, Context, BenchmarkMetrics>(matrix, measure),
+export const testNode = benchmark({
+    title: 'measurement fixture',
+    workloads: [
+        { name: 'small', parameters: { size: 1 }, budgets: { size: { minimum: 1, maximum: 1 } } },
+        { name: 'large', parameters: { size: 2 }, budgets: { size: { minimum: 2, maximum: 2 } } }
+    ],
     diagnosticMetrics: [ 'durationMicroseconds' ],
-    budgets: { small: { size: { minimum: 1, maximum: 1 } }, large: { size: { minimum: 2, maximum: 2 } } }
+    run: withRuntime(
+        matrix,
+        withResource(fixture, function (context) {
+            const fixture = context.resources['workload-fixture'];
+            if (fixture.active) {
+                throw new Error('Previous sample was not cleaned up.');
+            }
+            fixture.active = true;
+            context.cleanup(function () {
+                fixture.active = false;
+            });
+            const measured = context.measure(function () {
+                return fixture.size;
+            });
+            return { size: measured.value, durationMicroseconds: measured.metrics.durationMicroseconds };
+        })
+    )
 });

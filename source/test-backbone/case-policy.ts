@@ -13,7 +13,7 @@ function resolvedPropertyExecutionError(testCase: TestPlanCase): TypeError | nul
     if (execution.policy.kind !== 'resolved') {
         return new TypeError('Property execution requires resolved collection policy.');
     }
-    return testCase.testFamily === 'integration' || testCase.resourceAttachments.resourceGraph.length === 0
+    return testCase.resourceAttachments.resourceGraph.length === 0
         ? null
         : new TypeError('Property execution cannot use resource descriptors.');
 }

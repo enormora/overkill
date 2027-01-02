@@ -24,9 +24,7 @@ when a module ships twice or a declared package is never used. Ownership follows
 layers `engine`, `simulation`, `resources`, `baselines` and the reporters, `run`, and then
 the packages on top. Give a shared module to the lowest layer that has its dependencies.
 Packages without a `packageInterface` expose their modules automatically. For the others,
-add the shared module itself as a root and export it. Packtory does not find a type that an
-entry point re-exports by name. It does follow `export *`, which is why the run package's
-`property-codec` subpath uses it for the codec types shared with the property package.
+add the shared module itself as a root and export it.
 
 All generated assets, package builds, installed smoke consumers, coverage, and
 runner state belong under `target`. Test recipes execute TypeScript sources

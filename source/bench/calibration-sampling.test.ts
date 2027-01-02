@@ -5,26 +5,24 @@ import type { BenchmarkScope } from '../test-backbone/test-node.ts';
 import { calibrationScope, calibrationSnapshot } from '../test-support/calibration-fixture.ts';
 import {
     availableMetric,
-    processMeasurement,
-    wallClockMeasurement,
-    workload,
-    type BenchmarkMeasureContext,
+    type BenchmarkContext,
+    type SynchronousMeasure,
     type MetricReading
 } from '../packages/bench/bench.entry-point.ts';
 import { sampleCalibration, createCalibrationSampler, type CalibrationSamplingInput } from './calibration-sampling.ts';
 import { benchmarkNormalizationContextSchema } from './calibration-evidence.ts';
+import { wallClockMeasurement } from './measurement-strategy.ts';
 
 const reference = calibrationSnapshot(Array.from({ length: 128 }, function () {
     return 100;
 }));
 const policy = { ...reference.sampling, minimumSamples: 16, maximumSamples: 16 };
-type ReferenceContext = BenchmarkMeasureContext<Readonly<Record<string, never>>>;
+type ReferenceContext = BenchmarkContext<SynchronousMeasure>;
 type ReferenceReadings = Readonly<Record<'reference', MetricReading>>;
 function measuredReference(context: ReferenceContext): ReferenceReadings {
     return {
         reference: availableMetric(
             context
-                .sample
                 .measure(function () {
                     return 200;
                 })
@@ -45,7 +43,6 @@ function samplingInput(
     return {
         scope,
         body,
-        workload: workload('reference', {}),
         measurement: wallClockMeasurement(),
         lifecycle: { ...reference.lifecycle, garbageCollection: 'off' },
         context: {},
@@ -164,7 +161,7 @@ export const testNode = suite('calibration sampling lifetimes', [
                 calibrationScope(reference, scope.cleanup, scope.signal),
                 function collectReference(context: ReferenceContext) {
                     calls += 1;
-                    context.sample.cleanup(function () {
+                    context.cleanup(function () {
                         cleaned += 1;
                     });
                     return measuredReference(context);
@@ -222,7 +219,7 @@ export const testNode = suite('calibration sampling lifetimes', [
                 calibrationScope(reference, scope.cleanup, scope.signal),
                 function failingReference(context: ReferenceContext) {
                     calls += 1;
-                    context.sample.cleanup(function () {
+                    context.cleanup(function () {
                         cleaned += 1;
                     });
                     if (calls === 2) {
@@ -260,24 +257,21 @@ export const testNode = suite('calibration sampling lifetimes', [
         });
         return scope.assert.collect();
     }),
-    test('disposes process sessions when a reference callback fails', async function (scope) {
+    test('releases cancellation listeners when a reference callback fails', async function (scope) {
         const controller = new AbortController();
         const input = samplingInput(
             { ...calibrationScope(reference, scope.cleanup, scope.signal), signal: controller.signal },
-            function failedProcessReference() {
-                throw new Error('process reference failed');
+            function failedReference() {
+                throw new Error('reference failed');
             },
             16
         );
         const listeners = getEventListeners(controller.signal, 'abort').length;
         scope.assert.deepEqual(
-            await sampleCalibration(reference.identity, {
-                ...input,
-                measurement: processMeasurement({ instrumentation: 'off' })
-            }),
+            await sampleCalibration(reference.identity, input),
             {
                 kind: 'non-comparable',
-                reason: 'process reference failed',
+                reason: 'reference failed',
                 samples: []
             }
         );

@@ -199,7 +199,7 @@ function createCommandLineResolutionErrorResult(
 function createCommandLineCollectionErrorResult(error: RunCollectionError): CommandLineRunnerResult {
     return {
         exitCode: commandLineExitCodes.runnerError,
-        fallbackDiagnostics: formatRunnerErrorDiagnostics([ error.runnerError() ]),
+        fallbackDiagnostics: formatRunnerErrorDiagnostics(error.runnerErrors()),
         runResult: null,
         stdoutLines: []
     };

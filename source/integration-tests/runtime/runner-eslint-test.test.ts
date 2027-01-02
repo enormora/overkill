@@ -41,24 +41,20 @@ const typed = (await defineTypeScriptRuleTests({name: 'typed', rule: typedRule,
  valid: [], invalid: [{code: 'import { value } from "./dependency"; value;',
   filename: 'rule-test.ts', errors: [{messageId: 'type'}]}]})).examples();
 const configs = defineConfigTests({name: 'no filesystem inventory', configs: {base: [{rules: {'no-debugger': 'off'}}]},
- project: {kind: 'existing', root: '/unavailable'}, files: [], fixtures: [], generation: [],
+ project: {kind: 'virtual', files: {}}, files: [], fixtures: [], generation: [],
  inventories: [{title: 'core', configs: 'all', target: {kind: 'declared'}, completeness: 'all', deprecated: 'allow',
  exclusions: [], catalog: {kind: 'rules', rules: [{ruleId: 'no-debugger', deprecated: false}]}}]}).checks();
-const denied = defineConfigTests({name: 'denied project', configs: {base: []},
- project: {kind: 'virtual', files: {}, dependencies: {kind: 'none'}}, inventories: [], files: [], generation: [],
- fixtures: [{title: 'file', configs: 'all', source: {kind: 'inline', filename: 'file.js', code: ''},
- expect: {kind: 'lint', diagnostics: {kind: 'clean'}}}]}).fixtures();
+const fixtures = defineConfigTests({name: 'no filesystem fixtures',
+ configs: {base: [{rules: {'no-debugger': 'error'}}]},
+ project: {kind: 'virtual', files: {}}, inventories: [], files: [], generation: [],
+ fixtures: [{title: 'file', configs: 'all', source: {kind: 'inline', filename: 'file.js', code: 'debugger;'},
+ expect: {kind: 'lint', diagnostics: {kind: 'rule-ids', rules: 'all', expected: ['no-debugger']}}}]}).fixtures();
 const plan = createTestPlan(createRoot({title: 'restricted', annotations: {}, controls: {},
- children: [cases, typed, configs]}));
+ children: [cases, typed, configs, fixtures]}));
 process.permission.drop('fs.read');
 const result = await execute(plan);
-if (result.summary.passed !== 3 || result.summary.failed !== 1 || result.runnerErrors.length !== 0) {
+if (result.summary.passed !== 4 || result.summary.failed !== 1 || result.runnerErrors.length !== 0) {
  throw new Error(JSON.stringify(result));
-}
-const deniedResult = await execute(createTestPlan(createRoot({title: 'denied', annotations: {}, controls: {},
- children: [denied]})));
-if (deniedResult.summary.runtimePolicy !== 1 || deniedResult.summary.failed !== 0) {
- throw new Error(JSON.stringify(deniedResult));
 }
 console.log('restricted ESLint examples passed');
 `;

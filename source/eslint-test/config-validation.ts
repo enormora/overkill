@@ -8,7 +8,7 @@ import type {
     ConfigSelectionSet
 } from './config-definition.ts';
 import { catalogRules } from './config-inventory.ts';
-import { projectPath, validateProject } from './config-project.ts';
+import { projectFiles, projectPath } from './config-project.ts';
 
 type NamedConfigCase = { readonly title: string; readonly configs: ConfigSelectionSet<string>; };
 function uniqueNames(names: readonly string[], message: string): void {
@@ -71,7 +71,7 @@ function validateInventories(definition: ConfigDefinition<string>): void {
 }
 
 function validateGeneration(entry: ConfigGeneration<string>): void {
-    validateProject(entry.project);
+    projectFiles(entry.project);
     if (entry.generator.kind === 'syntax') {
         projectPath('/project', entry.generator.filename);
     } else if (!isGenerator(entry.generator.input)) {
@@ -125,7 +125,7 @@ function validateInputs(definition: ConfigDefinition<string>): void {
 
 export function validateConfigDefinition(definition: ConfigDefinition<string>): void {
     z.string().trim().min(1).parse(definition.name);
-    validateProject(definition.project);
+    projectFiles(definition.project);
     const names = namedConfigurations(definition);
     const groups = [ [ ...definition.inventories, ...definition.files ], definition.fixtures, definition.generation ];
     for (const entries of groups) {

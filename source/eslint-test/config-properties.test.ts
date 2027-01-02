@@ -2,16 +2,21 @@ import { suite, test, type TestScope } from '@overkill-dev/test';
 
 import type { Rule } from 'eslint';
 
-import { configDefinition, emptyConfigProject } from '../../../test-support/eslint-config.ts';
-import { executePropertyNode, integrationPropertyExecutionDefaults } from '../../../test-support/property-execution.ts';
-import { gen } from '../../../packages/property/property.entry-point.ts';
+import { configDefinition, emptyConfigProject } from '../test-support/eslint-config.ts';
+import { executePropertyNode, propertyExecutionDefaults } from '../test-support/property-execution.ts';
+import { gen } from '../packages/property/property.entry-point.ts';
+import { decodePropertyInput } from '../property/property-graph.ts';
 import {
     defineConfigTests,
     type ConfigContract,
     type ConfigGeneration,
     type ConfigInput,
     type ConfigTests
-} from '../../../packages/eslint-test/eslint-test.entry-point.ts';
+} from '../packages/eslint-test/eslint-test.entry-point.ts';
+
+function ignoreDecodeWork(): void {
+    return undefined;
+}
 
 const generation: ConfigGeneration<'basic'> = {
     title: 'generated',
@@ -25,8 +30,8 @@ const generation: ConfigGeneration<'basic'> = {
     }
 };
 const request = {
-    ...integrationPropertyExecutionDefaults,
-    policy: { ...integrationPropertyExecutionDefaults.policy, newTrials: 1, maxShrinkWork: 1000 }
+    ...propertyExecutionDefaults,
+    policy: { ...propertyExecutionDefaults.policy, newTrials: 1, maxShrinkWork: 1000 }
 };
 
 function configuredRule(rule: Rule.RuleModule, contracts: readonly ConfigContract[]): ConfigTests {
@@ -134,7 +139,10 @@ export const testNode = suite('config automatic properties', [
         scope.assert.equal(failed.summary.failed, 1);
         const replay = await executePropertyNode(definition.properties(), { ...request, replay: witness });
         scope.assert.equal(replay.summary.failed, 1);
-        scope.assert.false(JSON.stringify(witness).includes('overkill-temporary-directory-'));
+        scope.assert.deepEqual(decodePropertyInput(witness.counterexample, null, ignoreDecodeWork), {
+            kind: 'generated',
+            input: { filename: 'file.js', code: 'var value = 1;', files: {} }
+        });
         return scope.assert.collect();
     }),
     test('rejects autofixes that produce invalid syntax', async function (scope) {

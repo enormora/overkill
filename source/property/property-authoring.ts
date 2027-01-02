@@ -64,12 +64,6 @@ function hasPropertySettings<Value>(
     return Object.hasOwn(definition, 'settings');
 }
 
-function hasTestFamily<Value>(
-    definition: PropertyDefinition<Value>
-): definition is PropertyDefinition<Value> & { readonly testFamily: 'integration'; } {
-    return Object.hasOwn(definition, 'testFamily');
-}
-
 function declaredPropertyBody<Value>(
     invocation: NormalizedPropertyInvocation<Value>,
     locations: DefinitionLocations,
@@ -94,7 +88,6 @@ function declaredPropertyBody<Value>(
 
 export function property<Value>(definition: PropertyDefinition<Value>): TestCase {
     ensurePropertyDefinition(definition);
-    const family = hasTestFamily(definition) ? definition.testFamily : 'property';
     const ordinary = typeof definition.test === 'function' ? definition.test : function unavailableImplementation() {
         throw new TypeError('Property implementation was not admitted.');
     };
@@ -114,10 +107,9 @@ export function property<Value>(definition: PropertyDefinition<Value>): TestCase
     });
     const body = attachTestBodyFamily(
         declaredPropertyBody(invocation, definitionLocations, definition.test),
-        { family, definition: declaration }
+        { family: 'property', definition: declaration }
     );
     return createPropertyTestCase({
-        ...hasTestFamily(definition) ? { testFamily: definition.testFamily } : {},
         definition: declaration,
         annotations: {},
         controls: {},

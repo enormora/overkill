@@ -18,22 +18,19 @@ import {
     type PerTestResult
 } from '../../../packages/engine/engine.entry-point.ts';
 import {
-    benchmark,
-    moduleMeasurement,
+    moduleBenchmark,
     type ModuleImportRequest,
-    type ModuleSample,
-    timelineMeasurement,
-    workload,
-    defaultSamplingPolicy,
-    defaultBenchmarkLifecyclePolicy,
+    type ModuleMeasure,
     readBenchmarkTimeline,
-    type BenchmarkMeasureContext
+    type BenchmarkContext,
+    defaultSamplingPolicy,
+    defaultBenchmarkLifecyclePolicy
 } from '../../../packages/bench/bench.entry-point.ts';
 
 const completedModes = [ 'success', 'budget-failure' ] as const;
 const interruptedModes = [ 'missing', 'duplicate', 'caught-failure', 'cleanup-failure' ] as const;
 type Mode = typeof completedModes[number] | typeof interruptedModes[number];
-type Context = BenchmarkMeasureContext<Readonly<Record<string, never>>, ModuleSample>;
+type Context = BenchmarkContext<ModuleMeasure>;
 
 async function moduleRequest(cleanup: TestScope['cleanup'], mode: Mode): Promise<ModuleImportRequest> {
     const directory = await mkdtemp(join(tmpdir(), 'overkill-strategy-'));
@@ -47,18 +44,15 @@ async function moduleRequest(cleanup: TestScope['cleanup'], mode: Mode): Promise
             ? 'throw new Error("module evaluation failed");'
             : 'module.exports = () => { throw new Error("export invoked"); };'
     );
-    return { url: pathToFileURL(filename), cwd: directory, env: null, nodeArguments: [] };
+    return { kind: 'import', url: pathToFileURL(filename), workingDirectory: directory };
 }
 
 function registerCleanup(context: Context, record: (event: string) => void, mode: Mode): void {
     record('body');
-    context.cleanup(function attemptCleanup() {
-        record('attempt');
-    });
-    context.sample.cleanup(function firstCleanup() {
+    context.cleanup(function firstCleanup() {
         record('first');
     });
-    context.sample.cleanup(function secondCleanup() {
+    context.cleanup(function secondCleanup() {
         record('second');
         if (mode === 'cleanup-failure') {
             throw new Error('sample reset failed');
@@ -69,7 +63,7 @@ function registerCleanup(context: Context, record: (event: string) => void, mode
 async function importForMode(context: Context, request: ModuleImportRequest, mode: Mode): Promise<void> {
     if (mode !== 'missing') {
         try {
-            await context.sample.importModule(request);
+            await context.measure(request);
         } catch (error: unknown) {
             if (mode !== 'caught-failure') {
                 throw error;
@@ -77,7 +71,7 @@ async function importForMode(context: Context, request: ModuleImportRequest, mod
         }
     }
     if (mode === 'duplicate') {
-        await context.sample.importModule(request);
+        await context.measure(request);
     }
 }
 
@@ -86,23 +80,18 @@ async function runModule(
     record: (event: string) => void,
     mode: Mode
 ): Promise<RunResult> {
-    const startupMeasurement = moduleMeasurement();
-    const node = benchmark('module contract', {
-        kind: 'startup',
-        workloads: [ workload('one', {}) ],
-        measurement: timelineMeasurement(startupMeasurement, { maximumEvents: 64 }),
-        async measure(context) {
+    const node = moduleBenchmark({
+        title: 'module contract',
+        timeline: { maximumEvents: 64 },
+        lifecycle: { ...defaultBenchmarkLifecyclePolicy, warmupSamples: 0 },
+        sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
+        budgets: { value: { maximum: 1, statistic: { kind: 'observed-maximum' } } },
+        diagnosticMetrics: [ 'diagnostic' ],
+        async run(context) {
             registerCleanup(context, record, mode);
             await importForMode(context, request, mode);
             return { value: mode === 'budget-failure' ? 2 : 1, diagnostic: 999 };
-        },
-        diagnosticMetrics: [ 'diagnostic' ],
-        budgets: { one: { value: { maximum: 1, statistic: { kind: 'observed-maximum' } } } }
-    }, {
-        annotations: {},
-        controls: {},
-        lifecycle: { ...defaultBenchmarkLifecyclePolicy, warmupSamples: 0 },
-        sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 }
+        }
     });
     return await runWithAttachmentContext(null, async function () {
         return await execute(createTestPlan(createRoot({
@@ -168,7 +157,7 @@ const assertInterrupted = defineCompositeAssertion({
             check.defined(tested),
             check.equal(result.status, 'failed'),
             check.equal(tested.benchmark?.status, 'incomplete'),
-            check.deepEqual(lifecycle, [ 'body', 'second', 'first', 'attempt' ])
+            check.deepEqual(lifecycle, [ 'body', 'second', 'first' ])
         ]);
         return check.group(
             [
@@ -201,7 +190,7 @@ const completedModuleEvidence = defineCompositeAssertion({
             check.deepEqual(result.runnerErrors, []),
             directModuleChecks(check, result),
             check.equal(tested.benchmark?.budgets[0]?.decision, expected.decision),
-            check.deepEqual(lifecycle, [ 'body', 'second', 'first', 'body', 'second', 'first', 'attempt', 'attempt' ]),
+            check.deepEqual(lifecycle, [ 'body', 'second', 'first', 'body', 'second', 'first' ]),
             ...failures
         ]);
     }
@@ -218,7 +207,7 @@ async function observeModule(cleanup: TestScope['cleanup'], mode: Mode): Promise
     return { result, lifecycle };
 }
 
-export const testNode = suite('public module strategy contracts', [
+export const testNode = suite('public module benchmark contracts', [
     table({
         title: 'preserves lifecycle and budget outcomes',
         cases: completedModes,

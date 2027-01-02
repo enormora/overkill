@@ -8,7 +8,7 @@ import { runResultFactory } from '../test-support/run-result-factory.ts';
 import type { RunResult as EngineRunResult } from './run-engine-primitives.ts';
 import { createSupervisedRunCommand } from './run-isolated-command.ts';
 import { runSupervisedCommand } from './supervised-run.ts';
-import { SupervisedCollectionError, supervisedCancellationMessage } from './run-errors.ts';
+import { ReportedCollectionError, supervisedCancellationMessage } from './run-errors.ts';
 
 const metadata = { definitionLocations: [ { kind: 'unknown' } ] } as const;
 const file = 'source/integration-tests/runtime/fixtures/passing.test.ts';
@@ -112,7 +112,7 @@ export const testNode = suite('supervised invocation cancellation', [
         async test(scope) {
             await scope.assert.rejects(async function cancelCollection() {
                 return await cancelAt(scope.parameters);
-            }, { type: SupervisedCollectionError });
+            }, { type: ReportedCollectionError });
             return scope.assert.collect();
         }
     }),

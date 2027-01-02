@@ -1,5 +1,6 @@
 import { type TestScope, suite, test } from '@overkill-dev/test';
 import { executeEngineCase } from '../test-support/create-test-engine.ts';
+import { createWorkRecorder } from '../test-support/work-recorder.ts';
 
 import { benchmarkDefinitionSchema } from '../run/benchmark-definition-schema.ts';
 import {
@@ -11,10 +12,8 @@ import {
     type TestPlanCase
 } from '../packages/engine/engine.entry-point.ts';
 import { builderBodyForAttempt, createBenchmarkAttempt } from '../test-backbone/benchmark-attempt.ts';
-import { processMeasurement } from '../packages/bench/bench.entry-point.ts';
-import { benchmark } from './benchmark-authoring.ts';
-import { wallClockMeasurement } from './measurement-strategy.ts';
-import { workload } from './workload.ts';
+import { processMeasurement } from './process-measurement.ts';
+import { benchmark } from './function-benchmark.ts';
 
 const metadata = {
     annotations: {},
@@ -24,21 +23,18 @@ const metadata = {
 } as const;
 
 function benchmarkCase(): TestPlanCase {
-    const node = benchmark('measured', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement: wallClockMeasurement(),
-        measure({ sample }) {
+    const node = benchmark({
+        title: 'measured',
+        run(context) {
             return {
-                value: sample
+                value: context
                     .measure(function () {
                         return 1;
                     })
                     .value
             };
         },
-        diagnosticMetrics: [],
-        budgets: { one: { value: { maximum: 2 } } }
+        budgets: { value: { maximum: 2 } }
     });
     return createTestPlan(createRoot({ ...metadata, children: [ node ] })).cases[0];
 }
@@ -83,8 +79,8 @@ export const testNode = suite('benchmark execution contracts', [
     }),
     test('rejects authoring without a measurement callback', function (scope) {
         scope.assert.throws(function () {
-            Reflect.apply(benchmark, undefined, [ 'missing', {} ]);
-        }, { message: 'Benchmark requires a measure function.' });
+            Reflect.apply(benchmark, undefined, [ { title: 'missing', budgets: { value: { maximum: 1 } } } ]);
+        }, { message: 'Benchmark requires a run function.' });
         return scope.assert.collect();
     }),
     test('rejects skipped and throwing cases as builder bodies', function (scope: TestScope) {
@@ -107,7 +103,7 @@ export const testNode = suite('benchmark execution contracts', [
                 return undefined;
             }, null);
             scope.assert.throws(function () {
-                return builderBodyForAttempt(testCase, attempt, { index: 0 });
+                return builderBodyForAttempt(testCase, attempt, { index: 0 }, createWorkRecorder(testCase.workId));
             }, { message: 'Test case does not have a builder body.' });
         }
         return scope.assert.collect();
@@ -119,7 +115,7 @@ export const testNode = suite('benchmark execution contracts', [
             return undefined;
         }, null);
         scope.assert.throws(function () {
-            return builderBodyForAttempt(unselected, attempt, { index: 0 });
+            return builderBodyForAttempt(unselected, attempt, { index: 0 }, createWorkRecorder(unselected.workId));
         }, { message: 'Benchmark execution requires a selected workload.' });
         return scope.assert.collect();
     }),
@@ -134,7 +130,8 @@ export const testNode = suite('benchmark execution contracts', [
                 workId: { ...selected.workId, workload: { name: 'missing', params: {} } }
             },
             attempt,
-            { index: 0 }
+            { index: 0 },
+            createWorkRecorder(selected.workId)
         );
         const result = await executeEngineCase(body);
         scope.assert.partialDeepEqual<unknown, unknown>(result.perTest[0]?.outcome, {

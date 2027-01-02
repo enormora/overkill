@@ -56,6 +56,8 @@ export type ResourceTestBody<
     Result = ReturnType<TestBody>
 > = (scope: ResourceTestScope<Resources, Scope>) => Promise<Result> | Result;
 
+type ContextualBody<Scope, Result> = (scope: NoInfer<Scope>) => Promise<Result> | Result;
+
 type WrappedBodyResult<Result> = Awaited<Result> extends Awaited<ReturnType<TestBody>> ? Awaited<ReturnType<TestBody>>
     : Awaited<Result>;
 
@@ -123,7 +125,7 @@ export function withRuntime<
     Result = ReturnType<TestBody>
 >(
     runtimeGraph: Graph,
-    body: RuntimeTestBody<Graph, Scope, Result>
+    body: ContextualBody<RuntimeTestScope<Graph, Scope>, Result>
 ): WrappedBody<Scope, WrappedBodyResult<Result>>;
 export function withRuntime<
     Scope extends ResourceLifecycleScope = TestScope,
@@ -163,7 +165,7 @@ export function withResource<
     Result = ReturnType<TestBody>
 >(
     resource: Resource,
-    body: ResourceTestBody<Record<Resource['name'], Resource>, Scope, Result>
+    body: ContextualBody<ResourceTestScope<Record<Resource['name'], Resource>, Scope>, Result>
 ): WrappedBody<Scope, WrappedBodyResult<Result>>;
 export function withResource<
     Scope extends ResourceLifecycleScope = TestScope,
@@ -203,7 +205,7 @@ export function withResources<
     Result = ReturnType<TestBody>
 >(
     resources: Resources,
-    body: ResourceTestBody<Resources, Scope, Result>
+    body: ContextualBody<ResourceTestScope<Resources, Scope>, Result>
 ): WrappedBody<Scope, WrappedBodyResult<Result>>;
 export function withResources<
     Scope extends ResourceLifecycleScope = TestScope,

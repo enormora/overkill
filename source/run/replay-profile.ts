@@ -31,18 +31,26 @@ export const recordedIntegrationExecutionSchema = z.union([
     integrationExecutionSchema.options[0].unwrap().required(),
     worker.extend({ maxWorkers: z.number().int().positive().nullable(), hostProcess, workDistribution })
 ]);
-const integration = common.extend({
-    property: propertyPolicySchema.nullable().default(null),
+const integration = common
+    .extend({
+        property: z.null().optional(),
+        testFamily: z.literal('integration'),
+        files: common.shape.files.unwrap(),
+        execution: recordedIntegrationExecutionSchema,
+        attachments: attachmentLimitsSchema,
+        retries: z
+            .strictObject({
+                maxAttempts: z.number().int().positive(),
+                artifacts: z.enum([ 'all', 'first-failure-and-final', 'last-failure-and-final' ])
+            })
+            .nullable()
+    })
+    .transform(function omitEmptyPropertyBudget({ property: _property, ...profile }) {
+        return profile;
+    });
+const integrationPropertyBudgetSchema = z.object({
     testFamily: z.literal('integration'),
-    files: common.shape.files.unwrap(),
-    execution: recordedIntegrationExecutionSchema,
-    attachments: attachmentLimitsSchema,
-    retries: z
-        .strictObject({
-            maxAttempts: z.number().int().positive(),
-            artifacts: z.enum([ 'all', 'first-failure-and-final', 'last-failure-and-final' ])
-        })
-        .nullable()
+    property: propertyPolicySchema
 });
 const disabledHedging = z.strictObject({ mode: z.literal('off') });
 const benchmarkExecution = z.union([
@@ -85,11 +93,18 @@ const recordedProfileSchema = z.union([
     })
 ]);
 
+function parseRecordedProfile(value: unknown): z.output<typeof recordedProfileSchema> {
+    if (integrationPropertyBudgetSchema.safeParse(value).success) {
+        throw new TypeError('This record ran properties in an integration profile, which is no longer supported.');
+    }
+    return recordedProfileSchema.parse(value);
+}
+
 export function restoreReplayProfile(
     value: unknown,
     current: ProfileConfig | undefined
 ): BenchmarkProfileConfig | BuiltinTestProfileConfig {
-    const profile = recordedProfileSchema.parse(value);
+    const profile = parseRecordedProfile(value);
     const reporters = current?.reporters ?? null;
     if (profile.testFamily !== 'benchmark') {
         const policy = current !== undefined && isBuiltinTestProfile(current)

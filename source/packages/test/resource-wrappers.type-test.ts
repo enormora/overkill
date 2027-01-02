@@ -50,7 +50,10 @@ const runtime = defineRuntime({
 });
 const temporaryDirectory = createTemporaryDirectoryResource('scratch');
 
+type MeasuringScope = Pick<TestScope, 'cleanup' | 'signal'> & { readonly measure: () => number; };
+
 declare const withRuntimeUnderTest: typeof withRuntime;
+declare const acceptMeasuringBody: (body: (scope: MeasuringScope) => Promise<number>) => void;
 
 export const testNode = suite('Resource and runtime attachment wrappers', [
     test('exposes runtime test context wrappers through the resources subpath', function (scope) {
@@ -72,6 +75,18 @@ export const testNode = suite('Resource and runtime attachment wrappers', [
                 return callbackScope.assert.collect();
             });
         });
+        return scope.assert.collect();
+    }),
+    test('infers the scope of the consumer through nested wrappers', function (scope) {
+        acceptMeasuringBody(withRuntime(
+            runtime,
+            withResource(database, function measureWithDatabase(callbackScope) {
+                scope.assert(types.equal<typeof callbackScope.measure, () => number>());
+                scope.assert(types.equal<typeof callbackScope.resources.database.url, string>());
+                scope.assert(types.equal<typeof callbackScope.runtimes.api.database.url, string>());
+                return callbackScope.measure();
+            })
+        ));
         return scope.assert.collect();
     }),
     test('types table runtime wrappers through the resources subpath', function (scope) {

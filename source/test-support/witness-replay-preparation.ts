@@ -21,26 +21,25 @@ export const replaySimulationWitness: WitnessFile = {
 export function witnessReplayInput(): ReplayContext & ReplayWitnessInput {
     const config = normalizeConfig({
         profiles: {
-            integration: {
-                testFamily: 'integration',
-                property: {},
+            laws: {
+                testFamily: 'property',
                 files: { include: [ 'laws.ts' ] },
                 execution: { processModel: 'supervised-process' }
             }
         }
     });
-    const profile = config.profiles.integration;
+    const profile = config.profiles.laws;
     if (profile === undefined) {
-        throw new Error('Missing integration profile.');
+        throw new Error('Missing property profile.');
     }
     return {
         cwd: '/project',
-        config: { ...config, profiles: { integration: profile } },
+        config: { ...config, profiles: { laws: profile } },
         signal: null,
         diagnosticVolume: 'bounded',
         debug: { mode: 'off', selectors: [] },
         path: 'witness.json',
-        profile: 'integration'
+        profile: 'laws'
     };
 }
 export function propertyReplayCommand(profile: string | null): ReplayWitnessCommand {

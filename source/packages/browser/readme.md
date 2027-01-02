@@ -89,7 +89,7 @@ Planning checks the family before any browser starts:
 
 - Tests with a browser runtime need an `integration` profile.
 - Benchmarks with a browser runtime need a `benchmark` profile.
-- Property tests cannot use a browser runtime, even with `testFamily: 'integration'`.
+- Property tests cannot use a browser runtime.
 
 ## Lifetime
 

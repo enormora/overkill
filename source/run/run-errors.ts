@@ -214,12 +214,12 @@ export class RunCollectionError extends Error {
     }
 }
 
-export class SupervisedCollectionError extends RunCollectionError {
+export class ReportedCollectionError extends RunCollectionError {
     private readonly reportedErrors: readonly [RunnerError, ...readonly RunnerError[]];
     public constructor(errors: readonly [RunnerError, ...readonly RunnerError[]], options: Readonly<ErrorOptions>) {
         super(errors[0].message, options, errors[0].subtype);
         this.reportedErrors = errors;
-        this.name = 'SupervisedCollectionError';
+        this.name = 'ReportedCollectionError';
     }
 
     public override runnerError(): RunnerError {
@@ -233,8 +233,8 @@ export class SupervisedCollectionError extends RunCollectionError {
 
 export const supervisedCancellationMessage = 'Supervised run was cancelled.';
 
-export function supervisedCancellationError(): SupervisedCollectionError {
-    return new SupervisedCollectionError([ markRunStop({
+export function supervisedCancellationError(): ReportedCollectionError {
+    return new ReportedCollectionError([ markRunStop({
         attributedTo: null,
         attributedToAttempt: null,
         attributedToWork: null,

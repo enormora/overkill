@@ -174,19 +174,14 @@ export function assertCollectedRunPlanCasesMatchProfilePolicy(
     plan: CollectedRunPlan,
     profile: ProfileConfig
 ): void {
-    const propertyPolicy = profile.testFamily === 'property' || profile.testFamily === 'integration'
-        ? profile.property
-        : null;
-    if (propertyPolicy !== null) {
+    if (profile.testFamily === 'property') {
         assertCollectedPropertyPolicies(plan, {
-            testFamily: profileFamilyId(profile),
-            propertyPolicy,
+            propertyPolicy: profile.property,
             timeoutMilliseconds: profile.timeouts.softMilliseconds
         });
+        return;
     }
-    if (profile.testFamily !== 'property') {
-        assertCollectedCaseControls(plan, profile);
-    }
+    assertCollectedCaseControls(plan, profile);
 }
 function selectedCases<Case>(
     cases: NonEmptyReadonlyArray<Case>,
@@ -366,15 +361,9 @@ function hasReplayPolicy(policy: CollectionPolicy): policy is CollectionReplayPo
     return Object.hasOwn(policy, 'replay');
 }
 
-function requiresPropertyPolicy(testPlan: TestPlan, family: RunTestFamily): boolean {
-    return family === 'property' || testPlan.cases.some(function propertyCase(testCase) {
-        return testCase.execution.kind === 'body' && testCase.execution.bodyMode === 'property';
-    });
-}
-
 export function assertTestPlanCollectionPolicy(testPlan: TestPlan, policy: CollectionPolicy): void {
     assertTestPlanMatchesTestFamily(testPlan, policy.testFamily);
-    if (policy.propertyPolicy === null && requiresPropertyPolicy(testPlan, policy.testFamily)) {
+    if (policy.propertyPolicy === null && policy.testFamily === 'property') {
         throw new RunCollectionError('Property collection requires profile policy.', { cause: null }, 'loader');
     }
 }

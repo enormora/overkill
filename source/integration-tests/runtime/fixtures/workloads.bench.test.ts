@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { createWorkloadTestCase, type WorkloadTestCaseVariant } from '../../../packages/engine/engine.entry-point.ts';
-import { workload, type Workload } from '../../../packages/bench/bench.entry-point.ts';
 import {
     createLocalHttpServiceResource,
     defineResource,
@@ -14,14 +13,15 @@ import {
     type WorkloadParameters,
     type RuntimeDefinition
 } from '../../../packages/test/resources.entry-point.ts';
+import { workload, type Workload } from '../../../bench/workload.ts';
 
 type PackageParameters = { readonly packages: number; };
 
 function parsePackages(parameters: WorkloadParameters): PackageParameters {
-    if (typeof parameters['packages'] !== 'number') {
+    if (typeof parameters.packages !== 'number') {
         throw new TypeError('Expected a package count.');
     }
-    return { packages: parameters['packages'] };
+    return { packages: parameters.packages };
 }
 
 const registry = createLocalHttpServiceResource({
@@ -54,7 +54,7 @@ const workspace = defineResource({
     scope: 'per-run',
     requirements: [],
     workload: parsePackages,
-    acquire() {
+    async acquire() {
         return mkdtemp(join(tmpdir(), 'overkill-workload-'));
     },
     async dispose(cwd) {
@@ -101,7 +101,7 @@ const variants: Readonly<Record<string, RuntimeDefinition>> = {
 };
 const runtime = defineRuntimeMatrix({ name: 'node', variants });
 
-type WorkloadCaseBody = Extract<WorkloadTestCaseVariant['body'], (...args: never[]) => unknown>;
+type WorkloadCaseBody = Extract<WorkloadTestCaseVariant['body'], (...args: readonly never[]) => unknown>;
 type FixtureRuntimeBody = Extract<
     Parameters<
         typeof withRuntime<
@@ -110,7 +110,7 @@ type FixtureRuntimeBody = Extract<
             ReturnType<WorkloadCaseBody>
         >
     >[1],
-    (...args: never[]) => unknown
+    (...args: readonly never[]) => unknown
 >;
 
 function workloadBody(input: Workload<string, PackageParameters>): WorkloadTestCaseVariant {
@@ -119,7 +119,7 @@ function workloadBody(input: Workload<string, PackageParameters>): WorkloadTestC
         parameters: input.parameters,
         body: withRuntime(
             runtime,
-            withResource<typeof fixture, Parameters<FixtureRuntimeBody>[0]>(fixture, async (scope) => {
+            withResource<typeof fixture, Parameters<FixtureRuntimeBody>[0]>(fixture, async function (scope) {
                 scope.assert.equal(scope.resources['publish-fixture'].packages, input.parameters.packages);
                 scope.assert.equal(
                     await readFile(join(scope.resources['publish-fixture'].cwd, 'packages.json'), 'utf8'),

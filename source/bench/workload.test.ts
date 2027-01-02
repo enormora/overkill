@@ -1,6 +1,7 @@
 import { suite, test, table } from '@overkill-dev/test';
 
-import { workload, type WorkloadParameters } from '../packages/bench/bench.entry-point.ts';
+import type { WorkloadParameters } from '../packages/bench/bench.entry-point.ts';
+import { workload } from './workload.ts';
 
 function nestedRecord(depth: number): WorkloadParameters {
     let value: WorkloadParameters = { leaf: true };
@@ -10,8 +11,8 @@ function nestedRecord(depth: number): WorkloadParameters {
     return value;
 }
 
-const lossyParameters = 'workload() requires lossless, acyclic JSON parameters with depth at most 64.';
-const nonRecordParameters = 'workload() requires a JSON parameter record.';
+const lossyParameters = 'Workload parameters must be lossless, acyclic JSON with depth at most 64.';
+const nonRecordParameters = 'Workload parameters must be a JSON record.';
 type InvalidRecord = { readonly name: string; readonly value: unknown; readonly message: string; };
 function invalidRecords(): readonly InvalidRecord[] {
     const cycle: Record<string, unknown> = {};

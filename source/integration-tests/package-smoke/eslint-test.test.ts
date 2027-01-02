@@ -49,9 +49,9 @@ const resolve = cases => cases.map(selected => ({...selected,
 const properties = await execute({...plan, cases: resolve(plan.cases), discoveredCases: resolve(plan.discoveredCases)});
 if (properties.summary.passed !== 2) throw new Error(JSON.stringify(properties));
 const configs = defineConfigTests({name: 'packed config', configs: {base: [{rules: {'no-debugger': 'error'}}]},
- project: {kind: 'virtual', files: {}, dependencies: {kind: 'none'}}, inventories: [], files: [],
+ project: {kind: 'virtual', files: {}}, inventories: [], files: [],
  generation: [{title: 'packed config law', configs: 'all',
- project: {kind: 'virtual', files: {}, dependencies: {kind: 'none'}},
+ project: {kind: 'virtual', files: {}},
  generator: {kind: 'syntax', syntax: 'javascript', filename: 'file.js'}, contracts: [{kind: 'crash-freedom'}]}],
  fixtures: [{title: 'debugger', configs: 'all', source: {kind: 'inline', filename: 'file.js', code: 'debugger;'},
  expect: {kind: 'lint', diagnostics: {kind: 'rule-ids', rules: 'all', expected: ['no-debugger']}}}]});

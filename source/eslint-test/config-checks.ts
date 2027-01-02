@@ -1,52 +1,59 @@
 import assert from 'node:assert/strict';
-import type { TestScope } from '../packages/engine/engine.entry-point.ts';
-import type { ConfigDefinition, ConfigFileCheck, ConfigInventory, ConfigSource } from './config-definition.ts';
-import { configLayers, inConfigProject, projectPath } from './config-project.ts';
-import { configEngine, resolvedConfig } from './config-execution.ts';
-import { checkInventory, declaredRules } from './config-inventory.ts';
+import type { ConfigFileCheck, ConfigInventory, ConfigProject, ConfigSource } from './config-definition.ts';
+import { createEffectiveConfigs, type ResolvedConfig } from './effective-config.ts';
+import { catalogRules, checkInventory, declaredRules } from './config-inventory.ts';
 import { checkResolvedConfig } from './config-expectations.ts';
 
-export async function inventoryCheck(
-    definition: ConfigDefinition<string>,
+type PreparedCheck = () => Promise<void>;
+
+function prepareEffectiveRules(
+    project: ConfigProject,
     source: ConfigSource,
-    inventory: ConfigInventory<string>,
-    scope: TestScope
-): Promise<void> {
-    const isDeclaredTargetKind = inventory.target.kind === 'declared';
-    if (isDeclaredTargetKind && typeof source !== 'function') {
-        checkInventory(declaredRules(source), inventory);
-        return;
-    }
-    await inConfigProject(definition.project, scope.signal, async function check(context) {
-        const configs = await configLayers(source, context);
-        if (inventory.target.kind === 'declared') {
-            checkInventory(declaredRules(configs), inventory);
-        } else {
-            const engine = configEngine({ context, configs, materialized: false }, 'lint');
-            const config = await resolvedConfig(engine, projectPath(context.root, inventory.target.filename));
-            assert.ok(config !== undefined, 'Inventory target is ignored.');
-            checkInventory(config.rules, inventory);
-        }
-    });
+    filename: string
+): () => Promise<ResolvedConfig['rules']> {
+    const effective = createEffectiveConfigs(project, source);
+    return async function resolveEffectiveRules() {
+        const config = await effective.resolve(filename);
+        assert.ok(config !== undefined, 'Inventory target is ignored.');
+        return config.rules;
+    };
 }
 
-export async function fileCheck(
-    definition: ConfigDefinition<string>,
+export function prepareInventoryCheck(
+    project: ConfigProject,
     source: ConfigSource,
-    file: ConfigFileCheck<string>,
-    scope: TestScope
-): Promise<void> {
-    await inConfigProject(definition.project, scope.signal, async function check(context) {
-        const configs = await configLayers(source, context);
-        const engine = configEngine({ context, configs, materialized: false }, 'lint');
-        const filename = projectPath(context.root, file.filename);
+    inventory: ConfigInventory<string>
+): PreparedCheck {
+    const loadedInventory: ConfigInventory<string> = {
+        ...inventory,
+        catalog: { kind: 'rules', rules: catalogRules(inventory.catalog) }
+    };
+    if (inventory.target.kind === 'declared') {
+        return async function checkDeclaredRules() {
+            checkInventory(declaredRules(source), loadedInventory);
+        };
+    }
+    const resolveEffectiveRules = prepareEffectiveRules(project, source, inventory.target.filename);
+    return async function checkEffectiveRules() {
+        checkInventory(await resolveEffectiveRules(), loadedInventory);
+    };
+}
+
+export function prepareFileCheck(
+    project: ConfigProject,
+    source: ConfigSource,
+    file: ConfigFileCheck<string>
+): PreparedCheck {
+    const effective = createEffectiveConfigs(project, source);
+    return async function checkFile() {
+        const isIgnored = await effective.isIgnored(file.filename);
         if (file.expect.kind === 'ignored') {
-            assert.equal(await engine.isPathIgnored(filename), true, 'Expected an ignored file.');
-        } else {
-            assert.equal(await engine.isPathIgnored(filename), false, 'Unexpected ignored file.');
-            const config = await resolvedConfig(engine, filename);
-            assert.ok(config !== undefined);
-            checkResolvedConfig(config, file.expect);
+            assert.equal(isIgnored, true, 'Expected an ignored file.');
+            return;
         }
-    });
+        assert.equal(isIgnored, false, 'Unexpected ignored file.');
+        const config = await effective.resolve(file.filename);
+        assert.ok(config !== undefined);
+        checkResolvedConfig(config, file.expect);
+    };
 }

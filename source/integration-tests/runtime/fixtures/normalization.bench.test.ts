@@ -1,14 +1,10 @@
 import {
-    type BenchmarkMeasureContext,
     type CalibrationResource,
-    type BenchmarkMetrics,
     availableMetric,
     benchmark as subjectBenchmark,
-    defaultSamplingPolicy,
     defineCalibrationResource,
     suite as subjectSuite,
-    wallClockMeasurement,
-    workload
+    defaultSamplingPolicy
 } from '../../../packages/bench/bench.entry-point.ts';
 import { defineResource, withResource } from '../../../packages/test/resources.entry-point.ts';
 
@@ -23,25 +19,22 @@ const ticks = defineResource({
 });
 function referenceCalibration(name: string): CalibrationResource {
     return defineCalibrationResource({
-        workload: workload(name, { iterations: 1 }),
+        workload: { name, parameters: { iterations: 1 } },
         version: '1',
         unit: 'ticks',
         dependencies: { ticks },
-        measurement: wallClockMeasurement(),
-        measure({ sample, dependencies }) {
-            const measured = sample.measure(function referenceTicks() {
-                return dependencies.ticks;
+        run(context) {
+            const measured = context.measure(function referenceTicks() {
+                return context.dependencies.ticks;
             });
             return availableMetric(measured.value, { collector: 'reference ticks', scope: 'custom', unit: 'ticks' });
-        }
-    }, {
+        },
         sampling: { ...defaultSamplingPolicy, minimumSamples: 128, maximumSamples: 128 },
         lifecycle: { garbageCollection: 'off', warmupSamples: 0, cooldown: { mode: 'off' } }
     });
 }
 const calibration = referenceCalibration('reference ticks');
 const secondCalibration = referenceCalibration('second reference ticks');
-const measurement = wallClockMeasurement();
 const unrelated = defineResource({
     name: 'unrelated benchmark fixture',
     scope: 'per-case',
@@ -52,89 +45,69 @@ const unrelated = defineResource({
     }
 });
 const options = {
-    annotations: {},
-    controls: {},
     sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
     lifecycle: { garbageCollection: 'off', warmupSamples: 0, cooldown: { mode: 'off' } }
 } as const;
 export const testNode = subjectSuite('normalization', [
-    subjectBenchmark('normalized metric', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement,
-        measure({ sample }) {
+    subjectBenchmark({
+        title: 'normalized metric',
+        ...options,
+        budgets: {
+            value: { maximumRatio: 0.75, relativeTo: calibration, statistic: { kind: 'observed-maximum' } }
+        },
+        run(context) {
             return {
-                value: sample
+                value: context
                     .measure(function measuredValue() {
                         return 100;
                     })
                     .value
             };
-        },
-        diagnosticMetrics: [],
-        budgets: {
-            one: {
-                value: { maximumRatio: 0.75, relativeTo: calibration, statistic: { kind: 'observed-maximum' } }
-            }
         }
-    }, options),
-    subjectBenchmark('mixed normalized and raw metrics', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement,
-        measure({ sample }) {
-            const value = sample
+    }),
+    subjectBenchmark({
+        title: 'mixed normalized and raw metrics',
+        ...options,
+        budgets: {
+            value: { maximumRatio: 0.75, relativeTo: calibration, statistic: { kind: 'observed-maximum' } },
+            constructor: { maximum: 150, statistic: { kind: 'observed-maximum' as const } }
+        },
+        run(context) {
+            const { value } = context
                 .measure(function measuredValue() {
                     return 100;
-                })
-                .value;
+                });
             return { value, constructor: value };
-        },
-        diagnosticMetrics: [],
-        budgets: {
-            one: {
-                value: { maximumRatio: 0.75, relativeTo: calibration, statistic: { kind: 'observed-maximum' } },
-                constructor: { maximum: 150, statistic: { kind: 'observed-maximum' as const } }
-            }
         }
-    }, options),
-    subjectBenchmark('capture multiple references', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement,
-        measure({ sample }) {
-            const value = sample
+    }),
+    subjectBenchmark({
+        title: 'capture multiple references',
+        ...options,
+        budgets: {
+            value: { maximumRatio: 0.75, relativeTo: calibration },
+            second: { maximumRatio: 0.75, relativeTo: secondCalibration }
+        },
+        run(context) {
+            const { value } = context
                 .measure(function measuredValue() {
                     return 100;
-                })
-                .value;
+                });
             return { value, second: value };
-        },
-        diagnosticMetrics: [],
-        budgets: {
-            one: {
-                value: { maximumRatio: 0.75, relativeTo: calibration },
-                second: { maximumRatio: 0.75, relativeTo: secondCalibration }
-            }
         }
-    }, options),
-    subjectBenchmark('capture skips benchmark fixtures', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement,
-        measure: withResource(
+    }),
+    subjectBenchmark({
+        title: 'capture skips benchmark fixtures',
+        ...options,
+        budgets: { value: { maximumRatio: 0.75, relativeTo: calibration } },
+        run: withResource(
             unrelated,
-            function benchmarkMustNotRun(
-                context: BenchmarkMeasureContext<Readonly<Record<string, never>>>
-            ): BenchmarkMetrics {
+            function benchmarkMustNotRun(context): { readonly value: number; } {
                 throw new Error(
                     context.signal.aborted
                         ? 'Cancelled'
                         : 'Benchmark callbacks must not execute during calibration capture.'
                 );
             }
-        ),
-        diagnosticMetrics: [],
-        budgets: { one: { value: { maximumRatio: 0.75, relativeTo: calibration } } }
-    }, options)
+        )
+    })
 ]);

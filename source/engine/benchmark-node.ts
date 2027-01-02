@@ -1,6 +1,7 @@
 import type { AssertionResult } from '../assertion-protocol/assertion-node.ts';
 import type { NonEmptyReadonlyArray, ResolvableSourceLocation } from '../assertion-protocol/assertion-node-shape.ts';
 import type { BodyImplementation } from '../test-backbone/test-body.ts';
+import type { BenchmarkChecks } from '../test-backbone/benchmark-checks.ts';
 import type { WorkId, WorkloadId, AttemptId } from '../test-backbone/identity.ts';
 import type { CaseRunnerError } from '../test-backbone/runner-error.ts';
 import type { TestAnnotationsInput, TestControlsInput } from '../test-backbone/test-data.ts';
@@ -11,6 +12,7 @@ export type BenchmarkScope = {
     readonly workId: WorkId;
     readonly attemptId: AttemptId;
     readonly benchmarkEnvironment: BenchmarkExecutionEnvironment | null;
+    readonly checks: BenchmarkChecks;
     readonly reportCleanupError: (error: unknown) => void;
     readonly cleanup: (callback: () => Promise<void> | void) => void;
     readonly signal: AbortSignal;

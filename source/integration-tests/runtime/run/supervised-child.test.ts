@@ -11,8 +11,8 @@ import { createVirtualRunDiscovery } from '../../../test-support/virtual-run-dis
 import { runSupervisedChild, type SupervisedChildHost } from '../../../run/supervised-child/supervised-child.ts';
 import {
     createSupervisedChildTestPlan,
-    runnerErrorFromSupervisedChildFailure,
-    runObservedSupervisedChildCommand
+    runObservedSupervisedChildCommand,
+    sendSupervisedChildFailure
 } from '../../../run/supervised-child/supervised-child-test-plan.ts';
 import type { SupervisedAssignmentCommand, SupervisedChildMessage } from '../../../run/supervised-protocol.ts';
 import type { RunnerError, TestPlan } from '../../../packages/engine/engine.entry-point.ts';
@@ -227,12 +227,21 @@ export const testNode = suite('Supervised child lifecycle', [
         return scope.assert.collect();
     }),
     test('runObservedSupervisedChildCommand() surfaces global hook failures', async function (scope) {
-        const observedError = await collectObservedSupervisedFailure();
-        const runnerError = runnerErrorFromSupervisedChildFailure(observedError);
+        const messages: SupervisedChildMessage[] = [];
+        sendSupervisedChildFailure(await collectObservedSupervisedFailure(), function recordMessage(message) {
+            messages.push(message);
+        });
 
-        scope.assert.equal(runnerError.subtype, 'unhandled-rejection');
-        scope.assert.equal(runnerError.message, 'Unhandled rejection: supervised collection failed');
-        scope.assert.equal(runnerErrorFromSupervisedChildFailure('plain').message, 'plain');
+        scope.assert.partialDeepEqual<unknown, unknown>(messages, [ {
+            kind: 'event',
+            event: {
+                kind: 'runner-error',
+                error: {
+                    subtype: 'unhandled-rejection',
+                    message: 'Unhandled rejection: supervised collection failed'
+                }
+            }
+        } ]);
 
         return scope.assert.collect();
     }),

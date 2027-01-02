@@ -120,8 +120,8 @@ Standard subpaths:
 - `@overkill-dev/test/bench` re-exports benchmark authoring, collectors, calibration,
     cold-module imports, timelines, and ordinary node-authoring helpers from
     [`@overkill-dev/bench`](../bench/readme.md), included in the standard
-    distribution. `benchmark(...)` measures named workloads and generates budget
-    assertions. Bench code stays behind this explicit subpath,
+    distribution. `benchmark(...)`, `moduleBenchmark(...)`, and `commandBenchmark(...)`
+    measure functions, imports, and programs and generate budget assertions. Bench code stays behind this explicit subpath,
     outside root imports and ordinary microtest startup.
 - `@overkill-dev/test/baselines` exports shared adapter, identity, entry, and change
     contracts plus pure identity, planning, and inventory operations. Existing types

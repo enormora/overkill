@@ -88,9 +88,6 @@ function validateAttachmentLimits(profile: ProfileConfig): void {
 }
 
 function validateIntegrationProfile(profile: ProfileConfig): void {
-    if (profile.testFamily === 'integration' && profile.property !== null) {
-        propertyPolicySchema.parse(profile.property);
-    }
     if (typeof profile.testFamily === 'string' && profile.testFamily !== 'benchmark') {
         ordinaryBaselinePolicySchema.parse(profile.baselines);
     }

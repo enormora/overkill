@@ -19,19 +19,17 @@ import { createReporterDispatcher } from '../engine/reporter-dispatcher.ts';
 import {
     benchmark,
     defineCalibrationResource,
-    wallClockMeasurement,
-    workload,
     availableMetric,
-    defaultSamplingPolicy,
     type CalibrationResource,
-    type BenchmarkExecutionResult
+    type BenchmarkExecutionResult,
+    defaultSamplingPolicy
 } from '../packages/bench/bench.entry-point.ts';
 import { inlineAttachmentFixture } from './attachment-fixture.ts';
 
 const referenceThroughput = 400;
 const lifecycle = { garbageCollection: 'off', warmupSamples: 0, cooldown: { mode: 'off' } } as const;
 const sampling = { ...defaultSamplingPolicy, minimumSamples: 128, maximumSamples: 128, relativePrecision: 1 };
-export const options = { annotations: {}, controls: {}, lifecycle, sampling };
+export const options = { lifecycle, sampling };
 function unexpectedOutput(): never {
     throw new Error('Unexpected benchmark output.');
 }
@@ -39,15 +37,15 @@ function unexpectedOutput(): never {
 export function referenceResource(cost: number, observe: () => void): CalibrationResource {
     return defineCalibrationResource(
         {
-            workload: workload('storage-reference', { bytes: 4096 }),
+            ...options,
+            workload: { name: 'storage-reference', parameters: { bytes: 4096 } },
             version: '1',
             unit: 'ticks',
             dependencies: {},
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
+            run(context) {
                 observe();
                 return availableMetric(
-                    sample
+                    context
                         .measure(function () {
                             return cost;
                         })
@@ -59,8 +57,7 @@ export function referenceResource(cost: number, observe: () => void): Calibratio
                     }
                 );
             }
-        },
-        { lifecycle, sampling }
+        }
     );
 }
 function createFixtureExecute(benchmarkEnvironment: BenchmarkExecutionEnvironment | null): ExecutionDriver {
@@ -107,29 +104,25 @@ export async function measuredMachine(
     observe: () => void
 ): Promise<RunResult> {
     const calibration = referenceResource(cost, observe);
-    const node = benchmark('portable storage budget', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement: wallClockMeasurement(),
-        measure({ sample }) {
-            const measured = sample.measure(function () {
+    const node = benchmark({
+        title: 'portable storage budget',
+        ...options,
+        budgets: {
+            value: { maximumRatio: 12, relativeTo: calibration, statistic: { kind: 'observed-maximum' } },
+            operationsPerSecond: {
+                minimumRatio: 300,
+                relativeTo: calibration,
+                statistic: { kind: 'observed-minimum' }
+            },
+            bytes: { maximum: 20, statistic: { kind: 'observed-maximum' } }
+        },
+        run(context) {
+            const measured = context.measure(function () {
                 return value;
             });
             return { value: measured.value, operationsPerSecond: referenceThroughput / cost, bytes: 17 };
-        },
-        diagnosticMetrics: [],
-        budgets: {
-            one: {
-                value: { maximumRatio: 12, relativeTo: calibration, statistic: { kind: 'observed-maximum' } },
-                operationsPerSecond: {
-                    minimumRatio: 300,
-                    relativeTo: calibration,
-                    statistic: { kind: 'observed-minimum' }
-                },
-                bytes: { maximum: 20, statistic: { kind: 'observed-maximum' } }
-            }
         }
-    }, options);
+    });
     return await executeMachine(node, {
         profileGarbageCollection: 'off',
         garbageCollection: { kind: 'unavailable', reason: 'Not requested.' },
