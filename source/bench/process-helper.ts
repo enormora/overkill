@@ -293,7 +293,7 @@ export function createProcessHelper(instrumentation: ProcessInstrumentation, max
         connect(startupSignal) {
             return fork(processHelperEntryPointUrl, [], {
                 detached: true,
-                execArgv: [],
+                execArgv: [ '--disable-warning=ExperimentalWarning' ],
                 killSignal: 'SIGKILL',
                 signal: startupSignal,
                 stdio: [ 'ignore', 'ignore', 'pipe', 'ipc' ]

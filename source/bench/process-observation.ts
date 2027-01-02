@@ -36,7 +36,9 @@ export const measuredProcessSchema = z.strictObject({
             operationsPerSecond: metricReadingSchema,
             firstOutputMilliseconds: metricReadingSchema,
             startupMilliseconds: metricReadingSchema,
-            outputBytes: metricReadingSchema
+            outputBytes: metricReadingSchema,
+            cpuTotalMicroseconds: metricReadingSchema,
+            peakResidentSetBytes: metricReadingSchema
         })
         .catchall(metricReadingSchema)
 });

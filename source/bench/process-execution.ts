@@ -19,7 +19,7 @@ export type ProcessExecutionInput = {
     readonly started: (pid: number) => void;
 };
 export type ProcessExecutionRuntime = {
-    readonly prepare: (kind: ProcessCommand['kind']) => Promise<(input: ProcessLaunch) => ProcessChild>;
+    readonly prepare: (request: ProcessCommand) => Promise<(input: ProcessLaunch) => ProcessChild>;
     readonly probe: () => Promise<ProcessProbe>;
     readonly dispose: (child: ProcessChild) => Promise<void>;
     readonly now: () => bigint;
@@ -145,7 +145,7 @@ function identifyMeasuredChild(measurement: CommandMeasurement, child: ProcessCh
 
 async function startMeasuredProcess(measurement: CommandMeasurement): Promise<StartedProcess> {
     measurement.input.signal.throwIfAborted();
-    const launch = await measurement.runtime.prepare(measurement.input.request.kind);
+    const launch = await measurement.runtime.prepare(measurement.input.request);
     measurement.probe.write(
         measurement.input.instrumentation === 'node' || measurement.input.profiling !== undefined
             ? await measurement.runtime.probe()

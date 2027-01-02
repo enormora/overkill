@@ -1,5 +1,6 @@
 import { processOutput, type ProcessOutput } from '../bench/process-output.ts';
 import type { ProcessChild } from '../bench/process-child.ts';
+import { fixtureUsage } from './command-usage.ts';
 
 type ProcessCompletionFixture = {
     readonly child: ProcessChild;
@@ -12,7 +13,7 @@ export function completionProcess(code: number | null, signal: string | null): P
     const calls: string[] = [];
     const child: ProcessChild = {
         pid: 42,
-        exit: Promise.resolve({ code, signal, time: 1234n }),
+        exit: Promise.resolve({ code, signal, time: 1234n, usage: fixtureUsage }),
         closed: Promise.resolve(),
         async write(text) {
             calls.push(`write:${text}`);

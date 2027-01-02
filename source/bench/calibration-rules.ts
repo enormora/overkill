@@ -5,6 +5,7 @@ import type { BenchmarkMeasurement } from './measurement-definition.ts';
 import type { MetricNormalization } from './calibration-definition.ts';
 import { metricLimits, type AuthoredBudgets } from './benchmark-budget-resolution.ts';
 import { processCpuCollector, threadCpuCollector } from './native-metric-collectors.ts';
+import { commandCpuDeclaration } from './command-usage.ts';
 import { cpuCalibration } from './cpu-calibration.ts';
 
 export type CalibrationRules = Readonly<Record<string, MetricNormalization>>;
@@ -22,7 +23,8 @@ const throughputMetric = 'operationsPerSecond';
 const timingMetrics = [ 'durationMicroseconds', throughputMetric ];
 const cpuMetrics: readonly MetricDeclaration[] = [
     ...processCpuCollector().metrics,
-    ...threadCpuCollector().metrics
+    ...threadCpuCollector().metrics,
+    commandCpuDeclaration
 ];
 function nativeCollectorMetrics(measurement: BenchmarkMeasurement): readonly MetricDeclaration[] {
     if (measurement.mode === 'process') {

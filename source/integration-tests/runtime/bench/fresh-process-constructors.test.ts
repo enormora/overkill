@@ -1,6 +1,7 @@
 import { suite, test } from '@overkill-dev/test';
 import type { RunResult } from '../../../packages/engine/engine.entry-point.ts';
 import { commandBenchmark } from '../../../bench/command-benchmark.ts';
+import { freshProcessSamplingPolicy } from '../../../bench/sampling-policy.ts';
 import { moduleBenchmark } from '../../../bench/module-benchmark.ts';
 import { runBenchmark } from '../../../test-support/run-benchmark.ts';
 
@@ -45,6 +46,8 @@ export const testNode = suite('fresh process benchmark constructors', [
         let metricNames: ReadonlySet<string> = new Set();
         await runBenchmark(commandBenchmark({
             title: 'command',
+            sampling: { ...freshProcessSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
+            lifecycle: { warmupSamples: 0, cooldown: { mode: 'off' }, garbageCollection: 'off' },
             async run(context) {
                 const measured = await context.measure({ command: process.execPath, arguments: [ '--version' ] });
                 metricNames = new Set(Object.keys(measured.metrics));
@@ -55,10 +58,12 @@ export const testNode = suite('fresh process benchmark constructors', [
         scope.assert.deepEqual(
             metricNames,
             new Set([
+                'cpuTotalMicroseconds',
                 'durationMicroseconds',
                 'firstOutputMilliseconds',
                 'operationsPerSecond',
                 'outputBytes',
+                'peakResidentSetBytes',
                 'startupMilliseconds'
             ])
         );

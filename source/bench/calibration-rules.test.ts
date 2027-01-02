@@ -28,10 +28,13 @@ export const testNode = suite('calibration rules', [
     test('relates CPU metrics of measured processes to the CPU reference', function (scope) {
         const rules = resolveCalibrationRules({
             measurement: processMeasurement({ instrumentation: 'node' }),
-            metrics: new Set([ 'processCpuTotalMicroseconds' ]),
+            metrics: new Set([ 'cpuTotalMicroseconds', 'processCpuTotalMicroseconds' ]),
             limits: []
         });
-        scope.assert.equal(rules.processCpuTotalMicroseconds?.scaling, 'proportional');
+        scope.assert.deepEqual(rules, {
+            cpuTotalMicroseconds: { calibration: cpuCalibration(), scaling: 'proportional' },
+            processCpuTotalMicroseconds: { calibration: cpuCalibration(), scaling: 'proportional' }
+        });
         return scope.assert.collect();
     }),
     test('does not treat custom units as CPU time merely because the metric name matches', function (scope) {

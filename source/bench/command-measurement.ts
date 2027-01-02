@@ -6,6 +6,7 @@ import {
     type TerminalCommandRequest
 } from './command-request.ts';
 import { markMeasuredReadings } from './measurement-attribution.ts';
+import type { CommandUsageMetric } from './command-usage.ts';
 import type { MetricReadings } from './measurement-types.ts';
 import { nodeChildReadingsSchema, type NodeProbeReport } from './process-node-readings.ts';
 import type { MeasuredProcess, ProcessObservation } from './process-observation.ts';
@@ -16,6 +17,7 @@ type CommandOutput = ProcessObservation['output'];
 type PipeOutput = Extract<CommandOutput, { readonly kind: 'pipes'; }>;
 type TerminalOutput = Extract<CommandOutput, { readonly kind: 'terminal'; }>;
 type LaunchMetric =
+    CommandUsageMetric |
     'durationMicroseconds' |
     'firstOutputMilliseconds' |
     'operationsPerSecond' |
