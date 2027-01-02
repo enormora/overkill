@@ -71,6 +71,7 @@ export type CompositeAssertionRunnerInput<
 > = {
     readonly message: string | null;
     readonly parameters: Arguments;
+    readonly signal: AbortSignal;
     readonly source: Source;
     readonly sourceLocations: ResolvableSourceLocations;
 };

@@ -15,7 +15,8 @@ function* values(): Generator<number> {
 
 const unknownSourceLocations = [ unknownSourceLocation ] as const;
 
-const check = createCompositeCheckBuilder('assert', null, unknownSourceLocations);
+const { signal } = new AbortController();
+const check = createCompositeCheckBuilder('assert', null, unknownSourceLocations, signal);
 
 type EvaluationCase = {
     readonly assertion: AssertAssertionNode;

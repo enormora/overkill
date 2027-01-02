@@ -36,6 +36,7 @@ import type { TestContractFailure } from './test-result.ts';
 type CompositeDiagnosticInput = {
     readonly parameters: readonly unknown[];
     readonly record: CompositeAssertionReferenceRecord;
+    readonly signal: AbortSignal;
     readonly sourceLocations: ResolvableSourceLocations;
 };
 
@@ -199,6 +200,7 @@ export function recordCompositeDiagnosticsFor(
         [recordCompositeDiagnostics]: recording,
         message: null,
         parameters: input.parameters,
+        signal: input.signal,
         source: 'assert' as const,
         sourceLocations: input.sourceLocations
     };

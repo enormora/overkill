@@ -42,6 +42,8 @@ const instanceOfAssertAssertionNode = defineNarrowingCompositeAssertion<
     }
 });
 
+const { signal } = new AbortController();
+
 function captureTestLocation(): SourceLocation {
     return testLocation;
 }
@@ -103,7 +105,8 @@ function createAssertRecording(): AssertRecording {
                         records.push(assertion);
                     }
                 };
-            }
+            },
+            signal
         },
         null,
         captureTestLocation

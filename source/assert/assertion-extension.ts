@@ -117,6 +117,7 @@ export type CompositeCheckBuilder<Source extends AssertionSource = AssertionSour
         thunk: () => PromiseLike<unknown>,
         matcher: CheckedThrownMatcher<Matcher>
     ) => Promise<CompositeAssertionGroup<Source>>;
+    readonly signal: AbortSignal;
     readonly startsWith: (actual: string, expected: string) => BuiltInAssertAssertionNode<Source>;
     readonly string: (actual: unknown) => BuiltInAssertAssertionNode<Source>;
     readonly throws: <Body extends () => unknown, Matcher extends ThrownMatcher = ThrownMatcher>(
@@ -206,6 +207,7 @@ type CompositeCheckHooks<Source extends AssertionSource> = {
     readonly diagnostics: CompositeDiagnosticRecording<Source> | null;
     readonly capture: ((child: CompositeAssertionChildNode<Source>) => void) | null;
     readonly prepareGroup: ((items: unknown) => NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>) | null;
+    readonly signal: AbortSignal;
 };
 
 function compositeCheckBuilder<Source extends AssertionSource>(
@@ -214,7 +216,7 @@ function compositeCheckBuilder<Source extends AssertionSource>(
     sourceLocations: ResolvableSourceLocations,
     hooks: CompositeCheckHooks<Source>
 ): CompositeCheckBuilder<Source> {
-    const { diagnostics, capture, prepareGroup } = hooks;
+    const { diagnostics, capture, prepareGroup, signal } = hooks;
     function group(
         children: NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>,
         compared: ReportedComparison | null
@@ -436,6 +438,8 @@ function compositeCheckBuilder<Source extends AssertionSource>(
             });
         },
 
+        signal,
+
         startsWith(actual, expected) {
             return child({ actual, check: 'starts-with', expected, message, source, sourceLocations });
         },
@@ -475,12 +479,14 @@ function compositeCheckBuilder<Source extends AssertionSource>(
 export function createCompositeCheckBuilder<Source extends AssertionSource>(
     source: Source,
     message: string | null,
-    sourceLocations: ResolvableSourceLocations
+    sourceLocations: ResolvableSourceLocations,
+    signal: AbortSignal
 ): CompositeCheckBuilder<Source> {
     return compositeCheckBuilder(source, message, sourceLocations, {
         diagnostics: null,
         capture: null,
-        prepareGroup: null
+        prepareGroup: null,
+        signal
     });
 }
 
@@ -493,7 +499,8 @@ function compositeDiagnosticHooks<Arguments extends readonly unknown[]>(
     return {
         diagnostics: isCompositeDiagnosticRecording(diagnostics) ? diagnostics : null,
         capture: isChildCapture(capture) ? capture : null,
-        prepareGroup: isGroupPreparation(prepare) ? prepare : null
+        prepareGroup: isGroupPreparation(prepare) ? prepare : null,
+        signal: input.signal
     };
 }
 

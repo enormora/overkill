@@ -15,6 +15,8 @@ import {
     type CompositeCheckBuilder
 } from './assertion-extension.ts';
 
+const { signal: unaborted } = new AbortController();
+
 function builtInChildren(
     check: CompositeCheckBuilder<'assert'>
 ): readonly CompositeAssertionChildNode<'assert'>[] {
@@ -83,7 +85,7 @@ function foreignLocations(
 
 export const testNode = suite('Custom assertion definitions', [
     test('creates every built-in composite child node', function (scope) {
-        const check = createCompositeCheckBuilder('assert', 'child', [ unknownSourceLocation ]);
+        const check = createCompositeCheckBuilder('assert', 'child', [ unknownSourceLocation ], unaborted);
         const children = builtInChildren(check);
         const annotated = check.annotated('annotated').true(true);
         const group = check.group([ annotated ]);
@@ -147,7 +149,7 @@ export const testNode = suite('Custom assertion definitions', [
         return scope.assert.collect();
     }),
     test('flattens composite assertion groups', function (scope) {
-        const check = createCompositeCheckBuilder('assert', 'child', [ unknownSourceLocation ]);
+        const check = createCompositeCheckBuilder('assert', 'child', [ unknownSourceLocation ], unaborted);
         const group = check.group([
             check.true(true),
             check.throws(function throwExpectedError() {
@@ -160,7 +162,7 @@ export const testNode = suite('Custom assertion definitions', [
         return scope.assert.collect();
     }),
     test('creates async rejects groups', async function (scope) {
-        const check = createCompositeCheckBuilder('assert', 'child', [ unknownSourceLocation ]);
+        const check = createCompositeCheckBuilder('assert', 'child', [ unknownSourceLocation ], unaborted);
         const group = await check.rejects(async function rejectExpectedError() {
             await Promise.reject(new Error('expected'));
         }, { message: 'expected' });
@@ -171,7 +173,7 @@ export const testNode = suite('Custom assertion definitions', [
     }),
     test('composite foreign bridges normalize passing and failing callbacks', async function (scope) {
         const location = { column: 5, file: '/test/composite.test.ts', kind: 'known' as const, line: 10 };
-        const check = createCompositeCheckBuilder('assert', null, [ location ]);
+        const check = createCompositeCheckBuilder('assert', null, [ location ], unaborted);
         const thrown = check.fromThrowable('throws', function throwForeignError() {
             throw new TypeError('bad');
         });

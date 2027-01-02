@@ -33,6 +33,7 @@ export type AssertAssertionSink = {
     readonly failContract: (failure: TestContractFailure) => never;
     readonly recordAssert: (assertion: AssertAssertionNode) => void;
     readonly recordPendingAssert: () => PendingRecordedAssert;
+    readonly signal: AbortSignal;
 };
 
 export type RequireAssertionSink = {
@@ -247,7 +248,12 @@ async function recordResolvedCompositeAssertion(input: PendingCompositeAssertion
 }
 
 function recordCompositeAssertion(input: CompositeAssertionRecordingInput): Promise<void> | void {
-    const { result, resolveEvidence } = recordCompositeDiagnosticsFor(input, input.sink.child());
+    const { result, resolveEvidence } = recordCompositeDiagnosticsFor({
+        parameters: input.parameters,
+        record: input.record,
+        signal: input.sink.signal,
+        sourceLocations: input.sourceLocations
+    }, input.sink.child());
 
     if (!(result instanceof Promise)) {
         input.sink.recordAssert(createCompositeAssertionNode({

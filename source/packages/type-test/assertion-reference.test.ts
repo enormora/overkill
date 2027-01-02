@@ -6,6 +6,8 @@ import {
 } from '../engine/assertion-protocol.entry-point.ts';
 import { types } from './type-test.entry-point.ts';
 
+const { signal } = new AbortController();
+
 export const testNode = suite('native type assertion references', [
     test('fails ordinary execution instead of reporting a successful erased check', function (scope) {
         const reference = types.of<string>().equal<number>();
@@ -13,6 +15,7 @@ export const testNode = suite('native type assertion references', [
             return getCompositeAssertionReferenceRecord(reference).run({
                 message: null,
                 parameters: [],
+                signal,
                 source: 'assert',
                 sourceLocations: [ unknownSourceLocation ]
             });
@@ -24,6 +27,7 @@ export const testNode = suite('native type assertion references', [
             return getCompositeAssertionReferenceRecord(types.of<string>().notEqual<number>()).run({
                 message: null,
                 parameters: [],
+                signal,
                 source: 'assert',
                 sourceLocations: [ unknownSourceLocation ]
             });
@@ -32,6 +36,7 @@ export const testNode = suite('native type assertion references', [
             return getCompositeAssertionReferenceRecord(types.of<{ readonly value: number; }>().hasKey<'value'>()).run({
                 message: null,
                 parameters: [],
+                signal,
                 source: 'assert',
                 sourceLocations: [ unknownSourceLocation ]
             });

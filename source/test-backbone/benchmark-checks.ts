@@ -18,7 +18,7 @@ type FailedAssertions = {
     readonly settle: () => void;
 };
 
-function retainFailedAssertions(recorder: AssertionRecorder): FailedAssertions {
+function retainFailedAssertions(recorder: AssertionRecorder, signal: AbortSignal): FailedAssertions {
     const counts = { failed: 0, pending: 0 };
     function recordFailure(assertion: AssertAssertionNode): void {
         recorder.assertRecording('record an assertion');
@@ -45,7 +45,8 @@ function retainFailedAssertions(recorder: AssertionRecorder): FailedAssertions {
                         recordFailure(assertion);
                     }
                 };
-            }
+            },
+            signal
         },
         settle() {
             if (counts.pending > 0) {
@@ -78,8 +79,8 @@ function retainFailedRequirements(recorder: AssertionRecorder): RequireAssertion
     };
 }
 
-export function createBenchmarkChecks(recorder: AssertionRecorder): BenchmarkChecks {
-    const assertions = retainFailedAssertions(recorder);
+export function createBenchmarkChecks(recorder: AssertionRecorder, signal: AbortSignal): BenchmarkChecks {
+    const assertions = retainFailedAssertions(recorder, signal);
     return {
         assert: createRecordingAssertFacade(assertions.sink, null),
         require: createRecordingRequireFacade(retainFailedRequirements(recorder), null),

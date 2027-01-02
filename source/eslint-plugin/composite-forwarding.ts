@@ -8,7 +8,7 @@ type Node = Readonly<Tree.Node>;
 
 type BuiltInCheck = Exclude<
     keyof CompositeCheckBuilder,
-    'annotated' | 'compared' | 'fromRejectable' | 'fromThrowable' | 'group'
+    'annotated' | 'compared' | 'fromRejectable' | 'fromThrowable' | 'group' | 'signal'
 >;
 
 const builtInChecks: Readonly<Record<BuiltInCheck, true>> = {

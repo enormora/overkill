@@ -20,6 +20,7 @@ type CheckWithoutComparableOperands =
     'group' |
     'instanceOf' |
     'rejects' |
+    'signal' |
     'throws';
 type CheckName = Exclude<keyof CompositeCheckBuilder, CheckWithoutComparableOperands>;
 
