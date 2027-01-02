@@ -89,7 +89,7 @@
         "jscpd": "5.5.0",
         "knip": "6.59.0",
         "packtory": "0.0.121",
-        "rust-just": "1.59.0",
+        "rust-just": "1.60.0",
         "typescript-beta": "npm:typescript@7.1.0-beta"
     },
     "engines": {
