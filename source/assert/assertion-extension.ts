@@ -3,7 +3,8 @@ import {
     prepareCompositeGroup,
     recordCompositeDiagnostics,
     type CompositeDiagnosticRecording,
-    type CompositeAssertionRunnerInput
+    type CompositeAssertionRunnerInput,
+    type ReportedComparison
 } from '../assertion-protocol/assertion-reference.ts';
 import {
     createCompositeAssertionGroup,
@@ -54,6 +55,10 @@ type ForeignAssertionNodeInput<Source extends AssertionSource> = {
     readonly sourceLocations: ResolvableSourceLocations;
 };
 
+type ComparisonWithEvidence<Source extends AssertionSource> = ReportedComparison & {
+    readonly children: NonEmptyReadonlyArray<GroupItem<Source>>;
+};
+
 export type CompositeCheckBuilder<Source extends AssertionSource = AssertionSource> = {
     readonly annotated: (message: string) => CompositeCheckBuilder<Source>;
     readonly array: (actual: unknown) => BuiltInAssertAssertionNode<Source>;
@@ -63,6 +68,7 @@ export type CompositeCheckBuilder<Source extends AssertionSource = AssertionSour
     ) => BuiltInAssertAssertionNode<Source>;
     readonly between: (actual: number, minimum: number, maximum: number) => BuiltInAssertAssertionNode<Source>;
     readonly boolean: (actual: unknown) => BuiltInAssertAssertionNode<Source>;
+    readonly compared: (comparison: ComparisonWithEvidence<Source>) => CompositeAssertionGroup<Source>;
     readonly deepEqual: <Actual, Expected>(
         actual: DeepComparable<Actual>,
         expected: DeepComparable<Expected>
@@ -210,11 +216,18 @@ function compositeCheckBuilder<Source extends AssertionSource>(
 ): CompositeCheckBuilder<Source> {
     const { diagnostics, capture, prepareGroup } = hooks;
     function group(
-        children: NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>
+        children: NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>,
+        compared: ReportedComparison | null
     ): CompositeAssertionGroup<Source> {
-        const result = createCompositeAssertionGroup(children);
+        const result = createCompositeAssertionGroup(children, compared);
         diagnostics?.group(result);
         return result;
+    }
+
+    function flattenItems(
+        items: NonEmptyReadonlyArray<GroupItem<Source>>
+    ): NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>> {
+        return prepareGroup === null ? flattenCompositeGroupItems(items) : prepareGroup(items);
     }
 
     async function asyncCheck<Result>(operation: () => Promise<Result>): Promise<Result> {
@@ -250,6 +263,10 @@ function compositeCheckBuilder<Source extends AssertionSource>(
 
         boolean(actual) {
             return child({ actual, check: 'boolean', message, source, sourceLocations });
+        },
+
+        compared({ actual, expected, children }) {
+            return group(flattenItems(children), { actual, expected });
         },
 
         deepEqual(actual, expected) {
@@ -324,9 +341,7 @@ function compositeCheckBuilder<Source extends AssertionSource>(
         },
 
         group(children) {
-            return group(
-                prepareGroup === null ? flattenCompositeGroupItems(children) : prepareGroup(children)
-            );
+            return group(flattenItems(children), null);
         },
 
         hasProperty(actual, key) {
@@ -417,7 +432,7 @@ function compositeCheckBuilder<Source extends AssertionSource>(
                 children.forEach(function captureChild(node) {
                     capture?.(node);
                 });
-                return group(children);
+                return group(children, null);
             });
         },
 
@@ -444,7 +459,7 @@ function compositeCheckBuilder<Source extends AssertionSource>(
             children.forEach(function captureChild(node) {
                 capture?.(node);
             });
-            return group(children);
+            return group(children, null);
         },
 
         true(actual) {

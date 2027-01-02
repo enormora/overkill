@@ -12,15 +12,15 @@ import {
     type AssertionReferenceRecord,
     type CompositeAssertionReferenceRecord,
     type CompositeAssertionReturn,
-    type NarrowingCompositeAssertionReferenceRecord
+    type NarrowingCompositeAssertionReferenceRecord,
+    type ReportedComparison
 } from '../assertion-protocol/assertion-reference.ts';
 import type {
     AssertionSource,
-    NonEmptyReadonlyArray,
     ResolvableSourceLocations
 } from '../assertion-protocol/assertion-node-shape.ts';
 import type { AssertionRecordingContext } from './assertion-lifetime.ts';
-import { recordCompositeDiagnosticsFor } from './composite-diagnostic-recording.ts';
+import { recordCompositeDiagnosticsFor, type CompositeEvidence } from './composite-diagnostic-recording.ts';
 import type { PendingRecordedAssert } from './assertion-recorder.ts';
 import { isTestControlError } from './test-control-error.ts';
 import type { TestContractFailure } from './test-result.ts';
@@ -45,7 +45,7 @@ export type RequireAssertionSink = {
 type CompositeAssertionNodeInput<Source extends AssertionSource> = {
     readonly sink: Pick<AssertAssertionSink, 'child'>;
     readonly annotation: string | null;
-    readonly children: NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>;
+    readonly evidence: CompositeEvidence<Source>;
     readonly parameters: readonly unknown[];
     readonly record: AssertionReferenceRecord;
     readonly source: Source;
@@ -57,9 +57,7 @@ type PendingCompositeAssertionInput = {
     readonly parameters: readonly unknown[];
     readonly pending: PendingRecordedAssert;
     readonly record: CompositeAssertionReferenceRecord;
-    readonly resolveChildren: (
-        result: CompositeAssertionReturn<'assert'>
-    ) => NonEmptyReadonlyArray<CompositeAssertionChildNode<'assert'>>;
+    readonly resolveEvidence: (result: CompositeAssertionReturn<'assert'>) => CompositeEvidence<'assert'>;
     readonly result: Promise<CompositeAssertionReturn<'assert'>>;
     readonly sink: AssertAssertionSink;
     readonly sourceLocations: ResolvableSourceLocations;
@@ -118,11 +116,11 @@ function createInvalidRequireReferenceFailure(actual: unknown): TestContractFail
     };
 }
 
-function assertionArguments(parameters: readonly unknown[]): readonly [unknown, unknown] {
-    return [
-        parameters[0],
-        parameters.at(expectedArgumentSlot)
-    ];
+function argumentComparison(parameters: readonly unknown[], name: string): ReportedComparison {
+    return {
+        actual: parameters[0],
+        expected: parameters.at(expectedArgumentSlot) ?? name
+    };
 }
 
 function defaultCustomSummary(name: string): string {
@@ -161,13 +159,13 @@ function runCustomCallback<Result>(context: AssertionRecordingContext, callback:
 function createCompositeAssertionNode<Source extends AssertionSource>(
     input: CompositeAssertionNodeInput<Source>
 ): CompositeAssertionNode<Source> {
-    const [ actual, expectedArgument ] = assertionArguments(input.parameters);
+    const { actual, expected } = input.evidence.compared ?? argumentComparison(input.parameters, input.record.name);
 
     return {
         actual,
         check: 'composite',
-        children: input.children,
-        expected: expectedArgument ?? input.record.name,
+        children: input.evidence.children,
+        expected,
         message: input.annotation,
         name: input.record.name,
         source: input.source,
@@ -196,7 +194,7 @@ function createNarrowingCompositeAssertionNode<Source extends AssertionSource>(
 
     return createCompositeAssertionNode({
         annotation: input.annotation,
-        children: [ child ],
+        evidence: { children: [ child ], compared: null },
         sink: input.sink,
         parameters: input.parameters,
         record: input.record,
@@ -229,7 +227,7 @@ function resolveCompositeAssertion(
     try {
         return createCompositeAssertionNode({
             annotation: input.annotation,
-            children: input.resolveChildren(resolved),
+            evidence: input.resolveEvidence(resolved),
             sink: input.sink,
             parameters: input.parameters,
             record: input.record,
@@ -249,12 +247,12 @@ async function recordResolvedCompositeAssertion(input: PendingCompositeAssertion
 }
 
 function recordCompositeAssertion(input: CompositeAssertionRecordingInput): Promise<void> | void {
-    const { result, resolveChildren } = recordCompositeDiagnosticsFor(input, input.sink.child());
+    const { result, resolveEvidence } = recordCompositeDiagnosticsFor(input, input.sink.child());
 
     if (!(result instanceof Promise)) {
         input.sink.recordAssert(createCompositeAssertionNode({
             annotation: input.annotation,
-            children: resolveChildren(result),
+            evidence: resolveEvidence(result),
             sink: input.sink,
             parameters: input.parameters,
             record: input.record,
@@ -270,7 +268,7 @@ function recordCompositeAssertion(input: CompositeAssertionRecordingInput): Prom
         pending: input.sink.recordPendingAssert(),
         record: input.record,
         result,
-        resolveChildren,
+        resolveEvidence,
         sink: input.sink,
         sourceLocations: input.sourceLocations
     });

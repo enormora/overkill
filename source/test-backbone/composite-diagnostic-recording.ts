@@ -5,7 +5,8 @@ import {
     invalidAssertionProtocol,
     InvalidAssertionProtocolError,
     nonEmptyProtocolItems,
-    protocolObject
+    protocolObject,
+    type ProtocolRecord
 } from '../assertion-protocol/assertion-validation.ts';
 import { captureAssertion, transferAssertionObservation } from '../assertion-protocol/evaluation.ts';
 import type {
@@ -19,7 +20,8 @@ import {
     isCompositeAssertionGroup,
     type CompositeAssertionReferenceRecord,
     type CompositeAssertionReturn,
-    type AssertCompositeAssertionReturn
+    type AssertCompositeAssertionReturn,
+    type ReportedComparison
 } from '../assertion-protocol/assertion-reference.ts';
 import type {
     AssertionSource,
@@ -37,11 +39,14 @@ type CompositeDiagnosticInput = {
     readonly sourceLocations: ResolvableSourceLocations;
 };
 
+export type CompositeEvidence<Source extends AssertionSource> = {
+    readonly children: NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>;
+    readonly compared: ReportedComparison | null;
+};
+
 type CompositeDiagnostics = {
     readonly result: AssertCompositeAssertionReturn;
-    readonly resolveChildren: (
-        result: CompositeAssertionReturn<'assert'>
-    ) => NonEmptyReadonlyArray<CompositeAssertionChildNode<'assert'>>;
+    readonly resolveEvidence: (result: CompositeAssertionReturn<'assert'>) => CompositeEvidence<'assert'>;
 };
 
 function createInvalidCompositeResultFailure(actual: unknown): TestContractFailure {
@@ -86,17 +91,31 @@ function groupResult(group: unknown): NonEmptyReadonlyArray<CompositeAssertionCh
     ];
 }
 
-function isProtocolGroup(value: unknown): boolean {
+function groupComparison(group: ProtocolRecord): ReportedComparison | null {
+    const compared = Object.hasOwn(group, 'compared') ? dataField(group, 'compared', 'group.compared') : null;
+    if (compared === null) {
+        return null;
+    }
+    if (!protocolObject(compared)) {
+        throw invalidAssertionProtocol('group.compared', 'expected a protocol record or null');
+    }
+    return {
+        actual: dataField(compared, 'actual', 'group.compared.actual'),
+        expected: dataField(compared, 'expected', 'group.compared.expected')
+    };
+}
+
+function isProtocolGroup(value: unknown): value is ProtocolRecord {
     return protocolObject(value) && isCompositeAssertionGroup(value);
 }
 
-function normalizeCompositeChildren(
-    result: CompositeAssertionReturn<'assert'>,
+function normalizeCompositeEvidence(
+    result: unknown,
     failContract: (failure: TestContractFailure) => never
-): NonEmptyReadonlyArray<CompositeAssertionChildNode<'assert'>> {
+): CompositeEvidence<'assert'> {
     if (isProtocolGroup(result)) {
         try {
-            return groupResult(result);
+            return { children: groupResult(result), compared: groupComparison(result) };
         } catch (error) {
             if (!(error instanceof InvalidAssertionProtocolError)) {
                 throw error;
@@ -108,7 +127,7 @@ function normalizeCompositeChildren(
         }
     }
     if (isCompositeAssertionChildNode<'assert'>(result)) {
-        return [ result ];
+        return { children: [ result ], compared: null };
     }
     return failContract(createInvalidCompositeResultFailure(result));
 }
@@ -146,9 +165,7 @@ export function recordCompositeDiagnosticsFor(
         }
     }
 
-    function resolveChildren(
-        result: CompositeAssertionReturn<'assert'>
-    ): NonEmptyReadonlyArray<CompositeAssertionChildNode<'assert'>> {
+    function resolveEvidence(result: CompositeAssertionReturn<'assert'>): CompositeEvidence<'assert'> {
         if (asyncChildren.unfinished > 0) {
             context.fail({
                 actual: asyncChildren.unfinished,
@@ -159,9 +176,9 @@ export function recordCompositeDiagnosticsFor(
             });
         }
         requireDiagnosticOwner(result);
-        const children = normalizeCompositeChildren(result, context.fail);
-        children.forEach(requireDiagnosticOwner);
-        return children;
+        const evidence = normalizeCompositeEvidence(result, context.fail);
+        evidence.children.forEach(requireDiagnosticOwner);
+        return evidence;
     }
 
     const recording: CompositeDiagnosticRecording = {
@@ -229,5 +246,5 @@ export function recordCompositeDiagnosticsFor(
     const result = context.run(function executeCompositeBody(): AssertCompositeAssertionReturn {
         return observeAssertionBody(invokeCustomAssertion, closeDiagnosticRecording);
     });
-    return { result, resolveChildren };
+    return { result, resolveEvidence };
 }

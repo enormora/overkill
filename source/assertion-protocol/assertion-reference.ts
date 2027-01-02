@@ -28,8 +28,14 @@ export type CompositeAssertionSummaryContext = {
     readonly source: AssertionSource;
 };
 
+export type ReportedComparison = {
+    readonly actual: unknown;
+    readonly expected: unknown;
+};
+
 export type CompositeAssertionGroup<Source extends AssertionSource = AssertionSource> = {
     readonly [compositeGroupIdentity]: true;
+    readonly compared: ReportedComparison | null;
     readonly children: NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>;
 };
 
@@ -231,7 +237,8 @@ export function isCompositeAssertionGroup<Source extends AssertionSource>(
 }
 
 export function createCompositeAssertionGroup<Source extends AssertionSource>(
-    children: NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>
+    children: NonEmptyReadonlyArray<CompositeAssertionChildNode<Source>>,
+    compared: ReportedComparison | null
 ): CompositeAssertionGroup<Source> {
-    return { [compositeGroupIdentity]: true, children };
+    return { [compositeGroupIdentity]: true, children, compared };
 }

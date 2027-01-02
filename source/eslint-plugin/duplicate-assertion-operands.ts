@@ -12,10 +12,16 @@ import { createConstantClassifier } from './source-constant.ts';
 type Source = Readonly<TSESLint.SourceCode>;
 type Expression = Readonly<Tree.Expression>;
 type OperandKind = 'data' | 'regex' | 'scalar' | 'value';
-type CheckName = Exclude<
-    keyof CompositeCheckBuilder,
-    'annotated' | 'fromRejectable' | 'fromThrowable' | 'group' | 'instanceOf' | 'rejects' | 'throws'
->;
+type CheckWithoutComparableOperands =
+    'annotated' |
+    'compared' |
+    'fromRejectable' |
+    'fromThrowable' |
+    'group' |
+    'instanceOf' |
+    'rejects' |
+    'throws';
+type CheckName = Exclude<keyof CompositeCheckBuilder, CheckWithoutComparableOperands>;
 
 const checkOperandsByName: Readonly<Record<CheckName, readonly OperandKind[]>> = {
     array: [ 'value' ],
