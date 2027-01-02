@@ -91,7 +91,7 @@ function isPrototypeKey(key: Readonly<Tree.Property['key']>): boolean {
     return key.type === NodeType.Literal && key.value === '__proto__';
 }
 
-function plainProperty(property: Tree.ObjectLiteralElement): property is Tree.Property {
+function plainProperty(property: Tree.ObjectLiteralElement): property is Tree.ObjectExpressionProperty {
     return property.type === NodeType.Property && property.kind === 'init' &&
         !property.computed && !property.method && !isPrototypeKey(property.key);
 }

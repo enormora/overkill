@@ -4,11 +4,10 @@ import { readLocalOperand } from './semantic-assertion-operand.ts';
 
 type SourceCode = Readonly<TSESLint.SourceCode>;
 type Expression = Readonly<Tree.Expression>;
-type MatcherField = Readonly<Tree.Property> & { readonly value: Expression; };
+type MatcherField = Readonly<Tree.ObjectExpressionProperty>;
 
-function isMatcherField(property: Readonly<Tree.Property | Tree.SpreadElement>): property is MatcherField {
-    return property.type === NodeType.Property && property.value.type !== NodeType.AssignmentPattern &&
-        property.value.type !== NodeType.TSEmptyBodyFunctionExpression;
+function isMatcherField(property: Readonly<Tree.ObjectLiteralElement>): property is MatcherField {
+    return property.type === NodeType.Property;
 }
 
 function readMatcherFields(source: SourceCode, matcher: Expression): readonly MatcherField[] {
