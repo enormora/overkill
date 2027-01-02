@@ -32,7 +32,7 @@ export function calibrationScope(
     return {
         workId,
         attemptId: { index: 0 },
-        checks: createBenchmarkChecks(createWorkRecorder(workId)),
+        checks: createBenchmarkChecks(createWorkRecorder(workId), signal),
         workload: selectedWorkload,
         signal,
         cleanup,

@@ -1,12 +1,12 @@
 import type { Clock } from '@enormora/clock';
-import { workIdentityKey } from '../packages/engine/test-backbone.entry-point.ts';
+import { workIdentityKey, type WorkId } from '../packages/engine/test-backbone.entry-point.ts';
 import { runWithSelectedRuntimes } from '../packages/resources/resource-composition.entry-point.ts';
 import { createStoredValue } from '../stored-value.ts';
-import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import { pageLeakDiagnostics, type LeakDiagnostics } from '../test-backbone/leak-diagnostics.ts';
 import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { ExecutedCase } from '../test-backbone/test-result.ts';
-import { cancelledCase, crashedCase, recordPageTest } from './page-test-body.ts';
+import { recordPageTest, type PageTestBody } from './page-test-body.ts';
+import { cancelledCase, crashedCase } from './page-test-completion.ts';
 import {
     observeTestErrors,
     type ObserveUncaughtErrors,
@@ -14,7 +14,7 @@ import {
 } from './uncaught-error-observation.ts';
 
 export type PageTestRequest = {
-    readonly attempt: AttemptId;
+    readonly attempt: PageTestBody['attempt'];
     readonly plan: TestPlan;
     readonly seed: bigint;
     readonly signal: AbortSignal;

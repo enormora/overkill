@@ -72,7 +72,7 @@ export function builderBodyForAttempt(
             workId: testCase.workId,
             attemptId,
             benchmarkEnvironment: attempt.benchmarkEnvironment,
-            checks: createBenchmarkChecks(recorder),
+            checks: createBenchmarkChecks(recorder, scope.signal),
             reportCleanupError: attempt.reportCleanupError,
             cleanup: scope.cleanup,
             signal: scope.signal,

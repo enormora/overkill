@@ -1485,6 +1485,15 @@ Overkill assertion boundary:
 - source location points to the Overkill assertion boundary, not to the
     foreign assertion library internals
 
+The builder also exposes `check.signal`, the signal of the running test. If a
+foreign check rejects because the test reached its soft timeout, it stays a
+`FailedCheck` with the evidence of the foreign library. If the run was cancelled,
+the bridge rethrows the cancellation, which is not an assertion failure.
+
+An adapter that observes the actual value itself returns
+`check.compared({ actual, expected, children })`. These values become the operands of
+the `FailedCheck`. Without it, the first two arguments of the reference are reported.
+
 The callback may internally run a complex foreign assertion library, but the
 Overkill boundary remains explicit and stable.
 

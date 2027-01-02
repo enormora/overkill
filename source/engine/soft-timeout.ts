@@ -1,5 +1,6 @@
 import { invalidTimeoutControlFailure } from '../test-backbone/case-execution.ts';
 import { failCase, resultWithTimeoutFailure } from '../test-backbone/case-completion.ts';
+import { createSoftTimeoutAbort, runWithSoftDeadline } from '../test-backbone/soft-timeout.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { ExecuteTimeoutPolicy } from './execution-supervision-contract.ts';
 import type { ExecutionConcurrentCase, ExecutionSupervision } from './execution-supervision-state.ts';
@@ -53,6 +54,19 @@ export function resolveSoftTimeout(
     };
 }
 
+async function runCaseBeforeDeadline(
+    input: SoftTimeoutInput,
+    deadlineMicroseconds: number
+): Promise<ExecutionConcurrentCase> {
+    const { wallClock } = input.dependencies;
+    const endsAtMicroseconds = Number(wallClock.currentMonotonicMicroseconds) + deadlineMicroseconds;
+    return await runWithSoftDeadline(function readRemainingMilliseconds() {
+        return (endsAtMicroseconds - Number(wallClock.currentMonotonicMicroseconds)) / microsecondsPerMillisecond;
+    }, async function runTimedCase() {
+        return await runTestCaseWithPolicy(input);
+    });
+}
+
 export async function runCaseWithSoftTimeout(
     input: SoftTimeoutInput
 ): Promise<ExecutionConcurrentCase> {
@@ -61,15 +75,14 @@ export async function runCaseWithSoftTimeout(
     }
 
     const timing = { timedOut: false };
+    const deadlineMicroseconds = input.timeoutMilliseconds * microsecondsPerMillisecond;
     const softTimeout = scheduleSupervisionTimeout(input.dependencies.wallClock, function abortTimedOutCase() {
         timing.timedOut = true;
-        input.controller.abort();
+        input.controller.abort(createSoftTimeoutAbort());
     }, input.timeoutMilliseconds);
-    const executedCase = await runTestCaseWithPolicy(input);
+    const executedCase = await runCaseBeforeDeadline(input, deadlineMicroseconds);
 
     clearSupervisionTimeout(input.dependencies.wallClock, softTimeout);
-
-    const deadlineMicroseconds = input.timeoutMilliseconds * microsecondsPerMillisecond;
 
     if (
         !input.supervision.hasTerminalError() &&

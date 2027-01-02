@@ -1,6 +1,7 @@
 import { setImmediate as waitForImmediate } from 'node:timers/promises';
 import { createDeterministicClock, type DeterministicClock } from '@enormora/clock';
 import { suite, test } from '@overkill-dev/test';
+import { defineCompositeAssertion } from '../assert/assertion-extension.ts';
 import {
     defineResource,
     defineRuntime,
@@ -12,7 +13,6 @@ import {
 import { withRuntime } from '../packages/test/resources.entry-point.ts';
 import { expandRuntimeMatrices } from '../test-backbone/runtime-matrix-expansion.ts';
 import { createTestEngine, type EngineCaseBody } from '../test-support/create-test-engine.ts';
-import type { TestPlan } from '../test-backbone/test-plan.ts';
 import {
     createPageTestRunner,
     type PageTestRequest,
@@ -20,6 +20,16 @@ import {
     type RunPageTest
 } from './page-test-runner.ts';
 import type { UncaughtPageError } from './uncaught-page-error.ts';
+
+const stoppedByTimeout = defineCompositeAssertion({
+    name: 'stoppedByTimeout',
+    async assert(check, reachTimeout: () => void) {
+        return await check.fromRejectable('stopped check', async function stopAtTimeout() {
+            reachTimeout();
+            await Promise.reject(new Error('The check was stopped.'));
+        });
+    }
+});
 
 type Page = {
     readonly clock: DeterministicClock;
@@ -58,7 +68,7 @@ function openPage(): Page {
     };
 }
 
-function planTest(body: EngineCaseBody): TestPlan {
+function planTest(body: EngineCaseBody): PageTestRequest['plan'] {
     const engine = createTestEngine();
     return engine.createTestPlan(engine.createRoot({
         annotations: {},
@@ -194,6 +204,18 @@ export const testNode = suite('Page test runner', [
         scope.assert.deepEqual(executed.result.outcome?.kind === 'fail' ? executed.result.outcome.failures : [], [
             { deadlineMilliseconds: 5, elapsedMilliseconds: 5, kind: 'timeout' }
         ]);
+        return scope.assert.collect();
+    }),
+    test('reports what a foreign check was doing when the timeout stopped it', async function (scope) {
+        const page = openPage();
+        const { executed } = await page.run(requestTest(async function (testScope) {
+            await testScope.assert(stoppedByTimeout, function reachTimeout() {
+                page.clock.advanceByMilliseconds(5);
+            });
+            return testScope.assert.collect();
+        }, { timeoutMilliseconds: 5 }));
+        const { outcome } = executed.result;
+        scope.assert.equal(outcome?.kind === 'fail' ? outcome.failures[0].kind : null, 'assertion');
         return scope.assert.collect();
     }),
     test('reports a cancelled test as inconclusive', async function (scope) {

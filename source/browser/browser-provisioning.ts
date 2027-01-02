@@ -34,6 +34,7 @@ export type BrowserSessionInput = {
     readonly dimensions: RuntimeDimensions;
     readonly launch: BrowserLaunch;
     readonly context: BrowserContextOptions;
+    readonly prepareContext: (context: BrowserContext) => void;
 };
 
 type BrowserSession = { readonly label: string; readonly resources: BrowserSessionResources; };
@@ -87,7 +88,7 @@ function defineBrowserProcess(
 function defineSessionResources(
     label: string,
     browserProcess: BrowserProcessResource,
-    contextOptions: BrowserContextOptions
+    session: Pick<BrowserSessionInput, 'context' | 'prepareContext'>
 ): BrowserSessionResources {
     const context: BrowserContextResource = defineResource({
         name: `${label} context`,
@@ -95,7 +96,9 @@ function defineSessionResources(
         requirements: [],
         dependencies: { process: browserProcess },
         async acquire({ dependencies }) {
-            return await dependencies.process.newContext(contextOptions);
+            const browserContext = await dependencies.process.newContext(session.context);
+            session.prepareContext(browserContext);
+            return browserContext;
         },
         async dispose(browserContext) {
             await browserContext.close();
@@ -120,5 +123,5 @@ export function provisionBrowserSession(
 ): BrowserSession {
     const label = describeRuntimeVariant(input.name, input.dimensions);
     const browserProcess = defineBrowserProcess(label, loadPlaywright, input.launch);
-    return { label, resources: defineSessionResources(label, browserProcess, input.context) };
+    return { label, resources: defineSessionResources(label, browserProcess, input) };
 }

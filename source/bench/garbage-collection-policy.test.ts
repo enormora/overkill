@@ -13,7 +13,7 @@ function collectionScope(cleanup: TestScope['cleanup'], signal: AbortSignal): Be
     return {
         workId,
         attemptId: { index: 0 },
-        checks: createBenchmarkChecks(createWorkRecorder(workId)),
+        checks: createBenchmarkChecks(createWorkRecorder(workId), signal),
         workload: { name: 'one', params: {} },
         signal,
         cleanup,

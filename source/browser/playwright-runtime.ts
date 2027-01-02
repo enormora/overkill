@@ -8,6 +8,7 @@ import {
     type BrowserSessionResources,
     type LoadPlaywright
 } from './browser-provisioning.ts';
+import { assertWaitTimeout, limitWaits } from './wait-timeout.ts';
 
 export type PlaywrightRuntimeInput<Name extends string, Dimensions extends RuntimeDimensions> = {
     readonly name: Name;
@@ -16,6 +17,7 @@ export type PlaywrightRuntimeInput<Name extends string, Dimensions extends Runti
     readonly launch: BrowserLaunchOptions;
     readonly context: BrowserContextOptions;
     readonly appGuards: 'off';
+    readonly defaultTimeout?: number | undefined;
 };
 
 export type PlaywrightRuntime<Name extends string, Dimensions extends RuntimeDimensions> = RuntimeDefinition<
@@ -30,13 +32,18 @@ export type DefinePlaywrightRuntime = <
 >(input: PlaywrightRuntimeInput<Name, Dimensions>) => PlaywrightRuntime<Name, Dimensions>;
 
 export function createPlaywrightRuntimeFactory(loadPlaywright: LoadPlaywright): DefinePlaywrightRuntime {
-    return function definePlaywrightRuntime({ name, engine, dimensions: declaredDimensions, launch, context }) {
+    return function definePlaywrightRuntime(input) {
+        const { name, engine, dimensions: declaredDimensions, launch, context, defaultTimeout } = input;
+        assertWaitTimeout(defaultTimeout, 'defaultTimeout');
         const dimensions = { ...declaredDimensions, engine };
         const { resources } = provisionBrowserSession(loadPlaywright, {
             name,
             dimensions,
             launch: { engine, options: launch },
-            context
+            context,
+            prepareContext(browserContext) {
+                limitWaits(browserContext, defaultTimeout);
+            }
         });
         return defineBrowserDrivingRuntime({ name, dimensions, requirements: [], resources });
     };

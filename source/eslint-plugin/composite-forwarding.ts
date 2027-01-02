@@ -6,7 +6,10 @@ import type { BindingOrigin, FunctionNode } from './binding-origin.ts';
 
 type Node = Readonly<Tree.Node>;
 
-type BuiltInCheck = Exclude<keyof CompositeCheckBuilder, 'annotated' | 'fromRejectable' | 'fromThrowable' | 'group'>;
+type BuiltInCheck = Exclude<
+    keyof CompositeCheckBuilder,
+    'annotated' | 'compared' | 'fromRejectable' | 'fromThrowable' | 'group' | 'signal'
+>;
 
 const builtInChecks: Readonly<Record<BuiltInCheck, true>> = {
     array: true,

@@ -44,8 +44,10 @@ function createSeededTestScopeLifecycle(recorder: AssertionRecorder, seed: bigin
     function closeRecording(): void {
         recorder.close('settled');
     }
-    const assertContext = Object.assign(createRecordingAssertFacade(recorder, null), { collect: recorder.collect });
     function createScope(signal: AbortSignal): TestScope {
+        const assertContext = Object.assign(createRecordingAssertFacade({ ...recorder, signal }, null), {
+            collect: recorder.collect
+        });
         const scope: TestScope = {
             debug: currentTestDebugScope(),
             seed,
@@ -196,7 +198,7 @@ function createThrowingTestScope(
         debug: currentTestDebugScope(),
         seed,
         random: createTestRandom(seed),
-        assert: createRecordingAssertFacade(recorder, null),
+        assert: createRecordingAssertFacade({ ...recorder, signal }, null),
         require: createRecordingRequireFacade(recorder, null),
         signal
     };

@@ -40,6 +40,10 @@ export type PageRuntimeDependencies = {
     readonly startHarness: StartPageHarness;
 };
 
+function keepPlaywrightTimeouts(): undefined {
+    return undefined;
+}
+
 export function createPageRuntimeFactory(dependencies: PageRuntimeDependencies): DefinePageRuntime {
     const { loadPlaywright, openDocument, startHarness } = dependencies;
     const harness = defineResource({
@@ -57,7 +61,8 @@ export function createPageRuntimeFactory(dependencies: PageRuntimeDependencies):
             name,
             dimensions,
             launch: { engine, options: launch },
-            context
+            context,
+            prepareContext: keepPlaywrightTimeouts
         });
         const document = defineResource({
             name: `${label} document`,

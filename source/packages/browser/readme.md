@@ -1,6 +1,6 @@
 # @overkill-dev/browser
 
-Browser runtimes for Overkill integration tests.
+Browser runtimes and page checks for Overkill integration tests.
 
 | You want to                    | Use                       | Test body runs in | Test receives                     |
 | ------------------------------ | ------------------------- | ----------------- | --------------------------------- |
@@ -17,6 +17,12 @@ npx playwright-core install chromium
 ```
 
 `playwright-core` is a peer dependency, so your project picks its version.
+[Page checks](#page-checks) also need `playwright`, in the same version:
+
+```sh
+npm install -D playwright
+```
+
 Playwright's types need the `DOM` entry in the `lib` option of the `tsconfig.json`
 that covers your browser tests.
 
@@ -41,6 +47,7 @@ export const browser = definePlaywrightRuntime({
 Attach it in an integration profile and use Playwright's own API:
 
 ```ts
+import { onPage } from '@overkill-dev/browser/playwright';
 import { test } from '@overkill-dev/test';
 import { composeRuntimes, withRuntime } from '@overkill-dev/test/resources';
 import { app } from './app.ts';
@@ -52,7 +59,7 @@ export const testNode = test(
         const { page } = scope.runtimes.browser;
         await page.goto(scope.runtimes.app.server.baseUrl);
         await page.getByRole('button', { name: 'Pay' }).click();
-        scope.assert.equal(await page.getByRole('alert').textContent(), 'Payment declined');
+        await scope.assert(onPage.hasText(), page.getByRole('alert'), 'Payment declined');
         return scope.assert.collect();
     })
 );
@@ -65,6 +72,50 @@ launch options are not available.
 `appGuards: 'off'` is required. Overkill does not restrict network traffic or
 fail on console errors yet, so tests can reach any address.
 
+## Page checks
+
+The checks of `onPage` wait until the page shows what the test expects. Pass the
+kind of check, then a Playwright locator, then the expected value:
+
+```ts
+await scope.assert(onPage.visible(), alert);
+await scope.assert(onPage.hasText(), alert, 'Payment declined');
+await scope.assert(onPage.hasText({ timeout: 4000 }), report, /ready/i);
+await scope.assert(onPage.hasAttribute(), link, { name: 'href', value: '/pay' });
+```
+
+| Check                  | Playwright's `expect(locator)`                      |
+| ---------------------- | --------------------------------------------------- |
+| `visible`, `hidden`    | `toBeVisible`, `toBeHidden`                         |
+| `attached`, `detached` | `toBeAttached`, `toBeAttached({ attached: false })` |
+| `hasText`              | `toHaveText`                                        |
+| `hasValue`             | `toHaveValue`                                       |
+| `hasAttribute`         | `toHaveAttribute`                                   |
+
+Each check calls that matcher, so waiting, whitespace, and regular expressions
+work exactly as in Playwright. For other states, use a locator that describes
+them: `page.getByRole('checkbox', { checked: true })` with `onPage.visible()`.
+
+A failed check reports the expected value, the last value on the page, and
+Playwright's message. If the page was closed, Playwright reports an empty value
+and does not mention the closed page.
+
+### Timeouts
+
+A check uses the first limit that is set:
+
+1. `timeout` of the check, in milliseconds
+2. `defaultTimeout` of `definePlaywrightRuntime`
+3. the time left until the test's soft timeout, minus a reserve of one second or
+    a fifth of that time, whichever is shorter
+
+The reserve lets the check report its own failure before the test times out.
+Without a soft timeout, Playwright's defaults apply.
+
+`defaultTimeout` also limits Playwright's own actions and navigation. Without it,
+they get the time left when the browser context opens, minus the same reserve.
+`page.setDefaultTimeout()` changes the limit for actions, not for checks.
+
 ## What Playwright and Overkill each own
 
 | Playwright                       | Overkill                                           |
@@ -72,7 +123,8 @@ fail on console errors yet, so tests can reach any address.
 | Actions, locators, and waiting   | Starting and closing browsers, contexts, and pages |
 | The browser builds it can launch | Checks, measurements, retries, and reports         |
 
-Overkill adds no action or locator API of its own. Guards for network traffic and
+Overkill adds no action or locator API of its own. Page checks take Playwright's
+locators and leave the waiting to Playwright. Guards for network traffic and
 console errors will belong to Overkill, but do not exist yet.
 
 Run results and run records list the versions of `playwright-core` and the browser

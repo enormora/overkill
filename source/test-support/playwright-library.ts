@@ -7,6 +7,7 @@ export type PlaywrightLibraryFixture = {
     readonly contexts: readonly (BrowserContextOptions | undefined)[];
     readonly events: readonly string[];
     readonly launches: readonly RecordedLaunch[];
+    readonly defaultTimeouts: readonly number[];
     readonly loadPlaywright: LoadPlaywright;
     readonly page: Page;
 };
@@ -21,11 +22,15 @@ export function createPlaywrightLibrary(setup: PlaywrightLibrarySetup): Playwrig
     const contexts: (BrowserContextOptions | undefined)[] = [];
     const events: string[] = [];
     const launches: RecordedLaunch[] = [];
+    const defaultTimeouts: number[] = [];
     const page = { name: 'page' } as unknown as Page;
     const context = {
         async newPage() {
             events.push('page opened');
             return page;
+        },
+        setDefaultTimeout(timeout: number) {
+            defaultTimeouts.push(timeout);
         },
         async close() {
             events.push('context closed');
@@ -61,6 +66,7 @@ export function createPlaywrightLibrary(setup: PlaywrightLibrarySetup): Playwrig
 
     return {
         contexts,
+        defaultTimeouts,
         events,
         launches,
         page,
