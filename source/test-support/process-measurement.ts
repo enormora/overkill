@@ -1,7 +1,8 @@
 import type { ProcessExecutionInput, ProcessExecutionRuntime } from '../bench/process-execution.ts';
 import { createStoredValue } from '../stored-value.ts';
 import type { ProcessExit, ProcessLaunch } from '../bench/process-child.ts';
-import { unavailableChildMetrics, type NodeProbeReport } from '../bench/process-node-readings.ts';
+import { unavailableChildMetrics } from '../bench/node-child-metrics.ts';
+import type { NodeProbeReport } from '../bench/process-node-readings.ts';
 
 export type ProcessMeasurementScenario = {
     readonly launchError: Error | null;

@@ -1,9 +1,6 @@
 import { createProbeReportStorage, type ProcessProbeReportStorage } from '../bench/process-probe-report.ts';
-import {
-    unavailableChildMetrics,
-    nodeProbeMaximumReportBytes,
-    type NodeProbeReport
-} from '../bench/process-node-readings.ts';
+import { unavailableChildMetrics } from '../bench/node-child-metrics.ts';
+import { nodeProbeMaximumReportBytes, type NodeProbeReport } from '../bench/process-node-readings.ts';
 
 export const processProbeReport: NodeProbeReport = {
     version: 1,

@@ -5,7 +5,8 @@ import type { ProcessCompletionResult } from './process-interactions.ts';
 import type { MetricReadings } from './measurement-types.ts';
 import type { MeasuredProcess, ProcessObservation } from './process-observation.ts';
 import { availableMetric, unavailableMetric } from './metric-reading.ts';
-import { unavailableChildMetrics, type NodeProbeReport } from './process-node-readings.ts';
+import { unavailableChildMetrics } from './node-child-metrics.ts';
+import type { NodeProbeReport } from './process-node-readings.ts';
 import { microsecondsPerSecond, nanosecondsPerMicrosecond } from './measurement-units.ts';
 
 type ProcessMeasurementInput = {

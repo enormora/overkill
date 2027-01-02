@@ -5,11 +5,8 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { table, type TestScope, suite, test } from '@overkill-dev/test';
 
 import { createProcessProbe, type ProcessProbe } from '../../../bench/process-probe-session.ts';
-import {
-    unavailableChildMetrics,
-    nodeProbeMaximumReportBytes,
-    type NodeProbeReport
-} from '../../../bench/process-node-readings.ts';
+import { unavailableChildMetrics } from '../../../bench/node-child-metrics.ts';
+import { nodeProbeMaximumReportBytes, type NodeProbeReport } from '../../../bench/process-node-readings.ts';
 
 type ProbePeer = {
     readonly probe: ProcessProbe;
