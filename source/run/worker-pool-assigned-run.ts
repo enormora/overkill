@@ -34,12 +34,14 @@ type WorkerAssignmentRuntime = {
     readonly suppress: () => WorkerOutputScope;
 };
 
+export type AssignmentCollectionRuntime = Pick<WorkerAssignmentRuntime, 'collect' | 'suppress'>;
+
 type TimedAssignmentPlanTask = WorkerPoolAcquireRunResourcesTask | WorkerPoolRunTask;
 
 export async function collectAssignmentTestPlan(
     task: TimedAssignmentPlanTask,
     wallClock: WorkerTimingClock,
-    runtime: Pick<WorkerAssignmentRuntime, 'collect' | 'suppress'>
+    runtime: AssignmentCollectionRuntime
 ): Promise<CollectedWorkerPoolTestPlan> {
     const bootstrapOutput = runtime.suppress();
 

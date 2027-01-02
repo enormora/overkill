@@ -9,13 +9,13 @@ import {
     type ProcessExhaustionCause
 } from './execution-process-budget-breach.ts';
 import {
-    clearSupervisionTimeout,
     crashError,
     recordNativeBoundaryFailure,
     type ActiveCase as SupervisedActiveCase,
     type CrashCause,
     type ExecutionSupervision
 } from './execution-supervision-state.ts';
+import { clearSupervisionTimeout } from './supervision-timeout.ts';
 import type { ExecuteProcessBudgets, ProcessUsageSnapshot } from './process-usage.ts';
 import type { PerTestResult } from './run-result.ts';
 

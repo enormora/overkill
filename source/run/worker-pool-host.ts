@@ -252,11 +252,19 @@ function handleFatalHostError(
     state.commandHandling.write(destroy());
 }
 
+async function runTaskWithPoolErrors(
+    command: Extract<WorkerPoolHostCommand, { readonly kind: 'run-task'; }>
+): Promise<void> {
+    await runTask(command);
+    const poolErrors = state.pool.read()?.takeHostRunnerErrors?.() ?? [];
+    poolErrors.forEach(handleFatalHostError);
+}
+
 function handleLifecycleCommand(command: Exclude<WorkerPoolHostCommand, { readonly kind: 'task-reply'; }>): void {
     if (command.kind === 'configure') {
         configure(command);
     } else if (command.kind === 'run-task') {
-        state.commandHandling.write(runTask(command));
+        state.commandHandling.write(runTaskWithPoolErrors(command));
     } else if (command.kind === 'abort-task') {
         abortTask(command);
     } else if (command.kind === 'start-process-usage-tracking') {

@@ -1,7 +1,7 @@
 import pLimit from 'p-limit';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { ReportedCase } from './case-attempt-context.ts';
-import { executeCase, reportTestStart } from './case-attempt-execution.ts';
+import { executeCase } from './case-attempt-sequence.ts';
 import { observeConcurrentResourceLeaks } from './execution-async-leak-policy.ts';
 import {
     testExecutionWallTimeMicroseconds,
@@ -9,7 +9,12 @@ import {
     type ExecuteTestPlanCasesInput
 } from './execution-case-batch.ts';
 import type { NormalizedExecuteOptions } from './execution-options.ts';
-import { createReporterEventQueue, reportSuiteTransition, type ReporterEventQueue } from './reporter-event-queue.ts';
+import {
+    createReporterEventQueue,
+    reportSuiteTransition,
+    reportTestStart,
+    type ReporterEventQueue
+} from './reporter-event-queue.ts';
 import { reportRunnerErrorEvents, unreportedRunnerErrors } from './runner-error-reporting.ts';
 import type { PerTestResult, RunnerError } from './run-result.ts';
 

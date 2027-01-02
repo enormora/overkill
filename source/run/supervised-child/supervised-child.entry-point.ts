@@ -6,6 +6,7 @@ import type { SupervisedChildCommand, SupervisedRunCommand } from '../supervised
 import { readWebStorage } from '../node-host-readers.ts';
 import { loadRunEngineModule, loadRunTestModules, runDiscovery } from '../node-run-dependencies.entry-point.ts';
 import { observeProcessIpcListeners } from '../node-process-policy-observation.ts';
+import { reportWorkerChildProcesses } from '../worker-child-processes.ts';
 import {
     cancellationSignal,
     disconnect,
@@ -79,6 +80,11 @@ function createNodeSupervisedChildHost(): SupervisedChildHost {
 
 export async function runNodeSupervisedChild(): Promise<void> {
     const stopObservingCancellation = observeAnalysisCancellation();
+    reportWorkerChildProcesses(process.pid, function sendReport(report) {
+        if (process.connected) {
+            process.send?.(report);
+        }
+    });
     try {
         await withAnalysisSignal(cancellationSignal, async function runChild() {
             await runSupervisedChild(

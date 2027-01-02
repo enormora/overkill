@@ -1,9 +1,8 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Clock } from '@enormora/clock';
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
-import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
+import { leavesChildProcessRunning } from './child-process-leak.ts';
 import { createBoundaryFailureArtifact, type BoundaryFailure } from './run-artifact.ts';
 import {
     boundaryArtifacts,
@@ -16,23 +15,6 @@ import type {
     ExecutedCase,
     PerTestResult
 } from './run-result.ts';
-
-export function scheduleSupervisionTimeout(
-    wallClock: Clock,
-    callback: () => void,
-    milliseconds: number
-): ReturnType<Clock['setTimeout']> {
-    const ownedCallback = AsyncLocalStorage.bind(callback);
-    return withRunnerInfrastructure(function scheduleWatchdog() {
-        return wallClock.setTimeout(ownedCallback, milliseconds);
-    });
-}
-
-export function clearSupervisionTimeout(wallClock: Clock, timer: ReturnType<Clock['setTimeout']> | null): void {
-    if (timer !== null) {
-        wallClock.clearTimeout(timer);
-    }
-}
 
 export type BenchmarkState = StoredValue<PerTestResult['benchmark']>;
 export function createBenchmarkState(): BenchmarkState {
@@ -115,6 +97,9 @@ export function createExecutionSupervision(): ExecutionSupervision {
         },
         recordRunnerError(error) {
             runnerErrors.push(error);
+            if (leavesChildProcessRunning(error)) {
+                acceptsNewCases = false;
+            }
         },
         removeActiveCase(key) {
             activeCases.delete(key);

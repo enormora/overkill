@@ -1,14 +1,11 @@
-import { BroadcastChannel as NodeBroadcastChannel, receiveMessageOnPort } from 'node:worker_threads';
 import { setImmediate as waitForImmediate } from 'node:timers/promises';
-import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import { lateAssertionDiagnosticId } from '../test-backbone/assertion-lifetime.ts';
 import { runnerErrorSchema } from '../engine/runner-error-schema.ts';
 import type { RunnerError } from '../engine/run-result.ts';
+import { drainWorkerBroadcast, openWorkerBroadcast } from './worker-broadcast.ts';
 
-function openLateAssertionChannel(token: string): NodeBroadcastChannel {
-    return withRunnerInfrastructure(function createDiagnosticChannel() {
-        return new NodeBroadcastChannel(`overkill:late-assertions:${token}`);
-    });
+function openLateAssertionChannel(token: string): ReturnType<typeof openWorkerBroadcast> {
+    return openWorkerBroadcast(`overkill:late-assertions:${token}`);
 }
 
 export function sendWorkerLateAssertion(token: string, error: RunnerError): void {
@@ -41,13 +38,7 @@ export function observeWorkerLateAssertions(
     return {
         async close() {
             await waitForImmediate();
-            for (;;) {
-                const received: unknown = Reflect.apply(receiveMessageOnPort, undefined, [ channel ]);
-                if (typeof received !== 'object' || received === null) {
-                    break;
-                }
-                report(Reflect.get(received, 'message'));
-            }
+            drainWorkerBroadcast(channel, report);
             channel.close();
         }
     };

@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import type { ResourceLimits } from 'node:worker_threads';
 import type { RunProcessUsageTracker } from '../engine/process-usage.ts';
+import type { RunnerError } from '../engine/run-result.ts';
 import type { WorkerPoolHostOutputSink } from './run-orchestrator-dependencies.ts';
 
 type TinypoolFilledOptions = {
@@ -30,6 +31,7 @@ type TinypoolOptions = {
 };
 
 type TinypoolWorker = {
+    readonly threadId: number;
     readonly emit: (event: 'error', error: Error) => boolean;
     readonly once: (event: 'exit', listener: (code: unknown) => void) => unknown;
 };
@@ -41,6 +43,7 @@ export type TinypoolInstance = {
     readonly options: TinypoolFilledOptions;
     run: (task: unknown, options: TinypoolRunOptions) => Promise<unknown>;
     readonly setHostOutputSink?: (sink: WorkerPoolHostOutputSink | null) => void;
+    readonly takeHostRunnerErrors?: () => readonly RunnerError[];
 };
 
 type TinypoolConstructor = new (options: TinypoolOptions) => TinypoolInstance;
