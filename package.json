@@ -72,7 +72,7 @@
         "@enormora/eslint-config-overkill": "0.0.2",
         "@enormora/eslint-config-test-base": "0.0.61",
         "@enormora/eslint-config-typescript": "0.0.98",
-        "@enormora/objectory": "0.0.25",
+        "@enormora/objectory": "0.0.29",
         "@enormora/tsconfig-node": "0.0.3",
         "@ls-lint/ls-lint": "2.3.2",
         "@overkill-dev/eslint-test": "0.0.20",
