@@ -106,7 +106,10 @@ export const testNode = suite({
                             paths: [ microtestCaptureControlsFixturePath ]
                         })
                     }));
-                }, { message: 'Run profile "microtest" cannot run test cases with authored capture controls.' });
+                }, {
+                    message: `${microtestCaptureControlsFixturePath}: fixture > passes: ` +
+                        'Run profile "microtest" cannot run test cases with authored capture controls.'
+                });
 
                 return scope.assert.collect();
             }

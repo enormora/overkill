@@ -1,5 +1,6 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import { messageWithReasons } from '../compare/failure-reasons.ts';
+import { describeCaseProblem, type CaseId } from '../test-backbone/identity.ts';
 import type { PropertyPolicy } from '../test-backbone/property-node.ts';
 import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import { resolvePropertyPolicy } from './property-policy.ts';
@@ -10,25 +11,29 @@ export class PropertyPlanError extends TypeError {
         this.name = 'PropertyPlanError';
     }
 }
-export function validatePropertyControls(testCase: Pick<TestPlanCase, 'controls'>, softMilliseconds: number): void {
-    const { capture, timeoutMilliseconds } = testCase.controls;
+
+function rejectPropertyCase(id: CaseId, problem: string, cause: unknown): never {
+    throw new PropertyPlanError(describeCaseProblem(id, problem), { cause });
+}
+
+export function validatePropertyControls(
+    testCase: Pick<TestPlanCase, 'controls' | 'id'>,
+    softMilliseconds: number
+): void {
+    const { controls: { capture, timeoutMilliseconds }, id } = testCase;
     if (capture !== null) {
-        throw new PropertyPlanError('Run profile "property" cannot run test cases with authored capture controls.', {
-            cause: null
-        });
+        rejectPropertyCase(id, 'Run profile "property" cannot run test cases with authored capture controls.', null);
     }
     if (
         timeoutMilliseconds !== null &&
         (!Number.isSafeInteger(timeoutMilliseconds) || timeoutMilliseconds <= 0 ||
             timeoutMilliseconds > softMilliseconds)
     ) {
-        throw new PropertyPlanError(
-            [
-                `Run profile "property" cannot run test case timeoutMilliseconds ${timeoutMilliseconds};`,
-                `expected positive safe integer <= ${softMilliseconds}.`
-            ]
-                .join(' '),
-            { cause: null }
+        const limit = `expected positive safe integer <= ${softMilliseconds}.`;
+        rejectPropertyCase(
+            id,
+            `Run profile "property" cannot run test case timeoutMilliseconds ${timeoutMilliseconds}; ${limit}`,
+            null
         );
     }
 }
@@ -46,9 +51,7 @@ function resolvePropertyExecution(testCase: TestPlanCase, defaults: PropertyPoli
     const { execution } = testCase;
     if (execution.kind !== 'body' || execution.bodyMode !== 'property') {
         if (requiresPropertyDeclaration(testCase)) {
-            throw new PropertyPlanError('Property test case requires a collected property declaration.', {
-                cause: null
-            });
+            rejectPropertyCase(testCase.id, 'Property test case requires a collected property declaration.', null);
         }
         return testCase;
     }
@@ -56,10 +59,7 @@ function resolvePropertyExecution(testCase: TestPlanCase, defaults: PropertyPoli
         const policy = resolvePropertyPolicy(defaults, execution.definition);
         return { ...testCase, execution: { ...execution, policy: { kind: 'resolved', policy } } };
     } catch (error: unknown) {
-        throw new PropertyPlanError(
-            messageWithReasons(`Invalid property policy for "${testCase.id.title}"`, error),
-            { cause: error }
-        );
+        return rejectPropertyCase(testCase.id, messageWithReasons('Invalid property policy', error), error);
     }
 }
 

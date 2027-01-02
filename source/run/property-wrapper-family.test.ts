@@ -52,7 +52,7 @@ export const testNode = suite('Property wrapper families', [
                 resolveTestPlanPropertyPolicy(configuredPlan, collectionPolicy);
             }, {
                 message:
-                    'Invalid property policy for "configured": withProperties() cannot reconfigure an existing property declaration.'
+                    'configured: Invalid property policy: withProperties() cannot reconfigure an existing property declaration.'
             });
             return scope.assert.collect();
         }

@@ -61,14 +61,14 @@ export const testNode = suite('collection policy admission', [
         );
         scope.assert.throws(function () {
             resolveTestPlanCollectionPolicy(plan, policy);
-        }, { message: 'Run profile "integration" cannot run test case authored for "property".' });
+        }, { message: 'declaration: Run profile "integration" cannot run test case authored for "property".' });
         return scope.assert.collect();
     }),
     test('rejects nested properties in integration profiles', function (scope) {
         const plan = planFor(createTestCase({ ...metadata, body: withProperties(unexpectedBody) }));
         scope.assert.throws(function () {
             resolveTestPlanCollectionPolicy(plan, policy);
-        }, { message: 'Run profile "integration" cannot run test case authored for "property".' });
+        }, { message: 'case: Run profile "integration" cannot run test case authored for "property".' });
         return scope.assert.collect();
     }),
     test('preserves ordinary integration cases when no property policy applies', function (scope) {

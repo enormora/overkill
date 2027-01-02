@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
-import { createCaseId, createDefaultWorkId, type CaseId, type WorkId } from '../test-backbone/identity.ts';
+import { createDefaultWorkId, type CaseId, type WorkId } from '../test-backbone/identity.ts';
 import { profileFamilyId, type RunOrder, type ProfileConfig } from '../config/types.ts';
 import { assertCollectedPropertyPolicies, resolveTestPlanPropertyPolicy } from './property-collection.ts';
 import type {
@@ -15,27 +15,25 @@ import type {
     ReplayWire,
     RunCommand
 } from './run-types.ts';
+import { collectedCaseId } from './collected-case-id.ts';
 import { noTestsCollected, RunCollectionError } from './run-errors.ts';
 import { orderedRunItems } from './run-ordering.ts';
 import { matchesRunFilter, any, all, caseId } from './run-selection-filters.ts';
-import { createRandomRunSeed } from './run-seed.ts';
-import { assertCollectedCaseMatchesTestFamily, assertPlannedCaseMatchesTestFamily } from './test-family-admission.ts';
+import {
+    assertCollectedCaseMatchesTestFamily,
+    assertPlannedCaseMatchesTestFamily,
+    rejectCase
+} from './test-family-admission.ts';
 
 type TestPlan = Extract<ResolvedRun['plan'], { readonly kind: 'local'; }>['testPlan'];
 type TestPlanCase = TestPlan['cases'][number];
-type ProfileControlledRunCase = { readonly controls: TestPlanCase['controls']; };
+type ProfileControlledRunCase = Pick<TestPlanCase, 'controls' | 'id'>;
 
 type SelectedRunCases<Case> = {
     readonly discoveredCases: NonEmptyReadonlyArray<Case>;
     readonly plannedCases: readonly Case[];
 };
 
-export type OrderedSeededTestPlan = {
-    readonly seed: {
-        readonly value: bigint;
-    };
-    readonly testPlan: TestPlan;
-};
 type CollectedCaseInput = {
     readonly file: string;
     readonly testCase: CollectedRunCase;
@@ -86,22 +84,13 @@ export function orderedTestPlan(testPlan: TestPlan, order: RunOrder, seed: RunSe
     return { ...testPlan, cases };
 }
 
-export function createSeededTestPlan(testPlan: TestPlan): OrderedSeededTestPlan {
-    const seed = { value: createRandomRunSeed() };
-
-    return {
-        seed,
-        testPlan: orderedTestPlan(testPlan, 'seeded', seed)
-    };
-}
-
 function microtestCaptureControlsMessage(): string {
     return 'Run profile "microtest" cannot run test cases with authored capture controls.';
 }
 
 function assertMicrotestCaseHasNoCaptureControls(testCase: ProfileControlledRunCase, profile: ProfileConfig): void {
     if (profile.testFamily === 'microtest' && testCase.controls.capture !== null) {
-        throw new RunCollectionError(microtestCaptureControlsMessage(), { cause: null }, 'loader');
+        rejectCase(testCase.id, microtestCaptureControlsMessage());
     }
 }
 
@@ -128,7 +117,7 @@ function assertCaseTimeoutControls(testCase: ProfileControlledRunCase, profile: 
         !isPositiveSafeInteger(timeoutMilliseconds) ||
         timeoutMilliseconds > profile.timeouts.softMilliseconds
     ) {
-        throw new RunCollectionError(timeoutControlsMessage(timeoutMilliseconds, profile), { cause: null }, 'loader');
+        rejectCase(testCase.id, timeoutControlsMessage(timeoutMilliseconds, profile));
     }
 }
 
@@ -151,7 +140,7 @@ export function assertCollectedRunPlanMatchesTestFamily(
     const testFamily = typeof profile === 'string' ? profile : profileFamilyId(profile);
     for (const file of plan.discoveredFiles) {
         for (const testCase of file.cases) {
-            assertCollectedCaseMatchesTestFamily(testCase, testFamily);
+            assertCollectedCaseMatchesTestFamily(collectedCaseId(file.file, testCase), testCase, testFamily);
         }
     }
 }
@@ -165,7 +154,8 @@ export function assertTestPlanCasesMatchProfilePolicy(testPlan: TestPlan, profil
 function assertCollectedCaseControls(plan: CollectedRunPlan, profile: ProfileConfig): void {
     for (const file of plan.files) {
         for (const testCase of file.cases) {
-            assertCaseControlsMatchProfile(testCase, profile);
+            const id = collectedCaseId(file.file, testCase);
+            assertCaseControlsMatchProfile({ controls: testCase.controls, id }, profile);
         }
     }
 }
@@ -242,17 +232,6 @@ export function selectedTestPlan(testPlan: TestPlan, selection: RunRequest['sele
         ...testPlan,
         cases
     };
-}
-
-function collectedCaseId(file: string, testCase: CollectedRunCase): CaseId {
-    return createCaseId(
-        file,
-        testCase.suitePath.map(function toTitle(entry) {
-            return entry.title;
-        }),
-        testCase.title,
-        testCase.params
-    );
 }
 
 function collectedCases(files: readonly CollectedRunFile[]): readonly CollectedCaseInput[] {

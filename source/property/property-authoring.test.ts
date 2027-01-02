@@ -239,7 +239,8 @@ export const testNode = suite('property authoring', [
             scope.assert.throws(function () {
                 assertTestPlanMatchesTestFamily(plan, family);
             }, {
-                message: `Run profile "${family}" cannot run test case authored for "property".`
+                message: 'property profile required: ' +
+                    `Run profile "${family}" cannot run test case authored for "property".`
             });
         }
         const nested = subjectTest('wrapped', withProperties(unexpectedPropertyBody));

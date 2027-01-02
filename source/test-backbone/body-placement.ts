@@ -1,4 +1,4 @@
-import type { RuntimeId, WorkId } from './identity.ts';
+import { describeCaseProblem, type CaseId, type RuntimeId, type WorkId } from './identity.ts';
 import { reachableResourceGraph } from './reachable-resources.ts';
 import { isBodyReference } from './test-body.ts';
 import type {
@@ -16,6 +16,10 @@ export class BodyPlacementError extends TypeError {
     }
 }
 
+function rejectPlacement(caseId: CaseId, problem: string): never {
+    throw new BodyPlacementError(describeCaseProblem(caseId, problem), { cause: null });
+}
+
 function providesDocument(runtime: Pick<RuntimeId, 'bodyTarget'>): boolean {
     return runtime.bodyTarget === 'browser-document';
 }
@@ -31,12 +35,12 @@ function conflictMessage(documentRuntime: RuntimeId, conflicting: RuntimeId): st
         : `Runtimes ${names} run test bodies in a browser document and on the host. A test can use only one of them.`;
 }
 
-function assertSingleTarget(documentRuntime: RuntimeId, runtimes: readonly RuntimeId[]): void {
-    const conflicting = runtimes.find(function declaresAnotherTarget(runtime) {
+function assertSingleTarget(documentRuntime: RuntimeId, testCase: TestPlanCase): void {
+    const conflicting = testCase.workId.runtimes.find(function declaresAnotherTarget(runtime) {
         return runtime !== documentRuntime && runtime.bodyTarget !== null;
     });
     if (conflicting !== undefined) {
-        throw new BodyPlacementError(conflictMessage(documentRuntime, conflicting), { cause: null });
+        rejectPlacement(testCase.id, conflictMessage(documentRuntime, conflicting));
     }
 }
 
@@ -53,11 +57,11 @@ function unsupportedBodyKind(execution: TestPlanCaseExecution): string | null {
     return isBodyReference(execution.body) ? 'referenced test bodies' : null;
 }
 
-function assertSupportedBodyKind(documentRuntime: RuntimeId, execution: TestPlanCaseExecution): void {
-    const unsupported = unsupportedBodyKind(execution);
+function assertSupportedBodyKind(documentRuntime: RuntimeId, testCase: TestPlanCase): void {
+    const unsupported = unsupportedBodyKind(testCase.execution);
     if (unsupported !== null) {
         const placement = `Runtime "${documentRuntime.name}" runs test bodies in a browser document`;
-        throw new BodyPlacementError(`${placement}, which does not support ${unsupported}.`, { cause: null });
+        rejectPlacement(testCase.id, `${placement}, which does not support ${unsupported}.`);
     }
 }
 
@@ -85,25 +89,22 @@ function resourcesAcquiredByBody(attachments: TestBodyResourceAttachments): read
     return reachableResourceGraph(attachments.resourceGraph, names);
 }
 
-function assertSupportedResources(documentRuntime: RuntimeId, attachments: TestBodyResourceAttachments): void {
-    const shared = resourcesAcquiredByBody(attachments).find(function outlivesCase(resource) {
+function assertSupportedResources(documentRuntime: RuntimeId, testCase: TestPlanCase): void {
+    const shared = resourcesAcquiredByBody(testCase.resourceAttachments).find(function outlivesCase(resource) {
         return resource.scope !== 'per-case';
     });
     if (shared !== undefined) {
         const placement = `Runtime "${documentRuntime.name}" runs test bodies in a browser document`;
         const resource = `Resource "${shared.name}" is ${shared.scope}.`;
-        throw new BodyPlacementError(`${placement}, where only per-case resources are supported. ${resource}`, {
-            cause: null
-        });
+        rejectPlacement(testCase.id, `${placement}, where only per-case resources are supported. ${resource}`);
     }
 }
 
 export function assertSupportedBodyPlacement(testCase: TestPlanCase): void {
-    const { runtimes } = testCase.workId;
-    const documentRuntime = runtimes.find(providesDocument);
+    const documentRuntime = testCase.workId.runtimes.find(providesDocument);
     if (documentRuntime !== undefined) {
-        assertSingleTarget(documentRuntime, runtimes);
-        assertSupportedBodyKind(documentRuntime, testCase.execution);
-        assertSupportedResources(documentRuntime, testCase.resourceAttachments);
+        assertSingleTarget(documentRuntime, testCase);
+        assertSupportedBodyKind(documentRuntime, testCase);
+        assertSupportedResources(documentRuntime, testCase);
     }
 }

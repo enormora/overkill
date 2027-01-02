@@ -102,7 +102,7 @@ export const testNode = suite('property composition', [
                 propertyPolicy: defaultPropertyPolicy,
                 timeoutMilliseconds: 1000
             });
-        }, { message: 'Run profile "property" cannot run test cases with resource descriptors.' });
+        }, { message: 'resource property: Run profile "property" cannot run test cases with resource descriptors.' });
         scope.assert.equal(acquisitions, 0);
         return scope.assert.collect();
     }),

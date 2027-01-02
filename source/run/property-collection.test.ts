@@ -135,7 +135,7 @@ export const testNode = suite('property collection', [
                 },
                 collectionPolicy
             );
-        }, { message: 'Collected property policy does not match profile and declaration settings.' });
+        }, { message: 'law: Collected property policy does not match profile and declaration settings.' });
         return scope.assert.collect();
     }),
     test('rejects authored capture controls before selection', function (scope) {
@@ -148,7 +148,7 @@ export const testNode = suite('property collection', [
         }));
         scope.assert.throws(function collectAuthoredCapture() {
             resolveTestPlanPropertyPolicy(plan, collectionPolicy);
-        }, { message: 'Run profile "property" cannot run test cases with authored capture controls.' });
+        }, { message: 'captured: Run profile "property" cannot run test cases with authored capture controls.' });
         return scope.assert.collect();
     }),
     test('rejects invalid case deadlines and permits the profile deadline', function (scope) {
@@ -163,7 +163,8 @@ export const testNode = suite('property collection', [
             scope.assert.throws(function collectInvalidDeadline() {
                 resolveTestPlanPropertyPolicy(plan, collectionPolicy);
             }, {
-                message: `Run profile "property" cannot run test case timeoutMilliseconds ${timeoutMilliseconds}; ` +
+                message: 'invalid deadline: Run profile "property" cannot run test case ' +
+                    `timeoutMilliseconds ${timeoutMilliseconds}; ` +
                     'expected positive safe integer <= 1000.'
             });
         }
@@ -182,7 +183,7 @@ export const testNode = suite('property collection', [
         stampTestNodeFamily(missing, 'property');
         scope.assert.throws(function collectMissingDeclaration() {
             resolveTestPlanPropertyPolicy(planFor(missing), collectionPolicy);
-        }, { message: 'Property test case requires a collected property declaration.' });
+        }, { message: 'missing declaration: Property test case requires a collected property declaration.' });
         const skipped = createSkippedTestCase({
             title: 'skipped',
             annotations: {},
@@ -245,7 +246,7 @@ export const testNode = suite('property collection', [
                 resolveTestPlanPropertyPolicy(conflict, collectionPolicy);
             }, {
                 message:
-                    'Invalid property policy for "conflict": withProperties() cannot reconfigure an existing property declaration.'
+                    'conflict: Invalid property policy: withProperties() cannot reconfigure an existing property declaration.'
             });
             return scope.assert.collect();
         }
@@ -265,7 +266,7 @@ export const testNode = suite('property collection', [
         scope.assert.throws(function collectInvalidDiscoveredProperty() {
             resolveTestPlanPropertyPolicy({ ...plan, cases: selected.cases }, collectionPolicy);
         }, {
-            message: 'Invalid property policy for "invalid": ' +
+            message: 'invalid: Invalid property policy: ' +
                 'settings.maxWork: Too small: expected number to be >0'
         });
         return scope.assert.collect();
@@ -293,7 +294,7 @@ export const testNode = suite('property collection', [
                 scope.assert.throws(function validateMalformedSettings() {
                     resolveTestPlanPropertyPolicy(planFor(node), collectionPolicy);
                 }, {
-                    message: 'Invalid property policy for "invalid settings": ' +
+                    message: 'invalid settings: Invalid property policy: ' +
                         `settings: Invalid input: expected object, received ${received}`
                 });
             }

@@ -16,11 +16,13 @@ import {
     assertTestPlanCasesMatchProfilePolicy
 } from './run-selection.ts';
 
-const microtestCaptureControlsError = 'Run profile "microtest" cannot run test cases with authored capture controls.';
-const longTimeoutError =
-    'Run profile "microtest" cannot run test case timeoutMilliseconds 51; expected positive safe integer <= 50.';
+const microtestCaptureControlsError =
+    'captures: Run profile "microtest" cannot run test cases with authored capture controls.';
+const longTimeoutError = 'long timeout: Run profile "microtest" cannot run test case timeoutMilliseconds 51; ' +
+    'expected positive safe integer <= 50.';
 const fractionalTimeoutError =
-    'Run profile "microtest" cannot run test case timeoutMilliseconds 1.5; expected positive safe integer <= 50.';
+    'fractional timeout: Run profile "microtest" cannot run test case timeoutMilliseconds 1.5; ' +
+    'expected positive safe integer <= 50.';
 
 function testCaseWithControls(caseTitle: string, controls: TestControlsInput): TestCase {
     return subjectTestNode(test({

@@ -8,6 +8,7 @@ import { propertyExecutionForDefinition } from './test-body.ts';
 import type { TestPlan, TestPlanCase } from './test-plan.ts';
 
 const caseId = createCaseId('placement.test.ts', [], 'places its body', null);
+const caseLabel = 'placement.test.ts: places its body';
 
 function resource(name: string, scope: string, dependencies: readonly string[]): TestBodyResourceSummary {
     return {
@@ -194,7 +195,10 @@ export const testNode = suite('Body placement', [
         ],
         test(scope) {
             const { runtimes, resources, message } = scope.parameters;
-            scope.assert.equal(planningOutcome({ execution: skipped, runtimes, resources }), message);
+            scope.assert.equal(
+                planningOutcome({ execution: skipped, runtimes, resources }),
+                `${caseLabel}: ${message}`
+            );
             return scope.assert.collect();
         }
     }),
@@ -229,9 +233,10 @@ export const testNode = suite('Body placement', [
         ],
         test(scope) {
             const { execution, unsupported } = scope.parameters;
+            const problem = `which does not support ${unsupported}.`;
             scope.assert.equal(
                 planningOutcome({ execution, runtimes: [ page ], resources: [] }),
-                `Runtime "page" runs test bodies in a browser document, which does not support ${unsupported}.`
+                `${caseLabel}: Runtime "page" runs test bodies in a browser document, ${problem}`
             );
             return scope.assert.collect();
         }
@@ -247,7 +252,7 @@ export const testNode = suite('Body placement', [
         } as const;
         scope.assert.equal(
             planningOutcome({ execution: skipped, runtimes: [ engines, browser ], resources: [] }),
-            conflictMessage
+            `${caseLabel}: ${conflictMessage}`
         );
         return scope.assert.collect();
     }),

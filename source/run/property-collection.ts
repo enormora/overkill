@@ -1,26 +1,31 @@
 import { isDeepStrictEqual } from 'node:util';
 import { resolvePropertyPolicy } from '../engine/property-policy.ts';
 import type { PropertyPolicy, PropertyBodyDefinition } from '../test-backbone/property-node.ts';
-import { workIdentityKey } from '../test-backbone/identity.ts';
+import { describeCaseProblem, workIdentityKey, type CaseId } from '../test-backbone/identity.ts';
 import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import {
     resolveTestPlanPropertyPolicy as resolveEnginePropertyPolicy,
     validatePropertyControls,
     type PropertyCollectionPolicy
 } from '../engine/property-plan.ts';
+import { collectedCaseId } from './collected-case-id.ts';
 import { RunCollectionError } from './run-errors.ts';
-import type { CollectedRunPlan } from './run-types.ts';
+import type { CollectedRunCase, CollectedRunPlan } from './run-types.ts';
 
 function assertCollectedPropertyPolicy(
-    testCase: CollectedRunPlan['discoveredFiles'][number]['cases'][number],
+    id: CaseId,
+    testCase: CollectedRunCase,
     settings: PropertyCollectionPolicy
 ): void {
-    validatePropertyControls(testCase, settings.timeoutMilliseconds);
+    validatePropertyControls({ controls: testCase.controls, id }, settings.timeoutMilliseconds);
     if (testCase.property !== null) {
         const expected = resolvePropertyPolicy(settings.propertyPolicy, testCase.property.definition);
         if (!isDeepStrictEqual(expected, testCase.property.policy)) {
             throw new RunCollectionError(
-                'Collected property policy does not match profile and declaration settings.',
+                describeCaseProblem(
+                    id,
+                    'Collected property policy does not match profile and declaration settings.'
+                ),
                 { cause: null },
                 'loader'
             );
@@ -31,7 +36,7 @@ function assertCollectedPropertyPolicy(
 export function assertCollectedPropertyPolicies(plan: CollectedRunPlan, settings: PropertyCollectionPolicy): void {
     for (const file of plan.discoveredFiles) {
         for (const testCase of file.cases) {
-            assertCollectedPropertyPolicy(testCase, settings);
+            assertCollectedPropertyPolicy(collectedCaseId(file.file, testCase), testCase, settings);
         }
     }
 }
