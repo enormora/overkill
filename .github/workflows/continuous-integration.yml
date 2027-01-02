@@ -243,7 +243,7 @@ jobs:
             - name: Use the Node.js version the limits were measured with
               uses: actions/setup-node@v7.2.0
               with:
-                  node-version: 26.9.0
+                  node-version: 26.15.1
             - name: Install dependencies
               run: npm ci
             - name: Benchmark the checkout
