@@ -352,7 +352,7 @@ export const testNode = suite('Installed CLI and public exports', [
             scope.assert.includes(result.stdout, 'final-result-reporter');
             scope.assert.includes(
                 result.stderr,
-                `Overkill runner error: Failed to load test module: ${throwsOnImportSmokeFile}`
+                `Failed to load test module: ${throwsOnImportSmokeFile}: package smoke import failed`
             );
 
             return scope.assert.collect();

@@ -38,7 +38,7 @@ async function sessionAtBoundary(
     });
 }
 
-function combinedFailureDetails(reply: RunExecutionReply): unknown {
+function combinedFailureDetails(reply: RunExecutionReply, runnerErrorMessage: string): unknown {
     if (reply.kind === 'failure') {
         assert.deepEqual(
             { name: reply.failure.name, message: reply.failure.message },
@@ -51,7 +51,7 @@ function combinedFailureDetails(reply: RunExecutionReply): unknown {
     assert.equal(reply.result.runnerErrors.length, 1);
     const error = reply.result.runnerErrors[0];
     assert.ok(error !== undefined);
-    assert.equal(error.message, 'Execution and lifecycle disposal failed.');
+    assert.equal(error.message, runnerErrorMessage);
     return error.cause;
 }
 
@@ -64,8 +64,8 @@ function diagnosticMessage(error: unknown): string {
 
 const assertCombinedLifecycleFailure = defineCompositeAssertion({
     name: 'combined lifecycle failure',
-    assert(check, reply: RunExecutionReply, executionMessage: string) {
-        const details = combinedFailureDetails(reply);
+    assert(check, reply: RunExecutionReply, executionMessage: string, runnerErrorMessage: string) {
+        const details = combinedFailureDetails(reply, runnerErrorMessage);
         assert.ok(typeof details === 'object' && details !== null);
         const errors: unknown = Reflect.get(details, 'errors');
         assert.ok(Array.isArray(errors));
@@ -399,7 +399,12 @@ export const testNode = suite('public execution session boundaries', [
             const session = await sessionAtBoundary(mode);
             scope.cleanup(session.dispose);
             const failed = await session.run({ data: 'before-and-dispose', timeoutMilliseconds: 30_000, signal: null });
-            scope.assert(assertCombinedLifecycleFailure, failed, 'Lifecycle before failed.');
+            scope.assert(
+                assertCombinedLifecycleFailure,
+                failed,
+                'Lifecycle before failed.',
+                'Execution and lifecycle disposal failed: Lifecycle before failed; Lifecycle dispose failed.'
+            );
             const completed = await session.run({ data: 'pass', timeoutMilliseconds: 30_000, signal: null });
             requirePassedExecution(completed);
             return scope.assert.collect();
@@ -410,7 +415,12 @@ export const testNode = suite('public execution session boundaries', [
         scope.cleanup(session.dispose);
         requirePassedExecution(await session.run({ data: 'pass', timeoutMilliseconds: 30_000, signal: null }));
         const failed = await session.run({ data: 'late-select-and-dispose', timeoutMilliseconds: 5, signal: null });
-        scope.assert(assertCombinedLifecycleFailure, failed, 'Invocation deadline exceeded.');
+        scope.assert(
+            assertCombinedLifecycleFailure,
+            failed,
+            'Invocation deadline exceeded.',
+            'Execution and lifecycle disposal failed: Invocation deadline exceeded; Lifecycle dispose failed.'
+        );
         return scope.assert.collect();
     }),
     test(

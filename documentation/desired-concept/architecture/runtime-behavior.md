@@ -279,6 +279,10 @@ wins in this order: process exhaustion, runner error, no tests collected,
 test failure. Process exhaustion is checked before generic runner errors
 because `process-exhaustion` is also a runner error subtype.
 
+When a runner, configuration, or argument error has a cause, its message states
+the reason. Reasons from nested causes follow in order, for example
+`Failed to load test module: users.test.ts: Setup failed: database is offline`.
+
 Before exiting, the binary writes command-line fallback diagnostics to
 `stderr`. `@overkill-dev/run` returns diagnostics for runner errors that were
 not delivered to any configured terminal-capable reporter callback during the

@@ -39,7 +39,7 @@ const assertCombinedFailures = defineCompositeAssertion({
             }),
             check.partialDeepEqual(result.runnerErrors, [ {
                 subtype: 'measurement',
-                message: 'Benchmark garbage collection failed.'
+                message: 'Benchmark garbage collection failed: gc failed'
             } ])
         ]);
         if (measuredBenchmark(result).lifecycle === null) {

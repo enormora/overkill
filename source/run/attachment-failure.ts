@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import { CaseRunnerError, type RunnerError } from '../engine/run-result.ts';
 import type { WorkId } from '../test-backbone/identity.ts';
 import type { AttachmentOwner } from './attachment-protocol.ts';
@@ -41,7 +42,7 @@ export class AttachmentOperationError extends CaseRunnerError {
             attributedToWork: this.owner.kind === 'case' ? this.owner.work : null,
             cause: this.cause,
             diagnostics: [],
-            message: this.message,
+            message: messageWithReasons(this.message, this.cause),
             subtype: this.drift ? 'attribution-drift' : 'artifact'
         };
     }

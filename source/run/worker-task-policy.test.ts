@@ -56,7 +56,7 @@ export const testNode = suite('worker task dispatch and ownership', [
         const transported: unknown = JSON.parse(hostMessage);
         scope.assert.partialDeepEqual<unknown, unknown>(transported, {
             collectionErrors: [
-                { message: 'first', cause: { name: 'TypeError', message: 'root cause' } },
+                { message: 'first: root cause', cause: { name: 'TypeError', message: 'root cause' } },
                 { message: 'second', cause: 'Non-error diagnostic' },
                 { message: 'third', cause: { reason: 'plain data' } }
             ]

@@ -163,7 +163,7 @@ const assertRunResourceDisposalFailureRecordsRunnerError = defineCompositeAssert
         await disposeWorkerPoolResourceLifecycles(runtime, placementPlan(runtime), lifecycle);
         return check.group([ check.equal(
             runtime.runState.runnerErrors()[0]?.message,
-            'Worker-pool run resource disposal failed.'
+            'Worker-pool run resource disposal failed: dispose failed'
         ) ]);
     }
 });

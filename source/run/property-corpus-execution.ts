@@ -1,9 +1,13 @@
 import path from 'node:path';
 import { emptyPropertyCorpus, type PropertyCorpusSnapshot } from '../test-backbone/property-corpus.ts';
-import { runStatusFromSummary, type RunResult, type PerTestResult } from '../engine/run-result.ts';
+import type { RunResult } from '../engine/run-result.ts';
 import { runtimeStatePath } from '../config/types.ts';
 import { openCurrentRunStorage } from './project-store.ts';
-import type { CorpusDiagnostic } from './property-corpus-cache.ts';
+import {
+    confirmedWitnesses,
+    resultWithCorpusDiagnostics,
+    resultWithCorpusWriteFailure
+} from './property-corpus-result.ts';
 import { hasPropertyReplay } from './run-selection.ts';
 import { currentReplayWitness } from './replay-context.ts';
 import { readPropertyCorpus, saveManagedPropertyCorpus } from './property-corpus-storage.ts';
@@ -24,32 +28,6 @@ export type PropertyCorpusExecution = {
     readonly resolve: (run: ResolvedRun) => Promise<PropertyCorpusSnapshot>;
     readonly persist: (run: ResolvedRun, result: RunResult) => Promise<RunResult>;
 };
-function appendCorpusDiagnostics(testCase: PerTestResult, diagnostics: readonly CorpusDiagnostic[]): PerTestResult {
-    if (testCase.property === null) {
-        return testCase;
-    }
-    const property = {
-        invocations: testCase.property.invocations.map(function diagnosedInvocation(invocation) {
-            return {
-                ...invocation,
-                diagnostics: [
-                    ...invocation.diagnostics,
-                    ...diagnostics.map(function diagnostic(item) {
-                        return { reason: item.reason, observation: null };
-                    })
-                ]
-            };
-        })
-    };
-    return { ...testCase, property };
-}
-function confirmedWitnesses(result: RunResult): PropertyCorpusSnapshot['localCache'] {
-    return result.perTest.flatMap(function caseWitnesses(testCase) {
-        return testCase.property?.invocations.flatMap(function confirmed(invocation) {
-            return invocation.confirmedWitness === null ? [] : [ invocation.confirmedWitness ];
-        }) ?? [];
-    });
-}
 
 export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): PropertyCorpusExecution {
     async function resolvedPropertyCorpus(run: ResolvedRun): Promise<PropertyCorpusSnapshot> {
@@ -88,10 +66,7 @@ export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): P
         if (diagnostics.length === 0) {
             return result;
         }
-        const perTest = result.perTest.map(function diagnosed(testCase) {
-            return appendCorpusDiagnostics(testCase, diagnostics);
-        });
-        return { ...result, perTest };
+        return resultWithCorpusDiagnostics(result, diagnostics);
     }
 
     async function persistPropertyCorpus(run: ResolvedRun, result: RunResult): Promise<RunResult> {
@@ -105,15 +80,7 @@ export function createPropertyCorpusExecution(runtime: PropertyCorpusRuntime): P
         try {
             return await writeConfirmedCorpus(run, result);
         } catch (error: unknown) {
-            const runnerErrors = [ ...result.runnerErrors, {
-                attributedToAttempt: null,
-                attributedTo: null,
-                cause: error,
-                diagnostics: [],
-                message: 'Failed to write property corpus.',
-                subtype: 'runtime-state' as const
-            } ];
-            return { ...result, runnerErrors, status: runStatusFromSummary(result.summary, runnerErrors) };
+            return resultWithCorpusWriteFailure(result, error);
         }
     }
 

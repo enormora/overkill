@@ -68,7 +68,8 @@ const pageCases = [
     {
         errors: [ {
             attributed: true,
-            message: 'Resource acquisition failed.',
+            message: 'Resource acquisition failed: ' +
+                'The resource "scratch" runs in the host realm. A browser page cannot start it.',
             rootCause: 'The resource "scratch" runs in the host realm. A browser page cannot start it.'
         } ],
         title: 'asks for a resource of the host',

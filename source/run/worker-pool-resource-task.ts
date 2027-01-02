@@ -2,6 +2,9 @@ import {
     MessageChannel as NodeMessageChannel,
     type MessagePort as NodeMessagePort
 } from 'node:worker_threads';
+import { messageWithReasons } from '../compare/failure-reasons.ts';
+import type { RunnerError } from '../engine/run-result.ts';
+import type { AttemptId, WorkId } from '../test-backbone/identity.ts';
 import type { WorkerPoolTask } from './worker-pool-protocol.ts';
 import type { WorkerPoolRunRuntime } from './worker-pool-runtime.ts';
 
@@ -50,4 +53,32 @@ export async function runResourceTask(
     } finally {
         wallClock.clearTimeout(timeout);
     }
+}
+
+export function resourceLifecycleError(message: string, cause: unknown): RunnerError {
+    return {
+        attributedToAttempt: null,
+        attributedTo: null,
+        attributedToWork: null,
+        cause,
+        diagnostics: [],
+        message: messageWithReasons(message, cause),
+        subtype: 'runtime-policy'
+    };
+}
+
+type ResourcePreparation = { readonly attempt: AttemptId; readonly work: WorkId; };
+
+export function resourcePreparationFailure(preparation: ResourcePreparation, cause: unknown): RunnerError {
+    const { attempt, work } = preparation;
+
+    return {
+        attributedTo: work.case,
+        attributedToWork: work,
+        attributedToAttempt: attempt,
+        cause,
+        diagnostics: [],
+        message: messageWithReasons('Resource owner preparation failed.', cause),
+        subtype: 'artifact'
+    };
 }

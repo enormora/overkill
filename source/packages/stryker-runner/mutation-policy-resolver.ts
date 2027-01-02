@@ -1,5 +1,6 @@
 import { ConfigError } from '../../config/config-error.ts';
 import type { ConfigLoader } from '../../config/config-loader.ts';
+import { messageWithReasons } from '../../compare/failure-reasons.ts';
 import { RunResolutionError } from '../../run/run-errors.ts';
 import type { orchestrator, withFileModuleBoundary } from '../run/run.entry-point.ts';
 import { selectMicrotestProfile } from './microtest-profile.ts';
@@ -60,9 +61,12 @@ function failureResponse(error: unknown): MutationPolicyResponse {
         };
     }
     if (error instanceof RunResolutionError) {
-        return { kind: 'resolution-error', message: error.message, code: error.code() };
+        return { kind: 'resolution-error', message: messageWithReasons(error.message, error), code: error.code() };
     }
-    return { kind: 'error', message: error instanceof Error ? error.message : String(error) };
+    return {
+        kind: 'error',
+        message: error instanceof Error ? messageWithReasons(error.message, error) : String(error)
+    };
 }
 
 export async function resolveMutationPolicyRequest(

@@ -1,4 +1,5 @@
 import { types } from 'node:util';
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import { boundDiagnosticText } from '../compare/diagnostic-text.ts';
 import { messageFromThrownValue, readDiagnosticError } from '../compare/diagnostic-error.ts';
 import type { RunnerError } from '../engine/run-result.ts';
@@ -9,7 +10,9 @@ export function formatRunnerError(error: RunnerError): string {
 
 function formatError(error: unknown): string {
     const details = readDiagnosticError(error);
-    return boundDiagnosticText(details?.message ?? messageFromThrownValue(error));
+    return boundDiagnosticText(
+        details === null ? messageFromThrownValue(error) : messageWithReasons(details.message, error)
+    );
 }
 
 function isInspectableObject(value: unknown): value is Readonly<Record<string, unknown>> {

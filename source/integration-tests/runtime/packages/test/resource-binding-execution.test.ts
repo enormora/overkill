@@ -364,11 +364,11 @@ const assertAcquireFailureRunnerError = defineCompositeAssertion({
         ));
         const error = firstRunnerError(observed);
         return check.group([
-            inconclusiveFixtureChecks(check, observed, 'Resource acquisition failed.'),
+            inconclusiveFixtureChecks(check, observed, 'Resource acquisition failed: database unavailable'),
             check.equal(error.attributedTo?.title, 'uses database'),
             check.equal(error.cause, acquireError),
             check.deepEqual(observed.events, [
-                'runner-error:Resource acquisition failed.',
+                'runner-error:Resource acquisition failed: database unavailable',
                 'test-end:inconclusive'
             ])
         ]);
@@ -400,10 +400,10 @@ const assertDisposeFailureRunnerError = defineCompositeAssertion({
         ));
         const error = firstRunnerError(observed);
         return check.group([
-            inconclusiveFixtureChecks(check, observed, 'Resource disposal failed.'),
+            inconclusiveFixtureChecks(check, observed, 'Resource disposal failed: database disposal failed'),
             check.equal(error.cause, disposeError),
             check.deepEqual(observed.events, [
-                'runner-error:Resource disposal failed.',
+                'runner-error:Resource disposal failed: database disposal failed',
                 'test-end:inconclusive'
             ])
         ]);
@@ -468,10 +468,10 @@ const assertConcurrentAcquireFailureRunnerError = defineCompositeAssertion({
         );
         const error = firstRunnerError(observed);
         return check.group([
-            inconclusiveFixtureChecks(check, observed, 'Resource acquisition failed.'),
+            inconclusiveFixtureChecks(check, observed, 'Resource acquisition failed: database unavailable'),
             check.equal(error.cause, acquireError),
             check.deepEqual(observed.events, [
-                'runner-error:Resource acquisition failed.',
+                'runner-error:Resource acquisition failed: database unavailable',
                 'test-end:inconclusive'
             ])
         ]);

@@ -146,7 +146,7 @@ export const testNode = suite('shared project store', [
             const inspection = await executeOverkillCommand([ 'history', 'show', 'damaged' ], { cwd: directory });
             return inspection.stderr;
         });
-        scope.assert.includes(output, 'Cannot read run damaged: Corrupt run record.');
+        scope.assert.includes(output, 'Cannot read run damaged: Corrupt run record: Expected property name');
         return scope.assert.collect();
     }),
     test('uses a distinct store for a nested project', async function (scope) {

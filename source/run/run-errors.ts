@@ -1,3 +1,4 @@
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import { BenchmarkCalibrationPlanError } from '../engine/benchmark-calibration-plan.ts';
 import { PropertyPlanError } from '../engine/property-plan.ts';
 import {
@@ -208,7 +209,7 @@ export class RunCollectionError extends Error {
             attributedToWork: null,
             cause: this.cause,
             diagnostics: [],
-            message: this.message,
+            message: messageWithReasons(this.message, this.cause),
             subtype: this.errorSubtype
         };
     }

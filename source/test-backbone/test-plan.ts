@@ -20,6 +20,7 @@ import {
     createCaseId,
     createDefaultWorkId,
     formatCaseId,
+    formatCaseLabel,
     type CaseId,
     type WorkId,
     type TestFamilyId
@@ -204,18 +205,20 @@ function suiteTitles(suitePath: readonly TestPlanSuitePathEntry[]): readonly str
     });
 }
 
-function duplicateTitleMessage(title: string, path: readonly string[]): string {
-    const location = path.length === 0 ? '<root>' : path.join(' > ');
-
-    return `Duplicate test node title under ${location}: ${title}.`;
+function formatNodeLocation(node: TitledNode, context: CollectionContext): string {
+    return formatCaseLabel({ file: context.file, suite: suiteTitles(context.suitePath), title: node.title });
 }
 
-function assertUniqueSiblingTitles(nodes: readonly TitledNode[], path: readonly string[]): void {
+function duplicateTitleMessage(title: string, parent: string): string {
+    return `Duplicate test node title under ${parent}: ${title}.`;
+}
+
+function assertUniqueSiblingTitles(nodes: readonly TitledNode[], parent: string): void {
     const seenTitles = new Set<string>();
 
     for (const node of nodes) {
         if (seenTitles.has(node.title)) {
-            throw new TypeError(duplicateTitleMessage(node.title, path));
+            throw new TypeError(duplicateTitleMessage(node.title, parent));
         }
 
         seenTitles.add(node.title);
@@ -261,12 +264,10 @@ function collectTable(
     context: CollectionContext
 ): CollectedTestCases {
     if (table.cases.length < minimumTableCaseCount) {
-        throw new TypeError(
-            `Table must contain at least two cases: ${[ ...suiteTitles(context.suitePath), table.title ].join(' > ')}.`
-        );
+        throw new TypeError(`Table must contain at least two cases: ${formatNodeLocation(table, context)}.`);
     }
 
-    assertUniqueSiblingTitles(table.cases, [ ...suiteTitles(context.suitePath), table.title ]);
+    assertUniqueSiblingTitles(table.cases, formatNodeLocation(table, context));
 
     const tablePath = [
         ...context.suitePath,
@@ -348,12 +349,10 @@ function collectNode(
     }
 
     if (node.children.length === 0) {
-        throw new TypeError(
-            `Suite must contain at least one child: ${[ ...suiteTitles(context.suitePath), node.title ].join(' > ')}.`
-        );
+        throw new TypeError(`Suite must contain at least one child: ${formatNodeLocation(node, context)}.`);
     }
 
-    assertUniqueSiblingTitles(node.children, [ ...suiteTitles(context.suitePath), node.title ]);
+    assertUniqueSiblingTitles(node.children, formatNodeLocation(node, context));
 
     const childContext = childCollectionContext(node, context);
     const children = mergeCollectedTestCases(node.children.map(function collectChild(child) {
@@ -371,7 +370,7 @@ function collectRoot(root: TestRoot, rootAnnotations: TestAnnotations, rootContr
         throw new TypeError(`Root must contain at least one child: ${root.title}.`);
     }
 
-    assertUniqueSiblingTitles(root.children, [ root.title ]);
+    assertUniqueSiblingTitles(root.children, root.title);
 
     return mergeCollectedTestCases(root.children.map(function collectChild(child) {
         return collectNode(child, {

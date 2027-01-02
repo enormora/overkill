@@ -89,7 +89,7 @@ export const testNode = suite('mutation invocation transport', [
             throw new Error('Collection failure lost its type.');
         }
         scope.assert.equal(restored.runnerErrors()[0]?.subtype, 'loader');
-        scope.assert.equal(restored.runnerErrors()[0]?.message, 'collection failed');
+        scope.assert.equal(restored.runnerErrors()[0]?.message, 'collection failed: collection sentinel');
         return scope.assert.collect();
     }),
     test('rejects malformed requests, results, and collection diagnostics', function (scope) {

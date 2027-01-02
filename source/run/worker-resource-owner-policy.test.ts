@@ -10,29 +10,39 @@ import {
 export const testNode = suite('worker resource owner acknowledgements', [
     table({
         title: 'settles owner completion response exactly once',
-        cases: [ { runnerErrors: [] }, null, new Error('owner disconnected') ].map(function (output, index) {
-            return { output, index };
-        }),
-        caseTitle({ output }) {
-            if (output instanceof Error) {
-                return 'disconnected owner';
+        cases: [
+            { name: 'successful response', output: { runnerErrors: [] }, messages: [] },
+            {
+                name: 'missing response',
+                output: null,
+                messages: [
+                    'Worker-pool resource owner completion failed: ' +
+                    'Worker-pool resource owner completion returned an invalid result.'
+                ]
+            },
+            {
+                name: 'disconnected owner',
+                output: new Error('owner disconnected'),
+                messages: [ 'Worker-pool resource owner completion failed: owner disconnected' ]
             }
-            return output === null ? 'missing response' : 'successful response';
+        ],
+        caseTitle({ name }) {
+            return name;
         },
         async test(scope) {
-            const { output, index } = scope.parameters;
+            const { output, messages } = scope.parameters;
 
             const fixture = await workerResourceOwner(output);
             scope.cleanup(fixture.runtime.pool.destroy);
             await completeWorkerPoolResourceMembers(fixture.runtime, fixture.lifecycle, fixture.members);
             await completeWorkerPoolResourceMembers(fixture.runtime, fixture.lifecycle, fixture.members);
             scope.assert.deepEqual(fixture.calls, [ 'acquire-run-resources', 'complete-resource-owner-work' ]);
-            scope.assert.equal(fixture.runtime.terminalFailure.read(), index !== 0);
+            scope.assert.equal(fixture.runtime.terminalFailure.read(), messages.length > 0);
             scope.assert.deepEqual(
                 fixture.runtime.runState.runnerErrors().map(function (error) {
                     return error.message;
                 }),
-                index === 0 ? [] : [ 'Worker-pool resource owner completion failed.' ]
+                messages
             );
             return scope.assert.collect();
         }

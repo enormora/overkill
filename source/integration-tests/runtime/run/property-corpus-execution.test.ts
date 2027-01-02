@@ -273,7 +273,8 @@ export const testNode = suite(
             });
             scope.assert.equal(result.summary.failed, 1);
             scope.assert.true(result.runnerErrors.some(function corpusWriteFailure(error) {
-                return error.subtype === 'runtime-state' && error.message === 'Failed to write property corpus.';
+                return error.subtype === 'runtime-state' &&
+                    error.message.startsWith('Failed to write property corpus: ');
             }));
             scope.assert.true(Boolean(result.perTest[0]?.property?.invocations[0]?.confirmedWitness));
             return scope.assert.collect();

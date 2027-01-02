@@ -274,7 +274,7 @@ const assertRunResourceFailuresBecomeRunnerErrors = defineCompositeAssertion({
         const output = await acquireWorkerRunResources(acquireTask(plan, lifecycle), plan, null);
         return check.group([
             check.deepEqual(output.projectedResources, { resources: [] }),
-            check.equal(output.runnerErrors[0]?.message, 'Resource acquisition failed.'),
+            check.equal(output.runnerErrors[0]?.message, 'Resource acquisition failed: database unavailable'),
             check.equal(output.runnerErrors[0]?.subtype, 'runtime-policy')
         ]);
     }

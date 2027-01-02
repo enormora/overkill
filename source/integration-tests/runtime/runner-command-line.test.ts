@@ -387,10 +387,11 @@ export const testNode = suite('Command-line runner', [
         scope.assert.equal(importFailureResult.exitCode, 2);
         scope.assert.equal(emptySuiteResult.exitCode, 2);
         scope.assert.deepEqual(importFailureResult.fallbackDiagnostics, [
-            `Overkill runner error: Failed to load test module: ${throwsOnImportFixturePath}`
+            `Overkill runner error: Failed to load test module: ${throwsOnImportFixturePath}: fixture import failed`
         ]);
         scope.assert.deepEqual(emptySuiteResult.fallbackDiagnostics, [
-            'Overkill runner error: Failed to collect tests from run inputs.'
+            'Overkill runner error: Failed to collect tests from run inputs: ' +
+            `Suite must contain at least one child: ${emptySuiteFixturePath}: empty.`
         ]);
 
         return scope.assert.collect();

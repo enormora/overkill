@@ -1,13 +1,11 @@
-import { currentReplayWitness } from './replay-context.ts';
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 
 export function resourceReplayErrorMessage(message: string, cause: unknown): string {
     return `${message}: ${cause instanceof Error ? cause.message : String(cause)}`;
 }
 
 export function managedResourceErrorMessage(message: string, cause: unknown): string {
-    return currentReplayWitness()?.kind === 'simulation'
-        ? resourceReplayErrorMessage(message, cause)
-        : `${message}.`;
+    return messageWithReasons(`${message}.`, cause);
 }
 
 export function resourceOwnerAcquisitionErrorMessage(cause: unknown): string {

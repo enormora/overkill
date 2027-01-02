@@ -1,3 +1,4 @@
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import { appendRunnerErrors } from '../engine/execution-result.ts';
 import { workIdentityKey, type WorkId, type AttemptId } from '../test-backbone/identity.ts';
 import { runStatusFromPlan, type RunResult, type RunnerError, type RunArtifact } from '../engine/run-result.ts';
@@ -18,6 +19,18 @@ function unclosedError(owner: AttachmentOwner): RunnerError {
         subtype: 'artifact'
     };
 }
+
+export function witnessStorageError(error: unknown): RunnerError {
+    return {
+        attributedTo: null,
+        attributedToAttempt: null,
+        cause: error,
+        diagnostics: [],
+        message: messageWithReasons('Failed to retain property witnesses.', error),
+        subtype: 'artifact'
+    };
+}
+
 export function attachmentArtifacts(artifacts: readonly RunArtifact[]): readonly RuntimeAttachmentArtifact[] {
     return artifacts.flatMap(function retainedAttachments(artifact) {
         const { id, payload, source } = artifact;

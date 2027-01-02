@@ -105,10 +105,13 @@ export const testNode = suite('merge input discovery and decoding', [
     }),
     test('retains valid records alongside malformed JSON diagnostics', async function (scope) {
         const fixture = mergeInputStorage();
-        fixture.seed('/records/broken.json', '{');
+        fixture.seed('/records/broken.json', '[');
         const result = await readMergeInput(fixture.command, fixture.access);
         scope.assert.equal(result.sources.length, 2);
-        scope.assert.equal(result.errors[0]?.message, 'Cannot read merge input: /records/broken.json');
+        scope.assert.equal(
+            result.errors[0]?.message,
+            'Cannot read merge input: /records/broken.json: Unexpected end of JSON input'
+        );
         return scope.assert.collect();
     }),
     test('rejects a declared input kind that disagrees with storage', async function (scope) {
@@ -141,7 +144,7 @@ export const testNode = suite('merge input discovery and decoding', [
         );
         scope.assert.equal(result.sources.length, 0);
         scope.assert.equal(result.errors[0]?.subtype, 'merge');
-        scope.assert.equal(result.errors[0]?.message, 'Cannot read merge input: missing');
+        scope.assert.equal(result.errors[0]?.message, 'Cannot read merge input: missing: missing input');
         return scope.assert.collect();
     }),
     test('rejects an empty directory instead of reporting a successful merge', async function (scope) {

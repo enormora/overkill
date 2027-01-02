@@ -1,3 +1,4 @@
+import { messageWithReasons } from '../../compare/failure-reasons.ts';
 import { DebugArgumentError } from '../../run/run-debug.ts';
 import type {
     CommandLineExitCode,
@@ -31,7 +32,7 @@ function writeLine(output: WritableOutput, text: string): void {
 }
 
 function formatUnknownError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
+    return error instanceof Error ? messageWithReasons(error.message, error) : String(error);
 }
 
 function writeStdoutLines(stdout: WritableOutput, result: CommandLineRunnerResult): void {
