@@ -29,6 +29,7 @@ export { defineBodyReference } from '../../test-backbone/body-reference.ts';
 export type { BodyReference } from '../../test-backbone/body-reference.ts';
 export { attachDocumentOpener } from '../../test-backbone/document-opener.ts';
 export type { OpenTestDocument, TestDocument } from '../../test-backbone/remote-case-body.ts';
+export { millisecondsUntilSoftTimeout } from '../../test-backbone/soft-timeout.ts';
 export { workIdentityKey } from '../../test-backbone/identity.ts';
 export type { TestFamilyId, WorkId } from '../../test-backbone/identity.ts';
 export type {
