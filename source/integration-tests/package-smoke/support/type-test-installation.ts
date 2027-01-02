@@ -19,14 +19,24 @@ function installedModules(installation: TypeTestInstallation): string {
     return join(installationDirectory(installation), 'node_modules');
 }
 
+async function installWithHoistedDependencies(name: string, modules: string): Promise<void> {
+    const packedPackage = join(packageSmokeDirectory, 'node_modules/@overkill-dev', name);
+    const vendoredDependencies = join(packedPackage, 'node_modules');
+    await cp(vendoredDependencies, modules, { recursive: true });
+    await cp(packedPackage, join(modules, '@overkill-dev', name), {
+        recursive: true,
+        filter(source) {
+            return source !== vendoredDependencies;
+        }
+    });
+}
+
 async function prepareInstallation(installation: TypeTestInstallation): Promise<void> {
-    const destination = join(installedModules(installation), '@overkill-dev');
-    await mkdir(destination, { recursive: true });
+    const modules = installedModules(installation);
+    await mkdir(modules, { recursive: true });
     const packageNames = installedPackages[installation];
     for (const name of packageNames) {
-        await cp(join(packageSmokeDirectory, 'node_modules/@overkill-dev', name), join(destination, name), {
-            recursive: true
-        });
+        await installWithHoistedDependencies(name, modules);
     }
     await sealConsumerDependencies(installationDirectory(installation));
 }
