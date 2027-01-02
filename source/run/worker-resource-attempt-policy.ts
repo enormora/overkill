@@ -1,12 +1,11 @@
-import { randomUUID } from 'node:crypto';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import { resourceCheckSnapshotKey } from '../resource-check-snapshot.ts';
 import { workIdentityKey, type AttemptId, type WorkId } from '../test-backbone/identity.ts';
 import { hasAttachedResourceDescriptors } from '../test-backbone/test-body-resource-attachment.ts';
-import { resourceCheckClient, finalizeRemoteResourceChecks } from './resource-check-client.ts';
 import { caseResourceBoundaryKeys, externallyOwnedResourceScopes } from './resource-lifecycle-boundaries.ts';
 import { resourcePreparationError } from './resource-failure-preparation.ts';
-import type { RunnerError, TestPlanCase, TestRuntimePolicy } from './run-engine-primitives.ts';
+import type { RunnerError, TestRuntimePolicy } from './run-engine-primitives.ts';
+import { admitResourceChecks, finishResourceChecks } from './worker-resource-checks.ts';
 import type { WorkerPoolPreparationReply, WorkerRunTask as WorkerPoolRunTask } from './worker-pool-protocol.ts';
 
 type PrepareLocalOwnerResources = (
@@ -78,65 +77,6 @@ async function ownerPreparationErrors(
         return failure === null ? [] : [ failure ];
     }
 }
-async function admitResourceChecks(task: WorkerPoolRunTask, testCase: TestPlanCase, attempt: AttemptId): Promise<void> {
-    if (task.lifecycle.endpoint === null) {
-        return;
-    }
-    const admission = await resourceCheckClient(task.lifecycle.endpoint).exchange({
-        kind: 'admit',
-        request: randomUUID(),
-        interval: { kind: 'attempt', work: testCase.workId, attempt }
-    });
-    if (admission.errors.length > 0) {
-        throw new AggregateError(admission.errors, 'Resource admission failed.');
-    }
-}
-type ProjectedCheckEvidence = {
-    readonly failures: PreparationFailures;
-    readonly snapshots: Checkpoints;
-};
-async function collectResourceChecks(
-    task: WorkerPoolRunTask,
-    testCase: TestPlanCase,
-    attempt: AttemptId,
-    evidence: ProjectedCheckEvidence
-): Promise<void> {
-    if (task.lifecycle.endpoint === null) {
-        return;
-    }
-    const result = await finalizeRemoteResourceChecks(task.lifecycle.endpoint, {
-        kind: 'attempt',
-        work: testCase.workId,
-        attempt
-    });
-    for (const snapshot of result.snapshots) {
-        evidence.snapshots.set(resourceCheckSnapshotKey(snapshot), snapshot);
-    }
-    if (result.errors.length > 0) {
-        throw new AggregateError(result.errors, 'Resource observation is incomplete.');
-    }
-}
-async function finishResourceChecks(
-    task: WorkerPoolRunTask,
-    testCase: TestPlanCase,
-    attempt: AttemptId,
-    evidence: ProjectedCheckEvidence
-): Promise<void> {
-    try {
-        await collectResourceChecks(task, testCase, attempt, evidence);
-    } catch (error: unknown) {
-        const key = `${workIdentityKey(testCase.workId)}:${attempt.index}`;
-        evidence.failures.set(key, [ ...evidence.failures.get(key) ?? [], {
-            attributedTo: testCase.id,
-            attributedToWork: testCase.workId,
-            attributedToAttempt: attempt,
-            cause: error,
-            diagnostics: [],
-            message: 'Resource observation finalization failed.',
-            subtype: 'fixture'
-        } ]);
-    }
-}
 export function createWorkerResourceAttemptPolicy(
     policy: TestRuntimePolicy,
     task: WorkerPoolRunTask,
@@ -160,7 +100,12 @@ export function createWorkerResourceAttemptPolicy(
             try {
                 return await policy.runAttempt(testCase, attempt, run);
             } finally {
-                await finishResourceChecks(task, testCase, attempt, { failures, snapshots });
+                const checks = await finishResourceChecks(task, testCase, attempt);
+                const key = `${workIdentityKey(testCase.workId)}:${attempt.index}`;
+                failures.set(key, [ ...failures.get(key) ?? [], ...checks.errors ]);
+                for (const snapshot of checks.snapshots) {
+                    snapshots.set(resourceCheckSnapshotKey(snapshot), snapshot);
+                }
             }
         },
         async prepareAttempt(testCase, attempt) {
@@ -184,7 +129,3 @@ export function createWorkerResourceAttemptPolicy(
         }
     };
 }
-
-type PreparationFailures = Map<string, readonly RunnerError[]>;
-
-type Checkpoints = Map<string, ResourceCheckSnapshot>;

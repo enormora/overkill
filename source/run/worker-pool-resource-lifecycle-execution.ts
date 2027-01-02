@@ -16,7 +16,13 @@ import {
     type WorkerPoolBatchCommand
 } from './worker-pool-command.ts';
 import type { WorkerPoolLeaseMember } from './worker-pool-dispatch-state.ts';
-import { resourceTaskChannel, runResourceTask, type WorkerPoolTaskChannel } from './worker-pool-resource-task.ts';
+import {
+    resourceLifecycleError,
+    resourcePreparationFailure,
+    resourceTaskChannel,
+    runResourceTask,
+    type WorkerPoolTaskChannel
+} from './worker-pool-resource-task.ts';
 import {
     createWorkerPoolMessageChannel,
     type WorkerPoolPrepareResourcesTask,
@@ -146,18 +152,6 @@ function recordResourceRunnerErrors(runtime: WorkerPoolRunRuntime, errors: reado
         runtime.runState.recordRunnerErrors(errors);
         runtime.terminalFailure.write(true);
     }
-}
-
-function resourceLifecycleError(message: string, cause: unknown): RunnerError {
-    return {
-        attributedToAttempt: null,
-        attributedTo: null,
-        attributedToWork: null,
-        cause,
-        diagnostics: cause instanceof Error ? [ { label: 'reason', value: cause.message } ] : [],
-        message,
-        subtype: 'runtime-policy'
-    };
 }
 
 function recordResourceLifecycleFailure(runtime: WorkerPoolRunRuntime, message: string, cause: unknown): void {
@@ -493,15 +487,7 @@ async function resourcePreparationResponse(
     try {
         return await prepareWorkerPoolResourceArtifacts(runtime, message.work, message.attempt, taskRun);
     } catch (error: unknown) {
-        return [ {
-            attributedTo: message.work.case,
-            attributedToWork: message.work,
-            attributedToAttempt: message.attempt,
-            cause: error,
-            diagnostics: [],
-            message: 'Resource owner preparation failed.',
-            subtype: 'artifact'
-        } ];
+        return [ resourcePreparationFailure(message, error) ];
     }
 }
 async function replyResourcePreparation(

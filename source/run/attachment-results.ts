@@ -18,6 +18,18 @@ function unclosedError(owner: AttachmentOwner): RunnerError {
         subtype: 'artifact'
     };
 }
+
+export function witnessStorageError(error: unknown): RunnerError {
+    return {
+        attributedTo: null,
+        attributedToAttempt: null,
+        cause: error,
+        diagnostics: [],
+        message: 'Failed to retain property witnesses.',
+        subtype: 'artifact'
+    };
+}
+
 export function attachmentArtifacts(artifacts: readonly RunArtifact[]): readonly RuntimeAttachmentArtifact[] {
     return artifacts.flatMap(function retainedAttachments(artifact) {
         const { id, payload, source } = artifact;

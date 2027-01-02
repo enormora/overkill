@@ -3,7 +3,7 @@ import { defaultAttachmentLimits, type RuntimeAttachmentArtifact } from '../test
 import { createAttachmentRecord, type AttachmentRecord } from './attachment-record.ts';
 import { createRunAttachmentStore, type AttachmentStorageSession } from './attachment-storage-session.ts';
 import { createAttachmentExecution, type AttachmentExecution } from './attachment-execution.ts';
-import { resultWithRuntimeAttachments } from './attachment-results.ts';
+import { resultWithRuntimeAttachments, witnessStorageError } from './attachment-results.ts';
 import { runWithArtifactFinalizer } from './attachment-coordinator-context.ts';
 import { retainWitnessAttachment } from './witness-attachment.ts';
 import type { ResolvedRun } from './run-types.ts';
@@ -27,17 +27,6 @@ type PropertyWitnessStorage = {
     readonly store: Pick<AttachmentStorageSession['store'], 'finish' | 'selectedArtifacts' | 'settleResult'>;
     readonly execution: AttachmentExecution;
 };
-
-function witnessStorageError(error: unknown): RunnerError {
-    return {
-        attributedTo: null,
-        attributedToAttempt: null,
-        cause: error,
-        diagnostics: [],
-        message: 'Failed to retain property witnesses.',
-        subtype: 'artifact'
-    };
-}
 
 function hasConfirmedWitness(result: RunResult): boolean {
     return result.perTest.some(function confirmed(testCase) {
