@@ -2,6 +2,7 @@ import { suite, table, test } from '@overkill-dev/test';
 import { defineRuntimeMatrix } from '../packages/resources/resources.entry-point.ts';
 import { collectComponentVersions, type ComponentVersion } from '../resource-versions.ts';
 import { startRuntime } from '../resources/host-resource-sessions.ts';
+import { runWithSoftDeadline } from '../test-backbone/soft-timeout.ts';
 import { createPlaywrightLibrary, type PlaywrightLibraryFixture } from '../test-support/playwright-library.ts';
 import type { BrowserEngine } from './browser-provisioning.ts';
 import { createPlaywrightRuntimeFactory, type DefinePlaywrightRuntime } from './playwright-runtime.ts';
@@ -116,6 +117,44 @@ export const testNode = suite('Playwright runtime', [
         const session = await startRuntime({ runtime, signal });
         await session.disposeOnce({ signal });
         scope.assert.deepEqual(library.contexts, [ { locale: 'en-GB' } ]);
+        return scope.assert.collect();
+    }),
+    test('limits waits of the context with its default timeout', async function (scope) {
+        const library = createPlaywrightLibrary(uninterrupted);
+        const runtime = createRuntimeFactory(library)({ ...browserInput, defaultTimeout: 250 });
+        const { signal } = new AbortController();
+        const session = await startRuntime({ runtime, signal });
+        await session.disposeOnce({ signal });
+        scope.assert.deepEqual(library.defaultTimeouts, [ 250 ]);
+        return scope.assert.collect();
+    }),
+    test('limits waits of the context by the soft timeout of its test', async function (scope) {
+        const library = createPlaywrightLibrary(uninterrupted);
+        const runtime = createRuntimeFactory(library)(browserInput);
+        const { signal } = new AbortController();
+        const session = await runWithSoftDeadline(function readRemaining() {
+            return 5000;
+        }, async function startWithinTest() {
+            return await startRuntime({ runtime, signal });
+        });
+        await session.disposeOnce({ signal });
+        scope.assert.deepEqual(library.defaultTimeouts, [ 4000 ]);
+        return scope.assert.collect();
+    }),
+    test('keeps the timeouts of Playwright without a soft timeout', async function (scope) {
+        const library = createPlaywrightLibrary(uninterrupted);
+        const runtime = createRuntimeFactory(library)(browserInput);
+        const { signal } = new AbortController();
+        const session = await startRuntime({ runtime, signal });
+        await session.disposeOnce({ signal });
+        scope.assert.deepEqual(library.defaultTimeouts, []);
+        return scope.assert.collect();
+    }),
+    test('rejects an invalid default timeout when defined', function (scope) {
+        const defineRuntime = createRuntimeFactory(createPlaywrightLibrary(uninterrupted));
+        scope.assert.throws(function () {
+            defineRuntime({ ...browserInput, defaultTimeout: 0 });
+        }, { message: 'defaultTimeout must be a positive whole number of milliseconds.' });
         return scope.assert.collect();
     }),
     test('runs test bodies on the host', function (scope) {
