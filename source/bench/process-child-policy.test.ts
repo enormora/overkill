@@ -1,5 +1,6 @@
 import { table, suite, test, testDouble } from '@overkill-dev/test';
 
+import { fixtureUsage, recordUsage } from '../test-support/command-usage.ts';
 import { pipeProcess, terminalProcess, processLaunch, stoppedProcess } from '../test-support/process-child-runtime.ts';
 import { launchPipeProcess, launchTerminalProcess, sendProcessGroupSignal, stopProcessChild } from './process-child.ts';
 import { ProcessDeadlineError } from './process-deadline.ts';
@@ -12,7 +13,7 @@ export const testNode = suite('process transport ownership', [
         fixture.child.closeInput();
         fixture.finish(0, null);
         const [ exit ] = await Promise.all([ fixture.child.exit, fixture.child.closed ]);
-        scope.assert.deepEqual(exit, { code: 0, signal: null, time: 1234n });
+        scope.assert.deepEqual(exit, { code: 0, signal: null, time: 1234n, usage: fixtureUsage });
         scope.assert.deepEqual(
             { pid: fixture.child.pid, input: fixture.input, ended: fixture.stdin.writableEnded },
             { pid: 42, input: [ 'input' ], ended: true }
@@ -21,6 +22,20 @@ export const testNode = suite('process transport ownership', [
             stdout: { text: 'output' },
             stderr: { text: 'warning' }
         });
+        return scope.assert.collect();
+    }),
+    test('observes usage from the launch of a pipe process to its exit', function (scope) {
+        const fixture = pipeProcess(null, 42);
+        scope.assert.deepEqual(fixture.usage, [ 'launched' ]);
+        fixture.finish(0, null);
+        scope.assert.deepEqual(fixture.usage, [ 'launched', { exited: 42 } ]);
+        return scope.assert.collect();
+    }),
+    test('observes usage from the launch of a terminal process to its exit', function (scope) {
+        const fixture = terminalProcess();
+        scope.assert.deepEqual(fixture.usage, [ 'launched' ]);
+        fixture.exit(0, undefined);
+        scope.assert.deepEqual(fixture.usage, [ 'launched', { exited: 42 } ]);
         return scope.assert.collect();
     }),
     test('rejects resizing a pipe process', function (scope) {
@@ -36,7 +51,12 @@ export const testNode = suite('process transport ownership', [
         fixture.events.emit('exit', null, 'SIGTERM');
         fixture.events.emit('close');
         scope.assert.equal(fixture.child.pid, null);
-        scope.assert.deepEqual(await fixture.child.exit, { code: null, signal: 'SIGTERM', time: 1234n });
+        scope.assert.deepEqual(await fixture.child.exit, {
+            code: null,
+            signal: 'SIGTERM',
+            time: 1234n,
+            usage: fixtureUsage
+        });
         await fixture.child.closed;
         return scope.assert.collect();
     }),
@@ -81,6 +101,7 @@ export const testNode = suite('process transport ownership', [
             const error = new Error('spawn failed');
             scope.assert.throws(function () {
                 launchPipeProcess(processLaunch('pipes'), {
+                    usage: recordUsage().observation,
                     now() {
                         return 0n;
                     },
@@ -91,6 +112,7 @@ export const testNode = suite('process transport ownership', [
             }, { exact: error });
             scope.assert.throws(function () {
                 launchTerminalProcess(processLaunch('pty'), {
+                    usage: recordUsage().observation,
                     now() {
                         return 0n;
                     },
@@ -115,7 +137,8 @@ export const testNode = suite('process transport ownership', [
             scope.assert.deepEqual(await fixture.child.exit, {
                 code: scope.parameters === 15 ? null : 7,
                 signal: scope.parameters === 15 ? '15' : null,
-                time: 1234n
+                time: 1234n,
+                usage: fixtureUsage
             });
             await fixture.child.closed;
             scope.assert.partialDeepEqual(
@@ -131,6 +154,7 @@ export const testNode = suite('process transport ownership', [
     test('rejects pipe input at the terminal boundary', function (scope) {
         scope.assert.throws(function () {
             launchTerminalProcess(processLaunch('pipes'), {
+                usage: recordUsage().observation,
                 now() {
                     return 0n;
                 },

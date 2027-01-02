@@ -406,11 +406,29 @@ terminal. Terminal markers select `stream: 'terminal'`; pipes select `stdout`
 or `stderr`. Matching preserves ANSI sequences and continues beyond retained
 output limits. First output and explicit readiness are separate metrics.
 
+Every command that runs to its exit reports usage from the operating system,
+whatever language it is written in:
+
+- `cpuTotalMicroseconds`: user and system time of the command, all its threads, and
+    every child process that it waited for
+- `peakResidentSetBytes`: resident memory of the largest single process among them
+
+A reading is unavailable, with its reason, instead of too low:
+
+- The command left processes running in its process group.
+- The measurement ended before the command did (`ready` and `interaction`).
+- The command needed no more memory than the small Node process that launches it. On
+    Linux a program inherits the peak of its launcher, so smaller peaks are unknown.
+- Node has no FFI support, or its permission model denies it. Overkill asks the
+    operating system through the experimental `node:ffi`.
+
+Processes that leave the process group, such as daemons, are not counted.
+
 `instrumentation: 'node'` requires the command executable to be Node. Its probe
 reports child CPU, memory, and event loop readings with a separate observation
 window. CPU totals and peak RSS cover the child lifetime; event loop observation
 starts when the probe loads. Delay readings stay unavailable until an event loop
-observation exists. Without instrumentation these readings are not offered.
+observation exists. Without instrumentation these child readings are not offered.
 Wall time starts at target launch and ends at the selected checkpoint; teardown is outside
 that interval. Cancellation and completion terminate the owned process group,
 with forced termination after a bounded grace period.

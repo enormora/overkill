@@ -49,7 +49,6 @@ type HelperConnection = {
 };
 export type ProcessHelper = {
     readonly run: (request: ProcessCommand, signal: AbortSignal) => Promise<ProcessExecution>;
-    readonly cancel: () => void;
     readonly close: () => Promise<void>;
 };
 const helperStartupMilliseconds = 5000;
@@ -283,9 +282,6 @@ export function connectProcessHelper(
         async run(request, signal) {
             return await runHelperCommand(connection, request, signal);
         },
-        cancel() {
-            cancelHelperInvocation(connection);
-        },
         async close() {
             await closeHelper(connection);
         }
@@ -297,7 +293,7 @@ export function createProcessHelper(instrumentation: ProcessInstrumentation, max
         connect(startupSignal) {
             return fork(processHelperEntryPointUrl, [], {
                 detached: true,
-                execArgv: [],
+                execArgv: [ '--disable-warning=ExperimentalWarning' ],
                 killSignal: 'SIGKILL',
                 signal: startupSignal,
                 stdio: [ 'ignore', 'ignore', 'pipe', 'ipc' ]

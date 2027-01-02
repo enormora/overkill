@@ -9,11 +9,13 @@ import {
     type ProcessLaunch,
     type ProcessChild
 } from '../bench/process-child.ts';
+import { fixtureUsage, recordUsage } from './command-usage.ts';
 
 const exitTime = 1234n;
 const capturedOutputBytes = 100;
 type PipeFixture = {
     readonly child: ProcessChild;
+    readonly usage: readonly unknown[];
     readonly events: EventEmitter;
     readonly input: readonly string[];
     readonly stdin: Writable;
@@ -25,6 +27,7 @@ type PipeFixture = {
 };
 type TerminalFixture = {
     readonly child: ProcessChild;
+    readonly usage: readonly unknown[];
     readonly calls: readonly string[];
     readonly output: ProcessOutput;
     readonly data: (text: string) => void;
@@ -56,7 +59,9 @@ export function pipeProcess(writeFailure: Error | null, pid: number | undefined)
     const stdout = new PassThrough();
     const stderr = new PassThrough();
     const launch = processLaunch('pipes');
+    const usage = recordUsage();
     const child = launchPipeProcess(launch, {
+        usage: usage.observation,
         now() {
             return exitTime;
         },
@@ -66,6 +71,7 @@ export function pipeProcess(writeFailure: Error | null, pid: number | undefined)
     });
     return {
         child,
+        usage: usage.events,
         events,
         input,
         stdin,
@@ -93,7 +99,9 @@ export function terminalProcess(): TerminalFixture {
     );
     const calls: string[] = [];
     const launch = processLaunch('pty');
+    const usage = recordUsage();
     const child = launchTerminalProcess(launch, {
+        usage: usage.observation,
         now() {
             return exitTime;
         },
@@ -131,6 +139,7 @@ export function terminalProcess(): TerminalFixture {
     });
     return {
         child,
+        usage: usage.events,
         calls,
         output: launch.output,
         data(text: string) {
@@ -144,7 +153,7 @@ export function terminalProcess(): TerminalFixture {
 export function stoppedProcess(pid: number | null): ProcessChild {
     return {
         pid,
-        exit: Promise.resolve({ code: 0, signal: null, time: exitTime }),
+        exit: Promise.resolve({ code: 0, signal: null, time: exitTime, usage: fixtureUsage }),
         closed: Promise.resolve(),
         async write() {
             return undefined;

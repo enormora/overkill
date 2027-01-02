@@ -742,6 +742,11 @@ Process strategies support Linux and macOS with a fresh owned process group per
 warmup or measured invocation. Explicit exit, readiness, and interaction
 checkpoints define the wall interval; teardown follows outside it. Pipe and PTY
 output is bounded, with literal marker matching independent of retention.
+CPU time and peak resident memory come from the operating system for any program
+that runs to its exit, including the children it waited for. Each sample uses a
+fresh launcher process, because the operating system keeps only the largest peak of
+all finished children. Usage that may be incomplete is unavailable, never estimated.
+Numbers that a tool prints about itself are not evidence.
 Optional Node instrumentation reports child readings and its observation window.
 Runner artifacts retain process observations for HTML case details.
 

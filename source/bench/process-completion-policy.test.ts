@@ -1,5 +1,6 @@
 import { table, suite, test } from '@overkill-dev/test';
 
+import { fixtureUsage } from '../test-support/command-usage.ts';
 import { completionProcess } from '../test-support/process-completion.ts';
 import { completeProcess } from './process-interactions.ts';
 import { processCheckpoint, withProcessTimeline, type ProcessCheckpoint } from './process-timeline.ts';
@@ -23,7 +24,12 @@ export const testNode = suite('process completion and timeline policy', [
             fixture.output
         );
         scope.assert.equal(result.time, 1234n);
-        scope.assert.deepEqual<unknown, unknown>(result.exit, { code: 0, signal: null, time: 1234n });
+        scope.assert.deepEqual<unknown, unknown>(result.exit, {
+            code: 0,
+            signal: null,
+            time: 1234n,
+            usage: fixtureUsage
+        });
         scope.assert.equal(typeof result.readiness, 'bigint');
         scope.assert.deepEqual(result.interactions, {});
         scope.assert.deepEqual(fixture.calls, [ 'write:first', 'close' ]);

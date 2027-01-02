@@ -4,7 +4,7 @@ import { processSampling } from '../test-support/process-sampling.ts';
 
 export const testNode = suite('process sampling helper ownership', [
     table({
-        title: 'creates a lazy shared helper on supported platforms',
+        title: 'creates one lazy helper for each sample on supported platforms',
         cases: [ 'linux', 'darwin' ] as const,
         caseTitle(platform) {
             return platform;
@@ -21,34 +21,21 @@ export const testNode = suite('process sampling helper ownership', [
                 await fixture.measure('measured');
             }, { message: 'Target failed.' });
             await fixture.session.dispose();
-            scope.assert.equal(fixture.created.length, 1);
-            scope.assert.equal(fixture.created[0]?.instrumentation, 'off');
-            scope.assert.deepEqual(fixture.calls, [ 'run', 'run', 'close' ]);
+            scope.assert.deepEqual(
+                fixture.created.map(function (helper) {
+                    return helper.instrumentation;
+                }),
+                [ 'off', 'off' ]
+            );
+            scope.assert.deepEqual(fixture.calls, [ 'run', 'close', 'run', 'close' ]);
             return scope.assert.collect();
         }
     }),
-    test(
-        'cancels an acquired helper and unregisters cancellation after disposal',
-        async function (scope) {
-            const controller = new AbortController();
-            const fixture = processSampling('linux', controller.signal, null);
-            const sample = fixture.session.sample('measured');
-            await scope.assert.rejects(async function () {
-                await sample.sample.process(fixture.request);
-            }, { message: 'Target failed.' });
-            controller.abort(new Error('cancel'));
-            await sample.dispose();
-            await fixture.session.dispose();
-            await fixture.session.dispose();
-            scope.assert.deepEqual(fixture.calls, [ 'run', 'cancel', 'close' ]);
-            return scope.assert.collect();
-        }
-    ),
     test('does not acquire a helper when disposed before sampling', async function (scope) {
-        const controller = new AbortController();
-        const fixture = processSampling('linux', controller.signal, null);
+        const fixture = processSampling('linux', scope.signal, null);
+        const sample = fixture.session.sample('measured');
+        await sample.dispose();
         await fixture.session.dispose();
-        controller.abort();
         scope.assert.deepEqual(fixture.calls, []);
         scope.assert.deepEqual(fixture.created, []);
         return scope.assert.collect();
@@ -71,8 +58,8 @@ export const testNode = suite('process sampling helper ownership', [
         await scope.assert.rejects(async function () {
             await sample.sample.process(fixture.request);
         }, { message: 'Target failed.' });
+        await scope.assert.rejects(sample.dispose, { exact: failure });
         await sample.dispose();
-        await scope.assert.rejects(fixture.session.dispose, { exact: failure });
         await fixture.session.dispose();
         scope.assert.deepEqual(fixture.calls, [ 'run', 'close' ]);
         return scope.assert.collect();

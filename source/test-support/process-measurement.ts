@@ -1,7 +1,9 @@
 import type { ProcessExecutionInput, ProcessExecutionRuntime } from '../bench/process-execution.ts';
 import { createStoredValue } from '../stored-value.ts';
 import type { ProcessExit, ProcessLaunch } from '../bench/process-child.ts';
-import { unavailableChildMetrics, type NodeProbeReport } from '../bench/process-node-readings.ts';
+import { unavailableChildMetrics } from '../bench/node-child-metrics.ts';
+import type { NodeProbeReport } from '../bench/process-node-readings.ts';
+import { fixtureUsage } from './command-usage.ts';
 
 export type ProcessMeasurementScenario = {
     readonly launchError: Error | null;
@@ -43,7 +45,7 @@ function completeScriptedExit(
         return;
     }
     if (input.exitError === null) {
-        exit.resolve({ code: input.exitCode, signal: null, time: 200_000n });
+        exit.resolve({ code: input.exitCode, signal: null, time: 200_000n, usage: fixtureUsage });
     } else {
         exit.reject(input.exitError);
     }
@@ -132,7 +134,7 @@ export function processMeasurement(input: ProcessMeasurementScenario): ProcessMe
         },
         async dispose() {
             events.push('dispose');
-            exited.read()?.resolve({ code: 0, signal: null, time: 300_000n });
+            exited.read()?.resolve({ code: 0, signal: null, time: 300_000n, usage: fixtureUsage });
             if (input.disposeError !== null) {
                 throw input.disposeError;
             }

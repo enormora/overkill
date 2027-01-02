@@ -5,7 +5,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
-import { executeProcessCommand, type ProcessExecutionInput } from '../../bench/process-execution.ts';
+import { executeProcessCommand } from '../../bench/execute-process-command.ts';
+import type { ProcessExecutionInput } from '../../bench/process-execution.ts';
 import { parseProcessRequest } from '../../bench/process-command.ts';
 import type { ProcessExecution } from '../../bench/process-protocol.ts';
 

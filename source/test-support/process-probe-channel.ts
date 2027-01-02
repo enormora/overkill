@@ -2,7 +2,8 @@ import { Duplex } from 'node:stream';
 import { EventEmitter } from 'node:events';
 import type { TestScope } from '@overkill-dev/test';
 import { openProcessProbe, type ProcessProbeRuntime } from '../bench/process-probe-session.ts';
-import { unavailableChildMetrics, type NodeProbeReport } from '../bench/process-node-readings.ts';
+import { unavailableChildMetrics } from '../bench/node-child-metrics.ts';
+import type { NodeProbeReport } from '../bench/process-node-readings.ts';
 
 type ProbeChannelScenario = {
     readonly snapshotTimeout: boolean;

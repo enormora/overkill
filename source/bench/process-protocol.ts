@@ -1,8 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { z } from 'zod/v4';
 import type { ReadonlyDeep } from 'type-fest';
-import { defaultAttachmentLimits } from '../packages/resources/attachment-context.entry-point.ts';
-import { processRequestSchema } from './process-command.ts';
+import type { ProcessCommand } from './process-command.ts';
+import type { ProcessInstrumentation } from './process-measurement.ts';
 import { measuredProcessSchema, processObservationSchema } from './process-observation.ts';
 
 export const processExecutionSchema = z.discriminatedUnion('status', [
@@ -19,22 +19,19 @@ export const processExecutionSchema = z.discriminatedUnion('status', [
     })
 ]);
 export type ProcessExecution = ReadonlyDeep<z.infer<typeof processExecutionSchema>>;
-const childProfileRequestSchema = z.strictObject({ kind: z.enum([ 'cpu', 'heap' ]), location: z.string() });
-export type ChildProfileRequest = Readonly<z.infer<typeof childProfileRequestSchema>>;
-export const processHelperRequestSchema = z.discriminatedUnion('kind', [
-    z.strictObject({
-        kind: z.literal('run'),
-        timeline: z.boolean().default(false),
-        profiling: childProfileRequestSchema.optional(),
-        id: z.number().int().nonnegative(),
-        request: processRequestSchema,
-        instrumentation: z.enum([ 'node', 'off' ]),
-        maximumBytes: z.number().int().nonnegative().max(defaultAttachmentLimits.maxInlineBytes)
-    }),
-    z.strictObject({ kind: z.literal('cancel') }),
-    z.strictObject({ kind: z.literal('close') })
-]);
-export type ProcessHelperRequest = ReadonlyDeep<z.infer<typeof processHelperRequestSchema>>;
+export type ChildProfileRequest = { readonly kind: 'cpu' | 'heap'; readonly location: string; };
+export type ProcessHelperRequest =
+    { readonly kind: 'cancel'; } |
+    { readonly kind: 'close'; } |
+    {
+        readonly kind: 'run';
+        readonly timeline: boolean;
+        readonly profiling?: ChildProfileRequest;
+        readonly id: number;
+        readonly request: ProcessCommand;
+        readonly instrumentation: ProcessInstrumentation;
+        readonly maximumBytes: number;
+    };
 export const processHelperReplySchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('ready'), version: z.literal(1) }),
     z.strictObject({

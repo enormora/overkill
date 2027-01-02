@@ -15,45 +15,55 @@ export type ProcessSamplingSession = {
     readonly moduleImport: (observation: ModuleImportObservation) => void;
     readonly dispose: () => Promise<void>;
 };
+export type ProcessSamplingRuntime = { readonly platform: string; readonly helper: typeof createProcessHelper; };
 type ProcessBenchmarkSession = {
     readonly strategy: ProcessMeasurementStrategy;
     readonly runtime: ProcessSamplingRuntime;
     readonly signal: AbortSignal;
     readonly evidence: ProcessEvidence;
-    readonly helper: StoredValue<ProcessHelper | null>;
     readonly disposed: StoredValue<boolean>;
-    readonly abort: () => void;
 };
 
-function getProcessHelper(session: ProcessBenchmarkSession): ProcessHelper {
+function createSampleHelper(session: ProcessBenchmarkSession): ProcessHelper {
     if (session.disposed.read()) {
         throw new MeasurementContractError('Process sampling session is closed.', {});
     }
     const maximum = defaultAttachmentLimits.maxInlineBytes;
     const maximumBytes = Math.min(currentAttachmentLimits()?.maxInlineBytes ?? maximum, maximum);
-    const helper = session.helper.read() ?? session.runtime.helper(session.strategy.instrumentation, maximumBytes);
-    session.helper.write(helper);
-    return helper;
+    return session.runtime.helper(session.strategy.instrumentation, maximumBytes);
 }
 
-async function closeSessionHelper(session: ProcessBenchmarkSession): Promise<void> {
-    await session.helper.read()?.close();
+async function closeSampleHelper(helper: StoredValue<ProcessHelper | null>): Promise<void> {
+    const owned = helper.read();
+    helper.write(null);
+    await owned?.close();
 }
 
-async function disposeSession(session: ProcessBenchmarkSession): Promise<void> {
-    if (session.disposed.read()) {
-        return;
-    }
-    session.disposed.write(true);
-    session.signal.removeEventListener('abort', session.abort);
-    try {
-        await closeSessionHelper(session);
-    } finally {
-        await session.evidence.retain();
-    }
+function createSessionSample(session: ProcessBenchmarkSession, phase: ProcessPhase): ProcessSampleLifetime {
+    const helper = createStoredValue<ProcessHelper | null>(null);
+    const invocation = createProcessInvocation({
+        helper() {
+            const created = createSampleHelper(session);
+            helper.write(created);
+            return created;
+        },
+        signal: session.signal,
+        observe(execution) {
+            session.evidence.append(phase, execution);
+        }
+    });
+    return {
+        ...invocation,
+        async dispose() {
+            try {
+                await invocation.dispose();
+            } finally {
+                await closeSampleHelper(helper);
+            }
+        }
+    };
 }
 
-export type ProcessSamplingRuntime = { readonly platform: string; readonly helper: typeof createProcessHelper; };
 export function openProcessSamplingSession(
     strategy: ProcessMeasurementStrategy,
     signal: AbortSignal,
@@ -62,34 +72,21 @@ export function openProcessSamplingSession(
     if (runtime.platform !== 'linux' && runtime.platform !== 'darwin') {
         throw new MeasurementContractError('Process benchmarks support Linux and macOS.', {});
     }
-    const helper = createStoredValue<ProcessHelper | null>(null);
     const session: ProcessBenchmarkSession = {
         strategy,
         runtime,
         signal,
-        helper,
         evidence: createProcessEvidence(),
-        disposed: createStoredValue(false),
-        abort() {
-            helper.read()?.cancel();
-        }
+        disposed: createStoredValue(false)
     };
-    signal.addEventListener('abort', session.abort);
     return {
         moduleImport: session.evidence.moduleImport,
         sample(phase) {
-            return createProcessInvocation({
-                helper() {
-                    return getProcessHelper(session);
-                },
-                signal,
-                observe(execution) {
-                    session.evidence.append(phase, execution);
-                }
-            });
+            return createSessionSample(session, phase);
         },
         async dispose() {
-            await disposeSession(session);
+            session.disposed.write(true);
+            await session.evidence.retain();
         }
     };
 }

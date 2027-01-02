@@ -1,12 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { withProcessTimeline, type ProcessCheckpoint } from '../../bench/process-timeline.ts';
 import { createStoredValue, type StoredValue } from '../../stored-value.ts';
-import type { executeProcessCommand } from '../../bench/process-execution.ts';
-import {
-    processHelperRequestSchema,
-    type ProcessExecution,
-    type ProcessHelperReply,
-    type ProcessHelperRequest
+import type { executeProcessCommand } from '../../bench/execute-process-command.ts';
+import type {
+    ProcessExecution,
+    ProcessHelperReply,
+    ProcessHelperRequest
 } from '../../bench/process-protocol.ts';
 import { installNodePlatform } from '../../platform/install-node-platform.ts';
 
@@ -96,13 +95,13 @@ function startProcessHost(execute: typeof executeProcessCommand): void {
     process.once('disconnect', function () {
         host.running.write(shutdownHost(host));
     });
-    process.on('message', function (value) {
-        receiveHostCommand(host, processHelperRequestSchema.parse(value));
+    process.on('message', function (message: ProcessHelperRequest) {
+        receiveHostCommand(host, message);
     });
     sendReply({ kind: 'ready', version: 1 });
 }
 
 if (process.argv[1] === fileURLToPath(processHelperEntryPointUrl)) {
-    const { executeProcessCommand: execute } = await import('../../bench/process-execution.ts');
+    const { executeProcessCommand: execute } = await import('../../bench/execute-process-command.ts');
     startProcessHost(execute);
 }

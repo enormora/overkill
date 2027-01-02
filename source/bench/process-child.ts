@@ -1,10 +1,16 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { IPty } from 'node-pty';
 import { ProcessDeadlineError, withinProcessDeadline } from './process-deadline.ts';
 import type { ProcessCommand } from './process-command.ts';
+import type { CommandUsageObservation, CommandUsageReadings } from './command-usage.ts';
 import type { ProcessOutput } from './process-output.ts';
 
-export type ProcessExit = { readonly code: number | null; readonly signal: string | null; readonly time: bigint; };
+export type ProcessExit = {
+    readonly code: number | null;
+    readonly signal: string | null;
+    readonly time: bigint;
+    readonly usage: CommandUsageReadings;
+};
 export type ProcessChild = {
     readonly pid: number | null;
     readonly exit: Promise<ProcessExit>;
@@ -31,27 +37,37 @@ export type PipeLaunchRuntime = {
         };
     };
     readonly now: () => bigint;
+    readonly usage: CommandUsageObservation;
 };
 export type TerminalLaunchRuntime = {
     readonly spawn: (input: ProcessLaunch) => Pick<IPty, 'onData' | 'onExit' | 'pid' | 'resize' | 'write'>;
     readonly now: () => bigint;
+    readonly usage: CommandUsageObservation;
 };
-export function launchPipeProcess(input: ProcessLaunch, runtime: PipeLaunchRuntime): ProcessChild {
-    const child = runtime.spawn(input);
-    const exited = Promise.withResolvers<ProcessExit>();
-    const closed = Promise.withResolvers<undefined>();
+
+type PipedOutput = Readonly<Pick<ChildProcessWithoutNullStreams, 'stderr' | 'stdout'>>;
+
+function capturePipes(child: PipedOutput, output: ProcessOutput): void {
     child.stdout.on('data', function captureStdout(chunk: Buffer) {
-        input.output.append('stdout', chunk);
+        output.append('stdout', chunk);
     });
     child.stderr.on('data', function captureStderr(chunk: Buffer) {
-        input.output.append('stderr', chunk);
+        output.append('stderr', chunk);
     });
+}
+
+export function launchPipeProcess(input: ProcessLaunch, runtime: PipeLaunchRuntime): ProcessChild {
+    const child = runtime.spawn(input);
+    runtime.usage.launched();
+    const exited = Promise.withResolvers<ProcessExit>();
+    const closed = Promise.withResolvers<undefined>();
+    capturePipes(child, input.output);
     child.stdin.on('error', function rejectInput(error: Error) {
         exited.reject(error);
     });
     child.on('error', exited.reject);
     child.on('exit', function recordExit(code, signal) {
-        exited.resolve({ code, signal, time: runtime.now() });
+        exited.resolve({ code, signal, time: runtime.now(), usage: runtime.usage.exited(child.pid ?? null) });
     });
     child.on('close', function processOutputClosed() {
         closed.resolve(undefined);
@@ -85,6 +101,7 @@ export function launchTerminalProcess(input: ProcessLaunch, runtime: TerminalLau
         throw new TypeError('Terminal execution requires PTY options.');
     }
     const child = runtime.spawn(input);
+    runtime.usage.launched();
     const exited = Promise.withResolvers<ProcessExit>();
     const closed = Promise.withResolvers<undefined>();
     child.onData(function captureTerminal(text) {
@@ -94,7 +111,8 @@ export function launchTerminalProcess(input: ProcessLaunch, runtime: TerminalLau
         exited.resolve({
             code: exit.signal === undefined || exit.signal === 0 ? exit.exitCode : null,
             signal: exit.signal === undefined || exit.signal === 0 ? null : String(exit.signal),
-            time: runtime.now()
+            time: runtime.now(),
+            usage: runtime.usage.exited(child.pid)
         });
         closed.resolve(undefined);
     });
@@ -111,41 +129,6 @@ export function launchTerminalProcess(input: ProcessLaunch, runtime: TerminalLau
         resize(columns, rows) {
             child.resize(columns, rows);
         }
-    };
-}
-export async function prepareProcessLauncher(kind: 'pipes' | 'pty'): Promise<(input: ProcessLaunch) => ProcessChild> {
-    if (kind === 'pipes') {
-        return function pipeChild(input) {
-            return launchPipeProcess(input, {
-                now: process.hrtime.bigint,
-                spawn(request) {
-                    return spawn(request.request.command[0], request.arguments, {
-                        cwd: request.request.cwd,
-                        env: request.environment,
-                        detached: true,
-                        stdio: [ 'pipe', 'pipe', 'pipe' ]
-                    });
-                }
-            });
-        };
-    }
-    const terminal = await import('node-pty');
-    return function terminalChild(input) {
-        return launchTerminalProcess(input, {
-            now: process.hrtime.bigint,
-            spawn(request) {
-                if (request.request.kind !== 'pty') {
-                    throw new TypeError('Terminal execution requires PTY options.');
-                }
-                return terminal.spawn(request.request.command[0], Array.from(request.arguments), {
-                    cwd: request.request.cwd,
-                    env: request.environment,
-                    name: request.request.name,
-                    cols: request.request.columns,
-                    rows: request.request.rows
-                });
-            }
-        });
     };
 }
 

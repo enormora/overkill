@@ -92,6 +92,8 @@ export const testNode = suite('benchmark measurement types', [
     test('offers readings from inside the child only with Node instrumentation', async function (scope) {
         const plain = await measureCommand({ command: 'node' });
         const instrumented = await measureNodeCommand({ command: 'node' });
+        scope.assert(types.equal<typeof plain.metrics.cpuTotalMicroseconds, MetricReading>());
+        scope.assert(types.equal<typeof plain.metrics.peakResidentSetBytes, MetricReading>());
         scope.assert(types.lacksKey<typeof plain.metrics, 'processCpuTotalMicroseconds'>());
         scope.assert(types.equal<typeof instrumented.metrics.processCpuTotalMicroseconds, MetricReading>());
         return scope.assert.collect();

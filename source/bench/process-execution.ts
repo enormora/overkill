@@ -1,9 +1,9 @@
 import { createStoredValue, type StoredValue } from '../stored-value.ts';
 import type { ProcessCommand } from './process-command.ts';
-import { prepareProcessLauncher, disposeProcessChild, type ProcessChild, type ProcessLaunch } from './process-child.ts';
+import type { ProcessChild, ProcessLaunch } from './process-child.ts';
 import { processOutput, type ProcessOutput } from './process-output.ts';
 import { completeProcess, type ProcessCompletionResult } from './process-interactions.ts';
-import { createProcessProbe, type ProcessProbe } from './process-probe-session.ts';
+import type { ProcessProbe } from './process-probe-session.ts';
 import type { ChildProfileRequest, ProcessExecution } from './process-protocol.ts';
 import type { MeasuredProcess } from './process-observation.ts';
 import { processMeasurementResult } from './process-measurement-result.ts';
@@ -19,7 +19,7 @@ export type ProcessExecutionInput = {
     readonly started: (pid: number) => void;
 };
 export type ProcessExecutionRuntime = {
-    readonly prepare: typeof prepareProcessLauncher;
+    readonly prepare: (request: ProcessCommand) => Promise<(input: ProcessLaunch) => ProcessChild>;
     readonly probe: () => Promise<ProcessProbe>;
     readonly dispose: (child: ProcessChild) => Promise<void>;
     readonly now: () => bigint;
@@ -145,7 +145,7 @@ function identifyMeasuredChild(measurement: CommandMeasurement, child: ProcessCh
 
 async function startMeasuredProcess(measurement: CommandMeasurement): Promise<StartedProcess> {
     measurement.input.signal.throwIfAborted();
-    const launch = await measurement.runtime.prepare(measurement.input.request.kind);
+    const launch = await measurement.runtime.prepare(measurement.input.request);
     measurement.probe.write(
         measurement.input.instrumentation === 'node' || measurement.input.profiling !== undefined
             ? await measurement.runtime.probe()
@@ -244,13 +244,4 @@ export async function measureProcessCommand(
             cleanupFailure: measurement.cleanupFailure.read()
         }
         : { status: 'measured', result, cleanupFailure: measurement.cleanupFailure.read() };
-}
-
-export async function executeProcessCommand(input: ProcessExecutionInput): Promise<ProcessExecution> {
-    return await measureProcessCommand(input, {
-        prepare: prepareProcessLauncher,
-        probe: createProcessProbe,
-        dispose: disposeProcessChild,
-        now: process.hrtime.bigint
-    });
 }

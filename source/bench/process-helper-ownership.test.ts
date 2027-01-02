@@ -41,9 +41,10 @@ export const testNode = suite('process helper invocation ownership', [
     }),
     test('cancels active invocations through the helper protocol', async function (scope) {
         const fixture = memoryProcessHelper(true, reliableProcessHelper);
-        const running = fixture.helper.run(helperCommand, scope.signal);
+        const controller = new AbortController();
+        const running = fixture.helper.run(helperCommand, controller.signal);
         await Promise.resolve();
-        fixture.helper.cancel();
+        controller.abort();
         fixture.events.emit('message', { kind: 'complete', id: 0, execution: failedProcessExecution });
         await running;
         await fixture.helper.close();
@@ -52,18 +53,6 @@ export const testNode = suite('process helper invocation ownership', [
                 return message.kind;
             }),
             [ 'run', 'cancel', 'close' ]
-        );
-        return scope.assert.collect();
-    }),
-    test('ignores cancellation when no invocation is active', async function (scope) {
-        const fixture = memoryProcessHelper(true, reliableProcessHelper);
-        fixture.helper.cancel();
-        await fixture.helper.close();
-        scope.assert.deepEqual(
-            fixture.sent.map(function (message) {
-                return message.kind;
-            }),
-            [ 'close' ]
         );
         return scope.assert.collect();
     }),
