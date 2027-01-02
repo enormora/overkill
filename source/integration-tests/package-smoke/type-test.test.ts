@@ -42,12 +42,15 @@ if(result.perTest[0]!.workId.familyVariant?.key !== 'typescript@7.1.2') {
 
 console.log('native check passed');`;
 
+type TypeTestProcess = {
+    readonly argumentList: readonly string[];
+    readonly directory: string;
+    readonly nodeOptions: readonly string[];
+    readonly signal: AbortSignal;
+};
 type ScriptOutput = { readonly code: number; readonly stdout: string; readonly stderr: string; };
-async function runTypeTestProcess(
-    directory: string,
-    argumentList: readonly string[],
-    nodeOptions: readonly string[]
-): Promise<ScriptOutput> {
+async function runTypeTestProcess(input: TypeTestProcess): Promise<ScriptOutput> {
+    const { argumentList, directory, nodeOptions, signal } = input;
     const environment = consumerEnvironment(directory);
     return await new Promise(function execute(resolve, reject) {
         execFile(
@@ -55,6 +58,7 @@ async function runTypeTestProcess(
             [ '--disable-warning=PERM0004', ...Array.from(argumentList) ],
             {
                 cwd: directory,
+                signal,
                 timeout: 120_000,
                 env: {
                     ...environment,
@@ -79,8 +83,12 @@ async function runTypeTestProcess(
     });
 }
 
-async function runNode(directory: string, argumentList: readonly string[]): Promise<ScriptOutput> {
-    return await runTypeTestProcess(directory, argumentList, []);
+async function runNode(
+    directory: string,
+    argumentList: readonly string[],
+    signal: AbortSignal
+): Promise<ScriptOutput> {
+    return await runTypeTestProcess({ argumentList, directory, nodeOptions: [], signal });
 }
 
 async function writeCheckingProject(directory: string): Promise<void> {
@@ -204,21 +212,30 @@ export const testNode = suite('type contracts', [
     })
 ]);`;
 
-async function runTypeTestCli(directory: string, args: readonly string[]): Promise<ScriptOutput> {
-    return await runTypeTestProcess(
+async function runTypeTestCli(
+    directory: string,
+    args: readonly string[],
+    signal: AbortSignal
+): Promise<ScriptOutput> {
+    return await runTypeTestProcess({
+        argumentList: [ 'node_modules/@overkill-dev/test/packages/test/overkill.entry-point.js', ...args ],
         directory,
-        [ 'node_modules/@overkill-dev/test/packages/test/overkill.entry-point.js', ...args ],
-        [ '--enable-source-maps' ]
-    );
+        nodeOptions: [ '--enable-source-maps' ],
+        signal
+    });
 }
 
-async function runCallContract(directory: string, source: string): Promise<ScriptOutput> {
+async function runCallContract(directory: string, source: string, signal: AbortSignal): Promise<ScriptOutput> {
     await writeFile(join(directory, 'runner.mts'), source);
-    return await runTypeTestCli(directory, [ 'run', '--profile', 'types' ]);
+    return await runTypeTestCli(directory, [ 'run', '--profile', 'types' ], signal);
 }
 
-async function assertCallContractPasses(assert: TestScope['assert'], directory: string): Promise<void> {
-    const result = await runCallContract(directory, callContractSource);
+async function assertCallContractPasses(
+    assert: TestScope['assert'],
+    directory: string,
+    signal: AbortSignal
+): Promise<void> {
+    const result = await runCallContract(directory, callContractSource, signal);
     assert.equal(result.code, 0, { message: result.stdout + result.stderr });
 }
 
@@ -254,7 +271,7 @@ export const testNode = suite('packaged native type tests', [
                 directory,
                 processModel: scope.parameters,
                 async run(args) {
-                    return await runTypeTestCli(directory, args);
+                    return await runTypeTestCli(directory, args, scope.signal);
                 }
             });
             return scope.assert.collect();
@@ -283,7 +300,8 @@ export const testNode = checks.table({
             checks.of<[string, number]>().notEqual<[number, string]>()
         ] }
     ]
-});`
+});`,
+            scope.signal
         );
         scope.assert.equal(result.code, 0, { message: result.stdout + result.stderr });
         scope.assert.includes(result.stdout, '3 pass');
@@ -294,7 +312,7 @@ export const testNode = checks.table({
 
         const directory = await linkedConsumer('engine');
         await writeCheckingProject(directory);
-        const result = await runNode(directory, [ 'case.mts' ]);
+        const result = await runNode(directory, [ 'case.mts' ], scope.signal);
         scope.assert.equal(result.code, 0, { message: result.stderr });
         scope.assert.equal(result.stdout, 'native check passed\n');
         await scope.assert.rejects(async function () {
@@ -312,7 +330,7 @@ export const testNode = checks.table({
                 recursive: true
             });
             await writeRunnerProject(directory, 'supervised-process');
-            const result = await runNode(directory, [ 'runner.mts' ]);
+            const result = await runNode(directory, [ 'runner.mts' ], scope.signal);
             scope.assert.equal(result.code, 0, { message: result.stderr });
             scope.assert.includes(result.stdout, '1 pass');
             return scope.assert.collect();
@@ -340,18 +358,19 @@ export const testNode = checks.table({
         async test(scope) {
             const directory = await scope.resources.consumer.linkedConsumer('cli');
             await writeRunnerProject(directory, 'supervised-process');
-            await assertCallContractPasses(scope.assert, directory);
+            await assertCallContractPasses(scope.assert, directory, scope.signal);
             const { original, changed, title, diagnostic } = scope.parameters;
             const regression = await runCallContract(
                 directory,
                 callContractSource.replace(original, function replacement() {
                     return changed;
-                })
+                }),
+                scope.signal
             );
             scope.assert.equal(regression.code, 1, { message: regression.stdout + regression.stderr });
             scope.assert.includes(regression.stdout + regression.stderr, title);
             scope.assert.includes(regression.stdout + regression.stderr, diagnostic);
-            await assertCallContractPasses(scope.assert, directory);
+            await assertCallContractPasses(scope.assert, directory, scope.signal);
             return scope.assert.collect();
         }
     }),
@@ -360,7 +379,7 @@ export const testNode = checks.table({
         const directory = await copiedConsumer('runner');
         await writeRunnerProject(directory, 'in-process');
         await writeParityProject(directory);
-        const result = await runNode(directory, [ '--permission-audit', 'parity.mjs' ]);
+        const result = await runNode(directory, [ '--permission-audit', 'parity.mjs' ], scope.signal);
         scope.assert.equal(result.code, 0, { message: result.stdout + result.stderr });
         scope.assert.includes(result.stdout, 'engine and runner delivered original-source evidence');
         return scope.assert.collect();
@@ -411,7 +430,7 @@ await writeFile('tsconfig.json',JSON.stringify(config));
 const drifted=await replay();
 if(drifted.exitCode===0||drifted.runResult?.perTest.length)throw new Error('Admitted drifted source');
 console.log('reproduced and rejected drift');`;
-            const result = await runNode(directory, [ '--input-type=module', '--eval', program ]);
+            const result = await runNode(directory, [ '--input-type=module', '--eval', program ], scope.signal);
             scope.assert.equal(result.code, 0, { message: result.stdout + result.stderr });
             scope.assert.includes(result.stdout, 'reproduced and rejected drift');
             return scope.assert.collect();
@@ -422,7 +441,7 @@ console.log('reproduced and rejected drift');`;
         const directory = await linkedConsumer('runner');
         await writeRunnerProject(directory, 'supervised-process');
         await wedgeCompilerOnExecution(directory);
-        const result = await runNode(directory, [ 'runner.mts' ]);
+        const result = await runNode(directory, [ 'runner.mts' ], scope.signal);
         scope.assert.equal(result.code, 1, { message: result.stderr });
         scope.assert.true(/hard timeout/iu.test(result.stdout + result.stderr), {
             message: result.stdout + result.stderr
@@ -452,7 +471,7 @@ for(const subpath of ['profile','check']) {
 }
 
 console.log('lazy imports passed');`;
-        const result = await runNode(directory, [ '--input-type=module', '--eval', script ]);
+        const result = await runNode(directory, [ '--input-type=module', '--eval', script ], scope.signal);
         scope.assert.equal(result.code, 0, { message: result.stderr });
         scope.assert.equal(result.stdout, 'lazy imports passed\n');
         return scope.assert.collect();
