@@ -16,20 +16,26 @@ function startShutdown(pool: TinypoolInstance): ObservedWorkerShutdown {
         }
     };
 }
+type SimulatedWorker = EventEmitter & { readonly threadId: number; };
+export function simulateWorker(threadId: number): SimulatedWorker {
+    return Object.assign(new EventEmitter(), { threadId });
+}
 type WorkerPoolShutdownFixture = {
     readonly pool: TinypoolInstance;
-    readonly workers: readonly EventEmitter[];
+    readonly workers: readonly SimulatedWorker[];
     readonly calls: readonly string[];
     readonly startShutdown: () => ObservedWorkerShutdown;
-    readonly addWorker: () => EventEmitter;
+    readonly addWorker: () => SimulatedWorker;
+    readonly endedWorkers: readonly number[];
 };
 export function workerPoolShutdown(
     runFailure: Error | null,
     destroyFailure: Error | null,
-    dispatchedWorker: EventEmitter | null
+    dispatchedWorker: SimulatedWorker | null
 ): WorkerPoolShutdownFixture {
-    const workers: EventEmitter[] = [];
+    const workers: SimulatedWorker[] = [];
     const calls: string[] = [];
+    const endedWorkers: number[] = [];
     const original: TinypoolInstance = {
         options: { isolateWorkers: true, maxThreads: 2 },
         get threads() {
@@ -54,7 +60,17 @@ export function workerPoolShutdown(
             }
         }
     };
-    const pool = observeWorkerPoolLifetime(original);
+    const pool = observeWorkerPoolLifetime(original, {
+        close() {
+            return undefined;
+        },
+        endWorker(worker) {
+            endedWorkers.push(worker);
+        },
+        takeErrors() {
+            return [];
+        }
+    });
     return {
         pool,
         startShutdown() {
@@ -62,8 +78,9 @@ export function workerPoolShutdown(
         },
         workers,
         calls,
+        endedWorkers,
         addWorker() {
-            const worker = new EventEmitter();
+            const worker = simulateWorker(workers.length + 1);
             workers.push(worker);
             return worker;
         }

@@ -1,7 +1,10 @@
-import { fork } from 'node:child_process';
+import { fork, type ChildProcess } from 'node:child_process';
 import { analysisOwnerPipe, signalAnalysisGroup } from './analysis-owner-monitor.entry-point.ts';
 import { currentExecutionSession } from './execution-session-context.ts';
 import type { SupervisedChildProcess } from './supervised-child-process.ts';
+import { killProcess, trackWorkerChildProcesses } from './worker-child-processes.ts';
+
+const workerEndEvents = [ 'exit', 'disconnect', 'close' ] as const;
 
 type ChildForkOptions = {
     readonly cwd: string;
@@ -10,6 +13,20 @@ type ChildForkOptions = {
     readonly stdio: readonly ['ignore', 'pipe', 'pipe', 'ipc'];
     readonly detached?: boolean;
 };
+
+function stopOrphanedChildProcesses(worker: ChildProcess): void {
+    const childProcesses = trackWorkerChildProcesses(killProcess);
+    function endWorker(): void {
+        const errors = childProcesses.terminate(worker.pid ?? 0);
+        for (const error of errors) {
+            worker.emit('error', new Error(error.message, { cause: error.cause }));
+        }
+    }
+    worker.on('message', childProcesses.receive);
+    for (const event of workerEndEvents) {
+        worker.on(event, endWorker);
+    }
+}
 
 export function forkSupervisedChildProcess(
     modulePath: string,
@@ -25,6 +42,8 @@ export function forkSupervisedChildProcess(
         detached: ownsGroup,
         stdio: ownsGroup ? [ ...options.stdio, 'pipe' ] : Array.from(options.stdio)
     });
+
+    stopOrphanedChildProcesses(child);
 
     let groupClosed = false;
     let groupTerminated = false;

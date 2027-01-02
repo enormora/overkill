@@ -414,6 +414,28 @@ core-dump pointer where available, and the test identity that was active.
 This complements [Microtests And Capabilities](../authoring/microtests-and-capabilities.md)'s discussion of crash-
 only supervision.
 
+## Leftover Child Processes
+
+A test must end the child processes it starts. It can pass `scope.signal` to
+them, or start them in a resource whose `dispose` ends them.
+
+- after a test and its per-case resources finish, a child process that the test
+    started and that still keeps the worker alive is killed. The test gets the
+    verdict `runtime-policy`, and the error names the command. Other tests
+    continue
+- a child of a resource belongs to the resource until its disposal. If it is
+    still running then, the test that disposed the resource is responsible
+- a child released with `unref()` may outlive its test, because tools such as
+    bundlers keep a helper process for later calls
+- when a worker ends for any reason, including a hard timeout, every child
+    process it started is killed, whether released with `unref()` or not
+- a child that cannot be killed stops the run, since later results are no longer
+    trustworthy
+
+Killing a child process never hides the failure. Ownership covers processes the
+worker starts directly through `node:child_process`. Their own children receive
+no signal.
+
 ## Process Budgets
 
 Process usage measurement observes how much process memory and runtime state a
@@ -1413,9 +1435,9 @@ This document is the runtime counterpart to several others. Cross-links:
     otherwise they are run-level runner errors labeled as unattributed async
     leaks. The runner should not guess and blame a sibling test by timing
     alone.
-- strict microtest profiles elevate leaked resources to failures by
-    default. Integration profiles and benchmark runs report leaks as runner
-    diagnostics by default, with policy able to escalate them.
+- leaked resources are runtime-policy errors and fail the run in every
+    profile. [Leftover Child Processes](#leftover-child-processes) defines the
+    cleanup for child processes.
 - monorepo cross-package fixture sharing is only valid through explicit
     run-scope or shared resource definitions. It is never inferred from
     package layout or discovery.

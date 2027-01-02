@@ -1,6 +1,7 @@
 import { runAssignments } from './worker-pool-assigned-run.ts';
 import { withWorkerResourceChecks } from './resource-check-client.ts';
 import { createWorkerExecute } from './worker-execution-engine.ts';
+import { reportThreadChildProcesses } from './worker-pool-child-processes.ts';
 import { runResourceOwnerTask, type ResourceOwnerTaskOutput } from './worker-pool-resource-owner-task.ts';
 import { runWithWorkerAttachments } from './run-support.ts';
 import { captureOutput, suppressOutput } from './worker-pool-output.ts';
@@ -156,6 +157,7 @@ export async function runWorkerPoolTask(
 }
 
 export async function runTask(task: WorkerPoolTask): Promise<WorkerPoolTaskOutput> {
+    reportThreadChildProcesses();
     return await runWorkerPoolTask(task, {
         clock: createWorkerTimingClock,
         collect: collectTestPlan,
