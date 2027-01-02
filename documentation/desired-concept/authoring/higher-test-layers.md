@@ -1067,6 +1067,17 @@ neither `javaScriptEnabled` nor `offline`, because both would keep the harness
 from loading. `definePageRuntime` is exported once Overkill ships the harness that
 delivers modules to the page.
 
+Checks that wait on the page belong to the provider as well.
+`@overkill-dev/browser/playwright` exports `onPage`, whose references take native
+Playwright locators and call Playwright's own matchers:
+
+```ts
+await scope.assert(onPage.hasText(), page.getByRole('alert'), 'Payment declined');
+```
+
+Overkill supplies the time limit, the cancellation signal, and the failed check.
+It defines no comparison or retry rules of its own.
+
 Keep Browser-executed tests in their own files with their own TypeScript project.
 TypeScript applies `lib` to a whole project, so a file that mixes both modes needs
 DOM and Node types together and loses the protection of either. Mixed files stay

@@ -19,6 +19,7 @@ const benchmarkHtmlClientAsset = {
     targetFilePath: 'reporters/benchmark-html-assets/client.txt'
 };
 
+const browserPackageDescription = 'Browser runtimes and page checks for Overkill integration tests.';
 const packageFilterEnvironmentVariable = 'PACKTORY_INCLUDED_PACKAGES';
 
 function selectPackages(packages) {
@@ -329,17 +330,25 @@ export const configuration = {
         },
         {
             name: 'browser',
-            description: 'Browser runtimes for Overkill integration tests.',
+            description: browserPackageDescription,
             roots: {
                 inPage: moduleRoot('packages/browser/in-page.entry-point'),
-                main: moduleRoot('packages/browser/browser.entry-point')
+                main: moduleRoot('packages/browser/browser.entry-point'),
+                playwright: moduleRoot('packages/browser/playwright.entry-point')
             },
-            packageInterface: { modules: packageModules({ '.': 'main', './in-page': 'inPage' }) },
+            packageInterface: {
+                modules: packageModules({ '.': 'main', './in-page': 'inPage', './playwright': 'playwright' })
+            },
             mainPackageManifest: {
                 ...rootPackageJson,
-                peerDependencies: { 'playwright-core': '^1.66.0' }
+                peerDependencies: { playwright: '^1.66.0', 'playwright-core': '^1.66.0' }
             },
-            bundlePeerDependencies: [ '@overkill-dev/engine', '@overkill-dev/resources' ]
+            additionalPackageManifestAttributes: {
+                ...packageMetadata,
+                description: browserPackageDescription,
+                peerDependenciesMeta: { playwright: { optional: true } }
+            },
+            bundlePeerDependencies: [ '@overkill-dev/assert', '@overkill-dev/engine', '@overkill-dev/resources' ]
         },
         {
             name: 'property',

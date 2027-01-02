@@ -153,7 +153,7 @@ Illustrative native integration body:
 ```ts
 const page = scope.runtimes.browser.page;
 await page.getByRole('button', { name: 'Pay' }).click();
-await scope.assert(playwrightVisible, page.getByRole('alert'));
+await scope.assert(onPage.visible(), page.getByRole('alert'));
 return scope.assert.collect();
 ```
 

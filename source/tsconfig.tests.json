@@ -34,6 +34,7 @@
         "./**/*.type-test.ts",
         "./browser/**/*.test.ts",
         "./integration-tests/browser/**/*.ts",
+        "./test-support/page-expect-recording.ts",
         "./test-support/playwright-library.ts"
     ]
 }

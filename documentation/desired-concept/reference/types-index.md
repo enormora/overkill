@@ -3592,8 +3592,20 @@ readonly array of readonly operation lanes. `LinearizabilityDefinition` supplies
 `@overkill-dev/browser` exports `definePlaywrightRuntime`, `BrowserEngine`,
 `PlaywrightRuntime`, and `PlaywrightRuntimeInput`. The factory returns a `RuntimeDefinition` whose
 resources are Playwright's native `context` and `page`, and adds an `engine`
-dimension. `appGuards` accepts only `'off'` until app guards exist.
+dimension. `appGuards` accepts only `'off'` until app guards exist. The optional
+`defaultTimeout` limits Playwright's actions and the page checks.
 `inPageModules` maps public module names to their in-page editions.
+
+`@overkill-dev/browser/playwright` exports `onPage` and the types `PageChecks`,
+`WaitingCheck`, `WaitLimits`, and `ExpectedAttribute`. Each member of `onPage` takes
+an optional `{ timeout }` and returns an assertion reference for a Playwright `Locator`:
+
+```ts
+type WaitLimits = { readonly timeout?: number | undefined; };
+type WaitingCheck<Expected extends readonly unknown[]> = (
+    limits?: WaitLimits
+) => CompositeAssertionReference<[locator: Locator, ...expected: Expected]>;
+```
 
 `@overkill-dev/browser/in-page` exports `createTestPlanFromTestFiles`,
 `runPageTest`, `RunPageTest`, `PageTestRequest`, `PageTestResult`, `LeakCheck`,

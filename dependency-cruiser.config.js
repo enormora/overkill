@@ -134,7 +134,7 @@ export default {
                 path: '^source/',
                 pathNot: [ '^source/(browser|packages/browser)/', ...testFiles, ...testSupportFiles ]
             },
-            to: { path: [ '^source/(browser|packages/browser)/', '^node_modules/playwright-core/' ] }
+            to: { path: [ '^source/(browser|packages/browser)/', '^node_modules/playwright(-core)?/' ] }
         },
         {
             name: 'differential-stays-optional',
