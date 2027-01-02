@@ -1,5 +1,4 @@
 import {
-    invalidTimeoutControlFailure,
     runTestCase,
     withCaseAssertionRecorder
 } from '../test-backbone/case-execution.ts';
@@ -7,13 +6,9 @@ import type { AssertionRecorder } from '../test-backbone/assertion-recorder.ts';
 import {
     createInconclusiveCaseResult,
     createTerminalCase,
-    failCase,
-    isCancelledCompletion,
-    resultWithTimeoutFailure
+    isCancelledCompletion
 } from '../test-backbone/case-completion.ts';
 import { workIdentityKey } from '../test-backbone/identity.ts';
-import type { TestPlanCase } from '../test-backbone/test-plan.ts';
-import type { TestFailure } from './run-result.ts';
 import {
     completeActiveCasesAfterGlobalError,
     completeActiveCasesWithCrash
@@ -23,26 +18,16 @@ import {
     createExecutionSupervision as createExecutionSupervisionState,
     createBenchmarkState,
     createCaseCompletion,
-    scheduleSupervisionTimeout,
-    clearSupervisionTimeout,
     type ActiveCase as SupervisedActiveCase,
     type ExecutionConcurrentCase,
     type ExecutionSupervision as ExecutionSupervisionState
 } from './execution-supervision-state.ts';
-import { runTestCaseWithPolicy, type CaseAttemptInput, type ObservedCaseInput } from './supervised-case-body.ts';
-
-const microsecondsPerMillisecond = 1000;
+import { invalidTimeoutCase, resolveSoftTimeout, runCaseWithSoftTimeout } from './soft-timeout.ts';
+import { clearSupervisionTimeout, scheduleSupervisionTimeout } from './supervision-timeout.ts';
+import type { CaseAttemptInput, ObservedCaseInput } from './supervised-case-body.ts';
 
 export type ConcurrentCase = ExecutionConcurrentCase;
 export type ExecutionSupervision = ExecutionSupervisionState;
-
-type SoftTimeoutResolution = {
-    readonly failure: TestFailure;
-    readonly kind: 'failure';
-} | {
-    readonly kind: 'milliseconds';
-    readonly milliseconds: number | null;
-};
 
 type CaseExecutionInput = CaseAttemptInput & {
     readonly supervision: ExecutionSupervision;
@@ -57,77 +42,6 @@ type CaseBodyInput = ActiveCaseInput & {
 };
 
 export const createExecutionSupervision: () => ExecutionSupervision = createExecutionSupervisionState;
-
-function isPositiveSafeInteger(value: unknown): value is number {
-    return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
-}
-
-function resolveSoftTimeout(
-    testCase: TestPlanCase,
-    policy: ExecuteTimeoutPolicy | null | undefined
-): SoftTimeoutResolution {
-    if (policy === null || policy === undefined) {
-        return { kind: 'milliseconds', milliseconds: null };
-    }
-
-    const controlTimeout = testCase.controls.timeoutMilliseconds;
-
-    if (controlTimeout === null) {
-        return { kind: 'milliseconds', milliseconds: policy.timeoutMilliseconds };
-    }
-
-    if (isPositiveSafeInteger(controlTimeout) && controlTimeout <= policy.timeoutMilliseconds) {
-        return { kind: 'milliseconds', milliseconds: controlTimeout };
-    }
-
-    return {
-        failure: invalidTimeoutControlFailure(
-            controlTimeout,
-            `positive safe integer <= ${policy.timeoutMilliseconds}`
-        ),
-        kind: 'failure'
-    };
-}
-
-async function runCaseWithSoftTimeout(
-    input: CaseBodyInput
-): Promise<ConcurrentCase> {
-    if (input.timeoutMilliseconds === null) {
-        return await runTestCaseWithPolicy(input);
-    }
-
-    const timing = { timedOut: false };
-    const softTimeout = scheduleSupervisionTimeout(input.dependencies.wallClock, function abortTimedOutCase() {
-        timing.timedOut = true;
-        input.controller.abort();
-    }, input.timeoutMilliseconds);
-    const executedCase = await runTestCaseWithPolicy(input);
-
-    clearSupervisionTimeout(input.dependencies.wallClock, softTimeout);
-
-    const deadlineMicroseconds = input.timeoutMilliseconds * microsecondsPerMillisecond;
-
-    if (
-        !input.supervision.hasTerminalError() &&
-        (timing.timedOut || executedCase.durationMicroseconds >= deadlineMicroseconds)
-    ) {
-        return resultWithTimeoutFailure(
-            executedCase,
-            input.timeoutMilliseconds,
-            executedCase.durationMicroseconds / microsecondsPerMillisecond
-        );
-    }
-
-    return executedCase;
-}
-
-function invalidTimeoutCase(testCase: TestPlanCase, failure: TestFailure): ConcurrentCase {
-    return {
-        result: failCase(testCase, [ failure ], 0, null),
-        runnerErrors: [],
-        durationMicroseconds: 0
-    };
-}
 
 function registerActiveCase(input: ActiveCaseInput): SupervisedActiveCase {
     const key = workIdentityKey(input.testCase.workId);

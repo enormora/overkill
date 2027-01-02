@@ -1,6 +1,6 @@
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { TimingWindow } from './case-attempt-context.ts';
-import { executeCase } from './case-attempt-execution.ts';
+import { executeCase } from './case-attempt-sequence.ts';
 import {
     testExecutionWallTimeMicroseconds,
     type ExecutedTestPlan,
