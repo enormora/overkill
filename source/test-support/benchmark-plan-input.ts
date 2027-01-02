@@ -63,7 +63,7 @@ export function mixedMeasurements(input: PlanningInput): PlanningInput['collecte
             cases: file.cases.map(function measurement(testCase) {
                 return {
                     ...testCase,
-                    benchmark: { ...definition(), kind: index === 0 ? 'bundle-size' : 'runtime' }
+                    benchmark: { ...definition(), kind: index === 0 ? 'artifact-size' : 'function' }
                 };
             })
         };

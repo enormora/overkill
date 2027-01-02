@@ -3,7 +3,7 @@ import type { BenchmarkBudgetResult, BenchmarkExecutionResult } from '../engine/
 import { CaseRunnerError, isCaseRunnerError } from '../engine/run-result.ts';
 import { evaluateBenchmarkBudgets } from './benchmark-budget-evaluation.ts';
 import { summarizeNormalization } from './normalization-summaries.ts';
-import { commitObservation, createObservationSet } from './benchmark-observation-set.ts';
+import { createObservationSet } from './benchmark-observation-set.ts';
 import {
     generatedBudgetAssertions,
     retainBenchmarkEvidence,
@@ -43,7 +43,7 @@ export function createSamplingState(input: SamplingSessionInput, lifecycle: Benc
     let nextCheckpoint = input.policy.minimumSamples;
     let budgets: readonly BenchmarkBudgetResult[] = [];
     const summarize = function summarize(status: BenchmarkExecutionResult['status']): BenchmarkExecutionResult {
-        const result = summarizedSamplingResult(input, observations, {
+        const result = summarizedSamplingResult(input, observations.metrics(), {
             samples,
             budgets,
             status,
@@ -59,7 +59,7 @@ export function createSamplingState(input: SamplingSessionInput, lifecycle: Benc
             return samples;
         },
         observe(returned) {
-            commitObservation(returned, observations);
+            observations.commit(returned);
             samples += 1;
         },
         async checkpoint() {
@@ -67,7 +67,7 @@ export function createSamplingState(input: SamplingSessionInput, lifecycle: Benc
                 return false;
             }
             checkpoint += 1;
-            budgets = evaluateBenchmarkBudgets(input, observations, checkpoint, samples);
+            budgets = evaluateBenchmarkBudgets(input, observations.metrics(), checkpoint, samples);
             await input.scope.updateResult(summarize('sampling'));
             nextCheckpoint = Math.min(nextCheckpoint * checkpointGrowth, input.policy.maximumSamples);
             return settledBudgets(budgets);
@@ -78,7 +78,7 @@ export function createSamplingState(input: SamplingSessionInput, lifecycle: Benc
             const complete = settledBudgets(budgets) && snapshot.normalization?.comparability.kind !== 'non-comparable';
             const result = await recordRawSamples(
                 { ...snapshot, status: complete ? 'complete' : 'incomplete' },
-                observations
+                observations.metrics()
             );
             await input.scope.updateResult(result);
             if (!complete) {
@@ -94,7 +94,7 @@ export function createSamplingState(input: SamplingSessionInput, lifecycle: Benc
         async interrupt(error) {
             try {
                 await retainBenchmarkEvidence(lifecycle.retainWarmup);
-                await input.scope.updateResult(await recordRawSamples(summarize('incomplete'), observations));
+                await input.scope.updateResult(await recordRawSamples(summarize('incomplete'), observations.metrics()));
             } catch (evidenceError: unknown) {
                 throw new AggregateError(
                     [ error, evidenceError ],

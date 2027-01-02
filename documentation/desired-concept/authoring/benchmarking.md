@@ -163,14 +163,14 @@ calibration, and performance budgets remain owned by the benchmark family.
 The initial `@overkill-dev/bench` package facade reuses ordinary `test`,
 `skippedTest`, `suite`, `table`, `defineMacro`, and
 `defineParameterizedTestBody` authoring. These constructors remain
-family-neutral and do not measure performance. `benchmark(...)` adds workload,
-measurement, and budget contracts. The standard
+family-neutral and do not measure performance. `benchmark(...)`,
+`moduleBenchmark(...)`, and `commandBenchmark(...)` add workload, measurement, and
+budget contracts. The standard
 distribution includes the leaf package and exposes these constructors and
 their public types through explicit `@overkill-dev/test/bench` re-exports.
 
-The workload model now exports `workload(name, parameters)` through both bench
-import paths. It creates a branded, immutable descriptor with `name`, typed
-`parameters`, and a structured `id`. Parameters are copied from a plain JSON
+Workloads are plain rows with `name`, `parameters`, and `budgets`, like `cases` in
+`table(...)`. Parameters are copied from a plain JSON
 record and deeply frozen without freezing the caller's data. Unsupported or
 lossy values, accessors, cycles, non-JSON properties, canonical key collisions,
 and nesting beyond the shared JSON depth limit of 64 are definition errors.
@@ -193,8 +193,8 @@ builds the equivalent typed equality filter. Logical case filters select all
 workloads of that case. List and human failure output identify workloads with
 `[workload=<name>]`.
 
-`benchmark(...)` uses this workload model for measurement and generated budget
-assertions. Workload-aware fixtures use ordinary resource descriptors. Identity-only `{ id, body }` variants remain supported
+The benchmark constructors use this workload model for measurement and generated
+budget assertions. Workload-aware fixtures use ordinary resource descriptors. Identity-only `{ id, body }` variants remain supported
 when their resources are workload-independent.
 
 The conceptual unit should be a **workload-oriented benchmark**, not just “function X.”
@@ -207,11 +207,9 @@ A benchmark definition should be able to describe:
 - resource and runtime requirements
 - fixture lifecycle through ordinary resource/runtime descriptors
 - warmup rules
-- measurement strategy
+- what is measured, stated by the constructor
 - pre-measurement fixture preparation that is excluded from timing
-- benchmark-specific cleanup that runs between or after samples
-- benchmark kind metadata such as `throughput`, `responsiveness`,
-    `startup`, `bundle-size`, or `browser-performance`
+- benchmark-specific cleanup that runs between samples
 
 This is closer to BenchmarkTools benchmark groups and to real workflow benchmarking than to a simple timing loop.
 
@@ -229,63 +227,41 @@ raw readings use bounded attachments.
 External-process authoring:
 
 ```ts
-import { benchmark, processMeasurement, suite, workload } from '@overkill-dev/bench';
+import { commandBenchmark, suite } from '@overkill-dev/bench';
 import { withResource } from '@overkill-dev/test/resources';
 import { publishFixtureResource } from '#tests/resources/publish-fixture';
 
 export const testNode = suite('cli benchmarks', [
-    benchmark('publish command', {
-        kind: 'responsiveness',
+    commandBenchmark({
+        title: 'publish command',
+        instrumentation: 'node',
         workloads: [
-            workload('small', { packages: 5 }),
-            workload('medium', { packages: 50 }),
-            workload('large', { packages: 200 })
-        ],
-        measurement: processMeasurement({ instrumentation: 'node' }),
-        measure: withResource(publishFixtureResource, async (context) => {
-            const { resources, sample } = context;
-            const run = await sample.process({
-                command: [ 'node', 'dist/cli.js', 'publish', '--dry-run' ],
-                cwd: resources.publishFixture.cwd,
-                env: null,
-                io: { kind: 'pty', name: 'xterm-256color', columns: 80, rows: 24 },
-                completion: {
-                    kind: 'exit',
-                    readiness: { stream: 'terminal', text: 'Ready' },
-                    steps: [],
-                    expectedExitCodes: [ 0 ]
+            {
+                name: 'small',
+                parameters: { packages: 5 },
+                budgets: {
+                    durationMicroseconds: { maximum: 500_000 },
+                    eventLoopDelayPercentile95Microseconds: { maximum: 8000 }
                 }
-            });
-
-            return {
-                durationMicroseconds: run.metrics.durationMicroseconds,
-                startupMilliseconds: run.metrics.startupMilliseconds,
-                eventLoopDelayPercentile95Microseconds: run.metrics.eventLoopDelayPercentile95Microseconds,
-                eventLoopDelayMaximumMicroseconds: run.metrics.eventLoopDelayMaximumMicroseconds,
-                outputBytes: run.metrics.outputBytes
-            };
-        }),
-        diagnosticMetrics: [ 'outputBytes' ],
-        budgets: {
-            small: {
-                durationMicroseconds: { maximum: 500 },
-                startupMilliseconds: { maximum: 120 },
-                eventLoopDelayPercentile95Microseconds: { maximum: 8 },
-                eventLoopDelayMaximumMicroseconds: { maximum: 20 }
             },
-            medium: {
-                durationMicroseconds: { maximum: 900 },
-                startupMilliseconds: { maximum: 150 },
-                eventLoopDelayPercentile95Microseconds: { maximum: 16 },
-                eventLoopDelayMaximumMicroseconds: { maximum: 30 }
-            },
-            large: {
-                durationMicroseconds: { maximum: 3200 },
-                startupMilliseconds: { maximum: 220 },
-                eventLoopDelayPercentile95Microseconds: { maximum: 24 },
-                eventLoopDelayMaximumMicroseconds: { maximum: 40 }
+            {
+                name: 'large',
+                parameters: { packages: 200 },
+                budgets: {
+                    durationMicroseconds: { maximum: 3_200_000 },
+                    eventLoopDelayPercentile95Microseconds: { maximum: 24_000 }
+                }
             }
-        }
+        ],
+        run: withResource(publishFixtureResource, async (context) => {
+            const measured = await context.measure({
+                command: 'node',
+                arguments: [ 'dist/cli.js', 'publish', '--dry-run' ],
+                workingDirectory: context.resources.publishFixture.path,
+                io: { kind: 'pty', name: 'xterm-256color', columns: 80, rows: 24 }
+            });
+            return measured.metrics;
+        })
     })
 ]);
 ```
@@ -300,15 +276,32 @@ The important shape in this example:
 - the exported value is the conventional `testNode`
 - the benchmark family still composes with ordinary `suite(...)` values
 - the returned object contains measured metrics only
-- every returned metric is either covered by `budgets` or listed in
-    `diagnosticMetrics`
+- every limit sits next to the workload it limits
 - budgets are checked in as reviewable data instead of buried in ad hoc
-    assertions inside `measure(...)`
+    assertions inside `run(...)`
 
-`measure(...)` may return either a metric object or a promise for a metric
-object. Synchronous `measure(...)` bodies are important for microbenchmarks
-because the harness should not add a `Promise.resolve(...)` boundary when the
-workload itself is synchronous.
+A benchmark with one input has `budgets` and no `workloads`. Using both is a
+compile error and a definition error, and without `workloads` there is no
+`context.workload`.
+
+The constructor replaces a separate kind and measurement strategy, because only the
+measured thing decides what a sample can contain:
+
+- `benchmark(...)` repeats a function in the warm current process
+- `moduleBenchmark(...)` imports a module in a fresh process, because a second import
+    in the same process is cached
+- `commandBenchmark(...)` starts any program once per sample
+
+All constructors lower into one internal measurement contract. A package for another
+target, such as browsers, adds its own constructor on top of it.
+
+`run(...)` may return either a metric object or a promise for a metric object.
+Synchronous `context.measure(...)` calls are important for microbenchmarks because the
+harness should not add a `Promise.resolve(...)` boundary when the workload itself is
+synchronous.
+
+`run(...)` can check results with `context.assert` and `context.require`. A failed check
+stops the benchmark, since its readings would describe broken work.
 
 Budget evaluation happens after samples are measured and aggregated. Internally,
 benchmark budget checks should be represented with the same assertion protocol
@@ -321,10 +314,12 @@ let measurement code branch on pass/fail logic.
 Budget coverage is strict:
 
 - a benchmark must define at least one budget
-- a returned metric with no matching budget and no `diagnosticMetrics` entry is
-    a definition error
-- a budget for a metric that is not returned by `measure(...)` is a benchmark
-    failure
+- every workload must define at least one budget
+- a metric read by Overkill without a budget is a diagnostic metric
+- a number added by the author with no matching budget and no `diagnosticMetrics`
+    entry is a definition error
+- a budget for a metric that is not returned by `run(...)` is a type error and a
+    benchmark failure
 - diagnostic metrics are reported and stored, but they never decide pass/fail
 
 Benchmark authoring should not introduce a parallel hook model. In particular,
@@ -342,8 +337,7 @@ part of planning. For example, a package-registry fixture or temporary project
 fixture can be acquired for a named workload before measured samples begin, and
 the benchmark body can read the injected handle through `context.resources` or
 `context.runtimes`. Any per-sample reset that must occur between measurements
-belongs to benchmark cleanup, not to a user-authored lifecycle hook hidden
-inside `measure(...)`.
+belongs to `context.cleanup(...)`, not to a separate lifecycle hook.
 
 Resources opt in with `defineResource({ workload: parseParameters, ... })`.
 The parser is pure and synchronous. Collection, list, and executor recollection
@@ -369,11 +363,11 @@ Settled decisions:
     reporter flow
 - `budgets` is the public gate field; `policy`, `assertions`, `slo(...)`, and
     `budget(...)` are not settled benchmark authoring APIs
-- custom sample metrics come from the `measure(...)` return object; no
+- custom sample metrics come from the `run(...)` return object; no
     `context.record(...)` or `context.recordMetric(...)` API is part of the
     current concept
-- `diagnosticMetrics` marks returned metrics that should be reported but never
-    gate pass/fail
+- `diagnosticMetrics` marks numbers added by the author that should be reported but
+    never gate pass/fail
 - benchmark definitions must have at least one budget, so every committed
     benchmark produces real generated assertions
 - resource/runtime descriptors carry lifecycle, fixture, service, browser,
@@ -570,11 +564,11 @@ calibration agree that independent benchmark cases can run without material
 contamination, the runner may use multiple lanes. Otherwise it runs serially or
 with reduced lanes and records that placement decision in benchmark metadata.
 
-The conservative placement policy trusts `kind: 'bundle-size'` as the meaning
-of custom returned metrics. It permits parallel lanes only with no collectors
-and no `durationMicroseconds` or `operationsPerSecond` budget or diagnostic.
-Metric units and names do not establish workload independence. Other kinds,
-collectors, and missing benchmark summaries impose a run-wide one-worker cap.
+The conservative placement policy permits parallel lanes only for measurements of
+artifact sizes, with no collectors and no `durationMicroseconds` or
+`operationsPerSecond` budget or diagnostic. Metric units and names do not establish
+workload independence. Every other measurement and missing benchmark summaries
+impose a run-wide one-worker cap.
 The decision uses only filtered, sharded work; per-worker scheduling stays serial.
 
 For eligible work, let `P` be observed available parallelism, `C` the logical
@@ -646,17 +640,17 @@ Warmup, calibration, cleanup, and cooldown are distinct phases:
 - cooldown waits for configured runtime or platform signals to settle, with
     hard caps to avoid hiding hangs
 
-Warmup defaults to 32 invocations of the existing `measure(...)` callback for
-each workload attempt. It needs no additional authoring. Lifecycle options may
+Warmup defaults to 32 invocations of `run(...)` for each workload attempt, and to one
+for commands and module imports. It needs no additional authoring. Lifecycle options may
 change that count, including zero for cold-start workloads. Warmup observations
 are retained separately and do not enter measured counts, confidence intervals,
 or budget evaluation. Fixed-count warmup does not prove optimization has settled
 or establish the independent, stationary observation assumption.
 
-`sample.cleanup(callback)` registers benchmark-owned resets for the current
+`context.cleanup(callback)` registers benchmark-owned resets for the current
 invocation. Callbacks run in reverse order after both warmup and measured
-invocations, including failures, before any next invocation. Ordinary
-`context.cleanup(callback)` remains attempt-scoped. Resource/runtime descriptors
+invocations, including failures, before any next invocation. Work that should happen
+once per attempt belongs to a resource. Resource/runtime descriptors
 surround the entire attempt; registration introduces no separate lifecycle hook
 model. Preparation, sample cleanup, and cooldown stay outside measured regions.
 
@@ -710,7 +704,8 @@ metric proportionally. `defineCalibrationResource` supports custom workloads and
 ordinary resource dependencies.
 
 The limits decide about calibration. It runs for metrics with a ratio limit, and for
-duration, throughput, and native CPU metrics when the profile has baseline adapters.
+duration, throughput, and native CPU metrics that have a limit or are listed in
+`diagnosticMetrics` when the profile has baseline adapters.
 Calibration runs before benchmark warmup and is cached within an execution context.
 
 A ratio is the measured value divided by the local calibration median. Equivalent work
@@ -734,11 +729,11 @@ for authoring, capture, persistence, and reporting behavior.
 
 ## Cold Imports And Timelines
 
-`moduleMeasurement()` supplies cold-module imports in fresh processes, timing
-the import after bootstrap and retaining startup separately. `timelineMeasurement`
-opts an existing strategy into bounded harness/runtime events and authored
-`sample.timeline.mark` and `sample.timeline.span` instrumentation. Both compose
-with existing normalization and sampling. The package guide specifies their
+`moduleBenchmark(...)` measures cold module imports in fresh processes, timing the import
+after bootstrap and retaining startup separately. The `timeline` option opts a benchmark
+into bounded harness/runtime events and authored `context.timeline.mark` and
+`context.timeline.span` instrumentation. Both compose with existing normalization and
+sampling. The package guide specifies their
 interfaces, process ownership, clock domains, and retention behavior.
 
 ## External Process Benchmarking
@@ -816,9 +811,9 @@ Choose an explicit browser-local strategy when those costs must be excluded.
 There is no automatic metric equivalence or silent strategy substitution.
 
 One benchmark suite and file may contain cases with both body placements.
-Use ordinary `benchmark`, `workload`, runtime wrappers, `sample.measure`,
-`sample.cleanup`, budgets, and baselines. Runtime descriptors carry body-target
-requirements; measurement strategies declare collector/target requirements.
+Use the ordinary workload rows, runtime wrappers, `context.measure`,
+`context.cleanup`, budgets, and baselines. Runtime descriptors carry body-target
+requirements; constructors declare collector/target requirements.
 The planner validates their composition per work item and separates incompatible
 placement buckets. It does not change a body placement because a collector
 happens to live on the host. This does not mix benchmark and integration
@@ -845,7 +840,7 @@ The common collector API uses `prepare(context)`, `start(context)`,
 release before acquisition can fail; finalization returns a reading envelope
 with invocation, target, and completeness. Sync and async collector contracts
 remain separate. Stop, finalization, and release share a fresh two-second
-cleanup deadline per invocation. `withMeasurementTarget(target, strategy)`
+cleanup deadline per invocation. The `target` option of `benchmark(...)`
 binds explicit target clocks and cooldown/GC capabilities. Stable target
 semantics and collector versions enter comparison identity; concrete instance
 and document IDs remain attribution facts. Lifecycle evidence and raw sample
@@ -918,8 +913,8 @@ The package split should be:
 
 Concept sketch for `@overkill-dev/browser-bench`:
 
-- benchmark author uses ordinary `benchmark(...)` and `workload(...)` with
-    browser resources/runtimes and a browser measurement strategy
+- benchmark author uses a browser benchmark constructor with the ordinary definition
+    shape and browser resources/runtimes
 - that workload may represent cold page load, route transition, typed
     interaction flow, or repeated render/update loop
 - the package composes shared browser resources for the controlled runtime and

@@ -5,7 +5,7 @@ import { createTestEngine } from '../test-support/create-test-engine.ts';
 import type { TestPlan } from '../test-backbone/test-plan.ts';
 import type { WorkloadInput } from '../test-backbone/workload-input.ts';
 import type { ResourceScope } from '../resources/resources.ts';
-import { workload } from '../packages/bench/bench.entry-point.ts';
+import { workload } from '../bench/workload.ts';
 import { collectedRunPlanFromTestPlan, collectedWorkloadInputs } from './collected-run-plan.ts';
 import { assertFrozenWorkloadInputs, assertSharedWorkloadInputs } from './workload-input-validation.ts';
 import { caseResourceOwnershipBoundaries } from './resource-lifecycle-boundaries.ts';

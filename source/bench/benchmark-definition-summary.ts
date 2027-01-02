@@ -1,17 +1,16 @@
-import type { WorkloadParameters } from '../test-backbone/workload-parameters.ts';
 import type { BenchmarkDefinitionSummary, BenchmarkLifecyclePolicy } from '../engine/benchmark-result.ts';
 import type { ResolvedBudgets } from './benchmark-budget-resolution.ts';
-import type { BenchmarkDefinition, BenchmarkOptions } from './benchmark-definition.ts';
+import type { BenchmarkSpecification } from './benchmark-specification.ts';
 import { resolveBenchmarkLifecyclePolicy } from './benchmark-lifecycle-policy.ts';
 import type { CalibrationRules } from './calibration-rules.ts';
-import { summarizeMeasurement, type BenchmarkMeasurement } from './measurement-definition.ts';
+import { summarizeMeasurement } from './measurement-definition.ts';
 import { validateSamplingPolicy } from './sampling-policy.ts';
 import { measurementTimelinePolicy } from './timeline-measurement.ts';
 
 type ResolvedDefinitionParts =
-    Pick<BenchmarkDefinition<WorkloadParameters>, 'diagnosticMetrics' | 'kind' | 'workloads'> &
+    Pick<BenchmarkSpecification, 'diagnosticMetrics' | 'kind' | 'lifecycle' | 'measurement' | 'sampling'> &
     {
-        readonly measurement: BenchmarkMeasurement;
+        readonly workloads: BenchmarkDefinitionSummary['workloads'];
         readonly normalization: CalibrationRules;
         readonly budgets: ResolvedBudgets;
     };
@@ -30,13 +29,12 @@ function summarizeNormalization(
 }
 
 export function summarizeBenchmarkDefinition(
-    definition: ResolvedDefinitionParts,
-    options: BenchmarkOptions
+    definition: ResolvedDefinitionParts
 ): BenchmarkDefinitionSummary & { readonly lifecycle: BenchmarkLifecyclePolicy; } {
     return Object.freeze({
         timeline: measurementTimelinePolicy(definition.measurement),
         normalization: summarizeNormalization(definition.normalization),
-        lifecycle: resolveBenchmarkLifecyclePolicy(options.lifecycle),
+        lifecycle: resolveBenchmarkLifecyclePolicy(definition.lifecycle),
         kind: definition.kind,
         workloads: Object.freeze(definition.workloads.map(function workloadSummary(work) {
             return Object.freeze({ name: work.name, parameters: work.parameters });
@@ -44,6 +42,6 @@ export function summarizeBenchmarkDefinition(
         measurement: summarizeMeasurement(definition.measurement),
         diagnostics: Object.freeze(Array.from(definition.diagnosticMetrics)),
         budgets: Object.freeze(Object.fromEntries(definition.budgets)),
-        policy: validateSamplingPolicy(options.sampling)
+        policy: validateSamplingPolicy(definition.sampling)
     });
 }

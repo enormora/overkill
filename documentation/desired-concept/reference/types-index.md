@@ -3494,11 +3494,10 @@ and [Retained Reporting Evidence](../authoring/benchmarking.md#retained-reportin
 
 ## Cold Module Imports And Benchmark Timelines
 
-Both benchmark authoring surfaces export `moduleMeasurement`, `ModuleMeasurementStrategy`,
-`ModuleSample`, `ModuleImportRequest`, and `MeasuredModuleImport`. Module samples expose
-`importModule(request)` and share sample cleanup and timeline operations.
+Both benchmark authoring surfaces export `moduleBenchmark`, `ModuleMeasure`,
+`ModuleImportRequest`, and `MeasuredModuleImport`. `context.measure(request)` of a module
+benchmark imports one module per sample.
 
-`timelineMeasurement(strategy, policy)` preserves the wrapped sample type.
 `BenchmarkTimelinePolicy` bounds retained events. `BenchmarkTimeline` exposes synchronous
 markers and spans that preserve callback return types. `BenchmarkTimelineEvent`,
 `BenchmarkTimelineEvidence`, and `BenchmarkTimelineReport` describe saved observations;

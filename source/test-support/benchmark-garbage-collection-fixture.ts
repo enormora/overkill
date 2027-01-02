@@ -6,13 +6,11 @@ import { createRoot, createTestPlan, type TestCase, type RunResult } from '../pa
 import type { BenchmarkExecutionEnvironment } from '../engine/benchmark-environment.ts';
 import {
     benchmark,
-    defaultSamplingPolicy,
-    wallClockMeasurement,
-    workload,
-    type BenchmarkDefinition,
-    type BenchmarkMeasureContext,
+    type BenchmarkContext,
+    type SynchronousMeasure,
     type BenchmarkMetrics,
-    type BenchmarkLifecyclePolicy
+    type BenchmarkLifecyclePolicy,
+    defaultSamplingPolicy
 } from '../packages/bench/bench.entry-point.ts';
 
 const epoch = new Date(0);
@@ -22,11 +20,10 @@ function ignoreLine(): void {
 }
 
 export function measureConstantValue(
-    context: BenchmarkMeasureContext<Readonly<Record<string, never>>>
+    context: BenchmarkContext<SynchronousMeasure>
 ): BenchmarkMetrics {
     return {
         value: context
-            .sample
             .measure(function () {
                 return 1;
             })
@@ -41,22 +38,17 @@ export const shortLifecycle: BenchmarkLifecyclePolicy = {
 };
 
 export function garbageCollectionBenchmark(
-    measure: BenchmarkDefinition<Readonly<Record<string, never>>>['measure'],
+    run: (context: BenchmarkContext<SynchronousMeasure>) => BenchmarkMetrics | Promise<BenchmarkMetrics>,
     lifecycle: BenchmarkLifecyclePolicy,
     timeoutMilliseconds: number
 ): TestCase {
-    return benchmark('garbage collection', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement: wallClockMeasurement(),
-        measure,
-        diagnosticMetrics: [],
-        budgets: { one: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } } }
-    }, {
-        annotations: {},
+    return benchmark({
+        title: 'garbage collection',
         controls: { timeoutMilliseconds },
         lifecycle,
-        sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 }
+        sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
+        budgets: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } },
+        run
     });
 }
 

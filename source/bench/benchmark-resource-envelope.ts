@@ -16,36 +16,37 @@ import { workload } from './workload.ts';
 import { sampleBenchmark } from './benchmark-sampling.ts';
 import type { ResolvedBenchmarkDefinition } from './benchmark-definition-resolution.ts';
 
-function allowedMeasurementField([ name ]: readonly [string, unknown]): boolean {
-    return ![
-        'benchmarkEnvironment',
-        'assert',
-        'require',
-        'plan',
-        'drainMicrotasks',
-        'settleAsyncWork',
-        'startInFlight',
-        'yieldToNextTurn',
-        'updateResult',
-        'reportError',
-        'reportCleanupError'
-    ]
-        .includes(name);
+type BenchmarkFields = Readonly<Record<string, unknown>>;
+
+function authoredResources(resources: unknown): BenchmarkFields {
+    if (typeof resources !== 'object' || resources === null) {
+        return {};
+    }
+    const authored = Object.entries(resources).filter(function isAuthored([ name ]) {
+        return !name.startsWith('calibration:');
+    });
+    return authored.length === 0 ? {} : { resources: Object.fromEntries(authored) };
 }
 
-function measurementContext(context: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
-    const fields = Object.entries(context).filter(allowedMeasurementField);
-    const resources = Reflect.get(context, 'resources');
-    if (typeof resources !== 'object' || resources === null) {
-        return Object.fromEntries(fields);
-    }
+function attachedFields(context: BenchmarkFields, scope: BenchmarkScope): BenchmarkFields {
+    const { attachments, resources, ...fields } = context;
+    const attached = Object.entries(fields).filter(function isAttached([ name ]) {
+        return !Object.hasOwn(scope, name);
+    });
+    const authored = { ...Object.fromEntries(attached), ...authoredResources(resources) };
+    return Object.keys(authored).length === 0 ? authored : { ...authored, attachments };
+}
+
+function benchmarkContext(
+    context: BenchmarkFields,
+    scope: BenchmarkScope,
+    workloadFields: BenchmarkFields
+): BenchmarkFields {
     return {
-        ...Object.fromEntries(fields),
-        resources: Object.fromEntries(
-            Object.entries(resources).filter(function publicResource([ name ]) {
-                return !name.startsWith('calibration:');
-            })
-        )
+        ...attachedFields(context, scope),
+        ...workloadFields,
+        assert: scope.checks.assert,
+        require: scope.checks.require
     };
 }
 
@@ -76,7 +77,11 @@ export function benchmarkResourceEnvelope(
                 const input = {
                     lifecycle: benchmarkLifecyclePolicy(definition.lifecycle, scope),
                     body,
-                    context: measurementContext(context),
+                    context: benchmarkContext(
+                        context,
+                        scope,
+                        definition.workloadVisibility === 'named' ? { workload: selected } : {}
+                    ),
                     scope,
                     workload: workload(selected.name, selected.parameters),
                     measurement: definition.measurement,

@@ -518,8 +518,8 @@ may share one benchmark suite/file if their module graphs are compatible.
 See [Body Placement And Collector Capabilities](../authoring/benchmarking.md#body-placement-and-collector-capabilities)
 for the canonical authoring, admission, sampling, and comparison contract.
 
-Keep `benchmark`, `workload`, resource/runtime wrappers, measurement strategies,
-`sample.measure`, `sample.cleanup`, warmup, sampling, budgets, timelines,
+Keep the benchmark definition shape, workload rows, resource/runtime wrappers,
+`context.measure`, `context.cleanup`, warmup, sampling, budgets, timelines,
 baselines, and reporters. Browser packages consume common browser provisioning;
 they do not own another browser lifecycle or sampling engine.
 
@@ -533,7 +533,7 @@ measurements. Host timing of `page.evaluate` includes protocol/serialization;
 it is not function-runtime evidence.
 
 Resources currently wrap the sampling session. Per-invocation preparation and
-reset can use handle operations plus existing `sample.cleanup` outside the
+reset can use handle operations plus existing `context.cleanup` outside the
 region. `per-case` must not silently mean `per-sample`. Add declarative nested
 sample resources only if repeated integration evidence justifies extending the
 shared resource/benchmark contract.
@@ -541,31 +541,32 @@ shared resource/benchmark contract.
 Illustrative use of the ordinary facade:
 
 ```ts
-benchmark('checkout response', {
-    kind: 'responsiveness',
-    workloads: [ workload('declined', { cartItems: 3 }) ],
-    measurement: checkoutMeasurement,
-    measure: withRuntime(checkoutRuntime.scenario({ payments: 'declined' }), async (context) => {
+checkoutBenchmark({
+    title: 'checkout response',
+    workloads: [
+        {
+            name: 'declined',
+            parameters: { cartItems: 3 },
+            budgets: { durationMicroseconds: { maximum: 500_000 } }
+        }
+    ],
+    run: withRuntime(checkoutRuntime.scenario({ payments: 'declined' }), async (context) => {
         const page = await context.runtimes.browser.context.newPage();
-        context.sample.cleanup(() => page.close());
+        context.cleanup(() => page.close());
         await page.goto(context.runtimes.app.url);
         await page.getByRole('button', { name: 'Pay' }).waitFor();
-        const result = await context.sample.measure(async () => {
+        const result = await context.measure(async () => {
             await page.getByRole('button', { name: 'Pay' }).click();
             await page.getByRole('alert', { name: 'Payment declined' }).waitFor();
         });
-        return { durationMicroseconds: result.metrics.durationMicroseconds };
-    }),
-    diagnosticMetrics: [],
-    budgets: {
-        declined: { durationMicroseconds: { maximum: 500000 } }
-    }
+        return result.metrics;
+    })
 });
 ```
 
-`checkoutMeasurement` is a proposed strategy. Here the duration is explicitly
+`checkoutBenchmark` is a proposed constructor. Here the duration is explicitly
 host-command-to-DOM-condition, not native input-to-paint. A browser-local
-strategy uses the same facade with differently identified metrics. A fresh
+constructor uses the same definition with differently identified metrics. A fresh
 page does not reset context/backend state; this example alone cannot promise
 cold or independent samples. The workload declares and establishes its reset.
 

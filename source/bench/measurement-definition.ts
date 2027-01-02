@@ -1,13 +1,8 @@
 import type { BenchmarkDefinitionSummary } from '../engine/benchmark-result.ts';
 import { readMeasurementTarget } from './measurement-target.ts';
-import type {
-    AsyncMeasurementSample,
-    AsyncMeasurementStrategy,
-    MeasurementSample,
-    MeasurementStrategy
-} from './measurement-types.ts';
-import { processMeasurement, type ProcessMeasurementStrategy, type ProcessSample } from './process-measurement.ts';
-import { moduleMeasurement, type ModuleMeasurementStrategy, type ModuleSample } from './module-measurement.ts';
+import type { AsyncMeasurementStrategy, MeasurementStrategy } from './measurement-types.ts';
+import { processMeasurement, type ProcessMeasurementStrategy } from './process-measurement.ts';
+import { moduleMeasurement, type ModuleMeasurementStrategy } from './module-measurement.ts';
 
 type MeasurementStrategies = {
     readonly async: AsyncMeasurementStrategy;
@@ -16,14 +11,6 @@ type MeasurementStrategies = {
     readonly module: ModuleMeasurementStrategy;
 };
 export type BenchmarkMeasurement = MeasurementStrategies[keyof MeasurementStrategies];
-type StrategySamples = {
-    readonly async: AsyncMeasurementSample;
-    readonly sync: MeasurementSample;
-    readonly process: ProcessSample;
-    readonly module: ModuleSample;
-};
-export type SampleForStrategy<Measurement extends BenchmarkMeasurement> = StrategySamples[Measurement['mode']];
-
 export function summarizeMeasurement(
     measurement: BenchmarkMeasurement
 ): BenchmarkDefinitionSummary['measurement'] {

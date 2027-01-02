@@ -1451,7 +1451,7 @@ This document is the runtime counterpart to several others. Cross-links:
 Benchmark profiles enter the same collection, placement, resource/runtime,
 execution, result, attachment, and reporter flow through `orchestrator.bench`.
 Worker-pool placement applies a run-wide benchmark safety ceiling after
-filtering and work-unit sharding. Collector-free bundle-size measurements may
+filtering and work-unit sharding. Collector-free artifact size measurements may
 use parallel lanes when host evidence permits it; other measurements resolve
 one lane. Scheduling within each worker remains serial. Supervised execution
 also admits one case at a time. Fresh workers and hosted pools retain their ordinary lifecycle

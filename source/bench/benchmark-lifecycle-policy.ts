@@ -20,6 +20,12 @@ export const defaultBenchmarkLifecyclePolicy: BenchmarkLifecyclePolicy = Object.
     cooldown: Object.freeze({ mode: 'off' })
 });
 
+export const freshProcessLifecyclePolicy: BenchmarkLifecyclePolicy = Object.freeze({
+    garbageCollection: 'off',
+    warmupSamples: 1,
+    cooldown: Object.freeze({ mode: 'off' })
+});
+
 const cooldownSchema = z.discriminatedUnion('mode', [
     z.strictObject({ mode: z.literal('off') }),
     z.strictObject({
@@ -35,8 +41,8 @@ const benchmarkLifecyclePolicySchema = z.strictObject({
 });
 
 export function resolveBenchmarkLifecyclePolicy(
-    policy: BenchmarkLifecyclePolicy | undefined
+    policy: BenchmarkLifecyclePolicy
 ): BenchmarkLifecyclePolicy {
-    const validated = benchmarkLifecyclePolicySchema.prefault(defaultBenchmarkLifecyclePolicy).parse(policy);
+    const validated = benchmarkLifecyclePolicySchema.parse(policy);
     return Object.freeze({ ...validated, cooldown: Object.freeze(validated.cooldown) });
 }

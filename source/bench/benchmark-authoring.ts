@@ -2,45 +2,32 @@ import { isBodyReference } from '../test-backbone/test-body.ts';
 import { createBenchmarkTestCase, type TestCase } from '../packages/engine/engine.entry-point.ts';
 import { definitionLocationsForAuthoringCall } from '../packages/test/authoring-source-locations.ts';
 import { attachCalibrationResources, attachCalibrationExecution } from './calibration-resource-body.ts';
-import type { BenchmarkDefinition, BenchmarkOptions } from './benchmark-definition.ts';
-import { benchmarkResourceEnvelope } from './benchmark-resource-envelope.ts';
 import { resolveBenchmarkDefinition } from './benchmark-definition-resolution.ts';
-import { defaultSamplingPolicy } from './sampling-policy.ts';
-import { workloadIdentity, type Workload } from './workload.ts';
-import type { BenchmarkMeasurement as Strategy, SampleForStrategy } from './measurement-definition.ts';
+import { benchmarkResourceEnvelope } from './benchmark-resource-envelope.ts';
+import {
+    specifyBenchmark,
+    type AuthoredBenchmark,
+    type BenchmarkExecutionDefaults
+} from './benchmark-specification.ts';
+import { workloadIdentity } from './workload.ts';
 
-type AuthoredBenchmark<
-    Workloads extends readonly Workload[],
-    Measurement extends Strategy
-> = BenchmarkDefinition<Workloads[number]['parameters'], SampleForStrategy<Measurement>, Measurement> & {
-    readonly workloads: Workloads;
-};
-
-export function benchmark<
-    const Workloads extends readonly Workload[],
-    Measurement extends Strategy
->(
-    title: string,
-    definition: AuthoredBenchmark<Workloads, Measurement>,
-    ...configuration: readonly [] | readonly [BenchmarkOptions]
-): TestCase {
-    if (typeof definition.measure !== 'function' && !isBodyReference(definition.measure)) {
-        throw new TypeError('Benchmark requires a measure function.');
+export function authorBenchmark(definition: AuthoredBenchmark, defaults: BenchmarkExecutionDefaults): TestCase {
+    if (typeof definition.run !== 'function' && !isBodyReference(definition.run)) {
+        throw new TypeError('Benchmark requires a run function.');
     }
-    const options = configuration[0] ?? { annotations: {}, controls: {}, sampling: defaultSamplingPolicy };
-    const resolved = resolveBenchmarkDefinition(definition, options);
+    const resolved = resolveBenchmarkDefinition(specifyBenchmark(definition, defaults));
     const locations = definitionLocationsForAuthoringCall();
-    const resourceBody = attachCalibrationResources(definition.measure, resolved.normalization);
+    const resourceBody = attachCalibrationResources(definition.run, resolved.normalization);
     const body = benchmarkResourceEnvelope(resourceBody, resolved, locations);
     attachCalibrationExecution(body, resolved, locations);
     return createBenchmarkTestCase({
         resourceBody,
         definition: resolved.summary,
-        annotations: options.annotations,
+        annotations: definition.annotations ?? {},
         body,
-        controls: options.controls,
+        controls: definition.controls ?? {},
         definitionLocations: locations,
-        title,
+        title: definition.title,
         workloads: resolved.summary.workloads.map(workloadIdentity)
     });
 }

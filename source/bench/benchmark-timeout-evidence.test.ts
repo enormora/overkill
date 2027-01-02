@@ -6,9 +6,9 @@ import { createRoot, createTestPlan } from '../packages/engine/engine.entry-poin
 
 import { createExecutionSupervision, executeCaseBody } from '../engine/execution-supervision.ts';
 import { createDisabledExecutionGlobalErrorObserver } from '../engine/execution-global-error-observer.ts';
-import { benchmark } from './benchmark-authoring.ts';
-import { wallClockMeasurement } from './measurement-strategy.ts';
-import { workload } from './workload.ts';
+import { acquireUnmanagedComposedResources } from '../packages/test/resource-wrapper-session.ts';
+import { runWithManagedLifecycle } from '../resources/managed-resource-lifecycle.ts';
+import { benchmark } from './function-benchmark.ts';
 
 const globalErrorObserver = createDisabledExecutionGlobalErrorObserver();
 
@@ -24,12 +24,10 @@ type TimedBenchmark = {
 function createTimedBenchmark(): TimedBenchmark {
     const gates = { suspended: Promise.withResolvers<undefined>(), resumed: Promise.withResolvers<undefined>() };
     let index = 0;
-    const node = benchmark('partial', {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement: wallClockMeasurement(),
-        async measure({ sample }) {
-            sample.measure(function () {
+    const node = benchmark({
+        title: 'partial',
+        async run(context) {
+            context.measure(function () {
                 index += 1;
                 return index;
             });
@@ -39,26 +37,30 @@ function createTimedBenchmark(): TimedBenchmark {
             }
             return { value: index % 2 };
         },
-        diagnosticMetrics: [],
-        budgets: { one: { value: { maximum: 0.5 } } }
+        budgets: { value: { maximum: 0.5 } }
     });
     const plan = createTestPlan(createRoot({ title: 'root', children: [ node ], annotations: {}, controls: {} }));
     const wallClock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
-    const execution = executeCaseBody({
-        seed: 0n,
-        propertyRun: { seed: 0n, projectRoot: null },
-        async onPropertyUpdate() {
-            return undefined;
-        },
-        async onBenchmarkUpdate() {
-            return undefined;
-        },
-        testCase: plan.cases[0],
-        attempt: { index: 0 },
-        supervision: createExecutionSupervision(),
-        dependencies: { benchmarkEnvironment: null, wallClock, globalErrorObserver },
-        timeoutPolicy: { hardTimeoutMilliseconds: 100, timeoutMilliseconds: 10 }
-    });
+    const execution = runWithManagedLifecycle(
+        { acquireComposedResources: acquireUnmanagedComposedResources },
+        async function executeMeasurement() {
+            return await executeCaseBody({
+                seed: 0n,
+                propertyRun: { seed: 0n, projectRoot: null },
+                async onPropertyUpdate() {
+                    return undefined;
+                },
+                async onBenchmarkUpdate() {
+                    return undefined;
+                },
+                testCase: plan.cases[0],
+                attempt: { index: 0 },
+                supervision: createExecutionSupervision(),
+                dependencies: { benchmarkEnvironment: null, wallClock, globalErrorObserver },
+                timeoutPolicy: { hardTimeoutMilliseconds: 100, timeoutMilliseconds: 10 }
+            });
+        }
+    );
     return {
         suspended: gates.suspended.promise,
         resume() {

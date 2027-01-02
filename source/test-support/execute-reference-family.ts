@@ -67,7 +67,7 @@ export async function withReferenceFamilyProject(use: (directory: string) => Pro
             "scope.assert.equal(typeof scope.forall,'function');",
             'return scope.assert.collect();}};',
             "export const measurement={version:'1',implementation(context){",
-            'const measured=context.sample.measure(function operation(){return context.workload.parameters.size;});',
+            'const measured=context.measure(function operation(){return context.workload.parameters.size;});',
             'return {size:measured.value};}};'
         ]
             .join('\n')

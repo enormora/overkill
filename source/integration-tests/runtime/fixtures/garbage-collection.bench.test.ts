@@ -1,27 +1,27 @@
 import {
     benchmark,
-    defaultSamplingPolicy,
-    wallClockMeasurement,
-    workload,
     suite,
-    type BenchmarkGarbageCollectionRequest
+    type BenchmarkGarbageCollectionRequest,
+    defaultSamplingPolicy
 } from '../../../packages/bench/bench.entry-point.ts';
 
 function definition(garbageCollection: BenchmarkGarbageCollectionRequest) {
-    return benchmark(garbageCollection, {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement: wallClockMeasurement(),
-        measure({ sample }) {
-            return { value: sample.measure(() => 1).value, exposed: typeof globalThis.gc === 'function' ? 1 : 0 };
-        },
-        diagnosticMetrics: [ 'exposed' ],
-        budgets: { one: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } } }
-    }, {
+    return benchmark({
+        title: garbageCollection,
         lifecycle: { garbageCollection, warmupSamples: 1, cooldown: { mode: 'off' } },
-        annotations: {},
-        controls: {},
-        sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 }
+        sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
+        budgets: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } },
+        diagnosticMetrics: [ 'exposed' ],
+        run(context) {
+            return {
+                value: context
+                    .measure(function () {
+                        return 1;
+                    })
+                    .value,
+                exposed: typeof globalThis.gc === 'function' ? 1 : 0
+            };
+        }
     });
 }
 

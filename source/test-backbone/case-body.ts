@@ -39,7 +39,7 @@ async function runBuilderCaseBody(
                     recorder,
                     run: options.propertyRun,
                     onPropertyUpdate: options.onPropertyUpdate,
-                    body: builderBodyForAttempt(testCase, benchmarkAttempt, options.attempt),
+                    body: builderBodyForAttempt(testCase, benchmarkAttempt, options.attempt, recorder),
                     takeTrialErrors() {
                         return options.runtimePolicy?.takeAttemptErrors(testCase, options.attempt) ?? [];
                     }

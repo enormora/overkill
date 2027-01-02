@@ -16,7 +16,13 @@ import type {
 import { availableMetric, unavailableMetric } from './metric-reading.ts';
 import { microsecondsPerMillisecond, nanosecondsPerMicrosecond } from './measurement-units.ts';
 
-const metrics: readonly MetricDeclaration[] = [
+type HealthMetric =
+    'eventLoopDelayMaximumMicroseconds' |
+    'eventLoopDelayMeanMicroseconds' |
+    'eventLoopUtilization' |
+    'gcObservedCount' |
+    'gcObservedDurationMicroseconds';
+const metrics: readonly MetricDeclaration<HealthMetric>[] = [
     { name: 'eventLoopDelayMeanMicroseconds', collector: 'runtime-health', scope: 'runtime', unit: 'microseconds' },
     { name: 'eventLoopDelayMaximumMicroseconds', collector: 'runtime-health', scope: 'runtime', unit: 'microseconds' },
     { name: 'eventLoopUtilization', collector: 'runtime-health', scope: 'thread', unit: 'ratio' },
@@ -102,7 +108,7 @@ function runtimeSession(context: AsyncCollectorPreparationContext): AsyncCollect
     };
 }
 
-export function runtimeHealthCollector(): AsyncMetricCollector {
+export function runtimeHealthCollector(): AsyncMetricCollector<HealthMetric> {
     return {
         version: '1',
         name: 'runtime-health',

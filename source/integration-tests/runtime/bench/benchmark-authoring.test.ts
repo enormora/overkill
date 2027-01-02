@@ -15,13 +15,9 @@ import { benchmarkResultSchema } from '../../../run/benchmark-result-schema.ts';
 import { withResource, defineResource } from '../../../packages/test/resources.entry-point.ts';
 import {
     benchmark,
-    asyncMeasurementStrategy,
-    wallClockMeasurement,
     defaultRuntimeCooldownPolicy,
     defaultSamplingPolicy,
-    timelineMeasurement,
-    workload,
-    type BenchmarkMeasureContext
+    unavailableMetric
 } from '../../../packages/bench/bench.entry-point.ts';
 
 async function executeBenchmark(node: TestCase): Promise<RunResult> {
@@ -105,58 +101,49 @@ const assertNativeCooldown = defineCompositeAssertion({
 });
 
 const createInvalidCallback = function createInvalid(mode: string): TestCase {
-    return benchmark(mode, {
-        kind: 'runtime',
-        workloads: [ workload('one', {}) ],
-        measurement: wallClockMeasurement(),
-        measure({ sample }) {
+    return benchmark({
+        title: mode,
+        budgets: { value: { maximum: 2 } },
+        run(context) {
             if (mode !== 'missing-region') {
-                sample.measure(function () {
+                context.measure(function () {
                     return 1;
                 });
             }
             if (mode === 'repeated-region') {
-                sample.measure(function () {
+                context.measure(function () {
                     return 2;
                 });
             }
             return { value: 1, ...mode === 'undeclared' ? { extra: 2 } : {} };
-        },
-        diagnosticMetrics: [],
-        budgets: { one: { value: { maximum: 2 } } }
+        }
     });
 };
 
 export const testNode = suite('benchmark authoring and sampling', [
     test('bounds lifecycle traces without changing warmup, cleanup, or budgets', async function (scope) {
         let cleanups = 0;
-        const measurement = timelineMeasurement(wallClockMeasurement(), { maximumEvents: 3 });
-        const result = await executeBenchmark(benchmark('bounded timeline', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement,
-            measure({ sample }) {
-                sample.cleanup(function reset() {
-                    cleanups += 1;
-                    sample.timeline.mark('reset');
-                });
-                sample.timeline.mark('prepared');
-                const measured = sample.measure(function operation() {
-                    return 42;
-                });
-                return { value: measured.value };
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { value: { minimum: 42, maximum: 42, statistic: { kind: 'observed-maximum' } } } }
-        }, {
-            annotations: {},
-            controls: {},
+        const result = await executeBenchmark(benchmark({
+            title: 'bounded timeline',
+            timeline: { maximumEvents: 3 },
             lifecycle: {
                 garbageCollection: 'off',
                 warmupSamples: 33,
                 cooldown: { mode: 'runtime', maximumEventLoopUtilization: 1, timeoutMilliseconds: 60_000 }
             },
-            sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 }
+            sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
+            budgets: { value: { minimum: 42, maximum: 42, statistic: { kind: 'observed-maximum' } } },
+            run(context) {
+                context.cleanup(function reset() {
+                    cleanups += 1;
+                    context.timeline.mark('reset');
+                });
+                context.timeline.mark('prepared');
+                const measured = context.measure(function operation() {
+                    return 42;
+                });
+                return { value: measured.value };
+            }
         }));
         scope.assert.equal(result.summary.passed, 1);
         scope.assert(assertBoundedTimeline, result);
@@ -165,51 +152,40 @@ export const testNode = suite('benchmark authoring and sampling', [
         return scope.assert.collect();
     }),
     test('runs native cooldown after cleanup without leaking resources', async function (scope) {
-        const result = await executeBenchmark(benchmark('runtime settling', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                sample.cleanup(async function () {
-                    await Promise.resolve();
-                });
-                const measured = sample.measure(function operation() {
-                    return 1;
-                });
-                return { value: measured.value };
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } } }
-        }, {
-            annotations: {},
-            controls: {},
+        const result = await executeBenchmark(benchmark({
+            title: 'runtime settling',
             lifecycle: {
                 garbageCollection: 'profile-default',
                 warmupSamples: 0,
                 cooldown: { ...defaultRuntimeCooldownPolicy, maximumEventLoopUtilization: 1 }
             },
-            sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 }
+            sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
+            budgets: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } },
+            run(context) {
+                context.cleanup(async function () {
+                    await Promise.resolve();
+                });
+                const measured = context.measure(function operation() {
+                    return 1;
+                });
+                return { value: measured.value };
+            }
         }));
         scope.assert(assertNativeCooldown, result);
         return scope.assert.collect();
     }),
-    test('samples asynchronous strategies with explicit diagnostic metrics', async function (scope) {
-        const result = await executeBenchmark(benchmark('async', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: asyncMeasurementStrategy([]),
-            async measure({ sample }) {
-                const measured = await sample.measure(async function () {
+    test('samples asynchronous operations with explicit diagnostic metrics', async function (scope) {
+        const result = await executeBenchmark(benchmark({
+            title: 'async',
+            sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 },
+            budgets: { value: { maximum: 4, statistic: { kind: 'observed-maximum' } } },
+            diagnosticMetrics: [ 'diagnostic' ],
+            async run(context) {
+                const measured = await context.measure(async function () {
                     return 3;
                 });
                 return { value: measured.value, diagnostic: 0 };
-            },
-            diagnosticMetrics: [ 'diagnostic' ],
-            budgets: { one: { value: { maximum: 4, statistic: { kind: 'observed-maximum' } } } }
-        }, {
-            annotations: {},
-            controls: {},
-            sampling: { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 }
+            }
         }));
         scope.assert.equal(result.summary.passed, 1);
         scope.assert.equal(result.perTest[0]?.benchmark?.samples, 2);
@@ -218,19 +194,19 @@ export const testNode = suite('benchmark authoring and sampling', [
     }),
     test('expands workloads and stops at the first precise checkpoint', async function (scope) {
         let calls = 0;
-        const result = await executeBenchmark(benchmark('workloads', {
-            kind: 'runtime',
-            workloads: [ workload('small', { size: 1 }), workload('large', { size: 2 }) ],
-            measurement: wallClockMeasurement(),
-            measure(context) {
+        const result = await executeBenchmark(benchmark({
+            title: 'workloads',
+            workloads: [
+                { name: 'small', parameters: { size: 1 }, budgets: { size: { maximum: 2 } } },
+                { name: 'large', parameters: { size: 2 }, budgets: { size: { maximum: 3 } } }
+            ],
+            run(context) {
                 calls += 1;
-                const measured = context.sample.measure(function () {
+                const measured = context.measure(function () {
                     return context.workload.parameters.size;
                 });
                 return { size: measured.value };
-            },
-            diagnosticMetrics: [],
-            budgets: { small: { size: { maximum: 2 } }, large: { size: { maximum: 3 } } }
+            }
         }));
         scope.assert.equal(calls, 320);
         scope.assert.equal(result.summary.passed, 2);
@@ -258,42 +234,37 @@ export const testNode = suite('benchmark authoring and sampling', [
                 disposed += 1;
             }
         });
-        const measure = withResource<
-            typeof resource,
-            BenchmarkMeasureContext<{ readonly size: number; }>,
-            { readonly bytes: number; }
-        >(resource, function (context) {
-            const measured = context.sample.measure(function () {
-                return context.resources.fixture.bytes;
-            });
-            return { bytes: measured.value };
-        });
-        const result = await executeBenchmark(benchmark('resource', {
-            kind: 'memory',
-            workloads: [ workload('one', { size: 1 }) ],
-            measurement: wallClockMeasurement(),
-            measure,
-            diagnosticMetrics: [],
-            budgets: { one: { bytes: { maximum: 4 } } }
+        const result = await executeBenchmark(benchmark({
+            title: 'resource',
+            run: withResource(resource, function (context) {
+                const measured = context.measure(function () {
+                    return context.resources.fixture.bytes;
+                });
+                return { bytes: measured.value };
+            }),
+            budgets: { bytes: { maximum: 4 } }
         }));
         scope.assert.equal(result.summary.passed, 1);
         scope.assert.equal(acquired, 1);
         scope.assert.equal(disposed, 1);
         return scope.assert.collect();
     }),
-    test('reports missing metrics as budget failures', async function (scope) {
-        const result = await executeBenchmark(benchmark('missing', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                sample.measure(function () {
+    test('reports unavailable metrics as budget failures', async function (scope) {
+        const result = await executeBenchmark(benchmark({
+            title: 'unavailable',
+            budgets: { unsupported: { maximum: 1 } },
+            run(context) {
+                context.measure(function () {
                     return 1;
                 });
-                return {};
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { missing: { maximum: 1 } } }
+                return {
+                    unsupported: unavailableMetric('Unsupported host.', {
+                        collector: 'host',
+                        scope: 'process',
+                        unit: 'count'
+                    })
+                };
+            }
         }));
         scope.assert.equal(result.summary.failed, 1);
         scope.assert.equal(result.perTest[0]?.benchmark?.budgets[0]?.decision, 'unavailable');
@@ -303,24 +274,18 @@ export const testNode = suite('benchmark authoring and sampling', [
     test('keeps unresolved intervals inconclusive with a measurement error', async function (scope) {
         let value = 0;
         const result = await executeBenchmark(
-            benchmark(
-                'overlap',
-                {
-                    kind: 'runtime',
-                    workloads: [ workload('one', {}) ],
-                    measurement: wallClockMeasurement(),
-                    measure({ sample }) {
-                        sample.measure(function () {
-                            return 1;
-                        });
-                        value += 1;
-                        return { value: value % 2 };
-                    },
-                    diagnosticMetrics: [],
-                    budgets: { one: { value: { maximum: 0.5 } } }
-                },
-                { annotations: {}, controls: {}, sampling: { ...defaultSamplingPolicy, maximumSamples: 128 } }
-            )
+            benchmark({
+                title: 'overlap',
+                sampling: { ...defaultSamplingPolicy, maximumSamples: 128 },
+                budgets: { value: { maximum: 0.5 } },
+                run(context) {
+                    context.measure(function () {
+                        return 1;
+                    });
+                    value += 1;
+                    return { value: value % 2 };
+                }
+            })
         );
         scope.assert.equal(result.status, 'failed');
         scope.assert.equal(result.summary.inconclusive, 1);

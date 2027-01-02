@@ -9,9 +9,9 @@ export { cpuCalibration } from '../../bench/cpu-calibration.ts';
 export { defineCalibrationResource } from '../../bench/calibration-resource.ts';
 export type {
     CalibrationResource,
-    CalibrationOptions,
+    CalibrationPolicies,
     CalibrationDefinition,
-    CalibrationMeasureContext
+    CalibrationContext
 } from '../../bench/calibration-definition.ts';
 export type { CalibrationSnapshot, CalibrationResult } from '../../engine/benchmark-result.ts';
 

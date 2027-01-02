@@ -1,12 +1,12 @@
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 import type { EngineCaseBody } from '../../test-support/create-test-engine.ts';
+import { runBenchmarkPlan } from '../../test-support/run-benchmark.ts';
 
 import { defineMacro, suite as subjectAuthoringSuite } from '../test/test.entry-point.ts';
 import {
     createRoot,
     createTestPlan,
-    execute,
     captureSourceLocation,
     resolveSourceLocation,
     type RunResult,
@@ -14,14 +14,7 @@ import {
     type TestPlan
 } from '../engine/engine.entry-point.ts';
 
-import {
-    benchmark,
-    workload,
-    wallClockMeasurement,
-    defineMacro as benchDefineMacro,
-    type TestCase,
-    test as benchTest
-} from './bench.entry-point.ts';
+import { benchmark, defineMacro as benchDefineMacro, type TestCase, test as benchTest } from './bench.entry-point.ts';
 
 type FailingBodyAssertions = { readonly assert: Pick<TestScope['assert'], 'collect' | 'equal'>; };
 
@@ -39,18 +32,15 @@ type LocatedMacroPlan = {
 
 function createNestedMacroPlan(): LocatedMacroPlan {
     const inner = defineMacro(function failingBenchCase() {
-        return benchmark('fails', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: wallClockMeasurement(),
-            measure({ sample }) {
-                sample.measure(function () {
+        return benchmark({
+            title: 'fails',
+            run(context) {
+                context.measure(function () {
                     return 2;
                 });
                 return { value: 2 };
             },
-            diagnosticMetrics: [],
-            budgets: { one: { value: { maximum: 1 } } }
+            budgets: { value: { maximum: 1 } }
         });
     });
     const outer = benchDefineMacro(function nestedOrdinarySuite() {
@@ -110,7 +100,7 @@ function subsequentMacroCase(): LocatedMacroCase {
 export const testNode = suite('Benchmark macro source locations', [
     test('preserves nested cross-facade macro definition and assertion locations', async function (scope) {
         const { applicationLocation, plan } = createNestedMacroPlan();
-        const result = await execute(plan);
+        const result = await runBenchmarkPlan(plan);
         const actual = resolveSourceLocation(plan.discoveredCases[0].definitionLocations[0]);
 
         scope.assert(assertMacroApplication, actual, applicationLocation);

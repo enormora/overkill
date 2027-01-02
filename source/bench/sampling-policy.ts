@@ -9,6 +9,12 @@ export const defaultSamplingPolicy: SamplingPolicy = Object.freeze({
     minimumSamples: 128,
     maximumSamples: maximumRetainedSamples
 });
+export const freshProcessSamplingPolicy: SamplingPolicy = Object.freeze({
+    ...defaultSamplingPolicy,
+    relativePrecision: 0.25,
+    minimumSamples: 20,
+    maximumSamples: 20
+});
 const samplingPolicySchema = z
     .strictObject({
         confidenceLevel: z.number().gt(0).lt(1),

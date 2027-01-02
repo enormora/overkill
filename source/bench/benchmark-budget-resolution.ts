@@ -1,50 +1,41 @@
-import type { WorkloadParameters } from '../test-backbone/workload-parameters.ts';
 import type { BenchmarkBudgetDefinition } from '../engine/benchmark-result.ts';
-import type { BenchmarkDefinition } from './benchmark-definition.ts';
 import { normalizeMetricBudget, type MetricBudget } from './benchmark-budget-definition.ts';
 
-type BudgetedDefinition = Pick<BenchmarkDefinition<WorkloadParameters>, 'budgets' | 'diagnosticMetrics'>;
+export type AuthoredBudgets = Readonly<Record<string, MetricBudget | readonly MetricBudget[] | undefined>>;
+type BudgetedWorkload = { readonly name: string; readonly budgets: AuthoredBudgets; };
 export type ResolvedBudgets = ReadonlyMap<string, readonly BenchmarkBudgetDefinition[]>;
 
-function isBudgetList(budget: MetricBudget | readonly MetricBudget[]): budget is readonly MetricBudget[] {
-    return Array.isArray(budget);
+export function metricLimits(limits: AuthoredBudgets[string]): readonly MetricBudget[] {
+    return limits === undefined ? [] : [ limits ].flat();
 }
 
-function metricBudgets(definitions: BudgetedDefinition['budgets'][string]): readonly BenchmarkBudgetDefinition[] {
-    return Object.entries(definitions).flatMap(function budgetsForMetric([ metric, budgets ]) {
-        const entries = isBudgetList(budgets) ? budgets : [ budgets ];
-        if (entries.length === 0) {
+function normalizedBudgets(budgets: AuthoredBudgets): readonly BenchmarkBudgetDefinition[] {
+    return Object.entries(budgets).flatMap(function budgetsForMetric([ metric, authored ]) {
+        const limits = metricLimits(authored);
+        if (limits.length === 0) {
             throw new TypeError(`Metric ${metric} requires a budget.`);
         }
-        return entries.map(function normalize(budget) {
-            return normalizeMetricBudget(metric, budget);
+        return limits.map(function normalize(limit) {
+            return normalizeMetricBudget(metric, limit);
         });
     });
 }
 
-export function resolveBudgets(definition: BudgetedDefinition, names: readonly string[]): ResolvedBudgets {
-    if (
-        Object.keys(definition.budgets).some(function unknownWorkload(name) {
-            return !names.includes(name);
-        })
-    ) {
-        throw new TypeError('Budget references an unknown workload.');
-    }
-
-    return new Map(names.map(function validateWorkload(name) {
-        const budgets = definition.budgets[name];
-        if (budgets === undefined || Object.keys(budgets).length === 0) {
-            throw new TypeError(`Workload ${name} requires at least one budget.`);
+export function resolveBudgets(
+    workloads: readonly BudgetedWorkload[],
+    diagnosticMetrics: readonly string[]
+): ResolvedBudgets {
+    return new Map(workloads.map(function resolveWorkloadBudgets(work) {
+        const budgets = normalizedBudgets(work.budgets);
+        if (budgets.length === 0) {
+            throw new TypeError(`Workload ${work.name} requires at least one budget.`);
         }
-        const normalized = metricBudgets(budgets);
-        if (
-            normalized.some(function diagnosticBudget(budget) {
-                return definition.diagnosticMetrics.includes(budget.metric);
-            })
-        ) {
+        const diagnostic = budgets.find(function isDiagnostic(budget) {
+            return diagnosticMetrics.includes(budget.metric);
+        });
+        if (diagnostic !== undefined) {
             throw new TypeError('A budgeted metric cannot also be diagnostic.');
         }
-
-        return [ name, Object.freeze(normalized) ];
+        return [ work.name, Object.freeze(budgets) ];
     }));
 }

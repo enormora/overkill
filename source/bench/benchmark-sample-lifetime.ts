@@ -1,4 +1,5 @@
 import { CaseRunnerError, isCaseRunnerError } from '../engine/run-result.ts';
+import { createCommandSample, type CommandSampleLifetime } from './command-measurement.ts';
 import { measurementContext } from './measurement-context.ts';
 import type { BenchmarkLifecycle } from './benchmark-lifecycle.ts';
 import type { SamplingSessionInput } from './benchmark-sampling-types.ts';
@@ -25,10 +26,10 @@ function createSampleCleanup(reportError: (error: unknown) => void): SampleClean
     return {
         register(callback) {
             if (resources.disposed) {
-                throw new TypeError('sample.cleanup() cannot be called after sample cleanup has started.');
+                throw new TypeError('context.cleanup() cannot be called after sample cleanup has started.');
             }
             if (typeof callback !== 'function') {
-                throw new TypeError('sample.cleanup() requires a callback.');
+                throw new TypeError('context.cleanup() requires a callback.');
             }
             resources.defer(async function disposeSampleResource() {
                 result.callbacks += 1;
@@ -49,7 +50,7 @@ function createSampleCleanup(reportError: (error: unknown) => void): SampleClean
 
 export type BenchmarkInvocationInput = Pick<
     SamplingSessionInput,
-    'body' | 'context' | 'lifecycle' | 'measurement' | 'scope' | 'workload'
+    'body' | 'context' | 'lifecycle' | 'measurement' | 'scope'
 >;
 
 type FunctionSampleLifetime = ReturnType<typeof createAsyncMeasurementSample | typeof createMeasurementSample>;
@@ -64,15 +65,17 @@ function functionSample(input: BenchmarkInvocationInput): FunctionSampleLifetime
     throw new TypeError('Process sampling requires an owned process session.');
 }
 
-type ProcessInvocationLifetime = ReturnType<ProcessSamplingSession['sample']>;
-type OwnedSampleLifetime = ModuleSampleLifetime | ProcessInvocationLifetime;
-function ownedSample(input: BenchmarkInvocationInput, measurement: InvocationMeasurement): OwnedSampleLifetime | null {
+type InvocationSampleLifetime = CommandSampleLifetime | FunctionSampleLifetime | ModuleSampleLifetime;
+function invocationSample(
+    input: BenchmarkInvocationInput,
+    measurement: InvocationMeasurement
+): InvocationSampleLifetime {
     if (measurement.processes === null) {
-        return null;
+        return functionSample(input);
     }
     return input.measurement.mode === 'module'
         ? createModuleSample(measurement.processes, measurement.phase)
-        : measurement.processes.sample(measurement.phase);
+        : createCommandSample(measurement.processes.sample(measurement.phase));
 }
 
 async function observeInvocation(
@@ -83,23 +86,18 @@ async function observeInvocation(
 ): Promise<void> {
     input.scope.signal.throwIfAborted();
     await using disposal = new AsyncDisposableStack();
-    const processes = ownedSample(input, measurement);
-    disposal.defer(async function disposeProcesses() {
-        await processes?.dispose();
+    const lifecycle = invocationSample(input, measurement);
+    disposal.defer(async function closeMeasurement() {
+        await lifecycle.dispose();
     });
-    const lifecycle = processes ?? functionSample(input);
-    if (processes === null) {
-        disposal.defer(async function closeFunctionMeasurement() {
-            await lifecycle.dispose();
-        });
-    }
     const returned: unknown = await Reflect.apply(input.body, undefined, [ {
         ...input.context,
-        workload: input.workload,
-        sample: { ...lifecycle.sample, cleanup: cleanup.register, timeline: sampleTimeline },
-        signal: input.scope.signal,
-        cleanup: input.scope.cleanup
+        measure: lifecycle.sample.measure,
+        cleanup: cleanup.register,
+        timeline: sampleTimeline,
+        signal: input.scope.signal
     } ]);
+    input.scope.checks.settle();
     lifecycle.ensureMeasured();
     observe(returned);
 }

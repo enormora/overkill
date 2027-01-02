@@ -1,9 +1,9 @@
 import { suite, test } from '@overkill-dev/test';
 
-import { processMeasurement, type ProcessRequest } from '../packages/bench/bench.entry-point.ts';
 import { processEvidenceSchema } from './process-evidence.ts';
-import { parseProcessRequest, processRequestSchema } from './process-command.ts';
+import { parseProcessRequest, processRequestSchema, type ProcessRequest } from './process-command.ts';
 import { processOutput } from './process-output.ts';
+import { processMeasurement } from './process-measurement.ts';
 
 const command = {
     command: [ 'node', 'cli.js' ],

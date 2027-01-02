@@ -2,37 +2,23 @@ import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 import { type TestScope, suite, test } from '@overkill-dev/test';
 
 import { canonicalJson } from '../canonical-identity.ts';
-import {
-    createRoot,
-    createTestPlan,
-    execute,
-    type MeasurementEvidence
-} from '../packages/engine/engine.entry-point.ts';
+import { runBenchmark } from '../test-support/run-benchmark.ts';
 
 import { benchmarkResultSchema } from '../run/benchmark-result-schema.ts';
 import {
-    type TestCase,
     benchmark,
-    workload,
-    withMeasurementTarget,
+    type MeasurementEvidence,
     type MeasurementTarget,
-    wallClockMeasurement,
-    measurementStrategy,
-    defaultSamplingPolicy,
-    threadCpuCollector
+    threadCpuCollector,
+    defaultSamplingPolicy
 } from '../packages/bench/bench.entry-point.ts';
 import { createMeasurementSample } from './measurement-region.ts';
-import { defaultMeasurementTarget, readMeasurementTarget } from './measurement-target.ts';
+import { defaultMeasurementTarget, withMeasurementTarget } from './measurement-target.ts';
 
-import { resolveMeasurement } from './measurement-resolution.ts';
 import { currentMeasurementContext } from './measurement-context.ts';
+import { wallClockMeasurement, measurementStrategy } from './measurement-strategy.ts';
 
 const sampling = { ...defaultSamplingPolicy, minimumSamples: 2, maximumSamples: 2 };
-async function runBenchmark(node: TestCase): Promise<Awaited<ReturnType<typeof execute>>> {
-    return await execute(
-        createTestPlan(createRoot({ title: 'targets', annotations: {}, controls: {}, children: [ node ] }))
-    );
-}
 function targetWithClock(now: () => number): MeasurementTarget {
     const target = defaultMeasurementTarget();
     return {
@@ -125,15 +111,6 @@ export const testNode = suite('measurement targets and attribution', [
         scope.assert.partialDeepEqual(measured.metrics.durationMicroseconds, { availability: 'available', value: 25 });
         return scope.assert.collect();
     }),
-    test('preserves explicit targets when resolving a measurement', function (scope) {
-        const target = targetWithClock(function readTargetClock() {
-            return 0;
-        });
-        const wallClockMeasurement2 = wallClockMeasurement();
-        const resolved = resolveMeasurement(withMeasurementTarget(target, wallClockMeasurement2));
-        scope.assert.true(readMeasurementTarget(resolved) === target);
-        return scope.assert.collect();
-    }),
     test('applies GC and cooldown to the target after cleanup for every invocation', async function (scope: TestScope) {
         const events: string[] = [];
         const target: MeasurementTarget = {
@@ -157,32 +134,26 @@ export const testNode = suite('measurement targets and attribution', [
                 }
             }
         };
-        const timedMeasurement = withMeasurementTarget(target, wallClockMeasurement());
-        const result = await runBenchmark(benchmark('target lifecycle', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: timedMeasurement,
-            measure({ sample }) {
-                sample.cleanup(function cleanupSample() {
-                    events.push('cleanup');
-                });
-                const measured = sample.measure(function () {
-                    events.push('operation');
-                    return 1;
-                });
-                return { value: measured.value };
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { value: { minimum: 1, maximum: 1, statistic: { kind: 'observed-maximum' } } } }
-        }, {
-            annotations: {},
-            controls: {},
+        const result = await runBenchmark(benchmark({
+            title: 'target lifecycle',
+            target,
             sampling,
             lifecycle: {
                 warmupSamples: 1,
                 garbageCollection: 'after-sample',
                 cooldown: { mode: 'runtime', maximumEventLoopUtilization: 1, timeoutMilliseconds: 1000 }
-            }
+            },
+            run(context) {
+                context.cleanup(function cleanupSample() {
+                    events.push('cleanup');
+                });
+                const measured = context.measure(function () {
+                    events.push('operation');
+                    return 1;
+                });
+                return { value: measured.value };
+            },
+            budgets: { value: { minimum: 1, maximum: 1, statistic: { kind: 'observed-maximum' } } }
         }));
         scope.assert.equal(result.summary.passed, 1);
         scope.assert.deepEqual(
@@ -206,14 +177,18 @@ export const testNode = suite('measurement targets and attribution', [
             }),
             cooldown: { kind: 'unavailable', reason: 'No target settling' }
         };
-        const timedMeasurement = withMeasurementTarget(target, wallClockMeasurement());
-        const benchmark3 = benchmark('unsupported settling', {
-            kind: 'runtime',
-            workloads: [ workload('one', {}) ],
-            measurement: timedMeasurement,
-            measure({ sample }) {
+        const unsupported = benchmark({
+            title: 'unsupported settling',
+            target,
+            sampling,
+            lifecycle: {
+                warmupSamples: 1,
+                garbageCollection: 'off',
+                cooldown: { mode: 'runtime', maximumEventLoopUtilization: 1, timeoutMilliseconds: 1000 }
+            },
+            run(context) {
                 return {
-                    value: sample
+                    value: context
                         .measure(function () {
                             operations += 1;
                             return 1;
@@ -221,19 +196,9 @@ export const testNode = suite('measurement targets and attribution', [
                         .value
                 };
             },
-            diagnosticMetrics: [],
-            budgets: { one: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } } }
-        }, {
-            annotations: {},
-            controls: {},
-            sampling,
-            lifecycle: {
-                warmupSamples: 1,
-                garbageCollection: 'off',
-                cooldown: { mode: 'runtime', maximumEventLoopUtilization: 1, timeoutMilliseconds: 1000 }
-            }
+            budgets: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } }
         });
-        const result = await runBenchmark(benchmark3);
+        const result = await runBenchmark(unsupported);
         scope.assert.equal(operations, 0);
         scope.assert.equal(result.summary.passed, 0);
         scope.assert.partialDeepEqual(result.runnerErrors, [ {
@@ -246,28 +211,22 @@ export const testNode = suite('measurement targets and attribution', [
     test(
         'rejects independently versioned lifecycle evidence',
         async function (scope: TestScope) {
-            const benchmark4 = benchmark('historical', {
-                kind: 'runtime',
-                workloads: [ workload('one', {}) ],
-                measurement: wallClockMeasurement(),
-                measure({ sample }) {
+            const historical = benchmark({
+                title: 'historical',
+                sampling,
+                lifecycle: { warmupSamples: 0, garbageCollection: 'off', cooldown: { mode: 'off' } },
+                run(context) {
                     return {
-                        value: sample
+                        value: context
                             .measure(function () {
                                 return 1;
                             })
                             .value
                     };
                 },
-                diagnosticMetrics: [],
-                budgets: { one: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } } }
-            }, {
-                annotations: {},
-                controls: {},
-                sampling,
-                lifecycle: { warmupSamples: 0, garbageCollection: 'off', cooldown: { mode: 'off' } }
+                budgets: { value: { maximum: 2, statistic: { kind: 'observed-maximum' } } }
             });
-            const result = await runBenchmark(benchmark4);
+            const result = await runBenchmark(historical);
             const measured = result.perTest[0]?.benchmark;
             scope.require.defined(measured);
             scope.require.defined(measured.lifecycle);

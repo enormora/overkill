@@ -2,84 +2,38 @@ import type { IsEqual } from 'type-fest';
 import { suite, test } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 import {
-    type readBenchmarkTimeline,
-    timelineMeasurement,
-    moduleMeasurement,
-    benchmark,
-    workload
-} from '../test/bench.entry-point.ts';
-import {
-    type readBenchmarkTimeline as benchReadBenchmarkTimeline,
-    timelineMeasurement as benchTimelineMeasurement,
-    type ModuleSample,
-    moduleMeasurement as benchModuleMeasurement,
+    moduleBenchmark,
+    type BenchmarkContext,
     type MeasuredModuleImport,
-    benchmark as benchBenchmark,
-    workload as benchWorkload,
-    type BenchmarkSample
+    type ModuleMeasure
 } from './bench.entry-point.ts';
 
-export const testNode = suite('Public benchmark authoring exports', [
-    test('preserves module sample inference through composed standard exports', function (scope) {
-        const measurement = timelineMeasurement(moduleMeasurement(), { maximumEvents: 64 });
-        benchmark('composed import', {
-            kind: 'startup',
-            workloads: [ workload('one', {}) ],
-            measurement,
-            async measure({ sample }) {
-                scope.assert(types.equal<IsEqual<typeof sample, BenchmarkSample<ModuleSample>>, true>());
-                scope.assert(types.lacksKey<typeof sample, 'measure'>());
-                scope.assert(types.lacksKey<typeof sample, 'process'>());
-                const imported = await sample.importModule({
-                    url: new URL('./entry.js', import.meta.url),
-                    cwd: '.',
-                    env: null,
-                    nodeArguments: []
-                });
-                return { durationMicroseconds: imported.metrics.durationMicroseconds };
+declare const context: BenchmarkContext<ModuleMeasure>;
+
+export const testNode = suite('module benchmark types', [
+    test('measures imports instead of functions', function (scope) {
+        moduleBenchmark({
+            title: 'import',
+            timeline: { maximumEvents: 64 },
+            async run(importContext) {
+                scope.assert(types.equal<IsEqual<typeof importContext, BenchmarkContext<ModuleMeasure>>, true>());
+                const imported = await importContext.measure({ kind: 'import', url: new URL(import.meta.url) });
+                scope.assert(types.equal<IsEqual<typeof imported, MeasuredModuleImport>, true>());
+                return imported.metrics;
             },
-            diagnosticMetrics: [],
-            budgets: { one: { durationMicroseconds: { maximum: 1 } } }
+            budgets: { durationMicroseconds: { maximum: 1 } }
         });
         return scope.assert.collect();
     }),
-    test('preserves module samples and authored timeline return types through wrappers', function (scope) {
-        const timeline = benchTimelineMeasurement(benchModuleMeasurement(), { maximumEvents: 4096 });
-        benchBenchmark('cold import', {
-            kind: 'startup',
-            workloads: [ benchWorkload('one', {}) ],
-            measurement: timeline,
-            async measure({ sample }) {
-                scope.assert(types.equal<IsEqual<typeof sample, BenchmarkSample<ModuleSample>>, true>());
-                scope.assert(types.lacksKey<typeof sample, 'measure'>());
-                scope.assert(types.lacksKey<typeof sample, 'process'>());
-                const synchronous = sample.timeline.span('synchronous', function () {
-                    return 'value';
-                });
-                scope.assert(types.equal<typeof synchronous, string>());
-                const pending = sample.timeline.span('async', async function () {
-                    return 1;
-                });
-                scope.assert(types.equal<IsEqual<typeof pending, Promise<number>>, true>());
-                const imported = await sample.importModule({
-                    url: new URL('./entry.js', import.meta.url),
-                    cwd: '.',
-                    env: null,
-                    nodeArguments: []
-                });
-                scope.assert(types.equal<IsEqual<typeof imported, MeasuredModuleImport>, true>());
-                return { durationMicroseconds: imported.metrics.durationMicroseconds };
-            },
-            diagnosticMetrics: [],
-            budgets: { one: { durationMicroseconds: { maximum: 1000 } } }
+    test('preserves the return types of timeline spans', function (scope) {
+        const synchronous = context.timeline.span('synchronous', function () {
+            return 'value';
         });
-        scope.assert(types.equal<IsEqual<typeof moduleMeasurement, typeof benchModuleMeasurement>, true>());
-        scope.assert(
-            types.equal<IsEqual<typeof timelineMeasurement, typeof benchTimelineMeasurement>, true>()
-        );
-        scope.assert(
-            types.equal<IsEqual<typeof readBenchmarkTimeline, typeof benchReadBenchmarkTimeline>, true>()
-        );
+        const pending = context.timeline.span('asynchronous', async function () {
+            return 1;
+        });
+        scope.assert(types.equal<typeof synchronous, string>());
+        scope.assert(types.equal<IsEqual<typeof pending, Promise<number>>, true>());
         return scope.assert.collect();
     })
 ]);

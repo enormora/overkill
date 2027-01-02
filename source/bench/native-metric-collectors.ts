@@ -3,12 +3,16 @@ import type { MetricCollector, MetricDeclaration } from './measurement-types.ts'
 import { availableMetric, unavailableMetric } from './metric-reading.ts';
 import { bytesPerBinaryKilobyte } from './measurement-units.ts';
 
-function cpuCollector(scope: 'process' | 'thread'): MetricCollector {
+type CpuScope = 'process' | 'thread';
+type CpuMetric<Scope extends CpuScope> = `${Scope}Cpu${'System' | 'Total' | 'User'}Microseconds`;
+const cpuParts = [ 'User', 'System', 'Total' ] as const;
+
+function cpuCollector<Scope extends CpuScope>(scope: Scope): MetricCollector<CpuMetric<Scope>> {
     const name = `${scope}-cpu`;
     const read = scope === 'thread' ? process.threadCpuUsage : process.cpuUsage;
-    const metrics = [ 'user', 'system', 'total' ].map(function cpuMetric(part): MetricDeclaration {
+    const metrics = cpuParts.map(function cpuMetric(part): MetricDeclaration<CpuMetric<Scope>> {
         return {
-            name: `${scope}Cpu${part[0]?.toUpperCase()}${part.slice(1)}Microseconds`,
+            name: `${scope}Cpu${part}Microseconds`,
             collector: name,
             scope,
             unit: 'microseconds'
@@ -45,16 +49,26 @@ function cpuCollector(scope: 'process' | 'thread'): MetricCollector {
     };
 }
 
-export function threadCpuCollector(): MetricCollector {
+export function threadCpuCollector(): MetricCollector<CpuMetric<'thread'>> {
     return cpuCollector('thread');
 }
 
-export function processCpuCollector(): MetricCollector {
+export function processCpuCollector(): MetricCollector<CpuMetric<'process'>> {
     return cpuCollector('process');
 }
 
+const memoryFields = [
+    'residentSetBytes',
+    'heapUsedBytes',
+    'heapTotalBytes',
+    'externalBytes',
+    'arrayBufferBytes',
+    'activeResourceCount'
+] as const;
+type MemoryField = typeof memoryFields[number];
+type MemoryMetric = MemoryField | `${MemoryField}Delta`;
 type MemorySnapshot = {
-    readonly name: string;
+    readonly name: MemoryField;
     readonly value: number;
     readonly scope: 'process' | 'thread';
     readonly unit: string;
@@ -72,17 +86,11 @@ function memorySnapshot(): readonly MemorySnapshot[] {
     ];
 }
 
-export function memoryCollector(): MetricCollector {
+export function memoryCollector(): MetricCollector<MemoryMetric> {
     const name = 'memory';
-    const fields = [
-        'residentSetBytes',
-        'heapUsedBytes',
-        'heapTotalBytes',
-        'externalBytes',
-        'arrayBufferBytes',
-        'activeResourceCount'
-    ];
-    const declarations = fields.flatMap(function memoryMetrics(field): readonly MetricDeclaration[] {
+    const declarations = memoryFields.flatMap(function memoryMetrics(
+        field
+    ): readonly MetricDeclaration<MemoryMetric>[] {
         const metric = {
             name: field,
             scope: field === 'residentSetBytes' || field === 'activeResourceCount'
@@ -138,13 +146,14 @@ const resourceCounters = [
     'fsWrite',
     'voluntaryContextSwitches',
     'involuntaryContextSwitches'
-];
+] as const;
+type ResourceMetric = 'processMaximumResidentSetBytes' | `${typeof resourceCounters[number]}Delta`;
 
-export function processResourceCollector(): MetricCollector {
+export function processResourceCollector(): MetricCollector<ResourceMetric> {
     const name = 'process-resources';
-    const metrics: readonly MetricDeclaration[] = [
+    const metrics: readonly MetricDeclaration<ResourceMetric>[] = [
         { name: 'processMaximumResidentSetBytes', collector: name, scope: 'process', unit: 'bytes' },
-        ...resourceCounters.map(function counterMetric(counter): MetricDeclaration {
+        ...resourceCounters.map(function counterMetric(counter): MetricDeclaration<ResourceMetric> {
             return { name: `${counter}Delta`, collector: name, scope: 'process', unit: 'count' };
         })
     ];
