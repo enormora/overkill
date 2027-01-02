@@ -25,7 +25,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -45,7 +45,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -65,7 +65,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -83,7 +83,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -110,7 +110,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
                   cache: npm
@@ -129,7 +129,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -149,7 +149,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -167,7 +167,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use Node.js from package metadata
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
             - name: Install dependencies
@@ -197,7 +197,7 @@ jobs:
             - uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
-            - uses: actions/setup-node@v7.1.0
+            - uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: package.json
             - run: npm ci
@@ -241,7 +241,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Use the Node.js version the limits were measured with
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version: 26.9.0
             - name: Install dependencies
