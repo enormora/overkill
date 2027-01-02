@@ -55,6 +55,18 @@ export const testNode = suite('no-self-comparison', [
         );
         return scope.assert.collect();
     }),
+    test('reports an equality requirement that reads the same value twice', function (scope) {
+        scope.assert.deepEqual(
+            lint([
+                "scenario('requirement', ({ require }) => {",
+                '    const value = load();',
+                '    require.equal(value, value);',
+                '});'
+            ]),
+            reports(4)
+        );
+        return scope.assert.collect();
+    }),
     test('follows all reaching copies without conflating assignments or loop iterations', function (scope) {
         scope.assert.deepEqual(
             lint([

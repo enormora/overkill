@@ -56,6 +56,7 @@ type ForeignAssertionErrorRecord = {
 
 type RequireAssertionNodeByName = {
     readonly defined: DefinedAssertionNode<'require'>;
+    readonly equal: EqualAssertionNode<'require'>;
     readonly hasProperty: HasPropertyAssertionNode<'require'>;
     readonly instanceOf: InstanceOfAssertionNode<'require'>;
     readonly notNull: NotNullAssertionNode<'require'>;

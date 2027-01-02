@@ -209,10 +209,22 @@ Recommended built-ins:
 - `array(value)`
 - `instanceOf(value, ctor)`
 - `hasProperty(value, key)`
+- `equal(actual, expected)`
 
-`require` should not become a second full assertion DSL. Equality, regex,
-numeric comparison, and doubles-specific assertions belong on `assert`, not
-on `require`.
+`equal` is on `require` because it narrows a union by its tag:
+
+```ts
+scope.require.equal(result.status, 'failed');
+scope.assert.equal(result.message, 'Launch failed.');
+```
+
+Pass the tag as a property access. A tag that was copied to a variable first
+may not narrow the union. Use `require.equal` when later lines depend on the
+value, and `assert.equal` otherwise.
+
+`require` should not become a second full assertion DSL. Deep and negated
+equality, regex, numeric comparison, and doubles-specific assertions belong on
+`assert`, not on `require`.
 
 ### `scope.assert`
 
@@ -403,7 +415,9 @@ scope.assert.equal(statusCode, 200);
 ```
 
 Passes when `Object.is(actual, expected)` passes. Use it for scalar or
-identity equality, not for deep object comparison.
+identity equality, not for deep object comparison. Also available on
+`scope.require` for type narrowing, where `expected` must be a possible value of
+`actual`.
 
 #### `fail()`
 

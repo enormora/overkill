@@ -56,6 +56,7 @@ const reportedAssertions = [
         code: 'const { hasProperty } = require.annotated("fixture"); hasProperty({}, String("key"));'
     },
     { expectedCheck: 'instanceOf', code: 'require.instanceOf(null, Number);' },
+    { expectedCheck: 'equal', code: 'require.equal(200, Number("200"));' },
     { expectedCheck: 'equal', code: 'const { equal } = assert.annotated("fixture"); equal(200, Number("200"));' },
     { expectedCheck: 'equal', code: 'const equal = assert.equal.bind(null); equal(200, Number("200"));' }
 ];

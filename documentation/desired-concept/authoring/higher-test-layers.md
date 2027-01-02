@@ -516,7 +516,9 @@ conditional when its body can complete normally without reaching it. This
 covers explicit branches, conditional expressions, short-circuit control flow,
 `catch` blocks, and early returns that bypass later assertions. Every branch
 counts, regardless of what its condition reads. Paths that end by throwing do
-not complete normally, so a guard that throws is valid. Scope and assertion
+not complete normally, so a guard that throws is valid. Prefer `scope.require`,
+which reports the actual value. Throwing is mainly supported for third-party
+code, such as queries that throw when nothing matches. Scope and assertion
 aliases do not change this policy. `scope.require` gates by throwing on
 failure, not by returning a boolean for a conditional branch. Ordinary
 straight-line assertions after a successful requirement are valid and are not

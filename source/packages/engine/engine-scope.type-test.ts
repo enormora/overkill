@@ -73,6 +73,7 @@ type ExpectedRequireFacadeKeys = keyof {
     readonly array: true;
     readonly boolean: true;
     readonly defined: true;
+    readonly equal: true;
     readonly function: true;
     readonly hasProperty: true;
     readonly instanceOf: true;
@@ -101,7 +102,7 @@ export const testNode = suite('Injected test scope capabilities', [
         scope.assert(types.equal<IsEqual<keyof TestScopeAssertContext, ExpectedTestScopeAssertContextKeys>, true>());
         return scope.assert.collect();
     }),
-    test('exposes the narrow require catalog without equality or collect', function (scope) {
+    test('exposes the narrow require catalog without collect', function (scope) {
         scope.assert(types.equal<IsEqual<keyof RequireAssertionFacade, ExpectedRequireFacadeKeys>, true>());
         return scope.assert.collect();
     }),

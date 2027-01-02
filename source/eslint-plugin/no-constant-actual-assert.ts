@@ -27,7 +27,7 @@ const assertPairs: readonly (keyof CompositeCheckBuilder)[] = [
     'instanceOf'
 ];
 
-const requirePairs: readonly (keyof RequireAssertionFacade)[] = [ 'hasProperty', 'instanceOf' ];
+const requirePairs: readonly (keyof RequireAssertionFacade)[] = [ 'equal', 'hasProperty', 'instanceOf' ];
 
 const operandPairs = {
     assert: new Set<string>(assertPairs),

@@ -118,6 +118,7 @@ function recordValueRequireNodes(facade: RequireAssertionFacade): void {
     facade.defined('value');
     facade.hasProperty({ name: 'Ada' }, 'name');
     facade.instanceOf(new Error('boom'), Error);
+    facade.equal('ready', 'ready');
 }
 
 function value(): void {
@@ -152,6 +153,7 @@ export const testNode = suite('Require assertion facade', [
             'defined',
             'has-property',
             'instance-of',
+            'equal',
             'function',
             'not-null',
             'null',
@@ -200,6 +202,24 @@ export const testNode = suite('Require assertion facade', [
                 }
             }
         );
+
+        return scope.assert.collect();
+    }),
+    test('createRecordingRequireFacade() records both operands of an equality requirement', function (scope) {
+        const recording = createRequireRecording();
+        const facade: RequireAssertionFacade = recording.facade;
+        const status: unknown = 'failed';
+
+        facade.equal(status, 'measured', { message: 'measured result' });
+
+        scope.assert.deepEqual(recording.records, [ {
+            actual: 'failed',
+            check: 'equal',
+            expected: 'measured',
+            sourceLocations: [ testLocation ],
+            message: 'measured result',
+            source: 'require'
+        } ]);
 
         return scope.assert.collect();
     }),
