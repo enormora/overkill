@@ -59,6 +59,7 @@ const requireChecks: ReadonlySet<string> = new Set<Exclude<keyof RequireAssertio
     'array',
     'boolean',
     'defined',
+    'equal',
     'function',
     'hasProperty',
     'notNull',

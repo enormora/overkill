@@ -25,7 +25,7 @@ export const noSelfComparison: TSESLint.RuleModule<'selfComparison'> = {
                 const origin = analysis.originOf(call.callee);
                 if (expected !== undefined && origin !== null) {
                     const check = method(origin);
-                    if (check !== null && check.surface !== 'require' && equalityChecks.has(check.name)) {
+                    if (check !== null && equalityChecks.has(check.name)) {
                         context.report({ node: expected, messageId: 'selfComparison', data: { check: check.name } });
                     }
                 }

@@ -65,6 +65,7 @@ const ruleTests = await defineTypeScriptRuleTests({
             'const alias = value; const { equal } = assert; equal(alias, 3); assert.equal(value, 3);',
             'const box = { value }; assert.equal(box.value, 3); assert.equal(box["value"], 3);',
             'require.defined(value); require.defined(value);',
+            'require.equal(value, 3); require.equal(value, 3);',
             'assert.annotated("detail").true(value); assert.true(value, { message: "detail" });',
             'const checks = assert.annotated("same"); checks.defined(value); checks.defined(value);',
             'assert.deepEqual({ count: 3 }, { count: 3 }); assert.deepEqual({ count: 3 }, { count: 3 });',
