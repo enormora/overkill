@@ -222,7 +222,7 @@ jobs:
               run: gh actions-lock --verify
             - name: Run zizmor
               id: zizmor
-              uses: zizmorcore/zizmor-action@v0.8.1
+              uses: zizmorcore/zizmor-action@v0.10.0
               with:
                   persona: pedantic
                   min-severity: informational
