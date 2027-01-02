@@ -24,7 +24,7 @@ export async function supportedCall(analysis: SourceAnalysis, call: CallExpressi
     const signature = await analysis.checker.getResolvedSignature(call);
     const declaration = await signature.declaration?.resolve();
     const path = declaration?.getSourceFile().fileName.replaceAll('\\', '/') ?? '';
-    return /\/(?:source\/(?:engine|authoring|packages\/(?:engine|test))|node_modules\/@overkill-dev\/(?:engine|test))\//u
+    return /\/(?:source\/(?:engine|authoring|packages\/(?:engine|test))|node_modules\/@overkill-dev\/(?:engine|resources|test))\//u
         .test(path);
 }
 function storageUse(analysis: SourceAnalysis, node: Expression): Expression {

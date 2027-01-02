@@ -1,4 +1,4 @@
-import { suite, test } from '@overkill-dev/test';
+import { suite, table, test } from '@overkill-dev/test';
 
 import {
     type VariableStatement,
@@ -82,6 +82,26 @@ export const testNode = suite('callback storage ownership', [
         await validateCallbackStorage(fixture.analysis, fixture.reference);
         scope.assert.true(await supportedCall(fixture.analysis, fixture.call));
         return scope.assert.collect();
+    }),
+    table({
+        title: 'decides whether an installed package declares authoring APIs',
+        cases: [
+            { packageName: 'engine', expected: true },
+            { packageName: 'resources', expected: true },
+            { packageName: 'test', expected: true },
+            { packageName: 'run', expected: false }
+        ],
+        caseTitle({ packageName, expected }) {
+            return `${packageName}: ${expected}`;
+        },
+        async test(scope) {
+            const { packageName, expected } = scope.parameters;
+            const fixture = sourceFixture();
+            const call = sourceCall(factory.createIdentifier('test'), []);
+            bindAuthoring(fixture, call, `/project/node_modules/@overkill-dev/${packageName}/authoring.d.ts`);
+            scope.assert.equal(await supportedCall(fixture.analysis, call), expected);
+            return scope.assert.collect();
+        }
     }),
     test('rejects exported option storage', async function (scope) {
         const fixture = storageUse(true);
