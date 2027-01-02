@@ -53,6 +53,28 @@ export const hasDomainInvariant = defineCompositeAssertion({
 });
 ```
 
+An async check can stop with its test and report the values it saw:
+
+```ts
+export const jobHasStatus = defineCompositeAssertion({
+    name: 'jobHasStatus',
+
+    async assert(check, job: Job, expected: string) {
+        const actual = await job.waitForStatus({ signal: check.signal });
+        return check.compared({ actual, expected, children: [ check.equal(actual, expected) ] });
+    }
+});
+```
+
+- `check.signal` is the signal of the test. It aborts when the test reaches its soft
+    timeout, is cancelled, or ends.
+- `check.compared(...)` sets the expected and actual value of the failed check. Without
+    it, the first two arguments are reported. It only has this effect as the returned
+    value. Inside `check.group(...)` it contributes its children.
+
+When a foreign check rejects after the soft timeout, it is reported as a failed check. When
+the run was cancelled, the bridge passes the cancellation on, so the test does not fail.
+
 Each composite reference records one assertion boundary. Injected child checks
 capture their own verdict and diagnostics at the call or settlement. The
 composite captures its parent diagnostic operands at completion.

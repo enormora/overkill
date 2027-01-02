@@ -68,4 +68,5 @@ export {
     ensureValidSourceLocation,
     unknownSourceLocation
 } from '../../assertion-protocol/source-location.ts';
+export { isSoftTimeoutAbort } from '../../test-backbone/soft-timeout.ts';
 export { isTestControlError, observeRejection, observeThrow } from '../../test-backbone/test-control-error.ts';

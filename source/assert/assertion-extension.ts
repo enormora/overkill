@@ -29,6 +29,7 @@ import {
     type NonEmptyReadonlyArray,
     type ResolvableSourceLocations,
     createThrownErrorRecord,
+    isSoftTimeoutAbort,
     isTestControlError,
     observeRejection,
     observeThrow
@@ -210,6 +211,10 @@ type CompositeCheckHooks<Source extends AssertionSource> = {
     readonly signal: AbortSignal;
 };
 
+function isCancelled(signal: AbortSignal): boolean {
+    return signal.aborted && !isSoftTimeoutAbort(signal.reason);
+}
+
 function compositeCheckBuilder<Source extends AssertionSource>(
     source: Source,
     message: string | null,
@@ -307,6 +312,10 @@ function compositeCheckBuilder<Source extends AssertionSource>(
                 } catch (error: unknown) {
                     if (isTestControlError(error)) {
                         throw error;
+                    }
+                    if (isCancelled(signal)) {
+                        diagnostics?.assertRecording('record a composite assertion child');
+                        throw signal.reason;
                     }
                     result = { error: createThrownErrorRecord(error), passed: false };
                 }

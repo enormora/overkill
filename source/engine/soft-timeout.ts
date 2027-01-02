@@ -1,5 +1,6 @@
 import { invalidTimeoutControlFailure } from '../test-backbone/case-execution.ts';
 import { failCase, resultWithTimeoutFailure } from '../test-backbone/case-completion.ts';
+import { createSoftTimeoutAbort } from '../test-backbone/soft-timeout.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { ExecuteTimeoutPolicy } from './execution-supervision-contract.ts';
 import type { ExecutionConcurrentCase, ExecutionSupervision } from './execution-supervision-state.ts';
@@ -63,7 +64,7 @@ export async function runCaseWithSoftTimeout(
     const timing = { timedOut: false };
     const softTimeout = scheduleSupervisionTimeout(input.dependencies.wallClock, function abortTimedOutCase() {
         timing.timedOut = true;
-        input.controller.abort();
+        input.controller.abort(createSoftTimeoutAbort());
     }, input.timeoutMilliseconds);
     const executedCase = await runTestCaseWithPolicy(input);
 
