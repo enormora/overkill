@@ -61,8 +61,8 @@ function propertyName(property: Readonly<Tree.Property>): string | null {
 }
 
 function isDefinitionProperty(
-    property: Readonly<Tree.Property | Tree.SpreadElement>
-): property is Readonly<Tree.Property> {
+    property: Readonly<Tree.ObjectLiteralElement>
+): property is Readonly<Tree.ObjectExpressionProperty> {
     if (property.type !== NodeType.Property || property.kind !== 'init') {
         return false;
     }

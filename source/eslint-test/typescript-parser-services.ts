@@ -1,7 +1,6 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
-import type { Diagnostic } from '@typescript/native/sync';
 import type { CompilerOptions, Program, SourceFile, TypeChecker } from 'typescript';
 import { z } from 'zod/v4';
 import { TSError, type ParserServices } from '@typescript-eslint/typescript-estree';
@@ -13,32 +12,22 @@ type NativeProject = TypeScriptProjectFile['project'];
 
 type NativeSourceFile = TypeScriptProjectFile['sourceFile'];
 type NativeNodeAdapter = {
-    readonly wrapNode: (node: NativeSourceFile) => SourceFile;
     readonly releaseChildren: (node: NativeSourceFile) => void;
 };
 
-type NativeNodeOptions = {
-    readonly getSyntacticDiagnostics: (fileName: string) => readonly Diagnostic[];
-};
-
-type NativeTypeContext = {
+type NativeCheckerContext = {
+    readonly api: TypeScriptProjectFile['api'];
     readonly checker: NativeProject['checker'];
     readonly nodeAdapter: NativeNodeAdapter;
     readonly project: NativeProject;
 };
 
-type NativeCheckerContext = Pick<NativeTypeContext, 'checker' | 'nodeAdapter'> & {
-    readonly api: TypeScriptProjectFile['api'];
-    readonly typeAdapter: unknown;
-};
-
-type NativeProgramContext = Pick<NativeTypeContext, 'nodeAdapter' | 'project'> & {
+type NativeProgramContext = Pick<NativeCheckerContext, 'nodeAdapter' | 'project'> & {
     readonly checker: TypeChecker;
 };
 
 type NativeCheckerResult = { readonly checker: TypeChecker; };
-type CreateNativeNodeAdapter = (options: NativeNodeOptions) => NativeNodeAdapter;
-type CreateNativeTypeAdapter = (context: NativeTypeContext) => unknown;
+type CreateNativeNodeAdapter = () => NativeNodeAdapter;
 type CreateNativeChecker = (context: NativeCheckerContext) => NativeCheckerResult;
 type CreateNativeProgram = (context: NativeProgramContext) => Program;
 type NodeMaps = Readonly<ReturnType<typeof astConverter>['astMaps']>;
@@ -67,22 +56,22 @@ function loadUpstreamModule(file: string): unknown {
     return requireFromParser(join(estreeRoot, 'dist', file));
 }
 
+function selectNativeBackend(): void {
+    loadUpstreamModule('native/backends/tsgoModules.js');
+}
+
 function isCallable(value: unknown): boolean {
     return typeof value === 'function';
 }
 
 // The pinned implementation reads only ConversionOptions. Use its public native conversion API once available.
 const convertSource = z.custom<ConvertSource>(isCallable).parse(astConverter);
+selectNativeBackend();
 const { createNativeNodeAdapter } = z
     .object({
         createNativeNodeAdapter: z.custom<CreateNativeNodeAdapter>(isCallable)
     })
     .parse(loadUpstreamModule('native/nativeNodeAdapter.js'));
-const { createNativeTypeAdapter } = z
-    .object({
-        createNativeTypeAdapter: z.custom<CreateNativeTypeAdapter>(isCallable)
-    })
-    .parse(loadUpstreamModule('native/nativeTypeAdapter.js'));
 const { createNativeChecker } = z
     .object({
         createNativeChecker: z.custom<CreateNativeChecker>(isCallable)
@@ -111,15 +100,28 @@ type ConvertedSource = {
     readonly compilerOptions: CompilerOptions | null;
 };
 
-function adaptProgram(file: TypeScriptProjectFile, nodeAdapter: NativeNodeAdapter): Program {
+type AdaptedProgram = {
+    readonly nodeAdapter: NativeNodeAdapter;
+    readonly program: Program;
+};
+
+function adaptProgram(file: TypeScriptProjectFile): AdaptedProgram {
     const { api, project } = file;
-    const typeAdapter = createNativeTypeAdapter({ checker: project.checker, nodeAdapter, project });
-    const { checker } = createNativeChecker({ api, checker: project.checker, nodeAdapter, typeAdapter });
-    return createNativeProgram({ checker, nodeAdapter, project });
+    const nodeAdapter = createNativeNodeAdapter();
+    const { checker } = createNativeChecker({ api, checker: project.checker, nodeAdapter, project });
+    return { nodeAdapter, program: createNativeProgram({ checker, nodeAdapter, project }) };
+}
+
+function readSourceWithParseDiagnostics(program: Program, fileName: string): SourceFile {
+    const sourceFile = program.getSourceFile(fileName);
+    if (sourceFile === undefined) {
+        throw new Error(`The TypeScript program did not include ${fileName}.`);
+    }
+    return sourceFile;
 }
 
 function convertUpstreamSource(
-    nodeAdapter: NativeNodeAdapter,
+    adapted: AdaptedProgram,
     nativeSource: NativeSourceFile,
     options: Options
 ): ReturnType<typeof astConverter> {
@@ -132,7 +134,7 @@ function convertUpstreamSource(
         suppressDeprecatedPropertyWarnings: options.suppressDeprecatedPropertyWarnings === true,
         tokens: []
     };
-    const sourceFile = nodeAdapter.wrapNode(nativeSource);
+    const sourceFile = readSourceWithParseDiagnostics(adapted.program, nativeSource.fileName);
     try {
         return convertSource(sourceFile, conversionOptions, true);
     } catch (error) {
@@ -145,7 +147,7 @@ function convertUpstreamSource(
         }
         throw error;
     } finally {
-        nodeAdapter.releaseChildren(nativeSource);
+        adapted.nodeAdapter.releaseChildren(nativeSource);
     }
 }
 
@@ -154,13 +156,9 @@ export function convertTypeScriptSource(
     shouldCheckTypes: boolean,
     options: Options
 ): ConvertedSource {
-    const nodeAdapter = createNativeNodeAdapter({
-        getSyntacticDiagnostics(fileName) {
-            return file.project.program.getSyntacticDiagnostics(fileName);
-        }
-    });
-    const { astMaps, estree } = convertUpstreamSource(nodeAdapter, file.sourceFile, options);
-    const program = shouldCheckTypes ? adaptProgram(file, nodeAdapter) : null;
+    const adapted = adaptProgram(file);
+    const { astMaps, estree } = convertUpstreamSource(adapted, file.sourceFile, options);
+    const program = shouldCheckTypes ? adapted.program : null;
     return {
         ast: estree,
         compilerOptions: program?.getCompilerOptions() ?? null,

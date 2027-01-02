@@ -21,7 +21,7 @@ function bodyProperty(node: Readonly<Tree.Node> | undefined, key: string): Tree.
     }
     return node
         .properties
-        .find(function (property): property is Tree.Property {
+        .find(function (property): property is Tree.ObjectExpressionProperty {
             return property.type === NodeType.Property && !property.computed &&
                 property.key.type === NodeType.Identifier && property.key.name === key;
         })
