@@ -1,14 +1,18 @@
 import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
+import { cp, mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
 
 import { suite, type TestScope } from '@overkill-dev/test';
-import { sealConsumerDependencies } from './support/consumer-resolution-boundary.ts';
 import { consumerEnvironment } from './support/consumer-environment.ts';
 import { packageConsumer } from './support/package-consumer.ts';
 import { serializedTypeTestRequest, writeParityProject } from './support/type-test-parity.ts';
 import { checkFileTitleFiltering } from './support/type-test-filter-project.ts';
+import {
+    copyTypeTestInstallation,
+    linkTypeTestInstallation,
+    type TypeTestInstallation
+} from './support/type-test-installation.ts';
 
 const engineCaseSource = `import * as engine from '@overkill-dev/engine';
 import { family, types } from '@overkill-dev/type-test';
@@ -184,20 +188,6 @@ async function waitForCompilerShutdown(directory: string): Promise<void> {
     await Promise.all(ownedProcesses.map(waitForProcessExit));
 }
 
-type ConsumerMode = 'cli' | 'engine' | 'runner';
-
-async function copyConsumerPackages(source: string, destination: string, mode: ConsumerMode): Promise<void> {
-    const packages = {
-        engine: [ 'engine', 'type-test' ],
-        runner: [ 'engine', 'run', 'type-test' ],
-        cli: [ 'engine', 'run', 'test', 'type-test' ]
-    };
-    const selectedPackages = packages[mode];
-    for (const name of selectedPackages) {
-        await cp(join(source, name), join(destination, name), { recursive: true });
-    }
-}
-
 const callContractSource = `import { test, suite } from '@overkill-dev/test';
 import { types } from '@overkill-dev/type-test';
 function greet(name: string): string { return name ?? 'guest'; }
@@ -233,17 +223,23 @@ async function assertCallContractPasses(assert: TestScope['assert'], directory: 
 }
 
 const { table, test } = packageConsumer('packaged native type tests', function consumerFixture(consumerDirectory) {
-    async function isolatedConsumer(mode: ConsumerMode): Promise<string> {
+    async function createConsumer(
+        installation: TypeTestInstallation,
+        install: (installation: TypeTestInstallation, directory: string) => Promise<void>
+    ): Promise<string> {
         const directory = await mkdtemp(join(consumerDirectory, 'overkill-type-test-consumer-'));
-
-        const destination = join(directory, 'node_modules/@overkill-dev');
-        await mkdir(destination, { recursive: true });
-        await copyConsumerPackages(join(consumerDirectory, 'node_modules/@overkill-dev'), destination, mode);
-        await sealConsumerDependencies(directory);
+        await install(installation, directory);
         await writeFile(join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
         return directory;
     }
-    return { isolatedConsumer };
+    return {
+        async linkedConsumer(installation: TypeTestInstallation): Promise<string> {
+            return await createConsumer(installation, linkTypeTestInstallation);
+        },
+        async copiedConsumer(installation: TypeTestInstallation): Promise<string> {
+            return await createConsumer(installation, copyTypeTestInstallation);
+        }
+    };
 });
 
 export const testNode = suite('packaged native type tests', [
@@ -252,7 +248,7 @@ export const testNode = suite('packaged native type tests', [
         cases: [ 'in-process', 'supervised-process' ] as const,
         caseTitle: String,
         async test(scope) {
-            const directory = await scope.resources.consumer.isolatedConsumer('cli');
+            const directory = await scope.resources.consumer.linkedConsumer('cli');
             await checkFileTitleFiltering({
                 assert: scope.assert,
                 directory,
@@ -265,7 +261,7 @@ export const testNode = suite('packaged native type tests', [
         }
     }),
     test('checks keys and tuple shapes through a packaged type table', async function (scope) {
-        const directory = await scope.resources.consumer.isolatedConsumer('cli');
+        const directory = await scope.resources.consumer.linkedConsumer('cli');
         await writeRunnerProject(directory, 'supervised-process');
         const result = await runCallContract(
             directory,
@@ -294,9 +290,9 @@ export const testNode = checks.table({
         return scope.assert.collect();
     }),
     test('checks engine roots without the high-level distribution', async function (scope) {
-        const { isolatedConsumer } = scope.resources.consumer;
+        const { linkedConsumer } = scope.resources.consumer;
 
-        const directory = await isolatedConsumer('engine');
+        const directory = await linkedConsumer('engine');
         await writeCheckingProject(directory);
         const result = await runNode(directory, [ 'case.mts' ]);
         scope.assert.equal(result.code, 0, { message: result.stderr });
@@ -309,9 +305,9 @@ export const testNode = checks.table({
     test(
         'runs a supervised profile when the project installs TypeScript 6',
         async function (scope) {
-            const { isolatedConsumer } = scope.resources.consumer;
+            const { copiedConsumer } = scope.resources.consumer;
 
-            const directory = await isolatedConsumer('runner');
+            const directory = await copiedConsumer('runner');
             await cp(join(process.cwd(), 'node_modules/typescript'), join(directory, 'node_modules/typescript'), {
                 recursive: true
             });
@@ -342,7 +338,7 @@ export const testNode = checks.table({
             return title;
         },
         async test(scope) {
-            const directory = await scope.resources.consumer.isolatedConsumer('cli');
+            const directory = await scope.resources.consumer.linkedConsumer('cli');
             await writeRunnerProject(directory, 'supervised-process');
             await assertCallContractPasses(scope.assert, directory);
             const { original, changed, title, diagnostic } = scope.parameters;
@@ -360,8 +356,8 @@ export const testNode = checks.table({
         }
     }),
     test('delivers the same original evidence through the engine and runner', async function (scope) {
-        const { isolatedConsumer } = scope.resources.consumer;
-        const directory = await isolatedConsumer('runner');
+        const { copiedConsumer } = scope.resources.consumer;
+        const directory = await copiedConsumer('runner');
         await writeRunnerProject(directory, 'in-process');
         await writeParityProject(directory);
         const result = await runNode(directory, [ '--permission-audit', 'parity.mjs' ]);
@@ -374,8 +370,8 @@ export const testNode = checks.table({
         cases: [ 'in-process', 'supervised-process' ] as const,
         caseTitle: String,
         async test(scope) {
-            const { isolatedConsumer } = scope.resources.consumer;
-            const directory = await isolatedConsumer('runner');
+            const { linkedConsumer } = scope.resources.consumer;
+            const directory = await linkedConsumer('runner');
             await writeRunnerProject(directory, scope.parameters);
             const request = serializedTypeTestRequest({
                 profile: 'types',
@@ -422,8 +418,8 @@ console.log('reproduced and rejected drift');`;
         }
     }),
     test('hard timeout reaps a wedged analysis host and its native compiler', async function (scope) {
-        const { isolatedConsumer } = scope.resources.consumer;
-        const directory = await isolatedConsumer('runner');
+        const { linkedConsumer } = scope.resources.consumer;
+        const directory = await linkedConsumer('runner');
         await writeRunnerProject(directory, 'supervised-process');
         await wedgeCompilerOnExecution(directory);
         const result = await runNode(directory, [ 'runner.mts' ]);
@@ -436,9 +432,9 @@ console.log('reproduced and rejected drift');`;
         return scope.assert.collect();
     }),
     test('authoring and profile imports do not load the execution backend', async function (scope) {
-        const { isolatedConsumer } = scope.resources.consumer;
+        const { copiedConsumer } = scope.resources.consumer;
 
-        const directory = await isolatedConsumer('engine');
+        const directory = await copiedConsumer('engine');
         const backend = join(
             directory,
             'node_modules/@overkill-dev/type-test/packages/type-test/family-backend.entry-point.js'
