@@ -3,7 +3,7 @@ import type {
     ProcessUsageSnapshot,
     RunnerError
 } from './run-engine-primitives.ts';
-import { RunCollectionError, SupervisedCollectionError } from './run-errors.ts';
+import { RunCollectionError, ReportedCollectionError } from './run-errors.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
 import {
     applyEvent,
@@ -191,7 +191,7 @@ function readCollectedResult(
 
     const [ firstError, ...remaining ] = runtime.state.runnerErrors();
     if (firstError !== undefined) {
-        throw new SupervisedCollectionError([ firstError, ...remaining ], { cause: firstError.cause });
+        throw new ReportedCollectionError([ firstError, ...remaining ], { cause: firstError.cause });
     }
 
     throw new RunCollectionError(

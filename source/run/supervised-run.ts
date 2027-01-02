@@ -31,7 +31,7 @@ import {
 } from './supervised-child-process.ts';
 import {
     RunCollectionError,
-    SupervisedCollectionError,
+    ReportedCollectionError,
     supervisedCancellationMessage,
     supervisedCancellationError
 } from './run-errors.ts';
@@ -386,7 +386,7 @@ async function liveCollectionError(liveRun: SupervisedLiveRun): Promise<Error> {
     await liveRun.finishedSignal.promise;
     const [ first, ...remaining ] = liveRun.state.runnerErrors();
     if (first !== undefined) {
-        return new SupervisedCollectionError([ first, ...remaining ], { cause: first.cause });
+        return new ReportedCollectionError([ first, ...remaining ], { cause: first.cause });
     }
     return new RunCollectionError('Supervised collection failed.', { cause: null }, 'loader');
 }
