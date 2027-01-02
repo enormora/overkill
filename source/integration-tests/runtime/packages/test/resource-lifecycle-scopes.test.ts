@@ -427,9 +427,10 @@ export const testNode = suite('Resource wrapper scopes', [
             }),
             [ 'inconclusive' ]
         );
+        const reason = 'Portable inputs require lossless, acyclic JSON: Attachments require finite JSON values.';
         scope.assert.equal(
             observed.result.runnerErrors[0]?.message,
-            'Resource "projected" returned a non-JSON projection payload.'
+            `Resource "projected" returned a non-JSON projection payload: ${reason}`
         );
 
         return scope.assert.collect();

@@ -1,3 +1,4 @@
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import { runStatusFromSummary, type PerTestResult, type RunResult } from '../engine/run-result.ts';
 import type { PropertyCorpusSnapshot } from '../test-backbone/property-corpus.ts';
 import type { CorpusDiagnostic } from './property-corpus-cache.ts';
@@ -45,7 +46,7 @@ export function resultWithCorpusWriteFailure(result: RunResult, cause: unknown):
         attributedTo: null,
         cause,
         diagnostics: [],
-        message: 'Failed to write property corpus.',
+        message: messageWithReasons('Failed to write property corpus.', cause),
         subtype: 'runtime-state' as const
     } ];
 

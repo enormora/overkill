@@ -300,7 +300,7 @@ export const testNode = suite('Run collection error reporting', [
                 return error.message;
             }),
             [
-                'Direct collection failed.',
+                'Direct collection failed: direct cause',
                 'runner error notification failed',
                 'final reporter failed',
                 'dispose failed'

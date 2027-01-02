@@ -73,7 +73,10 @@ const assertInterruptedRecord = defineCompositeAssertion({
             check.equal(record.status, 'interrupted'),
             check.deepEqual<unknown, unknown>(record.facts, facts),
             check.equal(record.result.summary.passed, 3),
-            check.equal(record.result.runnerErrors.at(-1)?.message, 'Run interrupted before completion.'),
+            check.equal(
+                record.result.runnerErrors.at(-1)?.message,
+                'Run interrupted before completion: Reporter failed'
+            ),
             check.deepEqual<unknown, unknown>(record.result.runnerErrors[0]?.cause, { kind: 'bigint', value: '42' })
         ]);
     }

@@ -193,7 +193,7 @@ export const testNode = suite('merge results inputs and CLI', [
     test('reports malformed records as collection errors with the input path', async function (scope) {
         await using directory = await mkdtempDisposable(join(tmpdir(), 'overkill-merge-invalid-'));
         const file = join(directory.path, 'record.json');
-        await writeFile(file, '{');
+        await writeFile(file, '[');
         await scope.assert.rejects(async function () {
             return await mergeResults({
                 config: defaultRunConfig({
@@ -202,7 +202,10 @@ export const testNode = suite('merge results inputs and CLI', [
                 cwd: directory.path,
                 inputs: [ { kind: 'file', path: 'record.json' } ]
             });
-        }, { type: RunCollectionError, message: `Cannot read merge input: ${await realpath(file)}` });
+        }, {
+            type: RunCollectionError,
+            message: `Cannot read merge input: ${await realpath(file)}: Unexpected end of JSON input`
+        });
         return scope.assert.collect();
     }),
     test('maps unreadable inputs to CLI diagnostics', async function (scope) {

@@ -142,7 +142,7 @@ const assertInvalidLaneDisposalRecordsRunnerError = defineCompositeAssertion({
             check.equal(collectedPlanNeedsLaneResourceLifecycle(runtime), true),
             check.equal(
                 runtime.runState.runnerErrors()[0]?.message,
-                'Worker-pool lane resource disposal failed.'
+                'Worker-pool lane resource disposal failed: Worker-pool resource disposal returned an invalid result.'
             )
         ]);
     }

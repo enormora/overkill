@@ -265,20 +265,8 @@ export const testNode = suite('property collection', [
         scope.assert.throws(function collectInvalidDiscoveredProperty() {
             resolveTestPlanPropertyPolicy({ ...plan, cases: selected.cases }, collectionPolicy);
         }, {
-            message: `Invalid property policy for "invalid": ${
-                JSON.stringify(
-                    [ {
-                        origin: 'number',
-                        code: 'too_small',
-                        minimum: 0,
-                        inclusive: false,
-                        path: [ 'settings', 'maxWork' ],
-                        message: 'Too small: expected number to be >0'
-                    } ],
-                    null,
-                    2
-                )
-            }`
+            message: 'Invalid property policy for "invalid": ' +
+                'settings.maxWork: Too small: expected number to be >0'
         });
         return scope.assert.collect();
     }),
@@ -305,18 +293,8 @@ export const testNode = suite('property collection', [
                 scope.assert.throws(function validateMalformedSettings() {
                     resolveTestPlanPropertyPolicy(planFor(node), collectionPolicy);
                 }, {
-                    message: `Invalid property policy for "invalid settings": ${
-                        JSON.stringify(
-                            [ {
-                                expected: 'object',
-                                code: 'invalid_type',
-                                path: [ 'settings' ],
-                                message: `Invalid input: expected object, received ${received}`
-                            } ],
-                            null,
-                            2
-                        )
-                    }`
+                    message: 'Invalid property policy for "invalid settings": ' +
+                        `settings: Invalid input: expected object, received ${received}`
                 });
             }
             return scope.assert.collect();

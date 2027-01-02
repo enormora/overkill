@@ -48,19 +48,22 @@ export const testNode = suite('remote resource failure preparation', [
     }),
     table({
         title: 'attributes transport failures and releases listeners',
-        cases: [ 'closed', 'throw' ] as const,
-        caseTitle(scenario) {
+        cases: [
+            { scenario: 'closed', reason: 'Resource owner preparation channel closed.' },
+            { scenario: 'throw', reason: 'send failed' }
+        ] as const,
+        caseTitle({ scenario }) {
             return scenario;
         },
         async test(scope) {
-            const scenario = scope.parameters;
+            const { reason, scenario } = scope.parameters;
 
             const fixture = projectedPreparation(scenario);
             scope.cleanup(fixture.dispose);
             await fixture.policy.prepareAttempt(fixture.testCase, { index: 2 });
             const errors = fixture.policy.takeAttemptErrors(fixture.testCase, { index: 2 });
             scope.assert.partialDeepEqual(errors, [ {
-                message: 'Failure artifact preparation failed.',
+                message: `Failure artifact preparation failed: ${reason}`,
                 subtype: 'artifact',
                 attributedToAttempt: { index: 2 },
                 attributedToWork: fixture.testCase.workId

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import type { ResourceCheckSnapshot } from '../resource-check-protocol.ts';
 import type { AttemptId } from '../test-backbone/identity.ts';
 import { resourceCheckClient, finalizeRemoteResourceChecks } from './resource-check-client.ts';
@@ -37,7 +38,7 @@ function incompleteObservation(testCase: TestPlanCase, attempt: AttemptId, cause
         attributedToAttempt: attempt,
         cause,
         diagnostics: [],
-        message: 'Resource observation finalization failed.',
+        message: messageWithReasons('Resource observation finalization failed.', cause),
         subtype: 'fixture'
     };
 }

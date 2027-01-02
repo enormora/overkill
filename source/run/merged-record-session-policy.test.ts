@@ -35,7 +35,7 @@ export const testNode = suite('merged record persistence and delivery', [
         scope.assert.equal(fixture.storage.current().status, 'interrupted');
         scope.assert.equal(
             fixture.storage.current().result.runnerErrors[0]?.message,
-            'Merged result delivery interrupted.'
+            'Merged result delivery interrupted: merged session failed'
         );
         scope.assert.deepEqual(Array.from(fixture.events), [
             'begin',

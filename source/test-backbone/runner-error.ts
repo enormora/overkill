@@ -1,3 +1,4 @@
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import type { AttemptId, CaseId, WorkId } from './identity.ts';
 
 type RunnerErrorSubtypeByName = {
@@ -65,7 +66,7 @@ export class CaseRunnerError extends Error {
             attributedToWork,
             cause: this.runnerErrorCause,
             diagnostics: [],
-            message: this.message,
+            message: messageWithReasons(this.message, this.runnerErrorCause),
             subtype: this.runnerErrorSubtype
         };
     }

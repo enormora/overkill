@@ -311,7 +311,10 @@ export const testNode = suite('Worker pool execution', [
             result.runnerErrors.map(function toMessage(error) {
                 return error.message;
             }),
-            [ 'Worker-pool run resource disposal failed.' ]
+            [
+                'Worker-pool run resource disposal failed: ' +
+                'Worker-pool task "dispose-run-resources" exceeded 10000 ms.'
+            ]
         );
 
         return scope.assert.collect();

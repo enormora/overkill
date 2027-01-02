@@ -103,7 +103,7 @@ export const testNode = suite('corpus execution storage policy', [
         const saved = await fixture.execution.persist(fixture.run, result);
         scope.assert.equal(saved.status, 'failed');
         scope.assert.partialDeepEqual(saved.runnerErrors, [ {
-            message: 'Failed to write property corpus.',
+            message: 'Failed to write property corpus: Corpus storage failed.',
             cause: fixture.failure,
             subtype: 'runtime-state'
         } ]);

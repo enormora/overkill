@@ -144,7 +144,7 @@ export const testNode = suite('Test module loading', [
             }),
             [
                 `Test module must export testNode: ${missingTestNodeFixturePath}`,
-                `Failed to load test module: ${throwsOnImportFixturePath}`,
+                `Failed to load test module: ${throwsOnImportFixturePath}: fixture import failed`,
                 `Test module testNode must be created by the selected engine: ${plainTestNodeFixturePath}`
             ]
         );
@@ -167,7 +167,7 @@ export const testNode = suite('Test module loading', [
                 attributedToWork: null,
                 cause: error.cause,
                 diagnostics: [],
-                message: `Failed to load test module: ${throwsOnImportFixturePath}`,
+                message: `Failed to load test module: ${throwsOnImportFixturePath}: fixture import failed`,
                 subtype: 'loader'
             });
 

@@ -117,7 +117,7 @@ export const testNode = suite('managed resource acquisition policy', [
         });
         scope.assert.partialDeepEqual(fixture.stores.takeAttemptErrors(fixture.testCase, { index: 0 }), [ {
             attributedToAttempt: { index: 0 },
-            message: 'first'
+            message: 'first: failure'
         } ]);
         scope.assert.partialDeepEqual(fixture.stores.takeAttemptErrors(fixture.testCase, { index: 2 }), [ {
             attributedToAttempt: { index: 2 },

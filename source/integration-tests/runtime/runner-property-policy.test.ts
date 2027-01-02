@@ -3,7 +3,6 @@ import { table, type TestScope, suite, test } from '@overkill-dev/test';
 import { defineCompositeAssertion } from '@overkill-dev/test/assert';
 
 import { z } from 'zod/v4';
-import { schemaIssueMessage } from '../../test-support/schema-issue-message.ts';
 import type {
     normalizeConfig as normalizePropertyConfig,
     orchestrator as propertyOrchestrator,
@@ -157,16 +156,8 @@ export const testNode = suite('property runner policy', [
                     propertyCommand(scope.cleanup, [ propertyFixture('property-invalid-settings') ], processModel)
                 );
             }, {
-                message: `Invalid property policy for "invalid law": ${
-                    schemaIssueMessage([ {
-                        origin: 'number',
-                        code: 'too_small',
-                        minimum: 0,
-                        inclusive: false,
-                        path: [ 'settings', 'maxWork' ],
-                        message: 'Too small: expected number to be >0'
-                    } ])
-                }`
+                message: 'Invalid property policy for "invalid law": ' +
+                    'settings.maxWork: Too small: expected number to be >0'
             });
             return scope.assert.collect();
         }

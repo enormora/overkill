@@ -118,9 +118,10 @@ async function verifyMutant({scenario,titles,mutant},dry) {
     }
     if(error){
         if(scenario === 'pre-case'){
+            const loadFailure = 'Failed to load test module: case.test.mjs: pre-case sentinel';
             const message = processModel === 'supervised-process'
-                ? 'Eligible test catalog changed under mutation.\nFailed to load test module: case.test.mjs'
-                : 'Failed to load test module: case.test.mjs';
+                ? 'Eligible test catalog changed under mutation.\n' + loadFailure
+                : loadFailure;
             assert.equal(result.errorMessage,message);
         } else {assert.ok(result.errorMessage.includes('cleanup sentinel'),result.errorMessage);}
     } else if(!timedOut) {

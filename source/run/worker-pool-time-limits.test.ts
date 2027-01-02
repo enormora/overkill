@@ -92,14 +92,6 @@ function errorMessages(runtime: WorkerPoolRunRuntime): readonly string[] {
     });
 }
 
-function errorReasons(runtime: WorkerPoolRunRuntime): readonly string[] {
-    return runtime.runState.runnerErrors().flatMap(function toReasons(error) {
-        return error.diagnostics.map(function toValue(diagnostic) {
-            return diagnostic.value;
-        });
-    });
-}
-
 function assignedTaskRun(runtime: WorkerPoolRunRuntime): WorkerPoolTaskRun {
     const taskRun = createTaskRun(createSupervisedRunState('first-failure-and-final'));
     const [ member ] = taskRun.members;
@@ -251,7 +243,10 @@ export const testNode = suite('Worker pool time limits', [
         await acquireWorkerPoolResourceLifecycle(runtime, plan);
 
         scope.assert.deepEqual(limits(), [ collectionMilliseconds + hardMilliseconds ]);
-        scope.assert.deepEqual(errorMessages(runtime), [ 'Worker-pool run resource acquisition failed.' ]);
+        scope.assert.deepEqual(errorMessages(runtime), [
+            'Worker-pool run resource acquisition failed: ' +
+            'Worker-pool task "acquire-run-resources" exceeded 4000 ms.'
+        ]);
         scope.assert.equal(runtime.terminalFailure.read(), true);
 
         return scope.assert.collect();
@@ -262,8 +257,8 @@ export const testNode = suite('Worker pool time limits', [
         await disposeWorkerPoolResourceLifecycles(runtime, placementPlan(), lifecycleOwnedBy('run-resource-owner'));
 
         scope.assert.deepEqual(limits(), [ collectionMilliseconds ]);
-        scope.assert.deepEqual(errorMessages(runtime), [ 'Worker-pool run resource disposal failed.' ]);
-        scope.assert.deepEqual(errorReasons(runtime), [
+        scope.assert.deepEqual(errorMessages(runtime), [
+            'Worker-pool run resource disposal failed: ' +
             'Worker-pool task "dispose-run-resources" exceeded 3000 ms.'
         ]);
 

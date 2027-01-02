@@ -31,21 +31,30 @@ export const testNode = suite('property witness run storage ownership', [
     test('reports storage initialization failures as artifact errors', async function (scope) {
         const fixture = await propertyWitnessRun(scope.cleanup, 'storage', true, true);
         const result = await executePropertyWitnessRun(fixture.input, fixture.storage);
-        scope.assert.equal(result.runnerErrors[0]?.message, 'Failed to retain property witnesses.');
+        scope.assert.equal(
+            result.runnerErrors[0]?.message,
+            'Failed to retain property witnesses: witness storage failed'
+        );
         scope.assert.deepEqual(fixture.events, [ 'storage' ]);
         return scope.assert.collect();
     }),
     test('finishes the attachment execution when witness writes fail', async function (scope) {
         const fixture = await propertyWitnessRun(scope.cleanup, 'exchange', true, true);
         const result = await executePropertyWitnessRun(fixture.input, fixture.storage);
-        scope.assert.equal(result.runnerErrors[0]?.message, 'Failed to retain property witnesses.');
+        scope.assert.equal(
+            result.runnerErrors[0]?.message,
+            'Failed to retain property witnesses: witness storage failed'
+        );
         scope.assert.deepEqual(fixture.events, [ 'storage', 'finish', 'settle', 'complete' ]);
         return scope.assert.collect();
     }),
     test('retains store finalization failures and completes the record', async function (scope) {
         const fixture = await propertyWitnessRun(scope.cleanup, 'finish', true, true);
         const result = await executePropertyWitnessRun(fixture.input, fixture.storage);
-        scope.assert.equal(result.runnerErrors[0]?.message, 'Failed to retain property witnesses.');
+        scope.assert.equal(
+            result.runnerErrors[0]?.message,
+            'Failed to retain property witnesses: witness storage failed'
+        );
         scope.assert.deepEqual(fixture.events, [ 'storage', 'finish', 'complete' ]);
         return scope.assert.collect();
     }),

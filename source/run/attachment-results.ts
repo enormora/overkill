@@ -1,3 +1,4 @@
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import { appendRunnerErrors } from '../engine/execution-result.ts';
 import { workIdentityKey, type WorkId, type AttemptId } from '../test-backbone/identity.ts';
 import { runStatusFromPlan, type RunResult, type RunnerError, type RunArtifact } from '../engine/run-result.ts';
@@ -25,7 +26,7 @@ export function witnessStorageError(error: unknown): RunnerError {
         attributedToAttempt: null,
         cause: error,
         diagnostics: [],
-        message: 'Failed to retain property witnesses.',
+        message: messageWithReasons('Failed to retain property witnesses.', error),
         subtype: 'artifact'
     };
 }

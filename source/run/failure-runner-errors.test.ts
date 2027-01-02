@@ -30,7 +30,7 @@ export const testNode = suite('runner errors from a failure', [
         );
 
         scope.assert.partialDeepEqual<unknown, unknown>(runnerError, {
-            message: 'aggregate',
+            message: 'aggregate: member: root',
             cause: { cause: { message: 'root' }, errors: [ { message: 'member' } ] }
         });
 

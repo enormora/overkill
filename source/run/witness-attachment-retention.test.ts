@@ -77,7 +77,7 @@ export const testNode = suite('confirmed witness attachment retention', [
             const fixture = witnessAttachmentRetention(scope.cleanup, new Error('Witness backend unavailable.'));
             const errors = await retainPropertyWitnessAttachments(fixture.execution, fixture.result);
             scope.assert.equal(errors.length, 1);
-            scope.assert.equal(errors[0]?.message, 'Failed to retain property witnesses.');
+            scope.assert.equal(errors[0]?.message, 'Failed to retain property witnesses: Witness backend unavailable.');
             scope.assert.equal(errors[0]?.subtype, 'artifact');
             scope.assert.equal(
                 fixture.result.perTest[0]?.property?.invocations[0]?.confirmedWitness,

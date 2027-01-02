@@ -1,3 +1,4 @@
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { runExecutionFailure } from './execution-failure.ts';
@@ -18,7 +19,7 @@ export function runnerErrorsFromFailure(error: unknown): NonEmptyReadonlyArray<R
             ? { cause: runExecutionFailure(error.cause), errors: error.errors.map(runExecutionFailure) }
             : error,
         diagnostics: [],
-        message: error instanceof Error ? error.message : String(error),
+        message: error instanceof Error ? messageWithReasons(error.message, error) : String(error),
         subtype: 'loader'
     } ];
 }

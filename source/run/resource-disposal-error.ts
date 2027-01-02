@@ -1,3 +1,4 @@
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import type { RunnerError } from '../engine/run-result.ts';
 import { AttachmentOperationError } from './attachment-failure.ts';
 
@@ -20,7 +21,7 @@ function resourceDisposalError(error: unknown): readonly RunnerError[] {
         attributedToWork: null,
         cause: error,
         diagnostics: [],
-        message: 'Resource disposal failed.',
+        message: messageWithReasons('Resource disposal failed.', error),
         subtype: 'runtime-policy'
     } ];
 }

@@ -1,4 +1,5 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
+import { messageWithReasons } from '../compare/failure-reasons.ts';
 import type { PropertyPolicy } from '../test-backbone/property-node.ts';
 import type { TestPlan, TestPlanCase } from '../test-backbone/test-plan.ts';
 import { resolvePropertyPolicy } from './property-policy.ts';
@@ -56,9 +57,7 @@ function resolvePropertyExecution(testCase: TestPlanCase, defaults: PropertyPoli
         return { ...testCase, execution: { ...execution, policy: { kind: 'resolved', policy } } };
     } catch (error: unknown) {
         throw new PropertyPlanError(
-            `Invalid property policy for "${testCase.id.title}": ${
-                error instanceof Error ? error.message : String(error)
-            }`,
+            messageWithReasons(`Invalid property policy for "${testCase.id.title}"`, error),
             { cause: error }
         );
     }

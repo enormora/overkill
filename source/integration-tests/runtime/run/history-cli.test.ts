@@ -112,21 +112,30 @@ export const testNode = suite('history CLI', [
                 [
                     mergedPath,
                     '{"version":99}',
+                    'Cannot read run merged: Unsupported run record schema version 99. Use a compatible Overkill version.',
                     'Cannot read run merged: Unsupported run record schema version 99. Use a compatible Overkill version.'
                 ],
-                [ mergedPath, 'invalid', 'Cannot read run merged: Corrupt run record.' ],
+                [
+                    mergedPath,
+                    '[',
+                    'Cannot read run merged: Corrupt run record.',
+                    'Cannot read run merged: Corrupt run record: Unexpected end of JSON input'
+                ],
                 [
                     indexPath,
                     '{"version":99}',
+                    'Unsupported history schema version 99. Use a compatible Overkill version.',
                     'Unsupported history schema version 99. Use a compatible Overkill version.'
                 ],
                 [
                     indexPath,
-                    'corrupt index',
-                    'Compact history index is corrupt. Run overkill history compact to repair it.'
+                    '[',
+                    'Compact history index is corrupt. Run overkill history compact to repair it.',
+                    'Compact history index is corrupt. Run overkill history compact to repair it. ' +
+                    'Unexpected end of JSON input'
                 ]
             ] as const;
-            for (const [ file, content, message ] of unreadableState) {
+            for (const [ file, content, message, printed ] of unreadableState) {
                 await writeFile(file, content);
                 const before = await snapshotRuntimeState(runtimeStateDir);
                 await scope.assert.rejects(async function inspectUnreadableCase() {
@@ -138,7 +147,7 @@ export const testNode = suite('history CLI', [
                 }, { message });
                 const result = await executeOverkillCommand(caseHistoryArgs, { cwd });
                 scope.assert.deepEqual([ result.code, result.stdout ], [ 2, '' ]);
-                scope.assert.includes(result.stderr, message);
+                scope.assert.includes(result.stderr, printed);
                 scope.assert.deepEqual(await snapshotRuntimeState(runtimeStateDir), before);
             }
         });
