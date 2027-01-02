@@ -1,8 +1,9 @@
 import type { NonEmptyReadonlyArray } from '../assertion-protocol/assertion-node-shape.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { TestPlanFromTestFilesOptions } from '../test-backbone/test-plan.ts';
+import type { RunnerError } from '../engine/run-result.ts';
 import type { DiscoveredRunFile } from './run-types.ts';
-import { invalidRequest, RunCollectionError } from './run-errors.ts';
+import { ReportedCollectionError, RunCollectionError } from './run-errors.ts';
 
 type TestModuleNamespace = Readonly<Record<string, unknown>>;
 type ImportedTestModule = { readonly namespace: unknown; };
@@ -14,6 +15,10 @@ export type RunTestModuleLoader = (
 export type RunTestModuleLoaderDependencies = {
     readonly importModule: (href: string) => Promise<ImportedTestModule>;
 };
+
+function rejectTestModule(message: string): never {
+    throw new RunCollectionError(message, { cause: null }, 'loader');
+}
 
 function isTestModuleNamespace(value: unknown): value is TestModuleNamespace {
     return typeof value === 'object' && value !== null;
@@ -43,7 +48,7 @@ function assertNoExtraExports(moduleNamespace: TestModuleNamespace, file: string
             .map(function quoteExport(name) {
                 return JSON.stringify(name);
             });
-        invalidRequest(`Test module must export only testNode: ${file} (unexpected exports: ${names.join(', ')})`);
+        rejectTestModule(`Test module must export only testNode: ${file} (unexpected exports: ${names.join(', ')})`);
     }
 }
 
@@ -55,21 +60,17 @@ async function loadRunTestModule(
     const { namespace: moduleNamespace } = await importRawTestModule(file, dependencies);
 
     if (!isTestModuleNamespace(moduleNamespace)) {
-        throw new RunCollectionError(
-            `Test module namespace must be an object: ${file.file}`,
-            { cause: null },
-            'loader'
-        );
+        rejectTestModule(`Test module namespace must be an object: ${file.file}`);
     }
 
     if (!Object.hasOwn(moduleNamespace, 'testNode')) {
-        invalidRequest(`Test module must export testNode: ${file.file}`);
+        rejectTestModule(`Test module must export testNode: ${file.file}`);
     }
 
     const { testNode } = moduleNamespace;
 
     if (!engine.ownsTestNode(testNode)) {
-        invalidRequest(`Test module testNode must be created by the selected engine: ${file.file}`);
+        rejectTestModule(`Test module testNode must be created by the selected engine: ${file.file}`);
     }
 
     assertNoExtraExports(moduleNamespace, file.file);
@@ -80,14 +81,49 @@ async function loadRunTestModule(
     };
 }
 
+type TestModuleLoad = {
+    readonly testFiles: readonly RunTestFile[];
+    readonly rejections: readonly RunnerError[];
+};
+
+async function loadEveryTestModule(
+    files: readonly DiscoveredRunFile[],
+    engine: Engine,
+    dependencies: RunTestModuleLoaderDependencies
+): Promise<TestModuleLoad> {
+    const testFiles: RunTestFile[] = [];
+    const rejections: RunnerError[] = [];
+
+    for (const file of files) {
+        try {
+            testFiles.push(await loadRunTestModule(file, engine, dependencies));
+        } catch (error: unknown) {
+            if (!(error instanceof RunCollectionError)) {
+                throw error;
+            }
+
+            rejections.push(...error.runnerErrors());
+        }
+    }
+
+    return { testFiles, rejections };
+}
+
 export function createRunTestModuleLoader(dependencies: RunTestModuleLoaderDependencies): RunTestModuleLoader {
     return async function loadRunTestModules(files, engine) {
-        const [ firstFile, ...remainingFiles ] = files;
-        const firstTestFile = await loadRunTestModule(firstFile, engine, dependencies);
-        const remainingTestFiles: RunTestFile[] = [];
+        const { testFiles, rejections } = await loadEveryTestModule(files, engine, dependencies);
+        const [ firstRejection, ...remainingRejections ] = rejections;
 
-        for (const file of remainingFiles) {
-            remainingTestFiles.push(await loadRunTestModule(file, engine, dependencies));
+        if (firstRejection !== undefined) {
+            throw new ReportedCollectionError([ firstRejection, ...remainingRejections ], {
+                cause: firstRejection.cause
+            });
+        }
+
+        const [ firstTestFile, ...remainingTestFiles ] = testFiles;
+
+        if (firstTestFile === undefined) {
+            throw new TypeError('Loading test modules requires at least one file.');
         }
 
         return [ firstTestFile, ...remainingTestFiles ];

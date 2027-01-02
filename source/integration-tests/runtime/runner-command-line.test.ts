@@ -1,4 +1,4 @@
-import { suite, test, type TestScope } from '@overkill-dev/test';
+import { suite, table, test, type TestScope } from '@overkill-dev/test';
 
 import {
     createCommandLineRunner,
@@ -264,9 +264,8 @@ async function listDiscoveryCommandLine(processModel: MicrotestProcessModel): Pr
     });
 }
 
-function selectedEngineRunnerDiagnostic(path: string): string {
-    return `Overkill runner error: Test module testNode must be created by the selected engine: ${path}`;
-}
+const plainTestNodeDiagnostic =
+    `Overkill runner error: Test module testNode must be created by the selected engine: ${plainTestNodeFixturePath}`;
 
 export const testNode = suite('Command-line runner', [
     test('lists explicit files without executing them', async function (scope) {
@@ -329,7 +328,7 @@ export const testNode = suite('Command-line runner', [
             `Overkill runner error: Test module must export testNode: ${missingTestNodeFixturePath}`
         ]);
         scope.assert.deepEqual(plainExportResult.fallbackDiagnostics, [
-            selectedEngineRunnerDiagnostic(plainTestNodeFixturePath)
+            plainTestNodeDiagnostic
         ]);
 
         return scope.assert.collect();
@@ -357,11 +356,29 @@ export const testNode = suite('Command-line runner', [
         const local = await listCommandLine([ file ], 'in-process', false);
         const validWorker = await listCommandLine([ passingFixturePath ], 'worker-pool', false);
         const worker = await listCommandLine([ file ], 'worker-pool', false);
-        scope.assert.equal(local.exitCode, 3);
+        scope.assert.equal(local.exitCode, 2);
         scope.assert.deepEqual([ validWorker.exitCode, worker.exitCode ], [ 0, 2 ]);
-        scope.assert.deepEqual(local.fallbackDiagnostics, [ `Overkill argument error: ${diagnostic}` ]);
+        scope.assert.deepEqual(local.fallbackDiagnostics, [ `Overkill runner error: ${diagnostic}` ]);
         scope.assert.deepEqual(worker.fallbackDiagnostics, [ `Overkill runner error: ${diagnostic}` ]);
         return scope.assert.collect();
+    }),
+    table({
+        title: 'reports every invalid test module',
+        cases: [ 'in-process', 'supervised-process', 'worker-pool' ] as const,
+        caseTitle: String,
+        async test(scope) {
+            const result = await listCommandLine(
+                [ missingTestNodeFixturePath, passingFixturePath, plainTestNodeFixturePath ],
+                scope.parameters,
+                false
+            );
+            scope.assert.equal(result.exitCode, 2);
+            scope.assert.deepEqual(result.fallbackDiagnostics, [
+                `Overkill runner error: Test module must export testNode: ${missingTestNodeFixturePath}`,
+                plainTestNodeDiagnostic
+            ]);
+            return scope.assert.collect();
+        }
     }),
     test('maps collection failures to runner errors', async function (scope) {
         const importFailureResult = await runCommandLine(scope.cleanup, [ throwsOnImportFixturePath ]);
