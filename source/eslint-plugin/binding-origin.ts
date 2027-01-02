@@ -1,4 +1,3 @@
-import { match } from 'ts-pattern';
 import { AST_NODE_TYPES as NodeType, type TSESTree as Tree } from '@typescript-eslint/utils';
 
 type FunctionExpression = Readonly<Tree.ArrowFunctionExpression | Tree.FunctionExpression>;
@@ -18,34 +17,33 @@ export type BindingOrigin = {
     readonly annotation: Readonly<Tree.Expression> | 'unknown' | null;
 };
 
-export function sameOrigin(left: BindingOrigin, right: BindingOrigin): boolean {
-    if (
-        left.annotation !== right.annotation || left.builderOnly !== right.builderOnly ||
-        left.preboundOperands !== right.preboundOperands ||
-        left.path.length !== right.path.length || left.path.some(function (key, index) {
-            return key !== right.path[index];
-        })
-    ) {
-        return false;
+function samePath(left: readonly string[], right: readonly string[]): boolean {
+    return left.length === right.length && left.every(function (key, index) {
+        return key === right[index];
+    });
+}
+
+function sameParameter(left: CallbackParameter, right: CallbackParameter): boolean {
+    return left.owner === right.owner && left.index === right.index;
+}
+
+function sameRoot(left: BindingOrigin['root'], right: BindingOrigin['root']): boolean {
+    if (left.kind === 'import') {
+        return right.kind === 'import' && left.source === right.source;
     }
-    return match(left.root)
-        .with({ kind: 'import' }, function (matched) {
-            return right.root.kind === 'import' && matched.source === right.root.source;
-        })
-        .with({ kind: 'parameter' }, function (matched) {
-            return right.root.kind === 'parameter' && matched.owner === right.root.owner &&
-                matched.index === right.root.index;
-        })
-        .with({ kind: 'call' }, function (matched) {
-            return right.root.kind === 'call' && matched.node === right.root.node;
-        })
-        .with({ kind: 'construction' }, function (matched) {
-            return right.root.kind === 'construction' && matched.node === right.root.node;
-        })
-        .with({ kind: 'function' }, function (matched) {
-            return right.root.kind === 'function' && matched.node === right.root.node;
-        })
-        .exhaustive();
+    if (left.kind === 'parameter') {
+        return right.kind === 'parameter' && sameParameter(left, right);
+    }
+    return left.kind === right.kind && left.node === right.node;
+}
+
+export function sameOrigin(left: BindingOrigin, right: BindingOrigin): boolean {
+    if (left === right) {
+        return true;
+    }
+    return left.annotation === right.annotation && left.builderOnly === right.builderOnly &&
+        left.preboundOperands === right.preboundOperands && samePath(left.path, right.path) &&
+        sameRoot(left.root, right.root);
 }
 
 export function coversOrigin(prefix: BindingOrigin, origin: BindingOrigin): boolean {

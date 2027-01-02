@@ -1,6 +1,6 @@
 import { AST_NODE_TYPES as NodeType, type TSESTree as Tree } from '@typescript-eslint/utils';
-import { match } from 'ts-pattern';
 import type { Allocation, State, Value, Variable } from './binding-state.ts';
+import { handleNode, type NodeHandlers, type WrapperExpression } from './node-handlers.ts';
 import type { OperandIdentity, OperandSlot } from './operand-identity.ts';
 
 function literalKey(node: Readonly<Tree.Node>): string | undefined {
@@ -58,16 +58,11 @@ export function ownFields(state: State, node: Readonly<Tree.ObjectExpression>): 
 }
 
 export function branchResult(node: Readonly<Tree.Node>): Tree.Node | undefined {
-    return match(node.parent)
-        .with({ type: NodeType.ConditionalExpression }, function (parent) {
-            return parent.consequent === node || parent.alternate === node ? parent : undefined;
-        })
-        .with({ type: NodeType.LogicalExpression }, function (parent) {
-            return parent.left === node || parent.right === node ? parent : undefined;
-        })
-        .otherwise(function () {
-            return undefined;
-        });
+    const { parent } = node;
+    if (parent?.type === NodeType.ConditionalExpression) {
+        return parent.test === node ? undefined : parent;
+    }
+    return parent?.type === NodeType.LogicalExpression ? parent : undefined;
 }
 
 type OperandRead = {
@@ -93,41 +88,46 @@ function memberRead(state: State, member: Readonly<Tree.MemberExpression>): Oper
     };
 }
 
-function operandRead(state: State, variables: ReadonlyMap<Tree.Node, Variable>, node: Tree.Node): OperandRead {
-    const identity = state.operands?.identity;
-    return match(node)
-        .with({ type: NodeType.Identifier }, function (identifier) {
-            const variable = variables.get(identifier);
-            const stable = variable !== undefined && variable.defs.length > 0;
-            if (stable) {
-                identity?.ensure(variable);
-            }
-            return { source: stable ? variable : null, stable };
-        })
-        .with({ type: NodeType.MemberExpression }, function (member) {
-            return memberRead(state, member);
-        })
-        .with(
-            { type: NodeType.TSAsExpression },
-            { type: NodeType.TSInstantiationExpression },
-            { type: NodeType.TSNonNullExpression },
-            { type: NodeType.TSSatisfiesExpression },
-            { type: NodeType.TSTypeAssertion },
-            { type: NodeType.ChainExpression },
-            function ({ expression }) {
-                return { source: expression, stable: identity?.isRead(expression) === true };
-            }
-        )
-        .with({ type: NodeType.ConditionalExpression }, { type: NodeType.LogicalExpression }, function () {
-            return { source: node, stable: false };
-        })
-        .with({ type: NodeType.AssignmentExpression }, function ({ operator, right }) {
-            return { source: operator === '=' ? right : null, stable: false };
-        })
-        .otherwise(function () {
-            return { source: null, stable: false };
-        });
+type OperandContext = {
+    readonly state: State;
+    readonly variables: ReadonlyMap<Tree.Node, Variable>;
+};
+
+const unstableRead: OperandRead = { source: null, stable: false };
+
+function wrappedRead(node: Readonly<WrapperExpression>, context: OperandContext): OperandRead {
+    const { expression } = node;
+    return { source: expression, stable: context.state.operands?.identity.isRead(expression) === true };
 }
+
+function branchRead(node: Readonly<Tree.ConditionalExpression | Tree.LogicalExpression>): OperandRead {
+    return { source: node, stable: false };
+}
+
+const operandReaders: NodeHandlers<OperandContext, OperandRead> = {
+    [NodeType.Identifier](identifier, { state, variables }) {
+        const variable = variables.get(identifier);
+        if (variable === undefined || variable.defs.length === 0) {
+            return unstableRead;
+        }
+        state.operands?.identity.ensure(variable);
+        return { source: variable, stable: true };
+    },
+    [NodeType.MemberExpression](member, { state }) {
+        return memberRead(state, member);
+    },
+    [NodeType.TSAsExpression]: wrappedRead,
+    [NodeType.TSInstantiationExpression]: wrappedRead,
+    [NodeType.TSNonNullExpression]: wrappedRead,
+    [NodeType.TSSatisfiesExpression]: wrappedRead,
+    [NodeType.TSTypeAssertion]: wrappedRead,
+    [NodeType.ChainExpression]: wrappedRead,
+    [NodeType.ConditionalExpression]: branchRead,
+    [NodeType.LogicalExpression]: branchRead,
+    [NodeType.AssignmentExpression]({ operator, right }) {
+        return { source: operator === '=' ? right : null, stable: false };
+    }
+};
 
 function isOperandExpression(node: Readonly<Tree.Node>): boolean {
     return node.type.endsWith('Expression') || node.type === NodeType.Identifier ||
@@ -137,7 +137,7 @@ function isOperandExpression(node: Readonly<Tree.Node>): boolean {
 export function recordOperand(state: State, variables: ReadonlyMap<Tree.Node, Variable>, node: Tree.Node): void {
     if (state.operands !== null && isOperandExpression(node)) {
         const { identity } = state.operands;
-        const { source, stable } = operandRead(state, variables, node);
+        const { source, stable } = handleNode(operandReaders, node, { state, variables }) ?? unstableRead;
         identity.assign(node, source);
         if (stable) {
             identity.recordRead(node);

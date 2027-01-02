@@ -32,7 +32,7 @@ if(result.status!=='passed'||result.summary.passed!==1) {
     throw new Error(JSON.stringify({summary:result.summary,errors:result.runnerErrors}));
 }
 
-if(result.perTest[0]!.workId.familyVariant?.key !== 'typescript@7.1.1-rc') {
+if(result.perTest[0]!.workId.familyVariant?.key !== 'typescript@7.1.2') {
     throw new Error('Missing compiler identity.');
 }
 
@@ -397,7 +397,7 @@ const [file]=await readdir(runs);
 const record=JSON.parse(await readFile(runs+'/'+file,'utf8'));
 const facts=record.facts.family;
 const compiler=facts.preparation.compilers[0];
-if(facts.version!=='5'||compiler.version!=='7.1.1-rc'||!compiler.projectFingerprint||
+if(facts.version!=='5'||compiler.version!=='7.1.2'||!compiler.projectFingerprint||
     !compiler.configuration.files.length||facts.collection.compilers[0].assertions.length!==1) {
     throw new Error('Missing original compiler evidence');
 }
