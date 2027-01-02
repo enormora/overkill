@@ -126,6 +126,44 @@ export const testNode = suite('test plan admission and deferred bodies', [
         }, { message: 'Test plan must contain at least one executable test case.' });
         return scope.assert.collect();
     }),
+    test('names the file of an empty suite', function (scope) {
+        const engine = createTestEngine();
+        const empty = engine.createSuite({ ...metadata, title: 'empty', children: [] });
+        scope.assert.throws(function () {
+            engine.createTestPlanFromTestFiles({
+                root: { title: 'root', annotations: {}, controls: {} },
+                files: [ { file: 'case.ts', testNode: empty } ]
+            });
+        }, { message: 'Suite must contain at least one child: case.ts: empty.' });
+        return scope.assert.collect();
+    }),
+    test('names the file of a table without enough cases', function (scope) {
+        const engine = createTestEngine();
+        const rows = engine.createTable({ ...metadata, title: 'rows', cases: [] });
+        scope.assert.throws(function () {
+            engine.createTestPlanFromTestFiles({
+                root: { title: 'root', annotations: {}, controls: {} },
+                files: [ { file: 'case.ts', testNode: rows } ]
+            });
+        }, { message: 'Table must contain at least two cases: case.ts: rows.' });
+        return scope.assert.collect();
+    }),
+    test('names the file of duplicate sibling titles', function (scope) {
+        const engine = createTestEngine();
+        const siblings = [ 'same', 'same' ].map(function (title) {
+            return engine.createTestCase({ ...metadata, title, body: unexecutedBody });
+        });
+        scope.assert.throws(function () {
+            engine.createTestPlanFromTestFiles({
+                root: { title: 'root', annotations: {}, controls: {} },
+                files: [ {
+                    file: 'case.ts',
+                    testNode: engine.createSuite({ ...metadata, title: 'parent', children: siblings })
+                } ]
+            });
+        }, { message: 'Duplicate test node title under case.ts: parent: same.' });
+        return scope.assert.collect();
+    }),
     test('rejects duplicate case identities across repeated files', function (scope) {
         const engine = createTestEngine();
         scope.assert.throws(function () {
