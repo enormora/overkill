@@ -85,7 +85,7 @@ export const testNode = suite('isolated worker run planning and execution', [
         scope.assert.equal(result.status, 'failed');
         scope.assert.partialDeepEqual(result.runnerErrors, [ {
             subtype: 'loader',
-            message: 'Worker-pool collection failed.'
+            message: 'collection failed'
         } ]);
         scope.assert.false(fixture.events.includes('run'));
         scope.assert.equal(fixture.events.at(-1), 'destroy');

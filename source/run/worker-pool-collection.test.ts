@@ -4,6 +4,7 @@ import { createDeterministicClock } from '@enormora/clock';
 
 import { defaultFailureArtifactPolicy } from '../packages/engine/engine.entry-point.ts';
 import { RunCollectionError } from './run-errors.ts';
+import type { RunnerError } from './run-engine-primitives.ts';
 import type {
     CreatedWorkerPool,
     RunOrchestratorDependencies,
@@ -187,6 +188,49 @@ async function collectInvalidOwnedPool(timing: RunTimingMeasurement): Promise<In
     return { destroyed, options, thrownError };
 }
 
+function loaderError(message: string): RunnerError {
+    const error = new RunCollectionError(message, { cause: null }, 'loader');
+
+    return error.runnerError();
+}
+
+type FailingCollection = {
+    readonly run: () => Promise<unknown>;
+    readonly hostErrors: readonly RunnerError[];
+};
+
+async function collectionFailureMessages(failing: FailingCollection): Promise<readonly string[]> {
+    const pool: CreatedWorkerPool = {
+        ...createTestPool({
+            async destroy() {
+                return undefined;
+            },
+            run: failing.run
+        }),
+        takeHostRunnerErrors() {
+            return failing.hostErrors;
+        }
+    };
+    const [ collected ] = await Promise.allSettled([
+        collectInWorkerPool({
+            command: workerPoolCommand(),
+            createdPool: pool,
+            dependencies: createDependencies(function failCreateWorkerPool(): CreatedWorkerPool {
+                throw new Error('Expected provided pool.');
+            }),
+            runState: createSupervisedRunState('first-failure-and-final'),
+            timing: null
+        })
+    ]);
+    const failure: unknown = collected.status === 'rejected' ? collected.reason : null;
+
+    return failure instanceof RunCollectionError
+        ? failure.runnerErrors().map(function toMessage(error) {
+            return error.message;
+        })
+        : [];
+}
+
 function missingTimeoutCallback(): never {
     throw new Error('Expected collection timeout.');
 }
@@ -272,6 +316,56 @@ export const testNode = suite('Worker pool collection', [
             return scope.assert.collect();
         }
     ),
+    test('reports every collection error returned by the worker', async function (scope) {
+        const messages = await collectionFailureMessages({
+            async run() {
+                return {
+                    collectionErrors: [ loaderError('first invalid module'), loaderError('second invalid module') ]
+                };
+            },
+            hostErrors: []
+        });
+
+        scope.assert.deepEqual(messages, [ 'first invalid module', 'second invalid module' ]);
+
+        return scope.assert.collect();
+    }),
+    test('reports why the worker task failed', async function (scope) {
+        const messages = await collectionFailureMessages({
+            async run() {
+                throw new Error('Worker exited unexpectedly');
+            },
+            hostErrors: []
+        });
+
+        scope.assert.deepEqual(messages, [ 'Worker exited unexpectedly' ]);
+
+        return scope.assert.collect();
+    }),
+    test('reports the host failure instead of the task it aborted', async function (scope) {
+        const messages = await collectionFailureMessages({
+            async run() {
+                throw new Error('The task has been aborted');
+            },
+            hostErrors: [ loaderError('Host ran out of memory') ]
+        });
+
+        scope.assert.deepEqual(messages, [ 'Host ran out of memory' ]);
+
+        return scope.assert.collect();
+    }),
+    test('reports host failures together with errors returned by the worker', async function (scope) {
+        const messages = await collectionFailureMessages({
+            async run() {
+                return { collectionErrors: [ loaderError('invalid module') ] };
+            },
+            hostErrors: [ loaderError('Host ran out of memory') ]
+        });
+
+        scope.assert.deepEqual(messages, [ 'Host ran out of memory', 'invalid module' ]);
+
+        return scope.assert.collect();
+    }),
     test(
         'reports collection timeouts as terminal failures',
         async function (scope) {

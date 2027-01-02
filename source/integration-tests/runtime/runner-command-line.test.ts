@@ -360,7 +360,7 @@ export const testNode = suite('Command-line runner', [
         scope.assert.equal(local.exitCode, 3);
         scope.assert.deepEqual([ validWorker.exitCode, worker.exitCode ], [ 0, 2 ]);
         scope.assert.deepEqual(local.fallbackDiagnostics, [ `Overkill argument error: ${diagnostic}` ]);
-        scope.assert.deepEqual(worker.fallbackDiagnostics, [ 'Overkill runner error: Worker-pool collection failed.' ]);
+        scope.assert.deepEqual(worker.fallbackDiagnostics, [ `Overkill runner error: ${diagnostic}` ]);
         return scope.assert.collect();
     }),
     test('maps collection failures to runner errors', async function (scope) {

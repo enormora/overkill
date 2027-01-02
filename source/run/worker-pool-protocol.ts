@@ -233,6 +233,12 @@ export type WorkerPoolCollection = {
     readonly runnerErrors: readonly RunnerError[];
 };
 
+export type WorkerPoolCollectionFailure = {
+    readonly collectionErrors: readonly [RunnerError, ...readonly RunnerError[]];
+};
+
+export type WorkerPoolCollectionOutput = WorkerPoolCollection | WorkerPoolCollectionFailure;
+
 export type WorkerPoolRunOutput = {
     readonly results: readonly {
         readonly result: RunResult;

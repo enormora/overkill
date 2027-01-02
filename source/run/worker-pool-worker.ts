@@ -6,12 +6,13 @@ import { runResourceOwnerTask, type ResourceOwnerTaskOutput } from './worker-poo
 import { runWithWorkerAttachments } from './run-support.ts';
 import { captureOutput, suppressOutput } from './worker-pool-output.ts';
 import type {
-    WorkerPoolCollection,
+    WorkerPoolCollectionOutput,
     WorkerPoolCommand,
     WorkerPoolRunOutput,
     WorkerTask as WorkerPoolTask
 } from './worker-pool-protocol.ts';
 import {
+    collectOrReportFailure,
     collectTestPlan,
     runObservedWorkerCollection,
     sendCollectedPlan
@@ -35,20 +36,22 @@ async function runCollectionTask(
     task: Extract<WorkerPoolTask, { readonly kind: 'collect'; }>,
     wallClock: WorkerTimingClock,
     runtime: WorkerTaskRuntime
-): Promise<WorkerPoolCollection> {
+): Promise<WorkerPoolCollectionOutput> {
     const outputCapture = runtime.capture(task, wallClock);
 
     try {
-        return await measureWorkerSpan(
-            task,
-            wallClock,
-            'worker.import-startup',
-            async function collectTimedWorkerPlan() {
-                return await runObservedWorkerCollection(async function collectObservedWorkerPlan() {
-                    return sendCollectedPlan(await runtime.collect(task.command));
-                });
-            }
-        );
+        return await collectOrReportFailure(async function collectMeasuredWorkerPlan() {
+            return await measureWorkerSpan(
+                task,
+                wallClock,
+                'worker.import-startup',
+                async function collectTimedWorkerPlan() {
+                    return await runObservedWorkerCollection(async function collectObservedWorkerPlan() {
+                        return sendCollectedPlan(await runtime.collect(task.command));
+                    });
+                }
+            );
+        });
     } finally {
         outputCapture.restore();
         const teardownStartedAtMicroseconds = Number(wallClock.currentMonotonicMicroseconds);
@@ -87,7 +90,7 @@ function recordWorkerStartup(task: WorkerPoolTask, wallClock: WorkerTimingClock)
     });
 }
 
-type WorkerPoolTaskOutput = ResourceOwnerTaskOutput | WorkerPoolCollection | WorkerPoolRunOutput;
+type WorkerPoolTaskOutput = ResourceOwnerTaskOutput | WorkerPoolCollectionOutput | WorkerPoolRunOutput;
 
 async function runWorkerTask(
     task: Exclude<WorkerPoolTask, { readonly kind: 'collect'; }>,
