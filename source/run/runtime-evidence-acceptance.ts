@@ -15,7 +15,7 @@ type RuntimeEvidence = {
 
 type WorkEvent = Extract<ReporterEvent, { readonly workId: unknown; }>;
 
-function isWorkEvent(event: ReporterEvent): event is WorkEvent {
+export function isWorkEvent(event: ReporterEvent): event is WorkEvent {
     return Object.hasOwn(event, 'workId');
 }
 

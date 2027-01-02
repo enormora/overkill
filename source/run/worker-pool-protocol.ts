@@ -21,6 +21,7 @@ import type {
     ResourceBoundaryUseCount
 } from './resource-lifecycle-boundaries.ts';
 import type { ResourceProjectionRecords } from './resource-lifecycle-projection.ts';
+import { isWorkEvent } from './runtime-evidence-acceptance.ts';
 import type { WorkerPoolCommand as WorkerPoolCommandDefinition } from './worker-pool-command-protocol.ts';
 
 export type WorkerPoolCommand = WorkerPoolCommandDefinition;
@@ -192,6 +193,11 @@ type WorkerPoolMessagesByKind = {
 };
 
 export type WorkerPoolMessage = WorkerPoolMessagesByKind[keyof WorkerPoolMessagesByKind];
+
+export function reportsAttemptProgress(message: WorkerPoolMessage): boolean {
+    return message.kind === 'attempt-started' || message.kind === 'attempt-completed' ||
+        message.kind === 'event' && isWorkEvent(message.event);
+}
 
 export type WorkerPoolMessageChannel = {
     readonly reply: (reply: WorkerPoolPreparationReply) => void;

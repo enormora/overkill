@@ -27,6 +27,11 @@ type StalledPool = {
     readonly runtime: WorkerPoolRunRuntime;
 };
 
+type TimedOutTask = {
+    readonly runtime: WorkerPoolRunRuntime;
+    readonly taskRun: WorkerPoolTaskRun;
+};
+
 function runtimeWithClock(wallClock: DeterministicClock): WorkerPoolRunRuntime {
     const runtime = fakeWorkerRuntime(createCollectedPlan());
     const { execution } = runtime.resolvedRun.facts;
@@ -143,6 +148,19 @@ function completeFirstCase(taskRun: WorkerPoolTaskRun, runtime: WorkerPoolRunRun
     );
 }
 
+function timedOutTask(): TimedOutTask {
+    const wallClock = createDeterministicClock({ initialUnixEpochMicroseconds: 0n });
+    const runtime = runtimeWithClock(wallClock);
+    const taskRun = assignedTaskRun(runtime);
+    const [ { attempt } ] = taskRun.members;
+
+    handleWorkerMessage({ attempt, kind: 'attempt-started', workerId: '1:1' }, taskRun, runtime);
+    startFirstCase(taskRun, runtime);
+    advanceUntilAborted(wallClock, taskRun.controller.signal);
+
+    return { runtime, taskRun };
+}
+
 function lifecycleOwnedBy(ownerLane: string): WorkerPoolResourceLifecycle {
     return {
         completedWork: new Set(),
@@ -181,6 +199,36 @@ export const testNode = suite('Worker pool time limits', [
             taskRun.state.runnerErrors()[0]?.message,
             'Worker-pool work unit exceeded hard timeout.'
         );
+
+        return scope.assert.collect();
+    }),
+    test('keeps the crash when the worker reports its own result after the hard timeout', function (scope) {
+        const { runtime, taskRun } = timedOutTask();
+        const [ { attempt } ] = taskRun.members;
+
+        completeFirstCase(taskRun, runtime);
+        handleWorkerMessage({ attempt, durationMicroseconds: 0, kind: 'attempt-completed' }, taskRun, runtime);
+
+        scope.assert.deepEqual(
+            taskRun.state.perTestResults().map(function toVerdict(result) {
+                return result.verdict;
+            }),
+            [ 'crashed' ]
+        );
+
+        return scope.assert.collect();
+    }),
+    test('keeps worker output that arrives after the hard timeout', function (scope) {
+        const { runtime, taskRun } = timedOutTask();
+        const artifactsBeforeOutput = taskRun.state.artifacts().length;
+
+        handleWorkerMessage(
+            { capturedAtMicroseconds: 0, chunk: Buffer.from('late'), kind: 'output', stream: 'stderr' },
+            taskRun,
+            runtime
+        );
+
+        scope.assert.equal(taskRun.state.artifacts().length, artifactsBeforeOutput + 1);
 
         return scope.assert.collect();
     }),
