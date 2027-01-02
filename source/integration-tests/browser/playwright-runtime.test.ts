@@ -12,7 +12,7 @@ import {
     defaultRunRequest,
     isolatedRunStateDirectory
 } from '../../test-support/run-command-factory.ts';
-import { awaitProcessExit } from './support/process-exit.ts';
+import { awaitProcessExit } from '../../test-support/process-exit.ts';
 
 type BrowserCaseSelection = {
     readonly engine: string;
