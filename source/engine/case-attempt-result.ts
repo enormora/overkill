@@ -61,8 +61,11 @@ function retainedPolicyOutcome(result: PerTestResult): PerTestResult['outcome'] 
     });
     return hasResourceFailure ? outcome : null;
 }
+function wasInterrupted(result: PerTestResult): boolean {
+    return result.verdict === 'crashed' || result.verdict === 'process-exhausted';
+}
 export function caseResultWithPolicyErrors(result: PerTestResult, errors: readonly RunnerError[]): PerTestResult {
-    return hasCasePolicyErrors(errors)
+    return hasCasePolicyErrors(errors) && !wasInterrupted(result)
         ? { ...result, outcome: retainedPolicyOutcome(result), verdict: 'runtime-policy' }
         : result;
 }
