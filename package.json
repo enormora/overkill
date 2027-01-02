@@ -91,7 +91,7 @@
         "knip": "6.59.0",
         "packtory": "0.0.122",
         "rust-just": "1.60.0",
-        "typescript-beta": "npm:typescript@7.1.0-beta"
+        "typescript-beta": "npm:typescript@7.1.2"
     },
     "engines": {
         "node": "^26.9.0"
