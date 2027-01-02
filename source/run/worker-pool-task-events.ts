@@ -10,7 +10,7 @@ import {
 } from './supervised-run-state.ts';
 import { captureCrashEvidence } from './supervised-run-process-policy.ts';
 import type { PlacementRecoveryDecision } from './placement-trace.ts';
-import type { WorkerPoolMessage, WorkerPoolRunOutput } from './worker-pool-protocol.ts';
+import { reportsAttemptProgress, type WorkerPoolMessage, type WorkerPoolRunOutput } from './worker-pool-protocol.ts';
 import {
     workerPoolPlacementTrace,
     type WorkerPoolRunRuntime,
@@ -479,13 +479,18 @@ function handleTaskMessage(
     }
 }
 
+function arrivesTooLate(message: WorkerPoolMessage, taskRun: WorkerPoolTaskRun): boolean {
+    const cause = taskRun.interruptionCause.read();
+    return cause === 'hedge-cancelled' || cause !== null && reportsAttemptProgress(message);
+}
+
 export function handleWorkerMessage(
     message: WorkerPoolMessage,
     taskRun: WorkerPoolTaskRun,
     runtime: WorkerPoolRunRuntime
 ): void {
     if (
-        taskRun.interruptionCause.read() !== 'hedge-cancelled' &&
+        !arrivesTooLate(message, taskRun) &&
         message.kind !== 'task-messages-completed' &&
         message.kind !== 'prepare-resource-artifacts'
     ) {
