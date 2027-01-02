@@ -111,10 +111,11 @@ test('loads an account', (scope) => {
 });
 ```
 
-Use `scope.require.defined(account)` and keep the check on the main path.
-A guard that throws works too. The rule covers branches, short-circuits,
-`catch` blocks, and early returns. It also covers calls to local functions
-that perform checks.
+Use `scope.require.defined(account)` and keep the check on the main path. For a
+union, `scope.require.equal(result.status, 'failed')` narrows `result` by its
+tag. A guard that throws works too, but it does not report the actual value.
+The rule covers branches, short-circuits, `catch` blocks, and early returns. It
+also covers calls to local functions that perform checks.
 
 A loop needs a visible first iteration, such as `for...of` over a non-empty
 array literal. For other collections, compare the mapped result with

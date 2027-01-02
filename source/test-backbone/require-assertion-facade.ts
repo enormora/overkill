@@ -21,6 +21,11 @@ export type RequireAssertionFacade = {
     readonly array: (actual: unknown, options?: AssertionOptions) => asserts actual is readonly unknown[];
     readonly boolean: (actual: unknown, options?: AssertionOptions) => asserts actual is boolean;
     readonly defined: <Value>(actual: Value, options?: AssertionOptions) => asserts actual is NonNullable<Value>;
+    readonly equal: <Actual, const Expected extends Actual>(
+        actual: Actual,
+        expected: Expected,
+        options?: AssertionOptions
+    ) => asserts actual is Expected;
     readonly function: (
         actual: unknown,
         options?: AssertionOptions
@@ -85,6 +90,17 @@ export function createRecordingRequireFacadeWithLocation(
             sink.recordRequire({
                 actual,
                 check: 'defined',
+                message: messageFromOptions(options, annotation),
+                source: 'require',
+                sourceLocations: sourceLocationsWithCurrentForwarding(captureLocation)
+            });
+        },
+
+        equal(actual, expected, options) {
+            sink.recordRequire({
+                actual,
+                check: 'equal',
+                expected,
                 message: messageFromOptions(options, annotation),
                 source: 'require',
                 sourceLocations: sourceLocationsWithCurrentForwarding(captureLocation)

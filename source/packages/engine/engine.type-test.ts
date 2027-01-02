@@ -59,6 +59,11 @@ const narrowingAssertion = defineNarrowingCompositeAssertion({
     }
 });
 
+type FailedMeasurement = { readonly status: 'failed'; readonly message: string; };
+type Measurement = FailedMeasurement | { readonly status: 'measured'; readonly value: number; };
+
+declare const measurement: Measurement;
+declare const pendingMeasurement: Measurement | undefined;
 declare const requireFacade: RequireAssertionFacade;
 declare const assertFacade: AssertAssertionFacade;
 declare const compositeCheckBuilder: CompositeCheckBuilder<'assert'>;
@@ -307,6 +312,31 @@ export const testNode = suite('Assertion operands and engine contracts', [
             scope.assert(types.equal<IsEqual<typeof asyncAssertion, typeof asyncAssertion>, true>());
             requireFacade(narrowingAssertion, value);
             scope.assert(types.equal<typeof value, string>());
+            return scope.assert.collect();
+        })
+    ]),
+    suite('Equality requirements', [
+        test('narrow a union by the required tag', function (scope) {
+            requireFacade.equal(measurement.status, 'failed');
+            scope.assert(types.equal<typeof measurement, FailedMeasurement>());
+            return scope.assert.collect();
+        }),
+        test('narrow an optional union by the required tag', function (scope) {
+            requireFacade.equal(pendingMeasurement?.status, 'failed');
+            scope.assert(types.equal<typeof pendingMeasurement, FailedMeasurement>());
+            return scope.assert.collect();
+        }),
+        test('narrow an unknown value to the required literal', function (scope) {
+            const status: unknown = null;
+
+            requireFacade.equal(status, 'failed');
+            scope.assert(types.equal<typeof status, 'failed'>());
+            return scope.assert.collect();
+        }),
+        test('reject a tag outside the union', function (scope) {
+            scope.assert(types.rejectsCall('argument-type'), function () {
+                requireFacade.equal(measurement.status, 'missing');
+            });
             return scope.assert.collect();
         })
     ]),
