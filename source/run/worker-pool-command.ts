@@ -73,7 +73,6 @@ export function createRunCommand(runtime: WorkerPoolRunRuntime, unit: WorkUnit):
     return {
         implementations: runtime.resolvedRun.facts.implementations,
         implementationContext: { projectRoot: runtime.resolvedRun.facts.environment.projectRoot },
-        propertyPolicy: execution.propertyPolicy,
         family: workerFamilyDefinition(runtime),
         debug: execution.debug,
         capture: execution.capture,
@@ -136,8 +135,7 @@ function supportsAssignedFileCollection(command: WorkerPoolCommand): boolean {
         return true;
     }
 
-    return command.testFamily === 'integration' && command.benchmarkNormalization === null &&
-        command.propertyPolicy === null;
+    return command.testFamily === 'integration' && command.benchmarkNormalization === null;
 }
 
 function canCollectAssignedFiles(runtime: WorkerPoolRunRuntime, command: WorkerPoolCommand): boolean {

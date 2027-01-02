@@ -1,4 +1,3 @@
-import { ResourceLifecycleError } from '../packages/resources/resources.entry-point.ts';
 import { observeRule } from './rule-observation.ts';
 
 type ConfigExecutionErrorOptions = Readonly<ErrorOptions> & { readonly originalStack: string | null; };
@@ -20,13 +19,7 @@ export function propagateConfigControls(error: unknown, signal: AbortSignal): vo
         observeRule(function failed() {
             throw current;
         }, signal);
-        if (current instanceof ResourceLifecycleError) {
-            pending.push(
-                ...current.failures().map(function cause(failure) {
-                    return failure.cause;
-                })
-            );
-        } else if (current instanceof Error && current.cause !== undefined) {
+        if (current instanceof Error && current.cause !== undefined) {
             pending.push(current.cause);
         }
     }

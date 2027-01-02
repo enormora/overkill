@@ -15,7 +15,7 @@ function completeConfigOperation<Result>(scope: TestScope, label: string, value:
 export async function assertConfigOperation<Result>(
     scope: TestScope,
     label: string,
-    run: () => Promise<Result>
+    run: () => Promise<Result> | Result
 ): Promise<ConfigOperation<Result>> {
     try {
         scope.signal.throwIfAborted();

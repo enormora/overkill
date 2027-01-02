@@ -6,7 +6,7 @@ export function configLintTranscript(replies: readonly ConfigSourceResult[]): Co
     const calls: ConfigLintCall[] = [];
     return {
         calls,
-        async lint(_execution, input, mode) {
+        lint(_execution, input, mode) {
             const reply = replies[calls.length];
             calls.push({ mode, code: input.code });
             if (reply === undefined) {

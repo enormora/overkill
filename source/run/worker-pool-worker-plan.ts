@@ -68,7 +68,7 @@ async function createWorkerPoolTestPlan(command: WorkerPoolCommand): Promise<Tes
     const engine = await resolveHostEngine(command.engine, { loadRunEngineModule });
     return await createHostTestPlan({
         processModel: 'worker-pool',
-        command,
+        command: { ...command, propertyPolicy: null },
         engine,
         async collect(policy, replay) {
             return await createRunTestPlan({

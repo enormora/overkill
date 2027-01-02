@@ -39,7 +39,6 @@ async function readTestPlan(
         runtimeMatrices: true,
         benchmarkCalibration: false,
         property: propertyPolicy === null ? null : {
-            testFamily: input.profile.testFamily === 'integration' ? 'integration' : 'property',
             policy: propertyPolicy,
             timeoutMilliseconds: input.profile.timeouts.softMilliseconds
         }

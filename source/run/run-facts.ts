@@ -9,7 +9,6 @@ import { profileFamilyFacts } from './family-run-facts.ts';
 
 import { debuggedWork, runHasAttachmentScopes } from './run-diagnostics.ts';
 import {
-    profilePropertyPolicy,
     resolveDiagnosticLimits,
     resolveProcessUsagePolicy,
     resolveRunRecordPersistence,
@@ -71,7 +70,7 @@ function executionFamilyFacts(
     if (profile.testFamily === 'integration') {
         return {
             benchmarkGarbageCollection: null,
-            propertyPolicy: profilePropertyPolicy(profile),
+            propertyPolicy: null,
             retries: profile.retries
         };
     }

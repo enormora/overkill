@@ -11,7 +11,7 @@ import {
     normalizedRule
 } from './config-expectations.ts';
 import type { ConfigDiagnostics, ConfigFileExpectation } from './config-definition.ts';
-import type { ResolvedConfig } from './config-execution.ts';
+import type { ResolvedConfig } from './effective-config.ts';
 
 const message: Linter.LintMessage = {
     ruleId: 'eqeqeq',

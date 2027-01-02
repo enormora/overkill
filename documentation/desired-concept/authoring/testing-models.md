@@ -166,10 +166,9 @@ ordinary microtest or integration profiles by default. Generated input volume,
 shrinking, witness storage, and timeout policy are different enough that a
 dedicated profile is clearer and safer.
 
-Property-based integration tests are possible in principle, but they are not a
-first-party default shape. Projects that need that combination should model it
-through an explicit higher-layer package or adapter instead of silently mixing
-property tests into an integration profile.
+Property tests never run in integration profiles. See
+[Contract Boundaries](./higher-test-layers.md#contract-boundaries) for the reasons
+and for the way to vary inputs in integration tests.
 
 The settled package split is:
 

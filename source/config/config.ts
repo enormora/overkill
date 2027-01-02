@@ -18,7 +18,6 @@ import {
     type ProjectDefinedFamilyProfile,
     type ProjectAttachmentLimits as ParsedProjectAttachmentLimits,
     integrationProfileSchema,
-    propertyProfileSchema,
     microtestProfileSchema,
     projectConfigSchema,
     type Config as ParsedProjectConfig,
@@ -76,7 +75,7 @@ type ProjectRetryPolicyGuard = Readonly<Partial<Record<'retries', never>>>;
 export type ProjectIntegrationExecution = ParsedProjectIntegrationExecution & ProjectHostProcessGuard;
 type IntegrationPolicySettings = Pick<
     z.input<typeof integrationProfileSchema>,
-    'attachments' | 'baselines' | 'failureArtifacts' | 'property' | 'retries'
+    'attachments' | 'baselines' | 'failureArtifacts' | 'retries'
 >;
 export type ProjectIntegrationProfileConfig = IntegrationPolicySettings & {
     readonly coverage?: never;
@@ -145,7 +144,6 @@ function normalizeMicrotestProfile(
 
 function normalizeIntegrationProfile(profile: ParsedIntegrationProfile): IntegrationProfileConfig {
     const policy = normalizeProfilePolicy(profile, defaultIntegrationTimeoutPolicy);
-    const { property } = profile;
     const files = normalizeRequiredProfileFiles(profile.files);
     const execution = normalizeIntegrationExecution(profile.execution);
 
@@ -154,7 +152,6 @@ function normalizeIntegrationProfile(profile: ParsedIntegrationProfile): Integra
 
     return {
         ...policy,
-        property: property === undefined ? null : propertyProfileSchema.unwrap().shape.property.parse(property),
         baselines: ordinaryBaselinePolicySchema.parse(profile.baselines ?? {}),
         attachments: integrationProfileSchema.unwrap().shape.attachments.parse(profile.attachments),
         execution,

@@ -12,7 +12,6 @@ import {
 import type { AttachmentStorageSession } from './attachment-storage-session.ts';
 import { createAttachmentExecution, type AttachmentExecution } from './attachment-execution.ts';
 import type { AttachmentCoordinator } from './attachment-coordinator-context.ts';
-import { retainPropertyWitnessAttachments } from './property-witness-storage.ts';
 
 export type AttachmentRunCoordinator = AttachmentCoordinator & {
     readonly artifacts: () => readonly RuntimeAttachmentArtifact[];
@@ -74,7 +73,7 @@ async function attachmentRunCoordinatorFinalize(
     if (finalized.read() !== null) {
         return result;
     }
-    const localErrors = [ ...await retainPropertyWitnessAttachments(execution, result), ...await execution.finish() ];
+    const localErrors = await execution.finish();
     store.settleResult(result);
     const owners = await server.finish();
     const final = resultWithRuntimeAttachments(result, store.selectedArtifacts(), {

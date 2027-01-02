@@ -1,20 +1,25 @@
 import type { Linter } from 'eslint';
 import type { AssertionResult, Suite, TestScope } from '../packages/engine/engine.entry-point.ts';
 import type { Generator as PropertyGenerator } from '../packages/property/property.entry-point.ts';
+import type { typeScriptProjectBrand } from './typescript-project-brand.ts';
 
-export type ConfigProjectDependencies = {
-    readonly kind: 'from-project';
-    readonly root: string;
-} | { readonly kind: 'none'; };
 export type VirtualConfigProject = {
     readonly kind: 'virtual';
     readonly files: Readonly<Record<string, string>>;
-    readonly dependencies: ConfigProjectDependencies;
 };
-export type ConfigProject = VirtualConfigProject | { readonly kind: 'existing'; readonly root: string; };
-export type ConfigContext = { readonly root: string; readonly signal: AbortSignal; };
-type ConfigFactory = (context: ConfigContext) => Promise<readonly Linter.Config[]> | readonly Linter.Config[];
-export type ConfigSource = ConfigFactory | readonly Linter.Config[];
+export type TypeScriptProjectSources = {
+    readonly root: string;
+    readonly files: readonly string[];
+    readonly packages: readonly string[];
+    readonly virtualFiles: Readonly<Record<string, string>>;
+};
+export type TypeScriptConfigProject = {
+    readonly kind: 'typescript';
+    readonly root: string;
+    readonly [typeScriptProjectBrand]: true;
+};
+export type ConfigProject = TypeScriptConfigProject | VirtualConfigProject;
+export type ConfigSource = readonly Linter.Config[];
 export type ConfigSelectionSet<Name extends string> = readonly [Name, ...Name[]] | 'all';
 type SelectedConfigCase<Name extends string> = { readonly title: string; readonly configs: ConfigSelectionSet<Name>; };
 export type ConfigRuleCatalog = {
@@ -99,7 +104,7 @@ export type ConfigContract = { readonly kind: 'fix-stability'; readonly maxRound
     readonly kind: SafetyContractKind;
 };
 type ConfigGenerationSettings<Name extends string> = SelectedConfigCase<Name> & {
-    readonly project: VirtualConfigProject;
+    readonly project: ConfigProject;
     readonly generator: {
         readonly kind: 'custom';
         readonly input: PropertyGenerator<ConfigInput>;

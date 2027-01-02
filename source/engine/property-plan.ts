@@ -37,7 +37,6 @@ function requiresPropertyDeclaration(testCase: TestPlanCase): boolean {
 }
 
 export type PropertyCollectionPolicy = {
-    readonly testFamily: string;
     readonly propertyPolicy: PropertyPolicy;
     readonly timeoutMilliseconds: number;
 };
@@ -66,12 +65,6 @@ function resolvePropertyExecution(testCase: TestPlanCase, defaults: PropertyPoli
 }
 
 function resolvePropertyCase(testCase: TestPlanCase, settings: PropertyCollectionPolicy): TestPlanCase {
-    const { execution } = testCase;
-    const propertyBody = execution.kind === 'body' && execution.bodyMode === 'property';
-    const isIntegrationTestFamily = settings.testFamily === 'integration';
-    if (isIntegrationTestFamily && !propertyBody) {
-        return testCase;
-    }
     validatePropertyControls(testCase, settings.timeoutMilliseconds);
     return resolvePropertyExecution(testCase, settings.propertyPolicy);
 }

@@ -88,45 +88,32 @@ export const testNode = suite('test plan admission and deferred bodies', [
         );
         return scope.assert.collect();
     }),
-    table({
-        title: 'requires resolved family declarations for resource descriptors',
-        cases: [ 'property', 'integration' ] as const,
-        caseTitle(testFamily) {
-            return testFamily;
-        },
-        test(scope) {
-            const testFamily = scope.parameters;
-
-            const original = observationCase();
-            const execution = {
-                ...propertyExecutionForDefinition(unexecutedBody, {
-                    kind: 'nested',
-                    settingsDeclarations: [ { kind: 'profile-default' } ]
-                }),
-                policy: { kind: 'resolved' as const, policy: defaultPropertyPolicy }
-            };
-            const resource = {
-                name: 'owner',
-                scope: 'per-case',
-                dependencies: [],
-                requirements: [],
-                scenarios: [],
-                handleTransport: 'local' as const,
-                workload: 'independent' as const
-            };
-            const testCase = {
-                ...original,
-                testFamily,
-                execution,
-                resourceAttachments: { ...original.resourceAttachments, resourceGraph: [ resource ] }
-            };
-            const error = testBodyExecutionError(testCase);
-            scope.assert.deepEqual(
-                { message: error?.message ?? null },
-                { message: testFamily === 'property' ? 'Property execution cannot use resource descriptors.' : null }
-            );
-            return scope.assert.collect();
-        }
+    test('rejects properties that use resource descriptors', function (scope) {
+        const original = observationCase();
+        const execution = {
+            ...propertyExecutionForDefinition(unexecutedBody, {
+                kind: 'nested',
+                settingsDeclarations: [ { kind: 'profile-default' } ]
+            }),
+            policy: { kind: 'resolved' as const, policy: defaultPropertyPolicy }
+        };
+        const resource = {
+            name: 'owner',
+            scope: 'per-case',
+            dependencies: [],
+            requirements: [],
+            scenarios: [],
+            handleTransport: 'local' as const,
+            workload: 'independent' as const
+        };
+        const error = testBodyExecutionError({
+            ...original,
+            testFamily: 'property',
+            execution,
+            resourceAttachments: { ...original.resourceAttachments, resourceGraph: [ resource ] }
+        });
+        scope.assert.equal(error?.message, 'Property execution cannot use resource descriptors.');
+        return scope.assert.collect();
     }),
 
     test('rejects empty file collections supplied through JavaScript', function (scope) {

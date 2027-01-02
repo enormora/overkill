@@ -135,9 +135,8 @@ the body. Do not weaken microtest/property policy or reclassify selected work
 automatically. Browser resource descriptors cannot bypass family validation.
 
 A runtime that declares a body target uses a browser, with or without attached
-resources. Properties reject such runtimes in every profile, including properties
-authored for integration. Benchmark profiles accept them for benchmarks and reject
-ordinary tests that use them.
+resources. Properties reject such runtimes. Benchmark profiles accept them for
+benchmarks and reject ordinary tests that use them.
 
 Integration and benchmark suites may each mix compatible body placements, while
 remaining within their own selected family. Family validation still applies to

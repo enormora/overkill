@@ -27,7 +27,6 @@ export const executionCommandFields = {
     benchmarkProfilePass: z.strictObject({ kind: z.enum([ 'cpu', 'heap' ]), directory: z.string() }).optional(),
     benchmarkNormalization: benchmarkNormalizationContextSchema.nullable().default(null),
     benchmarkGarbageCollection: z.enum([ 'off', 'after-sample' ]).nullable().default(null),
-    propertyPolicy: propertyPolicySchema.nullable().default(null),
     failureArtifacts: resolvedFailureArtifactPolicySchema.prefault(defaultFailureArtifactPolicy),
     retryPolicy: z
         .strictObject({
@@ -78,6 +77,7 @@ export const executionCommandFields = {
 
 export const supervisedCommandFields = {
     ...executionCommandFields,
+    propertyPolicy: propertyPolicySchema.nullable().default(null),
     processUsageSamplingIntervalMilliseconds: executionCommandFields
         .processUsageSamplingIntervalMilliseconds
         .nullable(),

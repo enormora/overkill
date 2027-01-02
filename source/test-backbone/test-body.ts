@@ -122,10 +122,7 @@ export type TestBodyFamilyAttachment<Definition> = {
 };
 
 export function isPropertyBodyAttachment(attachment: TestBodyFamilyAttachment<unknown> | null): boolean {
-    return attachment !== null && (
-        attachment.family === 'property' ||
-        attachment.family === 'integration' && isPropertyBodyDefinition(attachment.definition)
-    );
+    return attachment?.family === 'property';
 }
 
 type FamilyAttachedBody<Body, Definition> = Body & {
