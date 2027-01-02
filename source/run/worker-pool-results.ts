@@ -8,6 +8,7 @@ import { currentResourceCheckBroker } from './resource-check-broker.ts';
 import type { RunArtifact, RunProcessUsage, RunResult, RunnerError } from './run-engine-primitives.ts';
 import {
     appendRunArtifacts,
+    omitStreamedErrors,
     reportResultWithDelivery,
     reportTerminalCases,
     resultWithRetainedArtifacts
@@ -36,15 +37,18 @@ function allTaskErrors(
     runtime: WorkerPoolRunRuntime,
     completedTaskRuns: readonly WorkerPoolTaskRun[]
 ): readonly RunnerError[] {
+    const streamedErrors = completedTaskRuns.flatMap(function toErrors(taskRun) {
+        return taskRun.state.runnerErrors();
+    });
+    const resultErrors = runtime.taskResults.flatMap(function toErrors(result) {
+        return result.runnerErrors;
+    });
+
     return retainUniqueLateAssertionDiagnostics([
         ...runtime.collectionRunnerErrors,
         ...runtime.runState.runnerErrors(),
-        ...completedTaskRuns.flatMap(function toErrors(taskRun) {
-            return taskRun.state.runnerErrors();
-        }),
-        ...runtime.taskResults.flatMap(function toErrors(result) {
-            return result.runnerErrors;
-        })
+        ...streamedErrors,
+        ...omitStreamedErrors(resultErrors, streamedErrors)
     ]);
 }
 

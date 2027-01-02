@@ -1,7 +1,12 @@
 import { markRunStop, mergeLeakDiagnostics, unreportedLeakDiagnostics, type RunResult } from '../engine/run-result.ts';
 import { finalizedResourceCheckResult } from '../engine/resource-check-result.ts';
 import { completeAnalysisResults, reportInterruptedAnalysis } from './supervised-analysis-result.ts';
-import { resultWithRetainedArtifacts, reportResultWithDelivery, reportTerminalCases } from './run-result-reporting.ts';
+import {
+    omitStreamedErrors,
+    resultWithRetainedArtifacts,
+    reportResultWithDelivery,
+    reportTerminalCases
+} from './run-result-reporting.ts';
 import { createRunResultFromCollectedPlan, emptyRunPlanStatus } from './collected-run-plan.ts';
 import type { CollectedRunPlan, ResolvedRun } from './run-types.ts';
 import type { RunOrchestratorDependencies } from './run-orchestrator-dependencies.ts';
@@ -109,9 +114,10 @@ function selectRunResult(
     }
 
     const supervisorErrors = runtime.state.runnerErrors();
+    const childErrors = omitStreamedErrors(completedResult.runnerErrors, supervisorErrors);
     const runnerErrors = deduplicatedRuntimePolicyErrors([
         ...supervisorErrors,
-        ...deduplicatedChildRuntimePolicyErrors(completedResult.runnerErrors, supervisorErrors)
+        ...deduplicatedChildRuntimePolicyErrors(childErrors, supervisorErrors)
     ]);
 
     return {

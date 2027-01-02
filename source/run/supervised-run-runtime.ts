@@ -21,8 +21,6 @@ import {
 } from './supervised-run-process-policy.ts';
 import {
     collectedCasesByKey,
-    deduplicatedChildRuntimePolicyErrors,
-    deduplicatedRuntimePolicyErrors,
     type StoredRunValue,
     type SupervisedCase,
     type SupervisedRunState
@@ -320,15 +318,7 @@ function handleCompletedResult(result: RunResult, runtime: SupervisedRunRuntime)
         runtime.state.removeActiveCase(workIdentityKey(testResult.workId));
     }
     runtime.state.beginOutputDraining();
-    const supervisorErrors = deduplicatedRuntimePolicyErrors(runtime.state.runnerErrors());
-
-    runtime.completedResult.write({
-        ...result,
-        runnerErrors: [
-            ...supervisorErrors,
-            ...deduplicatedChildRuntimePolicyErrors(result.runnerErrors, supervisorErrors)
-        ]
-    });
+    runtime.completedResult.write(result);
 }
 
 export function handleChildMessage(
