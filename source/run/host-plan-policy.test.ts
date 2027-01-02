@@ -58,7 +58,10 @@ export const testNode = suite('host execution plan policy', [
                 references: [],
                 saved: []
             });
-        }, { name: 'RunCollectionError', message: 'Benchmark does not expose calibration resource execution.' });
+        }, {
+            name: 'RunCollectionError',
+            message: 'measurement: Benchmark does not expose calibration resource execution.'
+        });
         return scope.assert.collect();
     })
 ]);

@@ -126,7 +126,11 @@ export function createDefaultWorkId(testCase: CaseId): WorkId {
 
 export function formatCaseLabel(caseId: TestId): string {
     const titlePath = [ ...caseId.suite, caseId.title ].join(' > ');
-    return caseId.file === null ? titlePath : `${caseId.file}: ${titlePath}`;
+    return caseId.file === null || caseId.file === '' ? titlePath : `${caseId.file}: ${titlePath}`;
+}
+
+export function describeCaseProblem(caseId: TestId, problem: string): string {
+    return `${formatCaseLabel(caseId)}: ${problem}`;
 }
 
 export function formatCaseId(caseId: CaseId): string {

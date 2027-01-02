@@ -106,7 +106,11 @@ export const testNode = suite('collected runner boundaries', [
         });
         await scope.assert.rejects(async function collectWrongFamily() {
             await ready.collect();
-        }, { message: 'Run profile "microtest" cannot run test case authored for "integration".' });
+        }, {
+            message: 'source/integration-tests/runtime/fixtures/wrong-family.test.ts: ' +
+                'wrong family fixture > wrong family: ' +
+                'Run profile "microtest" cannot run test case authored for "integration".'
+        });
         return scope.assert.collect();
     }),
     test('empty shards stay passing on repeated invocation', async function (scope) {

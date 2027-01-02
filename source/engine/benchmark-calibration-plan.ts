@@ -1,3 +1,4 @@
+import { describeCaseProblem } from '../test-backbone/identity.ts';
 import type { TestPlan } from '../test-backbone/test-plan.ts';
 import { readTestBodyResourceAttachments } from '../test-backbone/test-body-resource-attachment.ts';
 import { readBenchmarkCalibrationBody } from './benchmark-node.ts';
@@ -21,7 +22,7 @@ export function calibrationCapturePlan(testPlan: TestPlan, capture: boolean): Te
         const calibration = readBenchmarkCalibrationBody(execution.body);
         if (calibration === null) {
             throw new BenchmarkCalibrationPlanError(
-                'Benchmark does not expose calibration resource execution.',
+                describeCaseProblem(testCase.id, 'Benchmark does not expose calibration resource execution.'),
                 { cause: null }
             );
         }

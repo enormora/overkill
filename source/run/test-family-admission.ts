@@ -7,49 +7,50 @@ import {
     hasAttachedResourceDescriptors,
     type TestBodyResourceAttachments
 } from '../test-backbone/test-body-resource-attachment.ts';
+import { describeCaseProblem, type CaseId } from '../test-backbone/identity.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import { RunCollectionError } from './run-errors.ts';
 import type { CollectedRunCase, RunTestFamily } from './run-types.ts';
 
 type FamilyBoundCase = {
+    readonly id: CaseId;
     readonly resourceAttachments: TestBodyResourceAttachments;
     readonly testFamily: string | null;
 };
 
-function assertAuthoredFamily(testFamily: string | null, expectedFamily: RunTestFamily): void {
+export function rejectCase(id: CaseId, problem: string): never {
+    throw new RunCollectionError(describeCaseProblem(id, problem), { cause: null }, 'loader');
+}
+
+function assertAuthoredFamily(testCase: FamilyBoundCase, expectedFamily: RunTestFamily): void {
+    const { id, testFamily } = testCase;
     if (testFamily !== null && testFamily !== expectedFamily) {
-        throw new RunCollectionError(
-            `Run profile "${expectedFamily}" cannot run test case authored for "${testFamily}".`,
-            { cause: null },
-            'loader'
-        );
+        rejectCase(id, `Run profile "${expectedFamily}" cannot run test case authored for "${testFamily}".`);
     }
 }
 
 function assertFamilySupportsResources(
-    resourceAttachments: TestBodyResourceAttachments,
+    testCase: FamilyBoundCase,
     expectedFamily: RunTestFamily
 ): void {
+    const { id, resourceAttachments } = testCase;
     if (
         (expectedFamily === 'microtest' || expectedFamily === 'property') &&
         hasAttachedResourceDescriptors(resourceAttachments)
     ) {
-        throw new RunCollectionError(
-            `Run profile "${expectedFamily}" cannot run test cases with resource descriptors.`,
-            { cause: null },
-            'loader'
-        );
+        rejectCase(id, `Run profile "${expectedFamily}" cannot run test cases with resource descriptors.`);
     }
 }
 
 function assertFamilySupportsBrowser(
-    resourceAttachments: TestBodyResourceAttachments,
+    testCase: FamilyBoundCase,
     workload: BrowserWorkload,
     expectedFamily: RunTestFamily
 ): void {
+    const { id, resourceAttachments } = testCase;
     const violation = describeBrowserFamilyViolation({ resourceAttachments, workload }, expectedFamily);
     if (violation !== null) {
-        throw new RunCollectionError(violation, { cause: null }, 'loader');
+        rejectCase(id, violation);
     }
 }
 
@@ -58,9 +59,9 @@ function assertCaseMatchesTestFamily(
     workload: BrowserWorkload,
     expectedFamily: RunTestFamily
 ): void {
-    assertAuthoredFamily(testCase.testFamily, expectedFamily);
-    assertFamilySupportsBrowser(testCase.resourceAttachments, workload, expectedFamily);
-    assertFamilySupportsResources(testCase.resourceAttachments, expectedFamily);
+    assertAuthoredFamily(testCase, expectedFamily);
+    assertFamilySupportsBrowser(testCase, workload, expectedFamily);
+    assertFamilySupportsResources(testCase, expectedFamily);
 }
 
 function collectedWorkload(testCase: CollectedRunCase): BrowserWorkload {
@@ -74,6 +75,12 @@ export function assertPlannedCaseMatchesTestFamily(testCase: TestPlanCase, expec
     assertCaseMatchesTestFamily(testCase, plannedWorkload(testCase.execution), expectedFamily);
 }
 
-export function assertCollectedCaseMatchesTestFamily(testCase: CollectedRunCase, expectedFamily: RunTestFamily): void {
-    assertCaseMatchesTestFamily(testCase, collectedWorkload(testCase), expectedFamily);
+export function assertCollectedCaseMatchesTestFamily(
+    id: CaseId,
+    testCase: CollectedRunCase,
+    expectedFamily: RunTestFamily
+): void {
+    const { resourceAttachments, testFamily } = testCase;
+    const workload = collectedWorkload(testCase);
+    assertCaseMatchesTestFamily({ id, resourceAttachments, testFamily }, workload, expectedFamily);
 }

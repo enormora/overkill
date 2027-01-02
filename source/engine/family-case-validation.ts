@@ -1,17 +1,22 @@
 import { describeBrowserFamilyViolation, plannedWorkload } from '../test-backbone/browser-family-boundary.ts';
+import { describeCaseProblem, type CaseId } from '../test-backbone/identity.ts';
 import { hasAttachedResourceDescriptors } from '../test-backbone/test-body-resource-attachment.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
 import type { DefinedTestFamily } from './test-family.ts';
 
+function rejectFamilyCase(id: CaseId, problem: string): never {
+    throw new TypeError(describeCaseProblem(id, problem));
+}
+
 function validateCasePolicy(testCase: TestPlanCase, family: DefinedTestFamily): void {
     if (testCase.controls.capture !== null && !family.features.profileOptions.includes('capture')) {
-        throw new TypeError('The selected family does not support capture.');
+        rejectFamilyCase(testCase.id, 'The selected family does not support capture.');
     }
     if (
         hasAttachedResourceDescriptors(testCase.resourceAttachments) &&
         !family.features.profileOptions.includes('resources')
     ) {
-        throw new TypeError('The selected family does not support resources.');
+        rejectFamilyCase(testCase.id, 'The selected family does not support resources.');
     }
 }
 
@@ -22,7 +27,7 @@ function validateBrowserFamily(testCase: TestPlanCase, family: DefinedTestFamily
         family.id
     );
     if (violation !== null) {
-        throw new TypeError(violation);
+        rejectFamilyCase(testCase.id, violation);
     }
 }
 
@@ -31,7 +36,10 @@ export function validateFamilyCase(testCase: TestPlanCase, family: DefinedTestFa
         return;
     }
     if (testCase.testFamily !== null && testCase.testFamily !== family.id) {
-        throw new TypeError(`Case requires test family "${testCase.testFamily}", not "${family.id}".`);
+        rejectFamilyCase(
+            testCase.id,
+            `Case requires test family "${testCase.testFamily}", not "${family.id}".`
+        );
     }
     validateBrowserFamily(testCase, family);
     validateCasePolicy(testCase, family);

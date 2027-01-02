@@ -156,7 +156,7 @@ export const testNode = suite('property runner policy', [
                     propertyCommand(scope.cleanup, [ propertyFixture('property-invalid-settings') ], processModel)
                 );
             }, {
-                message: 'Invalid property policy for "invalid law": ' +
+                message: `${propertyFixture('property-invalid-settings')}: invalid law: Invalid property policy: ` +
                     'settings.maxWork: Too small: expected number to be >0'
             });
             return scope.assert.collect();

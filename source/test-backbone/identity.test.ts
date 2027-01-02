@@ -2,6 +2,7 @@ import { suite, test } from '@overkill-dev/test';
 
 import {
     createDefaultWorkId,
+    describeCaseProblem,
     formatCaseId,
     runtimeIdentityKey,
     workIdentityProjection,
@@ -22,6 +23,16 @@ export const testNode = suite('Identity', [
 
         scope.assert.equal(formatCaseId(caseId), 'root > rows > row 1');
 
+        return scope.assert.collect();
+    }),
+    test('describeCaseProblem() names the file and the test', function (scope) {
+        const caseId = { file: 'users.test.ts', suite: [ 'users' ], title: 'loads' };
+        scope.assert.equal(describeCaseProblem(caseId, 'Not allowed.'), 'users.test.ts: users > loads: Not allowed.');
+        return scope.assert.collect();
+    }),
+    test('describeCaseProblem() omits the file of a collected test without one', function (scope) {
+        const caseId = { file: '', suite: [], title: 'loads' };
+        scope.assert.equal(describeCaseProblem(caseId, 'Not allowed.'), 'loads: Not allowed.');
         return scope.assert.collect();
     }),
     test('formatCaseId() renders origin and parameter slots when present', function (scope) {

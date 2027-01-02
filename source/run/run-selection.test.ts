@@ -69,7 +69,8 @@ const supervisedSelectionConfig = defaultRunConfig({
         })
     }
 });
-const microtestResourceDescriptorError = 'Run profile "microtest" cannot run test cases with resource descriptors.';
+const microtestResourceDescriptorError =
+    'uses metadata: Run profile "microtest" cannot run test cases with resource descriptors.';
 
 function directResourceAttachments(): TestBodyResourceAttachments {
     return {
@@ -141,7 +142,7 @@ const browserFamilyCases = [
 ] as const;
 
 function browserFamilyMessage(family: string): string {
-    return 'Runtime "browser" uses a browser. ' +
+    return 'uses metadata: Runtime "browser" uses a browser. ' +
         `Tests that use a browser need the "integration" test family, not "${family}".`;
 }
 
@@ -345,7 +346,7 @@ export const testNode = suite('Run selection', [
             scope.assert.throws(function assertFamilyMismatch() {
                 assertTestPlanMatchesTestFamily(testPlanForCase(testCase), 'microtest');
             }, {
-                message: 'Run profile "microtest" cannot run test case authored for "integration".',
+                message: 'uses metadata: Run profile "microtest" cannot run test case authored for "integration".',
                 name: 'RunCollectionError'
             });
 

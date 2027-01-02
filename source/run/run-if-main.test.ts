@@ -367,7 +367,8 @@ export const testNode = suite('Direct module execution', [
         await scope.assert.rejects(async function runWrongCaseFamily() {
             await fixture.runIfMain(fixture.project.meta, integrationCase(), { reporters: [] });
         }, {
-            message: 'Run profile "microtest" cannot run test case authored for "integration".',
+            message:
+                '/project/direct.test.ts: passes: Run profile "microtest" cannot run test case authored for "integration".',
             name: 'RunCollectionError'
         });
 
@@ -383,7 +384,8 @@ export const testNode = suite('Direct module execution', [
         await scope.assert.rejects(async function runResourceAttachedCase() {
             await fixture.runIfMain(fixture.project.meta, resourceAttachedCase(), { reporters: [] });
         }, {
-            message: 'Run profile "microtest" cannot run test cases with resource descriptors.',
+            message:
+                '/project/direct.test.ts: uses runtime: Run profile "microtest" cannot run test cases with resource descriptors.',
             name: 'RunCollectionError'
         });
 
@@ -403,7 +405,8 @@ export const testNode = suite('Direct module execution', [
                 { reporters: [] }
             );
         }, {
-            message: 'Run profile "microtest" cannot run test cases with authored capture controls.',
+            message:
+                '/project/direct.test.ts: passes: Run profile "microtest" cannot run test cases with authored capture controls.',
             name: 'RunCollectionError'
         });
         await scope.assert.rejects(async function runLongTimeoutCase() {
@@ -414,7 +417,7 @@ export const testNode = suite('Direct module execution', [
             );
         }, {
             message:
-                'Run profile "microtest" cannot run test case timeoutMilliseconds 999999; expected positive safe integer <= 500.',
+                '/project/direct.test.ts: passes: Run profile "microtest" cannot run test case timeoutMilliseconds 999999; expected positive safe integer <= 500.',
             name: 'RunCollectionError'
         });
 

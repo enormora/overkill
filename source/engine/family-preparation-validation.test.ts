@@ -155,9 +155,12 @@ export const testNode = suite('family preparation validation', [
     table({
         title: 'rejects unsupported policies',
         cases: [
-            { policy: 'capture', message: 'The selected family does not support capture.' },
-            { policy: 'foreign', message: 'Case requires test family "@example/foreign", not "@example/validation".' },
-            { policy: 'resources', message: 'The selected family does not support resources.' }
+            { policy: 'capture', message: 'check: The selected family does not support capture.' },
+            {
+                policy: 'foreign',
+                message: 'check: Case requires test family "@example/foreign", not "@example/validation".'
+            },
+            { policy: 'resources', message: 'check: The selected family does not support resources.' }
         ] as const,
         caseTitle(parameters) {
             return parameters.policy;
@@ -189,7 +192,7 @@ export const testNode = suite('family preparation validation', [
             });
         }, {
             name: 'TypeError',
-            message: 'Runtime "browser" uses a browser. ' +
+            message: 'check: Runtime "browser" uses a browser. ' +
                 'Tests that use a browser need the "integration" test family, not "@example/validation".'
         });
         return scope.assert.collect();

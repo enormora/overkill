@@ -13,7 +13,7 @@ const engine = createTestEngine();
 const metadata = { annotations: {}, controls: {}, definitionLocations: [ { kind: 'unknown' } ] } as const;
 const propertyRejection = {
     name: 'RunCollectionError',
-    message: 'Runtime "browser" uses a browser, which property tests do not support.'
+    message: 'browser property: Runtime "browser" uses a browser, which property tests do not support.'
 };
 
 function unexpectedBody(): never {

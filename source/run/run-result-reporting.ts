@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { workIdentityKey } from '../test-backbone/identity.ts';
 import { artifactsForAttempt } from '../engine/run-artifact.ts';
 import { appendRunnerErrors } from '../engine/execution-result.ts';
@@ -98,4 +99,24 @@ export async function reportTerminalCases(
         errors.push(...await delivery.reportEvent(terminalCaseEvent(completed, suitePath, result.artifacts)));
     }
     return appendRunnerErrors(result, errors);
+}
+
+export function omitStreamedErrors(
+    resultErrors: readonly RunnerError[],
+    streamedErrors: readonly RunnerError[]
+): readonly RunnerError[] {
+    const unmatched = Array.from(streamedErrors);
+
+    return resultErrors.filter(function wasNotStreamed(error) {
+        const match = unmatched.findIndex(function isSameError(streamed) {
+            return isDeepStrictEqual(streamed, error);
+        });
+
+        if (match === -1) {
+            return true;
+        }
+
+        unmatched.splice(match, 1);
+        return false;
+    });
 }

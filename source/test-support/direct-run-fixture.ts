@@ -3,21 +3,24 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
     createTestPlanFromTestFiles,
     type RunnerError,
-    type RunProcessUsageTracker
+    type RunProcessUsageTracker,
+    type TestPlan
 } from '../packages/engine/engine.entry-point.ts';
 import { createRunIfMain, type RunIfMain } from '../run/run-if-main.ts';
 import { createDirectProfileResolver } from '../run/run-if-main-profile.ts';
 import { createConfigLoader, type ConfigLoader } from '../config/config-loader.ts';
 import { directRunFacts, finalizeDirectRunResult } from '../run/run-if-main-facts.ts';
 import {
-    createSeededTestPlan,
-    type OrderedSeededTestPlan,
     assertTestPlanCasesMatchProfilePolicy,
     assertTestPlanMatchesTestFamily
 } from '../run/run-selection.ts';
 import type { DirectEntrypointRunner } from '../run/run-operations.ts';
 import { createDeterministicTestExecution } from './create-test-engine.ts';
 
+type SeededTestPlan = {
+    readonly seed: { readonly value: bigint; };
+    readonly testPlan: TestPlan;
+};
 type FixtureRunCommand = Parameters<DirectEntrypointRunner>[0];
 type FixtureCollectionSource = Parameters<DirectEntrypointRunner>[1];
 
@@ -153,17 +156,20 @@ function globPatterns(patterns: string | readonly string[]): readonly string[] {
 function fixtureTestPlan(
     command: FixtureRunCommand,
     source: FixtureCollectionSource
-): OrderedSeededTestPlan {
+): SeededTestPlan {
     const [ file ] = command.request.paths;
 
     if (file === undefined) {
         throw new Error('Expected a direct entrypoint path.');
     }
 
-    return createSeededTestPlan(createTestPlanFromTestFiles({
-        files: [ { file, testNode: source.testNode } ],
-        root: source.root
-    }));
+    return {
+        seed: { value: 1n },
+        testPlan: createTestPlanFromTestFiles({
+            files: [ { file, testNode: source.testNode } ],
+            root: source.root
+        })
+    };
 }
 
 export function createDirectRunFixture(input: DirectRunFixtureInput): DirectRunFixture {

@@ -1,4 +1,5 @@
 import type { Engine } from '../engine/engine.ts';
+import type { RunnerError } from '../engine/run-result.ts';
 import type { TestPlanCollectionPolicy } from '../engine/plan-collection-policy.ts';
 import { bindWireReplayPlan } from './replay-wire.ts';
 import {
@@ -14,7 +15,7 @@ import type {
     RunTestFamily,
     ReplayWire
 } from './run-types.ts';
-import { RunCollectionError } from './run-errors.ts';
+import { ReportedCollectionError, RunCollectionError } from './run-errors.ts';
 import type { RunTestModuleLoader } from './run-test-modules.ts';
 
 const runtimeCollectionPolicy: TestPlanCollectionPolicy = {
@@ -66,6 +67,53 @@ export function createRunTestPlanFromDirectEntrypoint(
     }
 }
 
+type LoadedTestFiles = Awaited<ReturnType<RunTestModuleLoader>>;
+
+function collectLoadedFiles(
+    input: RunTestPlanFromFilesInput,
+    files: LoadedTestFiles,
+    policy: TestPlanCollectionPolicy
+): TestPlan {
+    try {
+        return input.engine.createTestPlanFromTestFiles({ files, root: input.root }, policy);
+    } catch (error: unknown) {
+        throw RunCollectionError.fromPlan(error, 'Failed to collect tests from run inputs.');
+    }
+}
+
+function collectFileErrors(
+    input: RunTestPlanFromFilesInput,
+    files: LoadedTestFiles,
+    policy: TestPlanCollectionPolicy
+): readonly RunnerError[] {
+    return files.flatMap(function collectSingleFile(file) {
+        try {
+            collectLoadedFiles(input, [ file ], policy);
+            return [];
+        } catch (error: unknown) {
+            return error instanceof RunCollectionError ? error.runnerErrors() : [];
+        }
+    });
+}
+
+function collectEveryFile(
+    input: RunTestPlanFromFilesInput,
+    files: LoadedTestFiles,
+    policy: TestPlanCollectionPolicy
+): TestPlan {
+    try {
+        return collectLoadedFiles(input, files, policy);
+    } catch (error: unknown) {
+        const [ firstError, ...remainingErrors ] = collectFileErrors(input, files, policy);
+
+        if (firstError === undefined || remainingErrors.length === 0) {
+            throw error;
+        }
+
+        throw new ReportedCollectionError([ firstError, ...remainingErrors ], { cause: error });
+    }
+}
+
 async function createRunTestPlanFromDiscoveredFiles(
     input: RunTestPlanFromFilesInput,
     policy: TestPlanCollectionPolicy
@@ -73,16 +121,7 @@ async function createRunTestPlanFromDiscoveredFiles(
     return await withDefinitionLocationCapture(
         input.definitionLocationCapture,
         async function createPlanWithDefinitionLocationCapture() {
-            const testFiles = await input.loadRunTestModules(input.files, input.engine);
-
-            try {
-                return input.engine.createTestPlanFromTestFiles({
-                    files: testFiles,
-                    root: input.root
-                }, policy);
-            } catch (error: unknown) {
-                throw RunCollectionError.fromPlan(error, 'Failed to collect tests from run inputs.');
-            }
+            return collectEveryFile(input, await input.loadRunTestModules(input.files, input.engine), policy);
         }
     );
 }
