@@ -3,6 +3,7 @@ import { withRunnerInfrastructure } from '../execution-ownership.ts';
 import type { CaseId, WorkId } from '../test-backbone/identity.ts';
 import type { LeakCheck } from '../test-backbone/leak-diagnostics.ts';
 import type { TestPlanCase } from '../test-backbone/test-plan.ts';
+import { observeStartedChildProcesses } from './child-process-ownership.ts';
 import { observeResourceOwnerAllocations } from './resource-owner-observation.ts';
 import { createExecutionObservation, type ExecutionObservation } from './execution-observation.ts';
 import type { RunnerError } from './run-result.ts';
@@ -213,11 +214,13 @@ export function createAsyncLeakMonitor(): AsyncLeakMonitor {
     const activeCaseStorage = new AsyncLocalStorage<ActiveCase>();
     const observation = createExecutionObservation();
     const stopResourceAllocations = observeResourceOwnerAllocations();
+    const stopChildProcesses = observeStartedChildProcesses();
     const attempts = new WeakMap<TestPlanCase, ActiveCase>();
     const pendingPromises = observePendingPromises(activeCaseStorage, observation);
     observation.register(function stopPromiseObservation() {
         pendingPromises.stop();
         stopResourceAllocations();
+        stopChildProcesses();
     });
 
     return {

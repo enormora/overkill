@@ -1,6 +1,7 @@
 import asyncHooks, { AsyncLocalStorage, type AsyncHook } from 'node:async_hooks';
 import { createStoredValue } from '../stored-value.ts';
 import { registerExecutionDisposal } from '../execution-ownership.ts';
+import { ownChildProcesses, releaseChildProcesses, type StartedChildProcess } from './child-process-ownership.ts';
 import {
     recordNativeResource,
     completeNativeWriteRequest,
@@ -11,6 +12,7 @@ import {
 } from './native-resource-observation.ts';
 
 export type ResourceOwnerObservation = {
+    readonly childProcesses: ReadonlySet<StartedChildProcess>;
     readonly resources: readonly string[];
 };
 type ResourceOwnerBaseline = {
@@ -137,14 +139,18 @@ export async function observeResourceOwnerAcquisition<Value>(
 ): Promise<ObservedResourceAcquisition<Value>> {
     const observation = activeResourceOwners.getStore();
     if (observation === undefined) {
-        return { value: await create(), owner: { resources: [] } };
+        const { childProcesses, value } = await ownChildProcesses(create);
+        return { value, owner: { childProcesses, resources: [] } };
     }
-    const { value, resources } = await acquiredResourceTypes(observation.read, create);
-    observation.append(resources);
-    return { value, owner: { resources } };
+    const { childProcesses, value: acquired } = await ownChildProcesses(async function acquireObservedResources() {
+        return await acquiredResourceTypes(observation.read, create);
+    });
+    observation.append(acquired.resources);
+    return { value: acquired.value, owner: { childProcesses, resources: acquired.resources } };
 }
 
 export function releaseResourceOwner(owner: ResourceOwnerObservation): void {
+    releaseChildProcesses(owner);
     const observation = activeResourceOwners.getStore();
     if (observation === undefined) {
         return;

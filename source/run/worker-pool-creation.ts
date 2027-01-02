@@ -9,6 +9,7 @@ import {
     currentWorkerCompileCache
 } from './worker-compile-cache.ts';
 import type { WorkerPoolCreationOptions } from './run-orchestrator-dependencies.ts';
+import { observeWorkerPoolChildProcesses, type WorkerPoolChildProcesses } from './worker-pool-child-processes.ts';
 
 const Tinypool = loadTinypoolConstructor();
 const freshWorkerYoungGenerationSizeMb = 8;
@@ -21,7 +22,10 @@ function isolateWorkers(options: TinypoolWorkerPoolOptions): boolean {
     return options.workerLifecycle === 'fresh-worker-per-unit';
 }
 
-export function observeWorkerPoolLifetime(pool: TinypoolInstance): TinypoolInstance {
+export function observeWorkerPoolLifetime(
+    pool: TinypoolInstance,
+    childProcesses: WorkerPoolChildProcesses
+): TinypoolInstance {
     const observed = new WeakSet<TinypoolInstance['threads'][number]>();
     const exits: Promise<void>[] = [];
     const observeWorkers = function observeWorkerLifetimes(): void {
@@ -30,9 +34,11 @@ export function observeWorkerPoolLifetime(pool: TinypoolInstance): TinypoolInsta
         });
         for (const worker of unobserved) {
             observed.add(worker);
+            const { threadId } = worker;
             exits.push(
                 new Promise<void>(function awaitExit(resolve) {
                     worker.once('exit', function workerExited(code) {
+                        childProcesses.endWorker(threadId);
                         resolve();
                         if (typeof code === 'number' && pool.threads.includes(worker)) {
                             worker.emit('error', new Error(`Worker thread exited with code ${code}.`));
@@ -58,9 +64,14 @@ export function observeWorkerPoolLifetime(pool: TinypoolInstance): TinypoolInsta
         },
         async destroy() {
             observeWorkers();
-            await pool.destroy();
-            await Promise.all(exits);
-        }
+            try {
+                await pool.destroy();
+                await Promise.all(exits);
+            } finally {
+                childProcesses.close();
+            }
+        },
+        takeHostRunnerErrors: childProcesses.takeErrors
     };
 }
 
@@ -140,6 +151,9 @@ export function withWorkerPoolCompileCache(
             } finally {
                 await owned?.dispose();
             }
+        },
+        takeHostRunnerErrors() {
+            return pool.takeHostRunnerErrors?.() ?? [];
         }
     };
 }
@@ -176,7 +190,8 @@ export function createTinypoolWorkerPool(options: TinypoolWorkerPoolOptions): Ti
             runtime: 'worker_threads',
             resourceLimits: freshWorkerResourceLimits(shared),
             useAtomics: false
-        })
+        }),
+        observeWorkerPoolChildProcesses()
     );
     if (!useCompileCache) {
         return pool;

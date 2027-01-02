@@ -85,3 +85,18 @@ export async function reportSuiteTransition(
 
     return reporterErrors;
 }
+
+export async function reportTestStart(
+    testCase: TestPlanCase,
+    attempt: number,
+    reporter: ReporterEventTarget
+): Promise<readonly RunnerError[]> {
+    return await reporter.reportEvent({
+        attempt,
+        case: testCase.id,
+        definitionLocations: testCase.definitionLocations,
+        kind: 'test-start',
+        suitePath: testCase.suitePath,
+        workId: testCase.workId
+    });
+}

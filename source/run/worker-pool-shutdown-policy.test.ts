@@ -1,8 +1,6 @@
-import { EventEmitter } from 'node:events';
-
 import { suite, test } from '@overkill-dev/test';
 
-import { workerPoolShutdown } from '../test-support/worker-pool-shutdown.ts';
+import { simulateWorker, workerPoolShutdown } from '../test-support/worker-pool-shutdown.ts';
 
 export const testNode = suite('worker pool shutdown ownership', [
     test('registers each worker exit once across repeated task dispatch', async function (scope) {
@@ -36,6 +34,18 @@ export const testNode = suite('worker pool shutdown ownership', [
         );
         return scope.assert.collect();
     }),
+    test('ends the child processes of every exited worker', async function (scope) {
+        const fixture = workerPoolShutdown(null, null, null);
+        const first = fixture.addWorker();
+        const second = fixture.addWorker();
+        const pending = fixture.pool.destroy();
+        second.emit('exit');
+        scope.assert.deepEqual(fixture.endedWorkers, [ second.threadId ]);
+        first.emit('exit');
+        await pending;
+        scope.assert.deepEqual(fixture.endedWorkers, [ second.threadId, first.threadId ]);
+        return scope.assert.collect();
+    }),
     test('observes workers first discovered during shutdown', async function (scope) {
         const fixture = workerPoolShutdown(null, null, null);
         const first = fixture.addWorker();
@@ -53,7 +63,7 @@ export const testNode = suite('worker pool shutdown ownership', [
     }),
     test('awaits a worker spawned by a task that fails before shutdown', async function (scope) {
         const failure = new Error('worker task failed');
-        const worker = new EventEmitter();
+        const worker = simulateWorker(1);
         const fixture = workerPoolShutdown(failure, null, worker);
         await scope.assert.rejects(async function () {
             await fixture.pool.run(null, { name: 'runTask', signal: scope.signal, transferList: [] });

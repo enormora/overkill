@@ -1,34 +1,25 @@
 import { withReplayCancellation } from './replay-cancellation.ts';
-import {
-    createStoredRunValue,
-    createSupervisedRunState,
-    isLateAssertionDiagnostic,
-    type StoredRunValue
-} from './supervised-run-state.ts';
-import type {
-    WorkerPoolMessageChannel,
-    WorkerPoolRunOutput
-} from './worker-pool-protocol.ts';
-import {
-    createReporterEventBuffer,
-    type WorkerPoolRunRuntime,
-    type WorkerPoolTaskRun
-} from './worker-pool-runtime.ts';
+import type { WorkerPoolRunRuntime, WorkerPoolTaskRun } from './worker-pool-runtime.ts';
 import type {
     PlacementPlan,
     PlacementLane
 } from './run-types.ts';
+import {
+    createTaskFailureContext,
+    handleTaskFailure,
+    stopAfterHostRunnerErrors,
+    stopAfterSurvivingChildProcess,
+    type TaskFailureContext
+} from './worker-pool-task-failure.ts';
+import { createTaskRun, runFileUnit } from './worker-pool-task-run.ts';
 import { createWorkDispatcher } from './worker-pool-work-dispatcher.ts';
 import type {
     WorkerPoolUnitLease,
-    WorkerPoolLeaseMember,
-    WorkerPoolWorkDispatcher
+    WorkerPoolLeaseMember
 } from './worker-pool-dispatch-state.ts';
 import {
-    recordCompletedPlacementResults,
     recordCancelledHedgedTaskRun,
-    recordCompletedHedgedTaskRun,
-    unitCanUseBufferedHedging,
+    recordCompletedTaskResults,
     type HedgedAuthorities
 } from './worker-pool-hedged-arbitration.ts';
 import {
@@ -37,36 +28,19 @@ import {
     clearTaskTimeout,
     finishCompletedLease,
     finishFailedLease,
-    handleWorkerMessage,
     recordPlacementRecoveryDecisions,
-    recordTaskCrash,
-    recordTaskPermissionFailure,
-    recordReporterEventErrors,
-    startTaskTimeout,
-    stopWorkerPoolTasks
+    startTaskTimeout
 } from './worker-pool-task-events.ts';
 import {
-    createResourcePreparationChannel,
     acquireWorkerPoolResourceLifecycle,
     completeWorkerPoolResourceMembers,
-    createWorkerPoolBatchAssignment,
     disposeWorkerPoolResourceLifecycles,
-    workerPoolProjectedResourcesForWork,
-    workerPoolWorkHasStarted,
     type WorkerPoolResourceLifecycle
 } from './worker-pool-resource-lifecycle-execution.ts';
 
 type CompletedTaskRuns = {
     readonly push: (taskRun: WorkerPoolTaskRun) => number;
 };
-type TaskAttempt = WorkerPoolTaskRun['members'][number]['attempt'];
-
-type TaskFailureContext = {
-    readonly crashCount: StoredRunValue<number>;
-    readonly dispatcher: WorkerPoolWorkDispatcher;
-    readonly runtime: WorkerPoolRunRuntime;
-};
-
 type TaskExecutionContext = TaskFailureContext & {
     readonly authorities: HedgedAuthorities;
     readonly resourceLifecycle: WorkerPoolResourceLifecycle;
@@ -78,288 +52,15 @@ type WorkerLoopContext = TaskExecutionContext & {
     readonly lane: PlacementLane;
 };
 
-type WorkerTaskRunRequest = {
-    readonly channel: WorkerPoolMessageChannel;
-    readonly lane: PlacementLane;
-    readonly resourceLifecycle: WorkerPoolResourceLifecycle;
-    readonly runtime: WorkerPoolRunRuntime;
-    readonly startedAtMilliseconds: number;
-    readonly taskRun: WorkerPoolTaskRun;
-};
-
-type FileUnitRunRequest = {
-    readonly lane: PlacementLane;
-    readonly resourceLifecycle: WorkerPoolResourceLifecycle;
-    readonly runtime: WorkerPoolRunRuntime;
-    readonly startedAtMilliseconds: number;
-    readonly taskRun: WorkerPoolTaskRun;
-};
-
-type WorkerPoolExecutionContext = {
-    readonly authorities: HedgedAuthorities;
+type WorkerPoolExecutionContext = TaskExecutionContext & {
     readonly completedTaskRuns: CompletedTaskRuns;
-    readonly crashCount: StoredRunValue<number>;
-    readonly dispatcher: WorkerPoolWorkDispatcher;
     readonly placementPlan: PlacementPlan;
-    readonly resourceLifecycle: WorkerPoolResourceLifecycle;
-    readonly runtime: WorkerPoolRunRuntime;
-    readonly startedAtMilliseconds: number;
 };
 
 type CreatedWorkerPoolExecutionContext = {
     readonly completedTaskRuns: readonly WorkerPoolTaskRun[];
     readonly context: WorkerPoolExecutionContext;
 };
-
-type HostRunnerErrors = ReturnType<NonNullable<WorkerPoolRunRuntime['pool']['takeHostRunnerErrors']>>;
-
-const maximumCrashCount = 3;
-const runtimePolicyStopMessage = 'Worker-pool execution stopped by runtime policy.';
-
-function observeTaskMessages(taskRun: WorkerPoolTaskRun, runtime: WorkerPoolRunRuntime): WorkerPoolMessageChannel {
-    return createResourcePreparationChannel(taskRun, runtime, function receiveWorkerMessage(message) {
-        handleWorkerMessage(message, taskRun, runtime);
-    });
-}
-
-function isWorkerPoolRunOutput(value: unknown): value is WorkerPoolRunOutput {
-    return value !== null &&
-        typeof value === 'object' &&
-        Object.hasOwn(value, 'results');
-}
-
-async function runWorkerTask(request: WorkerTaskRunRequest): Promise<WorkerPoolRunOutput> {
-    const assignment = createWorkerPoolBatchAssignment(request.runtime, request.taskRun.members);
-    const runWork = assignment.usesAssignedWork ? assignment.assignedWork : request.resourceLifecycle.runWork;
-    const output: unknown = await request.runtime.pool.run({
-        assignedUnits: request.taskRun.members.map(function toAssignedUnit(member) {
-            return { attempt: member.attempt, traceUnit: member.traceUnit, work: member.unit.work };
-        }),
-        assignedWork: assignment.assignedWork,
-        workloadInputs: assignment.workloadInputs,
-        boundaryUseCounts: [],
-        command: {
-            ...assignment.command,
-            attachmentEndpoint: request
-                .runtime
-                .attachments
-                ?.branchEndpoint(request.taskRun, request.taskRun.includeArtifacts.read) ?? null
-        },
-        kind: 'run',
-        lane: request
-            .lane
-            .id,
-        lifecycle: request.runtime.lifecycle,
-        port: request.channel.port,
-        projectedResources: workerPoolProjectedResourcesForWork(
-            request.resourceLifecycle,
-            runWork
-        ),
-        runWork: assignment.leaseOwnsResources ? null : runWork,
-        startedAtMilliseconds: request.startedAtMilliseconds
-    }, {
-        name: 'runTask',
-        signal: request.taskRun.controller.signal,
-        transferList: [ request.channel.port ]
-    });
-
-    if (!isWorkerPoolRunOutput(output)) {
-        throw new Error('Worker-pool task returned an invalid result.');
-    }
-
-    return output;
-}
-
-async function runFileUnit(request: FileUnitRunRequest): Promise<WorkerPoolRunOutput> {
-    const channel = observeTaskMessages(request.taskRun, request.runtime);
-
-    try {
-        const output = await runWorkerTask({ ...request, channel });
-
-        await channel.messagesCompleted;
-
-        return output;
-    } finally {
-        channel.close();
-    }
-}
-
-function createTaskRun(lease: WorkerPoolUnitLease, runtime: WorkerPoolRunRuntime): WorkerPoolTaskRun {
-    const workerId = createStoredRunValue<ReturnType<WorkerPoolTaskRun['workerId']['read']>>(null);
-    return {
-        activeAttempt: createStoredRunValue<TaskAttempt | null>(null),
-        bufferedReporterEvents: createReporterEventBuffer(),
-        completedAttempts: new Set(),
-        controller: new AbortController(),
-        endedByParent: createStoredRunValue(false),
-        envelopeId: createStoredRunValue(lease.envelopeId),
-        includeArtifacts: createStoredRunValue(true),
-        interruptionCause: createStoredRunValue<
-            ReturnType<WorkerPoolTaskRun['interruptionCause']['read']>
-        >(null),
-        lane: lease.lane.id,
-        leaseKind: lease.kind,
-        members: lease.members,
-        reporterEventsBuffered: lease.members.length === 1 && unitCanUseBufferedHedging(runtime, lease.unit),
-        requeuePendingCases: createStoredRunValue(false),
-        state: createSupervisedRunState(
-            runtime.resolvedRun.facts.execution.retries?.artifacts ?? 'first-failure-and-final',
-            runtime.resolvedRun.facts.execution.failureArtifacts.capturedOutputBytes,
-            function workerBoundary() {
-                const timestamp = new Date(runtime.dependencies.wallClock.currentUnixEpochMilliseconds);
-                return {
-                    workerId: workerId.read(),
-                    nodeVersion: null,
-                    timestamp: timestamp.toISOString(),
-                    source: 'boundary-captured',
-                    processUsageSamplingIntervalMilliseconds:
-                        runtime.resolvedRun.facts.execution.processUsagePolicy.samplingIntervalMilliseconds
-                };
-            }
-        ),
-        startedCases: new Set(),
-        timeout: createStoredRunValue<
-            ReturnType<WorkerPoolRunRuntime['dependencies']['wallClock']['setTimeout']> | null
-        >(null),
-        traceUnit: lease.traceUnit,
-        unit: lease.unit,
-        workerId
-    };
-}
-
-function pendingMember(member: WorkerPoolLeaseMember, taskRun: WorkerPoolTaskRun): WorkerPoolLeaseMember | null {
-    const work = member.unit.work.filter(function caseHasNotStarted(item) {
-        return !workerPoolWorkHasStarted(taskRun.startedCases, item);
-    });
-    const firstWork = work[0];
-
-    return firstWork === undefined
-        ? null
-        : {
-            attempt: member.attempt,
-            traceUnit: member.traceUnit,
-            unit: {
-                ...member.unit,
-                work: [ firstWork, ...work.slice(1) ]
-            }
-        };
-}
-
-function pendingMembers(taskRun: WorkerPoolTaskRun): readonly WorkerPoolLeaseMember[] {
-    return taskRun.members.flatMap(function toPendingMember(member) {
-        const pending = pendingMember(member, taskRun);
-
-        return pending === null ? [] : [ pending ];
-    });
-}
-
-function recordRunCrash(runtime: WorkerPoolRunRuntime, message: string, cause: unknown): void {
-    runtime.runState.recordRunInterruption({
-        attributedToAttempt: null,
-        attributedTo: null,
-        attributedToWork: null,
-        cause,
-        diagnostics: [],
-        message,
-        subtype: 'crash'
-    });
-}
-
-function stopAfterCrashLimit(
-    runtime: WorkerPoolRunRuntime,
-    dispatcher: WorkerPoolWorkDispatcher,
-    crashCount: number
-): void {
-    runtime.terminalFailure.write(true);
-    recordRunCrash(runtime, 'Worker-pool stopped after 3 worker crashes.', { crashCount });
-    dispatcher.clear();
-    stopWorkerPoolTasks(runtime, null, 'run-stopped', 'Worker-pool execution stopped.');
-}
-
-function recordWorkerCrash(
-    runtime: WorkerPoolRunRuntime,
-    crashCount: StoredRunValue<number>,
-    dispatcher: WorkerPoolWorkDispatcher
-): boolean {
-    const nextCrashCount = crashCount.read() + 1;
-    crashCount.write(nextCrashCount);
-
-    if (nextCrashCount >= maximumCrashCount) {
-        stopAfterCrashLimit(runtime, dispatcher, nextCrashCount);
-        return true;
-    }
-
-    return false;
-}
-
-function takeHostRunnerErrors(runtime: WorkerPoolRunRuntime): HostRunnerErrors {
-    return runtime.pool.takeHostRunnerErrors?.() ?? [];
-}
-
-function handleHostRunnerErrors(
-    hostRunnerErrors: HostRunnerErrors,
-    context: TaskFailureContext
-): boolean {
-    const fatalErrors = hostRunnerErrors.filter(function recordLateDiagnostic(error) {
-        if (!isLateAssertionDiagnostic(error)) {
-            return true;
-        }
-        context.runtime.runState.recordRunnerError(error);
-        context.runtime.reporterEvents.add(recordReporterEventErrors({ error, kind: 'runner-error' }, context.runtime));
-        return false;
-    });
-    if (fatalErrors.length === 0) {
-        return false;
-    }
-
-    context.runtime.terminalFailure.write(true);
-    fatalErrors.forEach(context.runtime.runState.recordRunInterruption);
-    context.dispatcher.clear();
-    stopWorkerPoolTasks(context.runtime, null, 'host-failure', 'Worker-pool host failed.');
-
-    return true;
-}
-
-function handleParentEndedFailure(
-    taskRun: WorkerPoolTaskRun,
-    context: TaskFailureContext
-): readonly WorkerPoolLeaseMember[] {
-    if (!taskRun.requeuePendingCases.read()) {
-        return [];
-    }
-
-    return recordWorkerCrash(context.runtime, context.crashCount, context.dispatcher) ? [] : pendingMembers(taskRun);
-}
-
-function handleTaskFailure(
-    error: unknown,
-    taskRun: WorkerPoolTaskRun,
-    context: TaskFailureContext
-): readonly WorkerPoolLeaseMember[] {
-    if (context.runtime.terminalFailure.read()) {
-        return [];
-    }
-
-    if (taskRun.endedByParent.read()) {
-        return handleParentEndedFailure(taskRun, context);
-    }
-
-    if (
-        recordTaskPermissionFailure(error, taskRun, {
-            dispatcher: context.dispatcher,
-            runtime: context.runtime,
-            stopActiveTasks(excludedTask) {
-                stopWorkerPoolTasks(context.runtime, excludedTask, 'runtime-policy', runtimePolicyStopMessage);
-            }
-        })
-    ) {
-        return [];
-    }
-
-    recordTaskCrash(taskRun, context.runtime, 'worker-crash', error instanceof Error ? error.message : String(error));
-
-    return recordWorkerCrash(context.runtime, context.crashCount, context.dispatcher) ? [] : pendingMembers(taskRun);
-}
 
 async function recordCompletedTaskRun(
     taskRun: WorkerPoolTaskRun,
@@ -377,22 +78,14 @@ async function recordCompletedTaskRun(
     validateTaskResults(output, taskRun, context.runtime);
     finishCompletedLease(context.dispatcher, lease);
 
-    if (taskRun.reporterEventsBuffered) {
-        const firstResult = output.results[0]?.result;
-
-        if (firstResult !== undefined) {
-            await recordCompletedHedgedTaskRun(context.authorities, firstResult, taskRun, context.runtime);
-        }
-    } else {
-        recordCompletedPlacementResults(
-            output.results.map(function toResult(result) {
-                return result.result;
-            }),
-            taskRun,
-            context.runtime
-        );
+    const results = output.results.map(function toResult({ result }) {
+        return result;
+    });
+    await recordCompletedTaskResults(context.authorities, results, taskRun, context.runtime);
+    if (!taskRun.reporterEventsBuffered) {
         await completeWorkerPoolResourceMembers(context.runtime, context.resourceLifecycle, taskRun.members);
     }
+    stopAfterSurvivingChildProcess(output, context);
 }
 
 function finishAfterHostRunnerErrors(
@@ -400,7 +93,7 @@ function finishAfterHostRunnerErrors(
     lease: WorkerPoolUnitLease,
     context: TaskExecutionContext
 ): boolean {
-    if (!handleHostRunnerErrors(takeHostRunnerErrors(context.runtime), context)) {
+    if (!stopAfterHostRunnerErrors(context)) {
         return false;
     }
 
@@ -502,11 +195,9 @@ async function createWorkerPoolExecutionContext(
         context: {
             authorities: new Map(),
             completedTaskRuns,
-            crashCount: createStoredRunValue(0),
-            dispatcher: createWorkDispatcher(runtime, placementPlan),
+            ...createTaskFailureContext(runtime, createWorkDispatcher(runtime, placementPlan)),
             placementPlan,
             resourceLifecycle,
-            runtime,
             startedAtMilliseconds
         }
     };

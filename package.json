@@ -27,7 +27,7 @@
         "@noble/hashes": "2.5.1",
         "@schema-hub/zod-error-formatter": "0.0.25",
         "@stdlib/stats-base-dists-binomial-quantile": "0.2.3",
-        "@stryker-mutator/api": "10.1.1",
+        "@stryker-mutator/api": "10.3.0",
         "@typescript-eslint/scope-manager": "8.79.0",
         "@typescript-eslint/typescript-estree": "8.79.0",
         "@typescript-eslint/utils": "8.79.0",
@@ -80,8 +80,8 @@
         "@packtory/cli": "0.0.133",
         "@packtory/github-release-gate": "0.0.94",
         "@rspack/core": "2.3.7",
-        "@stryker-mutator/core": "10.1.1",
-        "@stryker-mutator/instrumenter": "10.1.1",
+        "@stryker-mutator/core": "10.3.0",
+        "@stryker-mutator/instrumenter": "10.3.0",
         "@types/convert-source-map": "2.0.3",
         "@types/proper-lockfile": "4.1.4",
         "@typescript-eslint/parser": "8.79.0",
@@ -89,7 +89,7 @@
         "jscpd": "5.5.0",
         "knip": "6.59.0",
         "packtory": "0.0.121",
-        "rust-just": "1.59.0",
+        "rust-just": "1.60.0",
         "typescript-beta": "npm:typescript@7.1.0-beta"
     },
     "engines": {

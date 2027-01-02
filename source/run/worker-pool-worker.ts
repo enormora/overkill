@@ -1,25 +1,13 @@
-import { collectAssignmentTestPlan, runAssignments } from './worker-pool-assigned-run.ts';
+import { runAssignments } from './worker-pool-assigned-run.ts';
 import { withWorkerResourceChecks } from './resource-check-client.ts';
-import {
-    prepareLocalOwnerResources,
-    acquireWorkerRunResources,
-    completeWorkerResourceOwnerWork,
-    disposeWorkerLaneLifecycle,
-    disposeWorkerRunResources
-} from './worker-pool-worker-resources.ts';
-import { withReplayWire } from './replay-wire.ts';
 import { createWorkerExecute } from './worker-execution-engine.ts';
+import { reportThreadChildProcesses } from './worker-pool-child-processes.ts';
+import { runResourceOwnerTask, type ResourceOwnerTaskOutput } from './worker-pool-resource-owner-task.ts';
 import { runWithWorkerAttachments } from './run-support.ts';
 import { captureOutput, suppressOutput } from './worker-pool-output.ts';
 import type {
     WorkerPoolCollection,
     WorkerPoolCommand,
-    WorkerCompleteResourcesTask as WorkerPoolCompleteResourceOwnerWorkTask,
-    WorkerPoolDisposeResourceOutput,
-    WorkerDisposeLaneTask as WorkerPoolDisposeLaneLifecycleTask,
-    WorkerDisposeResourcesTask as WorkerPoolDisposeRunResourcesTask,
-    WorkerResourceTask as WorkerPoolAcquireRunResourcesTask,
-    WorkerPoolRunResourceOutput,
     WorkerPoolRunOutput,
     WorkerTask as WorkerPoolTask
 } from './worker-pool-protocol.ts';
@@ -30,7 +18,6 @@ import {
 } from './worker-pool-worker-plan.ts';
 import {
     createWorkerTimingClock,
-    createWorkerResourceLifecycleTiming,
     measureWorkerSpan,
     postWorkerTimingSpan,
     type WorkerTimingClock
@@ -43,38 +30,6 @@ export type WorkerTaskRuntime = {
     readonly capture: typeof captureOutput;
     readonly suppress: typeof suppressOutput;
 };
-
-async function acquireRunResources(
-    task: WorkerPoolAcquireRunResourcesTask,
-    wallClock: WorkerTimingClock,
-    runtime: WorkerTaskRuntime
-): Promise<WorkerPoolRunResourceOutput> {
-    const collectedPlan = await collectAssignmentTestPlan(task, wallClock, runtime);
-
-    return await acquireWorkerRunResources(
-        task,
-        collectedPlan,
-        createWorkerResourceLifecycleTiming(task, wallClock)
-    );
-}
-
-async function disposeRunResources(
-    task: WorkerPoolDisposeRunResourcesTask
-): Promise<WorkerPoolDisposeResourceOutput> {
-    return await disposeWorkerRunResources(task);
-}
-
-async function completeResourceOwnerWork(
-    task: WorkerPoolCompleteResourceOwnerWorkTask
-): Promise<WorkerPoolDisposeResourceOutput> {
-    return await completeWorkerResourceOwnerWork(task);
-}
-
-async function disposeLaneLifecycle(
-    task: WorkerPoolDisposeLaneLifecycleTask
-): Promise<WorkerPoolDisposeResourceOutput> {
-    return await disposeWorkerLaneLifecycle(task);
-}
 
 async function runCollectionTask(
     task: Extract<WorkerPoolTask, { readonly kind: 'collect'; }>,
@@ -132,47 +87,7 @@ function recordWorkerStartup(task: WorkerPoolTask, wallClock: WorkerTimingClock)
     });
 }
 
-type WorkerPoolTaskOutputs = {
-    readonly collect: WorkerPoolCollection;
-    readonly disposeResource: WorkerPoolDisposeResourceOutput;
-    readonly run: WorkerPoolRunOutput;
-    readonly runResource: WorkerPoolRunResourceOutput;
-};
-type WorkerPoolTaskOutput = WorkerPoolTaskOutputs[keyof WorkerPoolTaskOutputs];
-
-async function runResourceOwnerTask(
-    task: Exclude<WorkerPoolTask, { readonly kind: 'collect' | 'run'; }>,
-    wallClock: WorkerTimingClock,
-    runtime: WorkerTaskRuntime
-): Promise<WorkerPoolTaskOutput> {
-    if (task.kind === 'acquire-run-resources') {
-        return await withReplayWire(task.command.replay, async function restoreOwnerResources() {
-            return await acquireRunResources(task, wallClock, runtime);
-        });
-    }
-
-    if (task.kind === 'dispose-run-resources') {
-        return await disposeRunResources(task);
-    }
-
-    if (task.kind === 'complete-resource-owner-work') {
-        return await completeResourceOwnerWork(task);
-    }
-
-    if (task.kind === 'dispose-lane-lifecycle') {
-        return await disposeLaneLifecycle(task);
-    }
-
-    return await runWithWorkerAttachments(
-        task.attachmentEndpoint,
-        task.lifecycle.token,
-        async function prepareOwnerEvidence() {
-            return {
-                runnerErrors: await prepareLocalOwnerResources(task.lifecycle, task.work, task.attempt) ?? []
-            };
-        }
-    );
-}
+type WorkerPoolTaskOutput = ResourceOwnerTaskOutput | WorkerPoolCollection | WorkerPoolRunOutput;
 
 async function runWorkerTask(
     task: Exclude<WorkerPoolTask, { readonly kind: 'collect'; }>,
@@ -242,6 +157,7 @@ export async function runWorkerPoolTask(
 }
 
 export async function runTask(task: WorkerPoolTask): Promise<WorkerPoolTaskOutput> {
+    reportThreadChildProcesses();
     return await runWorkerPoolTask(task, {
         clock: createWorkerTimingClock,
         collect: collectTestPlan,

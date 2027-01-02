@@ -10,11 +10,11 @@ import { observeCaseBody, type ObservedCaseBody } from './case-body-observation.
 import {
     completeCaseWithAsyncLeakPolicy
 } from './execution-async-leak-policy.ts';
-import type { ReporterDelivery } from './reporter-dispatcher.ts';
+import { reportTestStart } from './reporter-event-queue.ts';
 import { reportRunnerErrorEvents } from './runner-error-reporting.ts';
 import type { RunnerError, PerTestResult } from './run-result.ts';
 import { retryPolicyAllowsAttempt } from './retry-policy.ts';
-import { appendAttempt, resourceCheckedAttemptResult, caseResultWithPolicyErrors } from './case-attempt-result.ts';
+import { resourceCheckedAttemptResult, caseResultWithPolicyErrors } from './case-attempt-result.ts';
 
 type ReportTestEndInput = {
     readonly completion: 'final' | 'retry';
@@ -23,21 +23,6 @@ type ReportTestEndInput = {
     readonly testCase: ExecuteCaseInput['testCase'];
     readonly durationMicroseconds: number;
 };
-
-export async function reportTestStart(
-    testCase: ExecuteCaseInput['testCase'],
-    attempt: number,
-    reporter: Pick<ReporterDelivery, 'reportEvent'>
-): Promise<readonly RunnerError[]> {
-    return await reporter.reportEvent({
-        attempt,
-        case: testCase.id,
-        definitionLocations: testCase.definitionLocations,
-        kind: 'test-start',
-        suitePath: testCase.suitePath,
-        workId: testCase.workId
-    });
-}
 
 async function reportTestEnd(
     input: ReportTestEndInput,
@@ -101,7 +86,7 @@ async function executeAttempt(
     };
 }
 
-function acceptsAnotherAttempt(input: ExecuteCaseInput): boolean {
+export function acceptsAnotherAttempt(input: ExecuteCaseInput): boolean {
     return !input.context.dependencies.globalErrorObserver.hasFatalError() && input.supervision.acceptsNewCases();
 }
 
@@ -132,7 +117,7 @@ async function completionErrors(
     }
 }
 
-async function completeLogicalCase(input: ExecuteCaseInput, executed: ReportedCase): Promise<ReportedCase> {
+export async function completeLogicalCase(input: ExecuteCaseInput, executed: ReportedCase): Promise<ReportedCase> {
     const policy = input.context.dependencies.runtimePolicy;
     if (policy === null || policy === undefined || input.testCase.execution.kind === 'skip') {
         return executed;
@@ -179,54 +164,28 @@ async function finishAttempt(input: ExecuteCaseInput, executed: ReportedCase, re
     };
 }
 
-export async function executeCase(input: ExecuteCaseInput, started: boolean): Promise<ReportedCase> {
-    let chain: {
-        readonly current: ExecuteCaseInput;
-        readonly started: boolean;
-        readonly history: ReportedCase | null;
-    } = {
-        current: input,
-        started,
-        history: null
-    };
-    for (;;) {
-        const current = chain;
-        const { retry, completed } = await input.context.dependencies.globalErrorObserver.runCase(
-            current.current.testCase,
-            { index: current.current.attempt },
-            async function observeCompleteAttempt() {
-                const body = observeCaseBody(current.current);
-                const observed = await withDebugAttempt(current.current, async function runAttempt() {
-                    const executed = body.retainLateFailures(
-                        await executeAttempt(current.current, current.started, body)
-                    );
-                    const retryAllowed = canRetryCase(current.current, executed);
-                    const attemptResult = retryAllowed
-                        ? executed
-                        : await completeLogicalCase(current.current, executed);
-                    return { retry: retryAllowed, completed: attemptResult };
-                }, function result(value) {
-                    return value.completed.result;
-                });
-                let attempt = body.retainLateFailures(observed.completed);
-                const willRetry = observed.retry && canRetryCase(current.current, attempt);
-                const hasRetry = observed.retry;
-                if (hasRetry && !willRetry) {
-                    attempt = body.retainLateFailures(await completeLogicalCase(current.current, attempt));
-                }
-                body.publish();
-                return { retry: willRetry, completed: await finishAttempt(current.current, attempt, willRetry) };
-            }
+type CompletedAttempt = { readonly retry: boolean; readonly completed: ReportedCase; };
+
+export async function runCompleteAttempt(input: ExecuteCaseInput, started: boolean): Promise<CompletedAttempt> {
+    const body = observeCaseBody(input);
+    const observed = await withDebugAttempt(input, async function runAttempt() {
+        const executed = body.retainLateFailures(
+            await executeAttempt(input, started, body)
         );
-        const history = appendAttempt(
-            chain.history,
-            retry && !acceptsAnotherAttempt(chain.current)
-                ? await completeLogicalCase(chain.current, completed)
-                : completed
-        );
-        if (!retry || !acceptsAnotherAttempt(chain.current)) {
-            return history;
-        }
-        chain = { history, current: { ...chain.current, attempt: chain.current.attempt + 1 }, started: false };
+        const retryAllowed = canRetryCase(input, executed);
+        const attemptResult = retryAllowed
+            ? executed
+            : await completeLogicalCase(input, executed);
+        return { retry: retryAllowed, completed: attemptResult };
+    }, function result(value) {
+        return value.completed.result;
+    });
+    let attempt = body.retainLateFailures(observed.completed);
+    const willRetry = observed.retry && canRetryCase(input, attempt);
+    const hasRetry = observed.retry;
+    if (hasRetry && !willRetry) {
+        attempt = body.retainLateFailures(await completeLogicalCase(input, attempt));
     }
+    body.publish();
+    return { retry: willRetry, completed: await finishAttempt(input, attempt, willRetry) };
 }

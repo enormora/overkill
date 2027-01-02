@@ -2314,6 +2314,15 @@ type AsyncLeakRunnerErrorCause =
         readonly phase: 'body' | 'run';
         readonly resourceTypes: readonly string[];
         readonly strictness: 'observed';
+    } |
+    {
+        readonly capability: 'async-leak';
+        readonly leak: 'child-process';
+        readonly command: string;
+        readonly phase: 'body';
+        readonly pid: number;
+        readonly strictness: 'observed';
+        readonly terminated: boolean;
     };
 
 type RuntimePolicyViolation = {

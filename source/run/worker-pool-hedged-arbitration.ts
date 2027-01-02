@@ -390,12 +390,28 @@ export function recordCancelledHedgedTaskRun(
     }
 }
 
-export function recordCompletedPlacementResults(
+function recordCompletedPlacementResults(
     results: readonly RunResult[],
     task: WorkerPoolTaskRun,
     runtime: WorkerPoolRunRuntime
 ): void {
     for (const result of results) {
         runtime.taskResults.push(replayPlacementResult(result, task.members));
+    }
+}
+
+export async function recordCompletedTaskResults(
+    authorities: HedgedAuthorities,
+    results: readonly RunResult[],
+    taskRun: WorkerPoolTaskRun,
+    runtime: WorkerPoolRunRuntime
+): Promise<void> {
+    if (!taskRun.reporterEventsBuffered) {
+        recordCompletedPlacementResults(results, taskRun, runtime);
+        return;
+    }
+    const firstResult = results[0];
+    if (firstResult !== undefined) {
+        await recordCompletedHedgedTaskRun(authorities, firstResult, taskRun, runtime);
     }
 }

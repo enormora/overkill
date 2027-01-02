@@ -8,6 +8,9 @@ import {
     placementPlan,
     crashLimitMessage
 } from '../test-support/worker-pool-execution-state.ts';
+import { childProcessLeakError } from '../engine/child-process-leak.ts';
+import { observationCase } from '../test-support/observation-lifetime.ts';
+import type { CapturedWorkerTask } from '../test-support/worker-pool-placement-validation-fixture.ts';
 import { createHostRunnerErrors } from './run-orchestrator-dependencies.ts';
 import type { WorkerPoolRunRuntime } from './worker-pool-runtime.ts';
 import { executeWorkerPoolUnits } from './worker-pool-execution.ts';
@@ -64,6 +67,32 @@ export const testNode = suite('worker execution failure policy', [
         scope.assert.equal(fixture.calls(), 1);
         scope.assert.equal(fixture.runtime.runState.runnerErrors()[0]?.message, 'Host disappeared.');
         scope.assert.equal(completed[0]?.interruptionCause.read(), 'host-failure');
+        return scope.assert.collect();
+    }),
+    test('stops when a completed test leaves a child process that cannot be stopped', async function (scope) {
+        const original = fakeWorkerRuntime(createCollectedPlan());
+        const leak = childProcessLeakError(observationCase(), { command: 'server', pid: 7, terminated: false });
+        const runtime: WorkerPoolRunRuntime = {
+            ...original,
+            pool: {
+                ...original.pool,
+                async run(task) {
+                    const { port, assignedUnits } = task as CapturedWorkerTask;
+                    port.postMessage({ kind: 'task-messages-completed' }, []);
+                    return {
+                        results: assignedUnits.map(function toResult({ traceUnit }) {
+                            return {
+                                result: runResultFactory.build({ perTest: [], runnerErrors: [ leak ] }),
+                                traceUnit
+                            };
+                        })
+                    };
+                }
+            }
+        };
+        await executeWorkerPoolUnits(runtime, placementPlan(), 0);
+        scope.assert.true(runtime.terminalFailure.read());
+        scope.assert.equal(runtime.runState.runnerErrors()[0]?.message, leak.message);
         return scope.assert.collect();
     }),
     test('does not schedule work after a terminal collection failure', async function (scope) {
