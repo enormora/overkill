@@ -25,9 +25,6 @@ export function processSampling(platform: string, signal: AbortSignal, closeFail
                     calls.push('run');
                     return failedProcessExecution;
                 },
-                cancel() {
-                    calls.push('cancel');
-                },
                 async close() {
                     calls.push('close');
                     if (closeFailure !== null) {

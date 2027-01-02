@@ -48,9 +48,6 @@ export async function processInvocation(scenario: InvocationScenario, signal: Ab
                         ? failedProcessExecution
                         : { ...execution, cleanupFailure: scenario === 'cleanup' ? 'still running' : null };
                 },
-                cancel() {
-                    return undefined;
-                },
                 async close() {
                     return undefined;
                 }
